@@ -80,7 +80,7 @@ export class StateRepositoryService {
         .select(column)
         .where('company_id', companyId)
         .whereIn('id', allocationIds)
-    const allocationRows = this.#readTransformed(
+    const allocationRows = this.#readTransformed(() =>
       Allocation.query({ client })
         .withScopes((scopes) => scopes.forCompany(companyId))
         .if(scope, (query) =>
@@ -101,7 +101,7 @@ export class StateRepositoryService {
           const booking = rows
             .filter((row) => named.has(row.id))
             .map((row) => String(row.resourceId))
-          return this.#readTransformed(
+          return this.#readTransformed(() =>
             TimeOff.query({ client })
               .withScopes((scopes) => scopes.forCompany(companyId))
               .where((query) =>
@@ -111,7 +111,7 @@ export class StateRepositoryService {
               )
           )
         })
-      : this.#readTransformed(
+      : this.#readTransformed(() =>
           TimeOff.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
         )
     const [
@@ -126,28 +126,28 @@ export class StateRepositoryService {
       timeOff,
       closures,
     ] = await Promise.all([
-      this.#readTransformed(Company.query({ client }).where('id', companyId)),
-      this.#readTransformed(
+      this.#readTransformed(() => Company.query({ client }).where('id', companyId)),
+      this.#readTransformed(() =>
         Client.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(
+      this.#readTransformed(() =>
         Discipline.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(
+      this.#readTransformed(() =>
         Project.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(
+      this.#readTransformed(() =>
         Phase.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(
+      this.#readTransformed(() =>
         Resource.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(
+      this.#readTransformed(() =>
         Activity.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
       allocationRows,
       timeOffRows,
-      this.#readTransformed(
+      this.#readTransformed(() =>
         Closure.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
     ])
@@ -170,10 +170,13 @@ export class StateRepositoryService {
    * through the row transformer and the model's column options. Lucid runs fetch hooks only on a
    * query that builds models, so this runs the model's own `before:fetch` hooks first: they refuse
    * a read without an explicit company scope and apply the soft-delete filter in the query's mode.
+   * It builds the query itself, so a query that throws while it is built rejects this read instead
+   * of leaving reads that already started with no handler.
    */
   async #readTransformed<Model extends LucidModel>(
-    query: ModelQueryBuilderContract<Model, unknown>
+    build: () => ModelQueryBuilderContract<Model, unknown>
   ): Promise<ModelObject[]> {
+    const query = build()
     await query.model.$hooks.runner('before:fetch').run(query)
     return transformStoredRows(query.model, await query.pojo<ModelObject>())
   }

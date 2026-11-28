@@ -209,4 +209,37 @@ test.group('state rows read without models', (group) => {
       assert.equal(modelled.listeners, modelled.hydrated * 2)
     })
   })
+
+  test('a query that cannot be built fails the read and leaves no read without a handler', async ({
+    assert,
+  }) => {
+    await freshDatabase()
+    const unhandled: unknown[] = []
+    const record = (reason: unknown) => unhandled.push(reason)
+    const originalQuery = Company.query
+    process.on('unhandledRejection', record)
+    Company.query = (() => {
+      throw new Error('company query refused')
+    }) as typeof Company.query
+    try {
+      for (const scope of [undefined, { allocationIds: [], resourceIds: [], timeOffIds: [] }]) {
+        // The allocation and time-off reads start before the company query is built; they must
+        // still settle under the read once the transaction behind them has rolled back.
+        await assert.rejects(
+          () =>
+            db.transaction((trx) =>
+              scope
+                ? stateRepository.readMutationStateWithClient(trx, 'a-studio', scope)
+                : stateRepository.readStateWithClient(trx, 'a-studio', true)
+            ),
+          'company query refused'
+        )
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      assert.deepEqual(unhandled, [])
+    } finally {
+      Company.query = originalQuery
+      process.off('unhandledRejection', record)
+    }
+  })
 })
