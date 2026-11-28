@@ -16,6 +16,7 @@ As an Editor, I want to resize an allocation by its edge so that I can change it
 
 - Dragging either edge changes the allocation date range by whole days. Unless Ignore working days is set, an edge dropped on a non-working day moves on to the next working day in the drag direction.
 - The allocation remains at least one day long.
+- While the save is in flight the bar shows at its new date range, faded and not draggable; a refusal returns it to its confirmed place.
 
 ## User flow
 
@@ -63,4 +64,5 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [pendingVisualOverlay.ts](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
 - [AllocationBar.resize.interaction.test.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.resize.interaction.test.tsx#L155)

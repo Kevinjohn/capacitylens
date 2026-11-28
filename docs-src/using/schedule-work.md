@@ -54,6 +54,9 @@ bar may use non-working days but still can't cross availability dates.
 Drag the left or right edge of the bar. Resizing outside the person's availability dates is
 refused and leaves the booking unchanged.
 
+When you let go of a moved, reassigned or resized bar, it stays where you dropped it, slightly
+faded, until the change is saved. If the change is refused, the bar returns to where it was.
+
 ### Edit, duplicate or delete a booking
 
 ![Edit allocation dialog with dates, activity, Days of work, Status, Note and Delete](../screenshots/flows/using_change_work_2.png)

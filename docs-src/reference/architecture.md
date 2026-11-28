@@ -205,6 +205,11 @@ in the browser, and nothing is persisted.
 - `apps/frontend/src/store/planningCapacity.ts` builds the grid window's and the Capacity Overview's
   figures from the confirmed rows and the server's today with the shared `buildCapacitySection`;
   panning and zooming send no request.
+- `apps/frontend/src/components/scheduler/pendingVisualOverlay.ts` draws the one write in flight
+  over the confirmed rows: while the phase is `writing` a new allocation create, update,
+  reassignment or delete, the grid shows the bar at its target, faded and out of pointer reach. It
+  never changes the cache's rows, and capacity stays built from the confirmed rows; leaving
+  `writing` (the read after a receipt, a refusal or an unconfirmed outcome) ends it.
 - `revalidatePlanning` in the session slice is the tab check: when the page becomes visible, and
   each minute while it is, a `ready` cache reads quietly with `ifRevision`, at most once every 30
   seconds; a `failed` cache, or a write whose read failed, retries its read.

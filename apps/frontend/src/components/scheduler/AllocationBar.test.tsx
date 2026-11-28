@@ -98,6 +98,30 @@ describe('AllocationBar rendering', () => {
     expect(el).toHaveTextContent('8h')
   })
 
+  it('draws a bar the write in flight changes dimmed, busy and out of pointer reach', () => {
+    const settled = render(
+      <AllocationBar bar={makeBar(makeAllocation())} geom={GEOM} indexAtClientX={indexAtClientX} />
+    )
+    const confirmedBar = screen.getByTestId('allocation-bar')
+    expect(confirmedBar).not.toHaveAttribute('data-pending')
+    expect(confirmedBar).not.toHaveAttribute('aria-busy', 'true')
+    expect(confirmedBar).not.toHaveClass('opacity-80')
+    expect(confirmedBar).not.toHaveClass('pointer-events-none')
+    settled.unmount()
+
+    render(
+      <AllocationBar
+        bar={{ ...makeBar(makeAllocation()), isPending: true }}
+        geom={GEOM}
+        indexAtClientX={indexAtClientX}
+      />
+    )
+    const pendingBar = screen.getByTestId('allocation-bar')
+    expect(pendingBar).toHaveAttribute('data-pending', 'true')
+    expect(pendingBar).toHaveAttribute('aria-busy', 'true')
+    expect(pendingBar).toHaveClass('opacity-80', 'pointer-events-none')
+  })
+
   // Labels remain clamped to the visible bar portion so an allocation beginning before the viewport still shows its identity.
   it("positions the label over the bar's visible portion rather than its start", () => {
     const bar = makeBar(makeAllocation())
