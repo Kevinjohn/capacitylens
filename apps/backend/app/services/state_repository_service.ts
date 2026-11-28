@@ -12,13 +12,13 @@ import Phase from '#models/phase'
 import Project from '#models/project'
 import Resource from '#models/resource'
 import TimeOff from '#models/time_off'
-import type { BaseModel } from '@adonisjs/lucid/orm'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
-import { transformRow } from '#transformers/row_transformer'
-
-function serializeRows(rows: InstanceType<typeof BaseModel>[]): Record<string, unknown>[] {
-  return rows.map(transformRow)
-}
+import type {
+  LucidModel,
+  ModelObject,
+  ModelQueryBuilderContract,
+} from '@adonisjs/lucid/types/model'
+import { transformStoredRows } from '#transformers/row_transformer'
 
 /**
  * The allocation and time-off rows one single-entity planning mutation reaches. Allocations are
@@ -80,36 +80,40 @@ export class StateRepositoryService {
         .select(column)
         .where('company_id', companyId)
         .whereIn('id', allocationIds)
-    const allocationRows = Allocation.query({ client })
-      .withScopes((scopes) => scopes.forCompany(companyId))
-      .if(scope, (query) =>
-        query.where((rows) =>
-          rows
-            .whereIn('id', allocationIds)
-            .orWhereIn('resource_id', resourceIds)
-            .orWhereIn('resource_id', booked('resource_id'))
-            .orWhereIn('series_id', booked('series_id').whereNotNull('series_id'))
+    const allocationRows = this.#readTransformed(
+      Allocation.query({ client })
+        .withScopes((scopes) => scopes.forCompany(companyId))
+        .if(scope, (query) =>
+          query.where((rows) =>
+            rows
+              .whereIn('id', allocationIds)
+              .orWhereIn('resource_id', resourceIds)
+              .orWhereIn('resource_id', booked('resource_id'))
+              .orWhereIn('series_id', booked('series_id').whereNotNull('series_id'))
+          )
         )
-      )
-      .exec()
+    )
     // A scoped read takes the booked resources from the allocations it read, so it reads that
     // table once.
     const timeOffRows = scope
       ? allocationRows.then((rows) => {
           const named = new Set(allocationIds)
-          const booking = rows.filter((row) => named.has(row.id)).map((row) => row.resourceId)
-          return TimeOff.query({ client })
-            .withScopes((scopes) => scopes.forCompany(companyId))
-            .where((query) =>
-              query
-                .whereIn('id', [...scope.timeOffIds])
-                .orWhereIn('resource_id', [...new Set([...resourceIds, ...booking])])
-            )
-            .exec()
+          const booking = rows
+            .filter((row) => named.has(row.id))
+            .map((row) => String(row.resourceId))
+          return this.#readTransformed(
+            TimeOff.query({ client })
+              .withScopes((scopes) => scopes.forCompany(companyId))
+              .where((query) =>
+                query
+                  .whereIn('id', [...scope.timeOffIds])
+                  .orWhereIn('resource_id', [...new Set([...resourceIds, ...booking])])
+              )
+          )
         })
-      : TimeOff.query({ client })
-          .withScopes((scopes) => scopes.forCompany(companyId))
-          .exec()
+      : this.#readTransformed(
+          TimeOff.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+        )
     const [
       companies,
       clients,
@@ -122,28 +126,55 @@ export class StateRepositoryService {
       timeOff,
       closures,
     ] = await Promise.all([
-      Company.query({ client }).where('id', companyId),
-      Client.query({ client }).withScopes((scopes) => scopes.forCompany(companyId)),
-      Discipline.query({ client }).withScopes((scopes) => scopes.forCompany(companyId)),
-      Project.query({ client }).withScopes((scopes) => scopes.forCompany(companyId)),
-      Phase.query({ client }).withScopes((scopes) => scopes.forCompany(companyId)),
-      Resource.query({ client }).withScopes((scopes) => scopes.forCompany(companyId)),
-      Activity.query({ client }).withScopes((scopes) => scopes.forCompany(companyId)),
+      this.#readTransformed(Company.query({ client }).where('id', companyId)),
+      this.#readTransformed(
+        Client.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+      ),
+      this.#readTransformed(
+        Discipline.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+      ),
+      this.#readTransformed(
+        Project.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+      ),
+      this.#readTransformed(
+        Phase.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+      ),
+      this.#readTransformed(
+        Resource.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+      ),
+      this.#readTransformed(
+        Activity.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+      ),
       allocationRows,
       timeOffRows,
-      Closure.query({ client }).withScopes((scopes) => scopes.forCompany(companyId)),
+      this.#readTransformed(
+        Closure.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
+      ),
     ])
     return {
-      companies: serializeRows(companies),
-      clients: serializeRows(clients),
-      disciplines: serializeRows(disciplines),
-      projects: serializeRows(projects),
-      phases: serializeRows(phases),
-      resources: serializeRows(resources),
-      activities: serializeRows(activities),
-      allocations: serializeRows(allocations),
-      timeOff: serializeRows(timeOff),
-      closures: serializeRows(closures),
+      companies,
+      clients,
+      disciplines,
+      projects,
+      phases,
+      resources,
+      activities,
+      allocations,
+      timeOff,
+      closures,
     } as unknown as AppData
+  }
+
+  /**
+   * Reads a model query's rows in their wire shape without building a model instance per row,
+   * through the row transformer and the model's column options. Lucid runs fetch hooks only on a
+   * query that builds models, so this runs the model's own `before:fetch` hooks first: they refuse
+   * a read without an explicit company scope and apply the soft-delete filter in the query's mode.
+   */
+  async #readTransformed<Model extends LucidModel>(
+    query: ModelQueryBuilderContract<Model, unknown>
+  ): Promise<ModelObject[]> {
+    await query.model.$hooks.runner('before:fetch').run(query)
+    return transformStoredRows(query.model, await query.pojo<ModelObject>())
   }
 }
