@@ -140,6 +140,17 @@ Then, in order:
     `withCurrent` commits when the callback returns.
 20. Any throw goes through the controller's `refusal` mapping (next section).
 
+To time this path and the planning read at agency scale, run `benchmark:planning` from
+`apps/backend` on a scratch database under the system temporary directory, once per scale (`small`,
+`medium` or `large`). It prints p50, p95 and maximum times and where a commit's time goes. It is a
+manual measurement, not part of any test suite or gate:
+
+```sh
+mkdir -p /tmp/capacitylens-benchmark
+CAPACITYLENS_DB=/tmp/capacitylens-benchmark/large.db node ace benchmark:planning --scale large
+rm -rf /tmp/capacitylens-benchmark
+```
+
 ## Planning failures
 
 | Code | HTTP | Meaning |
