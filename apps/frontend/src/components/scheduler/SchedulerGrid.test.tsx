@@ -105,65 +105,72 @@ describe('SchedulerGrid', () => {
     expect(bar).toHaveAttribute('data-status', 'confirmed')
   })
 
-  it('keeps the dragged source mounted while vertical windowing exposes a distant target', async () => {
-    const base = dataset()
-    const baseResource = base.resources[0]
-    const baseAllocation = base.allocations[0]
-    expect(baseResource).toBeDefined()
-    expect(baseAllocation).toBeDefined()
-    if (!baseResource || !baseAllocation) throw new Error('Expected the scheduler fixture rows.')
-    const resources = Array.from({ length: 100 }, (_, index) => ({
-      ...baseResource,
-      id: `r${index}`,
-      name: `Person ${index}`,
-    }))
-    await resetStoreWithData(
-      {
-        ...base,
-        resources,
-        allocations: [{ ...baseAllocation, resourceId: 'r0' }],
-      },
-      ACC
-    )
-    useStore.getState().setOriginDate('2026-06-01')
-    useStore.getState().setZoom(1)
-    useStore.getState().clearFilters()
-    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
-      configurable: true,
-      get: () => 1200,
-    })
-    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
-      configurable: true,
-      get: () => 180,
-    })
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      callback(0)
-      return 1
-    })
-
-    const view = renderGrid()
-    try {
-      expect(document.querySelector('[data-resource-id="r0"]')).not.toBeNull()
-      expect(document.querySelector('[data-resource-id="r99"]')).toBeNull()
-
-      act(() => useStore.setState({ draggingAllocationId: 'a1' }))
-      const grid = screen.getByTestId('scheduler-grid')
-      act(() => {
-        grid.scrollTop = 100_000
-        grid.dispatchEvent(new Event('scroll'))
+  // A hundred people with capacity figures built in the browser take about three seconds in jsdom.
+  it(
+    'keeps the dragged source mounted while vertical windowing exposes a distant target',
+    {
+      timeout: 15_000,
+    },
+    async () => {
+      const base = dataset()
+      const baseResource = base.resources[0]
+      const baseAllocation = base.allocations[0]
+      expect(baseResource).toBeDefined()
+      expect(baseAllocation).toBeDefined()
+      if (!baseResource || !baseAllocation) throw new Error('Expected the scheduler fixture rows.')
+      const resources = Array.from({ length: 100 }, (_, index) => ({
+        ...baseResource,
+        id: `r${index}`,
+        name: `Person ${index}`,
+      }))
+      await resetStoreWithData(
+        {
+          ...base,
+          resources,
+          allocations: [{ ...baseAllocation, resourceId: 'r0' }],
+        },
+        ACC
+      )
+      useStore.getState().setOriginDate('2026-06-01')
+      useStore.getState().setZoom(1)
+      useStore.getState().clearFilters()
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => 1200,
+      })
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+        configurable: true,
+        get: () => 180,
+      })
+      const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+        callback(0)
+        return 1
       })
 
-      expect(document.querySelector('[data-resource-id="r99"]')).not.toBeNull()
-      expect(document.querySelector('[data-resource-id="r0"]')).not.toBeNull()
-      expect(screen.getByTestId('allocation-bar')).toBeInTheDocument()
-    } finally {
-      view.unmount()
-      rafSpy.mockRestore()
-      delete (HTMLElement.prototype as unknown as { clientWidth?: number }).clientWidth
-      delete (HTMLElement.prototype as unknown as { clientHeight?: number }).clientHeight
-      useStore.setState({ draggingAllocationId: null })
+      const view = renderGrid()
+      try {
+        expect(document.querySelector('[data-resource-id="r0"]')).not.toBeNull()
+        expect(document.querySelector('[data-resource-id="r99"]')).toBeNull()
+
+        act(() => useStore.setState({ draggingAllocationId: 'a1' }))
+        const grid = screen.getByTestId('scheduler-grid')
+        act(() => {
+          grid.scrollTop = 100_000
+          grid.dispatchEvent(new Event('scroll'))
+        })
+
+        expect(document.querySelector('[data-resource-id="r99"]')).not.toBeNull()
+        expect(document.querySelector('[data-resource-id="r0"]')).not.toBeNull()
+        expect(screen.getByTestId('allocation-bar')).toBeInTheDocument()
+      } finally {
+        view.unmount()
+        rafSpy.mockRestore()
+        delete (HTMLElement.prototype as unknown as { clientWidth?: number }).clientWidth
+        delete (HTMLElement.prototype as unknown as { clientHeight?: number }).clientHeight
+        useStore.setState({ draggingAllocationId: null })
+      }
     }
-  })
+  )
 
   it('exposes grid semantics + an sr-only capacity summary for screen readers', () => {
     renderGrid()
