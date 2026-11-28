@@ -39,7 +39,7 @@ import { PlanningService } from '#services/planning_service'
 import { StateRepositoryService } from '#services/state_repository_service'
 import { transformState } from '#transformers/state_transformer'
 
-/** Time spent in the two whole-company steps of a commit, summed over one call. */
+/** Time spent reading and copying the company rows a call works on, summed over the call. */
 interface Phases {
   readState: number
   clone: number
@@ -52,19 +52,29 @@ interface Sample extends Phases {
   transaction: number
 }
 
-/** Records how long every whole-company read takes, so the benchmark can split a commit. */
+/** Records how long every company read takes, whole or scoped, so the benchmark can split a call. */
 class TimedStateRepository extends StateRepositoryService {
   constructor(private phases: Phases) {
     super()
   }
 
-  async readStateWithClient(...options: Parameters<StateRepositoryService['readStateWithClient']>) {
+  async #time<T>(read: Promise<T>) {
     const started = performance.now()
     try {
-      return await super.readStateWithClient(...options)
+      return await read
     } finally {
       this.phases.readState += performance.now() - started
     }
+  }
+
+  readStateWithClient(...options: Parameters<StateRepositoryService['readStateWithClient']>) {
+    return this.#time(super.readStateWithClient(...options))
+  }
+
+  readMutationStateWithClient(
+    ...options: Parameters<StateRepositoryService['readMutationStateWithClient']>
+  ) {
+    return this.#time(super.readMutationStateWithClient(...options))
   }
 }
 
@@ -367,7 +377,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
       '',
       'Where the service time goes (p50 of each part, ms):',
       '',
-      '| Operation | readStateWithClient | structuredClone | rest |',
+      '| Operation | company read | structuredClone | rest |',
       '| --- | ---: | ---: | ---: |',
       ...rows.map(([label, samples]) => {
         const part = (pick: (sample: Sample) => number) =>

@@ -17,7 +17,7 @@ export function asRecord(row: object): Record<string, unknown> {
   return row as Record<string, unknown>
 }
 
-/** Resolves a stored row of the named table from the complete company snapshot, refusing missing targets. */
+/** Resolves a stored row of the named table from the commit's company snapshot, refusing missing targets. */
 export function requireExistingRow<K extends AppDataKey>(
   data: AppData,
   table: K,
