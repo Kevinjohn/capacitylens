@@ -123,6 +123,15 @@ export default class BenchmarkPlanning extends OperatorCommand {
     }
     const scale = this.scale as BenchmarkScaleName
     this.#assertScratchDatabase()
+    // A file that already holds tables is refused before migrating, so it is never changed.
+    const existing = await db
+      .from('sqlite_master')
+      .where('type', 'table')
+      .whereNot('name', 'like', 'sqlite_%')
+      .count('* as total')
+    if (Number(existing[0]?.total) > 0) {
+      throw new Error('Refusing the benchmark: CAPACITYLENS_DB must name a new, empty database.')
+    }
     const migration = await this.kernel.exec('migration:run', ['--force', '--no-schema-generate'])
     if (migration.exitCode) throw new Error('The scratch database could not be migrated.')
     if (!(await installationCompany.hasNoCompany()) || (await db.from('users').first())) {

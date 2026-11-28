@@ -156,9 +156,10 @@ transaction, and how much of each call reads and copies company rows; `--iterati
 set the number of calls. It is a manual measurement, not part of any test suite or gate:
 
 ```sh
-mkdir -p /tmp/capacitylens-benchmark
-CAPACITYLENS_DB=/tmp/capacitylens-benchmark/large.db node ace benchmark:planning --scale large
-rm -rf /tmp/capacitylens-benchmark
+dir="${TMPDIR:-/tmp}/capacitylens-benchmark"
+mkdir -p "$dir"
+CAPACITYLENS_DB="$dir/large.db" node ace benchmark:planning --scale large
+rm -rf "$dir"
 ```
 
 ## Planning failures
