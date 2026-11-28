@@ -118,14 +118,22 @@ Then, in order:
    commit, except one whose restoration group is still pending, and audit entries after 365 days.
 9. `assertPlanningBaseRevision` (`apps/backend/app/services/planning_revision_service.ts`) refuses a stale
    `baseRevision` with `E_STALE_REVISION`.
-10. Before image: `readStateWithClient` (`apps/backend/app/services/state_repository_service.ts`).
+10. Before image, from `apps/backend/app/services/state_repository_service.ts`. An allocation,
+    time-off or closure intent reads with `readMutationStateWithClient` only the rows its rules,
+    capacity advisory, receipt and audit reach: every company, catalogue and closure row, plus,
+    for an allocation intent, the allocations and time off of each resource it books and the
+    repeat series a "this and later" delete reaches, and for a time-off intent the entries it
+    names (`resolveMutationScope` in `apps/backend/app/services/planning/mutation_scope.ts`).
+    Catalogue, resource, settings and restore intents, whose rules read across the company, and
+    bulk lists of more than 500 ids read the whole company with `readStateWithClient`.
+    `structuredClone` copies what was read into the working state the write changes.
 11. `executePlanningIntent` (`apps/backend/app/services/planning/planning_execution_service.ts`) re-checks the write
     permission, then `writeEntity` (`apps/backend/app/services/planning/entity_write_service.ts`) applies
     the privacy gate, existence check, the `expectedUpdatedAt` precondition, `prepareEntityWrite`
     from `apps/backend/app/services/planning/entity_rules.ts` and the working-day gate when the
     resource changes, and `writeRow` (`apps/backend/app/services/planning/planning_writer_service.ts`) runs the SQL
     update.
-12. After image: `readStateWithClient` again.
+12. After image: the working state, which each write updates as it persists a row.
 13. `E_NO_CHANGE` guard: if the before and after images are semantically equal, the throw rolls the
     update back.
 14. Restoration guard: a catalogue change to privacy, code name or activity kind that would clear
@@ -133,12 +141,26 @@ Then, in order:
 15. `advancePlanningRevision` moves the company revision forward once.
 16. The commitment marker is inserted into `planning_mutations`.
 17. `buildProjectionChanges` diffs the projected before and after rows for the audit fields, using
-    `transformState` (from `apps/backend/app/transformers/state_transformer.ts`) of the active rows.
+    `transformState` (from `apps/backend/app/transformers/state_transformer.ts`) of the active rows
+    read in step 10.
 18. `writeAudit` (`apps/backend/app/services/audit_service.ts`) records the operation with fields from the
     projected change. An audit failure rolls back rows, revision and marker together.
 19. The response is `{ status: 'committed', mutationId, revision, restoration, archived? }`.
     `withCurrent` commits when the callback returns.
 20. Any throw goes through the controller's `refusal` mapping (next section).
+
+To time this path and the planning read at agency scale, run `benchmark:planning` from
+`apps/backend` on a scratch database under the system temporary directory, once per scale (`small`,
+`medium` or `large`). It prints p50, p95 and maximum times for the service call and its whole
+transaction, and how much of each call reads and copies company rows; `--iterations` and `--warmup`
+set the number of calls. It is a manual measurement, not part of any test suite or gate:
+
+```sh
+dir="${TMPDIR:-/tmp}/capacitylens-benchmark"
+mkdir -p "$dir"
+CAPACITYLENS_DB="$dir/large.db" node ace benchmark:planning --scale large
+rm -rf "$dir"
+```
 
 ## Planning failures
 

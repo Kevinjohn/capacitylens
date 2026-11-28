@@ -35,6 +35,7 @@ import {
   type HistoryOwner,
 } from '#services/planning/planning_history_service'
 import { buildInverseIntent } from '#services/planning/inverse'
+import { resolveMutationScope } from '#services/planning/mutation_scope'
 import type {
   PlanningHistoryState,
   PlanningHistoryStepInput,
@@ -259,7 +260,11 @@ export class PlanningService {
         step === 'undo' ? 'There is nothing to undo.' : 'There is nothing to redo.'
       )
     }
-    const before = await this.#stateRepository.readStateWithClient(trx, companyId, true)
+    // A single-entity change reads only the rows its rules, advisory, receipt and audit reach.
+    const scope = resolveMutationScope(requested)
+    const before = scope
+      ? await this.#stateRepository.readMutationStateWithClient(trx, companyId, scope)
+      : await this.#stateRepository.readStateWithClient(trx, companyId, true)
     const working = structuredClone(before)
     const execution = await this.#execution.executePlanningIntent({
       trx,

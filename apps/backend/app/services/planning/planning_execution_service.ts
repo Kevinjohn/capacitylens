@@ -66,7 +66,10 @@ export interface ExecutePlanningIntentOptions {
   companyId: string
   intent: PlanningIntent
   accessGrant: PlanningAccessGrant
-  /** The mutable, complete company snapshot; the caller keeps its own before-image. */
+  /**
+   * The mutable company snapshot: the whole company, or for a single-entity intent the rows
+   * `resolveMutationScope` names. The caller keeps its own before-image.
+   */
   data: AppData
   identity: RestorationIdentity
   /** The edited row's `updatedAt` when its form opened; only single-row updates check it. */
@@ -99,7 +102,7 @@ export class PlanningExecutionService {
   }
 
   /**
-   * Applies one intent to the caller's transaction and mutable, complete company snapshot.
+   * Applies one intent to the caller's transaction and mutable company snapshot.
    * The caller retains a separate before-image and owns rollback, revision, audit and commitment.
    * Typed allocation deletes return a new restoration group; restore returns the group it consumed.
    */
