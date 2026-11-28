@@ -5,6 +5,7 @@ import { useActiveScopedData } from '@/store/useScopedData'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import { LAYOUT } from './layout'
 import { buildSchedulerModel, applyVisibleUtilisation } from './schedulerModel'
+import { applyPendingVisualOverlay } from './pendingVisualOverlay'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
 import { buildVisibleSpanLabels, resolveVisibleWindow } from './visibleSpan'
 import { buildAverageUtilisationLabel } from './schedulerGridDialog'
@@ -111,19 +112,29 @@ function useSchedulerModelProjection({
     [companyPrefs, companyWorkingDays]
   )
   const capacity = useStore(buildPlanningCapacity)
+  const phase = useStore((state) => state.planning.phase)
+  // Bars show the write in flight; capacity above stays built from the confirmed rows only.
+  const drawnData = useMemo(() => {
+    const allocations = applyPendingVisualOverlay(
+      data.allocations,
+      phase,
+      data.companies[0]?.id ?? ''
+    )
+    return allocations === data.allocations ? data : { ...data, allocations }
+  }, [data, phase])
   // The static model spans the timeline so scrolling does not rebuild it. It sums no utilisation,
   // because the visible projection below sets the visible window's.
   const staticModel = useMemo(
     () =>
       buildSchedulerModel({
-        data,
+        data: drawnData,
         geom,
         days,
         capacity,
         filters: ui.filters,
         preferences: modelPreferences,
       }),
-    [data, geom, days, capacity, ui.filters, modelPreferences]
+    [drawnData, geom, days, capacity, ui.filters, modelPreferences]
   )
   return useMemo(
     () =>

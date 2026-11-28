@@ -115,6 +115,8 @@ function BarTrigger(props: AllocationBarViewProps) {
       data-testid="allocation-bar"
       data-alloc-id={bar.allocation.id}
       data-status={bar.allocation.status}
+      data-pending={bar.isPending ? 'true' : undefined}
+      aria-busy={bar.isPending}
       role={canEdit ? 'button' : 'img'}
       tabIndex={0}
       aria-label={props.ariaLabel}
@@ -125,7 +127,7 @@ function BarTrigger(props: AllocationBarViewProps) {
       onFocus={props.onFocus}
       onBlur={props.onBlur}
       onKeyDown={props.onKeyDown}
-      className={`scheduler-bar group absolute flex select-none items-center overflow-hidden rounded-md text-xs font-medium shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md ${dragging ? 'shadow-lg ring-black/10' : ''}`}
+      className={`scheduler-bar group absolute flex select-none items-center overflow-hidden rounded-md text-xs font-medium shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md ${dragging ? 'shadow-lg ring-black/10' : ''} ${bar.isPending ? 'pointer-events-none opacity-80' : ''}`}
       style={{
         left: props.insetLeft,
         width: props.insetWidth,

@@ -16,6 +16,7 @@ As an Editor, I want to drag an allocation along its lane so that I can change i
 
 - Dragging an allocation body moves it by whole days on the same resource. Unless Ignore working days is set, a moved start that falls on a non-working day moves on to the next working day in the drag direction, and the allocation keeps its working-day length.
 - The resulting bar shows the updated dates.
+- While the save is in flight the bar shows at its new dates, faded and not draggable; a refusal returns it to its confirmed place.
 
 ## User flow
 
@@ -64,3 +65,4 @@ The slide math uses literal calendar movement for Ignore working days or zero me
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [pendingVisualOverlay.ts](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)

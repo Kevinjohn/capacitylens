@@ -16,6 +16,7 @@ As an Editor, I want to drag an allocation onto another resource so that I can r
 
 - Dragging an allocation to another resource reassigns it when valid.
 - The bar appears on the destination resource row.
+- While the save is in flight the bar shows at its new row and dates, faded and not draggable; a refusal returns it to its confirmed place.
 
 ## User flow
 
@@ -65,4 +66,5 @@ A zero-column drop can still reassign. It offers the original start and re-place
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [pendingVisualOverlay.ts](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
 - [AllocationBar.pointerDrag.interaction.test.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.pointerDrag.interaction.test.tsx#L202)
