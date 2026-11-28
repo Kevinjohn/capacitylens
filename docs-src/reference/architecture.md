@@ -126,6 +126,11 @@ Then, in order:
     names (`resolveMutationScope` in `apps/backend/app/services/planning/mutation_scope.ts`).
     Catalogue, resource, settings and restore intents, whose rules read across the company, and
     bulk lists of more than 500 ids read the whole company with `readStateWithClient`.
+    Both reads, like every company state read, build no model instance: each table's model
+    query keeps its company and soft-delete scopes, runs the model's own `before:fetch` hooks
+    (Lucid skips them for plain rows), reads plain rows with `pojo()`, and `transformStoredRows`
+    (`apps/backend/app/transformers/row_transformer.ts`) applies the model's column options as
+    `serialize()` would. A model read on a transaction adds two listeners per row to it.
     `structuredClone` copies what was read into the working state the write changes.
 11. `executePlanningIntent` (`apps/backend/app/services/planning/planning_execution_service.ts`) re-checks the write
     permission, then `writeEntity` (`apps/backend/app/services/planning/entity_write_service.ts`) applies
@@ -153,7 +158,8 @@ To time this path and the planning read at agency scale, run `benchmark:planning
 `apps/backend` on a scratch database under the system temporary directory, once per scale (`small`,
 `medium` or `large`). It prints p50, p95 and maximum times for the service call and its whole
 transaction, and how much of each call reads and copies company rows; `--iterations` and `--warmup`
-set the number of calls. It is a manual measurement, not part of any test suite or gate:
+set the number of calls. It also times the same rows as plain SQL and as model instances, for
+comparison with the state read. It is a manual measurement, not part of any test suite or gate:
 
 ```sh
 dir="${TMPDIR:-/tmp}/capacitylens-benchmark"
@@ -274,7 +280,7 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 
 | Capability | Entry | Owning module | Transaction owner | Live authorization check | Projection point | Failure codes | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle; when `ifRevision` is the current revision no planning entity table is read and no rows are sent, only access, revision, today and history; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `transformState` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/unit/state_transformer.spec.ts` |
+| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` is the current revision no planning entity table is read and no rows are sent, only access, revision, today and history; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `transformState` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/state_transformer.spec.ts` |
 | Archive recovery read | `GET …/planning/archive`; archive screens | `app/services/planning_service.ts` `readArchiveRecovery` | Read-only `withActor` | `resolvePlanningAccess` plus `canWrite` (false under view-as) | `archiveRecovery` identity-only rows | `E_AUTHORIZATION_DENIED`, `E_MASQUERADE_READ_ONLY`, `E_ACCOUNT_MEMBERSHIP_LOST` | `tests/functional/planning/archive_recovery.spec.ts` |
 | Allocation intents | `POST …/planning/mutations`, `allocation.*`; scheduler | `app/services/planning/planning_execution_service.ts`, `app/services/planning/planning_writer_service.ts` | `withActor` in `mutatePlanning` | `resolvePlanningAccess`, `planning:write` ability, access grant re-check, privacy gate | `buildProjectionChanges` | Planning failure table | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/availability.spec.ts`, `tests/functional/planning/company_bulk.spec.ts` |
 | Catalogue intents | `POST …/planning/mutations`, `catalogue.*`; catalogue editors | `app/services/planning/planning_execution_service.ts`, `app/services/planning/entity_rules.ts` | `withActor` in `mutatePlanning` | As allocation, plus owner-only privacy fields and the built-in client | `buildProjectionChanges` | Failure table, restoration confirmation, `E_PLANNING_CONFLICT` | `tests/functional/planning/operations.spec.ts`, `tests/functional/planning/independent_operations.spec.ts` |

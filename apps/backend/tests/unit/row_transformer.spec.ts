@@ -1,7 +1,17 @@
 import { test } from '@japa/runner'
+import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { FIXTURE_TIME_OFF } from '@capacitylens/shared/data/fixtures'
 import TimeOff from '#models/time_off'
-import { transformRow } from '#transformers/row_transformer'
+import { booleanColumn } from '#services/models/scalar_column'
+import { transformRow, transformStoredRows } from '#transformers/row_transformer'
+
+/** A model with a renamed, a hidden and a converted column, which no product model has together. */
+class Booking extends BaseModel {
+  @column({ isPrimary: true }) declare id: string
+  @column({ serializeAs: 'from' }) declare startDate: string
+  @column({ serializeAs: null }) declare secret: string
+  @column(booleanColumn('bookings', 'is_open')) declare isOpen: boolean | null
+}
 
 test('produces a stored row in its wire shape and key order, without deletion metadata', ({
   assert,
@@ -33,4 +43,23 @@ test('produces a stored row in its wire shape and key order, without deletion me
     'type',
     'updatedAt',
   ])
+})
+
+test('produces a row read as a plain object as the hydrated model serialises it', ({ assert }) => {
+  const stored = {
+    is_open: 1,
+    secret: 'Kryptonite',
+    id: 'booking-1',
+    total: 3,
+    start_date: '2026-11-30',
+  }
+  const [row] = transformStoredRows(Booking, [stored])
+  assert.deepEqual(row, { isOpen: true, id: 'booking-1', from: '2026-11-30' })
+  const model = Booking.$createFromAdapterResult(stored)
+  if (!model) throw new Error('The stored row did not load')
+  assert.equal(JSON.stringify(row), JSON.stringify(transformRow(model)))
+  assert.throws(
+    () => transformStoredRows(Booking, [{ ...stored, is_open: 2 }]),
+    'Invalid persisted boolean in bookings.is_open'
+  )
 })
