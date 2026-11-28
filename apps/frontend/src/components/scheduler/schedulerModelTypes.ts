@@ -26,6 +26,8 @@ export interface BarLayout {
   seriesEnd?: ISODate
   /** True when the assignee is an external-party resource, the bar hides its hours. */
   external: boolean
+  /** Set while the planning write in flight changes this bar; see `applyPendingVisualOverlay`. */
+  isPending?: true
 }
 
 /** Per-day capacity state for a lane background cell. */

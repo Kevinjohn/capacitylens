@@ -103,6 +103,10 @@ function buildBars(input: {
       ...(client ? { client: client.name } : {}),
       ...(seriesEnd ? { seriesEnd } : {}),
       external: input.external,
+      // The pending overlay marks the rows it draws; confirmed rows carry no such field.
+      ...('isPending' in allocation && allocation.isPending === true
+        ? { isPending: true as const }
+        : {}),
     }
   })
   return { bars, laneCount }
