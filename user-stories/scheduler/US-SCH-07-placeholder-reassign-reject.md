@@ -48,9 +48,9 @@ The effective project can come from a Project-specific activity or the allocatio
 
 **Code references:**
 
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L183)
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L255)
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L295)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L189)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L154)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L89)
 - [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L374)

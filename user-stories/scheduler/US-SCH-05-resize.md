@@ -52,12 +52,12 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 
 **Code references:**
 
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L193)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L201)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L70)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L126)
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L65)
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L255)
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L295)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
 - [allocationDrag.ts](../../apps/frontend/src/components/scheduler/allocationDrag.ts#L24)
 - [gestureMath.ts](../../apps/frontend/src/lib/gestureMath.ts#L81)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L74)

@@ -1,16 +1,9 @@
-import { Fragment } from 'react'
 import { Plus, Users } from 'lucide-react'
 import type { Resource, ResourceKind } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import {
-  AddButton,
-  ColorSwatch,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-} from '@/components/common/ui'
+import { AddButton, ColorSwatch, EmptyState } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
 import { Badge } from '@/components/ui/badge'
-import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
 import { Separator } from '@/components/ui/separator'
 import { resolveResourceDisplayName } from '@/lib/metadata'
 import { FavouriteButton } from './FavouriteButton'
@@ -141,7 +134,7 @@ type ResourceRowsProps = ResourceListContentProps & {
   enrich?: { description: string; action: { label: string; onClick: () => void } }
 }
 
-function ResourceRows({ rows, empty, enrich, ...props }: ResourceRowsProps) {
+function ResourceRows({ rows, empty, enrich, model, onEdit, onRequestArchive }: ResourceRowsProps) {
   if (rows.length === 0) {
     return (
       <EmptyState
@@ -158,48 +151,32 @@ function ResourceRows({ rows, empty, enrich, ...props }: ResourceRowsProps) {
     )
   }
   return (
-    <ItemGroup className="rounded-md border bg-card">
-      {rows.map((resource, index) => (
-        <Fragment key={resource.id}>
-          {index > 0 && <ItemSeparator />}
-          <ResourceRow resource={resource} {...props} />
-        </Fragment>
-      ))}
-    </ItemGroup>
-  )
-}
-
-function ResourceRow({
-  resource,
-  model,
-  onEdit,
-  onRequestArchive,
-}: Pick<ResourceListContentProps, 'model' | 'onEdit' | 'onRequestArchive'> & {
-  resource: Resource
-}) {
-  const metadata = model.buildMetadata(resource)
-  const displayName = resolveResourceDisplayName(resource)
-  return (
-    <Item size="sm" role="listitem" data-testid="resource-row" className="rounded-none">
-      <ItemContent className="flex-row flex-wrap items-center gap-2">
-        <ColorSwatch color={model.resolveSwatchColor(resource)} />
-        <span className="font-medium">{displayName}</span>
-        {resource.kind === 'placeholder' && (
-          <Badge variant="outline">{m.list_resources_placeholder_badge()}</Badge>
-        )}
-        {metadata && <span className="text-sm text-muted-foreground">{` · ${metadata}`}</span>}
-      </ItemContent>
-      <ItemActions>
-        {resource.kind === 'person' && <FavouriteButton resource={resource} />}
-        <EditButton
-          label={m.list_edit_aria({ name: displayName })}
-          onClick={() => onEdit(resource)}
-        />
-        <DeleteButton
-          label={m.list_resources_archive_aria({ name: displayName })}
-          onClick={() => onRequestArchive(resource)}
-        />
-      </ItemActions>
-    </Item>
+    <EntityRows
+      rows={rows}
+      rowTestId="resource-row"
+      contentClassName="flex-row flex-wrap items-center gap-2"
+      renderContent={(resource) => {
+        const metadata = model.buildMetadata(resource)
+        return (
+          <>
+            <ColorSwatch color={model.resolveSwatchColor(resource)} />
+            <span className="font-medium">{resolveResourceDisplayName(resource)}</span>
+            {resource.kind === 'placeholder' && (
+              <Badge variant="outline">{m.list_resources_placeholder_badge()}</Badge>
+            )}
+            {metadata && <span className="text-sm text-muted-foreground">{` · ${metadata}`}</span>}
+          </>
+        )
+      }}
+      renderLeadingActions={(resource) =>
+        resource.kind === 'person' && <FavouriteButton resource={resource} />
+      }
+      editLabel={(resource) => m.list_edit_aria({ name: resolveResourceDisplayName(resource) })}
+      removeLabel={(resource) =>
+        m.list_resources_archive_aria({ name: resolveResourceDisplayName(resource) })
+      }
+      onEdit={onEdit}
+      onRemove={onRequestArchive}
+    />
   )
 }

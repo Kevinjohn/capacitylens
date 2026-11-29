@@ -44,6 +44,6 @@ Prev and Next are available to Schedule readers. The action changes display stat
 
 - [ToolbarDateNavigation.tsx](../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx#L35)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L195)
-- [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L183)
+- [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L170)
 - [useStore.ts](../../apps/frontend/src/store/useStore.ts#L63)
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)

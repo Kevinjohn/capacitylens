@@ -1,22 +1,16 @@
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { isBuiltinClient } from '@capacitylens/shared/data/internalClient'
-import {
-  ColorSwatch,
-  ConfirmDialog,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-  ListPage,
-} from '@/components/common/ui'
+import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
+import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ClientForm } from './ClientForm'
 import type { Client } from '@capacitylens/shared/types/entities'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { m } from '@/i18n'
 import { buildQuotedContextName } from '@capacitylens/shared/domain/privateNames'
-import { Fragment, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Briefcase, Plus } from 'lucide-react'
-import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
 import { byName } from '@/lib/displayOrder'
 import { ArchivedEntitySection } from '@/components/common/ArchivedEntitySection'
 
@@ -33,29 +27,21 @@ interface ClientItemsProps {
 
 function ClientItems({ clients, onEdit, onArchive }: ClientItemsProps) {
   return (
-    <ItemGroup className="rounded-md border bg-card">
-      {clients.map((client, index) => (
-        <Fragment key={client.id}>
-          {index > 0 && <ItemSeparator />}
-          <Item size="sm" role="listitem" data-testid="client-row" className="rounded-none">
-            <ItemContent className="flex-row items-center gap-2">
-              <ColorSwatch color={client.color} />
-              {client.name}
-            </ItemContent>
-            <ItemActions>
-              <EditButton
-                label={m.list_edit_aria({ name: client.name })}
-                onClick={() => onEdit(client)}
-              />
-              <DeleteButton
-                label={m.list_clients_archive_aria({ name: client.name })}
-                onClick={() => onArchive(client)}
-              />
-            </ItemActions>
-          </Item>
-        </Fragment>
-      ))}
-    </ItemGroup>
+    <EntityRows
+      rows={clients}
+      rowTestId="client-row"
+      contentClassName="flex-row items-center gap-2"
+      renderContent={(client) => (
+        <>
+          <ColorSwatch color={client.color} />
+          {client.name}
+        </>
+      )}
+      editLabel={(client) => m.list_edit_aria({ name: client.name })}
+      removeLabel={(client) => m.list_clients_archive_aria({ name: client.name })}
+      onEdit={onEdit}
+      onRemove={onArchive}
+    />
   )
 }
 
@@ -100,15 +86,13 @@ export function ClientList() {
       {creating && <ClientForm onClose={() => setCreating(false)} />}
       {editing && <ClientForm client={editing} onClose={() => setEditing(null)} />}
       {confirming && (
-        <ConfirmDialog
+        <ConfirmRemoveDialog
+          item={confirming}
+          removal="archive"
           title={m.list_clients_archive_title()}
           message={buildClientArchiveMessage(confirming)}
-          confirmLabel={m.list_archive()}
-          onConfirm={() => {
-            void archive('clients', confirming.id)
-            setConfirming(null)
-          }}
-          onCancel={() => setConfirming(null)}
+          remove={(client) => archive('clients', client.id)}
+          onClose={() => setConfirming(null)}
         />
       )}
     </ListPage>

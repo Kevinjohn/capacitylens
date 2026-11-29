@@ -36,7 +36,7 @@ flowchart TD
   access -->|changed| command["updateSetting passes showTaskFieldInSchedule to the shared company setting write path"]
   command -->|accepted state| saved["hasVisibleTaskFieldInSchedule reads the accepted company setting"]
   saved --> field["AllocationScheduleFields TaskField uses the flag to show or omit the form input"]
-  saved --> bar["AllocationBar uses Task in the accessible name and AllocationBarView uses it in the popover when enabled"]
+  saved --> bar["AllocationBar uses Task in the accessible name and in the popover when enabled"]
 ```
 
-**Code references:** [useSettingsViewModel.ts:55](../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L55) · [SettingsSchedulingSection.tsx:183](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L183) · [selectors.ts:76](../../apps/frontend/src/store/selectors.ts#L76) · [AllocationScheduleFields.tsx:45](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L45) · [AllocationBar.tsx:72](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L72) · [AllocationBarView.tsx:214](../../apps/frontend/src/components/scheduler/AllocationBarView.tsx#L214)
+**Code references:** [useSettingsViewModel.ts:64](../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64) · [SettingsSchedulingSection.tsx:183](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L183) · [selectors.ts:76](../../apps/frontend/src/store/selectors.ts#L76) · [AllocationScheduleFields.tsx:45](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L45) · [AllocationBar.tsx:80](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L80) · [AllocationBar.tsx:463](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L463)

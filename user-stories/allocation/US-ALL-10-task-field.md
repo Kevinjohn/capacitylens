@@ -35,7 +35,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Form["useAllocationScheduleState seeds a blank create Task or saved edit value"] --> Flag{"AllocationScheduleFields sees showTaskFieldInSchedule?"}
+  Form["initAllocationForm seeds a blank create Task or saved edit value"] --> Flag{"AllocationScheduleFields sees showTaskFieldInSchedule?"}
   Flag -->|enabled| Text["Task input may be entered or cleared"]
   Flag -->|disabled| Retain["Input absent; draft retains saved value"]
   Text --> Parse["parseAllocationIntentDraft → parseOptionalTask"]
@@ -44,7 +44,7 @@ flowchart TD
   Parse -->|valid| Diff["Task text or null enters the ordinary create/edit draft"]
   Diff -->|unchanged edit| Close["Close without dispatch"]
   Diff -->|changed| Commit["Scoped planning mutation authorizes and validates before persistence"]
-  Commit -->|committed and reconciled| Display["AllocationBar and AllocationBarView include Task when enabled"]
+  Commit -->|committed and reconciled| Display["AllocationBar includes Task in its name and popover when enabled"]
   Commit -->|refused| Error["Form error; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read verifies saved value without replay"]
 ```
@@ -54,12 +54,12 @@ Save follows the [create](US-ALL-01-create.md) or [edit](US-ALL-02-edit.md) vali
 **Code references:**
 
 - [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L45)
-- [useAllocationScheduleState.ts](../../apps/frontend/src/components/scheduler/useAllocationScheduleState.ts#L109)
+- [allocationDialogDraft.ts](../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L144)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L69)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L127)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L72)
-- [AllocationBarView.tsx](../../apps/frontend/src/components/scheduler/AllocationBarView.tsx#L214)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L80)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L463)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)

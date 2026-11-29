@@ -4,96 +4,56 @@ import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { generateRepeatingStartDates } from '@capacitylens/shared/lib/repeatingDates'
 import { buildRepeatedAllocationDrafts } from '@capacitylens/shared/lib/repeatingOccurrences'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
-import { MAX_HOURS_PER_DAY } from '@capacitylens/shared/types/entities'
 import { resolveRepeatPattern } from '@/lib/repeatingAllocations'
 
-import type { AllocationDialogSnapshot } from './AllocationDialogSnapshot'
+import { buildDraftValidationInput } from './allocationDialogDraft'
+import type {
+  AllocationDraftContext,
+  AllocationDraftSchedule,
+  AllocationDraftTarget,
+  DraftValidationSource,
+} from './allocationDialogDraft'
+import { validateAllocationDraft } from './allocationDraft'
 
-type ExpansionInput = Pick<
-  AllocationDialogSnapshot,
-  | 'activityId'
-  | 'create'
-  | 'attributedProjectId'
-  | 'daysOfWork'
-  | 'daysOver'
-  | 'effEndDate'
-  | 'effHoursPerDay'
-  | 'ignoreWorkingDays'
-  | 'isBlocks'
-  | 'isDays'
-  | 'isExternal'
-  | 'mode'
-  | 'note'
-  | 'task'
-  | 'repeat'
-  | 'repeatUntil'
-  | 'repeatUntilMaximum'
-  | 'repeatUntilMinimum'
-  | 'resourceId'
-  | 'selectedActivity'
-  | 'selectedEffectiveProjectId'
-  | 'selectedResource'
-  | 'selectedEffectiveWeek'
-  | 'spanFitsDateDomain'
-  | 'startDate'
-  | 'status'
-  | 'validDaysOver'
->
+type ExpansionInput = {
+  target: AllocationDraftTarget
+  schedule: DraftValidationSource['schedule'] &
+    Pick<
+      AllocationDraftSchedule,
+      | 'daysOver'
+      | 'effEndDate'
+      | 'ignoreWorkingDays'
+      | 'note'
+      | 'task'
+      | 'selectedEffectiveWeek'
+      | 'status'
+    >
+  context: Pick<AllocationDraftContext, 'create' | 'isBlocks' | 'isDays' | 'mode'>
+}
 
-function resolveExpansionSettings(input: ExpansionInput) {
-  const { activityId, create, repeat, resourceId, selectedEffectiveWeek, selectedResource } = input
-  if (!create || repeat === 'none' || !selectedResource || selectedEffectiveWeek === undefined) {
-    return null
+// The preview needs a repeated creation with a chosen assignee, activity and working week.
+function resolveExpansionSettings({ target, schedule, context }: ExpansionInput) {
+  const { selectedEffectiveWeek, repeat } = schedule
+  const { selectedResource, selectedActivity } = target
+  if (!context.create || repeat === 'none' || !selectedResource || !selectedActivity) return null
+  if (selectedEffectiveWeek === undefined) return null
+  return { repeat, selectedEffectiveWeek, selectedResource }
+}
+
+// Save validates the typed fields; the preview also needs the derived end it would enumerate.
+function hasValidDerivedSpan({ startDate, effEndDate }: ExpansionInput['schedule']) {
+  if (!isValidISODate(startDate) || !isValidISODate(effEndDate) || effEndDate < startDate) {
+    return false
   }
-  if (!resourceId || !activityId) return null
-  return { activityId, repeat, resourceId, selectedEffectiveWeek, selectedResource }
-}
-
-function hasValidExpansionDates(input: ExpansionInput) {
-  const {
-    effEndDate: endDate,
-    repeatUntil,
-    repeatUntilMaximum,
-    repeatUntilMinimum,
-    spanFitsDateDomain,
-    startDate,
-    validDaysOver,
-    isBlocks,
-    isDays,
-  } = input
-  if (!isValidISODate(startDate) || !isValidISODate(endDate) || endDate < startDate) return false
-  if (!isValidISODate(repeatUntil) || repeatUntil < repeatUntilMinimum) return false
-  if (!repeatUntilMaximum || repeatUntil > repeatUntilMaximum) return false
-  if (countDaysInclusive(startDate, endDate) > MAX_SPAN_DAYS) return false
-  return !(isDays || isBlocks) || (validDaysOver && spanFitsDateDomain)
-}
-
-function hasValidExpansionLoad(input: ExpansionInput) {
-  const { daysOfWork, effHoursPerDay: hoursPerDay, isBlocks, isDays, isExternal } = input
-  if (isDays && !(daysOfWork > 0)) return false
-  if (isExternal || isBlocks) return true
-  return Number.isFinite(hoursPerDay) && hoursPerDay > 0 && hoursPerDay <= MAX_HOURS_PER_DAY
+  return countDaysInclusive(startDate, effEndDate) <= MAX_SPAN_DAYS
 }
 
 function buildExpansion(
-  input: ExpansionInput,
-  context: NonNullable<ReturnType<typeof resolveExpansionSettings>>
+  { target, schedule, context }: ExpansionInput,
+  settings: NonNullable<ReturnType<typeof resolveExpansionSettings>>
 ) {
-  const {
-    attributedProjectId,
-    daysOver,
-    effEndDate: endDate,
-    effHoursPerDay: hoursPerDay,
-    ignoreWorkingDays,
-    isExternal,
-    mode,
-    note,
-    task,
-    repeatUntil,
-    startDate,
-    status,
-  } = input
-  const { activityId, repeat, resourceId, selectedEffectiveWeek, selectedResource } = context
+  const { repeat, selectedEffectiveWeek, selectedResource } = settings
+  const { startDate, repeatUntil, note, task } = schedule
   try {
     const { startDates } = generateRepeatingStartDates(
       startDate,
@@ -102,21 +62,21 @@ function buildExpansion(
     )
     const drafts = buildRepeatedAllocationDrafts(
       {
-        resourceId,
-        activityId,
+        resourceId: target.resourceId,
+        activityId: target.activityId,
         startDate,
-        endDate,
-        hoursPerDay,
-        status,
+        endDate: schedule.effEndDate,
+        hoursPerDay: schedule.effHoursPerDay,
+        status: schedule.status,
         ...(note ? { note } : {}),
         ...(task ? { task } : {}),
-        ignoreWorkingDays: isExternal ? true : ignoreWorkingDays,
-        ...(attributedProjectId ? { projectId: attributedProjectId } : {}),
+        ignoreWorkingDays: schedule.isExternal ? true : schedule.ignoreWorkingDays,
+        ...(target.attributedProjectId ? { projectId: target.attributedProjectId } : {}),
       },
       startDates,
       {
-        schedulingMode: mode,
-        daysOver,
+        schedulingMode: context.mode,
+        daysOver: schedule.daysOver,
         resource: selectedResource,
         effectiveWeek: selectedEffectiveWeek,
       }
@@ -130,16 +90,19 @@ function buildExpansion(
   }
 }
 
-/** Projects a repeated allocation for preview without persisting drafts. */
+/** Projects a repeated allocation for preview without persisting drafts. It previews only a draft
+ * that the allocation draft rules accept, so the preview and Save agree on what is valid. */
 export function buildRepeatExpansion(input: ExpansionInput) {
-  const { selectedActivity, selectedEffectiveProjectId } = input
-  const context = resolveExpansionSettings(input)
-  if (!context || !hasValidExpansionDates(input) || !hasValidExpansionLoad(input)) return null
+  const settings = resolveExpansionSettings(input)
+  if (!settings || !hasValidDerivedSpan(input.schedule)) return null
+  if (!validateAllocationDraft(buildDraftValidationInput(input), () => undefined)) return null
   if (
-    !selectedActivity ||
-    !validateAllocationAssignment(context.selectedResource, selectedEffectiveProjectId).ok
+    !validateAllocationAssignment(
+      settings.selectedResource,
+      input.target.selectedEffectiveProjectId
+    ).ok
   ) {
     return null
   }
-  return buildExpansion(input, context)
+  return buildExpansion(input, settings)
 }

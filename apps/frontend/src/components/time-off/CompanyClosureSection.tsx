@@ -1,30 +1,17 @@
-import { Fragment, useMemo } from 'react'
+import { useMemo } from 'react'
 import { startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 import { CalendarOff } from 'lucide-react'
 import type { Closure } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { useEntityListState } from '@/hooks/useEntityListState'
-import { useConfirmDelete } from '@/hooks/useConfirmDelete'
 import { formatShortDateRange } from '@/lib/dateDisplay'
 import { resolveWeekStart } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useStore } from '@/store/useStore'
-import {
-  AddButton,
-  ConfirmDialog,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-} from '@/components/common/ui'
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemSeparator,
-  ItemTitle,
-} from '@/components/ui/item'
+import { AddButton, EmptyState } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
+import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
+import { ItemDescription, ItemTitle } from '@/components/ui/item'
 import { ClosureForm } from './ClosureForm'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
 import { buildClosureList } from './timeOffView'
@@ -36,40 +23,28 @@ interface ClosureItemsProps {
 }
 
 function ClosureItems({ closures, onEdit, onDelete }: ClosureItemsProps) {
+  // Include the row's visible date range in each action's accessible name so voice input identifies the correct closure.
+  const labelContext = (closure: Closure) => ({
+    name: closure.name,
+    range: formatShortDateRange(closure.startDate, closure.endDate),
+  })
   return (
-    <ItemGroup className="rounded-md border bg-card">
-      {closures.map((closure, index) => {
-        // Include the row's visible date range in each action's accessible name so voice input identifies the correct closure.
-        const range = formatShortDateRange(closure.startDate, closure.endDate)
-        const labelContext = { name: closure.name, range }
-        return (
-          <Fragment key={closure.id}>
-            {index > 0 && <ItemSeparator />}
-            <Item
-              size="sm"
-              role="listitem"
-              data-testid="company-closure-row"
-              className="rounded-none"
-            >
-              <ItemContent>
-                <ItemTitle>{closure.name}</ItemTitle>
-                <ItemDescription>{range}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <EditButton
-                  label={m.list_closures_edit_aria(labelContext)}
-                  onClick={() => onEdit(closure)}
-                />
-                <DeleteButton
-                  label={m.list_closures_delete_aria(labelContext)}
-                  onClick={() => onDelete(closure)}
-                />
-              </ItemActions>
-            </Item>
-          </Fragment>
-        )
-      })}
-    </ItemGroup>
+    <EntityRows
+      rows={closures}
+      rowTestId="company-closure-row"
+      renderContent={(closure) => (
+        <>
+          <ItemTitle>{closure.name}</ItemTitle>
+          <ItemDescription>
+            {formatShortDateRange(closure.startDate, closure.endDate)}
+          </ItemDescription>
+        </>
+      )}
+      editLabel={(closure) => m.list_closures_edit_aria(labelContext(closure))}
+      removeLabel={(closure) => m.list_closures_delete_aria(labelContext(closure))}
+      onEdit={onEdit}
+      onRemove={onDelete}
+    />
   )
 }
 
@@ -82,7 +57,6 @@ export function CompanyClosureSection() {
   const deleteEntity = useStore((state) => state.deleteClosure)
   const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
     useEntityListState<Closure>()
-  const confirmDelete = useConfirmDelete(deleteEntity, () => setConfirming(null))
   const today = useCompanyToday()
   const currentWeekStart = startOfWeekISO(today, calendarWeekStartsOn)
   const closures = useMemo(
@@ -112,13 +86,13 @@ export function CompanyClosureSection() {
       {creating && <ClosureForm onClose={() => setCreating(false)} />}
       {editing && <ClosureForm closure={editing} onClose={() => setEditing(null)} />}
       {confirming && (
-        <ConfirmDialog
+        <ConfirmRemoveDialog
+          item={confirming}
+          removal="delete"
           title={m.list_closures_delete_title()}
           message={m.list_closures_delete_message()}
-          onConfirm={() => {
-            void confirmDelete(confirming.id)
-          }}
-          onCancel={() => setConfirming(null)}
+          remove={(closure) => deleteEntity(closure.id)}
+          onClose={() => setConfirming(null)}
         />
       )}
     </section>

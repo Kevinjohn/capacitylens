@@ -32,11 +32,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Model["schedulerRowModel builds BarLayout from projected allocation"] --> Status["BarTrigger in AllocationBarView sets data-status"]
+  Model["schedulerRowModel builds BarLayout from projected allocation"] --> Status["BarTrigger in AllocationBar sets data-status"]
   Status -->|Tentative| Tentative["Render hatching and dashed inline border"]
   Status -->|Completed| Completed["Render check glyph"]
   Status -->|Confirmed| Standard["Render standard bar"]
-  Model --> Note["AllocationBarView renders bullet when a Note exists"]
+  Model --> Note["AllocationBar renders bullet when a Note exists"]
   Model --> Name["AllocationBar builds role-specific accessible name"]
   Name -->|editable| Presence["Announce Note presence"]
   Name -->|read-only| Text["Include Note text"]
@@ -47,7 +47,7 @@ The accessible label names Tentative and Completed where applicable. Confirmed u
 **Code references:**
 
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L93)
-- [AllocationBarView.tsx](../../apps/frontend/src/components/scheduler/AllocationBarView.tsx#L56)
-- [AllocationBarView.tsx](../../apps/frontend/src/components/scheduler/AllocationBarView.tsx#L111)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L50)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L305)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L360)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L58)
 - [metadata.ts](../../apps/frontend/src/lib/metadata.ts#L69)

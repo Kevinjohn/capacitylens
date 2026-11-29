@@ -5,7 +5,7 @@ import type { useStore } from '@/store/useStore'
 export interface MemberOperationDependencies {
   requestCompanyId: () => string
   isActiveCompany: (companyId: string) => boolean
-  withMemberAction: (key: string, body: (companyId: string) => Promise<void>) => Promise<void>
+  withMemberAction: (body: (companyId: string) => Promise<void>) => Promise<void>
   fail: FieldError['fail']
   setNotice: ReturnType<typeof useStore.getState>['setNotice']
 }

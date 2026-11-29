@@ -39,7 +39,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Edit["AllocationTargetFields renders edit-only Assignee choices from useAllocationTargetState"] --> Change["changeAssignee updates the form draft"]
+  Edit["AllocationTargetFields renders edit-only Assignee choices from useAllocationDialogState"] --> Change["changeAssignee updates the form draft"]
   Change -->|bound placeholder| Reset["Set bound project and clear Activity"]
   Reset --> Submit["createAllocationIntents checks opening basis, parses and preflights new assignment"]
   Change -->|other resource| Submit
@@ -59,8 +59,8 @@ Ignore working days can bypass the working-day check for a reassignment. Availab
 **Code references:**
 
 - [AllocationTargetFields.tsx](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
-- [useAllocationTargetState.ts](../../apps/frontend/src/components/scheduler/useAllocationTargetState.ts#L54)
-- [useAllocationTargetState.ts](../../apps/frontend/src/components/scheduler/useAllocationTargetState.ts#L279)
+- [allocationDialogSelection.ts](../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L204)
+- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L229)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L134)

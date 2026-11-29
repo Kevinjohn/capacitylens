@@ -35,7 +35,7 @@ flowchart TD
   Layer["BarsLayer renders work bars for permitted Schedule readers"] --> Mode{"Work draw mode?"}
   Mode -->|Time off| Inert["Inert bars"]
   Mode -->|Work| Open["AllocationBar hover or focus sets popoverOpen"]
-  Open --> View["AllocationBarView gates TooltipRoot and BarPopover on open and idle"]
+  Open --> View["AllocationBar gates TooltipRoot and BarPopover on open and idle"]
   View --> Details["Render safe projected attribution, dates and details"]
   View -->|blur, pointer leave or Escape| Close["Clear popoverOpen"]
   View -->|editor gesture starts| Close
@@ -46,7 +46,7 @@ Projected attribution may contain both client and project or just the one availa
 **Code references:**
 
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L96)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L193)
-- [AllocationBarView.tsx](../../apps/frontend/src/components/scheduler/AllocationBarView.tsx#L162)
-- [AllocationBarView.tsx](../../apps/frontend/src/components/scheduler/AllocationBarView.tsx#L228)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L104)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L201)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L411)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L477)

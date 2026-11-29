@@ -9,7 +9,7 @@ import type {
   PersonScheduleEntry as PersonScheduleEntryModel,
   PersonScheduleTimeOffEntry,
 } from './personScheduleTypes'
-import { roundToHundredths } from '@/lib/roundToHundredths'
+import { roundToHundredths } from '@/lib/numberDisplay'
 
 interface PersonScheduleEntryProps {
   entry: PersonScheduleEntryModel
