@@ -185,6 +185,15 @@ describe('action and identity token contrast', () => {
 
 // Check every adjacent app surface so the shared focus indicator keeps at least 3:1 contrast in both themes.
 describe('global focus outline contrast (WCAG 1.4.11 non-text >=3:1)', () => {
+  // Composed Radix and Sidebar primitives focus through [tabindex]; without it they fall back to a ~2:1 ring.
+  it('applies the opaque brand outline to tabindex-composed primitives', () => {
+    // Comments name [tabindex] too, so match the rules alone.
+    const rules = indexCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(rules).toMatch(
+      /\[tabindex\][^{}]*?\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--color-brand\)/
+    )
+  })
+
   it.each([
     ['light canvas', '#2563eb', '#f4f5f8'],
     ['light surface/popover', '#2563eb', '#ffffff'],
@@ -194,6 +203,14 @@ describe('global focus outline contrast (WCAG 1.4.11 non-text >=3:1)', () => {
     ['dark elevated/popover', '#60a5fa', '#1d212c'],
   ])('keeps the outline visible against the %s', (_name, outline, adjacent) => {
     expect(calculateContrastRatio(outline, adjacent)).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('reduced-motion animation reset', () => {
+  it('bounds infinite utility animations to one near-instant iteration', () => {
+    expect(indexCss).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation-duration:\s*0\.01ms !important;[\s\S]*?animation-iteration-count:\s*1 !important;/
+    )
   })
 })
 
