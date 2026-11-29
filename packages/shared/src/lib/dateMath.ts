@@ -22,8 +22,8 @@ export const MAX_ISO_DATE = '9999-12-31' as ISODate
 // Precondition (load-bearing): every `ISODate` argument must be a validated,
 // zero-padded "YYYY-MM-DD" string. These helpers are pure and deliberately do not
 // re-validate: `validateDateRange` (lib/integrity.ts, via `isValidISODate`) enforces
-// it at every write boundary (store add/update, import remap, server validate), and
-// import normalises dates on the way in. Pass an invalid/unpadded string and `parseISO`
+// it at every write boundary (store add/update, import, server validate); import rejects
+// an invalid date instead of normalising it. Pass an invalid/unpadded string and `parseISO`
 // returns an Invalid Date whose downstream `format()` throws a RangeError. Extended-year input
 // can parse, but `formatISODate` rejects any output outside the four-digit product domain. Do not
 // "harden" that by wrapping these in try/catch: it would swallow a real upstream bug in
@@ -114,7 +114,7 @@ export function startOfWeekISO(date: ISODate, weekStartsOn: 0 | 1 = 1): ISODate 
  * calls, and this is the scheduler's hottest path (called per resource × per day ×
  * per allocation when building day capacity). The zero-padding assumption is not just
  * convention: `validateDateRange` (integrity.ts) rejects any non-`YYYY-MM-DD` date at
- * every write boundary (store add/update, import remap, server validate), so an
+ * every write boundary (store add/update, import, server validate), so an
  * unpadded date like "2026-6-1" can never reach this comparison. */
 export function isWithin(date: ISODate, start: ISODate, end: ISODate): boolean {
   return date >= start && date <= end

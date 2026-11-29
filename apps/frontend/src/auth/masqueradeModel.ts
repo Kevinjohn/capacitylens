@@ -1,8 +1,4 @@
-import type {
-  ClientMasqueradeEndReason,
-  MasqueradeState,
-  MasqueradeStatus,
-} from '@capacitylens/shared/domain/masquerade'
+import type { ClientMasqueradeEndReason, MasqueradeState, MasqueradeStatus } from './masqueradeApi'
 import type { masqueradeApi } from './masqueradeApi'
 import type { StoreState } from '@/store/types'
 import {

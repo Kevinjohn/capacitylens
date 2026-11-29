@@ -1,4 +1,4 @@
-import { isWeekdaySet } from '@capacitylens/shared/lib/companyWorkingDays'
+import { isWeekdaySet } from '@capacitylens/shared/lib/workingWeek'
 import { isPresetColor } from '@capacitylens/shared/lib/color'
 import {
   hasDisallowedChars,

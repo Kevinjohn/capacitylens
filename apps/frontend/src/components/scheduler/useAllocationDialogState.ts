@@ -1,6 +1,6 @@
 import { useFormLifetimeClose } from '@/hooks/useFormLifetimeClose'
 import { m } from '@/i18n'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { parseDate } from '@capacitylens/shared/lib/dateMath'
 import { hasHourlyLoad } from '@capacitylens/shared/types/entities'
 import { useEffect, useMemo, useRef, useState } from 'react'

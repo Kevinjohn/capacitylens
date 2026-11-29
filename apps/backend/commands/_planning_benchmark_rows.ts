@@ -9,7 +9,7 @@ import type {
 } from '@capacitylens/shared/types/entities'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
-import { buildDefaultCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { buildDefaultCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { PRESET_COLORS } from '@capacitylens/shared/lib/color'
 import { addDaysISO, getWeekday, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 

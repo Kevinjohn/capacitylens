@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { AppData, ISODate, ScopedEntityKey } from '@capacitylens/shared/types/entities'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { productModels } from '#services/models/product_models'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import {

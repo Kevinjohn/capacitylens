@@ -10,7 +10,7 @@ import {
   makeAlloc,
   makeTimeOff,
   makeClosure,
-} from './capacityTestKit.js'
+} from '../../../tests/helpers/capacityTestKit.js'
 
 describe('resource availability boundaries', () => {
   const boundedResource = makeResource({

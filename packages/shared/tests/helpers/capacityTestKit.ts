@@ -1,4 +1,4 @@
-import { NULLABLE_FIELDS } from '../../types/nullableFields.js'
+import { NULLABLE_FIELDS } from '../../src/types/nullableFields.js'
 import {
   buildCapacityAdvisory as capacityAdvisoryWithWeek,
   buildCapacityWindow as buildCapacityWindowWithWeek,
@@ -7,10 +7,10 @@ import {
   resolveAvailableHoursForWeekday,
   resolveScheduledHoursOnDay as scheduledHoursOnDayWithWeek,
   resolveUtilisationFromCapacity,
-} from '../capacity.js'
-import { getWeekday } from '../dateMath.js'
-import type { DayCapacity, CapacityAllocationInput } from '../capacity.js'
-import { resolveEffectiveWorkingWeek } from '../effectiveWorkingWeek.js'
+} from '../../src/lib/capacity.js'
+import { getWeekday } from '../../src/lib/dateMath.js'
+import type { DayCapacity, CapacityAllocationInput } from '../../src/lib/capacity.js'
+import { resolveEffectiveWorkingWeek } from '../../src/lib/workingWeek.js'
 import type {
   Allocation,
   Closure,
@@ -18,7 +18,7 @@ import type {
   Resource,
   TimeOff,
   Weekday,
-} from '../../types/entities.js'
+} from '../../src/types/entities.js'
 
 export function requireValueAt<T>(values: readonly T[], index: number): T {
   const value = values[index]

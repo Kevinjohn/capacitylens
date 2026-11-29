@@ -1,5 +1,5 @@
 import { listDaysISO, getWeekday } from '../lib/dateMath.js'
-import { resolveEffectiveWorkingWeek, hasEffectiveWeekDay } from '../lib/effectiveWorkingWeek.js'
+import { resolveEffectiveWorkingWeek, hasEffectiveWeekDay } from '../lib/workingWeek.js'
 import { isValidISODate } from '../lib/isoDates.js'
 import type { ValidationResult } from '../lib/integrity.js'
 import { isExternalResource, isPlaceholderResource } from '../types/entities.js'

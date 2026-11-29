@@ -9,7 +9,7 @@ import {
 } from '@capacitylens/shared/domain/mutations'
 import { assertAllocationPlacement } from '@capacitylens/shared/domain/placement'
 import { DomainError } from '@capacitylens/shared/domain/errors'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import type { Allocation, AppData } from '@capacitylens/shared/types/entities'
 import DeletedBatch from '#models/deleted_batch'
 import { parseAffectedRows } from '#services/models/affected_rows'

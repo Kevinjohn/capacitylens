@@ -27,8 +27,10 @@ import type {
   Resource,
 } from '@capacitylens/shared/types/entities'
 import { reconcileReassignedHours } from '@capacitylens/shared/domain/placement'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import {
+  normalizeCompanyWorkingDays,
+  resolveEffectiveWorkingWeek,
+} from '@capacitylens/shared/lib/workingWeek'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import { makePlanningAccess } from './planningAccessFixtures'
 import { makeReceipt } from './makeReceipt'

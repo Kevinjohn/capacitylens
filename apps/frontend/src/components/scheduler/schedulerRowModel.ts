@@ -2,8 +2,8 @@ import { resolveLaneTop, packLanes, resolveRowHeightForLanes } from '@/lib/laneP
 import type { LaneLayout } from '@/lib/lanePacking'
 import { isHalfDay } from '@capacitylens/shared/lib/capacity'
 import { hasRangeOverlap, getWeekday } from '@capacitylens/shared/lib/dateMath'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
-import { resolveBarColor } from '@capacitylens/shared/lib/color'
+import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
+import { resolveBarColor } from '@/lib/barColors'
 import { resolveTimeOffTypeLabel } from '@/lib/metadata'
 import { isExternalResource } from '@capacitylens/shared/types/entities'
 import type {

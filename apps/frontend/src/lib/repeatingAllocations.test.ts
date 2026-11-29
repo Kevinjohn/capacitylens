@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Allocation, Weekday } from '@capacitylens/shared/types/entities'
 import { getWeekday } from '@capacitylens/shared/lib/dateMath'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import { generateRepeatingStartDates } from '@capacitylens/shared/lib/repeatingDates'
 import type { Draft } from '@/lib/entityDrafts'
 import { buildRepeatedAllocationDrafts } from '@capacitylens/shared/lib/repeatingOccurrences'

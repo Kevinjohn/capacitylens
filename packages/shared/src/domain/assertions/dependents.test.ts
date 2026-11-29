@@ -22,8 +22,8 @@ import {
   makePerson,
   makePlaceholder,
   makeProject,
-} from './assertionTestKit.js'
-import type { Failure } from './assertionTestKit.js'
+} from '../../../tests/helpers/assertionTestKit.js'
+import type { Failure } from '../../../tests/helpers/assertionTestKit.js'
 
 // Each row pins the code a rule refuses with and the English message the wire carries, plus the
 // guards that decide whether a dependents check runs at all, which the UI and server both branch on.

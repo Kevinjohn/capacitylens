@@ -1,6 +1,6 @@
 import { setMasqueradeToken } from '@/api/masqueradeToken'
 import { vi } from 'vitest'
-import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
+import type { MasqueradeState, MasqueradeStatus } from '@/auth/masqueradeApi'
 import { useStore } from '@/store/useStore'
 import { MasqueradeModel } from '@/auth/masqueradeModel'
 import type { MasqueradeModelDependencies } from '@/auth/masqueradeModel'

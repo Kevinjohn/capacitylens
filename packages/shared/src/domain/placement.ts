@@ -1,6 +1,6 @@
 import { assertAllocationWithinResourceAvailability } from './resourceAvailability.js'
 import { resolveScheduledHoursOnDay } from '../lib/capacity/availability.js'
-import type { EffectiveWorkingWeek } from '../lib/effectiveWorkingWeek.js'
+import type { EffectiveWorkingWeek } from '../lib/workingWeek.js'
 import { FULL_DAY_HOURS, isExternalResource } from '../types/entities.js'
 import type { Allocation, ISODate, Resource, Weekday } from '../types/entities.js'
 

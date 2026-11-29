@@ -292,11 +292,13 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const frontendTests = present.filter((path) => frontendTest.test(path) && path !== docsSiteTest)
   const frontendLint = presentCode.filter((path) => path.startsWith('apps/frontend/'))
   const rootLint = presentCode.filter((path) =>
-    /^(?:scripts|e2e|tooling|packages\/shared\/src)\//.test(path)
+    /^(?:scripts|e2e|tooling|packages\/shared\/(?:src|tests))\//.test(path)
   )
   const backendLint = presentCode.filter((path) => path.startsWith('apps/backend/'))
   const related = presentCode.filter(
-    (path) => /^(?:apps\/frontend\/src|packages\/shared\/src)\//.test(path) && path !== docsSiteTest
+    (path) =>
+      /^(?:apps\/frontend\/src|packages\/shared\/(?:src|tests))\//.test(path) &&
+      path !== docsSiteTest
   )
   // Configuration outside src affects every frontend test, which `vitest related` cannot see.
   const frontendSuite =

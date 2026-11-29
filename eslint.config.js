@@ -8,13 +8,13 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import { readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 
-// Standard web types preserve the existing Headers contract and UTF-8/UUID capabilities.
+// Standard web types preserve the existing Headers contract and UTF-8/UUID/URL capabilities.
 // Their ambient declarations must not grant shared production access to a browser or Node runtime.
 const sharedRuntimeGlobals = new Set([
   ...Object.keys(globals.es2023),
-  'console',
   'crypto',
   'TextEncoder',
+  'URL',
 ])
 const forbiddenSharedGlobals = [
   ...Object.keys({ ...globals.browser, ...globals.node }).filter(
@@ -27,6 +27,7 @@ const forbiddenSharedGlobals = [
 const sharedTestFiles = [
   'packages/shared/src/**/*.{test,spec}.{ts,tsx,mts,cts}',
   'packages/shared/src/**/__tests__/**/*.{ts,tsx,mts,cts}',
+  'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
 ]
 // `@/` maps only to src/, so it cannot name a repository file outside it. These files read one,
 // and each may import only the specifiers listed against it.
@@ -193,7 +194,10 @@ export default defineConfig([
   // These paths belong to their package's TypeScript project, including operational server scripts.
   // Root configuration files and JavaScript tooling retain the untyped baseline above.
   {
-    files: ['packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -231,7 +235,11 @@ export default defineConfig([
   // The date-fns barrels load every function and every locale: about three seconds for each test
   // file that reaches them.
   {
-    files: ['apps/frontend/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'apps/frontend/src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -256,7 +264,11 @@ export default defineConfig([
 
   // One record guard for the whole tree: shared/src/lib/isRecord.ts.
   {
-    files: ['apps/frontend/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'apps/frontend/src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     ignores: ['packages/shared/src/lib/isRecord.ts'],
     rules: {
       'no-restricted-syntax': ['error', recordGuard, inlineTypeImportGuard],
@@ -306,7 +318,11 @@ export default defineConfig([
   // style guide allows. `eqeqeq` ignores null because `!= null` deliberately covers both absences:
   // in-memory lookups return undefined and database lookups return null.
   {
-    files: ['apps/frontend/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'apps/frontend/src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     // The shadcn primitives are registry-owned text pinned by `pnpm run check:ui`; they are not
     // hand-edited to satisfy repository rules.
     ignores: ['apps/frontend/src/components/ui/**'],

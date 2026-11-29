@@ -60,7 +60,7 @@ The server duplicate copies the scoped source fields and clears `seriesId`. The 
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L256)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L119)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L122)
-- [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L122)
+- [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L124)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L134)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)

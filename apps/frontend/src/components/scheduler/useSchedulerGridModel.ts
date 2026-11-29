@@ -19,7 +19,7 @@ import {
 import {
   buildDefaultCompanyWorkingDays,
   normalizeCompanyWorkingDays,
-} from '@capacitylens/shared/lib/companyWorkingDays'
+} from '@capacitylens/shared/lib/workingWeek'
 
 type GridPreferences = ReturnType<typeof useSchedulerGridPreferences>
 type GridViewport = Pick<

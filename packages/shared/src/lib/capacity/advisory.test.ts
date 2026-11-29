@@ -11,7 +11,7 @@ import {
   makeTimeOff,
   makeClosure,
   makeProposal,
-} from './capacityTestKit.js'
+} from '../../../tests/helpers/capacityTestKit.js'
 
 describe('capacityAdvisory', () => {
   const r = makeResource()

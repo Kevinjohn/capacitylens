@@ -23,12 +23,22 @@ import {
   isEffectivelyActive,
 } from '../validationRows.js'
 
+interface GetOwnedOptions<K extends ScopedEntityKey> {
+  data: AppData
+  companyId: ID
+  key: K
+  id: ID
+}
+
 /** Require the target row to belong to companyId before an update or delete.
  * Returns null for a stale id so callers can preserve the no-op contract; otherwise returns the owned row.
  * @throws DomainError for a cross-company row; nothing may be changed. */
-export function getOwned<K extends ScopedEntityKey>(
-  ...[data, companyId, key, id]: [data: AppData, companyId: ID, key: K, id: ID]
-): AppData[K][number] | null {
+export function getOwned<K extends ScopedEntityKey>({
+  data,
+  companyId,
+  key,
+  id,
+}: GetOwnedOptions<K>): AppData[K][number] | null {
   const row = (data[key] as ScopedEntity[]).find((entity) => entity.id === id)
   if (!row) return null
   if (!isInCompany(row, companyId)) {
@@ -57,14 +67,19 @@ type ScopedRefsContext = {
   assertRef: (field: string, table: ScopedEntityKey, message: string) => void
 }
 
-function createScopedRefsContext(
-  ...[data, companyId, record, existing]: [
-    AppData,
-    ID,
-    Record<string, unknown>,
-    ScopedEntity | Record<string, unknown> | undefined,
-  ]
-): ScopedRefsContext {
+interface CreateScopedRefsContextOptions {
+  data: AppData
+  companyId: ID
+  record: Record<string, unknown>
+  existing: ScopedEntity | Record<string, unknown> | undefined
+}
+
+function createScopedRefsContext({
+  data,
+  companyId,
+  record,
+  existing,
+}: CreateScopedRefsContextOptions): ScopedRefsContext {
   const isPresent = (field: string) => record[field] !== undefined && record[field] !== null
   const isSupplied = (field: string) => Object.prototype.hasOwnProperty.call(record, field)
   // Reading loose field names off the stored row is safe: an absent field is undefined and can
@@ -101,15 +116,17 @@ function createScopedRefsContext(
   }
 }
 
+interface AssertRequiredRefOptions {
+  field: string
+  table: ScopedEntityKey
+  message: string
+  existing: ScopedEntity | Record<string, unknown> | undefined
+  fullRow: boolean | undefined
+}
+
 function assertRequiredRef(
   context: ScopedRefsContext,
-  ...[field, table, message, existing, fullRow]: [
-    string,
-    ScopedEntityKey,
-    string,
-    ScopedEntity | Record<string, unknown> | undefined,
-    boolean | undefined,
-  ]
+  { field, table, message, existing, fullRow }: AssertRequiredRefOptions
 ): void {
   if (context.isPresent(field)) {
     context.assertRef(field, table, message)
@@ -241,28 +258,26 @@ function assertResourceKindImmutable(
 export function assertScopedRefs(
   ...[data, companyId, key, record, existing, options = {}]: ScopedRefsArgs
 ): void {
-  const context = createScopedRefsContext(data, companyId, record, existing)
+  const context = createScopedRefsContext({ data, companyId, record, existing })
   if (key === 'resources') assertResourceKindImmutable(context.previous, record)
   switch (key) {
     case 'projects':
-      assertRequiredRef(
-        context,
-        'clientId',
-        'clients',
-        'Project must reference a client in this company.',
+      assertRequiredRef(context, {
+        field: 'clientId',
+        table: 'clients',
+        message: 'Project must reference a client in this company.',
         existing,
-        options.fullRow
-      )
+        fullRow: options.fullRow,
+      })
       break
     case 'phases':
-      assertRequiredRef(
-        context,
-        'projectId',
-        'projects',
-        'Phase must reference a project in this company.',
+      assertRequiredRef(context, {
+        field: 'projectId',
+        table: 'projects',
+        message: 'Phase must reference a project in this company.',
         existing,
-        options.fullRow
-      )
+        fullRow: options.fullRow,
+      })
       break
     case 'activities':
       assertActivityRefs(context)

@@ -2,8 +2,10 @@ import { inject } from '@adonisjs/core'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { hasHourlyLoad } from '@capacitylens/shared/types/entities'
 import { reconcileReassignedHours } from '@capacitylens/shared/domain/placement'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import {
+  normalizeCompanyWorkingDays,
+  resolveEffectiveWorkingWeek,
+} from '@capacitylens/shared/lib/workingWeek'
 import { requireExistingRow } from '#services/planning/writer'
 import { EntityWriteService } from '#services/planning/entity_write_service'
 import { RestorationService } from '#services/planning/restoration_service'

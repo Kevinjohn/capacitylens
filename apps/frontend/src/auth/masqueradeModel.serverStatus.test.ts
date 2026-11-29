@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
+import type { MasqueradeState, MasqueradeStatus } from './masqueradeApi'
 import { resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
