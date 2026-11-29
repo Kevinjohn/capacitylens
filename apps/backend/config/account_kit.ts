@@ -14,6 +14,7 @@ import {
   MAX_PASSWORD_INPUT_CODE_UNITS,
 } from '@capacitylens/shared/domain/password'
 import { SESSION_IDLE_EXPIRY } from '#config/session'
+import capacitylens from '#config/capacitylens'
 
 export default defineConfig({
   enabled: [
@@ -27,7 +28,7 @@ export default defineConfig({
   ],
   // Ordinary registration exists only behind the application's own sign-up route, after setup.
   registration: {
-    availability: env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP') ? 'application' : 'closed',
+    availability: capacitylens.allowOpenSignUp ? 'application' : 'closed',
   },
   authentication: { strategy: 'session', guard: 'web' },
   // Invitations a deleted person sent stay acceptable; the Kit clears their inviter instead.

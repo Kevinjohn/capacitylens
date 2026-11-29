@@ -72,11 +72,7 @@ export class PlanningRevisionService {
   }
 
   /** Throw the conflict contract when the caller's captured revision is no longer current. */
-  assertPlanningBaseRevision(
-    baseRevision: number,
-    currentRevision: number,
-    _mutationId: string
-  ): void {
+  assertPlanningBaseRevision(baseRevision: number, currentRevision: number): void {
     if (baseRevision !== currentRevision) {
       throw new StalePlanningRevisionException()
     }

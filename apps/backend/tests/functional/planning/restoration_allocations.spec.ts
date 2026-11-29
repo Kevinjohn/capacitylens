@@ -325,7 +325,7 @@ test.group('session-bound allocation restoration', (suite) => {
     const storedCount = data.allocations.length
     const sessionId = await fixtureSession('u-bruce')
     const groupId = await db.transaction((trx) =>
-      restoration.deleteAllocations(trx, data, companyId, listed, {
+      restoration.deleteRows(trx, data, companyId, 'allocations', listed, {
         actorId: 'u-bruce',
         sessionId,
         mutationId: randomUUID(),
@@ -361,7 +361,7 @@ test.group('session-bound allocation restoration', (suite) => {
     await assert.rejects(
       () =>
         db.transaction((trx) =>
-          restoration.deleteAllocations(trx, data, companyId, listed, {
+          restoration.deleteRows(trx, data, companyId, 'allocations', listed, {
             actorId: 'u-bruce',
             sessionId,
             mutationId: randomUUID(),

@@ -419,10 +419,11 @@ export class PlanningExecutionService {
               : intent.scope === 'future'
                 ? resolveSeriesFrom(data, intent.id)
                 : [intent.id]
-          const groupId = await this.#restoration.deleteAllocations(
+          const groupId = await this.#restoration.deleteRows(
             trx,
             data,
             companyId,
+            'allocations',
             ids,
             identity,
             written

@@ -23,10 +23,6 @@ import {
 import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
 import PasswordConfirmationException from '#exceptions/password_confirmation_exception'
 import StalePlanningRevisionException from '#exceptions/stale_planning_revision_exception'
-import {
-  refuseConflictingAdmission,
-  refuseMissingAdmission,
-} from '#services/errors/admission_errors'
 import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
 import EmailInUseException from '#exceptions/email_in_use_exception'
 import InvalidLinkException from '#exceptions/invalid_link_exception'
@@ -58,7 +54,6 @@ import RestorationConfirmationRequiredException from '#exceptions/restoration_co
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 import {
   answered,
-  answeredThrown,
   answerOnPlanning,
   context,
   inProduction,
@@ -318,18 +313,6 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     () => answered(new IdentityAuthorizationException()),
     403,
     { error: 'Forbidden.', code: 'E_IDENTITY_AUTHORIZATION_DENIED' },
-  ],
-  [
-    'refuseMissingAdmission',
-    () => answeredThrown(() => refuseMissingAdmission()),
-    404,
-    { error: 'Invitation not found.', code: 'E_NOT_FOUND' },
-  ],
-  [
-    'refuseConflictingAdmission',
-    () => answeredThrown(() => refuseConflictingAdmission()),
-    409,
-    { error: 'Invitation has already been used.', code: 'E_CONFLICT' },
   ],
   [
     'MembershipLostException',

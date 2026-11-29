@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
-import { describeFailure } from '#services/logging_safety'
-import { describeErrorIdentity } from '#config/logger'
+import { describeErrorIdentity, describeFailure } from '#config/logger'
 
 test.group('describeFailure', () => {
   test('names a thrown non-Error value by its type and reports no frames', ({ assert }) => {
