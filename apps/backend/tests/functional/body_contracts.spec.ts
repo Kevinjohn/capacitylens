@@ -5,11 +5,9 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { captureMail } from '#tests/helpers/identities'
 
-type Method = 'post' | 'put' | 'patch' | 'delete'
-
 interface BodyContract {
-  method: Method
-  url: (companyId: string) => string
+  /** The route parameters; a route without any has none. */
+  params?: (companyId: string) => Record<string, string>
   body: (companyId: string) => Record<string, unknown>
   /** Keys whose value Vine accepts in any form; they have their own parser. */
   untyped?: string[]
@@ -21,123 +19,87 @@ const password = 'krypton-password-2026'
 
 const contracts: Record<string, BodyContract> = {
   'api.first_company_setup.store': {
-    method: 'post',
-    url: () => '/api/v1/installation/company',
     body: () => ({ name: 'Wayne Enterprises', weekStartsOn: 1, timeZone: 'Etc/GMT' }),
     scalar: { weekStartsOn: '1' },
   },
   'api.import_previews.store': {
-    method: 'post',
-    url: () => '/api/v1/import/preview',
     body: (companyId) => ({ companyId, document: {} }),
     untyped: ['document'],
   },
   'api.imports.store': {
-    method: 'post',
-    url: () => '/api/v1/import/apply',
     body: (companyId) => ({ companyId, document: {}, baseRevision: 0, confirmationId: 'x' }),
     untyped: ['document'],
     scalar: { baseRevision: '1' },
   },
   'api.company_anonymisations.store': {
-    method: 'post',
-    url: (companyId) => `/api/v1/companies/${companyId}/anonymise`,
+    params: (companyId) => ({ companyId }),
     body: () => ({ confirmationId: 'x' }),
   },
   'api.resource_anonymisations.store': {
-    method: 'post',
-    url: (companyId) => `/api/v1/companies/${companyId}/resources/r1/anonymise`,
+    params: (companyId) => ({ companyId, id: 'r1' }),
     body: () => ({}),
   },
   'api.password_confirmations.store': {
-    method: 'post',
-    url: () => '/api/v1/auth/password-confirmation',
     body: (companyId) => ({ action: 'anonymise', companyId, intent: {}, password }),
   },
   'api.password_reset_requests.store': {
-    method: 'post',
-    url: () => '/api/v1/auth/request-reset',
     body: () => ({ email: 'clark.kent@wayne.example' }),
   },
   'api.password_resets.show': {
-    method: 'post',
-    url: () => '/api/v1/auth/inspect-reset',
     body: () => ({ token: 'token' }),
   },
   'api.password_resets.update': {
-    method: 'post',
-    url: () => '/api/v1/auth/reset-password',
     body: () => ({ token: 'token', newPassword: password }),
   },
   'api.password.update': {
-    method: 'post',
-    url: () => '/api/v1/auth/change-password',
     body: () => ({ currentPassword: password, newPassword: password }),
   },
   'api.account.destroy': {
-    method: 'post',
-    url: () => '/api/v1/auth/delete-account',
     body: () => ({ currentPassword: password }),
   },
   'api.email_verifications.show': {
-    method: 'post',
-    url: () => '/api/v1/auth/verification/inspect',
     body: () => ({ token: 'token' }),
   },
   'api.email_verifications.update': {
-    method: 'post',
-    url: () => '/api/v1/auth/verification/complete',
     body: () => ({ token: 'token', password }),
   },
   'api.member_sign_in_tracking.update': {
-    method: 'put',
-    url: (companyId) => `/api/v1/companies/${companyId}/member-sign-in-tracking`,
+    params: (companyId) => ({ companyId }),
     body: () => ({ enabled: true }),
     scalar: { enabled: 'true' },
   },
   'api.members.update': {
-    method: 'patch',
-    url: (companyId) => `/api/v1/companies/${companyId}/members/u1`,
+    params: (companyId) => ({ companyId, userId: 'u1' }),
     body: () => ({ role: 'editor' }),
   },
   'api.member_status.update': {
-    method: 'patch',
-    url: (companyId) => `/api/v1/companies/${companyId}/members/u1/status`,
+    params: (companyId) => ({ companyId, userId: 'u1' }),
     body: () => ({ status: 'active' }),
   },
   'api.invitations.store': {
-    method: 'post',
-    url: () => '/api/v1/invitations',
     body: (companyId) => ({ companyId, role: 'viewer', email: 'clark.kent@wayne.example' }),
   },
   'api.invitation_acceptances.store': {
-    method: 'post',
-    url: () => '/api/v1/invitations/token/sign-up',
+    params: () => ({ token: 'token' }),
     body: () => ({ name: 'Clark Kent', password }),
   },
   'api.member_resource_link.update': {
-    method: 'put',
-    url: (companyId) => `/api/v1/companies/${companyId}/members/u1/resource-link`,
+    params: (companyId) => ({ companyId, userId: 'u1' }),
     body: () => ({ resourceId: 'r1', expectedRevision: null }),
   },
   'api.member_resource_link.destroy': {
-    method: 'delete',
-    url: (companyId) => `/api/v1/companies/${companyId}/members/u1/resource-link`,
+    params: (companyId) => ({ companyId, userId: 'u1' }),
     body: () => ({ expectedRevision: '1' }),
   },
   'api.masquerade.store': {
-    method: 'post',
-    url: (companyId) => `/api/v1/companies/${companyId}/masquerade`,
+    params: (companyId) => ({ companyId }),
     body: () => ({ targetUserId: 'u1' }),
   },
   'api.masquerade.destroy': {
-    method: 'delete',
-    url: () => '/api/v1/masquerade',
     body: () => ({ token: 'token', reason: 'explicit' }),
   },
   'api.ownership_transfers.store': {
-    method: 'post',
-    url: (companyId) => `/api/v1/companies/${companyId}/ownership-transfer`,
+    params: (companyId) => ({ companyId }),
     body: () => ({ toUserId: 'u1', confirmationId: '00000000-0000-0000-0000-000000000000' }),
   },
 }
@@ -166,7 +128,7 @@ test.group('request body contracts', (group) => {
         }
       }
       for (const [label, body] of refusals) {
-        const response = await signedInAs(client[contract.method](contract.url(companyId)), owner)
+        const response = await signedInAs(client.visit(name, contract.params?.(companyId)), owner)
           .json(body)
           .send()
         assert.equal(response.status(), 422, `${name}: ${label}`)
