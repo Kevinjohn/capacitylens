@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUtilisationPercent } from './formatUtilisationPercent'
+import { formatUtilisationPercent } from './numberDisplay'
 
 describe('formatUtilisationPercent', () => {
   it.each([

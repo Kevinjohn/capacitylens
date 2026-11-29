@@ -13,6 +13,7 @@ import { OwnerPermissions } from '@/test/ownerPermissions'
 import { buildVisibleRange } from '@/store/selectors'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { GEOM, indexAtClientX } from '@/test/schedulerTestKit'
+import { SchedulerGridRoot } from '@/test/SchedulerGridRoot'
 
 import {
   barFor,
@@ -24,9 +25,11 @@ import { permissionValue } from '@/test/permissionGrants'
 
 function OwnerPermissionsAndTooltip({ children }: { children: ReactNode }) {
   return (
-    <OwnerPermissions>
-      <TooltipProvider>{children}</TooltipProvider>
-    </OwnerPermissions>
+    <SchedulerGridRoot>
+      <OwnerPermissions>
+        <TooltipProvider>{children}</TooltipProvider>
+      </OwnerPermissions>
+    </SchedulerGridRoot>
   )
 }
 

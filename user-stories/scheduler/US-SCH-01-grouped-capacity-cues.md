@@ -51,5 +51,5 @@ Supplementary people can introduce staffing subgroups. Placeholder and External 
 - [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L102)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L132)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208)
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L130)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L128)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L167)

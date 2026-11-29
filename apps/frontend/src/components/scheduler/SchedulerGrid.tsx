@@ -18,7 +18,7 @@ import { isCreationStartBlocked } from './creationAvailability'
 import { listRenderableDateRanges } from '@/lib/renderableDateRanges'
 import { SchedulerGridRows } from './SchedulerGridRows'
 import type { DialogState } from './schedulerGridDialog'
-import { SchedulerGridActionsContext } from './schedulerGridActions'
+import { SchedulerGridActionsContext, SchedulerGridScrollContext } from './schedulerGridActions'
 import { useSchedulerGridPreferences, useSchedulerGridModel } from './useSchedulerGridModel'
 import { useSchedulerGridVirtualization } from './useSchedulerGridVirtualization'
 import { PersonScheduleSheet } from '@/components/person-schedule/PersonScheduleSheet'
@@ -320,63 +320,69 @@ export function SchedulerGrid() {
     data: preferences.data,
     fallbackRef: scrollRef,
   })
-  const { setDialog } = interactions
+  const { setDialog, editAllocation, createFromDraw } = interactions
   const { viewSchedule } = personScheduleDrawer
   const actions = useMemo(
-    () => ({ setDialog, onViewSchedule: viewSchedule, visibleStartDate }),
-    [setDialog, viewSchedule, visibleStartDate]
+    () => ({
+      setDialog,
+      onViewSchedule: viewSchedule,
+      visibleStartDate,
+      editAllocation,
+      createFromDraw,
+    }),
+    [setDialog, viewSchedule, visibleStartDate, editAllocation, createFromDraw]
   )
 
   return (
     <TooltipProvider>
       <SchedulerGridActionsContext.Provider value={actions}>
-        <SchedulerGridSurface
-          viewport={viewport}
-          personScheduleDrawer={personScheduleDrawer}
-          drawMode={ui.drawMode}
-          rowCount={virtualization.items.length + 1 + (model.length === 0 ? 1 : 0)}
-          footer={
-            <SchedulerGridFooter
-              visibleClosures={virtualization.visibleClosures}
-              screenReaderAnnouncement={interactions.screenReaderAnnouncement}
+        <SchedulerGridScrollContext.Provider value={scrollRef}>
+          <SchedulerGridSurface
+            viewport={viewport}
+            personScheduleDrawer={personScheduleDrawer}
+            drawMode={ui.drawMode}
+            rowCount={virtualization.items.length + 1 + (model.length === 0 ? 1 : 0)}
+            footer={
+              <SchedulerGridFooter
+                visibleClosures={virtualization.visibleClosures}
+                screenReaderAnnouncement={interactions.screenReaderAnnouncement}
+              />
+            }
+          >
+            <SchedulerGridHeader
+              headerRef={headerRef}
+              utilisationPrefs={utilisationPrefs}
+              visibleWeeksLabel={visibleWeeksLabel}
+              visibleSpanCompact={visibleSpanCompact}
+              overallUtil={gridModel.overallUtil}
+              days={days}
+              geom={geom}
+              ui={ui}
+              calendarWeekStartsOn={companyPrefs.calendarWeekStartsOn}
+              today={today}
             />
-          }
-        >
-          <SchedulerGridHeader
-            headerRef={headerRef}
-            utilisationPrefs={utilisationPrefs}
-            visibleWeeksLabel={visibleWeeksLabel}
-            visibleSpanCompact={visibleSpanCompact}
-            overallUtil={gridModel.overallUtil}
-            days={days}
-            geom={geom}
-            ui={ui}
-            calendarWeekStartsOn={companyPrefs.calendarWeekStartsOn}
-            today={today}
-          />
-          {model.length === 0 && (
-            <SchedulerEmptyRow
-              filtersActive={gridModel.filtersActive}
-              timelineWidth={timelineWidth}
-              clearFilters={clearFilters}
-              navigateToResources={() => void navigate('/resources')}
+            {model.length === 0 && (
+              <SchedulerEmptyRow
+                filtersActive={gridModel.filtersActive}
+                timelineWidth={timelineWidth}
+                clearFilters={clearFilters}
+                navigateToResources={() => void navigate('/resources')}
+              />
+            )}
+            <SchedulerGridRows
+              {...virtualization}
+              ui={ui}
+              toggleGroup={toggleGroup}
+              geom={geom}
+              utilisationPrefs={utilisationPrefs}
+              visibleWeeksLabel={visibleWeeksLabel}
+              days={days}
+              todayX={todayX}
+              calendarWeekStartsOn={companyPrefs.calendarWeekStartsOn}
             />
-          )}
-          <SchedulerGridRows
-            {...virtualization}
-            ui={ui}
-            toggleGroup={toggleGroup}
-            geom={geom}
-            utilisationPrefs={utilisationPrefs}
-            visibleWeeksLabel={visibleWeeksLabel}
-            days={days}
-            todayX={todayX}
-            calendarWeekStartsOn={companyPrefs.calendarWeekStartsOn}
-            onEdit={interactions.editAllocation}
-            onDraw={interactions.createFromDraw}
-          />
-          <SchedulerDialogHost dialog={interactions.dialog} setDialog={setDialog} />
-        </SchedulerGridSurface>
+            <SchedulerDialogHost dialog={interactions.dialog} setDialog={setDialog} />
+          </SchedulerGridSurface>
+        </SchedulerGridScrollContext.Provider>
       </SchedulerGridActionsContext.Provider>
     </TooltipProvider>
   )

@@ -59,7 +59,7 @@ flowchart TD
 
 **Code references:**
 
-- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L38)
+- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L25)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)

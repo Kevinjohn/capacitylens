@@ -1,4 +1,4 @@
-import { formatUtilisationPercent } from '@/lib/formatUtilisationPercent'
+import { formatUtilisationPercent } from '@/lib/numberDisplay'
 import type { RowModel } from './schedulerModel'
 import { isCapacityTracked } from '@capacitylens/shared/types/entities'
 import type { ID, ISODate } from '@capacitylens/shared/types/entities'

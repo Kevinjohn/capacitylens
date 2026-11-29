@@ -1,22 +1,16 @@
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
-import {
-  ColorSwatch,
-  ConfirmDialog,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-  ListPage,
-} from '@/components/common/ui'
+import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
+import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ProjectForm } from './ProjectForm'
 import type { Client, ID, Project } from '@capacitylens/shared/types/entities'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { m } from '@/i18n'
 import { buildQuotedContextName } from '@capacitylens/shared/domain/privateNames'
 import { resolveProjectColor } from '@/lib/barColors'
-import { Fragment, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Folder, Plus } from 'lucide-react'
-import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
 import { createClientProjectDisplayNameComparator } from '@/lib/displayOrder'
 import { ArchivedEntitySection } from '@/components/common/ArchivedEntitySection'
 
@@ -34,34 +28,24 @@ interface ProjectItemsProps {
 
 function ProjectItems({ projects, clientsById, onEdit, onArchive }: ProjectItemsProps) {
   return (
-    <ItemGroup className="rounded-md border bg-card">
-      {projects.map((project, index) => (
-        <Fragment key={project.id}>
-          {index > 0 && <ItemSeparator />}
-          <Item size="sm" role="listitem" data-testid="project-row" className="rounded-none">
-            <ItemContent className="flex-row items-center gap-2">
-              <ColorSwatch
-                color={resolveProjectColor(project, clientsById.get(project.clientId))}
-              />
-              <span className="font-medium">{project.name}</span>
-              <span className="text-sm text-muted-foreground">
-                · {clientsById.get(project.clientId)?.name ?? m.list_projects_no_client()}
-              </span>
-            </ItemContent>
-            <ItemActions>
-              <EditButton
-                label={m.list_edit_aria({ name: project.name })}
-                onClick={() => onEdit(project)}
-              />
-              <DeleteButton
-                label={m.list_projects_archive_aria({ name: project.name })}
-                onClick={() => onArchive(project)}
-              />
-            </ItemActions>
-          </Item>
-        </Fragment>
-      ))}
-    </ItemGroup>
+    <EntityRows
+      rows={projects}
+      rowTestId="project-row"
+      contentClassName="flex-row items-center gap-2"
+      renderContent={(project) => (
+        <>
+          <ColorSwatch color={resolveProjectColor(project, clientsById.get(project.clientId))} />
+          <span className="font-medium">{project.name}</span>
+          <span className="text-sm text-muted-foreground">
+            · {clientsById.get(project.clientId)?.name ?? m.list_projects_no_client()}
+          </span>
+        </>
+      )}
+      editLabel={(project) => m.list_edit_aria({ name: project.name })}
+      removeLabel={(project) => m.list_projects_archive_aria({ name: project.name })}
+      onEdit={onEdit}
+      onRemove={onArchive}
+    />
   )
 }
 
@@ -115,15 +99,13 @@ export function ProjectList() {
       {creating && <ProjectForm onClose={() => setCreating(false)} />}
       {editing && <ProjectForm project={editing} onClose={() => setEditing(null)} />}
       {confirming && (
-        <ConfirmDialog
+        <ConfirmRemoveDialog
+          item={confirming}
+          removal="archive"
           title={m.list_projects_archive_title()}
           message={buildProjectArchiveMessage(confirming)}
-          confirmLabel={m.list_archive()}
-          onConfirm={() => {
-            void archive('projects', confirming.id)
-            setConfirming(null)
-          }}
-          onCancel={() => setConfirming(null)}
+          remove={(project) => archive('projects', project.id)}
+          onClose={() => setConfirming(null)}
         />
       )}
     </ListPage>

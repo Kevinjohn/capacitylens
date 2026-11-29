@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildColumnGeometry } from './columnGeometry'
-import { resolveWeekStartSnapTarget } from './resolveWeekStartSnapTarget'
+import { resolveAnchoredScrollLeft, resolveWeekStartSnapTarget } from './resolveWeekStartSnapTarget'
 import { listDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 
 // Use a multi-week window to prove snapping floors to the current week even when the next week boundary is nearer.
@@ -218,5 +218,32 @@ describe('resolveWeekStartSnapTarget — minimised-weekend geometry', () => {
     expect(Number.isInteger(target as number)).toBe(true)
 
     expect(target).toBe(geometry.getDateX(startOfWeekISO('2026-06-10', 1)))
+  })
+})
+
+describe('resolveAnchoredScrollLeft — keep the left-edge date across a geometry change', () => {
+  const wider = buildColumnGeometry(DAYS, DAY_W * 2, OFF)
+  const anchor = {
+    previousGeom: geom,
+    geom: wider,
+    days: DAYS,
+    scrollLeft: geom.getDateX('2026-06-10'),
+    weekStartsOn: 1,
+  } as const
+
+  it('keeps the exact left-edge date when only the column widths change', () => {
+    expect(resolveAnchoredScrollLeft({ ...anchor, toWeekStart: false })).toBe(
+      wider.getDateX('2026-06-10')
+    )
+  })
+
+  it('moves to the left-edge week start after navigation', () => {
+    expect(resolveAnchoredScrollLeft({ ...anchor, toWeekStart: true })).toBe(
+      wider.getDateX('2026-06-08')
+    )
+  })
+
+  it('returns undefined for an empty window', () => {
+    expect(resolveAnchoredScrollLeft({ ...anchor, days: [], toWeekStart: true })).toBeUndefined()
   })
 })

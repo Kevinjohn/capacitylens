@@ -58,7 +58,7 @@ The pending form disables its fields and buttons during Save. Resource and Repea
 
 **Code references:**
 
-- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L76)
+- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L51)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)

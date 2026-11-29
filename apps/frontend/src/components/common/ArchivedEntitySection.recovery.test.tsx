@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
-import { ArchiveRecoverySection } from './ArchiveRecoverySection'
+import { ArchiveRecoverySection } from './ArchivedEntitySection'
 const { recovery, restore } = vi.hoisted(() => ({ recovery: vi.fn(), restore: vi.fn() }))
 vi.mock('@/hooks/useArchiveRecovery', () => ({ useArchiveRecovery: recovery }))
 vi.mock('@/hooks/useLifecycleOperations', () => ({

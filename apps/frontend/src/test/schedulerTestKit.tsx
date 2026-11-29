@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import { buildColumnGeometry } from '@/components/scheduler/columnGeometry'
+import { SchedulerGridRoot } from '@/test/SchedulerGridRoot'
 import { listDaysISO } from '@capacitylens/shared/lib/dateMath'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
@@ -20,16 +21,26 @@ import {
 
 /** Provides the tooltip ancestor required by isolated bars; the full scheduler supplies its own shared provider. */
 export function renderWithTooltip(ui: ReactNode, options?: Omit<RenderOptions, 'wrapper'>) {
-  return rtlRender(ui, { wrapper: TooltipProvider, ...options })
+  function TooltipInGrid({ children }: { children: ReactNode }) {
+    return (
+      <SchedulerGridRoot>
+        <TooltipProvider>{children}</TooltipProvider>
+      </SchedulerGridRoot>
+    )
+  }
+
+  return rtlRender(ui, { wrapper: TooltipInGrid, ...options })
 }
 
 /** Provides resolved Owner access and the tooltip ancestor required by ordinary isolated bars. */
 export function renderWithOwnerAndTooltip(ui: ReactNode, options?: Omit<RenderOptions, 'wrapper'>) {
   function OwnerPermissionsAndTooltip({ children }: { children: ReactNode }) {
     return (
-      <OwnerPermissions>
-        <TooltipProvider>{children}</TooltipProvider>
-      </OwnerPermissions>
+      <SchedulerGridRoot>
+        <OwnerPermissions>
+          <TooltipProvider>{children}</TooltipProvider>
+        </OwnerPermissions>
+      </SchedulerGridRoot>
     )
   }
 

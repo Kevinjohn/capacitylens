@@ -75,7 +75,7 @@ The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md). A bloc
 
 **Code references:**
 
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L130)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L128)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L80)

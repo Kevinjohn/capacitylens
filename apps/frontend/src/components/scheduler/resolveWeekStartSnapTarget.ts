@@ -32,8 +32,39 @@ export function resolveWeekStartSnapTarget({
 
   const leftDay = resolveLeftEdgeDate(geometry, days, scrollLeft)
   if (!isValidISODate(leftDay)) return 0
-  const target = Math.max(0, geometry.getDateX(startOfWeekISO(leftDay, weekStartsOn)))
+  const target = resolveDateOffset(geometry, startOfWeekISO(leftDay, weekStartsOn))
   // Already aligned (within the sub-pixel band) → null so the caller no-ops. Math.abs, not a signed
   // compare, so a (never-expected) forward target also converges rather than oscillates.
   return Math.abs(target - scrollLeft) <= CONVERGED_PX ? null : target
+}
+
+// A date's scroll offset, clamped to the start of the timeline.
+function resolveDateOffset(geometry: ColumnGeometry, date: ISODate): number {
+  return Math.max(0, geometry.getDateX(date))
+}
+
+/** The left-edge date read under the geometry that laid it out, and the geometry that replaces it. */
+export interface AnchoredScrollInput extends WeekStartSnapTargetInput {
+  previousGeom: ColumnGeometry
+  /** Navigation moves the anchor to its week start; a width-only change keeps the exact date. */
+  toWeekStart: boolean
+}
+
+/**
+ * Resolves the scroll offset that keeps the left-edge date in place when the column geometry
+ * changes. Returns undefined for an empty window.
+ *
+ * @throws Error when a non-empty date window and the previous geometry are misaligned.
+ */
+export function resolveAnchoredScrollLeft({
+  previousGeom,
+  geom: geometry,
+  days,
+  scrollLeft,
+  weekStartsOn,
+  toWeekStart,
+}: AnchoredScrollInput): number | undefined {
+  const leftDay = resolveLeftEdgeDate(previousGeom, days, scrollLeft)
+  if (leftDay === undefined) return undefined
+  return resolveDateOffset(geometry, toWeekStart ? startOfWeekISO(leftDay, weekStartsOn) : leftDay)
 }

@@ -5,7 +5,7 @@ import {
   roundUpQuarterDays,
 } from './capacityOverviewModel'
 import type { CapacityOverviewGroup, CapacityOverviewPeriodResult } from './capacityOverviewTypes'
-import { roundToHundredths } from '@/lib/roundToHundredths'
+import { roundToHundredths } from '@/lib/numberDisplay'
 
 /** The two ways a week cell can present a person's capacity. */
 export type CapacityDisplayMode = 'ledger' | 'load-curve'

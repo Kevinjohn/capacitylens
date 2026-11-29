@@ -1,8 +1,9 @@
-import { ArchiveRecoverySection } from './ArchiveRecoverySection'
 import { Fragment, useMemo, useState } from 'react'
 import { resolveLifecycleStatus } from '@capacitylens/shared/domain/lifecycle'
+import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
 import type { Resource } from '@capacitylens/shared/types/entities'
 import { Link } from 'react-router-dom'
+import { useArchiveRecovery } from '@/hooks/useArchiveRecovery'
 import { useInactiveCompanyData } from '@/hooks/useInactiveCompanyData'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { Button } from '@/components/ui/button'
@@ -18,26 +19,43 @@ import {
   buildResourceArchivedGroups,
   entityConfig,
   resolveRowName,
+  resourceArchivedGroups,
 } from './archivedEntityRows'
 import type { ArchivedEntity, ArchivedRowModel, LifecycleRow } from './archivedEntityRows'
 
+// The full inactive browser and the recovery-only list render the same rows and headings; they
+// differ only in where the rows come from and which actions a row offers.
+
+/** One archived row as the list renders it. */
+interface ArchivedRowView {
+  id: string
+  name: string
+  /** A resource's job title, shown under its name in the full inactive browser. */
+  detail?: string
+  /** Why an active row is hidden, and where its archived parent can be restored. */
+  ancestor?: { message: string; href?: string }
+  restorable: boolean
+  anonymisable: boolean
+}
+
+interface ArchivedGroupView {
+  key: string
+  heading: string
+  rows: ArchivedRowView[]
+}
+
+interface ArchivedRowActions {
+  busy: boolean
+  onRestore: (row: ArchivedRowView) => void
+  onAnonymise?: (row: ArchivedRowView) => void
+}
+
 function ArchivedRow({
-  entity,
-  model: { row, ancestor },
+  row,
   busy,
   onRestore,
   onAnonymise,
-  mayAnonymise,
-}: {
-  entity: ArchivedEntity
-  model: ArchivedRowModel
-  busy: boolean
-  onRestore: () => void
-  onAnonymise: () => void
-  mayAnonymise: boolean
-}) {
-  const direct = resolveLifecycleStatus(row) === 'archived'
-  const name = resolveRowName(row)
+}: { row: ArchivedRowView } & ArchivedRowActions) {
   return (
     <Item
       id={`archived-${row.id}`}
@@ -47,135 +65,125 @@ function ArchivedRow({
       className="rounded-none"
     >
       <ItemContent className="min-w-0">
-        <span className="font-medium">{name}</span>
-        {entity === 'resources' && (
-          <span className="text-sm text-muted-foreground">{(row as Resource).jobTitle}</span>
+        <span className="font-medium">{row.name}</span>
+        {row.detail !== undefined && (
+          <span className="text-sm text-muted-foreground">{row.detail}</span>
         )}
-        {ancestor && <span className="text-xs text-muted-foreground">{ancestor.message}</span>}
+        {row.ancestor && (
+          <span className="text-xs text-muted-foreground">{row.ancestor.message}</span>
+        )}
       </ItemContent>
       <ItemActions>
-        {ancestor && !direct ? (
-          ancestor.href && (
-            <Button size="sm" variant="outline" asChild>
-              <Link to={ancestor.href}>{m.list_archived_restore_parent()}</Link>
-            </Button>
-          )
-        ) : (
-          <>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              aria-label={m.settings_archived_restore_aria({ name })}
-              onClick={onRestore}
-            >
-              {m.settings_archived_restore()}
-            </Button>
-            {ancestor?.href && (
-              <Button size="sm" variant="outline" asChild>
-                <Link to={ancestor.href}>{m.list_archived_restore_parent()}</Link>
-              </Button>
-            )}
-            {entity === 'resources' && mayAnonymise && (
-              <Button
-                size="sm"
-                variant="danger-soft"
-                disabled={busy}
-                aria-label={m.settings_archived_anonymise_aria({ name })}
-                onClick={onAnonymise}
-              >
-                {m.settings_archived_anonymise()}
-              </Button>
-            )}
-          </>
+        {row.restorable && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            aria-label={m.settings_archived_restore_aria({ name: row.name })}
+            onClick={() => onRestore(row)}
+          >
+            {m.settings_archived_restore()}
+          </Button>
+        )}
+        {row.ancestor?.href && (
+          <Button size="sm" variant="outline" asChild>
+            <Link to={row.ancestor.href}>{m.list_archived_restore_parent()}</Link>
+          </Button>
+        )}
+        {row.anonymisable && onAnonymise && (
+          <Button
+            size="sm"
+            variant="danger-soft"
+            disabled={busy}
+            aria-label={m.settings_archived_anonymise_aria({ name: row.name })}
+            onClick={() => onAnonymise(row)}
+          >
+            {m.settings_archived_anonymise()}
+          </Button>
         )}
       </ItemActions>
     </Item>
   )
 }
 
-function ArchivedRows({
-  entity,
-  rows,
-  busy,
-  onRestore,
-  onAnonymise,
-  mayAnonymise,
-}: {
-  entity: ArchivedEntity
-  rows: ArchivedRowModel[]
-  busy: boolean
-  onRestore: (model: ArchivedRowModel) => void
-  onAnonymise: (model: ArchivedRowModel) => void
-  mayAnonymise: boolean
-}) {
+function ArchivedRows({ rows, ...actions }: { rows: ArchivedRowView[] } & ArchivedRowActions) {
   return (
     <ItemGroup className="rounded-md border bg-card">
-      {rows.map((model, index) => (
-        <Fragment key={model.row.id}>
+      {rows.map((row, index) => (
+        <Fragment key={row.id}>
           {index > 0 && <ItemSeparator />}
-          <ArchivedRow
-            entity={entity}
-            model={model}
-            busy={busy}
-            onRestore={() => onRestore(model)}
-            onAnonymise={() => onAnonymise(model)}
-            mayAnonymise={mayAnonymise}
-          />
+          <ArchivedRow row={row} {...actions} />
         </Fragment>
       ))}
     </ItemGroup>
   )
 }
 
-function ArchivedContent({
+/** Resources are listed by group with a heading each; other entities under one heading. */
+function ArchivedList({
   entity,
   rows,
   groups,
-  busy,
-  onRestore,
-  onAnonymise,
-  mayAnonymise,
+  className,
+  children,
+  ...actions
 }: {
   entity: ArchivedEntity
-  rows: ArchivedRowModel[]
-  groups: ReturnType<typeof buildResourceArchivedGroups>
-  busy: boolean
-  onRestore: (model: ArchivedRowModel) => void
-  onAnonymise: (model: ArchivedRowModel) => void
-  mayAnonymise: boolean
-}) {
-  if (entity !== 'resources') {
-    return (
-      <ArchivedRows
-        entity={entity}
-        rows={rows}
-        busy={busy}
-        onRestore={onRestore}
-        onAnonymise={onAnonymise}
-        mayAnonymise={mayAnonymise}
-      />
-    )
-  }
-  return groups.map((group) => (
-    <section
-      key={group.key}
-      className="space-y-3"
-      data-testid={`archived-resources-${group.key}-group`}
-    >
-      <h2 className="text-lg font-semibold">
-        {group.heading()} ({group.rows.length})
-      </h2>
-      <ArchivedRows
-        entity={entity}
-        rows={group.rows}
-        busy={busy}
-        onRestore={onRestore}
-        onAnonymise={onAnonymise}
-        mayAnonymise={mayAnonymise}
-      />
+  rows: ArchivedRowView[]
+  groups: ArchivedGroupView[]
+  className: string
+  children?: React.ReactNode
+} & ArchivedRowActions) {
+  return (
+    <section className={className} data-testid={`archived-${entity}-section`}>
+      {entity === 'resources' ? (
+        groups.map((group) => (
+          <section
+            key={group.key}
+            className="space-y-3"
+            data-testid={`archived-resources-${group.key}-group`}
+          >
+            <h2 className="text-lg font-semibold">
+              {group.heading} ({group.rows.length})
+            </h2>
+            <ArchivedRows rows={group.rows} {...actions} />
+          </section>
+        ))
+      ) : (
+        <>
+          <h2 className="text-lg font-semibold">
+            {entityConfig[entity].heading()} ({rows.length})
+          </h2>
+          <ArchivedRows rows={rows} {...actions} />
+        </>
+      )}
+      {children}
     </section>
-  ))
+  )
+}
+
+function toPrivilegedRowView(
+  entity: ArchivedEntity,
+  { row, ancestor }: ArchivedRowModel,
+  mayAnonymise: boolean
+): ArchivedRowView {
+  // A row hidden only by an archived ancestor is restored through that ancestor.
+  const restorable = !ancestor || resolveLifecycleStatus(row) === 'archived'
+  return {
+    id: row.id,
+    name: resolveRowName(row),
+    ...(entity === 'resources' ? { detail: (row as Resource).jobTitle } : {}),
+    ...(ancestor
+      ? {
+          ancestor: {
+            message: ancestor.message,
+            ...(ancestor.href ? { href: ancestor.href } : {}),
+          },
+        }
+      : {}),
+    restorable,
+    anonymisable: restorable && entity === 'resources' && mayAnonymise,
+  }
 }
 
 /** Shows archived records only when the current role can view inactive data. */
@@ -190,43 +198,43 @@ function PrivilegedArchivedEntitySection({ entity }: { entity: ArchivedEntity })
   const setNotice = useStore((state) => state.setNotice)
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const { busy, run, locked } = useExclusiveOperation()
-  const rows = useMemo(() => (data ? buildArchivedRows(data, entity) : []), [data, entity])
-  const groups = useMemo(
-    () => (entity === 'resources' ? buildResourceArchivedGroups(rows) : []),
-    [entity, rows]
+  const models = useMemo(() => (data ? buildArchivedRows(data, entity) : []), [data, entity])
+  const rowsById = useMemo(
+    () => new Map(models.map((model) => [model.row.id, model.row])),
+    [models]
   )
+  const rows = models.map((model) => toPrivilegedRowView(entity, model, mayAnonymise))
+  const groups =
+    entity === 'resources'
+      ? buildResourceArchivedGroups(models).map((group) => ({
+          key: group.key,
+          heading: group.heading(),
+          rows: group.rows.map((model) => toPrivilegedRowView(entity, model, mayAnonymise)),
+        }))
+      : []
 
-  const onRestore = (model: ArchivedRowModel) =>
+  const onRestore = (row: ArchivedRowView) =>
     run(
-      () => actions.restore(entity, model.row.id),
+      () => actions.restore(entity, row.id),
       (error) => setNotice(resolveErrorMessage(error), 'error')
     )
-  const onAnonymise = (model: ArchivedRowModel) => {
-    if (entity === 'resources' && mayAnonymise && !locked()) {
-      setAnonymising({ companyId: activeCompanyId, row: model.row })
-    }
+  const onAnonymise = (row: ArchivedRowView) => {
+    const target = rowsById.get(row.id)
+    if (!target || entity !== 'resources' || !mayAnonymise || locked()) return
+    setAnonymising({ companyId: activeCompanyId, row: target })
   }
 
   if (!mayViewInactive || !data || rows.length === 0) return null
   return (
-    <section
+    <ArchivedList
+      entity={entity}
+      rows={rows}
+      groups={groups}
       className={`mt-8 ${entity === 'resources' ? 'space-y-8' : 'space-y-3'}`}
-      data-testid={`archived-${entity}-section`}
+      busy={busy}
+      onRestore={onRestore}
+      onAnonymise={onAnonymise}
     >
-      {entity !== 'resources' && (
-        <h2 className="text-lg font-semibold">
-          {entityConfig[entity].heading()} ({rows.length})
-        </h2>
-      )}
-      <ArchivedContent
-        entity={entity}
-        rows={rows}
-        groups={groups}
-        busy={busy}
-        onRestore={onRestore}
-        onAnonymise={onAnonymise}
-        mayAnonymise={mayAnonymise}
-      />
       {anonymising && anonymising.companyId === activeCompanyId && (
         <ConfirmDialog
           title={m.settings_archived_anonymise_title()}
@@ -242,7 +250,65 @@ function PrivilegedArchivedEntitySection({ entity }: { entity: ArchivedEntity })
           onCancel={() => setAnonymising(null)}
         />
       )}
-    </section>
+    </ArchivedList>
+  )
+}
+
+function toRecoveryRowView(row: ArchiveRecoveryRow): ArchivedRowView {
+  return {
+    id: row.id,
+    name: row.label,
+    ...(row.parent
+      ? {
+          ancestor: {
+            message: m.list_hidden_by_archived_parent({
+              type:
+                row.parent.entity === 'clients'
+                  ? m.settings_archived_type_clients()
+                  : m.settings_archived_type_projects(),
+              name: row.parent.label,
+            }),
+            href: `/${row.parent.entity}#archived-${encodeURIComponent(row.parent.id)}`,
+          },
+        }
+      : {}),
+    restorable: row.archived,
+    anonymisable: false,
+  }
+}
+
+/** Shows only identity labels and existing typed restore actions, without inactive details. */
+export function ArchiveRecoverySection({ entity }: { entity: ArchiveRecoveryRow['entity'] }) {
+  const { data, error } = useArchiveRecovery()
+  const actions = useLifecycleOperations()
+  const { busy, run } = useExclusiveOperation()
+  const setNotice = useStore((state) => state.setNotice)
+  const recoveryRows = data?.rows.filter((row) => row.entity === entity) ?? []
+  if (error) return <p role="alert">{error}</p>
+  if (!recoveryRows.length) return null
+  const groups = resourceArchivedGroups
+    .map((group) => ({
+      key: group.key,
+      heading: group.heading(),
+      rows: recoveryRows
+        .filter((row) => row.entity === 'resources' && row.group === group.key)
+        .map(toRecoveryRowView),
+    }))
+    .filter((group) => group.rows.length > 0)
+  return (
+    <ArchivedList
+      entity={entity}
+      rows={recoveryRows.map(toRecoveryRowView)}
+      groups={groups}
+      className="mt-8 space-y-3"
+      busy={busy}
+      onRestore={(row) =>
+        run(
+          () => actions.restore(entity, row.id),
+          (failure) => setNotice(resolveErrorMessage(failure), 'error')
+        )
+      }
+    />
   )
 }
 

@@ -1,23 +1,16 @@
 import { useStore } from '@/store/useStore'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
-import {
-  ColorSwatch,
-  ConfirmDialog,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-  ListPage,
-} from '@/components/common/ui'
+import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
+import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { NEUTRAL_COLOR } from '@/lib/palette'
 import { DisciplineForm } from './DisciplineForm'
 import type { Discipline } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import { Fragment, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Plus, Tag } from 'lucide-react'
-import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
 import { byName } from '@/lib/displayOrder'
-import { useConfirmDelete } from '@/hooks/useConfirmDelete'
 
 /** Lists scoped disciplines and their available management actions. */
 export function DisciplineList() {
@@ -25,7 +18,6 @@ export function DisciplineList() {
   const deleteEntity = useStore((state) => state.deleteDiscipline)
   const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
     useEntityListState<Discipline>()
-  const confirmDelete = useConfirmDelete(deleteEntity, () => setConfirming(null))
 
   // Management is alphabetical for scanning; the scheduler deliberately keeps discipline sortOrder.
   const sorted = useMemo(() => [...disciplines].sort(byName), [disciplines])
@@ -50,41 +42,33 @@ export function DisciplineList() {
           {m.list_disciplines_empty()}
         </EmptyState>
       ) : (
-        <ItemGroup className="rounded-md border bg-card">
-          {sorted.map((discipline, index) => (
-            <Fragment key={discipline.id}>
-              {index > 0 && <ItemSeparator />}
-              <Item size="sm" role="listitem" data-testid="discipline-row" className="rounded-none">
-                <ItemContent className="flex-row items-center gap-2">
-                  <ColorSwatch color={discipline.color ?? NEUTRAL_COLOR} />
-                  {discipline.name}
-                </ItemContent>
-                <ItemActions>
-                  <EditButton
-                    label={m.list_edit_aria({ name: discipline.name })}
-                    onClick={() => setEditing(discipline)}
-                  />
-                  <DeleteButton
-                    label={m.list_disciplines_delete_aria({ name: discipline.name })}
-                    onClick={() => setConfirming(discipline)}
-                  />
-                </ItemActions>
-              </Item>
-            </Fragment>
-          ))}
-        </ItemGroup>
+        <EntityRows
+          rows={sorted}
+          rowTestId="discipline-row"
+          contentClassName="flex-row items-center gap-2"
+          renderContent={(discipline) => (
+            <>
+              <ColorSwatch color={discipline.color ?? NEUTRAL_COLOR} />
+              {discipline.name}
+            </>
+          )}
+          editLabel={(discipline) => m.list_edit_aria({ name: discipline.name })}
+          removeLabel={(discipline) => m.list_disciplines_delete_aria({ name: discipline.name })}
+          onEdit={setEditing}
+          onRemove={setConfirming}
+        />
       )}
 
       {creating && <DisciplineForm onClose={() => setCreating(false)} />}
       {editing && <DisciplineForm discipline={editing} onClose={() => setEditing(null)} />}
       {confirming && (
-        <ConfirmDialog
+        <ConfirmRemoveDialog
+          item={confirming}
+          removal="delete"
           title={m.list_disciplines_delete_title()}
           message={m.list_disciplines_delete_message({ name: confirming.name })}
-          onConfirm={() => {
-            void confirmDelete(confirming.id)
-          }}
-          onCancel={() => setConfirming(null)}
+          remove={(discipline) => deleteEntity(discipline.id)}
+          onClose={() => setConfirming(null)}
         />
       )}
     </ListPage>

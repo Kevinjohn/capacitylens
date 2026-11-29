@@ -12,8 +12,14 @@ import { formatCapacityAdvisory } from '@/lib/capacity/advisoryCopy'
 import type { AllocationSaveAdvisory } from '@/store/StoreEntityActions'
 
 import type { FieldError } from '@/hooks/useFieldError'
-import type { AllocationDialogSnapshot } from './AllocationDialogSnapshot'
-type IntentInput = Omit<AllocationDialogSnapshot, 'repeatUntilMinimum'> &
+import { buildDraftValidationInput } from './allocationDialogDraft'
+import type {
+  AllocationDraftContext,
+  AllocationDraftSchedule,
+  AllocationDraftTarget,
+} from './allocationDialogDraft'
+
+type IntentContext = AllocationDraftContext &
   Pick<
     ReturnType<typeof useStore.getState>,
     | 'addAllocation'
@@ -32,7 +38,12 @@ type IntentInput = Omit<AllocationDialogSnapshot, 'repeatUntilMinimum'> &
     /** True while this dialog's typed write is in flight; a second submit is ignored. */
     writing: { current: boolean }
   }
-type ValidatedDraft = Parameters<IntentInput['addAllocation']>[0]
+type IntentInput = {
+  target: AllocationDraftTarget
+  schedule: Omit<AllocationDraftSchedule, 'repeatUntilMinimum' | 'daysOverDisabled'>
+  context: IntentContext
+}
+type ValidatedDraft = Parameters<IntentContext['addAllocation']>[0]
 
 interface RejectNewPlacementInput {
   intentRequest: IntentInput
@@ -40,11 +51,11 @@ interface RejectNewPlacementInput {
   operation: 'save' | 'duplicate'
 }
 
-function resolveAssignmentError(input: IntentInput): string | null {
-  if (!input.selectedResource || !input.selectedActivity) return null
+function resolveAssignmentError({ target }: IntentInput): string | null {
+  if (!target.selectedResource || !target.selectedActivity) return null
   const check = validateAllocationAssignment(
-    input.selectedResource,
-    input.selectedEffectiveProjectId
+    target.selectedResource,
+    target.selectedEffectiveProjectId
   )
   if (check.ok) return null
   const firstCode = check.codes[0]
@@ -52,22 +63,22 @@ function resolveAssignmentError(input: IntentInput): string | null {
   return resolveDomainErrorMessage(firstCode)
 }
 
-function resolveDraftEndDate(input: IntentInput) {
+function resolveDraftEndDate({ target, schedule, context }: IntentInput) {
   return resolveEndDate({
-    editing: input.editing,
-    isBlocks: input.isBlocks,
-    isDays: input.isDays,
-    resourceId: input.resourceId,
-    startDate: input.startDate,
-    ignoreWorkingDays: input.ignoreWorkingDays,
-    daysOver: input.daysOver,
-    initialDaysOver: input.initialDaysOver,
-    effectiveEndDate: input.effEndDate,
+    editing: context.editing,
+    isBlocks: context.isBlocks,
+    isDays: context.isDays,
+    resourceId: target.resourceId,
+    startDate: schedule.startDate,
+    ignoreWorkingDays: schedule.ignoreWorkingDays,
+    daysOver: schedule.daysOver,
+    initialDaysOver: context.initialDaysOver,
+    effectiveEndDate: schedule.effEndDate,
   })
 }
 
-function parseOptionalTask(input: IntentInput): string | undefined | null {
-  const task = parseText(input.task, input.fail, {
+function parseOptionalTask({ schedule, context }: IntentInput): string | undefined | null {
+  const task = parseText(schedule.task, context.fail, {
     field: 'task',
     required: false,
     multiline: false,
@@ -78,21 +89,13 @@ function parseOptionalTask(input: IntentInput): string | undefined | null {
 }
 
 function parseAllocationIntentDraft(input: IntentInput): ValidatedDraft | null {
-  const repeat =
-    input.create && input.repeat !== 'none'
-      ? {
-          selection: input.repeat,
-          until: input.repeatUntil,
-          today: input.repeatToday,
-          maximum: input.repeatUntilMaximum,
-        }
-      : null
-  const valid = validateAllocationDraft({ ...input, repeat }, input.fail)
+  const { target, schedule, context } = input
+  const valid = validateAllocationDraft(buildDraftValidationInput(input), context.fail)
   if (!valid) return null
-  const cleanNote = parseText(input.note, input.fail, {
+  const cleanNote = parseText(schedule.note, context.fail, {
     field: 'note',
     required: false,
-    multiline: !input.noteEdited,
+    multiline: !schedule.noteEdited,
     maxLength: MAX_NOTE_LENGTH,
   })
   if (cleanNote === null) return null
@@ -100,86 +103,88 @@ function parseAllocationIntentDraft(input: IntentInput): ValidatedDraft | null {
   if (cleanTask === null) return null
   const assignmentError = resolveAssignmentError(input)
   if (assignmentError) {
-    input.fail('activity', assignmentError)
+    context.fail('activity', assignmentError)
     return null
   }
   return {
-    resourceId: input.resourceId,
-    activityId: input.activityId,
-    startDate: input.startDate,
+    resourceId: target.resourceId,
+    activityId: target.activityId,
+    startDate: schedule.startDate,
     endDate: resolveDraftEndDate(input),
-    hoursPerDay: input.effHoursPerDay,
-    status: input.status,
+    hoursPerDay: schedule.effHoursPerDay,
+    status: schedule.status,
     ...(cleanNote ? { note: cleanNote } : {}),
     // Include the field even when empty so editing can intentionally clear an existing task.
     task: cleanTask ?? null,
-    ...(input.attributedProjectId ? { projectId: input.attributedProjectId } : {}),
-    ignoreWorkingDays: input.isExternal ? true : input.ignoreWorkingDays,
+    ...(target.attributedProjectId ? { projectId: target.attributedProjectId } : {}),
+    ignoreWorkingDays: schedule.isExternal ? true : schedule.ignoreWorkingDays,
   }
 }
 
 function isNewPlacementRejected({
-  intentRequest,
+  intentRequest: { target, schedule, context },
   draft,
   operation,
 }: RejectNewPlacementInput): boolean {
-  const editing = operation === 'save' ? intentRequest.editing : null
+  const editing = operation === 'save' ? context.editing : null
+  const { selectedResource } = target
+  const { selectedEffectiveWeek } = schedule
   if (
     editing?.resourceId === draft.resourceId ||
-    !intentRequest.selectedResource ||
-    intentRequest.selectedEffectiveWeek === undefined
+    !selectedResource ||
+    selectedEffectiveWeek === undefined
   ) {
     return false
   }
   const ignoreWorkingDays = Boolean(editing && draft.ignoreWorkingDays)
-  if (!ignoreWorkingDays && intentRequest.selectedEffectiveWeek.kind !== 'days') {
-    intentRequest.fail('resource', m.form_allocation_err_no_effective_working_days())
+  if (!ignoreWorkingDays && selectedEffectiveWeek.kind !== 'days') {
+    context.fail('resource', m.form_allocation_err_no_effective_working_days())
     return true
   }
   const blocked = resolveEffectiveWeekPlacementBlockReason({
-    resource: intentRequest.selectedResource,
+    resource: selectedResource,
     date: draft.startDate,
-    timeOff: listRenderableDateRanges(intentRequest.data.timeOff),
-    effectiveWeek: intentRequest.selectedEffectiveWeek,
+    timeOff: listRenderableDateRanges(context.data.timeOff),
+    effectiveWeek: selectedEffectiveWeek,
     ignoreWorkingDays,
-    closures: listRenderableDateRanges(intentRequest.data.closures),
+    closures: listRenderableDateRanges(context.data.closures),
   })
   if (blocked === 'non-working') {
-    intentRequest.fail('startDate', m.form_allocation_err_start_non_working())
+    context.fail('startDate', m.form_allocation_err_start_non_working())
   }
   if (blocked === 'time-off') {
-    intentRequest.fail('startDate', m.form_allocation_err_start_time_off())
+    context.fail('startDate', m.form_allocation_err_start_time_off())
   }
   return blocked !== null
 }
 
 /** Saves the draft; resolves with the reply's capacity advisory, or null when nothing was created. */
 async function saveDraft(
-  input: IntentInput,
+  { schedule, context }: IntentInput,
   draft: ValidatedDraft
 ): Promise<AllocationSaveAdvisory | null> {
-  if (input.editing) {
+  if (context.editing) {
     const { hoursPerDay, ...fields } = draft
-    const saved = await input.updateAllocation(input.editing.id, {
+    const saved = await context.updateAllocation(context.editing.id, {
       ...fields,
       projectId: draft.projectId,
-      ...(!input.isBlocks || input.isExternal ? { hoursPerDay } : {}),
+      ...(!context.isBlocks || schedule.isExternal ? { hoursPerDay } : {}),
     })
     return saved || {}
   }
-  if (input.repeat === 'none') {
-    const result = await input.addAllocation(draft)
+  if (schedule.repeat === 'none') {
+    const result = await context.addAllocation(draft)
     return result.kind === 'created' ? result : null
   }
-  const repeat = { pattern: resolveRepeatPattern(input.repeat), until: input.repeatUntil }
+  const repeat = { pattern: resolveRepeatPattern(schedule.repeat), until: schedule.repeatUntil }
   // One typed group write creates the repeated set; the server places each occurrence and assigns
   // its ids and series id.
-  const result = await input.addRepeatedAllocation(draft, repeat)
+  const result = await context.addRepeatedAllocation(draft, repeat)
   return result.kind === 'created' ? result : null
 }
 
 /** Shows the server's capacity advisory for a saved allocation once the dialog has closed. */
-function showSaveAdvisory(input: IntentInput, saved: AllocationSaveAdvisory): void {
+function showSaveAdvisory({ context }: IntentInput, saved: AllocationSaveAdvisory): void {
   const { advisory, repeatAdvisory } = saved
   const message = repeatAdvisory
     ? formatCapacityAdvisory(
@@ -193,17 +198,17 @@ function showSaveAdvisory(input: IntentInput, saved: AllocationSaveAdvisory): vo
     : advisory
       ? formatCapacityAdvisory(advisory, 'form')
       : ''
-  if (message) input.setNotice(message, 'warning')
+  if (message) context.setNotice(message, 'warning')
 }
 
 // Shows a failed write at form level, keeping the dialog open for another attempt.
-function reportFailure(input: IntentInput, error: unknown, fallback: string): void {
-  input.fail(null, error instanceof Error ? resolveErrorMessage(error) : fallback)
+function reportFailure({ context }: IntentInput, error: unknown, fallback: string): void {
+  context.fail(null, error instanceof Error ? resolveErrorMessage(error) : fallback)
 }
 
 function reportSaveError(input: IntentInput, error: unknown): void {
-  if (input.repeat !== 'none' && error instanceof RangeError) {
-    input.fail('repeatUntil', m.form_allocation_err_repeat_date_domain())
+  if (input.schedule.repeat !== 'none' && error instanceof RangeError) {
+    input.context.fail('repeatUntil', m.form_allocation_err_repeat_date_domain())
     return
   }
   reportFailure(input, error, m.form_allocation_err_save_failed())
@@ -211,11 +216,12 @@ function reportSaveError(input: IntentInput, error: unknown): void {
 
 /** Builds validated create and update intents for the allocation dialog. */
 export function createAllocationIntents(input: IntentInput) {
+  const { context } = input
   const validateDraft = () => parseAllocationIntentDraft(input)
   const submit = async () => {
-    if (!input.canEdit) return
-    if (input.editing && !input.isCurrentDraft()) {
-      input.fail(null, m.form_allocation_err_changed())
+    if (!context.canEdit) return
+    if (context.editing && !context.isCurrentDraft()) {
+      context.fail(null, m.form_allocation_err_changed())
       return
     }
     const draft = validateDraft()
@@ -225,7 +231,7 @@ export function createAllocationIntents(input: IntentInput) {
     try {
       const saved = await saveDraft(input, draft)
       if (!saved) return
-      input.onClose()
+      context.onClose()
       showSaveAdvisory(input, saved)
     } catch (e) {
       // Route save rejection through the dialog error policy so invalid allocations remain editable.
@@ -233,26 +239,26 @@ export function createAllocationIntents(input: IntentInput) {
     }
   }
   const duplicateAllocation = async () => {
-    if (!input.editing) return
+    if (!context.editing) return
     const draft = validateDraft()
     if (!draft || isNewPlacementRejected({ intentRequest: input, draft, operation: 'duplicate' })) {
       return
     }
     try {
-      const result = await input.duplicateAllocation(input.editing.id, draft)
+      const result = await context.duplicateAllocation(context.editing.id, draft)
       if (result.kind !== 'created') return
-      input.onClose()
+      context.onClose()
       showSaveAdvisory(input, result)
     } catch (e) {
       reportFailure(input, e, m.form_allocation_err_save_failed())
     }
   }
   const deleteSelectedAllocation = async (scope: 'one' | 'future' = 'one') => {
-    if (!input.editing || !input.canEdit) return
-    input.setConfirmDelete(false)
+    if (!context.editing || !context.canEdit) return
+    context.setConfirmDelete(false)
     try {
-      if (scope === 'future') await input.deleteAllocationSeriesFrom(input.editing.id)
-      else await input.deleteAllocation(input.editing.id)
+      if (scope === 'future') await context.deleteAllocationSeriesFrom(context.editing.id)
+      else await context.deleteAllocation(context.editing.id)
     } catch (e) {
       reportFailure(input, e, m.form_allocation_err_delete_failed())
     }
@@ -260,12 +266,12 @@ export function createAllocationIntents(input: IntentInput) {
   // Each intent awaits its typed write and reports every failure in the dialog, so none escapes.
   // One write runs at a time: a repeated submit before the dialog closes must not save twice.
   const runExclusive = async (intentRequest: () => Promise<void>) => {
-    if (input.writing.current) return
-    input.writing.current = true
+    if (context.writing.current) return
+    context.writing.current = true
     try {
       await intentRequest()
     } finally {
-      input.writing.current = false
+      context.writing.current = false
     }
   }
   return {

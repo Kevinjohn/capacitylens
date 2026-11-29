@@ -1,6 +1,7 @@
 import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
 import { listOrderedWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import { useId } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useCanEdit, useRole } from '@/auth/permissionContext'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import {
@@ -16,6 +17,7 @@ import {
   resolveTimeZone,
   resolveWeekStart,
 } from '@/store/selectors'
+import type { StoreState } from '@/store/types'
 import { useStore } from '@/store/useStore'
 
 function useDisplayPreferences() {
@@ -31,24 +33,31 @@ function useDisplayPreferences() {
   }
 }
 
-function readSchedulingSettings(
-  data: ReturnType<(typeof useStore)['getState']>['data'],
-  companyId: string | null
-) {
-  const weekStartsOn = resolveWeekStart(data, companyId)
+type CompanySettingSelector<T> = (data: StoreState['data'], companyId: string | null) => T
+
+/** Subscribes to one active-company setting rather than to all of the store's data. */
+function useCompanySetting<T>(selector: CompanySettingSelector<T>): T {
+  return useStore((state) => selector(state.data, state.activeCompanyId))
+}
+
+function useSchedulingSettings() {
+  const weekStartsOn = useCompanySetting(resolveWeekStart)
   return {
-    schedulingMode: resolveSchedulingMode(data, companyId),
+    schedulingMode: useCompanySetting(resolveSchedulingMode),
     weekStartsOn,
-    workingDays: listCompanyWorkingDays(data, companyId),
+    // The working-day list is rebuilt on every read, so compare it by content.
+    workingDays: useStore(
+      useShallow((state) => listCompanyWorkingDays(state.data, state.activeCompanyId))
+    ),
     workingDayOrder: listOrderedWeekdays(weekStartsOn),
-    timezone: resolveTimeZone(data, companyId),
-    disciplinesEnabled: hasDisciplinesEnabled(data, companyId),
-    placeholdersEnabled: hasPlaceholdersEnabled(data, companyId),
-    externalEnabled: hasExternalResourcesEnabled(data, companyId),
-    inlineActivityCreateEnabled: canCreateInlineActivity(data, companyId),
-    showTaskFieldInSchedule: hasVisibleTaskFieldInSchedule(data, companyId),
-    capacityOverviewAccess: resolveCapacityOverviewAccess(data, companyId),
-    dateStyle: resolveDateStyle(data, companyId),
+    timezone: useCompanySetting(resolveTimeZone),
+    disciplinesEnabled: useCompanySetting(hasDisciplinesEnabled),
+    placeholdersEnabled: useCompanySetting(hasPlaceholdersEnabled),
+    externalEnabled: useCompanySetting(hasExternalResourcesEnabled),
+    inlineActivityCreateEnabled: useCompanySetting(canCreateInlineActivity),
+    showTaskFieldInSchedule: useCompanySetting(hasVisibleTaskFieldInSchedule),
+    capacityOverviewAccess: useCompanySetting(resolveCapacityOverviewAccess),
+    dateStyle: useCompanySetting(resolveDateStyle),
   }
 }
 
@@ -57,13 +66,13 @@ export function useSettingsViewModel() {
   const workingDaysMinimumId = useId()
   const canEdit = useCanEdit()
   const role = useRole()
-  const data = useStore((state) => state.data)
-  const activeCompanyId = useStore((state) => state.activeCompanyId)
-  const activeCompany = data.companies.find((company) => company.id === activeCompanyId) ?? null
+  const activeCompany = useStore(
+    (state) => state.data.companies.find((company) => company.id === state.activeCompanyId) ?? null
+  )
   const updateCompany = useStore((state) => state.updateCompany)
   const setNotice = useStore((state) => state.setNotice)
   const display = useDisplayPreferences()
-  const scheduling = readSchedulingSettings(data, activeCompanyId)
+  const scheduling = useSchedulingSettings()
   const updateSetting = async (patch: Parameters<typeof updateCompany>[1]) => {
     if (!activeCompany) return
     try {

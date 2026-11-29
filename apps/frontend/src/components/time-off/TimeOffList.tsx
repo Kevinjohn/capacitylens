@@ -3,24 +3,17 @@ import { startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 import { hasPlaceholdersEnabled, resolveWeekStart } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
-import {
-  AddButton,
-  ConfirmDialog,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-  ListPage,
-} from '@/components/common/ui'
+import { AddButton, EmptyState, ListPage } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
+import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { formatShortDate, formatShortDateEndpoint, formatDayCount } from '@/lib/dateDisplay'
 import { TimeOffForm } from './TimeOffForm'
 import { buildTimeOffGroups } from './timeOffView'
 import type { TimeOffGroup } from './timeOffView'
 import type { TimeOff } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import { Fragment, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Calendar } from 'lucide-react'
-import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
-import { useConfirmDelete } from '@/hooks/useConfirmDelete'
 import { CompanyClosureSection } from './CompanyClosureSection'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
 
@@ -68,18 +61,12 @@ function TimeOffGroups({ groups, onEdit, onDelete }: Omit<PersonalTimeOffSection
             <h3 id={headingId} className="mb-2 text-sm font-semibold">
               {group.name}
             </h3>
-            <ItemGroup className="rounded-md border bg-card">
-              {group.entries.map((timeOffEntry, index) => (
-                <TimeOffItem
-                  key={timeOffEntry.id}
-                  timeOff={timeOffEntry}
-                  resourceName={group.name}
-                  separated={index > 0}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
-              ))}
-            </ItemGroup>
+            <TimeOffRows
+              entries={group.entries}
+              resourceName={group.name}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
           </section>
         )
       })}
@@ -87,42 +74,34 @@ function TimeOffGroups({ groups, onEdit, onDelete }: Omit<PersonalTimeOffSection
   )
 }
 
-interface TimeOffItemProps {
-  timeOff: TimeOff
+interface TimeOffRowsProps {
+  entries: TimeOff[]
   resourceName: string
-  separated: boolean
   onEdit: (timeOff: TimeOff) => void
   onDelete: (timeOff: TimeOff) => void
 }
 
-function TimeOffItem({ timeOff, resourceName, separated, onEdit, onDelete }: TimeOffItemProps) {
-  const labelContext = {
+function TimeOffRows({ entries, resourceName, onEdit, onDelete }: TimeOffRowsProps) {
+  const labelContext = (timeOff: TimeOff) => ({
     name: resourceName,
     start: formatShortDateEndpoint(timeOff.startDate, timeOff.endDate),
     end: formatShortDateEndpoint(timeOff.endDate, timeOff.startDate),
-  }
+  })
   return (
-    <Fragment>
-      {separated && <ItemSeparator />}
-      <Item size="sm" role="listitem" data-testid="timeoff-row" className="rounded-none">
-        <ItemContent>
-          <span className="text-sm text-muted-foreground">
-            {formatShortDate(timeOff.startDate)} ·{' '}
-            {formatDayCount(timeOff.startDate, timeOff.endDate)}
-          </span>
-        </ItemContent>
-        <ItemActions>
-          <EditButton
-            label={m.list_time_off_edit_aria(labelContext)}
-            onClick={() => onEdit(timeOff)}
-          />
-          <DeleteButton
-            label={m.list_time_off_delete_aria(labelContext)}
-            onClick={() => onDelete(timeOff)}
-          />
-        </ItemActions>
-      </Item>
-    </Fragment>
+    <EntityRows
+      rows={entries}
+      rowTestId="timeoff-row"
+      renderContent={(timeOff) => (
+        <span className="text-sm text-muted-foreground">
+          {formatShortDate(timeOff.startDate)} ·{' '}
+          {formatDayCount(timeOff.startDate, timeOff.endDate)}
+        </span>
+      )}
+      editLabel={(timeOff) => m.list_time_off_edit_aria(labelContext(timeOff))}
+      removeLabel={(timeOff) => m.list_time_off_delete_aria(labelContext(timeOff))}
+      onEdit={onEdit}
+      onRemove={onDelete}
+    />
   )
 }
 
@@ -139,7 +118,6 @@ export function TimeOffList() {
   const deleteEntity = useStore((state) => state.deleteTimeOff)
   const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
     useEntityListState<TimeOff>()
-  const confirmDelete = useConfirmDelete(deleteEntity, () => setConfirming(null))
 
   const today = useCompanyToday()
   const currentWeekStart = startOfWeekISO(today, calendarWeekStartsOn)
@@ -169,13 +147,13 @@ export function TimeOffList() {
       {creating && <TimeOffForm onClose={() => setCreating(false)} />}
       {editing && <TimeOffForm timeOff={editing} onClose={() => setEditing(null)} />}
       {confirming && (
-        <ConfirmDialog
+        <ConfirmRemoveDialog
+          item={confirming}
+          removal="delete"
           title={m.list_time_off_delete_title()}
           message={m.list_time_off_delete_message()}
-          onConfirm={() => {
-            void confirmDelete(confirming.id)
-          }}
-          onCancel={() => setConfirming(null)}
+          remove={(timeOff) => deleteEntity(timeOff.id)}
+          onClose={() => setConfirming(null)}
         />
       )}
     </ListPage>

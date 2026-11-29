@@ -3,7 +3,10 @@ import { m } from '@/i18n'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { parseDate } from '@capacitylens/shared/lib/dateMath'
 import { hasHourlyLoad } from '@capacitylens/shared/types/entities'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import type { Dispatch } from 'react'
+import { resolveDefaultRepeatUntilDate } from '@capacitylens/shared/lib/repeatingDates'
+import type { AllocationStatus, ISODate, Resource } from '@capacitylens/shared/types/entities'
 import { useCanEdit } from '@/auth/permissionContext'
 import { isSoleAcknowledgedAdvance } from '@/data/planning/planningReadiness'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
@@ -20,11 +23,28 @@ import {
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useStore } from '@/store/useStore'
 import { buildAllocationDialogSeed } from './buildAllocationDialogSeed'
-import type { AllocationDialogProps, AllocationDialogSnapshot } from './AllocationDialogSnapshot'
+import { useRepeatUntil } from '@/hooks/useRepeatUntil'
+import { parseText } from '@/lib/validation'
+import type { RepeatSelection } from '@/lib/repeatingAllocations'
+import { buildActivityOptions } from './activityOptions'
+import {
+  allocationFormReducer,
+  deriveAllocationDraft,
+  initAllocationForm,
+} from './allocationDialogDraft'
+import type {
+  AllocationDialogProps,
+  AllocationFormAction,
+  AllocationFormState,
+} from './allocationDialogDraft'
+import {
+  addInlineOption,
+  buildActivityScope,
+  buildProjectOptions,
+  buildResourceOptions,
+} from './allocationDialogSelection'
 import { buildRepeatExpansion } from './buildRepeatExpansion'
 import { createAllocationIntents } from './allocationSubmit'
-import { useAllocationScheduleState } from './useAllocationScheduleState'
-import { useAllocationTargetState } from './useAllocationTargetState'
 
 function useAllocationStoreActions() {
   return {
@@ -119,7 +139,7 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
     today,
   })
   const fieldError = useFieldError()
-  // Register focus before the schedule hook registers its repeat-adjustment effect.
+  // Register focus before useAllocationForm registers useRepeatUntil's adjustment effect.
   useFieldErrorFocus(fieldError)
 
   // If the edited allocation is removed out from under us (e.g. undo), close
@@ -156,31 +176,157 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
   }
 }
 
-function useTargetSchedule(context: ReturnType<typeof useAllocationDialogInputs>) {
-  const target = useAllocationTargetState({
-    data: context.data,
-    seed: context.seed,
-    resourceById: context.resourcesById,
-    canEdit: context.canEdit,
-    placeholdersEnabled: context.placeholdersEnabled,
-    externalEnabled: context.externalEnabled,
-    inlineActivityCreateEnabled: context.inlineActivityCreateEnabled,
-    ...context.fieldError,
-    addActivity: context.addActivity,
-  })
-  const schedule = useAllocationScheduleState({
-    selectedResource: target.selectedResource,
-    mode: context.mode,
-    companyWorkingDays: context.companyWorkingDays,
-    today: context.today,
-    seed: context.seed,
-  })
-  // One snapshot of the current form values feeds the repeat preview and the submit intents.
-  const snapshot: AllocationDialogSnapshot = {
-    ...target.fields,
-    ...target,
-    ...schedule.fields,
-    ...schedule,
+function useAllocationForm(context: ReturnType<typeof useAllocationDialogInputs>) {
+  const { data, resourcesById, mode, companyWorkingDays, today, fieldError } = context
+  const [form, dispatch] = useReducer(
+    allocationFormReducer,
+    { seed: context.seed, today },
+    initAllocationForm
+  )
+  const { repeat, repeatUntil, changeRepeat, changeRepeatUntil } = useRepeatUntil<RepeatSelection>(
+    form.startDate,
+    resolveDefaultRepeatUntilDate
+  )
+  const draft = useMemo(
+    () =>
+      deriveAllocationDraft(
+        { ...form, repeat, repeatUntil },
+        { activities: data.activities, resourcesById, mode, companyWorkingDays, today }
+      ),
+    [form, repeat, repeatUntil, data.activities, resourcesById, mode, companyWorkingDays, today]
+  )
+  const setters = useMemo(() => buildFormSetters(dispatch), [])
+  const addInlineActivity = async () => {
+    if (!context.canEdit) return
+    const name = form.newActivityName
+    const cleanActivityName = parseText(name, fieldError.fail, {
+      field: 'newactivity',
+      requiredMessage: m.form_allocation_err_new_activity_name(),
+    })
+    if (cleanActivityName === null) return
+    const { selectionVersion } = form
+    try {
+      const activity = await context.addActivity({
+        name: cleanActivityName,
+        ...buildActivityScope(form.projectSelection),
+      })
+      if (activity.kind === 'blocked') return
+      const { id, name: createdName, kind, projectId } = activity.value
+      dispatch({
+        type: 'activityCreated',
+        option: { value: id, label: createdName, kind, ...(projectId ? { projectId } : {}) },
+        selectionVersion,
+        name,
+      })
+    } catch (error) {
+      // Report inline-creation failure without treating the new target as successfully selected.
+      fieldError.fail(
+        null,
+        error instanceof Error ? error.message : m.form_allocation_err_save_failed()
+      )
+    }
+  }
+  const changeAssignee = (resourceId: string) => {
+    fieldError.clear()
+    const resource = resourcesById.get(resourceId)
+    const lockedProjectId =
+      resource?.kind === 'placeholder' ? (resource.projectId ?? undefined) : undefined
+    dispatch({ type: 'assignee', resourceId, lockedProjectId })
+  }
+  const changeProject = (projectSelection: string) => {
+    fieldError.clear()
+    dispatch({ type: 'project', projectSelection })
+  }
+  return {
+    form,
+    draft,
+    setters,
+    repeat: {
+      repeat,
+      onRepeatChange: changeRepeat,
+      repeatUntil,
+      onRepeatUntilChange: changeRepeatUntil,
+    },
+    addInlineActivity,
+    changeAssignee,
+    changeProject,
+  }
+}
+
+function buildFormSetters(dispatch: Dispatch<AllocationFormAction>) {
+  return {
+    setStartDate: (value: ISODate) => dispatch({ type: 'set', field: 'startDate', value }),
+    setEndDate: (value: ISODate) => dispatch({ type: 'set', field: 'endDate', value }),
+    setHoursPerDay: (value: number) => dispatch({ type: 'set', field: 'hoursPerDay', value }),
+    setStatus: (value: AllocationStatus) => dispatch({ type: 'set', field: 'status', value }),
+    setNote: (value: string) => dispatch({ type: 'note', value }),
+    setTask: (value: string) => dispatch({ type: 'set', field: 'task', value }),
+    setIgnoreWorkingDays: (value: boolean) =>
+      dispatch({ type: 'set', field: 'ignoreWorkingDays', value }),
+    setDaysOver: (value: number) => dispatch({ type: 'set', field: 'daysOver', value }),
+    setDaysOfWork: (value: number) => dispatch({ type: 'set', field: 'daysOfWork', value }),
+    setNewActivityName: (value: string) =>
+      dispatch({ type: 'set', field: 'newActivityName', value }),
+    setActivityId: (activityId: string) => dispatch({ type: 'activity', activityId }),
+  }
+}
+
+function useFieldOptions(
+  context: ReturnType<typeof useAllocationDialogInputs>,
+  form: AllocationFormState,
+  selectedResource: Resource | undefined
+) {
+  const { data, placeholdersEnabled, externalEnabled } = context
+  const { resourceId, projectSelection, inlineActivityOption } = form
+  const lockedProjectId =
+    selectedResource?.kind === 'placeholder' ? (selectedResource.projectId ?? undefined) : undefined
+  const activityScope = buildActivityScope(projectSelection)
+  const baseActivityOptions = useMemo(
+    () =>
+      buildActivityOptions({
+        activities: data.activities,
+        phases: data.phases,
+        projects: data.projects,
+        kind: activityScope.kind,
+        projectId: activityScope.projectId,
+      }),
+    [activityScope.kind, activityScope.projectId, data.activities, data.phases, data.projects]
+  )
+  const activityOptions = useMemo(
+    () => addInlineOption(baseActivityOptions, inlineActivityOption, projectSelection),
+    [baseActivityOptions, inlineActivityOption, projectSelection]
+  )
+  return {
+    // Keep an allocation's current assignee available during editing even when the company hides that resource kind, or saving could silently reassign the work.
+    resourceOptions: buildResourceOptions({
+      resources: data.resources,
+      selectedResourceId: resourceId,
+      placeholdersEnabled,
+      externalEnabled,
+    }),
+    projectOptions: buildProjectOptions(data, lockedProjectId),
+    activityScope,
+    activityOptions,
+  }
+}
+
+/** Coordinates allocation dialog fields, validation, and submission. */
+export function useAllocationDialogState(props: AllocationDialogProps) {
+  const context = useAllocationDialogInputs(props)
+  const formState = useAllocationForm(context)
+  const options = useFieldOptions(context, formState.form, formState.draft.target.selectedResource)
+  return buildDialogState(context, formState, options)
+}
+
+function buildDialogState(
+  context: ReturnType<typeof useAllocationDialogInputs>,
+  formState: ReturnType<typeof useAllocationForm>,
+  options: ReturnType<typeof useFieldOptions>
+) {
+  const { form, draft, setters } = formState
+  const { target, schedule } = draft
+  const { fieldError } = context
+  const draftContext = {
     data: context.data,
     create: context.create,
     editing: context.editing,
@@ -189,42 +335,32 @@ function useTargetSchedule(context: ReturnType<typeof useAllocationDialogInputs>
     isBlocks: context.isBlocks,
     initialDaysOver: context.seed.initialDaysOver,
   }
-  const repeatExpansion = buildRepeatExpansion(snapshot)
+  // One draft feeds the repeat preview and the submit intents.
+  const repeatExpansion = buildRepeatExpansion({ target, schedule, context: draftContext })
+  const { submit, onDuplicate, onDelete } = createAllocationIntents({
+    target,
+    schedule,
+    context: {
+      ...draftContext,
+      fail: fieldError.fail,
+      canEdit: context.canEdit,
+      onClose: context.onClose,
+      setConfirmDelete: context.setConfirmDelete,
+      writing: context.writing,
+      isCurrentDraft: context.isCurrentDraft,
+      addAllocation: context.addAllocation,
+      addRepeatedAllocation: context.addRepeatedAllocation,
+      duplicateAllocation: context.duplicateAllocation,
+      updateAllocation: context.updateAllocation,
+      deleteAllocation: context.deleteAllocation,
+      deleteAllocationSeriesFrom: context.deleteAllocationSeriesFrom,
+      setNotice: context.setNotice,
+    },
+  })
   // A typed span can produce an invalid date; guard formatWeekdayScheduleDate() to avoid crashing the dialog.
-  const parsedEndDate = parseDate(schedule.effEndDate)
-  const endDateHint = Number.isNaN(parsedEndDate.getTime())
+  const endDateHint = Number.isNaN(parseDate(schedule.effEndDate).getTime())
     ? null
     : formatWeekdayScheduleDate(schedule.effEndDate)
-  return { target, schedule, snapshot, repeatExpansion, endDateHint }
-}
-
-/** Coordinates allocation dialog fields, validation, and submission. */
-export function useAllocationDialogState(props: AllocationDialogProps) {
-  const context = useAllocationDialogInputs(props)
-  return buildDialogState(context, useTargetSchedule(context))
-}
-
-function buildDialogState(
-  context: ReturnType<typeof useAllocationDialogInputs>,
-  state: ReturnType<typeof useTargetSchedule>
-) {
-  const { target, schedule, snapshot, repeatExpansion, endDateHint } = state
-  const { submit, onDuplicate, onDelete } = createAllocationIntents({
-    ...snapshot,
-    fail: context.fieldError.fail,
-    canEdit: context.canEdit,
-    onClose: context.onClose,
-    setConfirmDelete: context.setConfirmDelete,
-    writing: context.writing,
-    isCurrentDraft: context.isCurrentDraft,
-    addAllocation: context.addAllocation,
-    addRepeatedAllocation: context.addRepeatedAllocation,
-    duplicateAllocation: context.duplicateAllocation,
-    updateAllocation: context.updateAllocation,
-    deleteAllocation: context.deleteAllocation,
-    deleteAllocationSeriesFrom: context.deleteAllocationSeriesFrom,
-    setNotice: context.setNotice,
-  })
 
   const createName = resolveCreateName({
     isCreate: context.create !== undefined,
@@ -237,19 +373,57 @@ function buildDialogState(
       createName,
       onClose: context.onClose,
       submit,
-      clear: context.fieldError.clear,
+      clear: fieldError.clear,
     },
-    targetFields: target.fields,
+    targetFields: {
+      create: context.create,
+      resourceId: form.resourceId,
+      onAssigneeChange: formState.changeAssignee,
+      resourceOptions: options.resourceOptions,
+      isPlaceholder: target.selectedResource?.kind === 'placeholder',
+      projectSelection: form.projectSelection,
+      onProjectChange: formState.changeProject,
+      projectOptions: options.projectOptions,
+      activityId: form.activityId,
+      setActivityId: setters.setActivityId,
+      activityOptions: options.activityOptions,
+      inlineActivityCreateEnabled: context.inlineActivityCreateEnabled,
+      canEdit: context.canEdit,
+      newActivityName: form.newActivityName,
+      setNewActivityName: setters.setNewActivityName,
+      activityScope: options.activityScope,
+      onAddActivity: formState.addInlineActivity,
+      errorField: fieldError.errorField,
+      errorId: fieldError.errorId,
+    },
     scheduleFields: {
-      ...schedule.fields,
+      ...setters,
+      ...formState.repeat,
+      startDate: form.startDate,
+      endDate: form.endDate,
+      hoursPerDay: form.hoursPerDay,
+      status: form.status,
+      note: form.note,
+      task: form.task,
+      ignoreWorkingDays: form.ignoreWorkingDays,
+      daysOver: form.daysOver,
+      daysOfWork: form.daysOfWork,
+      usesTypedDateRange: schedule.usesTypedDateRange,
+      isExternal: schedule.isExternal,
+      isDays: context.isDays,
+      effHoursPerDay: schedule.effHoursPerDay,
+      maximumDaysOver: schedule.maximumDaysOver,
+      daysOverDisabled: schedule.daysOverDisabled,
+      repeatUntilMinimum: schedule.repeatUntilMinimum,
+      repeatUntilMaximum: schedule.repeatUntilMaximum,
       showTaskFieldInSchedule: context.showTaskFieldInSchedule,
       endDateHint,
       create: context.create,
       repeatExpansion,
       repeatLastStart,
-      error: context.fieldError.error,
-      errorField: context.fieldError.errorField,
-      errorId: context.fieldError.errorId,
+      error: fieldError.error,
+      errorField: fieldError.errorField,
+      errorId: fieldError.errorId,
     },
     footer: {
       editing: context.editing,

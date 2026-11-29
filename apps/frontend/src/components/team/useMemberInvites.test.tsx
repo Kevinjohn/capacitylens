@@ -16,7 +16,7 @@ function renderInvites(email: string) {
         clear: vi.fn(),
         requestCompanyId: () => 'company-1',
         isActiveCompany: () => true,
-        withMemberAction: async (_key, body) => body('company-1'),
+        withMemberAction: async (body) => body('company-1'),
         fail,
         setNotice,
         reloadInvites,
