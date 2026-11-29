@@ -27,6 +27,7 @@ import { PlanningHistoryService } from '#services/planning/planning_history_serv
 import EntityNotFoundException from '#exceptions/entity_not_found_exception'
 import ImportIdCollisionException from '#exceptions/import_id_collision_exception'
 import ImportSnapshotStaleException from '#exceptions/import_snapshot_stale_exception'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 const INSERT_CHUNK_SIZE = 32
 const ID_LOOKUP_CHUNK_SIZE = 200
@@ -178,7 +179,11 @@ export class CompanyImportService {
     const changed = buildPortableFingerprint(current, companyId) !== buildFingerprint(prepared.data)
     const baseRevision = await this.#planningRevisions.getPlanningRevision(trx, companyId)
     const company = prepared.data.companies.at(0)
-    if (!company) throw new Error('A prepared beta import always carries exactly one company.')
+    if (!company) {
+      throw new InvariantViolationException(
+        'A prepared beta import always carries exactly one company.'
+      )
+    }
     return {
       baseRevision,
       imported: prepared.imported,
@@ -215,7 +220,11 @@ export class CompanyImportService {
       await companyRows(key, companyId, trx).delete()
     }
     const company = prepared.data.companies.at(0)
-    if (!company) throw new Error('A prepared beta import always carries exactly one company.')
+    if (!company) {
+      throw new InvariantViolationException(
+        'A prepared beta import always carries exactly one company.'
+      )
+    }
     const stored = await Company.findOrFail(companyId, { client: trx })
     await stored.merge(rowAttributes(Company, company)).save()
     for (const key of SCOPED_WRITE_ORDER) {

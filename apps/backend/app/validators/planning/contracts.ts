@@ -87,6 +87,7 @@ export const planningMutationErrorCodes = [
   'E_NO_CHANGE',
   'E_RESTORATION_CONFIRMATION_REQUIRED',
   'E_RESTORATION_CONFIRMATION_STALE',
+  'E_PLANNING_CONFLICT',
 ] as const satisfies readonly ProductErrorCode[]
 export type PlanningMutationErrorCode = (typeof planningMutationErrorCodes)[number]
 

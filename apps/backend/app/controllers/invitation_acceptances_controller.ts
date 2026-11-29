@@ -64,8 +64,7 @@ export default class InvitationAcceptancesController {
         })
       )
     } catch (error) {
-      // Does work: the account exists, so a failed sign-in is logged and answered as sign-in
-      // required.
+      // The account exists, so a failed sign-in is logged and answered as sign-in required.
       logger.warn({ err: error }, 'Sign-in after invitation acceptance failed')
       return response.accepted(await serialize({ accepted: true, signInRequired: true }))
     }

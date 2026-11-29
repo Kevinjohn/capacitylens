@@ -3,7 +3,7 @@ import {
   resolveEffectiveProjectId,
   validateAllocationAssignment,
 } from '../../lib/integrity.js'
-import { RESOURCE_KINDS, isExternalResource } from '../../types/entities.js'
+import { isExternalResource } from '../../types/entities.js'
 import type {
   Activity,
   Allocation,
@@ -22,8 +22,6 @@ import {
   assertValid,
   isEffectivelyActive,
 } from '../validationRows.js'
-
-const knownResourceKinds: ReadonlySet<unknown> = new Set(RESOURCE_KINDS)
 
 /** Require the target row to belong to companyId before an update or delete.
  * Returns null for a stale id so callers can preserve the no-op contract; otherwise returns the owned row.
@@ -222,18 +220,13 @@ function assertResourceRefs(context: ScopedRefsContext): void {
   assertRef('projectId', 'projects', 'Placeholder project must belong to this company.')
 }
 
-// Resource kind is immutable on ordinary updates; malformed stored kinds are rejected.
+// Resource kind is immutable on ordinary updates. A stored kind is always valid: the resources
+// table checks it.
 function assertResourceKindImmutable(
   previous: Record<string, unknown> | undefined,
   record: Record<string, unknown>
 ): void {
   if (previous === undefined) return
-  if (typeof previous.kind !== 'string' || !knownResourceKinds.has(previous.kind)) {
-    throwDomainError(
-      'E_RESOURCE_KIND_IMMUTABLE',
-      'The stored resource kind is invalid and must be repaired by import.'
-    )
-  }
   if (typeof record.kind === 'string' && previous.kind !== record.kind) {
     throwDomainError('E_RESOURCE_KIND_IMMUTABLE', 'A resource’s kind cannot change after creation.')
   }

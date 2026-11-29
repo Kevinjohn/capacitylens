@@ -135,7 +135,7 @@ export class PlanningService {
     companyId: string,
     page?: { sessionId: number; historyId?: string; ifRevision?: number }
   ): Promise<PlanningRead> {
-    const { planningAccess } = await this.#access.resolvePlanningAccess(trx, companyId)
+    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
     const revision = await this.#planningRevisions.getPlanningRevision(trx, companyId)
     const unchanged = page?.ifRevision === revision
     const data = unchanged
@@ -175,7 +175,7 @@ export class PlanningService {
 
   /** Read only recoverable identities under the current transactional write permission. */
   async readArchiveRecovery(trx: TransactionClientContract, companyId: string) {
-    const { planningAccess } = await this.#access.resolvePlanningAccess(trx, companyId)
+    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
     if (!planningAccess.canWrite) {
       throw new PlanningAuthorizationException()
     }
@@ -210,7 +210,7 @@ export class PlanningService {
     companyId,
     historyId,
   }: Pick<PlanningHistoryStepOptions, 'trx' | 'actor' | 'companyId'> & { historyId: string }) {
-    const { planningAccess } = await this.#access.resolvePlanningAccess(trx, companyId)
+    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
     const owner = {
       companyId,
       sessionId: actor.sessionId,
@@ -231,7 +231,7 @@ export class PlanningService {
     step,
     supplied,
   }: CommitOptions): Promise<PlanningMutationSuccess> {
-    const { planningAccess, accessGrant } = await this.#access.resolvePlanningAccess(trx, companyId)
+    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
     if (!planningAccess.canWrite) {
       throw new PlanningAuthorizationException()
     }
@@ -240,8 +240,7 @@ export class PlanningService {
     }
     this.#planningRevisions.assertPlanningBaseRevision(
       input.baseRevision,
-      await this.#planningRevisions.getPlanningRevision(trx, companyId),
-      input.mutationId
+      await this.#planningRevisions.getPlanningRevision(trx, companyId)
     )
     const owner: HistoryOwner | null =
       input.historyId === undefined
@@ -270,7 +269,7 @@ export class PlanningService {
       trx,
       companyId,
       intent: requested,
-      accessGrant,
+      accessGrant: planningAccess,
       data: working,
       identity: {
         actorId: planningAccess.actorId,

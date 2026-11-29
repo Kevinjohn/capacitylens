@@ -7,16 +7,7 @@ import {
 } from '../../lib/integrity.js'
 import type { ValidationResult } from '../../lib/integrity.js'
 import { isExternalResource } from '../../types/entities.js'
-import type {
-  Activity,
-  Allocation,
-  AppData,
-  ID,
-  ISODate,
-  Resource,
-  TimeOff,
-} from '../../types/entities.js'
-import { isInCompany } from '../companyBoundary.js'
+import type { Activity, AppData, ID, ISODate, Resource, TimeOff } from '../../types/entities.js'
 import { throwDomainError } from '../errors.js'
 import type { DomainErrorCode } from '../errors.js'
 import {
@@ -35,13 +26,6 @@ interface AssertAllocationPairStaysValidOptions {
     | { side: 'activity'; merged: Activity; existing?: Activity }
   code: DomainErrorCode
   message: string
-}
-
-interface AssertResourceKindAllowsDependentsOptions {
-  data: AppData
-  companyId: ID
-  resourceId: ID
-  mergedKind: unknown
 }
 
 interface AssertResourceProjectAllowsDependentsOptions {
@@ -65,34 +49,6 @@ interface AssertResourceExistsOptions {
   companyId: ID
   resourceId: ID
   existing?: Pick<TimeOff, 'resourceId'> | undefined
-}
-
-// Converting a resource to external must not hide existing loaded allocations or time off.
-// Reject the interactive edit until dependents are reassigned; imports validate the full dataset.
-/** Reject a conversion to external while loaded allocations or time off remain.
- * @throws DomainError; the caller must leave the resource unchanged. */
-function assertResourceKindAllowsDependents({
-  data,
-  companyId,
-  resourceId,
-  mergedKind,
-}: AssertResourceKindAllowsDependentsOptions): void {
-  if (!isExternalResource({ kind: mergedKind as Resource['kind'] })) return
-  // A loaded allocation or any time-off both vanish from the scheduler once the resource is external.
-  // hoursPerDay !== 0 mirrors assertAllocationRefs' "externals carry no load" rule (a zero-load
-  // allocation is allowed on an external, so it doesn't block the flip).
-  const isOwnedByResource = (entity: Allocation | TimeOff) =>
-    entity.resourceId === resourceId && isInCompany(entity, companyId)
-  const hasLoadedAllocation = data.allocations.some(
-    (allocation) => isOwnedByResource(allocation) && allocation.hoursPerDay !== 0
-  )
-  const hasTimeOff = data.timeOff.some((timeOff) => isOwnedByResource(timeOff))
-  if (hasLoadedAllocation || hasTimeOff) {
-    throwDomainError(
-      'E_RESOURCE_EXTERNAL_DEPENDENTS',
-      'Reassign or remove this resource’s work and time off before making it external.'
-    )
-  }
 }
 
 // A resource edit must not turn an allocation that is valid for the stored resource into one that
@@ -264,6 +220,5 @@ function assertResourceExists({
 export {
   assertActivityProjectAllowsDependents,
   assertResourceExists,
-  assertResourceKindAllowsDependents,
   assertResourceProjectAllowsDependents,
 }

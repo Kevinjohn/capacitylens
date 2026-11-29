@@ -29,7 +29,6 @@ const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, () => string> = {
   E_PLACEHOLDER_PROJECT_MISSING: m.domain_error_placeholder_project_missing,
   E_PLACEHOLDER_PROJECT_MISMATCH: m.domain_error_placeholder_project_mismatch,
   E_EXTERNAL_ALLOCATION_HOURS: m.domain_error_external_allocation_hours,
-  E_RESOURCE_EXTERNAL_DEPENDENTS: m.domain_error_resource_external_dependents,
   E_PLACEHOLDER_PROJECT_DEPENDENTS: m.domain_error_placeholder_project_dependents,
   E_ACTIVITY_PROJECT_DEPENDENTS: m.domain_error_activity_project_dependents,
   E_ALLOCATION_BEFORE_RESOURCE_AVAILABILITY: m.domain_error_allocation_before_resource_availability,
@@ -43,8 +42,6 @@ const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, () => string> = {
   E_TIME_OFF_RESOURCE_INVALID: m.domain_error_time_off_resource_invalid,
   E_TIME_OFF_RESOURCE_INACTIVE: m.domain_error_time_off_resource_inactive,
   E_TIME_OFF_EXTERNAL_RESOURCE: m.domain_error_time_off_external_resource,
-  E_TIME_OFF_COMPANY_WIDE_TYPE: m.domain_error_time_off_company_wide_type,
-  E_CLOSURE_NAME_REQUIRED: m.domain_error_closure_name_required,
   E_PROJECT_CLIENT_REQUIRED: m.domain_error_project_client_required,
 }
 

@@ -44,7 +44,7 @@ export default class AccountController {
         throw new CurrentPasswordIncorrectException()
       }
       if (!isCommittedFailure(error)) throw error
-      // Does work: a committed deletion still ends the session before reporting 503.
+      // A committed deletion still ends the session before reporting 503.
       await auth.use('web').forRequest().terminate()
       throw new AccountDeletionCommittedException()
     }

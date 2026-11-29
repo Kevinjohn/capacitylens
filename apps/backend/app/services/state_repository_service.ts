@@ -19,6 +19,7 @@ import type {
   ModelQueryBuilderContract,
 } from '@adonisjs/lucid/types/model'
 import { transformStoredRows } from '#transformers/row_transformer'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 /**
  * The allocation and time-off rows one single-entity planning mutation reaches. Allocations are
@@ -69,7 +70,7 @@ export class StateRepositoryService {
     scope?: MutationScope
   ): Promise<AppData> {
     if (companyId.trim() === '') {
-      throw new Error('A company scope is required')
+      throw new InvariantViolationException('A company scope is required')
     }
     const allocationIds = [...(scope?.allocationIds ?? [])]
     const resourceIds = [...(scope?.resourceIds ?? [])]

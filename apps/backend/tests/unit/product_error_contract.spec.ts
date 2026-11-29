@@ -26,8 +26,7 @@ import { acceptInvitationSignUpValidator, createInvitationValidator } from '#val
 import { inspectResetValidator } from '#validators/password_reset'
 import RecordChangedException from '#exceptions/record_changed_exception'
 import PlanningConflictException from '#exceptions/planning_conflict_exception'
-import { toDomainRuleException } from '#services/planning/domain_rule_exceptions'
-import { DOMAIN_ERROR_CODES, DomainError } from '@capacitylens/shared/domain/errors'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 import {
@@ -255,6 +254,12 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
   ],
   [
+    'InvariantViolationException',
+    () => inProduction(() => answered(new InvariantViolationException('SENTINEL_INVARIANT'))),
+    500,
+    { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
+  ],
+  [
     'E_TOO_MANY_REQUESTS',
     () =>
       answered(
@@ -303,16 +308,6 @@ class SampleCommittedFault extends ProductException {
 }
 
 test.group('product error adapters', () => {
-  test('each domain rule answers 400 with its own code and sentence', async ({ assert }) => {
-    for (const code of DOMAIN_ERROR_CODES) {
-      const { status, body } = await answered(
-        toDomainRuleException(new DomainError(code, 'Refused.'))
-      )
-      assert.equal(status, 400, code)
-      assert.deepEqual(body, { error: 'Refused.', code }, code)
-    }
-  })
-
   for (const adapter of ['global', 'planning'] as const) {
     test(`${adapter} preserves kit codes, status, headers and committed metadata`, async ({
       assert,

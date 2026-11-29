@@ -9,10 +9,8 @@ import { AuthorizationService } from '#services/auth/authorization_service'
 import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import type User from '#models/user'
 
-type MasqueradeUser = User
-
 /** The package checks Account Kit credentials and current memberships on every admission. */
-export const nativeAdapter = accountKitAuthority<MasqueradeUser>({
+export const nativeAdapter = accountKitAuthority<User>({
   namespace: 'capacitylens',
   incarnation: 'id',
   provider: sessionUsers,
@@ -62,7 +60,7 @@ export class MasqueradeAuthorityService {
   }
 
   /** The policy the Masquerade package asks on every admission and request. */
-  readonly masqueradePolicy: MasqueradePolicy<MasqueradeUser, HttpContext> = {
+  readonly masqueradePolicy: MasqueradePolicy<User, HttpContext> = {
     canMasquerade: async ({ actor, target, request }) =>
       actor.id !== target.id && (await this.#sharesMasqueradeCompany(actor.id, target.id, request)),
     canUseRequest: ({ actor, target, request }) =>

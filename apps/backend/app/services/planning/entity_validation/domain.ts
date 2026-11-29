@@ -12,7 +12,6 @@ import {
   assertAllocationRefs,
   assertDateRange,
   assertResourceExists,
-  assertResourceKindAllowsDependents,
   assertResourceProjectAllowsDependents,
   assertScopedRefs,
   validateResourceAvailabilityPair,
@@ -28,9 +27,6 @@ import {
 import { isUnavailable } from '@capacitylens/shared/lib/capacity'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import EntityWriteException from '#exceptions/entity_write_exception'
-import DateInvalidException from '#exceptions/date_invalid_exception'
-import DateReversedException from '#exceptions/date_reversed_exception'
-import ActivityPhaseProjectMismatchException from '#exceptions/activity_phase_project_mismatch_exception'
 
 /** One prepared row of a table and the stored row it replaces, if any. */
 export type EntityWrite = {
@@ -114,7 +110,7 @@ export function assertEntityDomain(
         activity.projectId !== row.projectId
     )
   ) {
-    throw new ActivityPhaseProjectMismatchException()
+    throw new EntityWriteException('A phase with activities cannot move to a different project.')
   }
   if (write.table === 'resources') {
     const { row: resource, existing: previous } = write
@@ -125,21 +121,15 @@ export function assertEntityDomain(
       merged: resource,
       existing: previous,
     })
-    assertResourceKindAllowsDependents({
-      data: state,
-      companyId,
-      resourceId: id,
-      mergedKind: resource.kind,
-    })
     const availability = validateResourceAvailabilityPair(
       resource.firstAvailableDate ?? undefined,
       resource.lastAvailableDate ?? undefined
     )
     if (!availability.ok) {
       if (availability.codes[0] === 'E_DATE_REVERSED') {
-        throw new DateReversedException('First available date cannot be after last available date.')
+        throw new EntityWriteException('First available date cannot be after last available date.')
       }
-      throw new DateInvalidException(
+      throw new EntityWriteException(
         'Availability dates must be valid calendar dates (YYYY-MM-DD).'
       )
     }

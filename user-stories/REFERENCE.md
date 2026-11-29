@@ -100,7 +100,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
   provider. `web_effective` wraps that guard for member routes. It can supply the viewed-as member
   and a request context while keeping the raw sign-in available for account operations.
   [Guard configuration](../apps/backend/config/auth.ts#L8)
-- [`withActor(auth, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L61) gets the registered
+- [`withActor(auth, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L62) gets the registered
   sign-in from `web.current()`, then reads `web_effective.context`, authenticating that guard if it
   has yet to attempt authentication. It captures the view-as context before opening Account Kit's
   `authentication.withCurrent` transaction. Inside that transaction it requires a sign-in ID,
@@ -137,7 +137,7 @@ configuration files supply the options for those same operations.
    request logging is enabled and validation supplied an operation.
    [The commit path](../apps/backend/app/services/planning_service.ts#L222) checks live write access, mutation
    identity and base revision before [`executePlanningIntent`](../apps/backend/app/services/planning/planning_execution_service.ts#L401)
-   dispatches to [`updateSettings`](../apps/backend/app/services/planning/planning_writer_service.ts#L55).
+   dispatches to [`updateSettings`](../apps/backend/app/services/planning/planning_writer_service.ts#L53).
    The writer validates and updates the company row. It additionally requires Owner or Admin for
    Overview access and refuses changes to established calendar fields. A changed commit advances
    the revision and records audit and history before returning its projected receipt.

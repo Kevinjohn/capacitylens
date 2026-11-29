@@ -11,5 +11,3 @@ export function normalizeRoutePattern(pattern: string | undefined): string {
   if (!pattern || pattern.length > 256 || !pattern.startsWith('/')) return '[unmatched]'
   return pattern
 }
-
-export { describeFailure } from '#config/logger'

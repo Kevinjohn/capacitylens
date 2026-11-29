@@ -15,6 +15,7 @@ import User from '#models/user'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 import type { KitContext } from '@kevinjohn/adonisjs-confirm-action-with-password'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 const handleKey = 'accountKitSession'
 
@@ -114,14 +115,14 @@ export class CurrentActorService {
   /** The actor `withActor` verified for this transaction; anything else is a programming error. */
   requireActor(trx: Trx): CurrentActor {
     const actor = actors.get(trx)
-    if (!actor) throw new Error('This operation must run inside withActor.')
+    if (!actor) throw new InvariantViolationException('This operation must run inside withActor.')
     return actor
   }
 
   /** The Kit context verified by `withActor`; valid only during its callback. */
   requireKitContext(trx: Trx): KitContext {
     const context = kitContexts.get(trx)
-    if (!context) throw new Error('This operation must run inside withActor.')
+    if (!context) throw new InvariantViolationException('This operation must run inside withActor.')
     return context
   }
 

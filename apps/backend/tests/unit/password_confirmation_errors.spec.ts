@@ -11,9 +11,8 @@ import {
   SessionRegistryRequiredException,
 } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import HttpExceptionHandler from '#exceptions/handler'
-import { describeFailure } from '#services/logging_safety'
 import { inProduction } from '#tests/helpers/unit/error_answers'
-import loggerConfig from '#config/logger'
+import loggerConfig, { describeFailure } from '#config/logger'
 
 const required = { error: 'Confirm this action again.', code: 'E_PASSWORD_CONFIRMATION_REQUIRED' }
 test.group('password confirmation errors', () => {
