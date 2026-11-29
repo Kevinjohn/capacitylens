@@ -39,7 +39,7 @@ flowchart TD
   Gesture -->|drag release| Hit["commitPointerGesture repeats hit test"]
   Hit -->|same row or no other hit and zero delta| Cancel
   Hit -->|different resource| Reassign["Follow allocation.reassign path"]
-  Hit -->|same-row move| Dates["resolveCommitDates moves whole-day span and preserves load"]
+  Hit -->|same-row move| Dates["resolveGestureResult moves whole-day span and preserves load"]
   Dates --> Diff["savePointerCommit → updateAllocation"]
   Diff -->|unchanged| Cancel
   Diff -->|changes| Commit["commit checks live access and revision; allocation.update writes dates"]
@@ -55,9 +55,9 @@ The slide math uses literal calendar movement for Ignore working days or zero me
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L193)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L99)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L126)
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L255)
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L295)
-- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L454)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
+- [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L451)
 - [allocationDrag.ts](../../apps/frontend/src/components/scheduler/allocationDrag.ts#L40)
 - [gestureMath.ts](../../apps/frontend/src/lib/gestureMath.ts#L110)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L138)

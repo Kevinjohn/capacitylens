@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Dispatch, SetStateAction } from 'react'
+import type { Dispatch, RefObject, SetStateAction } from 'react'
 import type { ID, ISODate } from '@capacitylens/shared/types/entities'
 import type { DialogState } from './schedulerGridDialog'
 
@@ -20,3 +20,6 @@ export function useSchedulerGridActions(): SchedulerGridActions {
   if (!actions) throw new Error('Scheduler grid rows need a SchedulerGridActionsContext provider.')
   return actions
 }
+
+/** The scroll container of the enclosing scheduler grid; gestures find lanes and bars only inside it. */
+export const SchedulerGridScrollContext = createContext<RefObject<HTMLElement | null> | null>(null)

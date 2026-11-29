@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { m } from '@/i18n'
 import { hasRangeOverlap } from '@capacitylens/shared/lib/dateMath'
 import { MAX_HOURS_PER_DAY, hasHourlyLoad } from '@capacitylens/shared/types/entities'
@@ -8,15 +8,15 @@ import { useDragResize } from '@/hooks/useDragResize'
 import type { DragResizePreviewInput } from '@/hooks/useDragResize'
 import { isShownByPlanningState } from '@/data/planning/planningNotices'
 import { resolveErrorMessage } from '@/lib/errorMessage'
-import { applyGesture } from '@/lib/gestureMath'
 import type { DateRange, DragMode } from '@/lib/gestureMath'
 import { buildUndoShortcut } from '@/lib/keyboardShortcuts'
 import { formatCapacityAdvisory } from '@/lib/capacity/advisoryCopy'
 import { buildVisibleRange, listCompanyWorkingDays, resolveSchedulingMode } from '@/store/selectors'
 import { useStore } from '@/store/useStore'
 import { buildPlanningCapacity } from '@/store/planningCapacity'
-import { resolveGesture, resolveVolumePreservingHours } from './allocationDrag'
+import { resolveGesture } from './allocationDrag'
 import type { ColumnGeometry } from './columnGeometry'
+import { SchedulerGridScrollContext } from './schedulerGridActions'
 import { buildCapacityAnnouncement } from './gestureAnnouncements'
 import { buildGesturePreviewDates, buildGesturePreviewGeometry } from './gestureGeometry'
 import {
@@ -85,9 +85,14 @@ interface LaneSnapshot {
   rect: DOMRect
 }
 
+/** The grid a gesture runs in; a bar outside a grid has no lanes to drop into. */
+type GridRoot = RefObject<HTMLElement | null> | null
+
 /** Reads current lane bounds from the rendered scheduler grid. */
-function readLaneSnapshots(): LaneSnapshot[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-resource-id]')).map((el) => ({
+function readLaneSnapshots(gridRoot: GridRoot): LaneSnapshot[] {
+  const root = gridRoot?.current
+  if (!root) return []
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-resource-id]')).map((el) => ({
     id: el.getAttribute('data-resource-id') ?? '',
     el,
     rect: el.getBoundingClientRect(),
@@ -117,13 +122,14 @@ function resolveLaneAt(
 }
 
 function watchLaneGeometry(
-  lanesRef: React.RefObject<LaneSnapshot[]>,
-  lanesDirtyRef: React.RefObject<boolean>
+  gridRoot: GridRoot,
+  lanesRef: RefObject<LaneSnapshot[]>,
+  lanesDirtyRef: RefObject<boolean>
 ) {
   let animationFrame = 0
   const refreshDirtyLanes = () => {
     if (!lanesDirtyRef.current) return
-    lanesRef.current = readLaneSnapshots()
+    lanesRef.current = readLaneSnapshots(gridRoot)
     lanesDirtyRef.current = false
   }
   const markLanesDirty = () => {
@@ -212,7 +218,8 @@ function previewGesture({ bar, lanes, input }: PreviewGestureInput) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Commit: pointer release re-reads the store and saves one transaction.
+// Commit: pointer release re-reads the store and saves one transaction. Keyboard nudges resolve
+// their dates and load through the same rule.
 
 interface ResolveCommitInput {
   subject: GestureSubject
@@ -221,7 +228,7 @@ interface ResolveCommitInput {
   resourceId: ID
 }
 
-function resolveCommitDates({ subject, mode, deltaDays, resourceId }: ResolveCommitInput) {
+function resolveGestureResult({ subject, mode, deltaDays, resourceId }: ResolveCommitInput) {
   const { bar, isDays } = subject
   const source = bar.allocation.resourceId
   const calendar = readGestureCalendar()
@@ -246,7 +253,7 @@ function resolveCommitDates({ subject, mode, deltaDays, resourceId }: ResolveCom
 interface SavePointerCommitInput {
   bar: BarLayout
   targetResourceId: ID | null
-  result: ReturnType<typeof resolveCommitDates>
+  result: ReturnType<typeof resolveGestureResult>
 }
 
 async function savePointerCommit({ bar, targetResourceId, result }: SavePointerCommitInput) {
@@ -296,7 +303,7 @@ function commitPointerGesture({ subject, mode, deltaDays, target }: PointerCommi
   if (deltaDays === 0 && !targetResourceId) return
   const effectiveResourceId = targetResourceId ?? resourceId
   if (refuseIneffectiveResize(bar, mode, effectiveResourceId)) return
-  const result = resolveCommitDates({ subject, mode, deltaDays, resourceId: effectiveResourceId })
+  const result = resolveGestureResult({ subject, mode, deltaDays, resourceId: effectiveResourceId })
   if (
     targetResourceId &&
     isDropStartBlocked({
@@ -329,17 +336,6 @@ function readCapacityAnnouncement(resourceId: ID): string {
   })
 }
 
-function resolveKeyboardGesture(bar: BarLayout, mode: DragMode, deltaDays: number) {
-  const workingDays = resolveGestureWorkingDays(readGestureCalendar(), bar.allocation.resourceId)
-  const gestureOptions = {
-    ...(workingDays !== undefined ? { workingDays } : {}),
-    ignoreWorkingDays: bar.allocation.ignoreWorkingDays,
-  }
-  const current = { startDate: bar.allocation.startDate, endDate: bar.allocation.endDate }
-  const next = applyGesture({ mode, range: current, deltaDays, options: gestureOptions })
-  return { current, next, gestureOptions }
-}
-
 interface KeyboardGestureCheckInput {
   current: DateRange
   next: DateRange
@@ -359,7 +355,7 @@ function refuseBlockedKeyboardGesture({ current, next }: KeyboardGestureCheckInp
 async function saveKeyboardGesture(
   bar: BarLayout,
   scheduleFocus: ScheduleAllocationFocus,
-  input: { next: DateRange; rescale: ReturnType<typeof resolveVolumePreservingHours> | null }
+  input: { next: DateRange; rescale: { hours: number; clamped: boolean } | null }
 ) {
   const { next, rescale } = input
   const { activeCompanyId, setNotice, updateAllocation, announceCapacity } = useStore.getState()
@@ -399,18 +395,16 @@ function nudgeAllocation(
 ) {
   const { bar } = subject
   const { mode, deltaDays } = input
-  if (refuseIneffectiveResize(bar, mode, bar.allocation.resourceId)) return
-  const { current, next, gestureOptions } = resolveKeyboardGesture(bar, mode, deltaDays)
+  const resourceId = bar.allocation.resourceId
+  if (refuseIneffectiveResize(bar, mode, resourceId)) return
+  const current = { startDate: bar.allocation.startDate, endDate: bar.allocation.endDate }
+  // A nudge resolves like a pointer gesture that stays on its own row.
+  const result = resolveGestureResult({ subject, mode, deltaDays, resourceId })
+  const next = result.dates
   if (refuseBlockedKeyboardGesture({ current, next })) return
+  // A days-mode resize always sends its volume-preserving load, even when it is unchanged.
   const rescale =
-    subject.isDays && mode !== 'move'
-      ? resolveVolumePreservingHours({
-          previousDate: current,
-          next,
-          options: gestureOptions,
-          hoursPerDay: bar.allocation.hoursPerDay,
-        })
-      : null
+    subject.isDays && mode !== 'move' ? { hours: result.hours, clamped: result.clamped } : null
   const unchanged =
     next.startDate === current.startDate &&
     next.endDate === current.endDate &&
@@ -420,7 +414,7 @@ function nudgeAllocation(
 }
 
 /** Schedules focus for an allocation after its row becomes visible. */
-function useAllocationFocus(): ScheduleAllocationFocus {
+function useAllocationFocus(gridRoot: GridRoot): ScheduleAllocationFocus {
   const focusRafRef = useRef(0)
   useEffect(
     () => () => {
@@ -433,9 +427,12 @@ function useAllocationFocus(): ScheduleAllocationFocus {
     focusRafRef.current = requestAnimationFrame(() => {
       focusRafRef.current = 0
       if (useStore.getState().activeCompanyId !== companyId) return
-      const element = Array.from(document.querySelectorAll<HTMLElement>('[data-alloc-id]')).find(
-        (candidate) => candidate.dataset.allocId === allocationId
-      )
+      const root = gridRoot?.current
+      const element = root
+        ? Array.from(root.querySelectorAll<HTMLElement>('[data-alloc-id]')).find(
+            (candidate) => candidate.dataset.allocId === allocationId
+          )
+        : undefined
       element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       element?.focus({ preventScroll: true })
     })
@@ -462,6 +459,7 @@ export function useAllocationGesture({
   const subject: GestureSubject = { bar, isDays }
   const allocationId = bar.allocation.id
 
+  const gridRoot = useContext(SchedulerGridScrollContext)
   const lanesRef = useRef<LaneSnapshot[]>([])
   const lanesDirtyRef = useRef(false)
   const dropElementRef = useRef<HTMLElement | null>(null)
@@ -489,7 +487,7 @@ export function useAllocationGesture({
   )
 
   const [preview, setPreview] = useState<GesturePreview | null>(null)
-  const scheduleFocus = useAllocationFocus()
+  const scheduleFocus = useAllocationFocus(gridRoot)
   // Read store actions at call time because handlers commit against live state.
   const setDragging = (id: ID | null) => useStore.getState().setDraggingAllocation(id)
   const { onPointerDown: armPointerGesture } = useDragResize({
@@ -516,7 +514,7 @@ export function useAllocationGesture({
       setDragging(null)
       // The final hit test is authoritative. Refresh move-lane geometry even if a scroll/resize
       // observer callback has not run yet, then stop its queued preview refresh.
-      if (mode === 'move') lanesRef.current = readLaneSnapshots()
+      if (mode === 'move') lanesRef.current = readLaneSnapshots(gridRoot)
       stopGeometryWatch()
       const target =
         mode === 'move' ? resolveLaneAt(lanesRef.current, pointer.clientX, pointer.clientY) : null
@@ -526,9 +524,9 @@ export function useAllocationGesture({
   })
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!armPointerGesture(event)) return
-    lanesRef.current = readLaneSnapshots()
+    lanesRef.current = readLaneSnapshots(gridRoot)
     stopGeometryWatch()
-    stopWatchRef.current = watchLaneGeometry(lanesRef, lanesDirtyRef)
+    stopWatchRef.current = watchLaneGeometry(gridRoot, lanesRef, lanesDirtyRef)
   }
 
   const { left, width, translateY } = buildGesturePreviewGeometry(bar, geometry, preview)
