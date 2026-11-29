@@ -28,11 +28,6 @@
       "types": "./src/brand.ts",
       "default": "./dist/brand.js"
     },
-    "./data/exampleCompany": {
-      "development": "./src/data/exampleCompany.ts",
-      "types": "./src/data/exampleCompany.ts",
-      "default": "./dist/data/exampleCompany.js"
-    },
     "./data/fixtures": {
       "development": "./src/data/fixtures.ts",
       "types": "./src/data/fixtures.ts",

@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { buildExampleCompany, countExampleRows } from '@capacitylens/shared/data/exampleCompany'
+import { buildExampleCompany, countExampleRows } from '#services/example_company'
 import logger from '@adonisjs/core/services/logger'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
