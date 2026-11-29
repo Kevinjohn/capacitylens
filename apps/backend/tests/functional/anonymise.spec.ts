@@ -1,5 +1,8 @@
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { MembershipFactory } from '#database/factories/membership_factory'
+import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
+import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
+import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
 import { createIdentity, fixtureSession } from '#tests/helpers/identities'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
@@ -13,6 +16,7 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { randomUUID } from 'node:crypto'
+import { DateTime } from 'luxon'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
@@ -73,44 +77,42 @@ test.group('company anonymisation', (group) => {
     const groupId = randomUUID()
     const mutationId = randomUUID()
     const sessionId = await fixtureSession(actorId)
-    const createdAt = new Date().toISOString()
+    const createdAt = DateTime.utc()
     const revision = (await readPlanningRevision('a-loft')) + 1
-    await db.table('deleted_batches').insert({
+    await DeletedBatchFactory.merge({
       id: groupId,
-      company_id: 'a-loft',
-      actor_id: actorId,
-      account_session_id: sessionId,
-      mutation_id: mutationId,
-      created_at: createdAt,
-      consumed_at: null,
-    })
+      companyId: 'a-loft',
+      actorId,
+      accountSessionId: sessionId,
+      mutationId,
+      createdAt,
+    }).create()
     await db.table('deleted_rows').insert({
       deleted_batch_id: groupId,
       entity: 'allocations',
       row_id: 'fixture-other-company-allocation',
       payload_json: JSON.stringify({ kind: 'row' }),
     })
-    await db.table('planning_mutations').insert({
-      company_id: 'a-loft',
-      mutation_id: mutationId,
-      actor_id: actorId,
+    await PlanningMutationFactory.merge({
+      companyId: 'a-loft',
+      mutationId,
+      actorId,
       revision,
-      restoration_group_id: groupId,
-      origin_session_id: sessionId,
-      created_at: createdAt,
-    })
+      restorationGroupId: groupId,
+      originSessionId: sessionId,
+      createdAt,
+    }).create()
     await db.from('company_planning_revisions').where('company_id', 'a-loft').update({ revision })
-    await db.table('audit_entries').insert({
-      id: randomUUID(),
-      company_id: 'a-loft',
-      actor_id: actorId,
+    await AuditEntryFactory.merge({
+      companyId: 'a-loft',
+      actorId,
       operation: 'allocation.delete',
       entity: 'planning',
-      entity_id: mutationId,
+      entityId: mutationId,
       details: JSON.stringify({ changedFields: ['allocations'] }),
-      created_at: createdAt,
-      updated_at: createdAt,
-    })
+      createdAt,
+      updatedAt: createdAt,
+    }).create()
     return { groupId, mutationId, revision }
   }
 
