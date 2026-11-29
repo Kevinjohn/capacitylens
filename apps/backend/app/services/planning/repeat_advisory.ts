@@ -1,16 +1,16 @@
-import { countDaysInclusive, getWeekday } from '../dateMath.js'
-import { isStartOnNonEffectiveWeekday } from '../effectiveWorkingWeek.js'
-import type { EffectiveWorkingWeek } from '../effectiveWorkingWeek.js'
-import { MAX_SPAN_DAYS } from '../schedulingDays.js'
-import { isCapacityTracked } from '../../types/entities.js'
-import type { Closure, ISODate, Resource, TimeOff } from '../../types/entities.js'
+import { countDaysInclusive, getWeekday } from '@capacitylens/shared/lib/dateMath'
+import { isStartOnNonEffectiveWeekday } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
+import { isCapacityTracked } from '@capacitylens/shared/types/entities'
+import type { Closure, ISODate, Resource, TimeOff } from '@capacitylens/shared/types/entities'
 import {
   addCapacityLoad,
   bucketCapacityLoad,
   buildCapacityAdvisory,
   buildCapacityAdvisoryFromLoad,
-} from '../capacity.js'
-import type { CapacityAllocationInput } from '../capacity.js'
+} from '@capacitylens/shared/lib/capacity'
+import type { CapacityAllocationInput } from '@capacitylens/shared/lib/capacity'
 
 interface BuildRepeatingAllocationAdvisoryInput {
   resource: Resource
@@ -128,7 +128,7 @@ function createSharedLoad({
 function resolveSharedLoadWindow(
   drafts: readonly CapacityAllocationInput[]
 ): { start: ISODate; end: ISODate } | null {
-  const first = drafts[0]
+  const first = drafts.at(0)
   if (!first) return null
   // Zero-padded ISO dates compare lexicographically, so plain min/max is chronological.
   let start = first.startDate

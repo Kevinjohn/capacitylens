@@ -2,7 +2,7 @@ import type { HttpErrorBody, ProductErrorCode } from '@capacitylens/shared/api/h
 import type { Infer } from '@vinejs/vine/types'
 import type { ArchiveImpact } from '@capacitylens/shared/domain/lifecycle'
 import type { CapacityAdvisory } from '@capacitylens/shared/lib/capacity'
-import type { RepeatingAllocationAdvisory } from '@capacitylens/shared/lib/capacity/repeatAdvisory'
+import type { RepeatingAllocationAdvisory } from '#services/planning/repeat_advisory'
 import type {
   Activity,
   Allocation,

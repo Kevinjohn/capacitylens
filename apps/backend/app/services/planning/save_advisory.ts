@@ -4,7 +4,7 @@ import {
   buildCapacityAdvisory,
   listTimeOffApplyingTo,
 } from '@capacitylens/shared/lib/capacity'
-import { buildRepeatingAllocationAdvisory } from '@capacitylens/shared/lib/capacity/repeatAdvisory'
+import { buildRepeatingAllocationAdvisory } from '#services/planning/repeat_advisory'
 import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
 import { hasHourlyLoad, isCapacityTracked } from '@capacitylens/shared/types/entities'
 import type { Allocation, AppData } from '@capacitylens/shared/types/entities'
