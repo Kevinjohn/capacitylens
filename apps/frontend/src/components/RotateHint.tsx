@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { APP_NAME, STORAGE_KEY_PREFIX } from '@capacitylens/shared/brand'
+import { APP_NAME } from '@capacitylens/shared/brand'
+import { STORAGE_KEY_PREFIX } from '@/lib/displayPrefs'
 import { FormDialog } from './common/ui'
 import { Button } from './ui/button'
 import { m } from '@/i18n'

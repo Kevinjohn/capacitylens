@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react'
 import type { KeyboardEventHandler, PointerEventHandler } from 'react'
-import { resolveAccessibleBarColors } from '@capacitylens/shared/lib/color'
+import { resolveAccessibleBarColors } from '@/lib/barColors'
 import type { ID } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { useCanEdit } from '@/auth/permissionContext'

@@ -13,8 +13,8 @@ import {
   readStoredBarLabelPrefs,
   writeStoredBarLabelPrefs,
   DEFAULT_BAR_LABEL_PREFS,
+  STORAGE_KEY_PREFIX,
 } from './displayPrefs'
-import { STORAGE_KEY_PREFIX } from '@capacitylens/shared/brand'
 
 describe('sidebar preference', () => {
   beforeEach(() => {
