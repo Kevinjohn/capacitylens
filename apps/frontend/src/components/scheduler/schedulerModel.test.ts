@@ -5,7 +5,13 @@ import { buildEmptyFilters } from '@/store/useStore'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import type { AppData, Weekday } from '@capacitylens/shared/types/entities'
 import { hasRenderableDateRange } from '@/lib/renderableDateRanges'
-import { makeAllocation, makeResource, requireValue } from '@/test/fixtures'
+import {
+  makeAllocation,
+  makeClosure,
+  makeResource,
+  makeTimeOff,
+  requireValue,
+} from '@/test/fixtures'
 import {
   listAllBars,
   listBarIds,
@@ -14,6 +20,7 @@ import {
   days,
   end,
   geom,
+  makeDatasetWithExternal,
   makeDisciplines,
   start,
 } from '@/test/schedulerModelTestKit'
@@ -42,7 +49,7 @@ function buildCompanyWorkingWeekRow(data: AppData, companyWorkingDays: Weekday[]
   )
 }
 
-describe('#257 characterization: company-off tint/capacity agreement', () => {
+describe('company-off tint and capacity agreement', () => {
   it('tints a company-closed Friday unavailable', () => {
     const row = buildCompanyWorkingWeekRow(dataset(), [1, 2, 3, 4])
 
@@ -217,6 +224,100 @@ describe('buildSchedulerModel', () => {
       `Scheduler omitted ${corruptClosure.id}: invalid date range.`
     )
     error.mockRestore()
+  })
+
+  it('draws personal time off as blocks and a company closure as time off without a block', () => {
+    const d = makeDatasetWithExternal()
+    d.timeOff.push(
+      makeTimeOff({
+        id: 'to-monday',
+        companyId: 'acct-test',
+        startDate: '2026-06-01',
+        endDate: '2026-06-01',
+        note: 'Gotham gala',
+      }),
+      makeTimeOff({
+        id: 'to-tuesday',
+        companyId: 'acct-test',
+        startDate: '2026-06-02',
+        endDate: '2026-06-02',
+        type: 'sick',
+      })
+    )
+    d.closures.push(
+      makeClosure({ companyId: 'acct-test', startDate: '2026-06-03', endDate: '2026-06-03' })
+    )
+    const rows = buildSchedulerModel({
+      data: d,
+      geom,
+      days,
+      visibleWindow: { start, end },
+      capacity: null,
+      filters: buildEmptyFilters(),
+      preferences: { disciplinesEnabled: true, placeholdersEnabled: true, externalEnabled: true },
+    }).flatMap((group) => group.rows)
+    const rowOf = (id: string) =>
+      requireValue(
+        rows.find((row) => row.resource.id === id),
+        `${id} scheduler row`
+      )
+    const r1 = rowOf('r1')
+
+    expect(r1.timeOff).toEqual([
+      expect.objectContaining({
+        id: 'to-monday',
+        x: geom.getDateX('2026-06-01'),
+        width: geom.getDatesWidth('2026-06-01', '2026-06-01'),
+        note: 'Gotham gala',
+      }),
+      expect.objectContaining({ id: 'to-tuesday', x: geom.getDateX('2026-06-02') }),
+    ])
+    expect(r1.dayStates.map((state) => state.hasTimeOff)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ])
+    expect(r1.dayStates.map((state) => state.unavailable)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+    ])
+    expect(rowOf('r2').dayStates[2]).toMatchObject({ hasTimeOff: true, unavailable: true })
+    expect(rowOf('ext1').timeOff).toEqual([])
+    expect(rowOf('ext1').dayStates[2]).toMatchObject({
+      hasTimeOff: false,
+      unavailable: false,
+      creationBlocked: false,
+    })
+  })
+
+  it('tints a saved half day as partial capacity unless the day is unavailable', () => {
+    const data = dataset()
+    data.resources = data.resources.map((resource) =>
+      resource.id === 'r1' ? { ...resource, halfDays: [1, 2] } : resource
+    )
+    data.timeOff.push(
+      makeTimeOff({ companyId: 'acct-test', startDate: '2026-06-01', endDate: '2026-06-01' })
+    )
+    const row = buildCompanyWorkingWeekRow(data, [1, 2, 3, 4, 5])
+
+    expect(row.dayStates.map((state) => state.partialCapacity)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ])
   })
 })
 

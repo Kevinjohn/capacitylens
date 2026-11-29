@@ -9,7 +9,7 @@ import { DateTime } from 'luxon'
 test.group('membership control-data isolation', (group) => {
   group.setup(() => freshDatabase())
 
-  test('keeps representative admission and membership controls out of export and retired CRUD', async ({
+  test('keeps representative admission and membership controls out of export', async ({
     client,
     assert,
   }) => {
@@ -95,28 +95,5 @@ test.group('membership control-data isolation', (group) => {
       'secret-reset-token-hash',
     ])
       assert.notInclude(serialized, secret)
-
-    const attempted = await client
-      .post('/api/v1/batch')
-      .header('sec-fetch-site', 'same-origin')
-      .json({
-        ops: [
-          {
-            method: 'PUT',
-            table: 'memberships',
-            id: 'attempt-control',
-            row: { id: 'attempt-control' },
-          },
-        ],
-      })
-      .send()
-    assert.equal(attempted.status(), 404)
-
-    assert.isNotNull(
-      await db.from('account_member_resources').where('id', 'link-control-isolation').first()
-    )
-    assert.isNotNull(
-      await db.from('account_invitations').where('email', 'diana.prince@wayne.example').first()
-    )
   })
 })

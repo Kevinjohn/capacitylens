@@ -119,7 +119,7 @@ function buildCompanyDayOffCases(monday: ISODate, friday: ISODate): readonly Cap
   ] as const
 }
 
-describe('#257 characterization: effective-week capacity', () => {
+describe('effective-week capacity', () => {
   // Effective company and personal calendars determine which covered days count as load.
   it('removes Friday capacity, load and utilisation when the company calendar excludes Friday', () => {
     const companyWorkingDays: Weekday[] = [1, 2, 3, 4]

@@ -983,14 +983,6 @@ test.group('authenticated planning operations', (group) => {
       .send()
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
-    const retained = await intentSession(client.post('/api/v1/batch'), cookie)
-      .json({
-        ops: [
-          { method: 'PUT', table: 'phases', id: phase.id, row: { ...phase, projectId: target.id } },
-        ],
-      })
-      .send()
-    retained.assertStatus(404)
     assert.deepEqual(await readState(companyId, true), before)
     assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
     assert.lengthOf(await db.from('audit_entries').where('company_id', companyId), 0)

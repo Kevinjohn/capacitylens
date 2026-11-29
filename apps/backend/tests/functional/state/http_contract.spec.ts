@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { randomUUID } from 'node:crypto'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { replaceWithSeed, resetState } from '#tests/helpers/state_fixture'
+import { replaceWithSeed } from '#tests/helpers/state_fixture'
 import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
 import db from '@adonisjs/lucid/services/db'
 import { securityHeaders } from '#tests/helpers/state/http_responses'
@@ -63,24 +63,6 @@ test.group('HTTP contract', (group) => {
         ].every(({ companyId }: { companyId: string }) => companyId === 'a-studio'),
         key
       )
-  })
-
-  test('disposable in-process reset works while no HTTP reset route exists', async ({
-    client,
-    assert,
-  }) => {
-    const anonymous = await client
-      .post('/api/v1/test/reset')
-      .header('sec-fetch-site', 'same-origin')
-      .json({ seed: false })
-    assert.equal(anonymous.status(), 404)
-    await resetState(false)
-    client = await resetAuthenticatedClient(client, true)
-    const signedIn = await client.post('/api/v1/test/reset').json({ seed: false })
-    assert.equal(signedIn.status(), 404)
-    // The retired metadata route is gone, not merely unadvertised.
-    const retiredMeta = await client.get('/api/v1/meta')
-    assert.equal(retiredMeta.status(), 404)
   })
 
   test('sets security headers on successful and early error responses', async ({

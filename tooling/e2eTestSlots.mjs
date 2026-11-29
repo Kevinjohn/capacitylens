@@ -4,5 +4,4 @@ import { WORKER_SLOTS_PER_PORT_LANE } from './ports.mjs'
 export const E2E_SCRIPT_TEST_SLOTS = Object.freeze({
   runtime: WORKER_SLOTS_PER_PORT_LANE - 1,
   reset: WORKER_SLOTS_PER_PORT_LANE - 3,
-  serverBoundary: WORKER_SLOTS_PER_PORT_LANE - 4,
 })

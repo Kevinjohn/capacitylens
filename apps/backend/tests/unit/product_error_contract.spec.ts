@@ -8,6 +8,7 @@ import {
 } from '@kevinjohn/adonisjs-account-kit'
 import { E_ACCOUNT_KIT_ADMISSION_REQUIRED } from '@kevinjohn/adonisjs-account-kit/admission'
 import HttpExceptionHandler from '#exceptions/handler'
+import ProductException from '#exceptions/product_exception'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-control'
@@ -20,36 +21,14 @@ import {
   PasswordConfirmationThrottledException,
   InvalidPasswordConfirmationRequestException,
 } from '@kevinjohn/adonisjs-confirm-action-with-password'
-import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
-import PasswordConfirmationException from '#exceptions/password_confirmation_exception'
-import StalePlanningRevisionException from '#exceptions/stale_planning_revision_exception'
-import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
-import EmailInUseException from '#exceptions/email_in_use_exception'
-import InvalidLinkException from '#exceptions/invalid_link_exception'
 import { signUpValidator } from '#validators/new_account'
 import { acceptInvitationSignUpValidator, createInvitationValidator } from '#validators/invitation'
 import { inspectResetValidator } from '#validators/password_reset'
-import MembershipLostException from '#exceptions/membership_lost_exception'
-import MutationIdReusedException from '#exceptions/mutation_id_reused_exception'
-import NoChangeException from '#exceptions/no_change_exception'
-import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
 import RecordChangedException from '#exceptions/record_changed_exception'
 import PlanningConflictException from '#exceptions/planning_conflict_exception'
-import EmptyHistoryException from '#exceptions/empty_history_exception'
-import EntityNotFoundException from '#exceptions/entity_not_found_exception'
-import EntityWriteException from '#exceptions/entity_write_exception'
-import ExampleDataCompanyNotEmptyException from '#exceptions/example_data_company_not_empty_exception'
-import FrozenCompanyFieldException from '#exceptions/frozen_company_field_exception'
-import ImportIdCollisionException from '#exceptions/import_id_collision_exception'
-import ImportSnapshotStaleException from '#exceptions/import_snapshot_stale_exception'
-import ConflictException from '#exceptions/conflict_exception'
-import ForbiddenException from '#exceptions/forbidden_exception'
-import NotFoundException from '#exceptions/not_found_exception'
-import CompanySetupRequiredException from '#exceptions/company_setup_required_exception'
-import MultipleCompaniesException from '#exceptions/multiple_companies_exception'
-import OwnerTransferRequiredException from '#exceptions/owner_transfer_required_exception'
-import IdempotencyConflictException from '#exceptions/idempotency_conflict_exception'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
+import AccountDeletionCommittedException from '#exceptions/account_deletion_committed_exception'
+import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 import {
@@ -72,8 +51,9 @@ const signUp = {
 const invitationRequest = { params: { token: 'invitation-token' }, headers: {} }
 
 /**
- * One row per refusal sentence the backend fixes in one place, with the status and code it is
- * sent with. A sentence a call site passes in is pinned where it is thrown.
+ * One row per package or framework error the handler maps, and per route validator sentence, with
+ * the status and body it is sent with. A product exception answers for itself; the product
+ * exception contract below pins how.
  */
 const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> = [
   ...(
@@ -161,175 +141,6 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     { error: 'Invalid password confirmation.' },
   ],
   [
-    'PasswordConfirmationException',
-    () => answered(new PasswordConfirmationException()),
-    403,
-    { error: 'Confirm this action again.', code: 'E_PASSWORD_CONFIRMATION_REQUIRED' },
-  ],
-  [
-    'FirstCompanyPendingException',
-    () => answered(new FirstCompanyPendingException()),
-    409,
-    {
-      error: 'Only the invited first Owner may join before the company exists.',
-      code: 'E_FIRST_COMPANY_PENDING',
-    },
-  ],
-  [
-    'PlanningAuthorizationException',
-    () => answered(new PlanningAuthorizationException()),
-    403,
-    { error: 'This action is not allowed.', code: 'E_AUTHORIZATION_DENIED' },
-  ],
-  [
-    'RecordChangedException',
-    () => answered(new RecordChangedException()),
-    409,
-    { error: 'The record changed since it was opened.', code: 'E_STALE_REVISION' },
-  ],
-  [
-    'MutationIdReusedException',
-    () => answered(new MutationIdReusedException()),
-    409,
-    { error: 'This mutation identity has already committed.', code: 'E_MUTATION_ID_REUSED' },
-  ],
-  [
-    'NoChangeException',
-    () => answered(new NoChangeException('No change.')),
-    400,
-    { error: 'No change.', code: 'E_NO_CHANGE' },
-  ],
-  [
-    'PlanningConflictException',
-    () => answered(new PlanningConflictException('In use.')),
-    409,
-    { error: 'In use.', code: 'E_PLANNING_CONFLICT' },
-  ],
-  [
-    'EmptyHistoryException',
-    () => answered(new EmptyHistoryException('Nothing to undo.')),
-    409,
-    { error: 'Nothing to undo.', code: 'E_EMPTY_HISTORY' },
-  ],
-  [
-    'EntityWriteException',
-    () => answered(new EntityWriteException('Name is required.')),
-    400,
-    { error: 'Name is required.', code: 'E_ENTITY_WRITE' },
-  ],
-  [
-    'EntityNotFoundException',
-    () => answered(new EntityNotFoundException('Not found.')),
-    404,
-    { error: 'Not found.', code: 'E_ENTITY_NOT_FOUND' },
-  ],
-  [
-    'FrozenCompanyFieldException',
-    () => answered(new FrozenCompanyFieldException()),
-    409,
-    {
-      error:
-        'Language, week start and time zone are set when the company is created and cannot be changed.',
-      code: 'E_PLANNING_CONFLICT',
-    },
-  ],
-  [
-    'ImportIdCollisionException',
-    () => answered(new ImportIdCollisionException()),
-    409,
-    {
-      error: 'The import contains scheduling IDs used by another company on this server.',
-      code: 'E_IMPORT_ID_COLLISION',
-    },
-  ],
-  [
-    'ImportSnapshotStaleException',
-    () => answered(new ImportSnapshotStaleException(7)),
-    409,
-    {
-      error: 'The company changed. Preview the current data again.',
-      code: 'E_IMPORT_SNAPSHOT_STALE',
-      revision: 7,
-    },
-  ],
-  [
-    'ExampleDataCompanyNotEmptyException',
-    () => answered(new ExampleDataCompanyNotEmptyException()),
-    409,
-    {
-      error:
-        'Example data can only be added to a company that has no people, clients, projects or allocations, including archived or deleted ones.',
-      code: 'E_EXAMPLE_DATA_COMPANY_NOT_EMPTY',
-    },
-  ],
-  [
-    'NotFoundException',
-    () => answered(new NotFoundException('Member not found.')),
-    404,
-    { error: 'Member not found.', code: 'E_NOT_FOUND' },
-  ],
-  [
-    'ConflictException',
-    () => answered(new ConflictException('Already used.')),
-    409,
-    { error: 'Already used.', code: 'E_CONFLICT' },
-  ],
-  [
-    'ForbiddenException',
-    () => answered(new ForbiddenException()),
-    403,
-    { error: 'Forbidden.', code: 'E_FORBIDDEN' },
-  ],
-  [
-    'MultipleCompaniesException',
-    () => answered(new MultipleCompaniesException()),
-    409,
-    {
-      error:
-        'This installation has more than one company. Accounts need a single-company database.',
-      code: 'E_MULTIPLE_COMPANIES',
-    },
-  ],
-  [
-    'CompanySetupRequiredException',
-    () => answered(new CompanySetupRequiredException()),
-    409,
-    { error: 'The company has not been set up yet.', code: 'E_COMPANY_SETUP_REQUIRED' },
-  ],
-  [
-    'OwnerTransferRequiredException',
-    () => answered(new OwnerTransferRequiredException()),
-    400,
-    { error: 'Transfer ownership to assign the Owner role.', code: 'E_OWNER_TRANSFER_REQUIRED' },
-  ],
-  [
-    'IdempotencyConflictException',
-    () => answered(new IdempotencyConflictException()),
-    409,
-    { error: 'Operation id already used.', code: 'E_IDEMPOTENCY_CONFLICT' },
-  ],
-  [
-    'IdentityAuthorizationException',
-    () => answered(new IdentityAuthorizationException()),
-    403,
-    { error: 'Forbidden.', code: 'E_IDENTITY_AUTHORIZATION_DENIED' },
-  ],
-  [
-    'MembershipLostException',
-    () => answered(new MembershipLostException()),
-    403,
-    { error: 'Company membership is unavailable.', code: 'E_ACCOUNT_MEMBERSHIP_LOST' },
-  ],
-  [
-    'StalePlanningRevisionException',
-    () => answered(new StalePlanningRevisionException()),
-    409,
-    {
-      error: 'The planning revision changed before this mutation was applied.',
-      code: 'E_STALE_REVISION',
-    },
-  ],
-  [
     'unsupported field',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, role: 'owner' })),
     422,
@@ -396,36 +207,6 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     422,
     { errors: [{ message: 'Invalid token.' }] },
   ],
-  // The exceptions that controllers spending a link, creating an account or changing a password throw.
-  [
-    'invalid or expired link',
-    () => answered(new InvalidLinkException()),
-    400,
-    {
-      error: 'This link is invalid or expired.',
-      code: 'E_INVALID_TOKEN',
-    },
-  ],
-  [
-    'email in use',
-    () => answered(new EmailInUseException()),
-    409,
-    {
-      error: 'An account already uses this email. Sign in or reset your password.',
-      code: 'E_EMAIL_IN_USE',
-    },
-  ],
-  [
-    'committed password change',
-    () => answered(new CredentialUpdateCommittedException()),
-    503,
-    {
-      error:
-        'Your password was changed, but a follow-up step failed. Sign in with the new password.',
-      code: 'E_CREDENTIAL_UPDATE_COMMITTED',
-      committed: true,
-    },
-  ],
   [
     'unsupported content encoding',
     () => answered(Object.assign(new Error('Unsupported Content-Encoding: br'), { status: 415 })),
@@ -480,6 +261,28 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     500,
     { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
   ],
+  // The browser branches on these two codes and `committed` to tell a person the change happened.
+  [
+    'CredentialUpdateCommittedException',
+    () => inProduction(() => answered(new CredentialUpdateCommittedException())),
+    503,
+    {
+      error:
+        'Your password was changed, but a follow-up step failed. Sign in with the new password.',
+      code: 'E_CREDENTIAL_UPDATE_COMMITTED',
+      committed: true,
+    },
+  ],
+  [
+    'AccountDeletionCommittedException',
+    () => inProduction(() => answered(new AccountDeletionCommittedException())),
+    503,
+    {
+      error: 'Your account was deleted, but a follow-up step failed. You are signed out.',
+      code: 'E_ACCOUNT_DELETION_COMMITTED',
+      committed: true,
+    },
+  ],
   [
     'E_TOO_MANY_REQUESTS',
     () =>
@@ -494,6 +297,41 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
 ]
 
 test.group('product error adapters', () => {
+  /** A product refusal declared as every one in `app/exceptions` is: status, code and sentence. */
+  class SampleRefusal extends ProductException {
+    static status = 409
+    static code = 'E_SAMPLE_REFUSAL'
+    static message = 'The sample was refused.'
+  }
+
+  /** A refusal whose body carries one more field, as the revision- and count-bearing ones do. */
+  class SampleRevisionRefusal extends SampleRefusal {
+    constructor(readonly revision: number) {
+      super()
+    }
+
+    override body() {
+      return { ...super.body(), revision: this.revision }
+    }
+  }
+
+  /** A refusal that states no code. */
+  class SampleUncodedRefusal extends ProductException {
+    static status = 400
+    static message = 'The sample has no code.'
+  }
+
+  /** A server fault the product names, as a committed change whose follow-up failed is. */
+  class SampleCommittedFault extends ProductException {
+    static status = 503
+    static code = 'E_SAMPLE_COMMITTED'
+    static message = 'The sample committed, then a follow-up step failed.'
+
+    override body() {
+      return { ...super.body(), committed: true }
+    }
+  }
+
   for (const adapter of ['global', 'planning'] as const) {
     test(`${adapter} preserves kit codes, status, headers and committed metadata`, async ({
       assert,
@@ -542,6 +380,59 @@ test.group('product error adapters', () => {
     }
     return answers
   }
+  test('a product exception answers with its own status, code, sentence and fields on every route', async ({
+    assert,
+  }) => {
+    const cases: Array<[() => ProductException, { status: number; body: unknown }]> = [
+      [
+        () => new SampleRefusal(),
+        { status: 409, body: { error: 'The sample was refused.', code: 'E_SAMPLE_REFUSAL' } },
+      ],
+      [
+        () => new SampleRefusal('A sentence the call site passes.'),
+        {
+          status: 409,
+          body: { error: 'A sentence the call site passes.', code: 'E_SAMPLE_REFUSAL' },
+        },
+      ],
+      [
+        () => new SampleRevisionRefusal(7),
+        {
+          status: 409,
+          body: { error: 'The sample was refused.', code: 'E_SAMPLE_REFUSAL', revision: 7 },
+        },
+      ],
+      [
+        () => new SampleUncodedRefusal(),
+        { status: 400, body: { error: 'The sample has no code.' } },
+      ],
+    ]
+    for (const [error, expected] of cases) {
+      for (const answer of await answerOnEveryRoute(error)) assert.deepEqual(answer, expected)
+      const planning = await answerOnPlanning(error())
+      assert.deepEqual({ status: planning.status, body: planning.body }, expected)
+    }
+  })
+  test('a product server fault answers with its own body in production and is reported', async ({
+    assert,
+  }) => {
+    const error = new SampleCommittedFault()
+    const { ctx, result, diagnostics } = context(error)
+    await inProduction(async () => {
+      await new HttpExceptionHandler().handle(error, ctx)
+      await new HttpExceptionHandler().report(error, ctx)
+    })
+    assert.deepEqual(result, {
+      status: 503,
+      body: {
+        error: 'The sample committed, then a follow-up step failed.',
+        code: 'E_SAMPLE_COMMITTED',
+        committed: true,
+      },
+      headers: {},
+    })
+    assert.lengthOf(diagnostics, 1)
+  })
   test('IdentityAuthorizationException answers 403 with its own message and code on every route', async ({
     assert,
   }) => {
@@ -587,6 +478,7 @@ test.group('product error adapters', () => {
         requirements: { invitation: { met: false } },
       }),
       new IdentityAuthorizationException('Invalid membership role.'),
+      new SampleRefusal(),
       new httpServerErrors.E_ROUTE_NOT_FOUND(['GET', '/missing']),
     ]) {
       const { ctx, diagnostics } = context(error)

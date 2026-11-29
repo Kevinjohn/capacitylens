@@ -331,7 +331,7 @@ describe('SettingsView — date style', () => {
   })
 })
 
-describe('SettingsView — Import and export disclosure (issue #169)', () => {
+describe('SettingsView — Import and export disclosure', () => {
   it('keeps import/export closed by default above company details', async () => {
     const user = userEvent.setup()
     render(

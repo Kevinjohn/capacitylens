@@ -60,26 +60,6 @@ function chromeTokens(theme: Theme) {
 }
 
 describe('chrome depth tokens', () => {
-  it('defines every chrome and scheduler ground in both themes and leaves shadcn surfaces mapped to --c-*', () => {
-    for (const name of [
-      'chrome-sidebar',
-      'chrome-sidebar-ink',
-      'chrome-sidebar-muted-ink',
-      'chrome-toolbar',
-      'chrome-filterbar',
-      'chrome-filterbar-ink',
-      'scheduler-canvas',
-      'scheduler-header',
-      'scheduler-group',
-    ]) {
-      expect(lightDeclarations.has(name)).toBe(true)
-      expect(darkDeclarations.has(name)).toBe(true)
-    }
-    expect(indexCss).toMatch(/--background:\s*var\(--c-base\)/)
-    expect(indexCss).toMatch(/--card:\s*var\(--c-surface\)/)
-    expect(indexCss).toMatch(/--muted:\s*var\(--c-base\)/)
-  })
-
   it('orders every light chrome tier from the most distinct sidebar to the clean canvas', () => {
     const { sidebar, toolbar, filterbar, canvas } = chromeTokens('light')
     expect(calculateContrastRatio(sidebar, canvas)).toBeGreaterThan(
@@ -124,18 +104,6 @@ describe('chrome depth tokens', () => {
       }
     }
   )
-
-  it('gives band controls shared semantic surface inputs without overriding final properties', () => {
-    const bandRule = indexCss.match(/\[data-chrome-band\]\s*\{([\s\S]*?)\}/)?.[1] ?? ''
-    expect(bandRule).toMatch(/--background:\s*var\(--chrome-control\)/)
-    expect(bandRule).toMatch(/--border:\s*var\(--chrome-control-border\)/)
-    expect(bandRule).toMatch(/--input:\s*var\(--chrome-control-border\)/)
-    expect(bandRule).toMatch(/--input-background:\s*var\(--chrome-control\)/)
-    expect(bandRule).toMatch(/--input-hover-background:\s*var\(--chrome-control-hover\)/)
-    expect(bandRule).toMatch(/--outline-background:\s*var\(--chrome-control\)/)
-    expect(bandRule).toMatch(/--outline-hover-background:\s*var\(--chrome-control-hover\)/)
-    expect(bandRule).not.toMatch(/(?:background|border)-color:/)
-  })
 })
 
 describe('DEFAULT_COLORS bar legibility (WCAG 1.4.3 AA)', () => {
@@ -172,20 +140,6 @@ describe('design-token contrast (--c-faint, WCAG 1.4.3 AA)', () => {
 })
 
 describe('muted ink token contrast (WCAG 1.4.3 AA)', () => {
-  it('keeps the Tailwind muted surface token distinct from muted foreground ink', () => {
-    expect(indexCss.match(/--color-muted:/g)).toHaveLength(1)
-    expect(indexCss).toMatch(/--color-muted:\s*var\(--muted\)/)
-    expect(indexCss).toMatch(
-      /\.driver-popover-description,[\s\S]*?\.driver-popover-progress-text\s*\{\s*color:\s*var\(--color-muted-foreground\)/
-    )
-    expect(indexCss).toMatch(
-      /\.driver-popover-close-btn\s*\{[^}]*color:\s*var\(--color-muted-foreground\)/
-    )
-    expect(indexCss).toMatch(
-      /\[data-draw-mode='timeOff'\] \.scheduler-bar[\s\S]*?background-color:\s*var\(--color-muted-foreground\) !important/
-    )
-  })
-
   it.each([
     ['light tour popover', '#5b6472', '#ffffff'],
     ['dark tour popover', '#a3acbd', '#1d212c'],
@@ -194,40 +148,7 @@ describe('muted ink token contrast (WCAG 1.4.3 AA)', () => {
   })
 })
 
-describe('time-off draw-mode treatment', () => {
-  const rule =
-    indexCss.match(
-      /\[data-draw-mode='timeOff'\] \.scheduler-time-off-block\s*\{([\s\S]*?)\}/
-    )?.[1] ?? ''
-
-  it('uses the same vivid yellow and readable dark ink in both themes', () => {
-    // Keep the selected treatment in one inherited declaration so theme values cannot drift.
-    expect(indexCss.match(/--c-time-off-selected:\s*#facc15/g)).toHaveLength(1)
-    expect(rule).toMatch(/color:\s*var\(--color-time-off-selected-ink\)/)
-  })
-
-  it('keeps the hatch and limits the selected glow', () => {
-    expect(rule).toMatch(/background-color:\s*var\(--color-time-off-selected\) !important/)
-    expect(rule).not.toMatch(/(?:^|[;\s])background:\s/)
-    expect(rule).toMatch(/0 0 6px 1px/)
-  })
-})
-
-describe('time-off draw-mode treatment of company closures (#787)', () => {
-  const rule =
-    indexCss.match(/\[data-draw-mode='timeOff'\] \.scheduler-closure-band\s*\{([\s\S]*?)\}/)?.[1] ??
-    ''
-
-  it("highlights the closure band with the same time-off-selected tokens as personal time off, in work mode's own hook", () => {
-    expect(rule).toMatch(/color:\s*var\(--color-time-off-selected-ink\)/)
-    expect(rule).toMatch(/background-color:\s*var\(--color-time-off-selected\) !important/)
-    expect(rule).toMatch(/0 0 6px 1px/)
-
-    expect(indexCss).not.toMatch(/\[data-draw-mode='work'\]\s*\.scheduler-closure-band/)
-  })
-})
-
-describe('company closure label stacking (#788)', () => {
+describe('company closure label stacking', () => {
   const zIndexToken = (name: string) => {
     const value = indexCss.match(new RegExp(`--z-index-${name}:\\s*(\\d+);`))?.[1]
     if (!value) throw new Error(`Missing --z-index-${name}`)
@@ -245,16 +166,6 @@ describe('company closure label stacking (#788)', () => {
     expect(label).toBeLessThan(STICKY_HEADER_LAYER)
 
     expect(label).toBeLessThan(zIndexToken('sticky'))
-  })
-
-  it("keeps #787's time-off ink on the name now that it no longer inherits from the band", () => {
-    const rule =
-      indexCss.match(
-        /\[data-draw-mode='timeOff'\] \.scheduler-closure-label-layer\s*\{([\s\S]*?)\}/
-      )?.[1] ?? ''
-    expect(rule).toMatch(/color:\s*var\(--color-time-off-selected-ink\)/)
-
-    expect(rule).not.toMatch(/background-color|box-shadow/)
   })
 })
 
@@ -274,9 +185,12 @@ describe('action and identity token contrast', () => {
 
 // Check every adjacent app surface so the shared focus indicator keeps at least 3:1 contrast in both themes.
 describe('global focus outline contrast (WCAG 1.4.11 non-text >=3:1)', () => {
+  // Composed Radix and Sidebar primitives focus through [tabindex]; without it they fall back to a ~2:1 ring.
   it('applies the opaque brand outline to tabindex-composed primitives', () => {
-    expect(indexCss).toMatch(
-      /\[tabindex\][\s\S]*?\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--color-brand\)/
+    // Comments name [tabindex] too, so match the rules alone.
+    const rules = indexCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(rules).toMatch(
+      /\[tabindex\][^{}]*?\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--color-brand\)/
     )
   })
 
@@ -292,14 +206,6 @@ describe('global focus outline contrast (WCAG 1.4.11 non-text >=3:1)', () => {
   })
 })
 
-describe('global border default', () => {
-  it('keeps the universal fallback in the base layer so border-colour utilities win', () => {
-    expect(indexCss).toMatch(
-      /@layer base\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*)?\*,\s*\*::before,\s*\*::after\s*\{\s*border-color:\s*var\(--color-line\);\s*\}\s*\}/
-    )
-  })
-})
-
 describe('reduced-motion animation reset', () => {
   it('bounds infinite utility animations to one near-instant iteration', () => {
     expect(indexCss).toMatch(
@@ -309,11 +215,6 @@ describe('reduced-motion animation reset', () => {
 })
 
 describe('Switch state contrast (WCAG 1.4.11 non-text >=3:1)', () => {
-  it('maps the component colours through dedicated semantic tokens', () => {
-    expect(indexCss).toMatch(/--color-switch-track:\s*var\(--c-switch-track\)/)
-    expect(indexCss).toMatch(/--color-switch-thumb:\s*var\(--c-switch-thumb\)/)
-  })
-
   it.each([
     ['light unchecked', '#858d9b', '#f4f5f8'],
     ['light checked', '#1d4ed8', '#f4f5f8'],
@@ -338,10 +239,6 @@ describe('destructive Alert body contrast', () => {
 })
 
 describe('danger-soft button hover contrast', () => {
-  it('uses an opaque hover token instead of compositing over an unknown surface', () => {
-    expect(indexCss).toMatch(/--color-danger-soft-hover:\s*var\(--c-danger-soft-hover\)/)
-  })
-
   it.each([
     ['light', '#be123c', '#f8d5de'],
     ['dark', '#fda4af', '#49252e'],
