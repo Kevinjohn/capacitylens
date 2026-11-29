@@ -27,6 +27,8 @@ import { inspectResetValidator } from '#validators/password_reset'
 import RecordChangedException from '#exceptions/record_changed_exception'
 import PlanningConflictException from '#exceptions/planning_conflict_exception'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
+import AccountDeletionCommittedException from '#exceptions/account_deletion_committed_exception'
+import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 import {
@@ -258,6 +260,28 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     () => inProduction(() => answered(new InvariantViolationException('SENTINEL_INVARIANT'))),
     500,
     { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
+  ],
+  // The browser branches on these two codes and `committed` to tell a person the change happened.
+  [
+    'CredentialUpdateCommittedException',
+    () => inProduction(() => answered(new CredentialUpdateCommittedException())),
+    503,
+    {
+      error:
+        'Your password was changed, but a follow-up step failed. Sign in with the new password.',
+      code: 'E_CREDENTIAL_UPDATE_COMMITTED',
+      committed: true,
+    },
+  ],
+  [
+    'AccountDeletionCommittedException',
+    () => inProduction(() => answered(new AccountDeletionCommittedException())),
+    503,
+    {
+      error: 'Your account was deleted, but a follow-up step failed. You are signed out.',
+      code: 'E_ACCOUNT_DELETION_COMMITTED',
+      committed: true,
+    },
   ],
   [
     'E_TOO_MANY_REQUESTS',
