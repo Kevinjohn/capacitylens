@@ -62,7 +62,7 @@ A zero-column drop can still reassign. It offers the original start and re-place
 - [gestureMath.ts](../../apps/frontend/src/lib/gestureMath.ts#L110)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L154)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L87)
-- [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L190)
+- [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L199)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)

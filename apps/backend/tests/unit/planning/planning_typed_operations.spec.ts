@@ -88,6 +88,39 @@ test.group('typed allocation group and lifecycle operations', (group) => {
     assert.isNull(after.resources.find((row) => row.id === resource.id)?.archivedAt)
   })
 
+  test('refuses a reversed availability pair with the row rule, including a stored first date', async ({
+    assert,
+  }) => {
+    const before = await readState('a-studio', true)
+    const person = before.resources.find((row) => row.kind === 'person')!
+    const message = 'firstAvailableDate cannot be after lastAvailableDate.'
+    await assert.rejects(
+      () =>
+        executeInStudio({
+          operation: 'resource.update',
+          id: person.id,
+          changes: { firstAvailableDate: '2026-10-09', lastAvailableDate: '2026-10-01' },
+        }),
+      ValidationRefusalException,
+      message
+    )
+    await executeInStudio({
+      operation: 'resource.update',
+      id: person.id,
+      changes: { firstAvailableDate: '2026-10-09', lastAvailableDate: null },
+    })
+    await assert.rejects(
+      () =>
+        executeInStudio({
+          operation: 'resource.update',
+          id: person.id,
+          changes: { lastAvailableDate: '2026-10-01' },
+        }),
+      ValidationRefusalException,
+      message
+    )
+  })
+
   test('refuses repeated archive, active restore and built-in archive', async ({ assert }) => {
     const before = await readState('a-studio', true)
     const client = before.clients.find((row) => row.builtin !== true)!
