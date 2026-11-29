@@ -1,4 +1,4 @@
-import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import type {
   Activity,
   Allocation,

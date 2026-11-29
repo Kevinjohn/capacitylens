@@ -1,8 +1,102 @@
-import type { ISODate, Weekday } from '../types/entities.js'
+import { hasPersonalWorkingPattern } from '../types/entities.js'
+import type { ISODate, Resource, Weekday } from '../types/entities.js'
 import { addDaysISO, countDaysInclusive, getWeekday } from './dateMath.js'
 
-// Working-week rules over the calendar arithmetic in dateMath: which days of a resource's week
-// carry work, and how many working days a date range holds.
+// Working-week rules over the calendar arithmetic in dateMath: the stored weekday sets of a company
+// and a resource, the week a resource effectively works, which days of that week carry work, and
+// how many working days a date range holds.
+
+const WEEKDAY_COUNT = 7
+const DEFAULT_WORKING_DAY_COUNT = 5
+
+/** True for a whole-number weekday index inside the seven-day week. The one shape test every
+ * weekday guard (store asserts, form validation, import validation) reads, so none can drift. */
+export const isWeekday = (value: unknown): value is Weekday =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < WEEKDAY_COUNT
+
+/** True for an array of distinct weekdays. Emptiness is deliberately not judged here because this
+ * shape guard is shared: company/resource weeks require a day, while half-day sets may be empty. */
+export const isWeekdaySet = (days: unknown): days is Weekday[] =>
+  Array.isArray(days) && new Set(days).size === days.length && Array.from(days).every(isWeekday)
+
+/** The first five weekdays in a company's configured week, stored as a stable set.
+ * Both legal week starts (Sunday and Monday) run 0–4 / 1–5, i.e. already ascending, so taking the
+ * presentation order's first five is the stored set. No re-sort needed. */
+export function buildDefaultCompanyWorkingDays(weekStartsOn: 0 | 1 = 1): Weekday[] {
+  return listOrderedWeekdays(weekStartsOn).slice(0, DEFAULT_WORKING_DAY_COUNT)
+}
+
+/** The stored canonical form for every weekday set: distinct values, ascending. */
+export function normalizeWeekdays(days: readonly Weekday[]): Weekday[] {
+  return [...new Set(days)].sort((a, b) => a - b)
+}
+
+/** Read an absent, empty or malformed stored selection as the week-start-aware default. */
+export function normalizeCompanyWorkingDays(value: unknown, weekStartsOn: 0 | 1 = 1): Weekday[] {
+  if (!Array.isArray(value) || value.length === 0 || !Array.from(value).every(isWeekday)) {
+    return buildDefaultCompanyWorkingDays(weekStartsOn)
+  }
+  return normalizeWeekdays(value)
+}
+
+/** Weekdays ordered for presentation, beginning with the company's configured week start. */
+export function listOrderedWeekdays(weekStartsOn: 0 | 1 = 1): Weekday[] {
+  return Array.from(
+    { length: WEEKDAY_COUNT },
+    (_, offset) => ((weekStartsOn + offset) % WEEKDAY_COUNT) as Weekday
+  )
+}
+
+/** The weekdays effective for a resource. The `days` variant is guaranteed to contain
+ * at least one weekday, with duplicates removed and values stored in ascending order. */
+export type EffectiveWorkingWeek = { kind: 'none' } | { kind: 'days'; days: Weekday[] }
+
+/** The membership test for an effective week: false for `none`, so every consumer that asks
+ * "is this weekday effective?" shares one definition instead of re-deriving the discriminant. */
+export function hasEffectiveWeekDay(
+  effectiveWeek: EffectiveWorkingWeek,
+  weekday: Weekday
+): boolean {
+  return effectiveWeek.kind === 'days' && effectiveWeek.days.includes(weekday)
+}
+
+/** Whether a normal (calendar-respecting) record placed at `weekday` starts outside the effective
+ * week. Ignore-working-days placements are exempt by definition, which is why this is the
+ * advisory test (repeat occurrences), never the creation check: creation has no ignored-creation
+ * escape hatch. */
+export function isStartOnNonEffectiveWeekday(
+  effectiveWeek: EffectiveWorkingWeek,
+  ignoreWorkingDays: boolean | undefined,
+  weekday: Weekday
+): boolean {
+  return !ignoreWorkingDays && !hasEffectiveWeekDay(effectiveWeek, weekday)
+}
+
+/** The one predicate for a normal allocation that cannot use working-span math, because feeding
+ * `none` into date math means calendar-day semantics or a 9999-12-31 end date. An ignored
+ * allocation always spans calendar days, so it is exempt. */
+export function hasNoEffectiveWorkingDays(
+  effectiveWeek: EffectiveWorkingWeek | null | undefined,
+  ignoreWorkingDays: boolean | undefined
+): boolean {
+  return effectiveWeek?.kind !== 'days' && !ignoreWorkingDays
+}
+
+/** Derives the company/personal calendar intersection for people. Placeholders and externals have
+ * no personal capacity pattern, so their effective calendar is the complete company set. */
+export function resolveEffectiveWorkingWeek(
+  resource: Pick<Resource, 'kind' | 'workingDays'>,
+  companyWorkingDays: Weekday[]
+): EffectiveWorkingWeek {
+  const canonicalCompanyDays = normalizeWeekdays(companyWorkingDays)
+  let days = canonicalCompanyDays
+  if (hasPersonalWorkingPattern(resource)) {
+    const personalWorkingDays = new Set(resource.workingDays)
+    days = canonicalCompanyDays.filter((weekday) => personalWorkingDays.has(weekday))
+  }
+
+  return days.length === 0 ? { kind: 'none' } : { kind: 'days', days }
+}
 
 /** Should weekend/non-working days be treated specially? True only when the
  * resource has a partial working week (1–6 working days) and the allocation

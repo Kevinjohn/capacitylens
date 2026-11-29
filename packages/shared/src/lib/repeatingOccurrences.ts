@@ -1,6 +1,6 @@
 import { addDaysISO, countDaysInclusive } from './dateMath.js'
-import { hasNoEffectiveWorkingDays } from './effectiveWorkingWeek.js'
-import type { EffectiveWorkingWeek } from './effectiveWorkingWeek.js'
+import { hasNoEffectiveWorkingDays } from './workingWeek.js'
+import type { EffectiveWorkingWeek } from './workingWeek.js'
 import { isValidISODate } from './isoDates.js'
 import {
   generateRepeatingStartDates,

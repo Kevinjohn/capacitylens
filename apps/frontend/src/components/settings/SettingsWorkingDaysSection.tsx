@@ -1,5 +1,5 @@
 import { m } from '@/i18n'
-import type { listOrderedWeekdays } from '@capacitylens/shared/lib/companyWorkingDays'
+import type { listOrderedWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import { resolveWeekdayLabel, resolveWeekdayShortLabel } from '@/lib/weekdays'
 import type { listCompanyWorkingDays } from '@/store/selectors'
 import type { StoreState } from '@/store/useStore'

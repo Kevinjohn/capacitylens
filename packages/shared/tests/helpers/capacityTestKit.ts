@@ -10,7 +10,7 @@ import {
 } from '../../src/lib/capacity.js'
 import { getWeekday } from '../../src/lib/dateMath.js'
 import type { DayCapacity, CapacityAllocationInput } from '../../src/lib/capacity.js'
-import { resolveEffectiveWorkingWeek } from '../../src/lib/effectiveWorkingWeek.js'
+import { resolveEffectiveWorkingWeek } from '../../src/lib/workingWeek.js'
 import type {
   Allocation,
   Closure,

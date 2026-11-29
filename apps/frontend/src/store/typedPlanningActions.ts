@@ -1,9 +1,6 @@
 import { createId } from '@capacitylens/shared/lib/id'
 import { clampWorkingHoursPerDay } from '@capacitylens/shared/types/entities'
-import {
-  isWeekdaySet,
-  normalizeCompanyWorkingDays,
-} from '@capacitylens/shared/lib/companyWorkingDays'
+import { isWeekdaySet, normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { assertResourceExists } from '@capacitylens/shared/domain/mutations'
 import { getOwned } from '@capacitylens/shared/domain/mutations'
 import type {

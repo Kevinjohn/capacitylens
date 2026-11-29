@@ -1,6 +1,6 @@
 import { isWithin, getWeekday } from '../dateMath.js'
-import { hasEffectiveWeekDay } from '../effectiveWorkingWeek.js'
-import type { EffectiveWorkingWeek } from '../effectiveWorkingWeek.js'
+import { hasEffectiveWeekDay } from '../workingWeek.js'
+import type { EffectiveWorkingWeek } from '../workingWeek.js'
 import {
   FULL_DAY_HOURS,
   HALF_DAY_HOURS,

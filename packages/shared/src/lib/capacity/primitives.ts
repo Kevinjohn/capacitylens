@@ -1,6 +1,6 @@
 import { canAllocationWorkOnDay } from '../workingWeek.js'
 import { resolveBlockHoursPerDay } from '../schedulingDays.js'
-import type { EffectiveWorkingWeek } from '../effectiveWorkingWeek.js'
+import type { EffectiveWorkingWeek } from '../workingWeek.js'
 import { FULL_DAY_HOURS } from '../../types/entities.js'
 import type { Allocation } from '../../types/entities.js'
 

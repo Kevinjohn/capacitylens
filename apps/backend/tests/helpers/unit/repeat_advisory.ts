@@ -8,7 +8,7 @@ import type {
   TimeOff,
   Weekday,
 } from '@capacitylens/shared/types/entities'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import type { RepeatExpansionInput } from '@capacitylens/shared/lib/repeatingOccurrences'
 import { buildRepeatingAllocationAdvisory } from '#services/planning/repeat_advisory'
 

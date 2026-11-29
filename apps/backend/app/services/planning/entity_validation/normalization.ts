@@ -1,4 +1,4 @@
-import { normalizeWeekdays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { normalizeWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import { normalizeCodeName } from '@capacitylens/shared/domain/privateNames'
 import type { ScopedEntityKey, Weekday } from '@capacitylens/shared/types/entities'
 

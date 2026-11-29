@@ -118,20 +118,10 @@
       "types": "./src/lib/color.ts",
       "default": "./dist/lib/color.js"
     },
-    "./lib/companyWorkingDays": {
-      "development": "./src/lib/companyWorkingDays.ts",
-      "types": "./src/lib/companyWorkingDays.ts",
-      "default": "./dist/lib/companyWorkingDays.js"
-    },
     "./lib/dateMath": {
       "development": "./src/lib/dateMath.ts",
       "types": "./src/lib/dateMath.ts",
       "default": "./dist/lib/dateMath.js"
-    },
-    "./lib/effectiveWorkingWeek": {
-      "development": "./src/lib/effectiveWorkingWeek.ts",
-      "types": "./src/lib/effectiveWorkingWeek.ts",
-      "default": "./dist/lib/effectiveWorkingWeek.js"
     },
     "./lib/id": {
       "development": "./src/lib/id.ts",

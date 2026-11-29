@@ -1,11 +1,13 @@
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import {
+  normalizeCompanyWorkingDays,
+  resolveEffectiveWorkingWeek,
+} from '@capacitylens/shared/lib/workingWeek'
 import {
   applyCapacityMode,
   buildCapacityAdvisory,
   listTimeOffApplyingTo,
 } from '@capacitylens/shared/lib/capacity'
 import { buildRepeatingAllocationAdvisory } from '#services/planning/repeat_advisory'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
 import { hasHourlyLoad, isCapacityTracked } from '@capacitylens/shared/types/entities'
 import type { Allocation, AppData } from '@capacitylens/shared/types/entities'
 import type { PlanningIntent, PlanningMutationSuccess } from '#validators/planning/contracts'

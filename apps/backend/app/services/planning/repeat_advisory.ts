@@ -1,6 +1,6 @@
 import { countDaysInclusive, getWeekday } from '@capacitylens/shared/lib/dateMath'
-import { isStartOnNonEffectiveWeekday } from '@capacitylens/shared/lib/effectiveWorkingWeek'
-import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import { isStartOnNonEffectiveWeekday } from '@capacitylens/shared/lib/workingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
 import { isCapacityTracked } from '@capacitylens/shared/types/entities'
 import type { Closure, ISODate, Resource, TimeOff } from '@capacitylens/shared/types/entities'

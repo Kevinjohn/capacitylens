@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
-import { buildDefaultCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { buildDefaultCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import Client from '#models/client'

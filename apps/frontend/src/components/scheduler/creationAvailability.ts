@@ -2,9 +2,9 @@ import { getWeekday } from '@capacitylens/shared/lib/dateMath'
 import {
   hasEffectiveWeekDay,
   resolveEffectiveWorkingWeek,
-} from '@capacitylens/shared/lib/effectiveWorkingWeek'
+} from '@capacitylens/shared/lib/workingWeek'
 import { isExternalResource } from '@capacitylens/shared/types/entities'
-import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import { isOnClosure, isOnTimeOff } from '@capacitylens/shared/lib/capacity'
 import { NO_CLOSURES, NO_TIME_OFF } from './schedulerModelIndexing'
 import type {
