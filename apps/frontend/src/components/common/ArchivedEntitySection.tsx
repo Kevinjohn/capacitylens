@@ -220,9 +220,8 @@ function PrivilegedArchivedEntitySection({ entity }: { entity: ArchivedEntity })
     )
   const onAnonymise = (row: ArchivedRowView) => {
     const target = rowsById.get(row.id)
-    if (target && entity === 'resources' && mayAnonymise && !locked()) {
-      setAnonymising({ companyId: activeCompanyId, row: target })
-    }
+    if (!target || entity !== 'resources' || !mayAnonymise || locked()) return
+    setAnonymising({ companyId: activeCompanyId, row: target })
   }
 
   if (!mayViewInactive || !data || rows.length === 0) return null
