@@ -23,3 +23,13 @@ export type Patch<T extends Entity> = {
 
 /** Resource and catalogue tables with archive/restore actions. Retained deletion of other planning rows is separate. */
 export type LifecycleEntity = 'resources' | 'clients' | 'projects' | 'activities'
+
+/** Detects an edit whose row disappeared or whose revision changed since the form opened. */
+export function isStaleEdit<T extends Entity>(
+  list: readonly T[],
+  id: string,
+  updatedAt: string
+): boolean {
+  const current = list.find((candidate) => candidate.id === id)
+  return !current || current.updatedAt !== updatedAt
+}

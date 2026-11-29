@@ -18,7 +18,7 @@ import {
   DateRangeFields,
 } from './AllocationDialogFieldLayout'
 import type { AllocationDialogState } from './useAllocationDialogState'
-import { roundToHundredths } from '@/lib/roundToHundredths'
+import { roundToHundredths } from '@/lib/numberDisplay'
 
 const buildRepeatOptions = (): Option[] => [
   { value: 'none', label: m.form_allocation_repeat_none() },
@@ -227,7 +227,6 @@ type DetailProps = Pick<
   | 'setStatus'
   | 'note'
   | 'setNote'
-  | 'setNoteEdited'
   | 'ignoreWorkingDays'
   | 'setIgnoreWorkingDays'
   | 'error'
@@ -236,10 +235,6 @@ type DetailProps = Pick<
 >
 
 function DetailFields(props: DetailProps) {
-  const setNote = (value: string) => {
-    props.setNoteEdited(true)
-    props.setNote(value)
-  }
   return (
     <>
       <SegmentedField
@@ -254,7 +249,7 @@ function DetailFields(props: DetailProps) {
       <TextField
         label={m.form_allocation_note_label()}
         value={props.note}
-        onChange={setNote}
+        onChange={props.setNote}
         invalid={props.errorField === 'note'}
         describedById={props.errorId}
         layout="label-control"

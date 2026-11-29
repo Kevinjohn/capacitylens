@@ -134,6 +134,54 @@ async function verifyWorkingDayRefusal({
 }
 
 describe('AllocationBar pointer drag and reassignment interactions', () => {
+  it('ignores a lane outside its own scheduler grid', async () => {
+    const a = await createAllocation()
+    const st = useStore.getState()
+    const destination = await requireCreated(
+      st.addResource({
+        kind: 'person',
+        name: 'Marie Moreau',
+        jobTitle: 'PM',
+        employmentType: 'permanent',
+        engagement: 'studio' as const,
+        workingHoursPerDay: 8,
+        workingDays: [1, 2, 3, 4, 5],
+        halfDays: [],
+        color: '#4',
+      })
+    )
+    render(
+      <>
+        <div data-resource-id={a.resourceId} data-testid="lane-src" />
+        <AllocationBar bar={barFor(a)} geom={GEOM} indexAtClientX={indexAtClientX} />
+      </>
+    )
+    screen.getByTestId('lane-src').getBoundingClientRect = () => laneRect(0, 50)
+    // Another grid's lane under the pointer must not become a drop target.
+    const foreignLane = document.createElement('div')
+    foreignLane.setAttribute('data-resource-id', destination.id)
+    foreignLane.getBoundingClientRect = () => laneRect(100, 150)
+    document.body.append(foreignLane)
+    try {
+      fireEvent.pointerDown(screen.getByTestId('allocation-bar'), {
+        clientX: 50,
+        clientY: 25,
+        button: 0,
+      })
+      document.dispatchEvent(
+        new MouseEvent('pointermove', { clientX: 50, clientY: 125, bubbles: true })
+      )
+      expect(foreignLane).not.toHaveAttribute('data-droptarget')
+      document.dispatchEvent(
+        new MouseEvent('pointerup', { clientX: 50, clientY: 125, bubbles: true })
+      )
+      await settlePlanning()
+    } finally {
+      foreignLane.remove()
+    }
+    expect(getStoredAllocation(a.id)).toMatchObject({ resourceId: a.resourceId })
+  })
+
   it('appends the save reply capacity advisory to the move toast', async () => {
     const a = await createAllocation()
     render(

@@ -49,7 +49,7 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
     <>
       {orchestration.mayManageInvites && (
         <InviteMemberPanel
-          busy={orchestration.busyAction !== null}
+          busy={orchestration.busy}
           inviteRole={orchestration.inviteRole}
           setInviteRole={orchestration.setInviteRole}
           invitationPreauthorizedEmail={orchestration.invitationPreauthorizedEmail}
@@ -80,7 +80,7 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
         roleEdit={orchestration.roleEdit}
         setRoleEdit={orchestration.setRoleEdit}
         roleOptions={orchestration.roleOptions}
-        busy={orchestration.busyAction !== null}
+        busy={orchestration.busy}
         changeRole={orchestration.changeRole}
       />
     </>
@@ -94,7 +94,7 @@ type MembersOrchestration = Omit<
 type MemberTableDependencies = Pick<
   MembersOrchestration,
   | 'myRole'
-  | 'busyAction'
+  | 'busy'
   | 'openMenuFor'
   | 'setOpenMenuFor'
   | 'setRoleEdit'
@@ -184,7 +184,7 @@ function MembersTable({
               key={member.userId}
               member={member}
               myRole={memberActions.myRole}
-              busy={memberActions.busyAction !== null}
+              busy={memberActions.busy}
               openMenuFor={memberActions.openMenuFor}
               setOpenMenuFor={memberActions.setOpenMenuFor}
               setRoleEdit={memberActions.setRoleEdit}
@@ -267,11 +267,7 @@ function MembersDirectorySection({
   if (members.directory.kind !== 'ready') return null
   const { members: memberRows } = members.directory.snapshot
   return (
-    <section
-      data-testid="members-section"
-      aria-busy={members.busyAction !== null}
-      className="flex flex-col gap-4"
-    >
+    <section data-testid="members-section" aria-busy={members.busy} className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
         <h2 className="font-semibold">{m.settings_members_heading()}</h2>
       </header>
@@ -283,7 +279,7 @@ function MembersDirectorySection({
           tabIndex={-1}
           className="sr-only"
         >
-          {members.busyAction ? m.settings_members_updating() : ''}
+          {members.busy ? m.settings_members_updating() : ''}
         </p>
         <FieldError id={members.errorId}>
           {members.errorField === null ? members.error : null}

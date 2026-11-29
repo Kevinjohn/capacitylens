@@ -13,6 +13,8 @@ import {
 import { createAllocationIntents } from './allocationSubmit'
 
 type IntentInput = Parameters<typeof createAllocationIntents>[0]
+type IntentContext = IntentInput['context']
+type FlatIntentInput = IntentInput['target'] & IntentInput['schedule'] & IntentContext
 
 function created<T>(value: T) {
   return { kind: 'created' as const, value }
@@ -20,9 +22,9 @@ function created<T>(value: T) {
 
 // A Monday-to-Tuesday hourly creation for a person working Monday to Friday. Every test changes
 // only the fields it needs from this valid baseline and asserts which store action ran.
-function validInput(overrides: Partial<IntentInput> = {}): IntentInput {
-  return {
-    data: { activities: [], allocations: [], closures: [], timeOff: [] },
+function validInput(overrides: Partial<FlatIntentInput> = {}): IntentInput {
+  const input: FlatIntentInput = {
+    data: { closures: [], timeOff: [] },
     create: { resourceId: 'r1', startDate: '2027-01-04', endDate: '2027-01-05' },
     editing: undefined,
     mode: 'hourly',
@@ -59,18 +61,18 @@ function validInput(overrides: Partial<IntentInput> = {}): IntentInput {
     spanFitsDateDomain: true,
     spanLimitedByDateDomain: false,
     maximumDaysOver: 30,
-    addAllocation: vi.fn<IntentInput['addAllocation']>(() =>
+    addAllocation: vi.fn<IntentContext['addAllocation']>(() =>
       Promise.resolve(created(makeAllocation()))
     ),
-    addRepeatedAllocation: vi.fn<IntentInput['addRepeatedAllocation']>(() =>
+    addRepeatedAllocation: vi.fn<IntentContext['addRepeatedAllocation']>(() =>
       Promise.resolve(created([makeAllocation()]))
     ),
-    duplicateAllocation: vi.fn<IntentInput['duplicateAllocation']>(() =>
+    duplicateAllocation: vi.fn<IntentContext['duplicateAllocation']>(() =>
       Promise.resolve(created(makeAllocation()))
     ),
-    updateAllocation: vi.fn<IntentInput['updateAllocation']>(() => Promise.resolve({})),
-    deleteAllocation: vi.fn<IntentInput['deleteAllocation']>(() => Promise.resolve()),
-    deleteAllocationSeriesFrom: vi.fn<IntentInput['deleteAllocationSeriesFrom']>(() =>
+    updateAllocation: vi.fn<IntentContext['updateAllocation']>(() => Promise.resolve({})),
+    deleteAllocation: vi.fn<IntentContext['deleteAllocation']>(() => Promise.resolve()),
+    deleteAllocationSeriesFrom: vi.fn<IntentContext['deleteAllocationSeriesFrom']>(() =>
       Promise.resolve()
     ),
     setNotice: vi.fn(),
@@ -82,10 +84,12 @@ function validInput(overrides: Partial<IntentInput> = {}): IntentInput {
     writing: { current: false },
     ...overrides,
   }
+  // The flat baseline carries every target, schedule and context field the intents read.
+  return { target: input, schedule: input, context: input }
 }
 
 // An edit of the stored row the baseline describes.
-function editInput(overrides: Partial<IntentInput> = {}): IntentInput {
+function editInput(overrides: Partial<FlatIntentInput> = {}): IntentInput {
   const editing: Allocation = makeAllocation({
     id: 'a9',
     resourceId: 'r1',
@@ -110,19 +114,19 @@ async function submit(input: IntentInput) {
 // Submits a creation and returns the draft it wrote, or null when nothing was written.
 async function submitDraft(input: IntentInput) {
   await submit(input)
-  return vi.mocked(input.addAllocation).mock.calls[0]?.[0] ?? null
+  return vi.mocked(input.context.addAllocation).mock.calls[0]?.[0] ?? null
 }
 
 function expectFailed(input: IntentInput, field: string | null, message: string) {
-  expect(input.fail).toHaveBeenCalledExactlyOnceWith(field, message)
+  expect(input.context.fail).toHaveBeenCalledExactlyOnceWith(field, message)
 }
 
 function expectNothingWritten(input: IntentInput) {
-  expect(input.addAllocation).not.toHaveBeenCalled()
-  expect(input.addRepeatedAllocation).not.toHaveBeenCalled()
-  expect(input.updateAllocation).not.toHaveBeenCalled()
-  expect(input.duplicateAllocation).not.toHaveBeenCalled()
-  expect(input.onClose).not.toHaveBeenCalled()
+  expect(input.context.addAllocation).not.toHaveBeenCalled()
+  expect(input.context.addRepeatedAllocation).not.toHaveBeenCalled()
+  expect(input.context.updateAllocation).not.toHaveBeenCalled()
+  expect(input.context.duplicateAllocation).not.toHaveBeenCalled()
+  expect(input.context.onClose).not.toHaveBeenCalled()
 }
 
 const blocks = { isBlocks: true, usesTypedDateRange: false } as const
@@ -132,7 +136,7 @@ describe('createAllocationIntents submit', () => {
   it('creates the validated draft and closes the dialog', async () => {
     const input = validInput()
     await submit(input)
-    expect(input.addAllocation).toHaveBeenCalledExactlyOnceWith({
+    expect(input.context.addAllocation).toHaveBeenCalledExactlyOnceWith({
       resourceId: 'r1',
       activityId: 't1',
       startDate: '2027-01-04',
@@ -142,26 +146,26 @@ describe('createAllocationIntents submit', () => {
       task: null,
       ignoreWorkingDays: false,
     })
-    expect(input.onClose).toHaveBeenCalledOnce()
-    expect(input.fail).not.toHaveBeenCalled()
-    expect(input.writing.current).toBe(false)
+    expect(input.context.onClose).toHaveBeenCalledOnce()
+    expect(input.context.fail).not.toHaveBeenCalled()
+    expect(input.context.writing.current).toBe(false)
   })
 
   it('keeps the dialog open when the create is blocked', async () => {
     const input = validInput({
-      addAllocation: vi.fn<IntentInput['addAllocation']>(() =>
+      addAllocation: vi.fn<IntentContext['addAllocation']>(() =>
         Promise.resolve({ kind: 'blocked' })
       ),
     })
     await submit(input)
-    expect(input.addAllocation).toHaveBeenCalledOnce()
-    expect(input.onClose).not.toHaveBeenCalled()
+    expect(input.context.addAllocation).toHaveBeenCalledOnce()
+    expect(input.context.onClose).not.toHaveBeenCalled()
   })
 
   it('does nothing when the viewer cannot edit', async () => {
     const input = validInput({ canEdit: false, resourceId: '' })
     await submit(input)
-    expect(input.fail).not.toHaveBeenCalled()
+    expect(input.context.fail).not.toHaveBeenCalled()
     expectNothingWritten(input)
   })
 
@@ -169,7 +173,7 @@ describe('createAllocationIntents submit', () => {
     const input = validInput({ writing: { current: true } })
     await submit(input)
     expectNothingWritten(input)
-    expect(input.writing.current).toBe(true)
+    expect(input.context.writing.current).toBe(true)
   })
 
   it('reports draft validation problems without writing', async () => {
@@ -187,18 +191,18 @@ describe('createAllocationIntents submit', () => {
 
     const current = editInput({ isCurrentDraft: () => true })
     await submit(current)
-    expect(current.updateAllocation).toHaveBeenCalledOnce()
+    expect(current.context.updateAllocation).toHaveBeenCalledOnce()
 
     // A creation has no stored row to go stale against.
     const creation = validInput({ isCurrentDraft: () => false })
     await submit(creation)
-    expect(creation.addAllocation).toHaveBeenCalledOnce()
+    expect(creation.context.addAllocation).toHaveBeenCalledOnce()
   })
 
   it('updates an edit with its hours, attribution and closes', async () => {
     const input = editInput({ attributedProjectId: 'p1' })
     await submit(input)
-    expect(input.updateAllocation).toHaveBeenCalledExactlyOnceWith('a9', {
+    expect(input.context.updateAllocation).toHaveBeenCalledExactlyOnceWith('a9', {
       resourceId: 'r1',
       activityId: 't1',
       startDate: '2027-01-04',
@@ -209,13 +213,13 @@ describe('createAllocationIntents submit', () => {
       ignoreWorkingDays: false,
       hoursPerDay: 4,
     })
-    expect(input.onClose).toHaveBeenCalledOnce()
+    expect(input.context.onClose).toHaveBeenCalledOnce()
   })
 
   it('clears a stored attribution when an edit chooses none', async () => {
     const input = editInput()
     await submit(input)
-    const patch = vi.mocked(input.updateAllocation).mock.calls[0]?.[1]
+    const patch = vi.mocked(input.context.updateAllocation).mock.calls[0]?.[1]
     expect(patch).toBeDefined()
     expect(Object.keys(patch ?? {})).toContain('projectId')
     expect(patch?.projectId).toBeUndefined()
@@ -224,13 +228,16 @@ describe('createAllocationIntents submit', () => {
   it('leaves stored hours alone when editing blocks, except for an external resource', async () => {
     const internal = editInput({ ...blocks, effEndDate: '2027-01-05' })
     await submit(internal)
-    expect(vi.mocked(internal.updateAllocation).mock.calls[0]?.[1]).not.toHaveProperty(
+    expect(vi.mocked(internal.context.updateAllocation).mock.calls[0]?.[1]).not.toHaveProperty(
       'hoursPerDay'
     )
 
     const external = editInput({ ...blocks, isExternal: true })
     await submit(external)
-    expect(vi.mocked(external.updateAllocation).mock.calls[0]?.[1]).toHaveProperty('hoursPerDay', 4)
+    expect(vi.mocked(external.context.updateAllocation).mock.calls[0]?.[1]).toHaveProperty(
+      'hoursPerDay',
+      4
+    )
   })
 })
 
@@ -305,7 +312,7 @@ describe('createAllocationIntents assignment', () => {
   it('skips the assignment rule until both resource and activity are resolved', async () => {
     const noActivity = validInput({ selectedResource: placeholder, selectedActivity: undefined })
     expect(await submitDraft(noActivity)).not.toBeNull()
-    expect(noActivity.fail).not.toHaveBeenCalled()
+    expect(noActivity.context.fail).not.toHaveBeenCalled()
   })
 
   it('accepts a placeholder bound to the selected project', async () => {
@@ -330,7 +337,7 @@ describe('createAllocationIntents new placement', () => {
       selectedEffectiveWeek: { kind: 'none' },
     })
     await submit(noResource)
-    expect(noResource.addAllocation).toHaveBeenCalledOnce()
+    expect(noResource.context.addAllocation).toHaveBeenCalledOnce()
 
     // A Saturday start would be refused if the check ran.
     const noWeek = validInput({
@@ -339,7 +346,7 @@ describe('createAllocationIntents new placement', () => {
       endDate: '2027-01-09',
     })
     await submit(noWeek)
-    expect(noWeek.addAllocation).toHaveBeenCalledOnce()
+    expect(noWeek.context.addAllocation).toHaveBeenCalledOnce()
   })
 
   it('rejects a start on a non-working day', async () => {
@@ -352,8 +359,6 @@ describe('createAllocationIntents new placement', () => {
   it('rejects a start on time off or a closure', async () => {
     const timeOff = validInput({
       data: {
-        activities: [],
-        allocations: [],
         closures: [],
         timeOff: [makeTimeOff({ startDate: '2027-01-04', endDate: '2027-01-04' })],
       },
@@ -364,8 +369,6 @@ describe('createAllocationIntents new placement', () => {
 
     const closure = validInput({
       data: {
-        activities: [],
-        allocations: [],
         closures: [makeClosure({ startDate: '2027-01-04', endDate: '2027-01-04' })],
         timeOff: [],
       },
@@ -377,7 +380,7 @@ describe('createAllocationIntents new placement', () => {
   it('checks an edit only when it moves the allocation to another resource', async () => {
     const sameResource = editInput({ selectedEffectiveWeek: { kind: 'none' } })
     await submit(sameResource)
-    expect(sameResource.updateAllocation).toHaveBeenCalledOnce()
+    expect(sameResource.context.updateAllocation).toHaveBeenCalledOnce()
 
     const moved = editInput({
       resourceId: 'r2',
@@ -396,41 +399,41 @@ describe('createAllocationIntents repeats', () => {
   it('sends the first occurrence and the pattern in one group write and closes', async () => {
     const input = validInput(weekly)
     await submit(input)
-    expect(input.addAllocation).not.toHaveBeenCalled()
-    expect(input.addRepeatedAllocation).toHaveBeenCalledExactlyOnceWith(
+    expect(input.context.addAllocation).not.toHaveBeenCalled()
+    expect(input.context.addRepeatedAllocation).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ startDate: '2027-01-04' }),
       { pattern: { kind: 'weeks', interval: 1 }, until: '2027-01-25' }
     )
-    expect(input.onClose).toHaveBeenCalledOnce()
+    expect(input.context.onClose).toHaveBeenCalledOnce()
   })
 
   it('keeps the dialog open when the group write is blocked', async () => {
     const input = validInput({
       ...weekly,
-      addRepeatedAllocation: vi.fn<IntentInput['addRepeatedAllocation']>(() =>
+      addRepeatedAllocation: vi.fn<IntentContext['addRepeatedAllocation']>(() =>
         Promise.resolve({ kind: 'blocked' })
       ),
     })
     await submit(input)
-    expect(input.addRepeatedAllocation).toHaveBeenCalledOnce()
-    expect(input.onClose).not.toHaveBeenCalled()
+    expect(input.context.addRepeatedAllocation).toHaveBeenCalledOnce()
+    expect(input.context.onClose).not.toHaveBeenCalled()
   })
 
   it('reports a repeat range failure on the repeat cutoff', async () => {
     const input = validInput({
       ...weekly,
-      addRepeatedAllocation: vi.fn<IntentInput['addRepeatedAllocation']>(() =>
+      addRepeatedAllocation: vi.fn<IntentContext['addRepeatedAllocation']>(() =>
         Promise.reject(new RangeError('Beyond the calendar.'))
       ),
     })
     await submit(input)
     expectFailed(input, 'repeatUntil', m.form_allocation_err_repeat_date_domain())
-    expect(input.onClose).not.toHaveBeenCalled()
+    expect(input.context.onClose).not.toHaveBeenCalled()
   })
 
   it('reports a range failure without a repeat at form level with its own message', async () => {
     const input = validInput({
-      addAllocation: vi.fn<IntentInput['addAllocation']>(() =>
+      addAllocation: vi.fn<IntentContext['addAllocation']>(() =>
         Promise.reject(new RangeError('Beyond the calendar.'))
       ),
     })
@@ -440,7 +443,7 @@ describe('createAllocationIntents repeats', () => {
 
   it('reports a non-Error rejection with the generic save message', async () => {
     const input = validInput({
-      addAllocation: vi.fn<IntentInput['addAllocation']>(() => Promise.reject('nope' as never)),
+      addAllocation: vi.fn<IntentContext['addAllocation']>(() => Promise.reject('nope' as never)),
     })
     await submit(input)
     expectFailed(input, null, m.form_allocation_err_save_failed())
@@ -452,28 +455,28 @@ describe('createAllocationIntents duplicate', () => {
     const input = validInput()
     createAllocationIntents(input).onDuplicate()
     await settle()
-    expect(input.duplicateAllocation).not.toHaveBeenCalled()
-    expect(input.fail).not.toHaveBeenCalled()
+    expect(input.context.duplicateAllocation).not.toHaveBeenCalled()
+    expect(input.context.fail).not.toHaveBeenCalled()
   })
 
   it('duplicates the validated draft and closes only after it is created', async () => {
     const input = editInput()
     createAllocationIntents(input).onDuplicate()
     await settle()
-    expect(input.duplicateAllocation).toHaveBeenCalledExactlyOnceWith(
+    expect(input.context.duplicateAllocation).toHaveBeenCalledExactlyOnceWith(
       'a9',
       expect.objectContaining({ resourceId: 'r1', startDate: '2027-01-04' })
     )
-    expect(input.onClose).toHaveBeenCalledOnce()
+    expect(input.context.onClose).toHaveBeenCalledOnce()
 
     const blocked = editInput({
-      duplicateAllocation: vi.fn<IntentInput['duplicateAllocation']>(() =>
+      duplicateAllocation: vi.fn<IntentContext['duplicateAllocation']>(() =>
         Promise.resolve({ kind: 'blocked' })
       ),
     })
     createAllocationIntents(blocked).onDuplicate()
     await settle()
-    expect(blocked.onClose).not.toHaveBeenCalled()
+    expect(blocked.context.onClose).not.toHaveBeenCalled()
   })
 
   it('treats a duplicate as a new placement even on the same resource', async () => {
@@ -481,7 +484,7 @@ describe('createAllocationIntents duplicate', () => {
     createAllocationIntents(input).onDuplicate()
     await settle()
     expectFailed(input, 'resource', m.form_allocation_err_no_effective_working_days())
-    expect(input.duplicateAllocation).not.toHaveBeenCalled()
+    expect(input.context.duplicateAllocation).not.toHaveBeenCalled()
   })
 
   it('does not duplicate an invalid draft', async () => {
@@ -489,12 +492,12 @@ describe('createAllocationIntents duplicate', () => {
     createAllocationIntents(input).onDuplicate()
     await settle()
     expectFailed(input, 'activity', m.form_allocation_err_choose_activity())
-    expect(input.duplicateAllocation).not.toHaveBeenCalled()
+    expect(input.context.duplicateAllocation).not.toHaveBeenCalled()
   })
 
   it('reports a failed duplication at form level', async () => {
     const input = editInput({
-      duplicateAllocation: vi.fn<IntentInput['duplicateAllocation']>(() =>
+      duplicateAllocation: vi.fn<IntentContext['duplicateAllocation']>(() =>
         Promise.reject(new Error('Duplicate refused.'))
       ),
     })
@@ -503,7 +506,7 @@ describe('createAllocationIntents duplicate', () => {
     expectFailed(input, null, 'Duplicate refused.')
 
     const opaque = editInput({
-      duplicateAllocation: vi.fn<IntentInput['duplicateAllocation']>(() =>
+      duplicateAllocation: vi.fn<IntentContext['duplicateAllocation']>(() =>
         Promise.reject('nope' as never)
       ),
     })
@@ -521,8 +524,8 @@ describe('createAllocationIntents delete', () => {
     createAllocationIntents(readOnly).onDelete()
     await settle()
     for (const input of [creation, readOnly]) {
-      expect(input.setConfirmDelete).not.toHaveBeenCalled()
-      expect(input.deleteAllocation).not.toHaveBeenCalled()
+      expect(input.context.setConfirmDelete).not.toHaveBeenCalled()
+      expect(input.context.deleteAllocation).not.toHaveBeenCalled()
     }
   })
 
@@ -530,20 +533,20 @@ describe('createAllocationIntents delete', () => {
     const one = editInput()
     createAllocationIntents(one).onDelete()
     await settle()
-    expect(one.setConfirmDelete).toHaveBeenCalledExactlyOnceWith(false)
-    expect(one.deleteAllocation).toHaveBeenCalledExactlyOnceWith('a9')
-    expect(one.deleteAllocationSeriesFrom).not.toHaveBeenCalled()
+    expect(one.context.setConfirmDelete).toHaveBeenCalledExactlyOnceWith(false)
+    expect(one.context.deleteAllocation).toHaveBeenCalledExactlyOnceWith('a9')
+    expect(one.context.deleteAllocationSeriesFrom).not.toHaveBeenCalled()
 
     const future = editInput()
     createAllocationIntents(future).onDelete('future')
     await settle()
-    expect(future.deleteAllocationSeriesFrom).toHaveBeenCalledExactlyOnceWith('a9')
-    expect(future.deleteAllocation).not.toHaveBeenCalled()
+    expect(future.context.deleteAllocationSeriesFrom).toHaveBeenCalledExactlyOnceWith('a9')
+    expect(future.context.deleteAllocation).not.toHaveBeenCalled()
   })
 
   it('reports a failed deletion at form level', async () => {
     const input = editInput({
-      deleteAllocation: vi.fn<IntentInput['deleteAllocation']>(() =>
+      deleteAllocation: vi.fn<IntentContext['deleteAllocation']>(() =>
         Promise.reject(new Error('Delete refused.'))
       ),
     })
@@ -552,7 +555,7 @@ describe('createAllocationIntents delete', () => {
     expectFailed(input, null, 'Delete refused.')
 
     const opaque = editInput({
-      deleteAllocation: vi.fn<IntentInput['deleteAllocation']>(() =>
+      deleteAllocation: vi.fn<IntentContext['deleteAllocation']>(() =>
         Promise.reject('nope' as never)
       ),
     })
@@ -569,36 +572,36 @@ describe('createAllocationIntents save advisory', () => {
 
   it('shows the reply advisory for a create, an edit and a duplicate after closing', async () => {
     const create = validInput({
-      addAllocation: vi.fn<IntentInput['addAllocation']>(() =>
+      addAllocation: vi.fn<IntentContext['addAllocation']>(() =>
         Promise.resolve({ ...created(makeAllocation()), advisory: overTwo })
       ),
     })
     await submit(create)
-    expect(create.onClose).toHaveBeenCalledOnce()
-    expect(create.setNotice).toHaveBeenCalledExactlyOnceWith(overTwoNotice, 'warning')
+    expect(create.context.onClose).toHaveBeenCalledOnce()
+    expect(create.context.setNotice).toHaveBeenCalledExactlyOnceWith(overTwoNotice, 'warning')
 
     const edit = editInput({
-      updateAllocation: vi.fn<IntentInput['updateAllocation']>(() =>
+      updateAllocation: vi.fn<IntentContext['updateAllocation']>(() =>
         Promise.resolve({ advisory: overTwo })
       ),
     })
     await submit(edit)
-    expect(edit.setNotice).toHaveBeenCalledExactlyOnceWith(overTwoNotice, 'warning')
+    expect(edit.context.setNotice).toHaveBeenCalledExactlyOnceWith(overTwoNotice, 'warning')
 
     const duplicate = editInput({
-      duplicateAllocation: vi.fn<IntentInput['duplicateAllocation']>(() =>
+      duplicateAllocation: vi.fn<IntentContext['duplicateAllocation']>(() =>
         Promise.resolve({ ...created(makeAllocation()), advisory: overTwo })
       ),
     })
     createAllocationIntents(duplicate).onDuplicate()
     await settle()
-    expect(duplicate.onClose).toHaveBeenCalledOnce()
-    expect(duplicate.setNotice).toHaveBeenCalledExactlyOnceWith(overTwoNotice, 'warning')
+    expect(duplicate.context.onClose).toHaveBeenCalledOnce()
+    expect(duplicate.context.setNotice).toHaveBeenCalledExactlyOnceWith(overTwoNotice, 'warning')
   })
 
   it('stays silent when the reply has nothing to report', async () => {
     const clear = validInput({
-      addAllocation: vi.fn<IntentInput['addAllocation']>(() =>
+      addAllocation: vi.fn<IntentContext['addAllocation']>(() =>
         Promise.resolve({
           ...created(makeAllocation()),
           advisory: { overDays: 0, timeOffDays: 0 },
@@ -606,20 +609,20 @@ describe('createAllocationIntents save advisory', () => {
       ),
     })
     await submit(clear)
-    expect(clear.onClose).toHaveBeenCalledOnce()
-    expect(clear.setNotice).not.toHaveBeenCalled()
+    expect(clear.context.onClose).toHaveBeenCalledOnce()
+    expect(clear.context.setNotice).not.toHaveBeenCalled()
 
     const edit = editInput()
     await submit(edit)
-    expect(edit.onClose).toHaveBeenCalledOnce()
-    expect(edit.setNotice).not.toHaveBeenCalled()
+    expect(edit.context.onClose).toHaveBeenCalledOnce()
+    expect(edit.context.setNotice).not.toHaveBeenCalled()
   })
 
   it('counts a repeat by allocation from its repeat advisory', async () => {
     const input = validInput({
       repeat: 'weekly',
       repeatUntil: '2027-01-18',
-      addRepeatedAllocation: vi.fn<IntentInput['addRepeatedAllocation']>(() =>
+      addRepeatedAllocation: vi.fn<IntentContext['addRepeatedAllocation']>(() =>
         Promise.resolve({
           ...created([makeAllocation()]),
           repeatAdvisory: {
@@ -631,7 +634,7 @@ describe('createAllocationIntents save advisory', () => {
       ),
     })
     await submit(input)
-    expect(input.setNotice).toHaveBeenCalledExactlyOnceWith(
+    expect(input.context.setNotice).toHaveBeenCalledExactlyOnceWith(
       'Saved. For this repeat, 1 allocation exceeds capacity and 2 allocations overlap time off.',
       'warning'
     )

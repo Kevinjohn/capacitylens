@@ -1,18 +1,13 @@
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
-import {
-  ConfirmDialog,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-  ListPage,
-} from '@/components/common/ui'
+import { EmptyState, ListPage } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
+import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ActivityForm } from './ActivityForm'
 import type { Activity } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { ClipboardCheck } from 'lucide-react'
-import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
 import { buildActivityListModel } from './activityListModel'
 import { useStore } from '@/store/useStore'
 import { isShownByPlanningState } from '@/data/planning/planningNotices'
@@ -27,56 +22,54 @@ interface BoxInput {
   description: string
 }
 
-interface ActivityRowProps {
-  activity: Activity
+interface ActivityRowsProps {
+  rows: Activity[]
+  testid?: string
   selectedActivityId?: string
   selectedRowRef: React.RefObject<HTMLDivElement | null>
   onEdit: (activity: Activity) => void
   onArchive: (activity: Activity) => void
 }
 
-function ActivityRow({
-  activity,
+function ActivityRows({
+  rows,
+  testid,
   selectedActivityId,
   selectedRowRef,
   onEdit,
   onArchive,
-}: ActivityRowProps) {
-  const selected = activity.id === selectedActivityId
+}: ActivityRowsProps) {
   return (
-    <Item
-      ref={selected ? selectedRowRef : undefined}
-      size="sm"
-      role="listitem"
-      data-testid="activity-row"
-      aria-current={selected ? 'location' : undefined}
-      tabIndex={selected ? -1 : undefined}
-      className="rounded-none"
-    >
-      <ItemContent>
-        <span className="font-medium">{activity.name}</span>
-      </ItemContent>
-      <ItemActions>
-        <EditButton
-          label={m.list_edit_aria({ name: activity.name })}
-          onClick={() => onEdit(activity)}
-        />
-        <DeleteButton
-          label={m.list_activities_archive_aria({ name: activity.name })}
-          onClick={() => onArchive(activity)}
-        />
-      </ItemActions>
-    </Item>
+    <EntityRows
+      rows={rows}
+      rowTestId="activity-row"
+      {...(testid === undefined ? {} : { groupTestId: testid })}
+      rowProps={(activity) => {
+        const selected = activity.id === selectedActivityId
+        return {
+          'ref': selected ? selectedRowRef : undefined,
+          'aria-current': selected ? 'location' : undefined,
+          'tabIndex': selected ? -1 : undefined,
+        }
+      }}
+      renderContent={(activity) => <span className="font-medium">{activity.name}</span>}
+      editLabel={(activity) => m.list_edit_aria({ name: activity.name })}
+      removeLabel={(activity) => m.list_activities_archive_aria({ name: activity.name })}
+      onEdit={onEdit}
+      onRemove={onArchive}
+    />
   )
 }
+
+type RenderRows = (rows: Activity[], testid?: string) => React.ReactNode
 
 function ActivityBox({
   rows,
   empty,
   testid,
   description,
-  renderRow,
-}: BoxInput & { renderRow: (activity: Activity) => React.ReactNode }) {
+  renderRows,
+}: BoxInput & { renderRows: RenderRows }) {
   if (rows.length === 0) {
     return (
       <EmptyState icon={ClipboardCheck} description={description}>
@@ -84,24 +77,15 @@ function ActivityBox({
       </EmptyState>
     )
   }
-  return (
-    <ItemGroup data-testid={testid} className="rounded-md border bg-card">
-      {rows.map((activity, index) => (
-        <Fragment key={activity.id}>
-          {index > 0 && <ItemSeparator />}
-          {renderRow(activity)}
-        </Fragment>
-      ))}
-    </ItemGroup>
-  )
+  return renderRows(rows, testid)
 }
 
 function ProjectActivities({
   clients,
-  renderRow,
+  renderRows,
 }: {
   clients: ReturnType<typeof buildActivityListModel>['clients']
-  renderRow: (activity: Activity) => React.ReactNode
+  renderRows: RenderRows
 }) {
   if (clients.length === 0) {
     return (
@@ -119,14 +103,7 @@ function ProjectActivities({
             {client.projects.map((project) => (
               <section key={project.key} className="space-y-2">
                 <h4 className="text-sm font-medium text-muted-foreground">{project.name}</h4>
-                <ItemGroup className="rounded-md border bg-card">
-                  {project.activities.map((activity, rowIndex) => (
-                    <Fragment key={activity.id}>
-                      {rowIndex > 0 && <ItemSeparator />}
-                      {renderRow(activity)}
-                    </Fragment>
-                  ))}
-                </ItemGroup>
+                {renderRows(project.activities)}
               </section>
             ))}
           </div>
@@ -138,11 +115,11 @@ function ProjectActivities({
 
 interface ActivitySectionsProps {
   model: ReturnType<typeof buildActivityListModel>
-  renderRow: (activity: Activity) => React.ReactNode
+  renderRows: RenderRows
 }
 
-function ActivitySections({ model, renderRow }: ActivitySectionsProps) {
-  const renderBox = (input: BoxInput) => <ActivityBox {...input} renderRow={renderRow} />
+function ActivitySections({ model, renderRows }: ActivitySectionsProps) {
+  const renderBox = (input: BoxInput) => <ActivityBox {...input} renderRows={renderRows} />
   return model.kindOrder.map((kind, index) => {
     const headingClassName = `mb-4 flex items-center justify-between${index > 0 ? ' mt-8' : ''}`
     if (kind === 'internal') {
@@ -180,7 +157,7 @@ function ActivitySections({ model, renderRow }: ActivitySectionsProps) {
         <div className={headingClassName}>
           <h2 className="text-lg font-semibold">{m.list_activities_project_heading()}</h2>
         </div>
-        <ProjectActivities clients={model.clients} renderRow={renderRow} />
+        <ProjectActivities clients={model.clients} renderRows={renderRows} />
       </Fragment>
     )
   })
@@ -214,15 +191,28 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
     [activities, clients, projects]
   )
 
-  const renderRow = (activity: Activity) => (
-    <ActivityRow
-      activity={activity}
+  const renderRows: RenderRows = (rows, testid) => (
+    <ActivityRows
+      rows={rows}
+      {...(testid === undefined ? {} : { testid })}
       {...(selectedActivityId === undefined ? {} : { selectedActivityId })}
       selectedRowRef={selectedRowRef}
       onEdit={setEditing}
       onArchive={setConfirming}
     />
   )
+  const archiveActivity = (activity: Activity) =>
+    deleteActivity(activity.id).then(
+      (receipt) => {
+        const notice = receipt?.archived
+          ? buildArchiveImpactNotice('activities', receipt.archived)
+          : null
+        if (notice) setNotice(notice)
+      },
+      (error: unknown) => {
+        if (!isShownByPlanningState(error)) setNotice(resolveErrorMessage(error), 'error')
+      }
+    )
 
   return (
     <ListPage
@@ -230,32 +220,20 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
       addLabel={m.list_activities_add()}
       onAdd={() => setCreating(true)}
     >
-      <ActivitySections model={activityList} renderRow={renderRow} />
+      <ActivitySections model={activityList} renderRows={renderRows} />
 
       <ArchivedEntitySection entity="activities" />
 
       {creating && <ActivityForm onClose={() => setCreating(false)} />}
       {editing && <ActivityForm activity={editing} onClose={() => setEditing(null)} />}
       {confirming && (
-        <ConfirmDialog
+        <ConfirmRemoveDialog
+          item={confirming}
+          removal="archive"
           title={m.list_activities_archive_title()}
           message={m.list_activities_archive_message({ name: confirming.name })}
-          confirmLabel={m.list_archive()}
-          onConfirm={() => {
-            void deleteActivity(confirming.id).then(
-              (receipt) => {
-                const notice = receipt?.archived
-                  ? buildArchiveImpactNotice('activities', receipt.archived)
-                  : null
-                if (notice) setNotice(notice)
-              },
-              (error: unknown) => {
-                if (!isShownByPlanningState(error)) setNotice(resolveErrorMessage(error), 'error')
-              }
-            )
-            setConfirming(null)
-          }}
-          onCancel={() => setConfirming(null)}
+          remove={archiveActivity}
+          onClose={() => setConfirming(null)}
         />
       )}
     </ListPage>

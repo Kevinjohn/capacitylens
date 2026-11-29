@@ -47,7 +47,7 @@ function createSubmitInvite({
     const email = invitationPreauthorizedEmail.trim()
     if (!email) return fail('invite', m.settings_invite_email_required())
     if (!isAccountEmail(email)) return fail('invite', m.identity_err_email())
-    await withMemberAction('invite:create', async (companyId) => {
+    await withMemberAction(async (companyId) => {
       try {
         const result = await teamAccessApi.createInvitation({
           companyId,
@@ -106,7 +106,7 @@ function createRevokeInvite({
   reconcileUnknownMutation,
 }: InviteActionDependencies) {
   return (id: string) =>
-    withMemberAction(`invite:revoke:${id}`, async (companyId) => {
+    withMemberAction(async (companyId) => {
       try {
         const result = await teamAccessApi.revokeInvitation(companyId, id)
         if (!isActiveCompany(companyId)) return
@@ -147,7 +147,7 @@ function createResendInvite({
   reloadInvites,
 }: InviteActionDependencies) {
   return (invitation: TeamInvitation) =>
-    withMemberAction(`invite:resend:${invitation.id}`, async (companyId) => {
+    withMemberAction(async (companyId) => {
       try {
         const result = await teamAccessApi.resendInvitation(companyId, invitation.id)
         if (!isActiveCompany(companyId)) return

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { Entity } from '@capacitylens/shared/types/entities'
 import { PlanningSaveCancelledError } from '@/data/planning/PlanningSaveCancelledError'
 import { resolveErrorMessage } from '@/lib/errorMessage'
-import { isStaleEdit } from '@/lib/isStaleEdit'
+import { isStaleEdit } from '@/lib/entityDrafts'
 import type { CreateResult } from '@/store/StoreEntityActions'
 
 /** One validated write. A `blocked` create keeps the form open without an error. */

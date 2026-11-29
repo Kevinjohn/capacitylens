@@ -15,13 +15,12 @@ export interface MemberMutationDependencies extends Pick<
   reconcileUnknownMutation: ReturnType<
     typeof createMemberAccessReconciliation
   >['reconcileUnknownMutation']
-  refreshDirectory: () => void
   reload: () => void
 }
 
 function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
   return (next: boolean) =>
-    dependencies.withMemberAction('member-sign-in-tracking', async (companyId) => {
+    dependencies.withMemberAction(async (companyId) => {
       try {
         const result = await teamAccessApi.setMemberSignInTracking({
           companyId,
@@ -56,7 +55,7 @@ function createSignInTrackingMutation(dependencies: MemberMutationDependencies) 
 function createRoleMutation(dependencies: MemberMutationDependencies) {
   return async (member: Member, nextRole: Role) => {
     if (nextRole === member.role) return
-    await dependencies.withMemberAction(`role:${member.userId}`, async (companyId) => {
+    await dependencies.withMemberAction(async (companyId) => {
       try {
         const result = await teamAccessApi.changeMemberRole(companyId, member.userId, nextRole)
         if (!dependencies.isActiveCompany(companyId)) return
@@ -75,7 +74,7 @@ function createRoleMutation(dependencies: MemberMutationDependencies) {
           return
         }
         dependencies.setNotice(m.settings_members_role_updated())
-        dependencies.refreshDirectory()
+        dependencies.reload()
       } catch (cause) {
         // A role-change request may have committed; reload the directory before another attempt.
         await dependencies.reconcileUnknownMutation(
@@ -92,7 +91,7 @@ function createRoleMutation(dependencies: MemberMutationDependencies) {
 function createStatusMutation(dependencies: MemberMutationDependencies) {
   return async (member: Member, nextStatus: MembershipStatus) => {
     if (nextStatus === member.status) return
-    await dependencies.withMemberAction(`status:${member.userId}`, async (companyId) => {
+    await dependencies.withMemberAction(async (companyId) => {
       try {
         const result = await teamAccessApi.changeMemberStatus(companyId, member.userId, nextStatus)
         if (!dependencies.isActiveCompany(companyId)) return
@@ -111,7 +110,7 @@ function createStatusMutation(dependencies: MemberMutationDependencies) {
           return
         }
         dependencies.setNotice(m.settings_members_status_changed())
-        dependencies.refreshDirectory()
+        dependencies.reload()
       } catch (cause) {
         // An uncertain membership-status change requires authoritative reconciliation before another action.
         await dependencies.reconcileUnknownMutation(
