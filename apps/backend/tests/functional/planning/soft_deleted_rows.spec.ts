@@ -4,11 +4,30 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import { seedDataOwner } from '#tests/helpers/authenticated_data_fixture'
 import { readState } from '#tests/helpers/state_fixture'
 import { RetainedRowService } from '#services/planning/retained_row_service'
-import { DisciplineWithLaterOrHooks } from '#tests/helpers/planning/soft_deleted_rows'
+import { beforeFetch, beforeFind } from '@adonisjs/lucid/orm'
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
+import Discipline from '#models/discipline'
 
 const retainedRows = new RetainedRowService()
 
 test.group('soft-deleted rows', (group) => {
+  /** A discipline model whose own find and fetch hooks add an `OR` condition after the scope's. */
+  class DisciplineWithLaterOrHooks extends Discipline {
+    static table = 'disciplines'
+
+    @beforeFind()
+    static addFindOrCondition(query: ModelQueryBuilderContract<typeof DisciplineWithLaterOrHooks>) {
+      void query.orWhere('name', 'Wayne Foundation')
+    }
+
+    @beforeFetch()
+    static addFetchOrCondition(
+      query: ModelQueryBuilderContract<typeof DisciplineWithLaterOrHooks>
+    ) {
+      void query.orWhere('name', 'Wayne Foundation')
+    }
+  }
+
   group.setup(() => freshDatabase())
 
   test('keeps later subclass beforeFind and beforeFetch OR hooks inside the delete filter', async ({

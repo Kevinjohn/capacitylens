@@ -1,6 +1,6 @@
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { MembershipFactory } from '#database/factories/membership_factory'
-import { createIdentity } from '#tests/helpers/identities'
+import { createIdentity, fixtureSession } from '#tests/helpers/identities'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
@@ -17,12 +17,8 @@ import { insertProductRows } from '#tests/helpers/product_rows'
 import { readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
 import { PlanningRevisionService } from '#services/planning_revision_service'
-import {
-  deleteAllocation,
-  insertOtherCompanyRestoration,
-  proof,
-  restoreAllocation,
-} from '#tests/helpers/data/anonymise'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
+import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 
 const planningRevisions = new PlanningRevisionService()
 
@@ -30,6 +26,94 @@ const companyId = 'a-studio'
 const password = 'fixture-password-2026'
 
 test.group('company anonymisation', (group) => {
+  async function proof(client: ApiClient, cookie: string) {
+    const issued = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+      .json({ action: 'anonymise', companyId, intent: {}, password: 'fixture-password-2026' })
+      .send()
+    issued.assertStatus(200)
+    return (issued.body().data as { confirmationId: string }).confirmationId
+  }
+
+  /** Deletes `resourceId`'s allocation through `request`, a signed-in planning mutation request. */
+  async function deleteAllocation(request: ApiRequest, resourceId: string) {
+    const allocation = await db
+      .from('allocations')
+      .where({ company_id: companyId, resource_id: resourceId })
+      .first()
+    if (!allocation) throw new Error(`Missing allocation for resource ${resourceId}`)
+    const baseRevision = await readPlanningRevision(companyId)
+    const mutationId = randomUUID()
+    const removed = await request
+      .json({
+        mutationId,
+        baseRevision,
+        // Naming a history makes the delete undoable, so the company holds a history to clear.
+        historyId: randomUUID(),
+        intent: { operation: 'allocation.delete', id: allocation.id },
+      })
+      .send()
+    removed.assertStatus(200)
+    const groupId = (removed.body().data as { restoration: { replacementGroupId: string } })
+      .restoration.replacementGroupId
+    return { allocation, groupId, mutationId }
+  }
+
+  async function restoreAllocation(client: ApiClient, cookie: string, groupId: string) {
+    const baseRevision = await readPlanningRevision(companyId)
+    return withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
+      .json({
+        mutationId: randomUUID(),
+        baseRevision,
+        intent: { operation: 'planning.restoreGroup', restorationGroupId: groupId },
+      })
+      .send()
+  }
+
+  async function insertOtherCompanyRestoration(actorId: string) {
+    const groupId = randomUUID()
+    const mutationId = randomUUID()
+    const sessionId = await fixtureSession(actorId)
+    const createdAt = new Date().toISOString()
+    const revision = (await readPlanningRevision('a-loft')) + 1
+    await db.table('deleted_batches').insert({
+      id: groupId,
+      company_id: 'a-loft',
+      actor_id: actorId,
+      account_session_id: sessionId,
+      mutation_id: mutationId,
+      created_at: createdAt,
+      consumed_at: null,
+    })
+    await db.table('deleted_rows').insert({
+      deleted_batch_id: groupId,
+      entity: 'allocations',
+      row_id: 'fixture-other-company-allocation',
+      payload_json: JSON.stringify({ kind: 'row' }),
+    })
+    await db.table('planning_mutations').insert({
+      company_id: 'a-loft',
+      mutation_id: mutationId,
+      actor_id: actorId,
+      revision,
+      restoration_group_id: groupId,
+      origin_session_id: sessionId,
+      created_at: createdAt,
+    })
+    await db.from('company_planning_revisions').where('company_id', 'a-loft').update({ revision })
+    await db.table('audit_entries').insert({
+      id: randomUUID(),
+      company_id: 'a-loft',
+      actor_id: actorId,
+      operation: 'allocation.delete',
+      entity: 'planning',
+      entity_id: mutationId,
+      details: JSON.stringify({ changedFields: ['allocations'] }),
+      created_at: createdAt,
+      updated_at: createdAt,
+    })
+    return { groupId, mutationId, revision }
+  }
+
   group.setup(() => freshDatabase())
 
   test('resource anonymisation scrubs only its person and notes with one audit and revision', async ({

@@ -3,21 +3,63 @@ import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
-import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
-import { captureMail, clearIdentities } from '#tests/helpers/identities'
 import {
-  codeOf,
-  companyId,
-  operation,
-  retryCompany,
-  transferConfirmation,
-} from '#tests/helpers/membership/account_operations'
+  withSessionCookie,
+  signedInAs,
+  createFixtureCompanyForOwner,
+} from '#tests/helpers/authenticated_data_fixture'
+import { captureMail, clearIdentities, signUpAndIn } from '#tests/helpers/identities'
+import { MembershipFactory } from '#database/factories/membership_factory'
+import type { ApiClient } from '@japa/api-client'
+import User from '#models/user'
+import { password } from '#tests/helpers/membership/members'
 
 /**
  * What the server does when the browser repeats an account operation after an unknown outcome,
  * with the same operation headers or a fresh pair (issue #2454).
  */
 test.group('account operation retries', (group) => {
+  /** The company the account-operation retry specs work in. */
+  const companyId = 'a-studio'
+
+  /** A numbered pair of account-operation headers. */
+  const operation = (n: number) => ({
+    'x-account-operation-id': `retry-command-${String(n).padStart(4, '0')}`,
+    'idempotency-key': `retry-idempotency-${String(n).padStart(4, '0')}`,
+  })
+
+  /** The refusal code of a typed response. */
+  const codeOf = (response: { body(): unknown }) => (response.body() as { code?: string }).code
+
+  /** Signs a person up and in; returns their id, sign-in cookie and model. */
+  async function signedUpPerson(client: ApiClient, email: string, name: string) {
+    const response = await signUpAndIn(client, { email, password, name })
+    response.assertStatus(200)
+    const row = await db.from('users').where('email', email).firstOrFail()
+    return {
+      id: String(row.id),
+      cookie: response.cookie('adonis-session')!.value as string,
+      user: await User.findOrFail(row.id),
+    }
+  }
+
+  /** A company with a signed-in Owner and an Admin member. */
+  async function retryCompany(client: ApiClient) {
+    const owner = await signedUpPerson(client, 'bruce.wayne@wayne.example', 'Bruce Wayne')
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', companyId)
+    const admin = await signedUpPerson(client, 'clark.kent@wayne.example', 'Clark Kent')
+    await MembershipFactory.merge({ scopeId: companyId, userId: admin.id, role: 'admin' }).create()
+    return { owner, admin }
+  }
+
+  /** Requests a password confirmation for transferring the company to `toUserId`. */
+  async function transferConfirmation(client: ApiClient, cookie: string, toUserId: string) {
+    return withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+      .header('sec-fetch-site', 'same-origin')
+      .json({ action: 'transfer-ownership', companyId, intent: { toUserId }, password })
+      .send()
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)

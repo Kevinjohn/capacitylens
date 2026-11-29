@@ -3,9 +3,17 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { FIXTURE_TIME_OFF } from '@capacitylens/shared/data/fixtures'
 import TimeOff from '#models/time_off'
 import { transformRow, transformStoredRows } from '#transformers/row_transformer'
-import { Booking } from '#tests/helpers/unit/booking_model'
+import { booleanColumn } from '#services/models/scalar_column'
 
 test.group('row transformer', () => {
+  /** A model with a renamed, a hidden and a converted column, which no product model has together. */
+  class Booking extends BaseModel {
+    @column({ isPrimary: true }) declare id: string
+    @column({ serializeAs: 'from' }) declare startDate: string
+    @column({ serializeAs: null }) declare secret: string
+    @column(booleanColumn('bookings', 'is_open')) declare isOpen: boolean | null
+  }
+
   test('produces a stored row in its wire shape and key order, without deletion metadata', ({
     assert,
   }) => {

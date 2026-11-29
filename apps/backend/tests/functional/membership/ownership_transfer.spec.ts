@@ -6,13 +6,55 @@ import { seed } from '@capacitylens/shared/data/seed'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { resetState } from '#tests/helpers/state_fixture'
-import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
-import { createIdentity } from '#tests/helpers/identities'
+import {
+  withSessionCookie,
+  signedInAs,
+  createFixtureCompanyForOwner,
+} from '#tests/helpers/authenticated_data_fixture'
+import { createIdentity, signUpAndIn } from '#tests/helpers/identities'
 import User from '#models/user'
-import { password } from '#tests/helpers/membership/members'
-import { failedFields, ownershipFixture, transferProof } from '#tests/helpers/membership/ownership'
+import { password, userIdByEmail } from '#tests/helpers/membership/members'
+import type { ApiClient } from '@japa/api-client'
 
 test.group('atomic ownership transfer', (group) => {
+  /** The field each error of a framework validation failure names. */
+  const failedFields = (body: unknown) =>
+    (body as { errors: Array<{ field: string }> }).errors.map(({ field }) => field)
+
+  /** Signs up an Owner of `a-studio` and an Admin in it, each with a real sign-in cookie. */
+  async function ownershipFixture(client: ApiClient) {
+    const owner = await signUpAndIn(client, {
+      email: 'bruce.wayne@wayne.example',
+      password,
+      name: 'Bruce Wayne',
+    })
+    owner.assertStatus(200)
+    const ownerCookie = owner.cookie('adonis-session')!.value as string
+    const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
+    const admin = await signUpAndIn(client, {
+      email: 'clark.kent@wayne.example',
+      password,
+      name: 'Clark Kent',
+    })
+    admin.assertStatus(200)
+    const adminCookie = admin.cookie('adonis-session')!.value as string
+    const adminId = await userIdByEmail('clark.kent@wayne.example')
+    const now = new Date().toISOString()
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: adminId, role: 'admin' }).create()
+    return { ownerId, adminId, ownerCookie, adminCookie, now }
+  }
+
+  /** Confirms the password for a transfer of `a-studio` to `toUserId` and returns the proof id. */
+  async function transferProof(client: ApiClient, cookie: string, toUserId: string) {
+    const result = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+      .header('sec-fetch-site', 'same-origin')
+      .json({ action: 'transfer-ownership', companyId: 'a-studio', intent: { toUserId }, password })
+      .send()
+    result.assertStatus(200)
+    return (result.body().data as { confirmationId: string }).confirmationId
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)

@@ -1,5 +1,4 @@
 import { test } from '@japa/runner'
-import { expected } from '#tests/helpers/auth/access_grant'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { clearIdentities } from '#tests/helpers/identities'
@@ -7,6 +6,49 @@ import { configureAuth, loginAsMember } from '#tests/helpers/planning/functional
 import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('company directory access grant', (group) => {
+  const expected = {
+    owner: {
+      permissions: [
+        'planning:read',
+        'planning:write',
+        'members:list',
+        'members:manage',
+        'members:signInTracking',
+        'invitations:manage',
+        'masquerade:use',
+        'resources:anonymise',
+        'ownership:transfer',
+        'company:import',
+        'company:anonymise',
+      ],
+      canSeePrivateNames: true,
+      canSeeTimeOffNote: true,
+    },
+    admin: {
+      permissions: [
+        'planning:read',
+        'planning:write',
+        'members:list',
+        'members:manage',
+        'invitations:manage',
+        'masquerade:use',
+        'resources:anonymise',
+      ],
+      canSeePrivateNames: false,
+      canSeeTimeOffNote: true,
+    },
+    editor: {
+      permissions: ['planning:read', 'planning:write'],
+      canSeePrivateNames: false,
+      canSeeTimeOffNote: false,
+    },
+    viewer: {
+      permissions: ['planning:read'],
+      canSeePrivateNames: false,
+      canSeeTimeOffNote: false,
+    },
+  } as const
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await clearIdentities()

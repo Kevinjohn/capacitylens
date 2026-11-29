@@ -11,9 +11,10 @@ import { CompanyFactory } from '#database/factories/company_factory'
 import { ResourceFactory } from '#database/factories/resource_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import { DateTime } from 'luxon'
-import { password } from '#tests/helpers/auth/admission_resource_links'
 
 test.group('direct member resource association', (group) => {
+  const password = 'batman-secret-2026'
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)

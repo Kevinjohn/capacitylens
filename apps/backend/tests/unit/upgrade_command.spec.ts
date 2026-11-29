@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync, cpSync, readdirSync, symlinkSync } from 'node:fs'
 import { mkdtemp, realpath, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,18 +12,87 @@ import {
   prepareDirectory,
   verifyBundle,
 } from '@kevinjohn/adonisjs-sqlite-backup'
-import { assertSafeFailure } from '#tests/helpers/operator_command_helpers'
-import {
-  ace,
-  appRoot,
-  journal,
-  preMigrationBackups,
-  scratchApp,
-  shipped,
-  tables,
-} from '#tests/helpers/unit/upgrade_command'
+import { assertSafeFailure, scratchBackendFilter } from '#tests/helpers/operator_command_helpers'
+import { spawnSync } from 'node:child_process'
 
 test.group('upgrade command', () => {
+  const appRoot = process.cwd()
+  /** How many migrations this build ships; a scratch app adds its own after them. */
+  const shipped = readdirSync(join(appRoot, 'database/migrations')).filter((name) =>
+    name.endsWith('.ts')
+  ).length
+
+  function runSubprocess(root: string, databasePath: string, args: string[], backupDir?: string) {
+    const web = args.includes('bin/server.ts')
+    const child = spawnSync(process.execPath, args, {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: web ? 8_000 : 25_000,
+      env: {
+        ...process.env,
+        CAPACITYLENS_DB: databasePath,
+        CAPACITYLENS_BACKUP_DIR: backupDir ?? '',
+        APP_KEY: 'capacitylens-test-key-0123456789abcdef',
+        APP_URL: 'http://127.0.0.1',
+        HOST: '127.0.0.1',
+        PORT: '0',
+        LOG_LEVEL: 'info',
+        NODE_ENV: web ? 'production' : 'test',
+        CAPACITYLENS_ALLOW_RESET: 'false',
+        CAPACITYLENS_CREATE_ADMIN_ADMIN: 'false',
+        CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: '',
+        CAPACITYLENS_PUBLIC_URL: 'http://127.0.0.1',
+      },
+    })
+    if (child.error) throw child.error
+    return {
+      status: child.status,
+      stderr: child.stderr,
+      output: `${child.stdout}\n${child.stderr}`,
+    }
+  }
+
+  const ace = (root: string, databasePath: string, name: string, backupDir?: string) =>
+    runSubprocess(root, databasePath, ['ace.js', name], backupDir)
+
+  function journal(databasePath: string) {
+    const database = new Database(databasePath, { readonly: true, fileMustExist: true })
+    try {
+      return database.prepare('SELECT name FROM adonis_schema ORDER BY id').all() as Array<{
+        name: string
+      }>
+    } finally {
+      database.close()
+    }
+  }
+
+  function tables(databasePath: string) {
+    const database = new Database(databasePath, { readonly: true, fileMustExist: true })
+    try {
+      return (
+        database.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{
+          name: string
+        }>
+      ).map(({ name }) => name)
+    } finally {
+      database.close()
+    }
+  }
+
+  /** Copy the backend so a test can add pending migrations after the baseline. */
+  function scratchApp(root: string, migrations: Record<string, string>) {
+    const scratch = join(root, 'backend')
+    cpSync(appRoot, scratch, { recursive: true, filter: scratchBackendFilter })
+    symlinkSync(join(appRoot, 'node_modules'), join(scratch, 'node_modules'), 'dir')
+    for (const [name, source] of Object.entries(migrations))
+      writeFileSync(join(scratch, `database/migrations/${name}.ts`), source)
+    return scratch
+  }
+
+  function preMigrationBackups(dir: string) {
+    return listBundles(dir).map((bundle) => verifyBundle(dir, bundle.name).name)
+  }
+
   test('native upgrade initializes a fresh database without a backup', ({
     assert,
     test: testCase,

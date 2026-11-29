@@ -10,22 +10,62 @@ import {
 import env from '#start/env'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
-import { bootstrapInvitation, rememberSessionCookie } from '#tests/helpers/identities'
+import {
+  withSessionCookie,
+  signedInAs,
+  createFixtureCompanyForOwner,
+} from '#tests/helpers/authenticated_data_fixture'
+import {
+  bootstrapInvitation,
+  rememberSessionCookie,
+  createIdentity,
+} from '#tests/helpers/identities'
 import { captureMail, clearIdentities, expectStatus } from '#tests/helpers/identities'
 import { requestBarrier } from '#tests/helpers/request_barrier'
-import {
-  companyId,
-  invitee,
-  company,
-  member,
-  invite,
-  accept,
-  failedFields,
-  revision,
-} from '#tests/helpers/auth/invitations'
+import { MembershipFactory } from '#database/factories/membership_factory'
+import type { ApiClient } from '@japa/api-client'
 
 test.group('company invitations', (group) => {
+  const companyId = 'a-studio'
+  const owner = 'bruce.wayne@wayne.example'
+  const invitee = 'clark.kent@wayne.example'
+  const password = 'invitation-password-2026'
+
+  async function company() {
+    const ownerId = await createIdentity(owner, { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
+    return ownerId
+  }
+
+  async function member(email: string, role: 'admin' | 'editor' | 'viewer') {
+    const userId = await createIdentity(email)
+    await MembershipFactory.merge({ scopeId: companyId, userId, role }).create()
+    return userId
+  }
+
+  const invite = (client: ApiClient, user: User, email: string, role = 'editor') =>
+    signedInAs(client.visit('api.invitations.store'), user)
+      .timeout({ response: 10000, deadline: 15000 })
+      // The role is deliberately untyped so a test can send `owner` and reach the refusal.
+      .json({ companyId, email, role } as never)
+      .send()
+
+  const accept = (client: ApiClient, token: string, name = 'Clark Kent') =>
+    client
+      .visit('api.invitation_acceptances.store', { token })
+      .header('sec-fetch-site', 'same-origin')
+      .json({ name, password })
+      .send()
+
+  /** The field each error of a framework validation failure names. */
+  const failedFields = (body: unknown) =>
+    (body as { errors: Array<{ field: string }> }).errors.map(({ field }) => field)
+
+  async function revision() {
+    const row = await db.from('company_planning_revisions').where('company_id', companyId).first()
+    return Number(row?.revision)
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)

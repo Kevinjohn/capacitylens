@@ -8,9 +8,12 @@ import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
-import { companyId, owner, waiting } from '#tests/helpers/auth/account_gate'
 
 test.group('account gate', (group) => {
+  const companyId = 'a-studio'
+  const owner = 'bruce.wayne@wayne.example'
+  const waiting = 'selina.kyle@wayne.example'
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
