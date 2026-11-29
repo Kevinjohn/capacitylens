@@ -1,6 +1,5 @@
 import type { Route } from '@capacitylens/backend/registry'
 import { readApiData } from '@/api/readApiData'
-import type { ClientMasqueradeEndReason } from '@capacitylens/shared/domain/masquerade'
 import { isRole } from '@capacitylens/shared/account/types'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { isTimestamp } from '@/account/accessResult'
@@ -14,6 +13,21 @@ type MasqueradeStartState = Extract<
 >
 type StartMasqueradeBody = Route.Body<'api.masquerade.store'>
 type EndMasqueradeBody = Route.Body<'api.masquerade.destroy'>
+
+/** End reasons accepted from the browser-facing DELETE route. */
+export type ClientMasqueradeEndReason = EndMasqueradeBody['reason']
+
+/** The active view-as projection the browser keeps: the server's active status without its
+ * request proof and the signed-in actor. */
+export type MasqueradeState = Omit<
+  Extract<Route.Response<'api.masquerade.show'>['data'], { active: true }>,
+  'active' | 'masqueradeToken' | 'actor'
+>
+
+/** Identity-wide view-as status plus the proof for requests captured in that context. */
+export type MasqueradeStatus =
+  | { active: false; masqueradeToken: string | null }
+  | ({ active: true; masqueradeToken: string } & MasqueradeState)
 
 function parseMasqueradeState(
   value: unknown,
