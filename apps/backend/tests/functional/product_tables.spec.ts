@@ -11,7 +11,10 @@ const stateRepository = new StateRepositoryService()
 test.group('product table map', (group) => {
   group.setup(() => freshDatabase())
 
-  test('the company snapshot reads every AppData key from its mapped table', async ({ assert }) => {
+  test('the company snapshot reads every AppData key from its mapped table', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     await resetState(true)
     assert.sameMembers(Object.keys(productModels), [...APP_DATA_KEYS])
     const companies = await db.from('companies').select('id')
@@ -26,8 +29,7 @@ test.group('product table map', (group) => {
       for (const key of APP_DATA_KEYS) read[key] += state[key].length
     }
     for (const key of APP_DATA_KEYS) {
-      const stored = await db.from(productModels[key].table).count('* as total')
-      assert.equal(read[key], Number(stored[0].total), key)
+      await dbAssert.assertCount(productModels[key].table, read[key])
     }
   })
 })
