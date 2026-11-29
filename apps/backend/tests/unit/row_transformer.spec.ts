@@ -63,3 +63,32 @@ test('produces a row read as a plain object as the hydrated model serialises it'
     'Invalid persisted boolean in bookings.is_open'
   )
 })
+
+test('reads a timestamp column through its declared step and refuses a noncanonical one', ({
+  assert,
+}) => {
+  const stored = {
+    company_id: FIXTURE_TIME_OFF.companyId,
+    created_at: FIXTURE_TIME_OFF.createdAt,
+    end_date: FIXTURE_TIME_OFF.endDate,
+    id: FIXTURE_TIME_OFF.id,
+    note: FIXTURE_TIME_OFF.note,
+    resource_id: FIXTURE_TIME_OFF.resourceId,
+    start_date: FIXTURE_TIME_OFF.startDate,
+    type: FIXTURE_TIME_OFF.type,
+    updated_at: FIXTURE_TIME_OFF.updatedAt,
+    deleted_at: null,
+    deleted_batch_id: null,
+  }
+  const [row] = transformStoredRows(TimeOff, [stored])
+  const model = TimeOff.$createFromAdapterResult(stored)
+  if (!model) throw new Error('The stored row did not load')
+  assert.deepEqual(row, { ...FIXTURE_TIME_OFF })
+  assert.equal(JSON.stringify(row), JSON.stringify(transformRow(model)))
+  for (const createdAt of ['2026-07-18T00:00:00Z', undefined]) {
+    assert.throws(
+      () => transformStoredRows(TimeOff, [{ ...stored, created_at: createdAt }]),
+      'Invalid persisted timestamp in time_off.created_at'
+    )
+  }
+})
