@@ -6,7 +6,6 @@ import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 import { seedForCurrentWeek } from '@capacitylens/shared/data/seed'
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
-import { tables } from '#services/models/product_tables'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
 import type { AppDataKey } from '@capacitylens/shared/types/entities'
 import { productModels } from '#services/models/product_models'
@@ -47,7 +46,7 @@ export class DisposableDemoService {
       const data = seedForCurrentWeek()
       const company = data.companies.find((row) => row.id === 'a-studio')
       if (!company) throw new Error('Disposable demo company is missing')
-      for (const key of Object.keys(tables) as AppDataKey[]) {
+      for (const key of Object.keys(productModels) as AppDataKey[]) {
         const rows: readonly object[] =
           key === 'companies'
             ? [company]

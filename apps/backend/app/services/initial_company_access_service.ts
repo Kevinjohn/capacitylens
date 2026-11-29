@@ -1,8 +1,18 @@
+import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import access from '#config/access_control'
+import CompanyPlanningRevision from '#models/company_planning_revision'
+import { AuditService } from '#services/audit_service'
 
 /** The first membership and planning metadata of a new company. */
+@inject()
 export class InitialCompanyAccessService {
+  #audit: AuditService
+
+  constructor(audit: AuditService) {
+    this.#audit = audit
+  }
+
   /** Creates the first membership and planning metadata inside the company graph transaction. */
   async initializeCompanyAccess(
     trx: TransactionClientContract,
@@ -13,19 +23,21 @@ export class InitialCompanyAccessService {
       userId: input.ownerId,
       trx,
     })
-    await trx
-      .table('company_planning_revisions')
-      .insert({ company_id: input.companyId, revision: 1 })
-    await trx.table('audit_entries').insert({
-      id: crypto.randomUUID(),
-      company_id: input.companyId,
-      actor_id: input.actorId,
-      operation: 'company.initialized',
-      entity: 'company',
-      entity_id: input.companyId,
-      details: JSON.stringify({ changedFields: ['company', 'owner'] }),
-      created_at: input.now,
-      updated_at: input.now,
-    })
+    await CompanyPlanningRevision.create(
+      { companyId: input.companyId, revision: 1 },
+      { client: trx }
+    )
+    await this.#audit.writeAudit(
+      trx,
+      {
+        companyId: input.companyId,
+        actorId: input.actorId,
+        action: 'company.initialized',
+        entity: 'company',
+        entityId: input.companyId,
+        fields: ['company', 'owner'],
+      },
+      input.now
+    )
   }
 }

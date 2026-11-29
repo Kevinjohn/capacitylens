@@ -11,9 +11,9 @@ import { assertAllocationPlacement } from '@capacitylens/shared/domain/placement
 import { DomainError } from '@capacitylens/shared/domain/errors'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
 import type { Allocation, AppData } from '@capacitylens/shared/types/entities'
+import DeletedBatch from '#models/deleted_batch'
 import { parseAffectedRows } from '#services/models/affected_rows'
 import { RetainedRowService, type RetainedTable } from '#services/planning/retained_row_service'
-import { tables } from '#services/models/product_tables'
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { transformRow } from '#transformers/row_transformer'
@@ -79,16 +79,18 @@ export class RestorationService {
     const { trx, data, companyId, identity } = changes
     const rows = ids.map((id) => requireExistingRow(data, table, id))
     const groupId = randomUUID()
-    // Restoration bookkeeping, not a product row.
-    await trx.table('deleted_batches').insert({
-      id: groupId,
-      company_id: companyId,
-      actor_id: identity.actorId,
-      account_session_id: identity.sessionId,
-      mutation_id: identity.mutationId,
-      created_at: now,
-      consumed_at: null,
-    })
+    await DeletedBatch.create(
+      rowAttributes(DeletedBatch, {
+        id: groupId,
+        companyId,
+        actorId: identity.actorId,
+        accountSessionId: identity.sessionId,
+        mutationId: identity.mutationId,
+        createdAt: now,
+        consumedAt: null,
+      }),
+      { client: trx }
+    )
     const links = rows.flatMap<{
       entity: 'activities' | 'resources'
       rowId: string
@@ -330,7 +332,7 @@ export class RestorationService {
   async reclaimRetainedId(changes: PlanningChangeSet, table: RetainedTable, id: string) {
     const { trx, companyId, identity } = changes
     const prior = await trx
-      .from(tables[table])
+      .from(productModels[table].table)
       .select('company_id', 'deleted_at', 'deleted_batch_id')
       .where('id', id)
       .first()

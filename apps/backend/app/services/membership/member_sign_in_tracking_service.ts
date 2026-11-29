@@ -3,6 +3,8 @@ import { createId } from '@capacitylens/shared/lib/id'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { AuditService } from '#services/audit_service'
+import CompanySetting from '#models/company_setting'
+import { rowAttributes } from '#services/models/row_attributes'
 
 const TRACKING_KEY = 'member-sign-in-tracking'
 const buildObservedKey = (userId: string) => `member-sign-in:${userId}`
@@ -63,14 +65,17 @@ export class MemberSignInTrackingService {
         .delete()
       return
     }
-    await trx.table('company_settings').insert({
-      id: createId(),
-      company_id: companyId,
-      key: TRACKING_KEY,
-      value: JSON.stringify(true),
-      created_at: now,
-      updated_at: now,
-    })
+    await CompanySetting.create(
+      rowAttributes(CompanySetting, {
+        id: createId(),
+        companyId,
+        key: TRACKING_KEY,
+        value: JSON.stringify(true),
+        createdAt: now,
+        updatedAt: now,
+      }),
+      { client: trx }
+    )
   }
 
   /** Records a proven sign-in only for active memberships in enabled windows. */

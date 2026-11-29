@@ -1,4 +1,5 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import PlanningHistory from '#models/planning_history'
 import type { PlanningHistoryState, PlanningIntent } from '#validators/planning/contracts'
 
 /** The most changes one history steps back or forward through. */
@@ -82,15 +83,17 @@ export class PlanningHistoryService {
     // Redo entries only ever come off the past, so bounding the past bounds both lists.
     const bounded = { past: entries.past.slice(-HISTORY_LIMIT), future: entries.future }
     await this.discardHistory(trx, owner.companyId)
-    // Undo history, not a product row.
-    await trx.table('planning_histories').insert({
-      company_id: owner.companyId,
-      account_session_id: owner.sessionId,
-      actor_id: owner.actorId,
-      history_id: owner.historyId,
-      revision,
-      entries_json: JSON.stringify(bounded),
-    })
+    await PlanningHistory.create(
+      {
+        companyId: owner.companyId,
+        accountSessionId: owner.sessionId,
+        actorId: owner.actorId,
+        historyId: owner.historyId,
+        revision,
+        entriesJson: JSON.stringify(bounded),
+      },
+      { client: trx }
+    )
     return buildHistoryAvailability(bounded)
   }
 }

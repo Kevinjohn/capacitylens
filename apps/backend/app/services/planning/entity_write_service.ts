@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { AppData, ISODate, ScopedEntityKey } from '@capacitylens/shared/types/entities'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
-import { tables } from '#services/models/product_tables'
+import { productModels } from '#services/models/product_models'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import {
   applyCreateDefaults,
@@ -126,7 +126,7 @@ export class EntityWriteService {
     if (
       mode === 'create' &&
       !this.#retainedRows.isRetainedTable(table) &&
-      (await trx.from(tables[table]).select('id').where('id', id).first())
+      (await trx.from(productModels[table].table).select('id').where('id', id).first())
     ) {
       throw new ValidationRefusalException('The record already exists.')
     }

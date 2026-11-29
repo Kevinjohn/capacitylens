@@ -5,12 +5,11 @@ import { seed } from '@capacitylens/shared/data/seed'
 import type { AppDataKey } from '@capacitylens/shared/types/entities'
 import Company from '#models/company'
 import { companyRows, productModels } from '#services/models/product_models'
-import { tables } from '#services/models/product_tables'
 
 export type Row = Record<string, unknown>
 
 // Parents before children, the order the cross-company triggers need.
-export const KEYS = Object.keys(tables) as AppDataKey[]
+export const KEYS = Object.keys(productModels) as AppDataKey[]
 
 export const modelOf = (key: AppDataKey): LucidModel => productModels[key]
 
@@ -71,7 +70,7 @@ export function buildFixture() {
 
 export async function readStored(trx: TransactionClientContract) {
   const stored: Partial<Record<AppDataKey, Row[]>> = {}
-  for (const key of KEYS) stored[key] = await trx.from(tables[key]).orderBy('id')
+  for (const key of KEYS) stored[key] = await trx.from(productModels[key].table).orderBy('id')
   return stored
 }
 

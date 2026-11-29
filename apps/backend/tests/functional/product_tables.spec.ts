@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { APP_DATA_KEYS } from '@capacitylens/shared/types/entities'
-import { tables } from '#services/models/product_tables'
+import { productModels } from '#services/models/product_models'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
 import { StateRepositoryService } from '#services/state_repository_service'
@@ -13,7 +13,7 @@ test.group('product table map', (group) => {
 
   test('the company snapshot reads every AppData key from its mapped table', async ({ assert }) => {
     await resetState(true)
-    assert.sameMembers(Object.keys(tables), [...APP_DATA_KEYS])
+    assert.sameMembers(Object.keys(productModels), [...APP_DATA_KEYS])
     const companies = await db.from('companies').select('id')
     const read = Object.fromEntries(APP_DATA_KEYS.map((key) => [key, 0]))
     for (const company of companies) {
@@ -26,7 +26,7 @@ test.group('product table map', (group) => {
       for (const key of APP_DATA_KEYS) read[key] += state[key].length
     }
     for (const key of APP_DATA_KEYS) {
-      const stored = await db.from(tables[key]).count('* as total')
+      const stored = await db.from(productModels[key].table).count('* as total')
       assert.equal(read[key], Number(stored[0].total), key)
     }
   })

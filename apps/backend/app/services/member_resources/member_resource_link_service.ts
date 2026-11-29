@@ -3,6 +3,8 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import access from '#config/access_control'
 import ConflictException from '#exceptions/conflict_exception'
 import { AuthorizationService } from '#services/auth/authorization_service'
+import AccountMemberResource from '#models/account_member_resource'
+import { rowAttributes } from '#services/models/row_attributes'
 import { parseAffectedRows } from '#services/models/affected_rows'
 import { AuditService } from '#services/audit_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
@@ -100,15 +102,18 @@ export class MemberResourceLinkService {
         .where({ company_id: companyId, user_id: userId, revision: expectedRevision })
         .update({ resource_id: resourceId, revision, updated_at: now })
     } else {
-      await trx.table('account_member_resources').insert({
-        id: crypto.randomUUID(),
-        company_id: companyId,
-        user_id: userId,
-        resource_id: resourceId,
-        revision,
-        created_at: now,
-        updated_at: now,
-      })
+      await AccountMemberResource.create(
+        rowAttributes(AccountMemberResource, {
+          id: crypto.randomUUID(),
+          companyId,
+          userId,
+          resourceId,
+          revision,
+          createdAt: now,
+          updatedAt: now,
+        }),
+        { client: trx }
+      )
     }
     await this.#planningRevisions.advancePlanningRevision(trx, companyId)
     await this.#audit.writeAudit(

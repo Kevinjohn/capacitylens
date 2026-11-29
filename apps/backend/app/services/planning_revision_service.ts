@@ -2,6 +2,7 @@
 // `assertPlanningBaseRevision` refuses a mismatch with 409 `E_STALE_REVISION`.
 
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import CompanyPlanningRevision from '#models/company_planning_revision'
 import StalePlanningRevisionException from '#exceptions/stale_planning_revision_exception'
 
 const revisionsByTransaction = new WeakMap<
@@ -64,7 +65,7 @@ export class PlanningRevisionService {
           .increment('revision', 1)
         return revision + 1
       }
-      await trx.table('company_planning_revisions').insert({ company_id: companyId, revision: 1 })
+      await CompanyPlanningRevision.create({ companyId, revision: 1 }, { client: trx })
       return 1
     })()
     revisions.set(companyId, pending)

@@ -1,10 +1,6 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { AppDataKey } from '@capacitylens/shared/types/entities'
-import Allocation from '#models/allocation'
-import TimeOff from '#models/time_off'
-import Closure from '#models/closure'
-import Phase from '#models/phase'
-import Discipline from '#models/discipline'
+import { productModels } from '#services/models/product_models'
 
 /** Planning tables whose deletion lifecycle retains rows for restoration. */
 export type RetainedTable = Extract<
@@ -12,23 +8,25 @@ export type RetainedTable = Extract<
   'allocations' | 'timeOff' | 'closures' | 'phases' | 'disciplines'
 >
 
-const models = {
-  allocations: Allocation,
-  timeOff: TimeOff,
-  closures: Closure,
-  phases: Phase,
-  disciplines: Discipline,
-}
+const RETAINED_TABLES: ReadonlySet<AppDataKey> = new Set<RetainedTable>([
+  'allocations',
+  'timeOff',
+  'closures',
+  'phases',
+  'disciplines',
+])
 
 /** Retained planning rows, read and changed in the caller's transaction. */
 export class RetainedRowService {
   /** Narrows a product table to one backed by the planning retention lifecycle. */
   isRetainedTable(table: AppDataKey): table is RetainedTable {
-    return table in models
+    return RETAINED_TABLES.has(table)
   }
 
   /** Provides a company-scoped lifecycle builder on the caller's transaction. */
   buildRetainedQuery(trx: TransactionClientContract, companyId: string, table: RetainedTable) {
-    return models[table].query({ client: trx }).withScopes((scopes) => scopes.forCompany(companyId))
+    return productModels[table]
+      .query({ client: trx })
+      .withScopes((scopes) => scopes.forCompany(companyId))
   }
 }
