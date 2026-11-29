@@ -265,6 +265,67 @@ it('uses a neutral unassigned scheduler band while preserving stored resource co
     preferences: { disciplinesEnabled: true, placeholdersEnabled: true, externalEnabled: true },
   })
   const group = model.find((g) => g.rows.some((r) => r.resource.id === 'unassigned'))
+  expect(group?.title).toBe('Unassigned')
   expect(group?.color).toBe('#9ca3af')
   expect(d.resources[0]?.color).toBe('#2d75da')
+})
+
+it('bands unassigned and dangling-discipline people by engagement between the disciplines and External', () => {
+  const d = makeDatasetWithExternal()
+  const template = requireValue(d.resources[0], 'resource template')
+  d.resources.push(
+    { ...template, id: 'unassigned-studio', name: 'Zatanna Zatara', disciplineId: null },
+    {
+      ...template,
+      id: 'unassigned-supplementary',
+      name: 'John Constantine',
+      disciplineId: null,
+      engagement: 'supplementary',
+    },
+    { ...template, id: 'dangling-studio', name: 'Raven Roth', disciplineId: 'deleted-discipline' }
+  )
+
+  const model = buildSchedulerModel({
+    data: d,
+    geom,
+    days,
+    visibleWindow: { start, end },
+    capacity: null,
+    filters: buildEmptyFilters(),
+    preferences: { disciplinesEnabled: true, placeholdersEnabled: true, externalEnabled: true },
+  })
+
+  expect(model.map((group) => group.key)).toEqual([
+    'd-design',
+    'd-dev',
+    'engagement-studio',
+    'engagement-supplementary',
+    'external',
+  ])
+  expect(model[2]?.rows.map((row) => row.resource.id).sort()).toEqual([
+    'dangling-studio',
+    'unassigned-studio',
+  ])
+})
+
+it('ignores a discipline filter whose discipline no longer exists', () => {
+  const d = makeDatasetWithExternal()
+  d.disciplines = []
+
+  const model = buildSchedulerModel({
+    data: d,
+    geom,
+    days,
+    visibleWindow: { start, end },
+    capacity: null,
+    filters: { ...buildEmptyFilters(), disciplineId: 'deleted-discipline' },
+    preferences: { disciplinesEnabled: true, placeholdersEnabled: true, externalEnabled: true },
+  })
+
+  expect(model.map((group) => group.title)).toEqual(['Unassigned', 'External party'])
+  expect(model.flatMap((group) => group.rows.map((row) => row.resource.id)).sort()).toEqual([
+    'ext1',
+    'r1',
+    'r2',
+  ])
 })

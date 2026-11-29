@@ -333,4 +333,41 @@ describe('drawing the capacity figures', () => {
         .utilisation
     ).toBe(0)
   })
+
+  it('draws a server-flagged time-off conflict on its date alone and counts it', () => {
+    const capacity = capacityOver(
+      { from: FULL.start, to: FULL.end },
+      { r1: { byDate: { '2026-06-02': { available: 0, timeOffConflict: true } } } }
+    )
+    const row = rowOf(buildModel(dataset(), FULL, capacity), 'r1')
+
+    expect(row.dayStates.map((state) => state.timeOffConflict)).toEqual(
+      days.map((date) => date === '2026-06-02')
+    )
+    expect(row.dayStates[days.indexOf('2026-06-02')]).toMatchObject({
+      over: false,
+      unavailable: true,
+    })
+    expect(row.conflictDayCount).toBe(1)
+  })
+
+  it('draws no capacity cue on an external row even when the figures carry one', () => {
+    const capacity = capacityOver(
+      { from: FULL.start, to: FULL.end },
+      {
+        ext1: {
+          overSoon: true,
+          fill: { allocated: 12, available: 0, over: true, timeOffConflict: true },
+        },
+      }
+    )
+    const row = rowOf(buildModel(dataset(), FULL, capacity), 'ext1')
+
+    expect(row.overSoon).toBe(false)
+    expect(row.conflictDayCount).toBe(0)
+    expect(row.dayStates.some((state) => state.over || state.timeOffConflict)).toBe(false)
+    expect(row.dayStates.map((state) => state.unavailable)).toEqual(
+      row.dayStates.map((state) => state.creationBlocked)
+    )
+  })
 })

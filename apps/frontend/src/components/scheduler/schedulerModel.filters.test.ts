@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { buildSchedulerModel } from './schedulerModel'
 import { buildEmptyFilters } from '@/store/useStore'
 import type { AppData } from '@capacitylens/shared/types/entities'
-import { requireValue } from '@/test/fixtures'
+import { makeResource, requireValue } from '@/test/fixtures'
 import { capacityOver } from '@/test/capacityFixtures'
 import {
   listBarIds,
@@ -278,5 +278,34 @@ describe('buildSchedulerModel', () => {
     expect(search('jose alvarez')).toContain('r1')
     expect(search('alvarez research')).toContain('r1')
     expect(search('alvarez engineer')).not.toContain('r1')
+  })
+
+  it('ignores surrounding whitespace and matches a placeholder by its own name', () => {
+    const d = dataset()
+    d.resources.push(
+      makeResource({
+        id: 'ph-named',
+        companyId: 'acct-test',
+        kind: 'placeholder',
+        name: 'Zatanna',
+        jobTitle: 'Designer',
+        disciplineId: 'd-design',
+      })
+    )
+    const search = (query: string) =>
+      buildSchedulerModel({
+        data: d,
+        geom,
+        days,
+        visibleWindow: { start, end },
+        capacity: null,
+        filters: { ...buildEmptyFilters(), search: query },
+        preferences: { disciplinesEnabled: true, placeholdersEnabled: true, externalEnabled: true },
+      })
+        .flatMap((group) => group.rows)
+        .map((row) => row.resource.id)
+
+    expect(search(' developer ')).toEqual(['r2'])
+    expect(search('zatanna')).toEqual(['ph-named'])
   })
 })
