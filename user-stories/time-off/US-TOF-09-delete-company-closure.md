@@ -56,6 +56,6 @@ flowchart TD
 - [closure_intent_service.ts](../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L35)
 - [availability.ts](../../packages/shared/src/lib/capacity/availability.ts#L92)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
+- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [CompanyClosureSection.test.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.test.tsx#L109)

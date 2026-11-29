@@ -76,5 +76,5 @@ The form disables controls during Save. Owner and Admin can edit the protected n
 - [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L30)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
+- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
