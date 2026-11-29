@@ -1,12 +1,22 @@
-import { resolveCapacityOverviewAccessDecision } from '@/auth/capacityOverviewAccess'
-import type { CapacityOverviewAccessDecision } from '@/auth/capacityOverviewAccess'
+import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
+import type { Role } from '@capacitylens/shared/domain/access'
 import { usePermissionStatus, useRole } from '@/auth/permissionContext'
+import type { AccessPermissionStatus } from '@/lib/accessCopy'
 
-/** Resolves Diagnostics access: Owners/Admins, plus contexts without membership rules. */
-export function resolveDiagnosticsAccessDecision(
-  input: Omit<Parameters<typeof resolveCapacityOverviewAccessDecision>[0], 'access'>
-): CapacityOverviewAccessDecision {
-  return resolveCapacityOverviewAccessDecision({ ...input, access: 'owner_admin' })
+/** Access outcome for the Diagnostics route and its navigation entries. */
+export type DiagnosticsAccessDecision = 'allowed' | 'pending' | 'denied'
+
+/** Resolves Diagnostics access: Owners and Admins once their permission check has resolved. */
+export function resolveDiagnosticsAccessDecision({
+  role,
+  status,
+}: {
+  role: Role | null
+  status: AccessPermissionStatus
+}): DiagnosticsAccessDecision {
+  if (status === 'pending') return 'pending'
+  if (status !== 'resolved' || role === null) return 'denied'
+  return isOwnerOrAdmin(role) ? 'allowed' : 'denied'
 }
 
 /** Shares the Diagnostics access decision across its route and navigation. */
