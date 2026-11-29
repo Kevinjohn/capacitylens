@@ -124,7 +124,8 @@ const requestCases: Array<[string, Record<string, unknown>, string[]]> = [
 
 test.group('resource kind rules in the planning request', () => {
   for (const [name, fields, expected] of requestCases) {
-    test(name, async ({ assert }) => {
+    const outcome = expected.length === 0 ? 'accepts' : 'refuses'
+    test(`the request ${outcome} ${name}`, async ({ assert }) => {
       let messages: string[] = []
       try {
         await validateMutation({
@@ -240,7 +241,7 @@ const writeCases: Array<[string, Resource['kind'], Record<string, unknown>, stri
     'Only a person can have an avatar URL.',
   ],
   [
-    'an external resource breaking several rules names the first',
+    'an external resource breaking several rules, naming the first',
     'external',
     { halfDays: [1], color: swatch, avatarUrl: 'https://example.com/avatar.png' },
     "halfDays must match this resource kind's defaults.",
@@ -252,7 +253,7 @@ test.group('resource kind rules in the merged-row write', (group) => {
   group.each.setup(() => resetState('single'))
 
   for (const [name, kind, changes, expected] of writeCases) {
-    test(name, async ({ assert }) => {
+    test(`the merged-row write refuses ${name}`, async ({ assert }) => {
       const before = await readState('a-studio', true)
       const resource = before.resources.find((row) => row.kind === kind && !row.archivedAt)!
       let refusal: unknown

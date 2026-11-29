@@ -162,7 +162,8 @@ test.group('planning request field rules', () => {
   ]
 
   for (const [name, intent, expected] of cases) {
-    test(name, async ({ assert }) => {
+    const outcome = expected.length === 0 ? 'accepts' : 'refuses'
+    test(`the request ${outcome} ${name}`, async ({ assert }) => {
       let messages: string[] = []
       try {
         await validateMutation({
