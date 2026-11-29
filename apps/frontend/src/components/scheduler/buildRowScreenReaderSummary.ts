@@ -1,5 +1,5 @@
 import { m } from '@/i18n'
-import { formatUtilisationPercent } from '@/lib/formatUtilisationPercent'
+import { formatUtilisationPercent } from '@/lib/numberDisplay'
 import { isCapacityTracked } from '@capacitylens/shared/types/entities'
 import type { RowModel } from './schedulerModel'
 import type { DrawMode } from '@/store/useStore'

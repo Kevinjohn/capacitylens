@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { Plus } from 'lucide-react'
 import { m } from '@/i18n'
-import { formatUtilisationPercent } from '@/lib/formatUtilisationPercent'
+import { formatUtilisationPercent } from '@/lib/numberDisplay'
 import { UTILISATION_WINDOW_DAYS } from '@/lib/schedulerConfig'
 import { resolveResourceDisplayName } from '@/lib/metadata'
 import { LAYOUT } from './layout'

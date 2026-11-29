@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isStaleEdit } from './isStaleEdit'
+import { isStaleEdit } from './entityDrafts'
 
 interface Row {
   id: string

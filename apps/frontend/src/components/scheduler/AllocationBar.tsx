@@ -23,7 +23,7 @@ import { buildAllocationBarInset, LAYOUT } from './layout'
 import type { BarLayout } from './schedulerModel'
 import { useAllocationGesture } from './useAllocationGesture'
 import { buildVisibleSpanInsets } from './visibleSpanInsets'
-import { roundToHundredths } from '@/lib/roundToHundredths'
+import { roundToHundredths } from '@/lib/numberDisplay'
 
 function resolveKeyboardMode(event: React.KeyboardEvent): 'move' | 'resize-start' | 'resize-end' {
   if (event.altKey) return 'resize-start'

@@ -18,7 +18,7 @@ import {
   DateRangeFields,
 } from './AllocationDialogFieldLayout'
 import type { AllocationDialogState } from './useAllocationDialogState'
-import { roundToHundredths } from '@/lib/roundToHundredths'
+import { roundToHundredths } from '@/lib/numberDisplay'
 
 const buildRepeatOptions = (): Option[] => [
   { value: 'none', label: m.form_allocation_repeat_none() },
