@@ -4,15 +4,16 @@ import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { generateRepeatingStartDates } from '@capacitylens/shared/lib/repeatingDates'
 import { buildRepeatedAllocationDrafts } from '@capacitylens/shared/lib/repeatingOccurrences'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
-import { MAX_HOURS_PER_DAY } from '@capacitylens/shared/types/entities'
 import { resolveRepeatPattern } from '@/lib/repeatingAllocations'
 
+import { buildDraftValidationInput } from './allocationDialogDraft'
 import type {
   AllocationDraftContext,
   AllocationDraftSchedule,
   AllocationDraftTarget,
   DraftValidationSource,
 } from './allocationDialogDraft'
+import { validateAllocationDraft } from './allocationDraft'
 
 type ExpansionInput = {
   target: AllocationDraftTarget
@@ -89,29 +90,12 @@ function buildExpansion(
   }
 }
 
-function hasValidExpansionDates({ schedule, context }: ExpansionInput) {
-  const { repeatUntil, repeatUntilMaximum, repeatToday, startDate } = schedule
-  const repeatUntilMinimum =
-    isValidISODate(startDate) && startDate > repeatToday ? startDate : repeatToday
-  if (!isValidISODate(repeatUntil) || repeatUntil < repeatUntilMinimum) return false
-  if (!repeatUntilMaximum || repeatUntil > repeatUntilMaximum) return false
-  const { validDaysOver, spanFitsDateDomain } = schedule
-  return !(context.isDays || context.isBlocks) || (validDaysOver && spanFitsDateDomain)
-}
-
-function hasValidExpansionLoad({ schedule, context }: ExpansionInput) {
-  const { daysOfWork, effHoursPerDay: hoursPerDay, isExternal } = schedule
-  if (context.isDays && !(daysOfWork > 0)) return false
-  if (isExternal || context.isBlocks) return true
-  return Number.isFinite(hoursPerDay) && hoursPerDay > 0 && hoursPerDay <= MAX_HOURS_PER_DAY
-}
-
-/** Projects a repeated allocation for preview without persisting drafts. */
+/** Projects a repeated allocation for preview without persisting drafts. It previews only a draft
+ * that the allocation draft rules accept, so the preview and Save agree on what is valid. */
 export function buildRepeatExpansion(input: ExpansionInput) {
   const settings = resolveExpansionSettings(input)
-  if (!settings || !input.target.resourceId || !input.target.activityId) return null
-  if (!hasValidDerivedSpan(input.schedule) || !hasValidExpansionDates(input)) return null
-  if (!hasValidExpansionLoad(input)) return null
+  if (!settings || !hasValidDerivedSpan(input.schedule)) return null
+  if (!validateAllocationDraft(buildDraftValidationInput(input), () => undefined)) return null
   if (
     !validateAllocationAssignment(
       settings.selectedResource,

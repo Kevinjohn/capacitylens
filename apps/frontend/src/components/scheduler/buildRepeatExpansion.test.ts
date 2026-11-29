@@ -142,6 +142,8 @@ describe('buildRepeatExpansion', () => {
     expectRejected({ effHoursPerDay: Number.POSITIVE_INFINITY })
     expectRejected({ effHoursPerDay: MAX_HOURS_PER_DAY + 1 })
     expectAccepted({ effHoursPerDay: MAX_HOURS_PER_DAY })
+    // The preview applies the same draft rules as Save, including the typed hours.
+    expectRejected({ hoursPerDay: 0 })
     expectAccepted({
       isExternal: true,
       selectedResource: makeResource({ kind: 'external' }),
