@@ -62,6 +62,47 @@ test('produces a row read as a plain object as the hydrated model serialises it'
     () => transformStoredRows(Booking, [{ ...stored, is_open: 2 }]),
     'Invalid persisted boolean in bookings.is_open'
   )
+  assert.throws(
+    () => transformStoredRows(Booking, [stored, { ...stored, is_open: 2 }]),
+    'Invalid persisted boolean in bookings.is_open'
+  )
+})
+
+test('refuses rows of one read that hold different columns', ({ assert }) => {
+  const stored = { id: 'booking-1', start_date: '2026-11-30', is_open: 0 }
+  for (const other of [
+    { ...stored, secret: 'Kryptonite' },
+    { id: 'booking-2', is_open: 1 },
+  ]) {
+    assert.throws(
+      () => transformStoredRows(Booking, [stored, other]),
+      'Rows read from bookings hold different columns'
+    )
+  }
+})
+
+test('consumes a column left out of the wire without serialising it', ({ assert }) => {
+  class Ticket extends BaseModel {
+    @column({ isPrimary: true }) declare id: string
+    @column({
+      serializeAs: null,
+      consume: (value: unknown) => {
+        if (typeof value !== 'string') throw new Error('Invalid persisted code in tickets.code')
+        return value
+      },
+      serialize: () => {
+        throw new Error('A hidden column was serialised')
+      },
+    })
+    declare code: string
+  }
+  assert.deepEqual(transformStoredRows(Ticket, [{ id: 'ticket-1', code: 'GL-1' }]), [
+    { id: 'ticket-1' },
+  ])
+  assert.throws(
+    () => transformStoredRows(Ticket, [{ id: 'ticket-1', code: 7 }]),
+    'Invalid persisted code in tickets.code'
+  )
 })
 
 test('reads a timestamp column through its declared step and refuses a noncanonical one', ({

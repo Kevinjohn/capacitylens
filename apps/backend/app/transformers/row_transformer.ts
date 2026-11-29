@@ -22,47 +22,51 @@ export function transformRow(row: InstanceType<typeof BaseModel>): ModelObject {
  * is null is left out, and a value that is not a column is dropped, as Lucid keeps it in `$extras`.
  * A column that declares its own stored-to-wire step in `meta` (see `timestampColumn`) is read
  * through that step instead, which returns what `consume` then `serialize` would.
+ * The columns are resolved once, from the first row: every row of one query holds the same
+ * columns in the same order, and a row that holds a different number fails the read.
  * The column options receive one blank row of the model; none of the product's options reads it.
  */
 export function transformStoredRows(
   model: LucidModel,
   rows: readonly ModelObject[]
 ): ModelObject[] {
+  if (rows.length === 0) return []
   const blank = new model()
-  const columns = new Map<
-    string,
-    { attribute: string; column: ModelColumnOptions; toWire: StoredToWire | undefined } | null
-  >()
-  const columnOf = (key: string) => {
-    let found = columns.get(key)
-    if (found === undefined) {
-      const attribute =
-        model.$keys.columnAliasesToAttributes.get(key) ?? model.$keys.columnsToAttributes.get(key)
-      const column = attribute ? model.$getColumn(attribute) : undefined
-      found = attribute && column ? { attribute, column, toWire: storedToWire(column.meta) } : null
-      columns.set(key, found)
-    }
-    return found
-  }
+  const keys = Object.keys(rows[0])
+  const plan = keys.flatMap((key) => {
+    const attribute =
+      model.$keys.columnAliasesToAttributes.get(key) ?? model.$keys.columnsToAttributes.get(key)
+    const column = attribute ? model.$getColumn(attribute) : undefined
+    if (!attribute || !column) return []
+    const toWire: StoredToWire = storedToWire(column.meta) ?? columnToWire(column, attribute, blank)
+    return [{ key, name: column.serializeAs, toWire }]
+  })
   return rows.map((stored) => {
+    if (Object.keys(stored).length !== keys.length) {
+      throw new Error(`Rows read from ${model.table} hold different columns`)
+    }
     const row: ModelObject = {}
-    for (const key of Object.keys(stored)) {
-      const found = columnOf(key)
-      if (!found) continue
-      const { attribute, column, toWire } = found
-      if (toWire) {
-        const wire = toWire(stored[key])
-        if (column.serializeAs) row[column.serializeAs] = wire
-        continue
-      }
-      const value =
-        typeof column.consume === 'function'
-          ? column.consume(stored[key], attribute, blank)
-          : stored[key]
-      if (!column.serializeAs) continue
-      row[column.serializeAs] =
-        typeof column.serialize === 'function' ? column.serialize(value, attribute, blank) : value
+    for (const { key, name, toWire } of plan) {
+      const value = toWire(stored[key])
+      if (name) row[name] = value
     }
     return row
   })
+}
+
+/**
+ * A column's `consume` then `serialize`, each applied when the column defines it. A column left out
+ * of the wire is still consumed, so its stored value is checked, but never serialised.
+ */
+function columnToWire(
+  column: ModelColumnOptions,
+  attribute: string,
+  blank: InstanceType<LucidModel>
+): StoredToWire {
+  const { consume, serialize, serializeAs } = column
+  return (stored) => {
+    const value = typeof consume === 'function' ? consume(stored, attribute, blank) : stored
+    if (!serializeAs || typeof serialize !== 'function') return value
+    return serialize(value, attribute, blank)
+  }
 }
