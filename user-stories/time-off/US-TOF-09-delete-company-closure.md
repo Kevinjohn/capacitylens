@@ -36,7 +36,7 @@ flowchart TD
 flowchart TD
   Row["ClosureItems Delete for planning writers"] --> Prompt["ConfirmDialog for selected closure"]
   Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
-  Prompt -->|confirm| Send["useConfirmDelete awaits deleteClosure"]
+  Prompt -->|confirm| Send["ConfirmRemoveDialog awaits deleteClosure"]
   Send -->|row already missing locally or viewer guard| Close
   Send --> Commit["closure.delete checks live write access and revision; deleteRows retains one restoration group"]
   Commit -->|committed and reconciled| Capacity["Close and recompute capacity for remaining closures, absences and working days"]
@@ -49,9 +49,9 @@ flowchart TD
 
 **Code references:**
 
-- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L114)
+- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L88)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202)
-- [useConfirmDelete.ts](../../apps/frontend/src/hooks/useConfirmDelete.ts#L4)
+- [ConfirmRemoveDialog.tsx](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L325)
 - [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L389)
 - [availability.ts](../../packages/shared/src/lib/capacity/availability.ts#L92)

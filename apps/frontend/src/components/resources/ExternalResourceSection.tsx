@@ -1,17 +1,9 @@
-import { Fragment } from 'react'
 import { Plus, Users } from 'lucide-react'
 import type { Resource } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import {
-  AddButton,
-  ColorSwatch,
-  DeleteButton,
-  EditButton,
-  EmptyState,
-  SectionHelp,
-} from '@/components/common/ui'
+import { AddButton, ColorSwatch, EmptyState, SectionHelp } from '@/components/common/ui'
+import { EntityRows } from '@/components/common/EntityRows'
 import { Separator } from '@/components/ui/separator'
-import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
 import { getExternalExplainer } from '@/lib/externalCopy'
 import { NEUTRAL_COLOR } from '@/lib/palette'
 import { FavouriteButton } from './FavouriteButton'
@@ -59,35 +51,27 @@ export function ExternalResourceSection({
           {m.list_resources_external_empty()}
         </EmptyState>
       ) : (
-        <ItemGroup className="rounded-md border bg-card">
-          {externals.map((resource, index) => (
-            <Fragment key={resource.id}>
-              {index > 0 && <ItemSeparator />}
-              <Item size="sm" role="listitem" data-testid="external-row" className="rounded-none">
-                <ItemContent className="flex-row flex-wrap items-center gap-2">
-                  <ColorSwatch color={NEUTRAL_COLOR} />
-                  <span className="font-medium">{resource.name ?? resource.jobTitle}</span>
-                  {resource.name && resource.jobTitle && (
-                    <span className="text-sm text-muted-foreground">· {resource.jobTitle}</span>
-                  )}
-                </ItemContent>
-                <ItemActions>
-                  <FavouriteButton resource={resource} />
-                  <EditButton
-                    label={m.list_edit_aria({ name: resource.name ?? resource.jobTitle })}
-                    onClick={() => onEdit(resource)}
-                  />
-                  <DeleteButton
-                    label={m.list_resources_archive_aria({
-                      name: resource.name ?? resource.jobTitle,
-                    })}
-                    onClick={() => onRequestArchive(resource)}
-                  />
-                </ItemActions>
-              </Item>
-            </Fragment>
-          ))}
-        </ItemGroup>
+        <EntityRows
+          rows={externals}
+          rowTestId="external-row"
+          contentClassName="flex-row flex-wrap items-center gap-2"
+          renderContent={(resource) => (
+            <>
+              <ColorSwatch color={NEUTRAL_COLOR} />
+              <span className="font-medium">{resource.name ?? resource.jobTitle}</span>
+              {resource.name && resource.jobTitle && (
+                <span className="text-sm text-muted-foreground">· {resource.jobTitle}</span>
+              )}
+            </>
+          )}
+          renderLeadingActions={(resource) => <FavouriteButton resource={resource} />}
+          editLabel={(resource) => m.list_edit_aria({ name: resource.name ?? resource.jobTitle })}
+          removeLabel={(resource) =>
+            m.list_resources_archive_aria({ name: resource.name ?? resource.jobTitle })
+          }
+          onEdit={onEdit}
+          onRemove={onRequestArchive}
+        />
       )}
     </section>
   )

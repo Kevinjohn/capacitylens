@@ -36,7 +36,7 @@ flowchart TD
 flowchart TD
   Row["TimeOffList Delete for planning writers"] --> Prompt["ConfirmDialog for selected entry"]
   Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
-  Prompt -->|confirm| Send["useConfirmDelete awaits deleteTimeOff"]
+  Prompt -->|confirm| Send["ConfirmRemoveDialog awaits deleteTimeOff"]
   Send -->|row already missing locally or viewer guard| Close
   Send --> Commit["timeOff.delete checks live write access and revision; deleteRows retains one restoration group"]
   Commit -->|committed and reconciled| Close
@@ -51,9 +51,9 @@ An eligible Undo restores that individual row. The mounted prompt suppresses dis
 
 **Code references:**
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L171)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L149)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202)
-- [useConfirmDelete.ts](../../apps/frontend/src/hooks/useConfirmDelete.ts#L4)
+- [ConfirmRemoveDialog.tsx](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L287)
 - [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L365)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
