@@ -267,11 +267,7 @@ function MembersDirectorySection({
   if (members.directory.kind !== 'ready') return null
   const { members: memberRows } = members.directory.snapshot
   return (
-    <section
-      data-testid="members-section"
-      aria-busy={members.busy}
-      className="flex flex-col gap-4"
-    >
+    <section data-testid="members-section" aria-busy={members.busy} className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
         <h2 className="font-semibold">{m.settings_members_heading()}</h2>
       </header>
