@@ -1,6 +1,7 @@
 import type { LucidModel, ModelAttributes } from '@adonisjs/lucid/types/model'
 import { isIsoInstant } from '@capacitylens/shared/account/types'
 import { DateTime } from 'luxon'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 /**
  * The model attributes for a product row: every model column, a missing value as null, and each
@@ -20,7 +21,9 @@ export function rowAttributes<Model extends LucidModel>(
     } else if (isIsoInstant(value)) {
       attributes[property] = DateTime.fromMillis(Date.parse(value), { zone: 'utc' })
     } else {
-      throw new Error(`Invalid timestamp in ${model.table}.${column.columnName}`)
+      throw new InvariantViolationException(
+        `Invalid timestamp in ${model.table}.${column.columnName}`
+      )
     }
   }
   // The loop covers exactly the model's columns, so the record is the model's attribute shape.

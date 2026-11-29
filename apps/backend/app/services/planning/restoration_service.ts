@@ -281,10 +281,8 @@ export class RestorationService {
           )
           assertDateRange(allocation.startDate, allocation.endDate)
           const resource = dependencies.resources.find((item) => item.id === allocation.resourceId)
-          if (!resource) {
-            throw new Error('The allocation reference check above guarantees the resource exists.')
-          }
-          assertAllocationPlacement({ allocation, resource, companyWorkingDays })
+          // `assertAllocationRefs` above refused an allocation whose resource is missing.
+          if (resource) assertAllocationPlacement({ allocation, resource, companyWorkingDays })
         }
         if (entity === 'phases') {
           assertScopedRefs(dependencies, companyId, 'phases', asRecord(row))

@@ -53,6 +53,7 @@ import CompanySetupRequiredException from '#exceptions/company_setup_required_ex
 import MultipleCompaniesException from '#exceptions/multiple_companies_exception'
 import OwnerTransferRequiredException from '#exceptions/owner_transfer_required_exception'
 import IdempotencyConflictException from '#exceptions/idempotency_conflict_exception'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 import {
@@ -487,6 +488,12 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
       inProduction(() =>
         answered(Object.assign(new Error('constraint'), { code: 'SQLITE_CONSTRAINT_UNIQUE' }))
       ),
+    500,
+    { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
+  ],
+  [
+    'InvariantViolationException',
+    () => inProduction(() => answered(new InvariantViolationException('SENTINEL_INVARIANT'))),
     500,
     { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
   ],

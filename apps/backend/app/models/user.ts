@@ -4,6 +4,7 @@ import { UserSchema } from '#database/schema'
 import { beforeCreate, beforeSave, column } from '@adonisjs/lucid/orm'
 import app from '@adonisjs/core/services/app'
 import { InstallationCompanyService } from '#services/installation_company_service'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 export default class User extends UserSchema {
   // Identities use UUIDs; without this Lucid replaces the id with SQLite's row id after insert.
@@ -24,7 +25,11 @@ export default class User extends UserSchema {
     draft.id ??= randomUUID()
     user.createdAt = new Date().toISOString()
     const trx = user.$trx
-    if (!trx) throw new Error('Identities are created only inside the Account Kit transaction.')
+    if (!trx) {
+      throw new InvariantViolationException(
+        'Identities are created only inside the Account Kit transaction.'
+      )
+    }
     const installationCompany = await app.container.make(InstallationCompanyService)
     if (!(await installationCompany.hasNoCompany(trx))) return
     if (user.unverifiedEmail !== null || (await User.query({ client: trx }).select('id').first())) {

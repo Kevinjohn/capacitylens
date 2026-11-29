@@ -73,7 +73,7 @@ export default class SessionController {
         )
       )
     } catch (error) {
-      // Does work: a missing session reads whether any identity exists for the 401 body.
+      // A missing session reads whether any identity exists for the 401 body.
       if (!(error instanceof E_ACCOUNT_KIT_INVALID_SESSION)) throw error
       const hasUsers = await this.#installationCompany.hasAnyIdentity()
       throw new SignInRequiredException({
@@ -112,9 +112,9 @@ export default class SessionController {
     try {
       current = await guard.current()
     } catch (error) {
-      // Does work: signing out without a session is a normal outcome, not a refusal.
+      // Signing out without a session is a normal outcome, not a refusal.
       if (!(error instanceof E_ACCOUNT_KIT_INVALID_SESSION)) throw error
-      // Does work: an idle-expired sign-in fails `current` but still names its own registry row.
+      // An idle-expired sign-in fails `current` but still names its own registry row.
       const userId: unknown = session.get(guard.sessionKeyName)
       const sessionHandle = request.strategy === 'session' ? request.previousHandle?.() : undefined
       if ((typeof userId === 'string' || typeof userId === 'number') && sessionHandle) {

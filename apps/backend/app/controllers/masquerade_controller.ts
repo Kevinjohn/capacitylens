@@ -64,7 +64,7 @@ export default class MasqueradeController {
         await this.#masqueradeControl.readCurrentMasquerade(db.connection(), undefined)
       )
     } catch (error) {
-      // Does work: no session is the inactive status, not a refusal.
+      // No session is the inactive status, not a refusal.
       if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) {
         return serialize({ active: false as const, masqueradeToken: null })
       }
