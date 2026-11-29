@@ -1,6 +1,5 @@
 export { getOwned, assertScopedRefs, assertAllocationRefs } from './assertions/refs.js'
 export {
-  assertResourceKindAllowsDependents,
   assertResourceProjectAllowsDependents,
   assertActivityProjectAllowsDependents,
   assertDateRange,

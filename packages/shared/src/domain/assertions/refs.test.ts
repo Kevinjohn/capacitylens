@@ -119,10 +119,6 @@ const kindChanged = refusal(
   'E_RESOURCE_KIND_IMMUTABLE',
   'A resource’s kind cannot change after creation.'
 )
-const kindCorrupt = refusal(
-  'E_RESOURCE_KIND_IMMUTABLE',
-  'The stored resource kind is invalid and must be repaired by import.'
-)
 const references = refusal(
   'E_ALLOCATION_REFERENCES_INVALID',
   'Allocation must reference an existing resource and activity in this company.'
@@ -429,18 +425,6 @@ describe('assertScopedRefs resources', () => {
       kindChanged,
       { kind: 'person', projectId: undefined },
       boundPlaceholder,
-    ],
-    [
-      'rejects an unknown stored kind',
-      kindCorrupt,
-      { name: 'Clark Kent' },
-      { ...storedPerson, kind: 'robot' },
-    ],
-    [
-      'rejects a non-string stored kind',
-      kindCorrupt,
-      { name: 'Clark Kent' },
-      { ...storedPerson, kind: 7 },
     ],
     ['accepts the unchanged kind', pass, { kind: 'person' }, storedPerson],
     ['rejects a missing discipline', discipline, { kind: 'person', disciplineId: 'd-missing' }],

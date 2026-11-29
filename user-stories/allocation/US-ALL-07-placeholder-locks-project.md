@@ -61,7 +61,7 @@ A bound placeholder leaves the generic Project choices disabled. An unbound plac
 - [AllocationTargetFields.tsx](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
 - [allocationDialogSelection.ts](../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L28)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L43)
-- [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L366)
+- [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L359)
 - [integrity.ts](../../packages/shared/src/lib/integrity.ts#L126)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)

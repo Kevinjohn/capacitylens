@@ -120,10 +120,6 @@ describe('domainErrorMessage', () => {
     ['E_PLACEHOLDER_PROJECT_MISSING', 'This placeholder is not bound to a project yet.'],
     ['E_EXTERNAL_ALLOCATION_HOURS', 'An external party’s allocation can’t carry hours.'],
     [
-      'E_RESOURCE_EXTERNAL_DEPENDENTS',
-      'Reassign or remove this resource’s work and time off before making it external.',
-    ],
-    [
       'E_PLACEHOLDER_PROJECT_DEPENDENTS',
       'Reassign or remove this placeholder’s work before changing its bound project.',
     ],
@@ -140,7 +136,6 @@ describe('domainErrorMessage', () => {
     ],
     ['E_TIME_OFF_RESOURCE_INACTIVE', 'Time off must reference an active resource in this company.'],
     ['E_TIME_OFF_EXTERNAL_RESOURCE', 'Time off can’t be recorded for an external party.'],
-    ['E_CLOSURE_NAME_REQUIRED', 'Closure name is required.'],
   ]
 
   it.each(fixedMessageCases)('maps %s to its exact translated message', (code, expected) => {

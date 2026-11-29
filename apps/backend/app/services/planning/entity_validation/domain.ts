@@ -12,7 +12,6 @@ import {
   assertAllocationRefs,
   assertDateRange,
   assertResourceExists,
-  assertResourceKindAllowsDependents,
   assertResourceProjectAllowsDependents,
   assertScopedRefs,
   validateResourceAvailabilityPair,
@@ -121,12 +120,6 @@ export function assertEntityDomain(
       resourceId: id,
       merged: resource,
       existing: previous,
-    })
-    assertResourceKindAllowsDependents({
-      data: state,
-      companyId,
-      resourceId: id,
-      mergedKind: resource.kind,
     })
     const availability = validateResourceAvailabilityPair(
       resource.firstAvailableDate ?? undefined,

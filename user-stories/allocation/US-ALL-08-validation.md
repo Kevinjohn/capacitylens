@@ -72,7 +72,7 @@ Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The ser
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L233)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L177)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L89)
-- [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L197)
+- [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L190)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)

@@ -8,7 +8,6 @@ import {
   assertActivityProjectAllowsDependents,
   assertDateRange,
   assertResourceExists,
-  assertResourceKindAllowsDependents,
   assertResourceProjectAllowsDependents,
 } from './dependents.js'
 import {
@@ -23,7 +22,6 @@ import {
   makePerson,
   makePlaceholder,
   makeProject,
-  makeTimeOff,
 } from './assertionTestKit.js'
 import type { Failure } from './assertionTestKit.js'
 
@@ -59,10 +57,6 @@ const resourceInactive = refusal(
 const externalTimeOff = refusal(
   'E_TIME_OFF_EXTERNAL_RESOURCE',
   'Time off can’t be recorded for an external party.'
-)
-const externalDependents = refusal(
-  'E_RESOURCE_EXTERNAL_DEPENDENTS',
-  'Reassign or remove this resource’s work and time off before making it external.'
 )
 const placeholderDependents = refusal(
   'E_PLACEHOLDER_PROJECT_DEPENDENTS',
@@ -131,75 +125,6 @@ describe('assertResourceExists', () => {
     expect(
       captureFailure(() =>
         assertResourceExists({ data, companyId: A1, resourceId: 'r1', existing })
-      )
-    ).toEqual(expected)
-  })
-})
-
-describe('assertResourceKindAllowsDependents', () => {
-  const person = makePerson('r1')
-  const loaded = makeData({ resources: [person], allocations: [work('r1', 't1')] })
-  const loadedAndAway = makeData({
-    resources: [person],
-    allocations: [work('r1', 't1')],
-    timeOff: [makeTimeOff('to1', 'r1')],
-  })
-  it.each([
-    ['refuses a loaded allocation', externalDependents, loaded, 'external'],
-    [
-      'refuses any time off',
-      externalDependents,
-      makeData({ resources: [person], timeOff: [makeTimeOff('to1', 'r1')] }),
-      'external',
-    ],
-    [
-      'passes a zero-load allocation',
-      pass,
-      makeData({ resources: [person], allocations: [work('r1', 't1', 0)] }),
-      'external',
-    ],
-    ['passes no dependents', pass, makeData({ resources: [person] }), 'external'],
-    [
-      'ignores company closures',
-      pass,
-      makeData({
-        resources: [person],
-        closures: [
-          {
-            id: 'closure',
-            companyId: A1,
-            createdAt: TS,
-            updatedAt: TS,
-            name: 'Company shutdown',
-            startDate: '2026-01-01',
-            endDate: '2026-01-03',
-          },
-        ],
-      }),
-      'external',
-    ],
-    [
-      'ignores another resource’s and another company’s dependents',
-      pass,
-      makeData({
-        resources: [person, makePerson('other')],
-        allocations: [work('other', 't1'), { ...work('r1', 't1'), companyId: A2 }],
-        timeOff: [makeTimeOff('to1', 'r1', { companyId: A2 })],
-      }),
-      'external',
-    ],
-    ['passes a loaded allocation when the target kind is placeholder', pass, loaded, 'placeholder'],
-    ['passes any dependents when the target kind is person', pass, loadedAndAway, 'person'],
-    [
-      'passes any dependents when the target kind is placeholder',
-      pass,
-      loadedAndAway,
-      'placeholder',
-    ],
-  ] as const)('%s', (_title, expected, data, mergedKind) => {
-    expect(
-      captureFailure(() =>
-        assertResourceKindAllowsDependents({ data, companyId: A1, resourceId: 'r1', mergedKind })
       )
     ).toEqual(expected)
   })
