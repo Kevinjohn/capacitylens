@@ -69,5 +69,5 @@ The entries have independent IDs and no series field. Edit or Delete acts on one
 - [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L45)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [TimeOffForm.repeat.test.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.repeat.test.tsx#L167)

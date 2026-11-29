@@ -56,6 +56,6 @@ The dialog check matches an explicit `aria-modal="true"` marker. The shared conf
 - [alert-dialog.tsx](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61)
 - [AppShell.keyboard.test.tsx](../../apps/frontend/src/components/AppShell.keyboard.test.tsx#L100)
 - [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L200)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L625)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L620)
 - [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L136)
 - [planning_history_step_service.ts](../../apps/backend/app/services/planning/planning_history_step_service.ts#L20)

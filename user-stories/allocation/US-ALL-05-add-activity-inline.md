@@ -60,5 +60,5 @@ If the allocation draft is later discarded, the separately acknowledged activity
 - [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L244)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [AllocationDialog.activity-and-task.test.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.activity-and-task.test.tsx#L28)

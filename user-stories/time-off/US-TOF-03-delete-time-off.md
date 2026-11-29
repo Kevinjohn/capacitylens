@@ -58,5 +58,5 @@ An eligible Undo restores that individual row. The mounted prompt suppresses dis
 - [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L365)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L283)

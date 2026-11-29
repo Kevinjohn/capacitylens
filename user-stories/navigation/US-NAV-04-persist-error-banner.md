@@ -51,4 +51,4 @@ flowchart TD
   problem -->|none| clear["No planning Alert"]
 ```
 
-**Code references:** [planningCache.ts:304](../../apps/frontend/src/data/planning/planningCache.ts#L305) · [planningCache.ts:503](../../apps/frontend/src/data/planning/planningCache.ts#L504) · [planningCache.ts:525](../../apps/frontend/src/data/planning/planningCache.ts#L526) · [planningNotices.ts:29](../../apps/frontend/src/data/planning/planningNotices.ts#L29) · [planningReadiness.ts:5](../../apps/frontend/src/data/planning/planningReadiness.ts#L5) · [AppShell.tsx:163](../../apps/frontend/src/components/AppShell.tsx#L163)
+**Code references:** [planningCache.ts:304](../../apps/frontend/src/data/planning/planningCache.ts#L305) · [planningCache.ts:503](../../apps/frontend/src/data/planning/planningCache.ts#L499) · [planningCache.ts:525](../../apps/frontend/src/data/planning/planningCache.ts#L521) · [planningNotices.ts:29](../../apps/frontend/src/data/planning/planningNotices.ts#L29) · [planningReadiness.ts:5](../../apps/frontend/src/data/planning/planningReadiness.ts#L5) · [AppShell.tsx:163](../../apps/frontend/src/components/AppShell.tsx#L163)

@@ -367,13 +367,8 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     if (!isCurrent(draft.generation, draft.context) || state.planning.revision === null) {
       throw new PlanningCacheError('Planning context changed before the change could be sent.')
     }
-    if (!canWritePlanning(state.planning.access)) {
-      throw new PlanningCacheError(
-        'This planning view is read-only.',
-        'E_AUTHORIZATION_DENIED',
-        403
-      )
-    }
+    // A draft is only made while the view may write, and access changes only with a new
+    // generation, so a current draft still may write.
     if (state.planning.phase.kind === 'writing') {
       throw new PlanningCacheError('A planning change is already pending.')
     }

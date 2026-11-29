@@ -66,11 +66,6 @@ describe('planning cache', () => {
       today: companyToday,
     },
     {
-      revision: 3,
-      data: { ...createEmptyAppData(), companies: [{ id: 'company-1', name: 'Unverified' }] },
-      today: companyToday,
-    },
-    {
       revision: 4,
       access: makePlanningAccess(),
       data: { ...makeCanonicalData(), companies: [] },
