@@ -1,14 +1,10 @@
 import vine from '@vinejs/vine'
 import { writableFields } from '@capacitylens/shared/types/entityFields'
-import { ALLOCATION_STATUSES } from '@capacitylens/shared/types/entities'
 import {
-  boolean,
   calendarDate,
   dateRange,
+  entityField,
   entityId,
-  hours,
-  nullableId,
-  nullableUserText,
   hasOperation,
   repeatRange,
   requireChanges,
@@ -19,31 +15,31 @@ import {
 const allocationCreate = vine
   .object({
     id: uuid(),
-    resourceId: entityId(),
-    activityId: entityId(),
-    projectId: nullableId().optional(),
-    startDate: calendarDate(),
-    endDate: calendarDate(),
-    hoursPerDay: hours(),
-    status: vine.enum(ALLOCATION_STATUSES),
-    note: nullableUserText(true).optional(),
-    task: nullableUserText().optional(),
-    ignoreWorkingDays: boolean().nullable().optional(),
+    resourceId: entityField('allocations', 'resourceId'),
+    activityId: entityField('allocations', 'activityId'),
+    projectId: entityField('allocations', 'projectId').optional(),
+    startDate: entityField('allocations', 'startDate'),
+    endDate: entityField('allocations', 'endDate'),
+    hoursPerDay: entityField('allocations', 'hoursPerDay'),
+    status: entityField('allocations', 'status'),
+    note: entityField('allocations', 'note').optional(),
+    task: entityField('allocations', 'task').optional(),
+    ignoreWorkingDays: entityField('allocations', 'ignoreWorkingDays').optional(),
   })
   .use(dateRange())
 
 export const allocationChanges = vine
   .object({
-    resourceId: entityId().optional(),
-    activityId: entityId().optional(),
-    projectId: nullableId().optional(),
-    startDate: calendarDate().optional(),
-    endDate: calendarDate().optional(),
-    hoursPerDay: hours().optional(),
-    status: vine.enum(ALLOCATION_STATUSES).optional(),
-    note: nullableUserText(true).optional(),
-    task: nullableUserText().optional(),
-    ignoreWorkingDays: boolean().nullable().optional(),
+    resourceId: entityField('allocations', 'resourceId').optional(),
+    activityId: entityField('allocations', 'activityId').optional(),
+    projectId: entityField('allocations', 'projectId').optional(),
+    startDate: entityField('allocations', 'startDate').optional(),
+    endDate: entityField('allocations', 'endDate').optional(),
+    hoursPerDay: entityField('allocations', 'hoursPerDay').optional(),
+    status: entityField('allocations', 'status').optional(),
+    note: entityField('allocations', 'note').optional(),
+    task: entityField('allocations', 'task').optional(),
+    ignoreWorkingDays: entityField('allocations', 'ignoreWorkingDays').optional(),
   })
   .use(dateRange())
 

@@ -4,6 +4,10 @@ import {
   buildExternalCapacityDefaults,
   buildPlaceholderCapacityDefaults,
 } from '@capacitylens/shared/types/entities'
+import { writableFields } from '@capacitylens/shared/types/entityFields'
+import type { WritableField } from '@capacitylens/shared/types/entityFields'
+import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
+import { isInCompany } from '@capacitylens/shared/domain/companyBoundary'
 import type {
   Company,
   Activity,
@@ -63,9 +67,27 @@ function getOwnedRow<K extends AppDataKey>(
     return data.companies.find((row) => row.id === id) as OwnedRow<K> | undefined
   }
   return data[key].find(
-    (row) => 'companyId' in row && row.companyId === companyId && row.id === id
+    (row) => 'companyId' in row && isInCompany(row, companyId) && row.id === id
   ) as OwnedRow<K> | undefined
 }
+
+/** Fields fixed when a row is created, which no update intent carries. */
+const IMMUTABLE_FIELDS: { [K in AppDataKey]?: readonly WritableField<K>[] } = {
+  companies: ['language'],
+  resources: ['kind'],
+  clients: ['builtin'],
+}
+
+/** The fields an update intent may change: the shared writable fields, less the immutable ones. */
+function listUpdatableFields(table: AppDataKey): readonly string[] {
+  const writable: readonly string[] = writableFields(table)
+  const immutable: readonly string[] = IMMUTABLE_FIELDS[table] ?? []
+  return writable.filter((field) => !immutable.includes(field))
+}
+
+/** The fields of a table that store an empty value as `null`. */
+const listNullableFields = (table: AppDataKey): readonly string[] =>
+  Object.keys(NULLABLE_FIELDS[table])
 
 function hasCompany(data: AppData, companyId: string): boolean {
   return data.companies.some((company) => company.id === companyId)
@@ -96,7 +118,7 @@ export function buildAllocationCreate(
   const { data, companyId, args } = context
   if (!hasCompany(data, companyId)) return null
   const activity = data.activities.find(
-    (row) => row.companyId === companyId && row.id === args.fields.activityId
+    (row) => isInCompany(row, companyId) && row.id === args.fields.activityId
   )
   if (!activity) return null
   const allocation = {
@@ -129,7 +151,7 @@ export function buildAllocationDuplicate(
   const { data, companyId, original, args } = context
   if (
     original.id !== args.sourceId ||
-    original.companyId !== companyId ||
+    !isInCompany(original, companyId) ||
     !getOwnedRow(data, 'allocations', companyId, args.sourceId)
   ) {
     return null
@@ -160,38 +182,25 @@ export function buildAllocationDuplicate(
   }
 }
 
-const ALLOCATION_FIELDS = [
-  'resourceId',
-  'activityId',
-  'projectId',
-  'startDate',
-  'endDate',
-  'hoursPerDay',
-  'status',
-  'note',
-  'task',
-  'ignoreWorkingDays',
-] as const satisfies readonly (keyof Allocation)[]
-
 /** Build an allocation patch against the captured draft basis. */
 export function buildAllocationUpdate(
   context: UpdateIntentScope<Allocation> & { args: { id: string; changes: Patch<Allocation> } }
 ): PlanningIntentRequest | null {
   const { data, companyId, original, args } = context
   const current = getOwnedRow(data, 'allocations', companyId, args.id)
-  if (!current || original.id !== args.id || original.companyId !== companyId) return null
-  const diff = diffFields(original, args.changes, ALLOCATION_FIELDS, [
-    'projectId',
-    'note',
-    'task',
-    'ignoreWorkingDays',
-  ])
+  if (!current || original.id !== args.id || !isInCompany(original, companyId)) return null
+  const diff = diffFields(
+    original,
+    args.changes,
+    listUpdatableFields('allocations'),
+    listNullableFields('allocations')
+  )
   if (!diff) return null
   const changes = { ...diff.changes }
   const activityId = changes.activityId ?? current.activityId
   if (Object.hasOwn(changes, 'activityId') || Object.hasOwn(changes, 'projectId')) {
     const activity = data.activities.find(
-      (row) => row.companyId === companyId && row.id === activityId
+      (row) => isInCompany(row, companyId) && row.id === activityId
     )
     // An activity missing from this cache is still sent, so the server's refusal stays visible.
     if (
@@ -219,7 +228,7 @@ export function buildTimeOffCreate(
   if (
     !hasCompany(data, companyId) ||
     !data.resources.some(
-      (resource) => resource.companyId === companyId && resource.id === args.fields.resourceId
+      (resource) => isInCompany(resource, companyId) && resource.id === args.fields.resourceId
     )
   ) {
     return null
@@ -237,22 +246,19 @@ export function buildTimeOffCreate(
   }
 }
 
-const TIME_OFF_FIELDS = [
-  'resourceId',
-  'startDate',
-  'endDate',
-  'type',
-  'note',
-] as const satisfies readonly (keyof TimeOff)[]
-
 /** Build a time-off patch against the captured draft basis. */
 export function buildTimeOffUpdate(
   context: UpdateIntentScope<TimeOff> & { args: { id: string; changes: Patch<TimeOff> } }
 ): PlanningIntentRequest | null {
   const { data, companyId, original, args } = context
   const current = getOwnedRow(data, 'timeOff', companyId, args.id)
-  if (!current || original.id !== args.id || original.companyId !== companyId) return null
-  const diff = diffFields(original, args.changes, TIME_OFF_FIELDS, ['note'])
+  if (!current || original.id !== args.id || !isInCompany(original, companyId)) return null
+  const diff = diffFields(
+    original,
+    args.changes,
+    listUpdatableFields('timeOff'),
+    listNullableFields('timeOff')
+  )
   if (!diff) return null
   return {
     intent: {
@@ -282,20 +288,19 @@ export function buildClosureCreate(
   }
 }
 
-const CLOSURE_FIELDS = [
-  'name',
-  'startDate',
-  'endDate',
-] as const satisfies readonly (keyof Closure)[]
-
 /** Build a company-closure patch against the captured draft basis. */
 export function buildClosureUpdate(
   context: UpdateIntentScope<Closure> & { args: { id: string; changes: Patch<Closure> } }
 ): PlanningIntentRequest | null {
   const { data, companyId, original, args } = context
   const current = getOwnedRow(data, 'closures', companyId, args.id)
-  if (!current || original.id !== args.id || original.companyId !== companyId) return null
-  const diff = diffFields(original, args.changes, CLOSURE_FIELDS)
+  if (!current || original.id !== args.id || !isInCompany(original, companyId)) return null
+  const diff = diffFields(
+    original,
+    args.changes,
+    listUpdatableFields('closures'),
+    listNullableFields('closures')
+  )
   if (!diff) return null
   return {
     intent: {
@@ -340,55 +345,19 @@ export function buildResourceCreate(
   }
 }
 
-const RESOURCE_FIELDS = [
-  'kind',
-  'name',
-  'jobTitle',
-  'avatarUrl',
-  'disciplineId',
-  'employmentType',
-  'engagement',
-  'workingHoursPerDay',
-  'workingDays',
-  'halfDays',
-  'projectId',
-  'color',
-  'isFavourite',
-  'firstAvailableDate',
-  'lastAvailableDate',
-] as const satisfies readonly (keyof Resource)[]
-
-/** Build a resource patch with kind changes normalised to valid resource fields. */
+/** Build a resource patch against the captured draft basis; a resource's kind is fixed at creation. */
 export function buildResourceUpdate(
   context: UpdateIntentScope<Resource> & { args: { id: string; changes: Patch<Resource> } }
 ): PlanningIntentRequest | null {
   const { data, companyId, original, args } = context
   const current = getOwnedRow(data, 'resources', companyId, args.id)
-  if (!current || original.id !== args.id || original.companyId !== companyId) return null
-  const normalized: Patch<Resource> = { ...args.changes }
-  if (args.changes.kind === 'external') {
-    Object.assign(normalized, buildExternalCapacityDefaults(), {
-      color: NEUTRAL_COLOR,
-      projectId: null,
-    })
-  } else if (args.changes.kind === 'placeholder') {
-    Object.assign(normalized, buildPlaceholderCapacityDefaults(), { engagement: 'studio' })
-  } else if (args.changes.kind === 'person') {
-    normalized.projectId = null
-  }
-  if (args.changes.kind !== undefined && args.changes.kind !== 'person') {
-    normalized.firstAvailableDate = null
-    normalized.lastAvailableDate = null
-  }
-  const diff = diffFields(original, normalized, RESOURCE_FIELDS, [
-    'name',
-    'avatarUrl',
-    'disciplineId',
-    'projectId',
-    'isFavourite',
-    'firstAvailableDate',
-    'lastAvailableDate',
-  ])
+  if (!current || original.id !== args.id || !isInCompany(original, companyId)) return null
+  const diff = diffFields(
+    original,
+    args.changes,
+    listUpdatableFields('resources'),
+    listNullableFields('resources')
+  )
   if (!diff) return null
   return {
     intent: {
@@ -399,7 +368,6 @@ export function buildResourceUpdate(
   }
 }
 
-type CatalogueEntity = 'clients' | 'projects' | 'phases' | 'activities' | 'disciplines'
 type CatalogueCreateFields =
   | {
       entity: 'clients'
@@ -488,14 +456,6 @@ type CatalogueChanges =
   | { entity: 'activities'; id: string; changes: Patch<Activity> }
   | { entity: 'disciplines'; id: string; changes: Patch<Discipline> }
 
-const CATALOGUE_FIELDS: Record<CatalogueEntity, readonly string[]> = {
-  clients: ['name', 'color', 'isPrivate', 'codeName'],
-  projects: ['name', 'color', 'clientId', 'isPrivate', 'codeName'],
-  phases: ['name', 'projectId'],
-  activities: ['name', 'kind', 'projectId', 'phaseId'],
-  disciplines: ['name', 'color', 'sortOrder'],
-}
-
 /** Build a catalogue patch against its captured draft basis. */
 export function buildCatalogueUpdate(
   context: IntentScope & { original: CatalogueRow; args: CatalogueChanges }
@@ -503,12 +463,12 @@ export function buildCatalogueUpdate(
   const { data, companyId, original, args } = context
   const key = args.entity
   const current = getOwnedRow(data, key, companyId, args.id)
-  if (!current || original.id !== args.id || original.companyId !== companyId) return null
+  if (!current || original.id !== args.id || !isInCompany(original, companyId)) return null
   const requested = { ...args.changes }
   if (key === 'activities') {
     const requestedKind = args.changes.kind
     const currentActivity = data.activities.find(
-      (row) => row.companyId === companyId && row.id === args.id
+      (row) => isInCompany(row, companyId) && row.id === args.id
     )
     if (!currentActivity) return null
     const effectiveKind = requestedKind ?? currentActivity.kind
@@ -516,15 +476,7 @@ export function buildCatalogueUpdate(
       Object.assign(requested, { projectId: null, phaseId: null })
     }
   }
-  const nullableFields: readonly string[] =
-    key === 'clients' || key === 'projects'
-      ? ['isPrivate', 'codeName']
-      : key === 'activities'
-        ? ['projectId', 'phaseId']
-        : key === 'disciplines'
-          ? ['color']
-          : []
-  const diff = diffFields(original, requested, CATALOGUE_FIELDS[key], nullableFields)
+  const diff = diffFields(original, requested, listUpdatableFields(key), listNullableFields(key))
   if (!diff) return null
   if (
     (key === 'clients' || key === 'projects') &&
@@ -545,22 +497,8 @@ function isPublic(value: unknown): boolean {
   return value === null || value === false || value === undefined
 }
 
-type SettingsFields = Pick<
-  Company,
-  | 'name'
-  | 'color'
-  | 'weekStartsOn'
-  | 'timezone'
-  | 'schedulingMode'
-  | 'workingDays'
-  | 'disciplinesEnabled'
-  | 'placeholdersEnabled'
-  | 'externalEnabled'
-  | 'inlineActivityCreateEnabled'
-  | 'showTaskFieldInSchedule'
-  | 'capacityOverviewAccess'
-  | 'dateStyle'
->
+/** The company fields a settings change may name; the language is fixed when the company is created. */
+type SettingsFields = Pick<Company, Exclude<WritableField<'companies'>, 'language'>>
 
 /** Build a field-limited company settings patch. */
 export function buildSettingsUpdate(
@@ -569,35 +507,8 @@ export function buildSettingsUpdate(
   const { data, companyId, original, args } = context
   const current = data.companies.find((company) => company.id === companyId)
   if (!current || original.id !== companyId) return null
-  const allowedFields = [
-    'name',
-    'color',
-    'weekStartsOn',
-    'timezone',
-    'schedulingMode',
-    'workingDays',
-    'disciplinesEnabled',
-    'placeholdersEnabled',
-    'externalEnabled',
-    'inlineActivityCreateEnabled',
-    'showTaskFieldInSchedule',
-    'capacityOverviewAccess',
-    'dateStyle',
-  ] as const satisfies readonly (keyof SettingsFields)[]
-  const fields = allowedFields.filter((field) => Object.hasOwn(args, field))
-  const diff = diffFields(original, args, fields, [
-    'weekStartsOn',
-    'timezone',
-    'schedulingMode',
-    'workingDays',
-    'disciplinesEnabled',
-    'placeholdersEnabled',
-    'externalEnabled',
-    'inlineActivityCreateEnabled',
-    'showTaskFieldInSchedule',
-    'capacityOverviewAccess',
-    'dateStyle',
-  ])
+  const fields = listUpdatableFields('companies').filter((field) => Object.hasOwn(args, field))
+  const diff = diffFields(original, args, fields, listNullableFields('companies'))
   if (!diff) return null
   return {
     intent: { operation: 'settings.update', changes: diff.changes },

@@ -186,7 +186,16 @@ type ScopedRow = [
 function itRefusesScoped(key: ScopedEntityKey, rows: ScopedRow[]): void {
   it.each(rows)('%s', (_title, expected, record, existing, options) => {
     expect(
-      captureFailure(() => assertScopedRefs(makeWorld(), A1, key, record, existing, options))
+      captureFailure(() =>
+        assertScopedRefs({
+          data: makeWorld(),
+          companyId: A1,
+          key,
+          record,
+          existing,
+          ...options,
+        })
+      )
     ).toEqual(expected)
   })
 }
@@ -562,7 +571,15 @@ describe('assertAllocationRefs', () => {
     (_title, expected, [resourceId, activityId, hours = 8, projectId], existing) => {
       expect(
         captureFailure(() =>
-          assertAllocationRefs(makeWorld(), A1, resourceId, activityId, hours, projectId, existing)
+          assertAllocationRefs({
+            data: makeWorld(),
+            companyId: A1,
+            resourceId,
+            activityId,
+            hoursPerDay: hours,
+            projectId,
+            existing,
+          })
         )
       ).toEqual(expected)
     }

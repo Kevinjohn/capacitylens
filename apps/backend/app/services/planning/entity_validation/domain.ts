@@ -50,7 +50,14 @@ type DomainRule<K extends ScopedEntityKey> = (
 function assertRowRefs(write: EntityWrite, state: AppData) {
   const row = asRecord(write.row)
   const existing = write.existing && asRecord(write.existing)
-  assertScopedRefs(state, String(row.companyId), write.table, row, existing, { fullRow: true })
+  assertScopedRefs({
+    data: state,
+    companyId: String(row.companyId),
+    key: write.table,
+    record: row,
+    existing,
+    fullRow: true,
+  })
 }
 
 /**
@@ -140,15 +147,15 @@ const DOMAIN_RULES: { [K in ScopedEntityKey]: DomainRule<K> } = {
     }
   },
   allocations: ({ row: allocation, existing }, state, companyWorkingDays) => {
-    assertAllocationRefs(
-      state,
-      allocation.companyId,
-      allocation.resourceId,
-      allocation.activityId,
-      allocation.hoursPerDay,
-      allocation.projectId ?? undefined,
-      existing
-    )
+    assertAllocationRefs({
+      data: state,
+      companyId: allocation.companyId,
+      resourceId: allocation.resourceId,
+      activityId: allocation.activityId,
+      hoursPerDay: allocation.hoursPerDay,
+      projectId: allocation.projectId ?? undefined,
+      existing,
+    })
     assertDateRange(allocation.startDate, allocation.endDate)
     const resource = state.resources.find((item) => item.id === allocation.resourceId)
     if (resource) {

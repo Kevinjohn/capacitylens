@@ -10,6 +10,7 @@ import { APP_DATA_KEYS } from '../types/entities.js'
 import type { AppData, AppDataKey } from '../types/entities.js'
 import type { CompanyExport } from './companyExport.js'
 import { buildInternalClient } from './internalClient.js'
+import { PRESET_COLORS } from '../lib/color.js'
 import * as fixtures from './fixtures.js'
 
 function requireValue<T>(value: T | undefined | null): T {
@@ -213,6 +214,101 @@ const failures: [string, CorruptDocument][] = [
   ],
 ]
 
+type ResourceRow = CompanyExport['data']['resources'][number]
+
+// Each refusal the import words for a resource kind's rule, pinned to the field it names.
+const resourceKindRefusals: [string, ResourceRow['kind'], (row: ResourceRow) => void, string][] = [
+  [
+    'a half day outside the working week',
+    'person',
+    (row) => {
+      row.workingDays = [1]
+      row.halfDays = [2]
+    },
+    'halfDays: must be a subset of workingDays',
+  ],
+  ['a nameless person', 'person', (row) => (row.name = null), 'name: is required'],
+  ['a nameless external resource', 'external', (row) => (row.name = null), 'name: is required'],
+  [
+    'a person bound to a project',
+    'person',
+    (row) => (row.projectId = 'a-project'),
+    'projectId: only a placeholder may be bound to a project',
+  ],
+  [
+    'an external resource bound to a project',
+    'external',
+    (row) => (row.projectId = 'a-project'),
+    'projectId: only a placeholder may be bound to a project',
+  ],
+  [
+    'a placeholder avatar',
+    'placeholder',
+    (row) => (row.avatarUrl = 'https://example.com/avatar.png'),
+    'avatarUrl: only a person may have an avatar URL',
+  ],
+  [
+    'an external avatar',
+    'external',
+    (row) => (row.avatarUrl = 'https://example.com/avatar.png'),
+    'avatarUrl: only a person may have an avatar URL',
+  ],
+  [
+    'placeholder availability',
+    'placeholder',
+    (row) => (row.firstAvailableDate = '2026-10-20'),
+    'firstAvailableDate: only a person may have availability dates',
+  ],
+  [
+    'external availability',
+    'external',
+    (row) => (row.lastAvailableDate = '2026-10-20'),
+    'lastAvailableDate: only a person may have availability dates',
+  ],
+  [
+    'an external discipline',
+    'external',
+    (row) => (row.disciplineId = 'a-discipline'),
+    'disciplineId: is not used by external resources',
+  ],
+  [
+    'a person avatar in a non-canonical spelling',
+    'person',
+    (row) => (row.avatarUrl = 'https://EXAMPLE.com/avatar.png'),
+    'avatarUrl: must be a canonical credential-free HTTPS URL',
+  ],
+  [
+    'a supplementary placeholder',
+    'placeholder',
+    (row) => (row.engagement = 'supplementary'),
+    'engagement: must be studio for a placeholder',
+  ],
+  [
+    'a placeholder with its own working week',
+    'placeholder',
+    (row) => (row.workingDays = [1, 2, 3]),
+    'placeholder working pattern must use its canonical default',
+  ],
+  [
+    'an external resource with a colour',
+    'external',
+    (row) => (row.color = requireValue(PRESET_COLORS[0])),
+    'external resource must use its canonical capacity defaults',
+  ],
+  [
+    'an external resource with working hours',
+    'external',
+    (row) => (row.workingHoursPerDay = 4),
+    'external resource must use its canonical capacity defaults',
+  ],
+  [
+    'a contracted external resource',
+    'external',
+    (row) => (row.employmentType = 'contractor'),
+    'external resource must use its canonical capacity defaults',
+  ],
+]
+
 describe('company import failure boundaries', () => {
   it.each(['clients', 'projects'] as const)('retains the full-export name limit for %s', (key) => {
     const document = freshDocument()
@@ -261,6 +357,19 @@ describe('company import failure boundaries', () => {
     expect(() => prepareCompanyImport(document, context)).toThrow(CompanyExportError)
     expect(document).toEqual(before)
   })
+
+  it.each(resourceKindRefusals)(
+    'refuses %s with the import wording',
+    (_title, kind, corrupt, expected) => {
+      const document = freshDocument()
+      const index = document.data.resources.findIndex((row) => row.kind === kind)
+      corrupt(requireValue(document.data.resources[index]))
+      const path = `data.resources[${index}]`
+      expect(() => prepareCompanyImport(document, context)).toThrow(
+        expected.includes(':') ? `${path}.${expected}` : `${path}: ${expected}`
+      )
+    }
+  )
 
   it.each(APP_DATA_KEYS)('rejects duplicate IDs in %s', (key) => {
     const document = freshDocument()
