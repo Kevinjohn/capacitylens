@@ -11,6 +11,7 @@ import { insertProductRows } from '#tests/helpers/product_rows'
 import { KEYS, type Row, buildFixture, findStored } from '#tests/helpers/state/model_round_trip'
 
 export const softDeleted = ['disciplines', 'phases', 'allocations', 'timeOff', 'closures'] as const
+type SoftDeletedKey = (typeof softDeleted)[number]
 
 /** The `deleted_at` value written to each soft-deleted fixture row. */
 export const DELETED_AT = '2026-11-25 10:11:12'
@@ -22,13 +23,10 @@ export const DELETED_AT = '2026-11-25 10:11:12'
  * group's global transaction removes it after the test.
  */
 export function withStoredFixture(
-  read: (
-    trx: TransactionClientContract,
-    deleted: Record<(typeof softDeleted)[number], string>
-  ) => Promise<void>
+  read: (trx: TransactionClientContract, deleted: Record<SoftDeletedKey, string>) => Promise<void>
 ) {
   const { data, updates } = buildFixture()
-  const deleted = {} as Record<(typeof softDeleted)[number], string>
+  const deleted = {} as Record<SoftDeletedKey, string>
   for (const key of softDeleted) {
     const row = data[key].find((candidate) => candidate.companyId === 'a-studio')!
     const id = `${String(row.id)}-deleted`
