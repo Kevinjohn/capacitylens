@@ -35,7 +35,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Form["useAllocationScheduleState seeds a blank create Task or saved edit value"] --> Flag{"AllocationScheduleFields sees showTaskFieldInSchedule?"}
+  Form["initAllocationForm seeds a blank create Task or saved edit value"] --> Flag{"AllocationScheduleFields sees showTaskFieldInSchedule?"}
   Flag -->|enabled| Text["Task input may be entered or cleared"]
   Flag -->|disabled| Retain["Input absent; draft retains saved value"]
   Text --> Parse["parseAllocationIntentDraft → parseOptionalTask"]
@@ -54,7 +54,7 @@ Save follows the [create](US-ALL-01-create.md) or [edit](US-ALL-02-edit.md) vali
 **Code references:**
 
 - [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L45)
-- [useAllocationScheduleState.ts](../../apps/frontend/src/components/scheduler/useAllocationScheduleState.ts#L109)
+- [allocationDialogDraft.ts](../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L144)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L69)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L127)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L177)

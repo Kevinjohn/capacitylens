@@ -4,11 +4,14 @@ import { makeActivity, makeResource } from '@/test/fixtures'
 import { buildRepeatExpansion } from './buildRepeatExpansion'
 
 type ExpansionInput = Parameters<typeof buildRepeatExpansion>[0]
+type FlatExpansionInput = ExpansionInput['target'] &
+  ExpansionInput['schedule'] &
+  ExpansionInput['context']
 
 // A Monday-to-Tuesday hourly allocation repeated weekly for four occurrences. Every guard test
 // changes exactly one field from this valid baseline, so a null result points at that guard.
-function validInput(overrides: Partial<ExpansionInput> = {}): ExpansionInput {
-  return {
+function validInput(overrides: Partial<FlatExpansionInput> = {}): ExpansionInput {
+  const input: FlatExpansionInput = {
     activityId: 't1',
     create: { resourceId: 'r1', startDate: '2027-01-04', endDate: '2027-01-05' },
     attributedProjectId: undefined,
@@ -26,7 +29,7 @@ function validInput(overrides: Partial<ExpansionInput> = {}): ExpansionInput {
     repeat: 'weekly',
     repeatUntil: '2027-01-25',
     repeatUntilMaximum: '2027-12-31',
-    repeatUntilMinimum: '2027-01-11',
+    repeatToday: '2027-01-11',
     resourceId: 'r1',
     selectedActivity: makeActivity(),
     selectedEffectiveProjectId: 'p1',
@@ -36,15 +39,23 @@ function validInput(overrides: Partial<ExpansionInput> = {}): ExpansionInput {
     startDate: '2027-01-04',
     status: 'confirmed',
     validDaysOver: true,
+    endDate: '2027-01-05',
+    hoursPerDay: 4,
+    usesTypedDateRange: true,
+    typedDateSpanTooLong: false,
+    spanLimitedByDateDomain: false,
+    maximumDaysOver: 30,
     ...overrides,
   }
+  // The flat baseline carries every target, schedule and context field the projection reads.
+  return { target: input, schedule: input, context: input }
 }
 
-function expectRejected(overrides: Partial<ExpansionInput>) {
+function expectRejected(overrides: Partial<FlatExpansionInput>) {
   expect(buildRepeatExpansion(validInput(overrides))).toBeNull()
 }
 
-function expectAccepted(overrides: Partial<ExpansionInput>) {
+function expectAccepted(overrides: Partial<FlatExpansionInput>) {
   expect(buildRepeatExpansion(validInput(overrides))).not.toBeNull()
 }
 

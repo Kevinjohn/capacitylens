@@ -40,7 +40,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Form["useAllocationTargetState derives options and effective project"] -->|bound placeholder| Lock["AllocationTargetFields limits Project to the bound project"]
+  Form["useAllocationDialogState derives options and effective project"] -->|bound placeholder| Lock["AllocationTargetFields limits Project to the bound project"]
   Form -->|unbound placeholder| Open["Project uses ordinary options"]
   Lock --> Match["Project-specific activity or attributed All projects activity"]
   Open --> Match
@@ -56,8 +56,8 @@ A bound placeholder leaves the generic Project choices disabled. An unbound plac
 
 **Code references:**
 
-- [useAllocationTargetState.ts](../../apps/frontend/src/components/scheduler/useAllocationTargetState.ts#L74)
-- [useAllocationTargetState.ts](../../apps/frontend/src/components/scheduler/useAllocationTargetState.ts#L162)
+- [allocationDialogSelection.ts](../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L225)
+- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L281)
 - [AllocationTargetFields.tsx](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
 - [allocationDialogSelection.ts](../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L28)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L43)

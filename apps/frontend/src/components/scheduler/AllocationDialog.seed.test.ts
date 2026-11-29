@@ -3,7 +3,7 @@ import { makeAllocation } from '@/test/fixtures'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
 import { buildAllocationDialogSeed } from './buildAllocationDialogSeed'
 import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
-import type { AllocationDialogSnapshot } from './AllocationDialogSnapshot'
+import type { AllocationDraftSchedule } from './allocationDialogDraft'
 import { ACC, base, resetAllocationDialogStore } from '@/test/allocationDialogTestKit'
 
 type IsExact<A, B> =
@@ -16,7 +16,7 @@ beforeEach(async () => {
 describe('buildAllocationDialogSeed', () => {
   it('represents a missing selected effective week with undefined', () => {
     const selectedEffectiveWeekUsesUndefined: IsExact<
-      AllocationDialogSnapshot['selectedEffectiveWeek'],
+      AllocationDraftSchedule['selectedEffectiveWeek'],
       EffectiveWorkingWeek | undefined
     > = true
 

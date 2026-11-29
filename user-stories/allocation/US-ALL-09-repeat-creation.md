@@ -6,7 +6,7 @@ As an Editor, I want to create linked repeating allocations so that a repeating 
 **Access:** Editor, Admin or Owner
 **Entry:** Schedule (`/`)
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
-**Source:** [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx), [useAllocationScheduleState.ts](../../apps/frontend/src/components/scheduler/useAllocationScheduleState.ts)
+**Source:** [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx), [allocationDialogDraft.ts](../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts)
 
 ## Acceptance criteria
 

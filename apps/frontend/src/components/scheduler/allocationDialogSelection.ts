@@ -8,10 +8,25 @@ import {
   MAX_SPAN_DAYS,
   calculateMaxSpanDays,
 } from '@capacitylens/shared/lib/schedulingDays'
-import type { Activity, Resource, SchedulingMode } from '@capacitylens/shared/types/entities'
+import type {
+  Activity,
+  AppData,
+  Resource,
+  SchedulingMode,
+} from '@capacitylens/shared/types/entities'
 import { FULL_DAY_HOURS, isExternalResource } from '@capacitylens/shared/types/entities'
 
-import type { EffectiveAllocationInput } from './AllocationDialogSnapshot'
+import { m } from '@/i18n'
+import type { Option } from '@/components/common/ui'
+import { formatProjectLabel } from '@/components/common/projectOptions'
+import { resolveResourceDisplayName } from '@/lib/metadata'
+import { isResourceKindEnabled } from '@/lib/resourceGrouping'
+import {
+  resolveGroupKeyForKind,
+  resolveGroupLabelForKind,
+  sortGroupedOptions,
+} from './activityOptions'
+import type { EffectiveAllocationInput, InlineActivityOption } from './allocationDialogDraft'
 /** Rounds seeded days to six decimal places to remove floating-point noise without changing useful fractions such as 0.5 or 0.125. */
 export const roundDays = (dayCount: number) => Math.round(dayCount * 1e6) / 1e6
 /** Sentinel choice for work without a project attribution. */
@@ -176,4 +191,103 @@ export function buildEffectiveAllocationValues(input: EffectiveAllocationInput) 
     external,
     validDaysOver,
   })
+}
+
+function describeResource(resource: Resource): string {
+  let suffix = ''
+  if (resource.kind === 'placeholder') suffix = m.form_allocation_resource_slot_suffix()
+  if (resource.kind === 'external') suffix = m.form_allocation_resource_external_suffix()
+  return `${resolveResourceDisplayName(resource)}${suffix}`
+}
+
+/** Lists the assignees the dialog offers, keeping the current one even when its kind is hidden. */
+export function buildResourceOptions({
+  resources,
+  selectedResourceId,
+  placeholdersEnabled,
+  externalEnabled,
+}: {
+  resources: Resource[]
+  selectedResourceId: string
+  placeholdersEnabled: boolean
+  externalEnabled: boolean
+}): Option[] {
+  return resources
+    .filter(
+      (resource) =>
+        resource.id === selectedResourceId ||
+        isResourceKindEnabled(resource, { placeholdersEnabled, externalEnabled })
+    )
+    .map((resource) => ({ value: resource.id, label: describeResource(resource) }))
+}
+
+/** Lists the project choices, locked to a placeholder's project when it has one. */
+export function buildProjectOptions(
+  data: Pick<AppData, 'clients' | 'projects'>,
+  lockedProjectId: string | undefined
+): Option[] {
+  const clientNamesById = new Map(data.clients.map((client) => [client.id, client.name]))
+  const projects = data.projects
+    .filter((project) => lockedProjectId === undefined || project.id === lockedProjectId)
+    .toSorted((left, right) => {
+      const clientOrder = (clientNamesById.get(left.clientId) ?? '').localeCompare(
+        clientNamesById.get(right.clientId) ?? '',
+        undefined,
+        { sensitivity: 'base' }
+      )
+      return (
+        clientOrder ||
+        left.name.localeCompare(right.name, undefined, { sensitivity: 'base' }) ||
+        left.id.localeCompare(right.id)
+      )
+    })
+  return [
+    {
+      value: INTERNAL_PROJECT_SELECTION,
+      label: m.form_allocation_project_internal(),
+      disabled: lockedProjectId !== undefined,
+    },
+    {
+      value: ANY_PROJECT_SELECTION,
+      label: m.form_allocation_project_any(),
+      disabled: lockedProjectId !== undefined,
+    },
+    ...projects.map((project, index) => {
+      const clientName = clientNamesById.get(project.clientId)
+      return {
+        value: project.id,
+        label: formatProjectLabel(project.name, clientName),
+        separatorBefore: index === 0,
+      }
+    }),
+  ]
+}
+
+/** Adds an inline-created activity to the options until the catalogue includes it. */
+export function addInlineOption(
+  baseOptions: Option[],
+  inlineOption: InlineActivityOption | null,
+  projectSelection: string
+): Option[] {
+  if (
+    !inlineOption ||
+    !isActivityInProjectSelection(inlineOption, projectSelection) ||
+    baseOptions.some((option) => option.value === inlineOption.value)
+  ) {
+    return baseOptions
+  }
+  if (
+    projectSelection === INTERNAL_PROJECT_SELECTION ||
+    projectSelection === ANY_PROJECT_SELECTION
+  ) {
+    return sortGroupedOptions([...baseOptions, inlineOption])
+  }
+  return sortGroupedOptions([
+    ...baseOptions,
+    {
+      ...inlineOption,
+      groupKey: resolveGroupKeyForKind(inlineOption.kind),
+      groupLabel: resolveGroupLabelForKind(inlineOption.kind),
+    },
+  ])
 }
