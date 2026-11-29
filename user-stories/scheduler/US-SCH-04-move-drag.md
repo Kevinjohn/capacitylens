@@ -64,5 +64,5 @@ The slide math uses literal calendar movement for Ignore working days or zero me
 - [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L182)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [pendingVisualOverlay.ts](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)

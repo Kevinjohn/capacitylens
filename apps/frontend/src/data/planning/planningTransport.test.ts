@@ -7,6 +7,9 @@ import { createPlanningTransport } from './planningTransport'
 import { PlanningCacheError } from './planningErrors'
 import { setMasqueradeToken } from '@/api/masqueradeToken'
 
+// The test setup replaces the transport for store tests; this file tests the real one.
+vi.unmock('@/data/planning/planningTransport')
+
 const context = {
   identity: 'bruce-user',
   companyId: 'wayne',

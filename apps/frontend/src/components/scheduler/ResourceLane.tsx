@@ -19,7 +19,7 @@ export interface ResourceLaneProps {
   rowHeight: number
   barTop: number
   bars: BarLayout[]
-  placeholder?: boolean
+  placeholder: boolean
   weekStartsOn: 0 | 1
   onEdit?: (allocationId: ID) => void
   onDraw?: (resourceId: ID, startDate: ISODate, endDate: ISODate) => void
@@ -185,7 +185,6 @@ function ResourceLaneLayers(props: LayersProps) {
 /** Displays one resource's dated bars and handles lane interactions. */
 export const ResourceLane = memo(function ResourceLaneComponent({
   geom: geometry,
-  placeholder = false,
   ...props
 }: ResourceLaneProps) {
   const {
@@ -207,7 +206,6 @@ export const ResourceLane = memo(function ResourceLaneComponent({
   const layers = {
     ...props,
     geometry,
-    placeholder,
     draw,
     hoverDay,
     indexAt,

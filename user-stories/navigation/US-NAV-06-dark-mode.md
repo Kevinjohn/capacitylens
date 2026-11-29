@@ -42,4 +42,4 @@ flowchart TD
   watch -->|no| keep["Keep the explicit scheme"]
 ```
 
-**Code references:** [SettingsAppearanceSection.tsx:55](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L55) · [runtimeSlice.ts:72](../../apps/frontend/src/store/slices/runtimeSlice.ts#L72) · [runtimeSlice.ts:111](../../apps/frontend/src/store/slices/runtimeSlice.ts#L111) · [main.tsx:20](../../apps/frontend/src/main.tsx#L20) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [theme.ts:49](../../apps/frontend/src/lib/theme.ts#L49)
+**Code references:** [SettingsAppearanceSection.tsx:55](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L55) · [runtimeSlice.ts:72](../../apps/frontend/src/store/slices/runtimeSlice.ts#L69) · [runtimeSlice.ts:111](../../apps/frontend/src/store/slices/runtimeSlice.ts#L106) · [main.tsx:20](../../apps/frontend/src/main.tsx#L20) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [theme.ts:49](../../apps/frontend/src/lib/theme.ts#L49)

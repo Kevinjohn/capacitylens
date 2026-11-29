@@ -71,5 +71,5 @@ An Editor patch omits the protected note, preserving the stored value. Owners an
 - [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L30)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L444)

@@ -34,7 +34,6 @@ export interface UseDragResizeArgs {
   onClick?: () => void
   /** Pointer was cancelled mid-gesture (e.g. the browser took over for scrolling). */
   onCancel?: () => void
-  threshold?: number
 }
 
 interface GestureState {
@@ -45,7 +44,6 @@ interface GestureState {
   startY: number
   pointerId: number
   captureTarget: HTMLElement
-  threshold: number
 }
 
 interface GestureProgress {
@@ -60,6 +58,9 @@ interface GestureHandlers {
   onLostPointerCapture: () => void
   detach: () => void
 }
+
+// Keep the click threshold in raw pixels so narrow columns do not change gesture arming.
+const CLICK_THRESHOLD_PX = 4
 
 function isOtherPointer(event: PointerEvent, pointerId: number): boolean {
   const eventPointerId = (event as { pointerId?: number }).pointerId
@@ -78,14 +79,13 @@ function createPointerHandlers(
   progress: GestureProgress,
   detach: () => void
 ): Pick<GestureHandlers, 'onMove' | 'onUp'> {
-  const { argsRef, mode, startX, startY, pointerId, threshold } = state
+  const { argsRef, mode, startX, startY, pointerId } = state
   // Geometry owns snapping validation; this DOM wrapper relies on its total index lookup.
-  // Keep the click threshold in raw pixels so narrow columns do not change gesture arming.
   const moveDrag = (event: PointerEvent) => {
     if (isOtherPointer(event, pointerId)) return
     const dx = event.clientX - startX
     const dy = event.clientY - startY
-    if (!progress.dragging && Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return
+    if (!progress.dragging && Math.max(Math.abs(dx), Math.abs(dy)) < CLICK_THRESHOLD_PX) return
     progress.dragging = true
     const deltaDays =
       argsRef.current.indexAtClientX(event.clientX) - argsRef.current.indexAtClientX(startX)
@@ -187,7 +187,6 @@ export function useDragResize(args: UseDragResizeArgs) {
       startY: e.clientY,
       pointerId,
       captureTarget,
-      threshold: argsRef.current.threshold ?? 4,
     })
     const {
       onMove: moveDrag,

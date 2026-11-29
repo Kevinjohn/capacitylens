@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from './AuthProviderTestKit'
+import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
 import { SessionProbe } from '@/test/SessionProbe'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 
@@ -71,10 +71,7 @@ describe('AuthProvider — server mode', () => {
       masqueradeToken: 'session-token',
       actor: { id: 'real-user', name: 'Bruce Wayne', email: 'bruce@example.test' },
     })
-    vi.doMock('@/data/planning/storePlanningTransport', async () => {
-      const { createPlanningTransport } = await import('@/data/planning/planningTransport')
-      return { createStorePlanningTransport: () => createPlanningTransport() }
-    })
+    vi.doUnmock('@/data/planning/planningTransport')
     try {
       const { AuthProvider, useStore } = await renderFreshProvider('server')
       const { makeCompany, makeAppData } = await import('@/test/fixtures')
@@ -119,9 +116,9 @@ describe('AuthProvider — server mode', () => {
       expect(authBootstrapMocks.masqueradeStatus).toHaveBeenCalledWith(undefined)
       expect(fetchSpy).toHaveBeenCalled()
     } finally {
-      vi.doMock('@/data/planning/storePlanningTransport', async () => {
+      vi.doMock('@/data/planning/planningTransport', async () => {
         const { createTestPlanningTransport } = await import('@/test/createTestPlanningTransport')
-        return { createStorePlanningTransport: createTestPlanningTransport }
+        return { createPlanningTransport: createTestPlanningTransport }
       })
     }
   })

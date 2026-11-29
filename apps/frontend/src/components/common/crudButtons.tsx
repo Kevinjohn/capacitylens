@@ -8,15 +8,12 @@ export function AddButton({
   label,
   onClick,
   testId,
-  requiresEdit = true,
 }: {
   label: string
   onClick: () => void
   testId?: string
-  requiresEdit?: boolean
 }) {
-  const canEdit = useCanEdit()
-  if (requiresEdit && !canEdit) return null
+  if (!useCanEdit()) return null
   return (
     <Button size="sm" type="button" onClick={onClick} data-testid={testId}>
       <Plus data-icon="inline-start" />

@@ -19,12 +19,12 @@ const failure = vi.hoisted(() => ({
   onHeldRead: null as (() => void) | null,
 }))
 
-vi.mock('@/data/planning/storePlanningTransport', async () => {
+vi.mock('@/data/planning/planningTransport', async () => {
   const actual = await vi.importActual<typeof import('@/test/createTestPlanningTransport')>(
     '@/test/createTestPlanningTransport'
   )
   return {
-    createStorePlanningTransport: () => {
+    createPlanningTransport: () => {
       return actual.createTestPlanningTransport((transport) => ({
         ...transport,
         read: async (...args: Parameters<typeof transport.read>) => {

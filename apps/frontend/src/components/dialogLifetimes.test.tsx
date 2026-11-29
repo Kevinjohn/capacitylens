@@ -46,12 +46,12 @@ function requirePlanningMutationSuccess(value: unknown): PlanningMutationSuccess
   return value as PlanningMutationSuccess
 }
 
-vi.mock('@/data/planning/storePlanningTransport', async () => {
+vi.mock('@/data/planning/planningTransport', async () => {
   const actual = await vi.importActual<typeof import('@/test/createTestPlanningTransport')>(
     '@/test/createTestPlanningTransport'
   )
   return {
-    createStorePlanningTransport: () => {
+    createPlanningTransport: () => {
       return actual.createTestPlanningTransport((transport) => ({
         ...transport,
         execute: async (...args: Parameters<typeof transport.execute>) => {

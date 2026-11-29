@@ -14,7 +14,7 @@ import {
   geom,
   start,
   makeDatasetWithExternal,
-} from './schedulerModelTestKit'
+} from '@/test/schedulerModelTestKit'
 
 function buildDanglingActivityData() {
   const d = makeDataset()

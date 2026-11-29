@@ -7,7 +7,7 @@ import { createPlanningSessionSlice } from './slices/planningSessionSlice'
 import { createRuntimeSlice } from './slices/runtimeSlice'
 import { createSchedulerSlice } from './slices/schedulerSlice'
 import { createStoreInternals } from './storeInternal'
-import { createStorePlanningTransport } from '@/data/planning/storePlanningTransport'
+import { createPlanningTransport } from '@/data/planning/planningTransport'
 import { createTypedPlanningActions } from './typedPlanningActions'
 import { buildEmptyFilters } from './types'
 import type { StoreState } from './types'
@@ -43,7 +43,7 @@ export const useStore = create<StoreState>()((set, get, store) => {
     ...createCompanySlice()(set, get, store),
     ...createRuntimeSlice(set, get, store),
     ...createSchedulerSlice(buildEmptyFilters)(set, get, store),
-    ...createPlanningSessionSlice(internals.isBlockedByViewer, createStorePlanningTransport())(
+    ...createPlanningSessionSlice(internals.isBlockedByViewer, createPlanningTransport())(
       set,
       get,
       store

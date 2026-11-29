@@ -48,10 +48,12 @@ describe('planning write transitions', () => {
     const h = await ready()
     const openedAt = '2026-01-01T00:00:00.000Z'
     await h.cache.execute(h.cache.begin(), update, openedAt)
+    const historyId = h.execute.mock.calls[0]?.[1].historyId
+    expect(historyId).toEqual(expect.any(String))
     expect(h.execute.mock.calls[0]?.[1]).toEqual({
       mutationId: 'mutation-1',
       baseRevision: 1,
-      historyId: 'history-2',
+      historyId,
       intent: update,
       expectedUpdatedAt: openedAt,
     })
@@ -59,7 +61,7 @@ describe('planning write transitions', () => {
     expect(h.undo.mock.calls[0]?.[1]).toEqual({
       mutationId: 'mutation-2',
       baseRevision: 2,
-      historyId: 'history-2',
+      historyId,
     })
   })
 

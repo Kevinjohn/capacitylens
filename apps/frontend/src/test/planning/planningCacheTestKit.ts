@@ -3,8 +3,12 @@ import { vi } from 'vitest'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { Company, AppData, ISODate } from '@capacitylens/shared/types/entities'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
-import { createPlanningCache, createPlanningCacheState } from './planningCache'
-import type { PlanningCacheState, PlanningSnapshot, PlanningTransport } from './planningCacheTypes'
+import { createPlanningCache, createPlanningCacheState } from '@/data/planning/planningCache'
+import type {
+  PlanningCacheState,
+  PlanningSnapshot,
+  PlanningTransport,
+} from '@/data/planning/planningCacheTypes'
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { makeCompany } from '@/test/fixtures'
 import { makeReceipt } from '@/test/planning/makeReceipt'

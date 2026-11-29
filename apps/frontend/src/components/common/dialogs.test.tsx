@@ -10,7 +10,7 @@ import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 beforeEach(() => {
   loadPlanningData(createEmptyAppData())
   useStore.getState().clearFilters()
-  useStore.getState().setDirtyForm(false)
+  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
 })
 
 function getRequiredElement<T extends HTMLElement>(root: ParentNode, selector: string): T {
@@ -112,34 +112,15 @@ describe('FormDialog', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('publishes one controlled dirty transition when one edit surfaces as input and change', () => {
-    const onDirtyChange = vi.fn()
-    render(
-      <FormDialog
-        title="Controlled dirty"
-        onClose={vi.fn()}
-        dirty={false}
-        onDirtyChange={onDirtyChange}
-      >
-        <input aria-label="controlled field" />
-      </FormDialog>
-    )
-    const field = screen.getByLabelText('controlled field')
-    fireEvent.input(field, { target: { value: 'x' } })
-    fireEvent.change(field, { target: { value: 'x' } })
-    expect(onDirtyChange).toHaveBeenCalledOnce()
-    expect(onDirtyChange).toHaveBeenCalledWith(true)
-  })
-
-  it('guards an immediate Escape before controlled dirty state has re-rendered', () => {
+  it('guards an Escape that immediately follows an edit', () => {
     const onClose = vi.fn()
     render(
-      <FormDialog title="Controlled dirty" onClose={onClose} dirty={false} onDirtyChange={vi.fn()}>
-        <input aria-label="controlled field" />
+      <FormDialog title="Immediate Escape" onClose={onClose}>
+        <input aria-label="edited field" />
       </FormDialog>
     )
 
-    fireEvent.input(screen.getByLabelText('controlled field'), {
+    fireEvent.input(screen.getByLabelText('edited field'), {
       target: { value: 'x' },
     })
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -385,13 +366,5 @@ describe('ConfirmDialog', () => {
       />
     )
     expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument()
-  })
-
-  it('disables cancellation and confirmation while an async owner is busy', () => {
-    render(
-      <ConfirmDialog title="Confirm" message="Sure?" busy onConfirm={vi.fn()} onCancel={vi.fn()} />
-    )
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
   })
 })

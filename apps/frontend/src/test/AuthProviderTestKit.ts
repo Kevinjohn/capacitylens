@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 // Load the store and auth graph while the file is collected, as the single AuthProvider test file
 // did through its signOut import. Otherwise each file's first freshProvider() call transforms it
 // cold inside the 5 s test timeout.
-import './signOut'
+import '@/auth/signOut'
 
 /** A signed-in body defaults to an admitted member so each test states only the gate it exercises. */
 const admittedGates = {
@@ -32,18 +32,18 @@ export async function renderFreshProvider(planningTransport: 'fixture' | 'server
   vi.resetModules()
   if (planningTransport === 'fixture') {
     // Re-register against the same fresh module graph as this provider and its fixture store.
-    vi.doMock('@/data/planning/storePlanningTransport', async () => {
+    vi.doMock('@/data/planning/planningTransport', async () => {
       const { createTestPlanningTransport } = await import('@/test/createTestPlanningTransport')
-      return { createStorePlanningTransport: createTestPlanningTransport }
+      return { createPlanningTransport: createTestPlanningTransport }
     })
   }
-  const { AuthProvider } = await import('./AuthProvider')
+  const { AuthProvider } = await import('@/auth/AuthProvider')
   const { useStore } = await import('@/store/useStore')
   const { resetStoreWithCompany } = await import('@/test/fixtures')
   // authContext must come from the same fresh module graph as AuthProvider (which imports it
   // internally): a statically-imported useAuth from before vi.resetModules() would read the
   // context object's default value, not whatever this AuthProvider instance provides.
-  const { useAuth } = await import('./authContext')
+  const { useAuth } = await import('@/auth/authContext')
   return {
     AuthProvider,
     useStore,

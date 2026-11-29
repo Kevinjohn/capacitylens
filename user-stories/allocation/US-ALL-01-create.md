@@ -83,4 +83,4 @@ The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md). A bloc
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L127)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)

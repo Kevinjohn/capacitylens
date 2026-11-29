@@ -40,8 +40,6 @@ export function FormDialog({
   children,
   footer,
   warnOnDirty = true,
-  dirty: controlledDirty,
-  onDirtyChange,
   onEdit,
 }: {
   title: ReactNode
@@ -53,16 +51,11 @@ export function FormDialog({
   footer?: ReactNode
   /** Disable for confirmation-only dialogs whose inputs are a gate, not savable form data. */
   warnOnDirty?: boolean
-  /** Optional controlled dirty state; otherwise FormDialog owns it through form events. */
-  dirty?: boolean
-  onDirtyChange?: (dirty: boolean) => void
   /** Called for every form edit, including edits after the form is already dirty. */
   onEdit?: () => void
 }) {
   const { markDirty, requestClose } = useFormDialogViewModel({
     warnOnDirty,
-    controlledDirty,
-    onDirtyChange,
     onEdit,
     onClose,
   })
@@ -108,14 +101,10 @@ export function FormDialog({
 
 function useFormDialogViewModel({
   warnOnDirty,
-  controlledDirty,
-  onDirtyChange,
   onEdit,
   onClose,
 }: {
   warnOnDirty: boolean
-  controlledDirty: boolean | undefined
-  onDirtyChange: ((dirty: boolean) => void) | undefined
   onEdit: (() => void) | undefined
   onClose: () => void
 }) {
@@ -124,8 +113,7 @@ function useFormDialogViewModel({
   const [dirtySource] = useState(() => Symbol('dialog-dirty'))
   const [invoker] = useState(() => document.activeElement as HTMLElement | null)
 
-  const [localDirty, setLocalDirty] = useState(false)
-  const dirty = controlledDirty ?? localDirty
+  const [dirty, setDirty] = useState(false)
   const dirtyRef = useRef(dirty)
   useEffect(() => {
     dirtyRef.current = dirty
@@ -133,13 +121,12 @@ function useFormDialogViewModel({
   const markDirty = useCallback(() => {
     onEdit?.()
     if (!warnOnDirty || dirtyRef.current) return
-    // React can surface one native edit through both input and change capture before the controlled
-    // value re-renders. Flip the live dirty warning immediately so one edit publishes one dirty transition.
+    // React can surface one native edit through both input and change capture before the dirty
+    // state re-renders. Flip the live dirty warning immediately so one edit publishes one dirty transition.
     dirtyRef.current = true
     setDirtyFormSource({ source: dirtySource, dirty: true })
-    if (controlledDirty === undefined) setLocalDirty(true)
-    onDirtyChange?.(true)
-  }, [controlledDirty, dirtySource, warnOnDirty, onDirtyChange, onEdit, setDirtyFormSource])
+    setDirty(true)
+  }, [dirtySource, warnOnDirty, onEdit, setDirtyFormSource])
   // Publish this FormDialog's contribution so global beforeunload and shortcut dirty warnings aggregate every open
   // owner. Cleanup releases only this token; a clean overlapping FormDialog cannot clear another form.
   useEffect(() => {
@@ -152,8 +139,8 @@ function useFormDialogViewModel({
   useEffect(() => () => restoreFocus(invoker), [invoker])
 
   const requestClose = () => {
-    // `dirtyRef` flips synchronously in markDirty, before a controlled parent has had a chance to
-    // feed `dirty=true` back through props. Reading it here closes that one-render escape hatch.
+    // `dirtyRef` flips synchronously in markDirty, before the dirty state has re-rendered. Reading it
+    // here closes that one-render escape hatch.
     if (warnOnDirty && dirtyRef.current) {
       setNotice(m.dialog_unsaved_changes())
       return
@@ -203,16 +190,12 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = m.form_delete(),
-  confirmVariant = 'danger-soft',
-  busy = false,
   onConfirm,
   onCancel,
 }: {
   title: string
   message: ReactNode
   confirmLabel?: string
-  confirmVariant?: 'default' | 'outline' | 'danger-soft'
-  busy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -221,7 +204,7 @@ export function ConfirmDialog({
     <AlertDialog
       open
       onOpenChange={(open) => {
-        if (!open && !confirmingRef.current && !busy) onCancel()
+        if (!open && !confirmingRef.current) onCancel()
       }}
     >
       <AlertDialogContent>
@@ -232,12 +215,10 @@ export function ConfirmDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{m.form_cancel()}</AlertDialogCancel>
+          <AlertDialogCancel>{m.form_cancel()}</AlertDialogCancel>
           <AlertDialogAction
-            variant={confirmVariant}
-            disabled={busy}
+            variant="danger-soft"
             onClick={() => {
-              if (busy) return
               confirmingRef.current = true
               onConfirm()
             }}

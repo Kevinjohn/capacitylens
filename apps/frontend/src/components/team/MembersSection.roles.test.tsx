@@ -16,8 +16,8 @@ import {
   renderSection,
   saveRoleVia,
   soleOwnerAndEditor,
-} from './MembersSectionTestKit'
-import type { RawMember } from './MembersSectionTestKit'
+} from '@/test/MembersSectionTestKit'
+import type { RawMember } from '@/test/MembersSectionTestKit'
 
 const companyTransitionMocks = vi.hoisted(() => ({
   startMasquerade: vi.fn(async () => true),

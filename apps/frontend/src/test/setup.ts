@@ -8,10 +8,10 @@ import { setMasqueradeTokenReader } from '@/data/requestTimeout'
 // module still send the current context proof, as the running app does.
 setMasqueradeTokenReader(getMasqueradeToken)
 
-// Store tests own their transport and reset source without changing the production demo.
-vi.mock('@/data/planning/storePlanningTransport', async () => {
+// Store tests own their transport; a test of the real server transport unmocks this module.
+vi.mock('@/data/planning/planningTransport', async () => {
   const { createTestPlanningTransport } = await import('./createTestPlanningTransport')
-  return { createStorePlanningTransport: createTestPlanningTransport }
+  return { createPlanningTransport: createTestPlanningTransport }
 })
 
 class MemoryStorage implements Storage {

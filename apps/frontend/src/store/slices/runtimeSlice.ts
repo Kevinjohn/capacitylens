@@ -33,7 +33,6 @@ type RuntimeSliceKeys =
   | 'setHydrated'
   | 'setNotice'
   | 'announceCapacity'
-  | 'setDirtyForm'
   | 'setDirtyFormSource'
   | 'setDraggingAllocation'
   | 'setTheme'
@@ -47,8 +46,6 @@ type RuntimeSliceKeys =
 type RuntimeSlice = Pick<StoreState, RuntimeSliceKeys>
 
 type PersistedFlagKey = 'sidebarOpen' | 'minimiseWeekends'
-
-const defaultDirtyFormSource = Symbol('setDirtyForm')
 
 const createPersistedFlagSetter = <K extends PersistedFlagKey>(
   set: Parameters<StateCreator<StoreState, [], [], RuntimeSlice>>[0],
@@ -101,10 +98,8 @@ export const createRuntimeSlice: StateCreator<StoreState, [], [], RuntimeSlice> 
       set((state) => ({
         srAnnouncement: { text, seq: (state.srAnnouncement?.seq ?? 0) + 1 },
       })),
-    // Retain the boolean API as one owned source. Component publishers use setDirtyFormSource so
-    // clearing one contribution can never erase another still-dirty owner.
-    setDirtyForm: (value) =>
-      set((state) => applyDirtyFormSource({ state, source: defaultDirtyFormSource, dirty: value })),
+    // Each publisher owns one source, so clearing one contribution can never erase another
+    // still-dirty owner.
     setDirtyFormSource: ({ source, dirty }) =>
       set((state) => applyDirtyFormSource({ state, source, dirty })),
     setDraggingAllocation: (id) => set({ draggingAllocationId: id }),

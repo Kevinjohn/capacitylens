@@ -70,14 +70,12 @@ export function setup(options: Options = {}) {
   const undo = stepper('undo')
   const redo = stepper('redo')
   let id = 0
-  let historyNumber = 0
   const cache = createPlanningCache({
     readMasqueradeToken: getMasqueradeToken,
     getState: store.getState,
     setState: store.setState,
     transport: { read, execute, undo, redo },
     createMutationId: () => `mutation-${++id}`,
-    createHistoryId: () => `history-${++historyNumber}`,
     ...options,
   })
   const state = () => store.getState()

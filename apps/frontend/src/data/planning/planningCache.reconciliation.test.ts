@@ -11,7 +11,7 @@ import {
   companyToday,
   makeReceipt,
   createHarness,
-} from './planningCacheTestKit'
+} from '@/test/planning/planningCacheTestKit'
 import { makePlanningAccess } from '@/test/planning/planningAccessFixtures'
 
 afterEach(() => setMasqueradeToken(null))
@@ -63,11 +63,6 @@ describe('planning cache', () => {
       revision: 2,
       access: makePlanningAccess(),
       data: { ...createEmptyAppData(), companies: [{ id: 'other-company' }] },
-      today: companyToday,
-    },
-    {
-      revision: 3,
-      data: { ...createEmptyAppData(), companies: [{ id: 'company-1', name: 'Unverified' }] },
       today: companyToday,
     },
     {

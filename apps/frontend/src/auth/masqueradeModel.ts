@@ -11,18 +11,12 @@ import {
 } from './masqueradeProjectionRecovery'
 import type { FinishProjectionResult } from './masqueradeProjectionRecovery'
 
-export type FlushPendingWritesResult = { kind: 'clean' } | { kind: 'blocked' }
 type RefreshOutcome = { kind: 'reloaded' } | { kind: 'failed' }
-
-interface ReleaseSuspensionInput {
-  dropParkedEdits: boolean
-}
 
 interface BeginStartInput {
   generation: number
   companyId: string
   targetUserId: string
-  flush: FlushPendingWritesResult
 }
 
 interface EndProjectionInput {
@@ -32,7 +26,7 @@ interface EndProjectionInput {
   options: { onNoState: NoStateMode }
 }
 
-type ResumeWrites = (options?: { dropParkedEdits?: boolean }) => void
+type ResumeWrites = () => void
 type EndProjectionResult =
   { kind: 'inactive' } | { kind: 'superseded' } | { kind: 'noop' } | { kind: 'failed' }
 type NoStateMode = 'succeed' | 'wait'
@@ -43,7 +37,6 @@ function isSwitchSuccessful(outcome: RefreshOutcome): boolean {
 
 /** Store and persistence operations required to switch masquerade companies safely. */
 export interface MasqueradeModelDependencies {
-  flush: () => Promise<FlushPendingWritesResult>
   suspend: () => ResumeWrites | null
   reproject: (companyId: string, includeCompanySummaries?: boolean) => Promise<boolean>
   switchCompany: (companyId: string | null) => Promise<RefreshOutcome>
@@ -63,7 +56,6 @@ export class MasqueradeModel {
   readonly #dependencies: MasqueradeModelDependencies
   #resumeWrites: ResumeWrites | null = null
   #generation = 0
-  #startPendingGeneration: number | null = null
 
   constructor(dependencies: MasqueradeModelDependencies) {
     this.#dependencies = dependencies
@@ -76,8 +68,7 @@ export class MasqueradeModel {
   /** Revoke every in-flight projection before an outgoing identity can publish again. */
   invalidate(): void {
     ++this.#generation
-    this.#startPendingGeneration = null
-    this.#releaseSuspension({ dropParkedEdits: true })
+    this.#releaseSuspension()
     this.#dependencies.setMasqueradeToken(null)
     this.#store.setMasquerade({ kind: 'inactive' })
   }
@@ -88,10 +79,10 @@ export class MasqueradeModel {
     return this.#resumeWrites !== null
   }
 
-  #releaseSuspension({ dropParkedEdits }: ReleaseSuspensionInput): void {
+  #releaseSuspension(): void {
     const resume = this.#resumeWrites
     this.#resumeWrites = null
-    resume?.({ dropParkedEdits })
+    resume?.()
   }
 
   #fail(message: string): false {
@@ -127,12 +118,8 @@ export class MasqueradeModel {
     }
   }
 
-  #beginStartAfterFlush({ generation, companyId, targetUserId, flush }: BeginStartInput): boolean {
-    if (this.#startPendingGeneration !== generation) return false
-    this.#startPendingGeneration = null
-    if (this.#generation !== generation) return false
-    if (this.#store.masquerade.kind !== 'inactive') return false
-    if (flush.kind !== 'clean' || !this.#store.planningReadyForReplacement()) {
+  #beginStart({ generation, companyId, targetUserId }: BeginStartInput): boolean {
+    if (!this.#store.planningReadyForReplacement()) {
       return this.#fail(
         'Finish loading or resolving company changes before starting View as member.'
       )
@@ -152,7 +139,7 @@ export class MasqueradeModel {
 
   #failOwnedStart(generation: number, error: unknown): false {
     if (!this.#ownsRuntime(generation, 'starting')) return false
-    this.#releaseSuspension({ dropParkedEdits: false })
+    this.#releaseSuspension()
     this.#store.setMasquerade({ kind: 'inactive' })
     return this.#fail(
       error instanceof Error ? error.message : 'View as member could not be started.'
@@ -186,32 +173,11 @@ export class MasqueradeModel {
   }
 
   async start(companyId: string, targetUserId: string): Promise<boolean> {
-    // Not fail(): the in-flight start usually succeeds, and an error notice is created with
-    // duration Infinity, so a double-click would leave a permanent error banner over a working
-    // masquerade. This is ordinary feedback about a duplicate click, not a failure.
-    if (this.#startPendingGeneration !== null) {
-      this.#store.setNotice('View as member is already starting.', 'info')
-      return false
-    }
     if (this.#store.masquerade.kind !== 'inactive') {
       return this.#fail('End the current View as member before starting another.')
     }
     const generation = ++this.#generation
-    this.#startPendingGeneration = generation
-    let flush: FlushPendingWritesResult
-    try {
-      flush = await this.#dependencies.flush()
-    } catch (error) {
-      // Release the pending start claim and show the save failure only while this start generation still owns the UI.
-      if (this.#startPendingGeneration !== generation) return false
-      this.#startPendingGeneration = null
-      if (this.#generation !== generation) return false
-      return this.#fail(
-        error instanceof Error ? error.message : 'Pending changes could not be saved.'
-      )
-    }
-    if (!this.#beginStartAfterFlush({ generation, companyId, targetUserId, flush })) return false
-    if (!this.#ownsRuntime(generation, 'starting')) return false
+    if (!this.#beginStart({ generation, companyId, targetUserId })) return false
     let state: MasqueradeState
     try {
       state = await this.#dependencies.api.start(companyId, targetUserId)
@@ -301,11 +267,6 @@ export class MasqueradeModel {
   async transitionCompany(companyId: string | null): Promise<boolean> {
     const runtime = this.#store.masquerade
     if (runtime.kind === 'inactive') {
-      // A start still flushing belongs to the old company and must not run after the switch.
-      if (this.#startPendingGeneration !== null) {
-        ++this.#generation
-        this.#startPendingGeneration = null
-      }
       return isSwitchSuccessful(await this.#dependencies.switchCompany(companyId))
     }
     const ended = await this.#endProjection({
@@ -357,7 +318,7 @@ export class MasqueradeModel {
       }
       if (projection.kind === 'superseded') return { kind: 'superseded' }
       if (projection.kind === 'failed') return { kind: 'failed' }
-      this.#releaseSuspension({ dropParkedEdits: true })
+      this.#releaseSuspension()
       this.#store.setMasquerade({ kind: 'inactive' })
       return { kind: 'inactive' }
     } catch (error) {
@@ -372,7 +333,7 @@ export class MasqueradeModel {
           return (await this.retryProjection()) ? { kind: 'superseded' } : { kind: 'failed' }
         }
         if (!this.#ownsRuntime(generation, 'ending')) return { kind: 'superseded' }
-        this.#releaseSuspension({ dropParkedEdits: true })
+        this.#releaseSuspension()
         this.#store.setMasquerade({ kind: 'inactive' })
         return { kind: 'inactive' }
       } catch (reconciliationError) {
@@ -545,7 +506,7 @@ export class MasqueradeModel {
       return
     }
     if (!this.#ownsRuntime(generation, 'ending')) return
-    this.#releaseSuspension({ dropParkedEdits: true })
+    this.#releaseSuspension()
     this.#store.setMasquerade({ kind: 'inactive' })
   }
 }

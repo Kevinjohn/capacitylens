@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
 import { loadPlanningData, makeCompany, makeAppData, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
-import type { FlushPendingWritesResult } from './masqueradeModel'
-import { state, inactiveStatus, createHarness } from './masqueradeModelTestKit'
-import { createDeferred } from '@/test/createDeferred'
+import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
 
 beforeEach(async () => {
   await resetStoreWithCompany()
@@ -33,7 +31,7 @@ describe('MasqueradeModel', () => {
     await expect(model.end('explicit', navigate)).resolves.toBe(true)
     expect(dependencies.suspend).toHaveBeenCalledTimes(1)
     expect(resume).toHaveBeenCalledOnce()
-    expect(resume).toHaveBeenCalledWith({ dropParkedEdits: true })
+    expect(resume).toHaveBeenCalledWith()
     expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
     expect(navigate).toHaveBeenCalledWith('/')
   })
@@ -65,16 +63,16 @@ describe('MasqueradeModel', () => {
     expect(useStore.getState().companySummariesComplete).toBe(false)
   })
 
-  it('aborts before suspension when pending writes cannot be flushed', async () => {
+  it('aborts before suspension while planning is not ready for replacement', async () => {
     const { model, dependencies } = createHarness({
-      flush: vi.fn(async () => ({ kind: 'blocked' as const })),
+      readState: () => ({ ...useStore.getState(), planningReadyForReplacement: () => false }),
     })
     await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(false)
     expect(dependencies.suspend).not.toHaveBeenCalled()
     expect(dependencies.api.start).not.toHaveBeenCalled()
   })
 
-  it('releases without dropping edits when the start request fails', async () => {
+  it('releases the suspension when the start request fails', async () => {
     const { model, resume } = createHarness({
       api: {
         status: vi.fn(async (): Promise<MasqueradeStatus> => inactiveStatus),
@@ -85,7 +83,7 @@ describe('MasqueradeModel', () => {
       },
     })
     await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(false)
-    expect(resume).toHaveBeenCalledWith({ dropParkedEdits: false })
+    expect(resume).toHaveBeenCalledWith()
     expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
   })
 
@@ -98,44 +96,6 @@ describe('MasqueradeModel', () => {
 })
 
 describe('MasqueradeModel transitions', () => {
-  it('cancels a pending member-view start when switching companies before flush completes', async () => {
-    const flush = createDeferred<FlushPendingWritesResult>()
-    const { model, dependencies, resume } = createHarness({
-      flush: vi.fn(() => flush.promise),
-    })
-
-    const starting = model.start(state.companyId, state.targetUserId)
-    await expect(model.transitionCompany('a-loft')).resolves.toBe(true)
-    flush.resolve({ kind: 'clean' })
-
-    await expect(starting).resolves.toBe(false)
-    expect(dependencies.api.start).not.toHaveBeenCalled()
-    expect(dependencies.reproject).not.toHaveBeenCalled()
-    expect(dependencies.suspend).not.toHaveBeenCalled()
-    expect(resume).not.toHaveBeenCalled()
-    expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
-  })
-
-  it('allows only one start to cross a pending flush', async () => {
-    const flush = createDeferred<FlushPendingWritesResult>()
-    const { model, dependencies } = createHarness({ flush: vi.fn(() => flush.promise) })
-
-    const first = model.start(state.companyId, state.targetUserId)
-    const second = model.start(state.companyId, 'u-editor')
-    flush.resolve({ kind: 'clean' })
-
-    await expect(second).resolves.toBe(false)
-    await expect(first).resolves.toBe(true)
-    expect(dependencies.flush).toHaveBeenCalledOnce()
-    expect(dependencies.api.start).toHaveBeenCalledOnce()
-    // Informational, not an error: the first start succeeds, and an error notice never
-    // auto-dismisses, so an error tone here would leave a permanent banner over a working view.
-    expect(useStore.getState().notice).toMatchObject({
-      message: 'View as member is already starting.',
-      tone: 'info',
-    })
-  })
-
   it('reports a company switch requested while the start request is still in flight', async () => {
     let resolveStart!: (value: MasqueradeState) => void
     const startResponse = new Promise<MasqueradeState>((resolve) => {

@@ -1,6 +1,5 @@
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { useRef } from 'react'
-import type { RefObject } from 'react'
 import { m } from '@/i18n'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { PersonScheduleSheet } from '@/components/person-schedule/PersonScheduleSheet'
@@ -20,14 +19,12 @@ export interface CapacityOverviewTableProps extends OverviewToolbarProps {
 interface CapacityOverviewTableWithScheduleProps extends CapacityOverviewTableProps {
   /** Scoped company data used to resolve person schedule titles. */
   data: AppData
-  /** Restores focus to a stable element when the drawer's opener has been removed from the DOM. */
-  fallbackRef?: RefObject<HTMLDivElement | null>
 }
 
 /** Presents period capacity alongside person schedule entry points. */
 export function CapacityOverviewTable(props: CapacityOverviewTableWithScheduleProps) {
-  const internalFallbackRef = useRef<HTMLDivElement>(null)
-  const fallbackRef = props.fallbackRef ?? internalFallbackRef
+  // Restores focus to a stable element when the drawer's opener has been removed from the DOM.
+  const fallbackRef = useRef<HTMLDivElement>(null)
   const personScheduleDrawer = usePersonScheduleDrawer({ data: props.data, fallbackRef })
   const triggerHandlers: PersonScheduleTriggerHandlers = {
     personScheduleTitlesByResourceId: personScheduleDrawer.titlesByResourceId,

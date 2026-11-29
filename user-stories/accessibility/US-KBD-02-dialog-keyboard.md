@@ -48,4 +48,4 @@ flowchart TD
   type -->|PersonScheduleSheet| sheet["Controlled Sheet onOpenChange; onCloseAutoFocus calls onRestoreFocus"]
 ```
 
-**Code references:** [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [dialogs.tsx:73](../../apps/frontend/src/components/common/dialogs.tsx#L73) · [dialogs.tsx:109](../../apps/frontend/src/components/common/dialogs.tsx#L109) · [dialogs.tsx:152](../../apps/frontend/src/components/common/dialogs.tsx#L152) · [PersonScheduleSheet.tsx:30](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L30)
+**Code references:** [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [dialogs.tsx:73](../../apps/frontend/src/components/common/dialogs.tsx#L66) · [dialogs.tsx:109](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [dialogs.tsx:152](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:30](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L30)

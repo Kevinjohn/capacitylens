@@ -3,7 +3,7 @@ import type { Mock } from 'vitest'
 import { screen, act, waitFor } from '@testing-library/react'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { useStore } from '@/store/useStore'
-import { setUpAppShellTests, renderAppShell } from './AppShellTestKit'
+import { setUpAppShellTests, renderAppShell } from '@/test/AppShellTestKit'
 
 const i18nMocks = vi.hoisted(() => ({ syncLocaleFromCompany: vi.fn() }))
 vi.mock('@/i18n', async (importOriginal) => ({
@@ -12,6 +12,8 @@ vi.mock('@/i18n', async (importOriginal) => ({
 }))
 
 setUpAppShellTests(i18nMocks.syncLocaleFromCompany)
+
+const testDirtySource = Symbol('test dirty form')
 
 describe('AppShell undo/redo keyboard', () => {
   // The shortcuts drive the planning cache's typed history.
@@ -34,7 +36,7 @@ describe('AppShell undo/redo keyboard', () => {
       // A dirty form owns ⌘Z, undoing would revert the data behind the unsaved form (the
       // focus check alone misses non-text controls like a <select>), so it must be ignored.
       act(() => {
-        useStore.getState().setDirtyForm(true)
+        useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: true })
       })
       act(() => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true }))
@@ -42,7 +44,7 @@ describe('AppShell undo/redo keyboard', () => {
       expect(spies.undo).not.toHaveBeenCalled()
 
       act(() => {
-        useStore.getState().setDirtyForm(false)
+        useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: false })
       })
       act(() => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true }))
@@ -141,7 +143,7 @@ describe('AppShell command palette dirty-form guard', () => {
     renderAppShell({})
 
     act(() => {
-      useStore.getState().setDirtyForm(true)
+      useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: true })
     })
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
@@ -158,7 +160,7 @@ describe('AppShell command palette dirty-form guard', () => {
     renderAppShell({})
 
     act(() => {
-      useStore.getState().setDirtyForm(false)
+      useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: false })
     })
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
