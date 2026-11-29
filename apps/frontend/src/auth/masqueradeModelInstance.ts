@@ -1,5 +1,5 @@
 import { setMasqueradeTokenReader, setMasqueradeEndedHandler } from '@/data/requestTimeout'
-import { createStorePlanningTransport } from '@/data/planning/storePlanningTransport'
+import { createPlanningTransport } from '@/data/planning/planningTransport'
 import { useStore } from '@/store/useStore'
 import { masqueradeApi } from './masqueradeApi'
 import { getMasqueradeToken, setMasqueradeToken } from '@/api/masqueradeToken'
@@ -8,9 +8,6 @@ import { reprojectAccess } from './reprojectAccess'
 
 /** Coordinates company switching into and out of masquerade mode. */
 export const masqueradeModel = new MasqueradeModel({
-  flush: async () => ({
-    kind: useStore.getState().planningReadyForReplacement() ? 'clean' : 'blocked',
-  }),
   suspend: () => useStore.getState().suspendPlanningIntents(),
   reproject: reprojectAccess,
   switchCompany: async (companyId) => {
@@ -20,7 +17,7 @@ export const masqueradeModel = new MasqueradeModel({
       : { kind: 'failed' }
   },
   readBootstrapCompany: async (companyId) => {
-    const snapshot = await createStorePlanningTransport().read(
+    const snapshot = await createPlanningTransport().read(
       {
         identity: Symbol('masquerade bootstrap'),
         companyId,

@@ -4,11 +4,7 @@ import { act, render, screen } from '@testing-library/react'
 vi.mock('./masqueradeApi', () => ({
   masqueradeApi: { status: vi.fn(async () => ({ active: false, masqueradeToken: 'idle' })) },
 }))
-vi.mock('@/data/planning/storePlanningTransport', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/data/planning/storePlanningTransport')>()
-  const { createPlanningTransport } = await import('@/data/planning/planningTransport')
-  return { ...actual, createStorePlanningTransport: () => createPlanningTransport() }
-})
+vi.unmock('@/data/planning/planningTransport')
 
 afterEach(() => {
   vi.unstubAllEnvs()

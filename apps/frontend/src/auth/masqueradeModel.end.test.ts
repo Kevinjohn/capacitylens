@@ -28,7 +28,7 @@ describe('MasqueradeModel', () => {
     expect(dependencies.api.status).toHaveBeenCalledOnce()
     expect(dependencies.reproject).toHaveBeenCalledWith(state.companyId)
     expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
-    expect(resume).toHaveBeenCalledWith({ dropParkedEdits: true })
+    expect(resume).toHaveBeenCalledWith()
   })
 
   it('retains a replacement server mode after an ambiguous End response', async () => {

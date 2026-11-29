@@ -76,7 +76,7 @@ function isSameContext(
   )
 }
 
-// K2: only an ended session loses scope. Every 403, membership loss included, is a refusal that
+// Only an ended session loses scope. Every 403, membership loss included, is a refusal that
 // keeps the readable rows and history.
 function isScopeLoss(error: unknown): boolean {
   const details = getErrorDetails(error)

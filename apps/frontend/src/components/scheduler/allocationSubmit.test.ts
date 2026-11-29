@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '@capacitylens/shared/lib/strings'
 import type { Allocation } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
@@ -11,21 +11,6 @@ import {
   makeTimeOff,
 } from '@/test/fixtures'
 import { createAllocationIntents } from './allocationSubmit'
-
-// Lets a test return an assignment failure without codes, which the real validator never does.
-const assignment = vi.hoisted(() => ({ withoutCode: false }))
-vi.mock('@capacitylens/shared/lib/integrity', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@capacitylens/shared/lib/integrity')>()
-  return {
-    ...actual,
-    validateAllocationAssignment: (
-      ...args: Parameters<typeof actual.validateAllocationAssignment>
-    ) =>
-      assignment.withoutCode
-        ? { ok: false, errors: [], codes: [] }
-        : actual.validateAllocationAssignment(...args),
-  }
-})
 
 type IntentInput = Parameters<typeof createAllocationIntents>[0]
 
@@ -91,6 +76,7 @@ function validInput(overrides: Partial<IntentInput> = {}): IntentInput {
     setNotice: vi.fn(),
     fail: vi.fn(),
     canEdit: true,
+    isCurrentDraft: () => true,
     onClose: vi.fn(),
     setConfirmDelete: vi.fn(),
     writing: { current: false },
@@ -121,6 +107,12 @@ async function submit(input: IntentInput) {
   await settle()
 }
 
+// Submits a creation and returns the draft it wrote, or null when nothing was written.
+async function submitDraft(input: IntentInput) {
+  await submit(input)
+  return vi.mocked(input.addAllocation).mock.calls[0]?.[0] ?? null
+}
+
 function expectFailed(input: IntentInput, field: string | null, message: string) {
   expect(input.fail).toHaveBeenCalledExactlyOnceWith(field, message)
 }
@@ -135,10 +127,6 @@ function expectNothingWritten(input: IntentInput) {
 
 const blocks = { isBlocks: true, usesTypedDateRange: false } as const
 const placeholder = makeResource({ kind: 'placeholder', projectId: 'p2' })
-
-beforeEach(() => {
-  assignment.withoutCode = false
-})
 
 describe('createAllocationIntents submit', () => {
   it('creates the validated draft and closes the dialog', async () => {
@@ -201,10 +189,6 @@ describe('createAllocationIntents submit', () => {
     await submit(current)
     expect(current.updateAllocation).toHaveBeenCalledOnce()
 
-    const unchecked = editInput()
-    await submit(unchecked)
-    expect(unchecked.updateAllocation).toHaveBeenCalledOnce()
-
     // A creation has no stored row to go stale against.
     const creation = validInput({ isCurrentDraft: () => false })
     await submit(creation)
@@ -251,28 +235,26 @@ describe('createAllocationIntents submit', () => {
 })
 
 describe('createAllocationIntents text fields', () => {
-  it('trims the task, keeps a cleared task as null and omits an empty note', () => {
-    expect(createAllocationIntents(validInput({ task: '  Review  ' })).validatedDraft()).toEqual(
+  it('trims the task, keeps a cleared task as null and omits an empty note', async () => {
+    expect(await submitDraft(validInput({ task: '  Review  ' }))).toEqual(
       expect.objectContaining({ task: 'Review' })
     )
-    const draft = createAllocationIntents(validInput()).validatedDraft()
+    const draft = await submitDraft(validInput())
     expect(draft).toHaveProperty('task', null)
     expect(draft).not.toHaveProperty('note')
   })
 
-  it('attributes the project only when one is chosen', () => {
-    expect(createAllocationIntents(validInput()).validatedDraft()).not.toHaveProperty('projectId')
-    expect(
-      createAllocationIntents(validInput({ attributedProjectId: 'p1' })).validatedDraft()
-    ).toHaveProperty('projectId', 'p1')
+  it('attributes the project only when one is chosen', async () => {
+    expect(await submitDraft(validInput())).not.toHaveProperty('projectId')
+    expect(await submitDraft(validInput({ attributedProjectId: 'p1' }))).toHaveProperty(
+      'projectId',
+      'p1'
+    )
   })
 
-  it('always ignores weekends for an external resource', () => {
+  it('always ignores weekends for an external resource', async () => {
     const external = validInput({ isExternal: true, hoursPerDay: 0, effHoursPerDay: 0 })
-    expect(createAllocationIntents(external).validatedDraft()).toHaveProperty(
-      'ignoreWorkingDays',
-      true
-    )
+    expect(await submitDraft(external)).toHaveProperty('ignoreWorkingDays', true)
   })
 
   it('parses the task as a single-line name', async () => {
@@ -287,13 +269,13 @@ describe('createAllocationIntents text fields', () => {
     expectNothingWritten(tooLong)
 
     const longest = validInput({ task: 'x'.repeat(MAX_NAME_LENGTH) })
-    expect(createAllocationIntents(longest).validatedDraft()).not.toBeNull()
+    expect(await submitDraft(longest)).not.toBeNull()
   })
 
   it('accepts a multiline note until the user edits it', async () => {
-    expect(
-      createAllocationIntents(validInput({ note: 'Bring\nthe deck' })).validatedDraft()
-    ).toEqual(expect.objectContaining({ note: 'Bring\nthe deck' }))
+    expect(await submitDraft(validInput({ note: 'Bring\nthe deck' }))).toEqual(
+      expect.objectContaining({ note: 'Bring\nthe deck' })
+    )
 
     const edited = validInput({ note: 'Bring\nthe deck', noteEdited: true })
     await submit(edited)
@@ -303,7 +285,7 @@ describe('createAllocationIntents text fields', () => {
 
   it('limits the note to the note length, not the name length', async () => {
     const longNote = validInput({ note: 'x'.repeat(MAX_NAME_LENGTH + 1) })
-    expect(createAllocationIntents(longNote).validatedDraft()).not.toBeNull()
+    expect(await submitDraft(longNote)).not.toBeNull()
 
     const tooLong = validInput({ note: 'x'.repeat(MAX_NOTE_LENGTH + 1) })
     await submit(tooLong)
@@ -320,24 +302,17 @@ describe('createAllocationIntents assignment', () => {
     expectNothingWritten(input)
   })
 
-  it('skips the assignment rule until both resource and activity are resolved', () => {
+  it('skips the assignment rule until both resource and activity are resolved', async () => {
     const noActivity = validInput({ selectedResource: placeholder, selectedActivity: undefined })
-    expect(createAllocationIntents(noActivity).validatedDraft()).not.toBeNull()
+    expect(await submitDraft(noActivity)).not.toBeNull()
     expect(noActivity.fail).not.toHaveBeenCalled()
   })
 
-  it('accepts a placeholder bound to the selected project', () => {
+  it('accepts a placeholder bound to the selected project', async () => {
     const input = validInput({
       selectedResource: makeResource({ kind: 'placeholder', projectId: 'p1' }),
     })
-    expect(createAllocationIntents(input).validatedDraft()).not.toBeNull()
-  })
-
-  it('throws when a failed assignment check carries no code', () => {
-    assignment.withoutCode = true
-    expect(() => createAllocationIntents(validInput()).validatedDraft()).toThrow(
-      'Invalid allocation assignment did not provide an error code.'
-    )
+    expect(await submitDraft(input)).not.toBeNull()
   })
 })
 

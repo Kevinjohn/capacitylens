@@ -9,7 +9,7 @@ import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 beforeEach(() => {
   loadPlanningData(createEmptyAppData())
   useStore.getState().clearFilters()
-  useStore.getState().setDirtyForm(false)
+  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
 })
 
 describe('FormButtons', () => {

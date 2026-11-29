@@ -93,7 +93,7 @@ describe('planning request access boundaries', () => {
       expect(publications).toEqual([true])
     })
 
-    // K2: every 403 keeps data and history and shows the refusal; nothing finer.
+    // Every 403 keeps data and history and shows the refusal; nothing finer.
     for (const code of ['E_AUTHORIZATION_DENIED', 'E_ACCOUNT_MEMBERSHIP_LOST']) {
       it(`keeps readable rows and history and shows the refusal after ${stage} reports 403/${code}`, async () => {
         const fixture = await setup()

@@ -24,7 +24,7 @@ export function readPlanningError(phase: PlanningPhase): unknown {
   }
 }
 
-/** The planning notice to show: a 403 refusal keeps the rows (K2), a failed read leaves them stale,
+/** The planning notice to show: a 403 refusal keeps the rows, a failed read leaves them stale,
  * and a write whose reply was lost asks the person to check the change. */
 export function readPlanningProblem(
   planning: PlanningCacheMetadata

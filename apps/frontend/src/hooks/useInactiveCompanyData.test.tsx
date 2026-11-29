@@ -55,7 +55,7 @@ function view(
     >
       <PermissionContext.Provider value={permissions}>
         <QueryClientProvider client={cache}>
-          <QueryCacheLifecycle cache={cache} />
+          <QueryCacheLifecycle />
           <Probe />
         </QueryClientProvider>
       </PermissionContext.Provider>

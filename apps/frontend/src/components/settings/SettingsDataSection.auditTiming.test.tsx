@@ -23,11 +23,11 @@ const hold = vi.hoisted(() => ({
   entered: false,
   fail: false,
 }))
-vi.mock('@/data/planning/storePlanningTransport', async () => {
+vi.mock('@/data/planning/planningTransport', async () => {
   const actual = await vi.importActual<typeof import('@/test/createTestPlanningTransport')>(
     '@/test/createTestPlanningTransport'
   )
-  return { createStorePlanningTransport: actual.createTestPlanningTransport }
+  return { createPlanningTransport: actual.createTestPlanningTransport }
 })
 // The offer waits for the server's inactive rows; this company holds none.
 vi.mock('@/data/fetchInactiveRecords', async (importOriginal) => ({

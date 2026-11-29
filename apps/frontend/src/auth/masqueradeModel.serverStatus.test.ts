@@ -127,7 +127,7 @@ describe('MasqueradeModel shared-session reconciliation', () => {
     await vi.waitFor(() => expect(useStore.getState().masquerade.kind).toBe('inactive'))
 
     expect(dependencies.reproject).toHaveBeenCalledWith(state.companyId)
-    expect(resume).toHaveBeenCalledWith({ dropParkedEdits: true })
+    expect(resume).toHaveBeenCalledWith()
   })
 
   it('keeps the real projection suspended until its reload succeeds', async () => {

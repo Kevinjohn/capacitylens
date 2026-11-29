@@ -26,7 +26,7 @@ type IntentInput = Omit<AllocationDialogSnapshot, 'repeatUntilMinimum'> &
   > & {
     fail: FieldError['fail']
     canEdit: boolean
-    isCurrentDraft?: () => boolean
+    isCurrentDraft: () => boolean
     onClose: () => void
     setConfirmDelete: (value: boolean) => void
     /** True while this dialog's typed write is in flight; a second submit is ignored. */
@@ -214,7 +214,7 @@ export function createAllocationIntents(input: IntentInput) {
   const validateDraft = () => parseAllocationIntentDraft(input)
   const submit = async () => {
     if (!input.canEdit) return
-    if (input.editing && input.isCurrentDraft && !input.isCurrentDraft()) {
+    if (input.editing && !input.isCurrentDraft()) {
       input.fail(null, m.form_allocation_err_changed())
       return
     }
@@ -269,7 +269,6 @@ export function createAllocationIntents(input: IntentInput) {
     }
   }
   return {
-    validatedDraft: validateDraft,
     submit: () => void runExclusive(submit),
     onDuplicate: () => void runExclusive(duplicateAllocation),
     onDelete: (scope?: 'one' | 'future') =>

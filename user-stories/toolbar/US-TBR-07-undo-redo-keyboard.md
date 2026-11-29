@@ -54,7 +54,7 @@ The dialog check matches an explicit `aria-modal="true"` marker. The shared conf
 - [shortcutFilters.ts](../../apps/frontend/src/lib/shortcutFilters.ts#L19)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L74)
 - [alert-dialog.tsx](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61)
-- [AppShell.keyboard.test.tsx](../../apps/frontend/src/components/AppShell.keyboard.test.tsx#L98)
+- [AppShell.keyboard.test.tsx](../../apps/frontend/src/components/AppShell.keyboard.test.tsx#L100)
 - [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L200)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L625)
 - [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L136)
