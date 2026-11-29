@@ -54,6 +54,7 @@ test.group('storage maintenance', (group) => {
   })
   test('planning-mutation markers past the window go unless their restoration group is pending', async ({
     assert,
+    db: dbAssert,
   }) => {
     const now = new Date('2026-11-13T12:00:00.000Z')
     const past = new Date(now.getTime() - PLANNING_MUTATION_RETENTION_MS - 1).toISOString()
@@ -95,14 +96,15 @@ test.group('storage maintenance', (group) => {
 
     assert.equal(await storageMaintenance.prunePlanningMutations(now), 3)
 
-    const kept = await db.from('planning_mutations').orderBy('mutation_id').select('mutation_id')
-    assert.deepEqual(
-      kept.map((row) => row.mutation_id),
-      ['at-window-without-group', 'past-pending-group']
-    )
+    await dbAssert.assertCount('planning_mutations', 2)
+    await dbAssert.assertHas('planning_mutations', { mutation_id: 'at-window-without-group' })
+    await dbAssert.assertHas('planning_mutations', { mutation_id: 'past-pending-group' })
   })
 
-  test('audit entries past the window are deleted and newer ones kept', async ({ assert }) => {
+  test('audit entries past the window are deleted and newer ones kept', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     const now = new Date('2026-11-13T12:00:00.000Z')
     const past = new Date(now.getTime() - AUDIT_ENTRY_RETENTION_MS - 1).toISOString()
     const atWindow = new Date(now.getTime() - AUDIT_ENTRY_RETENTION_MS).toISOString()
@@ -126,11 +128,8 @@ test.group('storage maintenance', (group) => {
 
     assert.equal(await storageMaintenance.pruneAuditEntries(now), 1)
 
-    const kept = await db.from('audit_entries').select('id')
-    assert.deepEqual(
-      kept.map((row) => row.id),
-      ['entry-at-window']
-    )
+    await dbAssert.assertCount('audit_entries', 1)
+    await dbAssert.assertHas('audit_entries', { id: 'entry-at-window' })
   })
 })
 
