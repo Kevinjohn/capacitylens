@@ -43,7 +43,8 @@ export type Ancestor = { name: string; href?: string; message: string }
 export type ArchivedRowModel = { row: LifecycleRow; ancestor: Ancestor | null }
 type ResourceArchivedGroupKey = 'studio' | 'supplementary' | 'external' | 'placeholders'
 
-const resourceArchivedGroups: readonly {
+/** Archived resource groups in display order, shared by the full and the recovery-only lists. */
+export const resourceArchivedGroups: readonly {
   key: ResourceArchivedGroupKey
   heading: () => string
   matches: (resource: Resource) => boolean
