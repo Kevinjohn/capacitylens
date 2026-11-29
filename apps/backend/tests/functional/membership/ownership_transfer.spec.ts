@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
@@ -62,24 +63,10 @@ test.group('atomic ownership transfer', (group) => {
     const otherCompany = { ...seed().companies[0]!, id: 'a-loft', name: 'Stark Industries' }
     await insertProductRows('companies', [otherCompany])
     await insertProductRows('clients', [buildInternalClient('a-loft', now)])
-    await db.table('memberships').insert([
-      {
-        scope_id: 'a-loft',
-        user_id: ownerId,
-        role: 'owner',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        scope_id: 'a-loft',
-        user_id: adminId,
-        role: 'admin',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-    ])
+    await MembershipFactory.merge([
+      { scopeId: 'a-loft', userId: ownerId },
+      { scopeId: 'a-loft', userId: adminId, role: 'admin' },
+    ]).createMany(2)
     for (const [id, email] of [
       [ownerId, 'bruce.wayne@wayne.example'],
       [adminId, 'clark.kent@wayne.example'],
@@ -435,20 +422,13 @@ test.group('atomic ownership transfer', (group) => {
     client,
     assert,
   }) => {
-    const { ownerId, adminId, ownerCookie, now } = await ownershipFixture(client)
+    const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
     const confirmationId = await transferProof(client, ownerCookie, adminId)
     // A second stored Owner who is neither the actor nor the nominee.
     const extraOwnerId = await createIdentity('diana.prince@wayne.example', {
       name: 'Diana Prince',
     })
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: extraOwnerId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: extraOwnerId }).create()
     const rejected = await withSessionCookie(
       client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
       ownerCookie

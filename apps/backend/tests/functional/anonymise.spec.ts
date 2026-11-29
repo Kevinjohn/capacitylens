@@ -1,3 +1,5 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { createIdentity } from '#tests/helpers/identities'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
@@ -178,15 +180,13 @@ test.group('company anonymisation', (group) => {
     const foreignDelete = await insertOtherCompanyRestoration(userId)
     const foreignProductBefore = await readState('a-loft', true)
     const resource = await db.from('resources').where('company_id', companyId).first()
-    await db.table('account_member_resources').insert({
+    await MemberResourceFactory.merge({
       id: 'link-bruce-person',
-      company_id: companyId,
-      user_id: userId,
-      resource_id: resource.id,
+      companyId,
+      userId,
+      resourceId: resource.id,
       revision: 'test',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    }).create()
     await db
       .from('resources')
       .where('id', resource.id)
@@ -620,15 +620,7 @@ test.group('company anonymisation', (group) => {
       password,
       name: 'Diana Prince',
     })
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: otherActorId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: companyId, userId: otherActorId }).create()
     const otherActor = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       await User.findOrFail(otherActorId)

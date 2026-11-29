@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { randomUUID } from 'node:crypto'
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
@@ -53,15 +54,7 @@ export async function loginAsMember(role: Role = 'owner') {
 }
 
 async function joinCompany(userId: string, role: Role) {
-  const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: companyId,
-    user_id: userId,
-    role,
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: companyId, userId, role }).create()
 }
 
 /** A real password sign-in opens another native session for an existing user. */

@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import type { HttpContext } from '@adonisjs/core/http'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -891,15 +892,7 @@ test.group('native read-only masquerade', (group) => {
     const { cookie, adminId, companyOwnerId, targetId, owner } = await adminFixture(client)
     await insertPrivateClient()
     await createFixtureCompanyForOwner(adminId, 'Stark Industries', 'a-tower')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-tower',
-      user_id: targetId,
-      role: 'editor',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-tower', userId: targetId, role: 'editor' }).create()
     const started = await startView(client, cookie, targetId)
     started.assertStatus(200)
     await promoteToOwner(targetId, companyOwnerId)
@@ -924,15 +917,7 @@ test.group('native read-only masquerade', (group) => {
   }) => {
     const { cookie, adminId, companyOwnerId, targetId, owner } = await adminFixture(client)
     await createFixtureCompanyForOwner(adminId, 'Stark Industries', 'a-tower')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-tower',
-      user_id: targetId,
-      role: 'editor',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-tower', userId: targetId, role: 'editor' }).create()
     const started = await startView(client, cookie, targetId)
     started.assertStatus(200)
     await promoteToOwner(targetId, companyOwnerId)

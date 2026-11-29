@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
@@ -59,14 +60,7 @@ test.group('native authorization and role projections', (group) => {
     const nonMemberProjection = await currentUser(client, user)
     nonMemberProjection.assertStatus(200)
 
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: userId,
-      role: 'editor',
-      status: 'active',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    await MembershipFactory.merge({ scopeId: companyId, userId, role: 'editor' }).create()
     const foreignRead = await stateFor(client, user, otherCompanyId)
     foreignRead.assertStatus(403)
 

@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
@@ -43,15 +44,7 @@ test.group('password confirmation bindings', (group) => {
       .from('memberships')
       .where({ scope_id: companyId, user_id: userId })
       .update({ role: 'admin' })
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: successor,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: companyId, userId: successor }).create()
     const { cookie: successorCookie } = await signIn(client, successorEmail)
     const auditBefore = await db.from('audit_entries').where('company_id', companyId)
 

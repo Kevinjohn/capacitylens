@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import {
   createFixtureCompanyForOwner,
@@ -154,14 +155,13 @@ test.group('data routes', (group) => {
         })
         .create()
     )
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: 'u-export',
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId: 'u-export',
       role: 'viewer',
-      status: 'active',
-      created_at: stamp,
-      updated_at: stamp,
-    })
+      createdAt: DateTime.fromISO(stamp),
+      updatedAt: DateTime.fromISO(stamp),
+    }).create()
     await db.table('account_invitations').insert({
       email: 'secret.invited@wayne.com',
       role: 'viewer',

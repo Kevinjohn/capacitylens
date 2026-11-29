@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { password, signInObservation, userIdByEmail } from '#tests/helpers/membership/members'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -29,29 +30,14 @@ test.group('member sign-in tracking lifecycle', (group) => {
     })
     owner.assertStatus(200)
     const ownerCookie = owner.cookie('adonis-session')!.value as string
-    const now = new Date().toISOString()
     await CompanyFactory.merge([
       { id: 'a-studio', name: 'Wayne Enterprises', color: '#6366f1' },
       { id: 'a-loft', name: 'Stark Industries', color: '#6366f1' },
     ]).createMany(2)
-    await db.table('memberships').insert([
-      {
-        scope_id: 'a-studio',
-        user_id: await userIdByEmail('bruce.wayne@wayne.example'),
-        role: 'owner',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        scope_id: 'a-loft',
-        user_id: await userIdByEmail('bruce.wayne@wayne.example'),
-        role: 'owner',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-    ])
+    await MembershipFactory.merge([
+      { scopeId: 'a-studio', userId: await userIdByEmail('bruce.wayne@wayne.example') },
+      { scopeId: 'a-loft', userId: await userIdByEmail('bruce.wayne@wayne.example') },
+    ]).createMany(2)
 
     const member = await signUpAndIn(client, {
       email: 'clark.kent@wayne.example',
@@ -60,24 +46,10 @@ test.group('member sign-in tracking lifecycle', (group) => {
     })
     member.assertStatus(200)
     const memberId = await userIdByEmail('clark.kent@wayne.example')
-    await db.table('memberships').insert([
-      {
-        scope_id: 'a-studio',
-        user_id: memberId,
-        role: 'viewer',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        scope_id: 'a-loft',
-        user_id: memberId,
-        role: 'viewer',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-    ])
+    await MembershipFactory.merge([
+      { scopeId: 'a-studio', userId: memberId, role: 'viewer' },
+      { scopeId: 'a-loft', userId: memberId, role: 'viewer' },
+    ]).createMany(2)
 
     const signIn = () =>
       client

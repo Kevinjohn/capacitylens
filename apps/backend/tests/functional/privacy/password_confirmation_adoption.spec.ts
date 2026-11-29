@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
@@ -100,15 +101,7 @@ test.group('package proof adoption boundaries', (group) => {
     const second = await signIn(client, 'bruce.wayne@wayne.example')
     const other = await createIdentity('clark.kent@wayne.example')
     await db.from('memberships').where('scope_id', 'a-loft').delete()
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-loft',
-      user_id: other,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-loft', userId: other }).create()
     const browser = await signIn(client, 'clark.kent@wayne.example')
     for (let i = 0; i < 5; i++) {
       const response = await issueProof(client, i % 2 ? second.cookie : cookie, {

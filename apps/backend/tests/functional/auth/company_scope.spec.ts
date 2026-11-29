@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
@@ -36,15 +37,12 @@ test.group('company scope middleware', (group) => {
     }
     await expectRefused()
 
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: userId,
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId,
       role: 'admin',
       status: 'suspended',
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
     await expectRefused()
     await dbAssert.assertMissing('company_getting_started_dismissals', { company_id: 'a-studio' })
   })

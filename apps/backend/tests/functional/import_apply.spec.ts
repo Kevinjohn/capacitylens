@@ -1,3 +1,4 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { test } from '@japa/runner'
 import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
@@ -197,15 +198,13 @@ test.group('beta import apply', (group) => {
     full.data.companies[0]!.name += ' confirmed'
     const before = await readState(companyId, true)
     const linkedPerson = before.resources.find((row) => row.kind === 'person')!
-    await db.table('account_member_resources').insert({
+    await MemberResourceFactory.merge({
       id: 'link-bruce-person',
-      company_id: companyId,
-      user_id: userId,
-      resource_id: linkedPerson.id,
+      companyId,
+      userId,
+      resourceId: linkedPerson.id,
       revision: 'test',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    }).create()
     const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
@@ -406,15 +405,13 @@ test.group('beta import apply', (group) => {
     })
     const redactedResponse = await apply(client, cookie, redacted, baseRevision + 1, redactedProof)
     redactedResponse.assertStatus(400)
-    await db.table('account_member_resources').insert({
+    await MemberResourceFactory.merge({
       id: 'link-person-dangling',
-      company_id: companyId,
-      user_id: userId,
-      resource_id: 'missing-resource',
+      companyId,
+      userId,
+      resourceId: 'missing-resource',
       revision: 'test',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    }).create()
     const danglingProof = await proof(client, cookie, {
       baseRevision: baseRevision + 1,
       document: full,

@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
@@ -179,15 +180,12 @@ test.group('admission and membership completion', (group) => {
   test('completion never restores a suspended membership', async ({ client: api, assert }) => {
     await company()
     const userId = await createIdentity(person, { password })
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: userId,
+    await MembershipFactory.merge({
+      scopeId: companyId,
+      userId,
       role: 'editor',
       status: 'suspended',
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
     const user = await User.findOrFail(userId)
     const refused = await as(user).post(api.visit('api.memberships.store'))
     refused.assertStatus(409)
@@ -202,15 +200,7 @@ test.group('admission and membership completion', (group) => {
     const ownerUser = await company()
     const userId = await invitedIdentity('viewer')
     const adminId = await createIdentity('diana.prince@wayne.example', { password })
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: adminId,
-      role: 'admin',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
     // The Admin's session predates the revocation, which must still reach it.
     const { cookie } = await signIn(api, 'diana.prince@wayne.example', password)
     await expectStatus(
@@ -253,15 +243,7 @@ test.group('admission and membership completion', (group) => {
     await company()
     const userId = await invitedIdentity('viewer')
     const editorId = await createIdentity('barry.allen@wayne.example', { password })
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: editorId,
-      role: 'editor',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: companyId, userId: editorId, role: 'editor' }).create()
     const editorUser = await User.findOrFail(editorId)
     await expectStatus(as(editorUser).get(api.visit('api.admission_requests.index')), 403)
     await expectStatus(

@@ -1,3 +1,5 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
@@ -54,32 +56,26 @@ test.group('direct member resource association', (group) => {
     const barbaraId = (barbara.body().data as { user: { id: string } }).user.id
     const now = new Date().toISOString()
     const orderedAt = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString()
-    await db.table('memberships').insert([
+    await MembershipFactory.merge([
       {
-        scope_id: 'a-studio',
-        user_id: clarkId,
+        scopeId: 'a-studio',
+        userId: clarkId,
         role: 'editor',
-        status: 'active',
-        created_at: orderedAt(1),
-        updated_at: now,
+        createdAt: DateTime.fromISO(orderedAt(1)),
       },
       {
-        scope_id: 'a-studio',
-        user_id: dianaId,
+        scopeId: 'a-studio',
+        userId: dianaId,
         role: 'editor',
-        status: 'active',
-        created_at: orderedAt(2),
-        updated_at: now,
+        createdAt: DateTime.fromISO(orderedAt(2)),
       },
       {
-        scope_id: 'a-studio',
-        user_id: barbaraId,
+        scopeId: 'a-studio',
+        userId: barbaraId,
         role: 'editor',
-        status: 'active',
-        created_at: orderedAt(3),
-        updated_at: now,
+        createdAt: DateTime.fromISO(orderedAt(3)),
       },
-    ])
+    ]).createMany(3)
     await CompanyFactory.merge({
       id: 'a-loft',
       name: 'Stark Industries',
@@ -110,35 +106,29 @@ test.group('direct member resource association', (group) => {
         color: '#6366f1',
       },
     ]).createMany(3)
-    await db.table('account_member_resources').insert([
+    await MemberResourceFactory.merge([
       {
         id: 'link-clark',
-        company_id: 'a-studio',
-        user_id: clarkId,
-        resource_id: 'r-active',
+        companyId: 'a-studio',
+        userId: clarkId,
+        resourceId: 'r-active',
         revision: 'rev-clark',
-        created_at: now,
-        updated_at: now,
       },
       {
         id: 'link-diana',
-        company_id: 'a-studio',
-        user_id: dianaId,
-        resource_id: 'r-archived',
+        companyId: 'a-studio',
+        userId: dianaId,
+        resourceId: 'r-archived',
         revision: 'rev-diana',
-        created_at: now,
-        updated_at: now,
       },
-    ])
-    await db.table('account_member_resources').insert({
+    ]).createMany(2)
+    await MemberResourceFactory.merge({
       id: 'link-stark',
-      company_id: 'a-loft',
-      user_id: dianaId,
-      resource_id: 'r-stark',
+      companyId: 'a-loft',
+      userId: dianaId,
+      resourceId: 'r-stark',
       revision: 'rev-stark',
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
 
     const response = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
@@ -344,14 +334,7 @@ test.group('direct member resource association', (group) => {
         })
         .create()
     )
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: otherId,
-      role: 'viewer',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: otherId, role: 'viewer' }).create()
     const occupied = await put(otherId, 'r-barry', null)
     occupied.assertStatus(409)
     const clear = (userId: string, expectedRevision: string) =>

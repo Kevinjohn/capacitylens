@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import db from '@adonisjs/lucid/services/db'
 import type { ApiRequest } from '@japa/api-client'
 import User from '#models/user'
@@ -72,15 +73,11 @@ export async function fixture(client: any, targetRole: 'viewer' | 'editor' | 'ad
   const ownerId = String((owner.body().data as { user: { id: string } }).user.id)
   await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
   const { id: targetId } = await verifiedIdentity('clark.kent@wayne.example', 'Clark Kent')
-  const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: 'a-studio',
-    user_id: targetId,
+  await MembershipFactory.merge({
+    scopeId: 'a-studio',
+    userId: targetId,
     role: targetRole,
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  }).create()
   return { cookie, ownerId, targetId, owner: await User.findOrFail(ownerId) }
 }
 
@@ -94,15 +91,7 @@ export async function adminFixture(
     'diana.prince@themyscira.example',
     'Diana Prince'
   )
-  const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: 'a-studio',
-    user_id: companyOwnerId,
-    role: 'owner',
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: 'a-studio', userId: companyOwnerId }).create()
   await db
     .from('memberships')
     .where({ scope_id: 'a-studio', user_id: adminId })

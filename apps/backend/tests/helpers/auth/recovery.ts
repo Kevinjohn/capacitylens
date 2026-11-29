@@ -1,5 +1,5 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
-import db from '@adonisjs/lucid/services/db'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity } from '#tests/helpers/identities'
 
@@ -24,14 +24,6 @@ export async function company() {
   const ownerId = await createIdentity(owner, { name: 'Bruce Wayne' })
   await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
   const editorId = await createIdentity(editor, { name: 'Clark Kent' })
-  const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: companyId,
-    user_id: editorId,
-    role: 'editor',
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: companyId, userId: editorId, role: 'editor' }).create()
   return { ownerId, editorId }
 }

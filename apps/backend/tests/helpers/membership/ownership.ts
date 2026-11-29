@@ -1,5 +1,5 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
-import db from '@adonisjs/lucid/services/db'
 import {
   withSessionCookie,
   createFixtureCompanyForOwner,
@@ -31,14 +31,7 @@ export async function ownershipFixture(client: ApiClient) {
   const adminCookie = admin.cookie('adonis-session')!.value as string
   const adminId = await userIdByEmail('clark.kent@wayne.example')
   const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: 'a-studio',
-    user_id: adminId,
-    role: 'admin',
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: 'a-studio', userId: adminId, role: 'admin' }).create()
   return { ownerId, adminId, ownerCookie, adminCookie, now }
 }
 

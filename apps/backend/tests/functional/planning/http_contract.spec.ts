@@ -1,3 +1,4 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
@@ -714,20 +715,17 @@ test.group('authenticated typed planning transactions', (group) => {
         .where('id', person.id)
         .update({ avatar_url: imageFor(person.id) })
     }
-    const now = new Date().toISOString()
     for (const [memberId, resourceId] of [
       [userId, linked.id],
       [suspendedUserId, suspendedLink.id],
     ]) {
-      await db.table('account_member_resources').insert({
+      await MemberResourceFactory.merge({
         id: randomUUID(),
-        created_at: now,
-        updated_at: now,
-        company_id: companyId,
-        user_id: memberId,
-        resource_id: resourceId,
+        companyId,
+        userId: memberId,
+        resourceId,
         revision: randomUUID(),
-      })
+      }).create()
     }
     await db
       .from('memberships')

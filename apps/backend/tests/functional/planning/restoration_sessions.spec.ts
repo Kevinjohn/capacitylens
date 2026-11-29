@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -42,15 +43,7 @@ test.group('session-bound allocation restoration', (suite) => {
     const groupId = deleted.body().data.restoration.replacementGroupId
     const editor = await signIn(client, 'editor')
     const otherSession = await signInAgain(client, owner.email)
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-loft',
-      user_id: owner.userId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-loft', userId: owner.userId }).create()
     const loftRevision = await currentRevision(client, owner.cookie, 'a-loft')
     const loftBefore = await readState('a-loft', true)
     const studioBefore = await readState(companyId, true)

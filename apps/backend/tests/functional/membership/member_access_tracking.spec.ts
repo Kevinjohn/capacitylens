@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -78,15 +79,11 @@ test.group('company member access and tracking', (group) => {
     // against an open session rather than a fresh sign-in.
     const editorCookie = editor.cookie('adonis-session')!.value as string
     const editorId = await userIdByEmail('clark.kent@wayne.example')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: editorId,
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId: editorId,
       role: 'editor',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
     const initial = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
       ownerUser
@@ -177,14 +174,7 @@ test.group('company member access and tracking', (group) => {
     await insertProductRows('clients', [buildInternalClient('a-loft', now)])
     const ownerMembership = await db.from('memberships').where({ scope_id: 'a-studio' }).first()
     assert.isNotNull(ownerMembership)
-    await db.table('memberships').insert({
-      scope_id: 'a-loft',
-      user_id: ownerMembership.user_id,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-loft', userId: ownerMembership.user_id }).create()
     const editor = await signUpAndIn(client, {
       email: 'clark.kent@wayne.example',
       password,
@@ -192,16 +182,13 @@ test.group('company member access and tracking', (group) => {
     })
     editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
-    await db.table('memberships').insert(
+    await MembershipFactory.merge(
       ['a-studio', 'a-loft'].map((companyId) => ({
-        scope_id: companyId,
-        user_id: editorId,
+        scopeId: companyId,
+        userId: editorId,
         role: 'editor',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
       }))
-    )
+    ).createMany(2)
     for (const companyId of ['a-studio', 'a-loft']) {
       const enabled = await signedInAs(
         client.visit('api.member_sign_in_tracking.update', { companyId }),
@@ -258,15 +245,7 @@ test.group('company member access and tracking', (group) => {
     admin.assertStatus(200)
     const adminCookie = admin.cookie('adonis-session')!.value as string
     const adminId = await userIdByEmail('diana.prince@wayne.example')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: adminId,
-      role: 'admin',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: adminId, role: 'admin' }).create()
     const available = await withSessionCookie(client.visit('api.session.show'), adminCookie).send()
     available.assertStatus(200)
     const refusedWhileActive = await withSessionCookie(

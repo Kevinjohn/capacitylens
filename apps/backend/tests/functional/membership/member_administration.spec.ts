@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -51,14 +52,11 @@ test.group('company member administration', (group) => {
     editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
     const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: editorId,
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId: editorId,
       role: 'editor',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
     await db.table('password_reset_tokens').insert({
       tokenable_id: editorId,
       email: 'clark.kent@wayne.example',
@@ -150,15 +148,11 @@ test.group('company member administration', (group) => {
     })
     editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: editorId,
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId: editorId,
       role: 'editor',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
     const target = { companyId: 'a-studio', userId: editorId }
     const identity = {
       'x-account-operation-id': 'member-shared-command-0001',
@@ -252,15 +246,11 @@ test.group('company member administration', (group) => {
     })
     editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: editorId,
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId: editorId,
       role: 'editor',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
 
     const target = { companyId: 'a-studio', userId: editorId }
     const requests = [
@@ -378,25 +368,10 @@ test.group('company member administration', (group) => {
     const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
     const adminId = await userIdByEmail('diana.prince@wayne.example')
     const editorId = await userIdByEmail('clark.kent@wayne.example')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert([
-      {
-        scope_id: 'a-studio',
-        user_id: adminId,
-        role: 'admin',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        scope_id: 'a-studio',
-        user_id: editorId,
-        role: 'editor',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-    ])
+    await MembershipFactory.merge([
+      { scopeId: 'a-studio', userId: adminId, role: 'admin' },
+      { scopeId: 'a-studio', userId: editorId, role: 'editor' },
+    ]).createMany(2)
     const adminUser = await User.findOrFail(await userIdByEmail('diana.prince@wayne.example'))
     const invalidPromotion = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: editorId }),
@@ -466,15 +441,7 @@ test.group('company member administration', (group) => {
     })
     admin.assertStatus(200)
     const adminId = await userIdByEmail('diana.prince@wayne.example')
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: adminId,
-      role: 'admin',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: adminId, role: 'admin' }).create()
     const realNow = Date.now
     try {
       Date.now = () => realNow() + 16 * 60 * 1000

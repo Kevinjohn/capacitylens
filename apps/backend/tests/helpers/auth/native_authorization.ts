@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
 import type { ApiClient } from '@japa/api-client'
@@ -43,15 +44,7 @@ export function configureAuth(cleanup: (callback: () => void) => void) {
 export async function createMember(role: Role) {
   const email = `wayne-${randomUUID()}@example.test`
   const userId = await createIdentity(email, { password, name: 'Bruce Wayne' })
-  const timestamp = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: companyId,
-    user_id: userId,
-    role,
-    status: 'active',
-    created_at: timestamp,
-    updated_at: timestamp,
-  })
+  await MembershipFactory.merge({ scopeId: companyId, userId, role }).create()
   return { user: await User.findOrFail(userId), userId }
 }
 

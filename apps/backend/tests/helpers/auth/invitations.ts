@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import type User from '#models/user'
@@ -17,15 +18,7 @@ export async function company() {
 
 export async function member(email: string, role: 'admin' | 'editor' | 'viewer') {
   const userId = await createIdentity(email)
-  const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: companyId,
-    user_id: userId,
-    role,
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: companyId, userId, role }).create()
   return userId
 }
 

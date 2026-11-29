@@ -1,3 +1,5 @@
+import { DateTime } from 'luxon'
+import { MembershipFactory } from '#database/factories/membership_factory'
 import db from '@adonisjs/lucid/services/db'
 import {
   withSessionCookie,
@@ -65,14 +67,15 @@ export async function memberDirectoryFixture(client: Parameters<typeof signUpAnd
   await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', directoryCompanyId)
   const memberId = await createIdentity(memberEmail, { name: 'Clark Kent', password })
   await db.transaction(async (trx) => {
-    await trx.table('memberships').insert({
-      scope_id: directoryCompanyId,
-      user_id: memberId,
-      role: 'editor',
-      status: 'active',
-      created_at: directoryStamp,
-      updated_at: directoryStamp,
-    })
+    await MembershipFactory.client(trx)
+      .merge({
+        scopeId: directoryCompanyId,
+        userId: memberId,
+        role: 'editor',
+        createdAt: DateTime.fromISO(directoryStamp),
+        updatedAt: DateTime.fromISO(directoryStamp),
+      })
+      .create()
   })
   const contextResponse = await withSessionCookie(
     client.visit('api.masquerade.show'),

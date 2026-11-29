@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { ApiClient, type ApiRequest } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import { randomUUID } from 'node:crypto'
@@ -18,16 +19,8 @@ export async function seedDataOwner(seed: boolean | 'single' = true): Promise<Us
     ? String(existing.id)
     : await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
   const companies = await db.from('companies').select('id')
-  const now = new Date().toISOString()
   for (const company of companies)
-    await db.table('memberships').insert({
-      scope_id: company.id,
-      user_id: userId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: company.id, userId }).create()
   return User.findOrFail(userId)
 }
 
@@ -38,16 +31,8 @@ export async function resetAuthenticatedData(client: ApiClient, seed: boolean | 
     await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
   const { cookie, cookieHeader, userId } = await signIn(client, ownerEmail)
   const companies = await db.from('companies').select('id')
-  const now = new Date().toISOString()
   for (const company of companies)
-    await db.table('memberships').insert({
-      scope_id: company.id,
-      user_id: userId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: company.id, userId }).create()
   return { cookie, cookieHeader, userId }
 }
 
@@ -101,15 +86,7 @@ export async function grantDataOwner(userId: string, companyId: string) {
     .where({ user_id: userId, scope_id: companyId })
     .first()
   if (existing) return
-  const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: companyId,
-    user_id: userId,
-    role: 'owner',
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: companyId, userId }).create()
 }
 
 /** Inserts one isolated company for an existing native test user without clearing other rows. */
@@ -140,14 +117,7 @@ export async function createFixtureCompanyForOwner(
       trx
     )
     await insertProductRows('clients', [buildInternalClient(id, now)], trx)
-    await trx.table('memberships').insert({
-      scope_id: id,
-      user_id: userId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.client(trx).merge({ scopeId: id, userId }).create()
     await trx.table('company_planning_revisions').insert({ company_id: id, revision: 1 })
   })
   return id

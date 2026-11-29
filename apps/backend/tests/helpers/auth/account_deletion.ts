@@ -1,3 +1,5 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import {
@@ -30,14 +32,7 @@ export async function editorMember() {
     password: editor.password,
   })
   const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: companyId,
-    user_id: userId,
-    role: 'editor',
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: companyId, userId, role: 'editor' }).create()
   await db.table('account_invitations').insert({
     email: 'barbara.gordon@wayne.example',
     scope: '',
@@ -48,15 +43,13 @@ export async function editorMember() {
     created_at: now,
     updated_at: now,
   })
-  await db.table('account_member_resources').insert({
+  await MemberResourceFactory.merge({
     id: 'link-dick-person',
-    company_id: companyId,
-    user_id: userId,
-    resource_id: 'person-dick',
+    companyId,
+    userId,
+    resourceId: 'person-dick',
     revision: 'test',
-    created_at: now,
-    updated_at: now,
-  })
+  }).create()
   return userId
 }
 

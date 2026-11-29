@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
@@ -37,15 +38,7 @@ export async function retryCompany(client: ApiClient) {
   const owner = await signedUpPerson(client, 'bruce.wayne@wayne.example', 'Bruce Wayne')
   await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', companyId)
   const admin = await signedUpPerson(client, 'clark.kent@wayne.example', 'Clark Kent')
-  const now = new Date().toISOString()
-  await db.table('memberships').insert({
-    scope_id: companyId,
-    user_id: admin.id,
-    role: 'admin',
-    status: 'active',
-    created_at: now,
-    updated_at: now,
-  })
+  await MembershipFactory.merge({ scopeId: companyId, userId: admin.id, role: 'admin' }).create()
   return { owner, admin }
 }
 
