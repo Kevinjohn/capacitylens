@@ -1,24 +1,26 @@
 import vine from '@vinejs/vine'
 import { writableFields } from '@capacitylens/shared/types/entityFields'
-import { ACTIVITY_KINDS } from '@capacitylens/shared/types/entities'
 import {
-  boolean,
+  entityField,
   entityId,
   hasEntity,
-  nameText,
-  nullableId,
-  nullableUserText,
-  number,
   hasOperation,
-  presetColor,
   requireChanges,
   uuid,
 } from '#validators/planning/fields'
 
-const nameAndColor = { name: nameText(), color: presetColor() }
-const privateName = {
-  isPrivate: boolean().nullable().optional(),
-  codeName: nullableUserText().optional(),
+const clientFields = {
+  name: entityField('clients', 'name'),
+  color: entityField('clients', 'color'),
+  isPrivate: entityField('clients', 'isPrivate').optional(),
+  codeName: entityField('clients', 'codeName').optional(),
+}
+const projectFields = {
+  name: entityField('projects', 'name'),
+  color: entityField('projects', 'color'),
+  isPrivate: entityField('projects', 'isPrivate').optional(),
+  codeName: entityField('projects', 'codeName').optional(),
+  clientId: entityField('projects', 'clientId'),
 }
 
 const catalogueCreate = vine.union([
@@ -27,7 +29,7 @@ const catalogueCreate = vine.union([
     vine.object({
       entity: vine.literal('clients'),
       id: uuid(),
-      fields: vine.object({ ...nameAndColor, ...privateName }),
+      fields: vine.object(clientFields),
     })
   ),
   vine.union.if(
@@ -35,7 +37,7 @@ const catalogueCreate = vine.union([
     vine.object({
       entity: vine.literal('projects'),
       id: uuid(),
-      fields: vine.object({ ...nameAndColor, ...privateName, clientId: entityId() }),
+      fields: vine.object(projectFields),
     })
   ),
   vine.union.if(
@@ -43,7 +45,10 @@ const catalogueCreate = vine.union([
     vine.object({
       entity: vine.literal('phases'),
       id: uuid(),
-      fields: vine.object({ name: nameText(), projectId: entityId() }),
+      fields: vine.object({
+        name: entityField('phases', 'name'),
+        projectId: entityField('phases', 'projectId'),
+      }),
     })
   ),
   vine.union.if(
@@ -52,10 +57,10 @@ const catalogueCreate = vine.union([
       entity: vine.literal('activities'),
       id: uuid(),
       fields: vine.object({
-        name: nameText(),
-        kind: vine.enum(ACTIVITY_KINDS),
-        projectId: nullableId(),
-        phaseId: nullableId(),
+        name: entityField('activities', 'name'),
+        kind: entityField('activities', 'kind'),
+        projectId: entityField('activities', 'projectId'),
+        phaseId: entityField('activities', 'phaseId'),
       }),
     })
   ),
@@ -64,59 +69,55 @@ const catalogueCreate = vine.union([
       entity: vine.literal('disciplines'),
       id: uuid(),
       // The server appends a new discipline after the company's highest sort order.
-      fields: vine.object({ name: nameText(), color: presetColor().nullable() }),
+      fields: vine.object({
+        name: entityField('disciplines', 'name'),
+        color: entityField('disciplines', 'color'),
+      }),
     })
   ),
 ])
 
 export const clientChanges = vine
   .object({
-    name: nameText().optional(),
-    color: presetColor().optional(),
-    isPrivate: boolean().nullable().optional(),
-    codeName: nullableUserText().optional(),
+    name: entityField('clients', 'name').optional(),
+    color: entityField('clients', 'color').optional(),
+    isPrivate: entityField('clients', 'isPrivate').optional(),
+    codeName: entityField('clients', 'codeName').optional(),
   })
   // `builtin` is set only by the server, so a client change cannot name it.
   .use(requireChanges(['name', 'color', 'isPrivate', 'codeName']))
 
 export const projectChanges = vine
   .object({
-    name: nameText().optional(),
-    color: presetColor().optional(),
-    clientId: entityId().optional(),
-    isPrivate: boolean().nullable().optional(),
-    codeName: nullableUserText().optional(),
+    name: entityField('projects', 'name').optional(),
+    color: entityField('projects', 'color').optional(),
+    clientId: entityField('projects', 'clientId').optional(),
+    isPrivate: entityField('projects', 'isPrivate').optional(),
+    codeName: entityField('projects', 'codeName').optional(),
   })
   .use(requireChanges(writableFields('projects')))
 
 export const phaseChanges = vine
   .object({
-    name: nameText().optional(),
-    projectId: entityId().optional(),
+    name: entityField('phases', 'name').optional(),
+    projectId: entityField('phases', 'projectId').optional(),
   })
   .use(requireChanges(writableFields('phases')))
 
 export const activityChanges = vine
   .object({
-    name: nameText().optional(),
-    kind: vine.enum(ACTIVITY_KINDS).optional(),
-    projectId: nullableId().optional(),
-    phaseId: nullableId().optional(),
+    name: entityField('activities', 'name').optional(),
+    kind: entityField('activities', 'kind').optional(),
+    projectId: entityField('activities', 'projectId').optional(),
+    phaseId: entityField('activities', 'phaseId').optional(),
   })
   .use(requireChanges(writableFields('activities')))
 
 export const disciplineChanges = vine
   .object({
-    name: nameText().optional(),
-    color: presetColor().nullable().optional(),
-    sortOrder: number()
-      .use(
-        vine.createRule((value, _options, field) => {
-          if (Number.isSafeInteger(value)) return
-          field.report('Sort order must be a safe integer.', 'safeInteger', field)
-        })()
-      )
-      .optional(),
+    name: entityField('disciplines', 'name').optional(),
+    color: entityField('disciplines', 'color').optional(),
+    sortOrder: entityField('disciplines', 'sortOrder').optional(),
   })
   .use(requireChanges(writableFields('disciplines')))
 

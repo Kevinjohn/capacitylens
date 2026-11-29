@@ -1,52 +1,32 @@
 import vine from '@vinejs/vine'
-import {
-  EMPLOYMENT_TYPES,
-  MAX_HOURS_PER_DAY,
-  RESOURCE_ENGAGEMENTS,
-  RESOURCE_KINDS,
-} from '@capacitylens/shared/types/entities'
 import { areHalfDaysWithinWorkingDays } from '@capacitylens/shared/domain/resourceWorkingPattern'
 import { getResourceKindRule, holdsFixedValue } from '@capacitylens/shared/domain/resourceKind'
 import { normalizeUserText } from '@capacitylens/shared/lib/strings'
 import {
-  boolean,
-  calendarDate,
+  entityField,
   entityId,
-  nullableId,
-  nullableUserText,
-  number,
   hasOperation,
-  presetColor,
   requireChanges,
-  resourceAvatar,
-  userText,
   uuid,
   weekdays,
 } from '#validators/planning/fields'
 
 const resourceFields = {
-  kind: vine.enum(RESOURCE_KINDS),
-  name: nullableUserText(),
-  jobTitle: userText(),
-  avatarUrl: resourceAvatar(),
-  disciplineId: nullableId(),
-  employmentType: vine.enum(EMPLOYMENT_TYPES),
-  engagement: vine.enum(RESOURCE_ENGAGEMENTS),
-  workingHoursPerDay: number()
-    .max(MAX_HOURS_PER_DAY)
-    .use(
-      vine.createRule((value, _options, field) => {
-        if (typeof value === 'number' && value > 0) return
-        field.report('Working hours must be greater than zero.', 'positiveHours', field)
-      })()
-    ),
-  workingDays: weekdays(),
-  halfDays: weekdays(),
-  projectId: nullableId(),
-  color: presetColor(true),
-  isFavourite: boolean().nullable(),
-  firstAvailableDate: calendarDate().nullable(),
-  lastAvailableDate: calendarDate().nullable(),
+  kind: entityField('resources', 'kind'),
+  name: entityField('resources', 'name'),
+  jobTitle: entityField('resources', 'jobTitle'),
+  avatarUrl: entityField('resources', 'avatarUrl'),
+  disciplineId: entityField('resources', 'disciplineId'),
+  employmentType: entityField('resources', 'employmentType'),
+  engagement: entityField('resources', 'engagement'),
+  workingHoursPerDay: entityField('resources', 'workingHoursPerDay'),
+  workingDays: entityField('resources', 'workingDays'),
+  halfDays: entityField('resources', 'halfDays'),
+  projectId: entityField('resources', 'projectId'),
+  color: entityField('resources', 'color'),
+  isFavourite: entityField('resources', 'isFavourite'),
+  firstAvailableDate: entityField('resources', 'firstAvailableDate'),
+  lastAvailableDate: entityField('resources', 'lastAvailableDate'),
 }
 export const resourceChanges = {
   name: resourceFields.name.optional(),
@@ -56,6 +36,7 @@ export const resourceChanges = {
   employmentType: resourceFields.employmentType.optional(),
   engagement: resourceFields.engagement.optional(),
   workingHoursPerDay: resourceFields.workingHoursPerDay.optional(),
+  // A change cannot empty the working week; a new person's empty week is refused with its kind.
   workingDays: weekdays().minLength(1).optional(),
   halfDays: resourceFields.halfDays.optional(),
   projectId: resourceFields.projectId.optional(),

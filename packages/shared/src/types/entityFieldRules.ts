@@ -14,8 +14,34 @@ import {
 import { MAX_HOURS_PER_DAY } from './entityKeys.js'
 import type { FieldSpec } from './entityFields.js'
 
-// The value rule of each field kind in `ENTITY_FIELDS`, shared by the backend's stored-row check
-// and the company import, so a field follows one rule wherever its value arrives.
+// The value rule of each field kind in `ENTITY_FIELDS`, and the limits some fields add to their
+// kind. The backend's planning request schemas, its stored-row check and the company import all
+// read them, so a field follows one rule wherever its value arrives; each words its own refusals.
+
+/** The limits a field adds to its kind's rule. */
+export interface FieldLimits {
+  /** A number field's inclusive range. */
+  range?: { min: number; max: number }
+  /** A number field above `greaterThan` and at most `max`. */
+  aboveRange?: { greaterThan: number; max: number }
+  /** A number field holds a safe integer. */
+  safeInteger?: true
+  /** A weekday field holds at least one day. */
+  nonEmpty?: true
+  /** A text field has visible text once cleaned. */
+  notBlank?: true
+}
+
+/** The limits each field adds to its kind's rule, by field name, in every table that has it. */
+export const FIELD_LIMITS: Readonly<Record<string, FieldLimits | undefined>> = {
+  /** Allocated hours run from none to a full day. */
+  hoursPerDay: { range: { min: 0, max: MAX_HOURS_PER_DAY } },
+  /** A resource works more than no hours and at most a full day. */
+  workingHoursPerDay: { aboveRange: { greaterThan: 0, max: MAX_HOURS_PER_DAY } },
+  sortOrder: { safeInteger: true },
+  workingDays: { nonEmpty: true },
+  name: { notBlank: true },
+}
 
 /** The one entity id rule; the Internal client's generated id (`internal:<company id>`) needs the colon. */
 export const ENTITY_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._~:-]{0,127}$/
@@ -59,6 +85,30 @@ export function isSupportedTimeZone(value: unknown): value is string {
   }
 }
 
+/** Return whether a text value is empty once cleaned. */
+export function isBlankText(value: string, multiline = false) {
+  return normalizeUserText(value.normalize('NFC'), { multiline }).length === 0
+}
+
+type Refusal = { message: string; rule: string }
+
+/** The limits a finite number field adds to its kind. */
+function findNumberProblem(
+  value: number,
+  limits: FieldLimits | undefined,
+  fail: (reason: string) => Refusal
+): Refusal | undefined {
+  if (limits?.safeInteger && !Number.isSafeInteger(value)) return fail('must be a safe integer')
+  const { range, aboveRange } = limits ?? {}
+  if (range && (value < range.min || value > range.max)) {
+    return fail(`must be between ${range.min} and ${range.max}`)
+  }
+  if (aboveRange && (value <= aboveRange.greaterThan || value > aboveRange.max)) {
+    return fail(`must be greater than ${aboveRange.greaterThan} and at most ${aboveRange.max}`)
+  }
+  return undefined
+}
+
 /** The row facts that change a field rule. */
 export interface RowRuleContext {
   externalResource: boolean
@@ -76,7 +126,7 @@ export function findFieldProblem(
   spec: FieldSpec,
   value: unknown,
   context: RowRuleContext
-): { message: string; rule: string } | undefined {
+): Refusal | undefined {
   const fail = (reason: string) => ({ message: `${field} ${reason}.`, rule: 'entityField' })
   if (value === undefined) return undefined
   if (value === null) return spec.nullable ? undefined : fail('cannot be null')
@@ -92,7 +142,7 @@ export function findFieldProblem(
           : findTextProblem(value, multiline)
       if (problem === 'unsupported') return fail('contains unsupported characters')
       if (problem === 'tooLong') return fail('is too long')
-      if (field === 'name' && normalizeUserText(value.normalize('NFC')).length === 0) {
+      if (FIELD_LIMITS[field]?.notBlank && isBlankText(value)) {
         return fail('is required')
       }
       return undefined
@@ -103,16 +153,7 @@ export function findFieldProblem(
       if (typeof value !== 'number' || !Number.isFinite(value)) {
         return fail('must be a finite number')
       }
-      if (field === 'sortOrder' && !Number.isSafeInteger(value)) {
-        return fail('must be a safe integer')
-      }
-      if (field === 'hoursPerDay' && (value < 0 || value > MAX_HOURS_PER_DAY)) {
-        return fail(`must be between 0 and ${MAX_HOURS_PER_DAY}`)
-      }
-      if (field === 'workingHoursPerDay' && (value <= 0 || value > MAX_HOURS_PER_DAY)) {
-        return fail(`must be greater than 0 and at most ${MAX_HOURS_PER_DAY}`)
-      }
-      return undefined
+      return findNumberProblem(value, FIELD_LIMITS[field], fail)
     case 'date':
       return isValidISODate(value) ? undefined : fail('must be a valid calendar date (YYYY-MM-DD)')
     case 'timestamp':
@@ -124,7 +165,9 @@ export function findFieldProblem(
         : fail('must be a UTC timestamp with milliseconds')
     case 'weekdays':
       if (!isWeekdaySet(value)) return fail('must contain distinct weekdays from 0 to 6')
-      if (field === 'workingDays' && value.length === 0) return fail('must contain a working day')
+      if (FIELD_LIMITS[field]?.nonEmpty && value.length === 0) {
+        return fail('must contain a working day')
+      }
       return undefined
     case 'weekStart':
       return value === 0 || value === 1 ? undefined : fail('must be Sunday or Monday')

@@ -1,19 +1,18 @@
 import vine from '@vinejs/vine'
 import { writableFields } from '@capacitylens/shared/types/entityFields'
 import {
-  calendarDate,
   dateRange,
+  entityField,
   entityId,
-  nameText,
   hasOperation,
   requireChanges,
   uuid,
 } from '#validators/planning/fields'
 
 const closureFields = {
-  name: nameText(),
-  startDate: calendarDate(),
-  endDate: calendarDate(),
+  name: entityField('closures', 'name'),
+  startDate: entityField('closures', 'startDate'),
+  endDate: entityField('closures', 'endDate'),
 }
 export const closureChanges = {
   name: closureFields.name.optional(),
