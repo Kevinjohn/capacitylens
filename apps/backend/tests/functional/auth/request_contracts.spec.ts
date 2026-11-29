@@ -9,10 +9,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
 import { resetState } from '#tests/helpers/state_fixture'
 import { createIdentity, clearIdentities, signIn } from '#tests/helpers/identities'
-import {
-  asLoggedInDataOwner,
-  createFixtureCompanyForOwner,
-} from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import User from '#models/user'
 
@@ -137,13 +134,13 @@ test.group('ordinary authentication request contracts', (group) => {
       { status: 'revoked' },
       { extra: 'ignored' },
     ]) {
-      const response = await asLoggedInDataOwner(
+      const response = await signedInAs(
         client.visit('api.admission_requests.index').qs(query as never),
         owner
       ).send()
       assert.equal(response.status(), 200, JSON.stringify(query))
     }
-    const emptyCursor = await asLoggedInDataOwner(
+    const emptyCursor = await signedInAs(
       client.visit('api.admission_requests.index').qs({ cursor: '' }),
       owner
     ).send()
@@ -156,7 +153,7 @@ test.group('ordinary authentication request contracts', (group) => {
       'cursor[]=x',
       `cursor=${'x'.repeat(513)}`,
     ]) {
-      const response = await asLoggedInDataOwner(
+      const response = await signedInAs(
         // A raw query string, so the malformed shapes reach the server as written.
         client.visit('api.admission_requests.index').unsafeQs(query),
         owner

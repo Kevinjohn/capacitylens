@@ -1,7 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import {
-  asDataOwner,
+  withSessionCookie,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity } from '#tests/helpers/identities'
@@ -11,9 +11,9 @@ export const owner = { email: 'bruce.wayne@wayne.example', password: 'batman-sec
 export const editor = { email: 'dick.grayson@wayne.example', password: 'nightwing-secret-2026' }
 
 export const deleteAccount = (client: ApiClient, cookie: string, currentPassword: string) =>
-  asDataOwner(client.visit('api.account.destroy'), cookie).json({ currentPassword }).send()
+  withSessionCookie(client.visit('api.account.destroy'), cookie).json({ currentPassword }).send()
 export const companies = (client: ApiClient, cookie: string) =>
-  asDataOwner(client.visit('api.companies.index'), cookie).send()
+  withSessionCookie(client.visit('api.companies.index'), cookie).send()
 
 export async function company() {
   const ownerId = await createIdentity(owner.email, {

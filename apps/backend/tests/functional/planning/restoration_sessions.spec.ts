@@ -7,7 +7,6 @@ import {
   companyId,
   configureAuth,
   resetPlanningFixture,
-  session,
   signIn,
   signInAgain,
 } from '#tests/helpers/planning/functional_helpers'
@@ -22,6 +21,7 @@ import {
   restorationBatch,
   consumedAt,
 } from '#tests/helpers/planning/restoration_helpers'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('session-bound allocation restoration', (suite) => {
   suite.setup(() => freshDatabase())
@@ -89,7 +89,10 @@ test.group('session-bound allocation restoration', (suite) => {
     deleted.assertStatus(200)
     const groupId = deleted.body().data.restoration.replacementGroupId
     assert.exists(await restorationBatch(groupId))
-    const signedOut = await session(client.visit('api.session.destroy'), owner.cookie).send()
+    const signedOut = await withSessionCookie(
+      client.visit('api.session.destroy'),
+      owner.cookie
+    ).send()
     signedOut.assertStatus(200)
     assert.notExists(await restorationBatch(groupId))
     assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', groupId), 0)

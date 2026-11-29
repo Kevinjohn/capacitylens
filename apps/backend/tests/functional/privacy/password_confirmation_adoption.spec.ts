@@ -10,10 +10,7 @@ import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
 import PasswordConfirmationsController from '#controllers/password_confirmations_controller'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { readState } from '#tests/helpers/state_fixture'
-import {
-  asLoggedInDataOwner,
-  resetAuthenticatedData,
-} from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, resetAuthenticatedData } from '#tests/helpers/authenticated_data_fixture'
 import User from '#models/user'
 import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -31,7 +28,7 @@ test.group('package proof adoption boundaries', (group) => {
 
   test('a foreign Origin is refused on password proof issuance', async ({ client, assert }) => {
     const { userId } = await resetAuthenticatedData(client)
-    const response = await asLoggedInDataOwner(
+    const response = await signedInAs(
       client.visit('api.password_confirmations.store'),
       await User.findOrFail(userId)
     )
@@ -217,7 +214,7 @@ test.group('package proof adoption boundaries', (group) => {
     const baseRevision = await readPlanningRevision(companyId)
     const responses = [
       await issueProof(client, cookie, { ...anonymiseProofRequest, companyId: scope }),
-      await asLoggedInDataOwner(client.visit('api.imports.store'), user)
+      await signedInAs(client.visit('api.imports.store'), user)
         .json({ companyId: scope, document, baseRevision, confirmationId: 'missing' })
         .send(),
     ]
@@ -225,7 +222,7 @@ test.group('package proof adoption boundaries', (group) => {
       response.assertStatus(403)
       assert.deepEqual(response.body(), confirmationRequired)
     }
-    const anonymise = await asLoggedInDataOwner(
+    const anonymise = await signedInAs(
       client.visit('api.company_anonymisations.store', { companyId: scope }),
       user
     )

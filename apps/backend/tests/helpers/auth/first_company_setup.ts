@@ -1,6 +1,6 @@
 import type { ApiClient } from '@japa/api-client'
 import User from '#models/user'
-import { asDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { bootstrapInvitation, rememberSessionCookie } from '#tests/helpers/identities'
 
 export const email = 'bruce.wayne@wayne.example'
@@ -32,11 +32,11 @@ export async function acceptBootstrap(client: ApiClient) {
   accepted.assertStatus(201)
   rememberSessionCookie(accepted)
   const user = await User.findOrFail((accepted.body().data as { user: { id: string } }).user.id)
-  return { token, cookie: accepted.cookie('adonis-session')!.value, accepted, user }
+  return { token, cookie: accepted.cookie('adonis-session')!.value as string, accepted, user }
 }
 
 export async function setUp(client: ApiClient, cookie: string, name = 'Wayne Enterprises') {
-  return asDataOwner(client.visit('api.first_company_setup.store'), cookie)
+  return withSessionCookie(client.visit('api.first_company_setup.store'), cookie)
     .json({ name, weekStartsOn: 1, timeZone: 'Etc/GMT' })
     .send()
 }

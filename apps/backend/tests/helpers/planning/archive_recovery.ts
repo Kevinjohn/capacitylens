@@ -3,12 +3,10 @@ import type { AppData } from '@capacitylens/shared/types/entities'
 import type { ArchiveRecovery, ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
 import db from '@adonisjs/lucid/services/db'
 import { readState } from '#tests/helpers/state_fixture'
-import {
-  companyId,
-  intentSession,
-  type Credential,
-} from '#tests/helpers/planning/functional_helpers'
+import { companyId } from '#tests/helpers/planning/functional_helpers'
 import { mutationInput } from '#tests/helpers/planning/mutations'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import type User from '#models/user'
 
 export const stamp = '2026-10-01T00:00:00.000Z'
 export const privateClientName = 'Wayne Archive Client'
@@ -29,12 +27,8 @@ export function planning(response: { body(): unknown }) {
   return (response.body() as { data: PlanningBody }).data
 }
 
-export function requestWithContext<T extends ApiRequest>(
-  request: T,
-  cookie: string,
-  context?: string
-) {
-  const authenticated = intentSession(request, cookie)
+export function requestWithContext(request: ApiRequest, cookie: string, context?: string) {
+  const authenticated = withSessionCookie(request, cookie)
   return context ? authenticated.header('X-Masquerade-Context', context) : authenticated
 }
 
@@ -50,13 +44,13 @@ export function restoreOperation(entity: ArchiveRecoveryRow['entity'], id: strin
 
 export async function restore(
   client: ApiClient,
-  cookie: Credential,
+  cookie: User,
   entity: ArchiveRecoveryRow['entity'],
   id: string,
   baseRevision: number
 ) {
   const operation = restoreOperation(entity, id)
-  return intentSession(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  return signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
     .json(mutationInput(baseRevision, operation.intent))
     .send()
 }

@@ -8,7 +8,7 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit/errors'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import {
   captureMail,
   clearIdentities,
@@ -131,7 +131,10 @@ test.group('admission and membership completion', (group) => {
     await admission.operator.approve({ email: recoveryEmail })
 
     const secondSignIn = await signIn(api, recoveryEmail, password)
-    const admitted = await asDataOwner(api.visit('api.admission.show'), secondSignIn.cookie).send()
+    const admitted = await withSessionCookie(
+      api.visit('api.admission.show'),
+      secondSignIn.cookie
+    ).send()
     admitted.assertStatus(200)
     assert.isTrue(admitted.body().data.decision.admitted)
     const recoveryUsers = await db.from('users').where('email', recoveryEmail).select('id')
@@ -160,12 +163,17 @@ test.group('admission and membership completion', (group) => {
     await expectStatus(decide('reject'), 200)
     // One session throughout: each decision must reach a sign-in that already exists.
     const { cookie } = await signIn(api, person, password)
-    await expectStatus(planning(api, cookie), 403)
+    const planningOnSession = () =>
+      withSessionCookie(api.visit('api.planning.show', { companyId }), cookie).send()
+    await expectStatus(planningOnSession(), 403)
     await expectStatus(decide('approve'), 200)
-    await expectStatus(as(cookie).post(api.visit('api.memberships.store')), 200)
-    await expectStatus(planning(api, cookie), 200)
+    await expectStatus(
+      withSessionCookie(api.visit('api.memberships.store'), cookie).json({}).send(),
+      200
+    )
+    await expectStatus(planningOnSession(), 200)
     await expectStatus(decide('revoke'), 200)
-    await expectStatus(planning(api, cookie), 403)
+    await expectStatus(planningOnSession(), 403)
   })
 
   test('completion never restores a suspended membership', async ({ client: api, assert }) => {
@@ -205,13 +213,24 @@ test.group('admission and membership completion', (group) => {
     })
     // The Admin's session predates the revocation, which must still reach it.
     const { cookie } = await signIn(api, 'diana.prince@wayne.example', password)
-    await expectStatus(as(cookie).get(api.visit('api.admission_requests.index')), 200)
+    await expectStatus(
+      withSessionCookie(api.visit('api.admission_requests.index'), cookie).send(),
+      200
+    )
     await expectStatus(
       as(ownerUser).post(api.visit('api.admission_revocations.store', { userId: adminId })),
       200
     )
-    await expectStatus(as(cookie).get(api.visit('api.admission_requests.index')), 403)
-    await expectStatus(as(cookie).post(api.visit('api.admission_approvals.store', { userId })), 403)
+    await expectStatus(
+      withSessionCookie(api.visit('api.admission_requests.index'), cookie).send(),
+      403
+    )
+    await expectStatus(
+      withSessionCookie(api.visit('api.admission_approvals.store', { userId }), cookie)
+        .json({})
+        .send(),
+      403
+    )
   })
 
   test('a decision on a malformed account id answers the framework validation failure', async ({
@@ -293,7 +312,7 @@ test.group('address confirmation', (group) => {
     confirmed.assertStatus(200)
     assert.isFalse(await inspect())
     const signedIn = await signIn(api, person, chosen)
-    const me = await asDataOwner(api.visit('api.session.show'), signedIn.cookie).send()
+    const me = await withSessionCookie(api.visit('api.session.show'), signedIn.cookie).send()
     assert.isTrue(me.body().data.emailVerified)
     const old = await api
       .visit('api.session.store')

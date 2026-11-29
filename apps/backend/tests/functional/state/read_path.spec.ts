@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { replaceWithSeed } from '#tests/helpers/state_fixture'
-import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('read path', (group) => {
   group.setup(() => freshDatabase())
@@ -13,8 +13,8 @@ test.group('read path', (group) => {
   }) => {
     const state = await client.visit('api.company_state.show')
     state.assertStatus(401)
-    client = await resetAuthenticatedClient(client, true)
-    const identity = await client.visit('api.session.show')
+    const owner = await seedDataOwner(true)
+    const identity = await signedInAs(client.visit('api.session.show'), owner)
     identity.assertStatus(200)
     assert.equal(identity.body().data.user.email, 'bruce.wayne@wayne.example')
   })

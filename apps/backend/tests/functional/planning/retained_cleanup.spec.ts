@@ -7,7 +7,6 @@ import { captureMail } from '#tests/helpers/identities'
 import {
   configureAuth,
   resetPlanningFixture,
-  session,
   signIn,
   signInAgain,
 } from '#tests/helpers/planning/functional_helpers'
@@ -17,6 +16,7 @@ import {
   restoreAllocation,
   createActiveAllocation,
 } from '#tests/helpers/planning/retained_rows'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('retained planning cleanup', (suite) => {
   suite.setup(() => freshDatabase())
@@ -40,7 +40,10 @@ test.group('retained planning cleanup', (suite) => {
       .where('restoration_group_id', first.groupId)
       .first()
 
-    const signedOut = await session(client.visit('api.session.destroy'), owner.cookie).send()
+    const signedOut = await withSessionCookie(
+      client.visit('api.session.destroy'),
+      owner.cookie
+    ).send()
     signedOut.assertStatus(200)
 
     assert.isNull(await db.from('deleted_batches').where('id', first.groupId).first())
@@ -75,7 +78,10 @@ test.group('retained planning cleanup', (suite) => {
       .where('restoration_group_id', first.groupId)
       .select('mutation_id')
 
-    const signedOut = await session(client.visit('api.session.destroy'), owner.cookie).send()
+    const signedOut = await withSessionCookie(
+      client.visit('api.session.destroy'),
+      owner.cookie
+    ).send()
     signedOut.assertStatus(200)
 
     assert.isNull(await db.from('deleted_batches').where('id', first.groupId).first())
@@ -140,7 +146,7 @@ test.group('retained planning cleanup', (suite) => {
     const second = await deleteAllocation(client, secondCookie)
     const activeId = await createActiveAllocation(client, owner.cookie)
 
-    const changed = await session(client.visit('api.password.update'), owner.cookie)
+    const changed = await withSessionCookie(client.visit('api.password.update'), owner.cookie)
       .json({ currentPassword: 'batman-secret-2026', newPassword: 'another-batman-2026' })
       .send()
     changed.assertStatus(200)

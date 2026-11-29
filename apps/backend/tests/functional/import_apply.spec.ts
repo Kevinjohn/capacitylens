@@ -7,8 +7,8 @@ import hash from '@adonisjs/core/services/hash'
 import { seed } from '@capacitylens/shared/data/seed'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import {
-  asDataOwner,
-  asLoggedInDataOwner,
+  withSessionCookie,
+  signedInAs,
   createFixtureCompanyForOwner,
   resetAuthenticatedData,
 } from '#tests/helpers/authenticated_data_fixture'
@@ -44,7 +44,7 @@ test.group('beta import apply', (group) => {
     const memberships = await db.from('memberships').select('*')
     const identities = await db.from('users').select('*')
     const admissions = await db.from('account_admissions').select('*')
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     preview.assertStatus(200)
@@ -80,7 +80,7 @@ test.group('beta import apply', (group) => {
     assert.deepEqual(await db.from('users').select('*'), identities)
     assert.deepEqual(await db.from('account_admissions').select('*'), admissions)
     assert.deepEqual(full, original)
-    const repeatPreview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const repeatPreview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     repeatPreview.assertStatus(200)
@@ -101,7 +101,7 @@ test.group('beta import apply', (group) => {
       [redacted, 'completeness: only full exports can be imported'],
     ]
     for (const [value, error] of refusals) {
-      const response = await asLoggedInDataOwner(client.visit('api.import_previews.store'), user)
+      const response = await signedInAs(client.visit('api.import_previews.store'), user)
         .json({ companyId, document: value })
         .send()
       response.assertStatus(400)
@@ -122,7 +122,7 @@ test.group('beta import apply', (group) => {
     // The same instant the models store as `2026-11-24T10:11:12.000Z`, spelt without milliseconds.
     row.updatedAt = '2026-11-24T10:11:12Z'
 
-    const preview = await asLoggedInDataOwner(
+    const preview = await signedInAs(
       client.visit('api.import_previews.store'),
       await User.findOrFail(userId)
     )
@@ -149,7 +149,7 @@ test.group('beta import apply', (group) => {
     const before = await readState(companyId, true)
     const otherBefore = await readState('a-loft', true)
     const baseRevision = await revision()
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: foreign })
       .send()
     preview.assertStatus(409)
@@ -206,7 +206,7 @@ test.group('beta import apply', (group) => {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     preview.assertStatus(200)
@@ -289,7 +289,7 @@ test.group('beta import apply', (group) => {
         })
         .first()
     )
-    const restore = await asDataOwner(
+    const restore = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -334,7 +334,7 @@ test.group('beta import apply', (group) => {
     const wrongAction = await proof(client, cookie, {}, 'anonymise')
     const wrongProof = await apply(client, cookie, full, baseRevision, wrongAction)
     wrongProof.assertStatus(403)
-    const wrongCompany = await asDataOwner(client.visit('api.imports.store'), cookie)
+    const wrongCompany = await withSessionCookie(client.visit('api.imports.store'), cookie)
       .json({
         companyId: 'a-loft',
         document: full,
@@ -366,7 +366,7 @@ test.group('beta import apply', (group) => {
     const bytes = Buffer.byteLength(JSON.stringify(full))
     assert.isAbove(bytes, 1024 * 1024)
     assert.isBelow(bytes, 5 * 1024 * 1024)
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     preview.assertStatus(200)
@@ -446,7 +446,7 @@ test.group('beta import apply', (group) => {
     const documentWithPrototypeKey = JSON.parse(JSON.stringify(full)) as CompanyExport
     documentWithPrototypeKey.data.clients[0] = clientWithPrototypeKey
 
-    const preview = await asLoggedInDataOwner(
+    const preview = await signedInAs(
       client.visit('api.import_previews.store'),
       await User.findOrFail(userId)
     )
@@ -544,7 +544,7 @@ test.group('beta import apply', (group) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const full = await document()
     const baseRevision = await revision()
-    const denied = await asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+    const denied = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
       .json({
         action: 'import',
         companyId,
@@ -562,7 +562,7 @@ test.group('beta import apply', (group) => {
       .update({ role: 'admin' })
     const roleDenied = await apply(client, cookie, full, baseRevision, roleProof)
     roleDenied.assertStatus(403)
-    const previewDenied = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const previewDenied = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     previewDenied.assertStatus(403)
@@ -609,7 +609,7 @@ test.group('beta import apply', (group) => {
       return result
     }
     try {
-      const request = asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+      const request = withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
         .json({
           action: 'import',
           companyId,

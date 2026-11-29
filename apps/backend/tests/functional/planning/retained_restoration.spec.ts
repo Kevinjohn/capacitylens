@@ -7,7 +7,6 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  session,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
 import app from '@adonisjs/core/services/app'
@@ -20,6 +19,7 @@ import {
   type Target,
   deleteTarget,
 } from '#tests/helpers/planning/retained_rows'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 const restoration = await app.container.make(RestorationService)
 
@@ -105,7 +105,7 @@ test.group('retained restoration reads', (suite) => {
       const locallyRead = await readState(companyId, true)
       assert.isFalse(locallyRead[target].some((item) => item.id === ids[target]))
 
-      const planning = await session(
+      const planning = await withSessionCookie(
         client.visit('api.planning.show', { companyId }),
         cookie
       ).send()
@@ -114,7 +114,7 @@ test.group('retained restoration reads', (suite) => {
       assert.notInclude(planning.text(), 'deletedBatchId')
       assert.notInclude(planning.text(), 'deleted_batch_id')
 
-      const exported = await session(
+      const exported = await withSessionCookie(
         client.visit('api.company_state.show').qs({ companyId, includeInactive: '1' }),
         cookie
       ).send()
@@ -134,7 +134,7 @@ test.group('retained restoration reads', (suite) => {
     const { cookie } = await signIn(client)
     const data = await readState(companyId, true)
     const allocation = { ...newAllocation(data), note: 'Gotham retained note' }
-    const created = await session(
+    const created = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -154,7 +154,7 @@ test.group('retained restoration reads', (suite) => {
     assert.equal(restoredRowBeforeReuse.deleted_batch_id, groupId)
 
     assert.equal(await db.transaction((trx) => restoration.countRestorableItems(trx, companyId)), 1)
-    const reused = await session(
+    const reused = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -178,7 +178,7 @@ test.group('retained restoration reads', (suite) => {
 
     assert.equal(await db.transaction((trx) => restoration.countRestorableItems(trx, companyId)), 0)
     const beforeRefusal = await readState(companyId, true)
-    const refused = await session(
+    const refused = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -227,7 +227,7 @@ test.group('retained restoration reads', (suite) => {
       .select('*')
     await db.from('deleted_rows').where('deleted_batch_id', groupId).delete()
 
-    const refused = await session(
+    const refused = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )

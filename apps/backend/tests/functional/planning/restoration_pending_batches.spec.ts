@@ -10,7 +10,6 @@ import {
   companyId,
   configureAuth,
   resetPlanningFixture,
-  session,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
 import {
@@ -20,6 +19,7 @@ import {
   currentRevision,
   restorationBatch,
 } from '#tests/helpers/planning/restoration_helpers'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('typed catalogue and time-off restoration', (suite) => {
   suite.setup(() => freshDatabase())
@@ -99,7 +99,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     assert.equal(changed.body().code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
     assert.equal(changed.body().restorableItemCount, 1)
     assert.isNotNull(await restorationBatch(groupId))
-    const confirmed = await session(
+    const confirmed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -168,7 +168,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     assert.equal(changed.body().code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
     assert.equal(changed.body().restorableItemCount, 1)
     assert.isNotNull(await restorationBatch(groupId))
-    const confirmed = await session(
+    const confirmed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -271,7 +271,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       },
     }
     const request = (confirmedRestorationCount?: number, baseRevision = 2) =>
-      session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+      withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({
           mutationId,
           baseRevision,

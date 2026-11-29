@@ -2,10 +2,7 @@ import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
-import {
-  asLoggedInDataOwner,
-  createFixtureCompanyForOwner,
-} from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { resetState } from '#tests/helpers/state_fixture'
 import { signUpAndIn } from '#tests/helpers/identities'
 import { CompanyFactory } from '#database/factories/company_factory'
@@ -143,7 +140,7 @@ test.group('direct member resource association', (group) => {
       updated_at: now,
     })
 
-    const response = await asLoggedInDataOwner(
+    const response = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
       ownerUser
     ).send()
@@ -220,7 +217,7 @@ test.group('direct member resource association', (group) => {
       },
     ]).createMany(4)
     const put = (userId: string, resourceId: string, expectedRevision: string | null) =>
-      asLoggedInDataOwner(
+      signedInAs(
         client
           .visit('api.member_resource_link.update', { companyId: 'a-studio', userId })
           .header('sec-fetch-site', 'same-origin'),
@@ -243,7 +240,7 @@ test.group('direct member resource association', (group) => {
       .count('* as total')
     assert.equal(Number(auditCountBeforeLink[0].total), 0)
     const createLinkOperation = () =>
-      asLoggedInDataOwner(
+      signedInAs(
         client
           .visit('api.member_resource_link.update', { companyId: 'a-studio', userId: ownerId })
           .header('sec-fetch-site', 'same-origin'),
@@ -273,7 +270,7 @@ test.group('direct member resource association', (group) => {
       .count('* as total')
     assert.equal(Number(auditCountAfterLink[0].total), 1)
     const repeatLink = () =>
-      asLoggedInDataOwner(
+      signedInAs(
         client
           .visit('api.member_resource_link.update', { companyId: 'a-studio', userId: ownerId })
           .header('sec-fetch-site', 'same-origin'),
@@ -307,7 +304,7 @@ test.group('direct member resource association', (group) => {
     const archivedCurrent = await put(ownerId, 'r-barry', revision)
     archivedCurrent.assertStatus(409)
     const unlink = () =>
-      asLoggedInDataOwner(
+      signedInAs(
         client
           .visit('api.member_resource_link.destroy', { companyId: 'a-studio', userId: ownerId })
           .header('sec-fetch-site', 'same-origin'),
@@ -358,7 +355,7 @@ test.group('direct member resource association', (group) => {
     const occupied = await put(otherId, 'r-barry', null)
     occupied.assertStatus(409)
     const clear = (userId: string, expectedRevision: string) =>
-      asLoggedInDataOwner(
+      signedInAs(
         client
           .visit('api.member_resource_link.destroy', { companyId: 'a-studio', userId })
           .header('sec-fetch-site', 'same-origin'),

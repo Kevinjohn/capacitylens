@@ -1,10 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import type User from '#models/user'
-import {
-  asLoggedInDataOwner,
-  createFixtureCompanyForOwner,
-} from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity } from '#tests/helpers/identities'
 
 export const companyId = 'a-studio'
@@ -33,7 +30,7 @@ export async function member(email: string, role: 'admin' | 'editor' | 'viewer')
 }
 
 export const invite = (client: ApiClient, user: User, email: string, role = 'editor') =>
-  asLoggedInDataOwner(client.visit('api.invitations.store'), user)
+  signedInAs(client.visit('api.invitations.store'), user)
     .timeout({ response: 10000, deadline: 15000 })
     // The role is deliberately untyped so a test can send `owner` and reach the refusal.
     .json({ companyId, email, role } as never)

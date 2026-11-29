@@ -1,7 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { buildCompanyExport, type CompanyExport } from '@capacitylens/shared/data/companyExport'
-import { asDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { fixturePassword } from '#tests/helpers/identities'
 import { readState } from '#tests/helpers/state_fixture'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
@@ -26,7 +26,7 @@ export async function deleteForRestoration(
   if (!allocation) throw new Error('The restoration fixture has no allocation.')
   const baseRevision = await readPlanningRevision(targetCompanyId)
   const mutationId = randomUUID()
-  const response = await asDataOwner(
+  const response = await withSessionCookie(
     client.visit('api.planning_mutations.store', { companyId: targetCompanyId }),
     cookie
   )
@@ -46,7 +46,7 @@ export async function deleteForRestoration(
 }
 
 export async function proof(client: ApiClient, cookie: string, intent: unknown, action = 'import') {
-  const result = await asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+  const result = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
     // The helper takes any action and intent; each test supplies a valid pair.
     .json({ action, companyId, intent, password: fixturePassword } as never)
     .send()
@@ -61,7 +61,7 @@ export async function apply(
   baseRevision: number,
   confirmationId?: string
 ) {
-  return asDataOwner(client.visit('api.imports.store'), cookie)
+  return withSessionCookie(client.visit('api.imports.store'), cookie)
     .json({
       companyId,
       document: documentValue,

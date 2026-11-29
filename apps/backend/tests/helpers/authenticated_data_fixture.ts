@@ -6,7 +6,6 @@ import { insertProductRows } from '#tests/helpers/product_rows'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
 import { createIdentity, sessionCookieHeader, signIn } from '#tests/helpers/identities'
-import { loggedInDataClient } from '#tests/helpers/data/logged_in_client'
 import User from '#models/user'
 
 const ownerEmail = 'bruce.wayne@wayne.example'
@@ -52,8 +51,13 @@ export async function resetAuthenticatedData(client: ApiClient, seed: boolean | 
   return { cookie, cookieHeader, userId }
 }
 
-/** Applies a real native session and its current write context to a Japa request. */
-export function asDataOwner<T extends ApiRequest>(request: T, cookie: string): T {
+/**
+ * Replays a session cookie from a real sign-in, with its current write context. Only for specs
+ * whose subject is that one session: sign-out, password changes, password confirmations,
+ * restoration and history, which are bound to the session that made them. Every other spec signs
+ * in with `signedInAs`.
+ */
+export function withSessionCookie<T extends ApiRequest>(request: T, cookie: string): T {
   return request
     .setup(async (prepared) => {
       prepared.withCookie('adonis-session', cookie)
@@ -72,7 +76,7 @@ export function asDataOwner<T extends ApiRequest>(request: T, cookie: string): T
 }
 
 /** Signs `user` in with `loginAs` and applies their current write context to a Japa request. */
-export function asLoggedInDataOwner<T extends ApiRequest>(request: T, user: User): T {
+export function signedInAs<T extends ApiRequest>(request: T, user: User): T {
   return request
     .loginAs(user)
     .setup(async (prepared) => {
@@ -88,34 +92,6 @@ export function asLoggedInDataOwner<T extends ApiRequest>(request: T, user: User
         prepared.header('X-Masquerade-Context', body.masqueradeToken)
     })
     .header('sec-fetch-site', 'same-origin') as T
-}
-
-/**
- * Authenticates with a reused native session cookie, or with a fresh `loginAs` sign-in for a
- * user. Pass a cookie when a test must prove a decision reaches a session that already exists.
- */
-export function asActor<T extends ApiRequest>(request: T, actor: string | User): T {
-  return typeof actor === 'string'
-    ? asDataOwner(request, actor)
-    : asLoggedInDataOwner(request, actor)
-}
-
-/** Preserves an API client's normal request methods while adding a proved native session. */
-export function authenticatedDataClient(client: ApiClient, cookie: string): ApiClient {
-  const methods = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'visit'])
-  return new Proxy(client, {
-    get(target, key) {
-      const value = Reflect.get(target, key)
-      if (typeof key !== 'string' || !methods.has(key) || typeof value !== 'function')
-        return typeof value === 'function' ? value.bind(target) : value
-      return (...args: unknown[]) => asDataOwner(value.apply(target, args), cookie)
-    },
-  })
-}
-
-/** Resets disposable company data and returns a client signed in as the owner with `loginAs`. */
-export async function resetAuthenticatedClient(client: ApiClient, seed: boolean | 'single' = true) {
-  return loggedInDataClient(client, await seedDataOwner(seed))
 }
 
 /** Gives a fixture user explicit standing in a company inserted directly by a test. */

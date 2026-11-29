@@ -1,5 +1,8 @@
 import { request as httpRequest } from 'node:http'
-import { asDataOwner, type resetAuthenticatedData } from '#tests/helpers/authenticated_data_fixture'
+import {
+  withSessionCookie,
+  type resetAuthenticatedData,
+} from '#tests/helpers/authenticated_data_fixture'
 
 export function postRawJson(
   body: Buffer,
@@ -42,7 +45,7 @@ export async function readContextToken(
   client: Parameters<typeof resetAuthenticatedData>[0],
   cookie: string
 ) {
-  const response = await asDataOwner(client.visit('api.masquerade.show'), cookie).send()
+  const response = await withSessionCookie(client.visit('api.masquerade.show'), cookie).send()
   response.assertStatus(200)
   const token = (response.body()!.data as { masqueradeToken?: unknown }).masqueradeToken
   if (typeof token !== 'string' || !token)

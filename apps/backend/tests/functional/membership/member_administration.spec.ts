@@ -4,8 +4,8 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { resetState } from '#tests/helpers/state_fixture'
 import {
-  asDataOwner,
-  asLoggedInDataOwner,
+  withSessionCookie,
+  signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { signUpAndIn } from '#tests/helpers/identities'
@@ -72,7 +72,7 @@ test.group('company member administration', (group) => {
       'idempotency-key': 'member-role-idempotency-0001',
     }
     const requestRole = (role: 'admin' | 'viewer') =>
-      asLoggedInDataOwner(client.visit('api.members.update', target), ownerUser)
+      signedInAs(client.visit('api.members.update', target), ownerUser)
         .headers(identity)
         .json({ role })
         .send()
@@ -107,10 +107,7 @@ test.group('company member administration', (group) => {
       .from('audit_entries')
       .where({ company_id: 'a-studio', operation: 'member.role_changed', entity_id: editorId })
     assert.lengthOf(audits, 1)
-    const unchanged = await asLoggedInDataOwner(
-      client.visit('api.members.update', target),
-      ownerUser
-    )
+    const unchanged = await signedInAs(client.visit('api.members.update', target), ownerUser)
       .headers({
         'x-account-operation-id': 'member-role-command-noop-0001',
         'idempotency-key': 'member-role-idempotency-noop-0001',
@@ -124,7 +121,7 @@ test.group('company member administration', (group) => {
       .first()
     assert.equal(Number(unchangedRevision?.revision), 2)
     const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
-    const refused = await asLoggedInDataOwner(
+    const refused = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: ownerId }),
       ownerUser
     )
@@ -168,12 +165,12 @@ test.group('company member administration', (group) => {
       'idempotency-key': 'member-shared-key-0001',
     }
     const role = () =>
-      asLoggedInDataOwner(client.visit('api.members.update', target), ownerUser)
+      signedInAs(client.visit('api.members.update', target), ownerUser)
         .headers(identity)
         .json({ role: 'admin' })
         .send()
     const status = () =>
-      asLoggedInDataOwner(client.visit('api.member_status.update', target), ownerUser)
+      signedInAs(client.visit('api.member_status.update', target), ownerUser)
         .headers(identity)
         .json({ status: 'suspended' })
         .send()
@@ -270,7 +267,7 @@ test.group('company member administration', (group) => {
       {
         name: 'invalid role',
         send: () =>
-          asLoggedInDataOwner(client.visit('api.members.update', target), ownerUser)
+          signedInAs(client.visit('api.members.update', target), ownerUser)
             // Deliberately outside the generated body type, to reach the server's refusal.
             .json({ role: 'operator' } as never)
             .send(),
@@ -278,7 +275,7 @@ test.group('company member administration', (group) => {
       {
         name: 'unknown role field',
         send: () =>
-          asLoggedInDataOwner(client.visit('api.members.update', target), ownerUser)
+          signedInAs(client.visit('api.members.update', target), ownerUser)
             // Deliberately outside the generated body type, to reach the server's refusal.
             .json({ role: 'admin', extra: true } as never)
             .send(),
@@ -286,7 +283,7 @@ test.group('company member administration', (group) => {
       {
         name: 'invalid status',
         send: () =>
-          asLoggedInDataOwner(client.visit('api.member_status.update', target), ownerUser)
+          signedInAs(client.visit('api.member_status.update', target), ownerUser)
             // Deliberately outside the generated body type, to reach the server's refusal.
             .json({ status: 'removed' } as never)
             .send(),
@@ -294,7 +291,7 @@ test.group('company member administration', (group) => {
       {
         name: 'unknown status field',
         send: () =>
-          asLoggedInDataOwner(client.visit('api.member_status.update', target), ownerUser)
+          signedInAs(client.visit('api.member_status.update', target), ownerUser)
             // Deliberately outside the generated body type, to reach the server's refusal.
             .json({ status: 'suspended', extra: true } as never)
             .send(),
@@ -302,7 +299,7 @@ test.group('company member administration', (group) => {
       {
         name: 'invalid tracking value',
         send: () =>
-          asLoggedInDataOwner(
+          signedInAs(
             client.visit('api.member_sign_in_tracking.update', { companyId: 'a-studio' }),
             ownerUser
           )
@@ -312,7 +309,7 @@ test.group('company member administration', (group) => {
       {
         name: 'unknown tracking field',
         send: () =>
-          asLoggedInDataOwner(
+          signedInAs(
             client.visit('api.member_sign_in_tracking.update', { companyId: 'a-studio' }),
             ownerUser
           )
@@ -401,7 +398,7 @@ test.group('company member administration', (group) => {
       },
     ])
     const adminUser = await User.findOrFail(await userIdByEmail('diana.prince@wayne.example'))
-    const invalidPromotion = await asLoggedInDataOwner(
+    const invalidPromotion = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: editorId }),
       adminUser
     )
@@ -412,7 +409,7 @@ test.group('company member administration', (group) => {
       (invalidPromotion.body() as unknown as { code: string }).code,
       'E_OWNER_TRANSFER_REQUIRED'
     )
-    const ownerDemotion = await asLoggedInDataOwner(
+    const ownerDemotion = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: ownerId }),
       adminUser
     )
@@ -420,7 +417,7 @@ test.group('company member administration', (group) => {
       .send()
     ownerDemotion.assertStatus(403)
     // The package refuses self-management, so an Admin cannot change their own role.
-    const selfDemotion = await asLoggedInDataOwner(
+    const selfDemotion = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: adminId }),
       adminUser
     )
@@ -432,7 +429,7 @@ test.group('company member administration', (group) => {
       .where({ scope_id: 'a-studio', user_id: adminId })
       .first()
     assert.equal(unchangedAdmin.role, 'admin')
-    const unauthorized = await asLoggedInDataOwner(
+    const unauthorized = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: editorId }),
       await User.findOrFail(editorId)
     )
@@ -481,10 +478,10 @@ test.group('company member administration', (group) => {
     const realNow = Date.now
     try {
       Date.now = () => realNow() + 16 * 60 * 1000
-      const cookie = admin.cookie('adonis-session')!.value
-      const current = await asDataOwner(client.visit('api.session.show'), cookie).send()
+      const cookie = admin.cookie('adonis-session')!.value as string
+      const current = await withSessionCookie(client.visit('api.session.show'), cookie).send()
       current.assertStatus(200)
-      const second = await asDataOwner(client.visit('api.first_company_setup.store'), cookie)
+      const second = await withSessionCookie(client.visit('api.first_company_setup.store'), cookie)
         .json({ name: 'Stark Industries' })
         .send()
       second.assertStatus(409)

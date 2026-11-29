@@ -1,5 +1,8 @@
 import { test } from '@japa/runner'
-import { resetCookieDataOwner } from '#tests/helpers/data/data_owner'
+import {
+  resetAuthenticatedData,
+  withSessionCookie,
+} from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { postRaw } from '#tests/helpers/data/raw_http'
 
@@ -20,10 +23,9 @@ test.group('HTTP parser regressions', (group) => {
     client,
     assert,
   }) => {
-    const fixture = await resetCookieDataOwner(client, true)
-    client = fixture.client
-    const cookie = fixture.cookie
-    const context = await client.visit('api.masquerade.show').send()
+    // The raw requests below bypass Japa, so they carry a real sign-in's session cookie.
+    const { cookie } = await resetAuthenticatedData(client, true)
+    const context = await withSessionCookie(client.visit('api.masquerade.show'), cookie).send()
     context.assertStatus(200)
     const masqueradeToken = (context.body()!.data as unknown as { masqueradeToken?: unknown })
       .masqueradeToken

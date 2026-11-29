@@ -6,10 +6,7 @@ import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import {
-  asLoggedInDataOwner,
-  createFixtureCompanyForOwner,
-} from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
 import { companyId, owner, waiting } from '#tests/helpers/auth/account_gate'
 
@@ -135,7 +132,7 @@ test.group('account gate', (group) => {
       assert.isObject(body.decision)
     }
     // The body is invalid; the gate answers before the handler reads it.
-    const write = await asLoggedInDataOwner(
+    const write = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       user
     )
@@ -154,10 +151,7 @@ test.group('account gate', (group) => {
       const reached = await get(request)
       reached.assertStatus(status)
     }
-    const requested = await asLoggedInDataOwner(
-      client.visit('api.admission_requests.store'),
-      user
-    ).send()
+    const requested = await signedInAs(client.visit('api.admission_requests.store'), user).send()
     requested.assertStatus(200)
     // The remaining limited routes pass the gate; their handlers then refuse a person with no
     // access, in their own words.
@@ -171,13 +165,13 @@ test.group('account gate', (group) => {
       'api.admission_rejections.store',
       'api.admission_revocations.store',
     ] as const) {
-      limited.push(await asLoggedInDataOwner(client.visit(name, { userId: ownerId }), user).send())
+      limited.push(await signedInAs(client.visit(name, { userId: ownerId }), user).send())
     }
     limited.push(
-      await asLoggedInDataOwner(client.visit('api.masquerade.store', { companyId }), user)
+      await signedInAs(client.visit('api.masquerade.store', { companyId }), user)
         .json({ userId: ownerId } as never)
         .send(),
-      await asLoggedInDataOwner(client.visit('api.masquerade.destroy'), user).send()
+      await signedInAs(client.visit('api.masquerade.destroy'), user).send()
     )
     for (const response of limited) {
       assert.notEqual(response.status(), 401)

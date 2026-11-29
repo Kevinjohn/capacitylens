@@ -6,7 +6,6 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import {
   companyId,
   configureAuth,
-  loginAsMember,
   newAllocation,
   resetPlanningFixture,
   signIn,
@@ -179,7 +178,7 @@ test.group('server-held undo and redo', (suite) => {
     configureAuth(cleanup)
     const owner = new Page(client, await cookieFor(client))
     await createAllocation(owner)
-    const viewerSignIn = await loginAsMember('viewer')
+    const viewerSignIn = await signIn(client, 'viewer')
     const viewer = new Page(client, viewerSignIn.cookie)
     await viewer.read()
 

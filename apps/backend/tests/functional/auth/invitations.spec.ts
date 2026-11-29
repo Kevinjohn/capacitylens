@@ -10,7 +10,7 @@ import {
 import env from '#start/env'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { bootstrapInvitation, rememberSessionCookie } from '#tests/helpers/identities'
 import { captureMail, clearIdentities, expectStatus } from '#tests/helpers/identities'
 import { requestBarrier } from '#tests/helpers/request_barrier'
@@ -43,7 +43,7 @@ test.group('company invitations', (group) => {
     const sent = await invite(client, ownerUser, 'Clark.Kent@Wayne.example')
     sent.assertStatus(201)
     assert.include(sent.body().data, { role: 'editor', preauthEmail: invitee, emailed: true })
-    const listed = await asLoggedInDataOwner(
+    const listed = await signedInAs(
       client.visit('api.invitations.index', { companyId }),
       ownerUser
     ).send()
@@ -80,14 +80,14 @@ test.group('company invitations', (group) => {
     )
     // Acceptance confirms the address; company data still waits for an Owner or Admin approval.
     rememberSessionCookie(accepted)
-    const inviteeCookie = accepted.cookie('adonis-session')!.value
-    const pending = await asDataOwner(client.visit('api.session.show'), inviteeCookie).send()
+    const inviteeCookie = accepted.cookie('adonis-session')!.value as string
+    const pending = await withSessionCookie(client.visit('api.session.show'), inviteeCookie).send()
     assert.isTrue(pending.body().data.emailVerified)
     assert.isFalse(pending.body().data.admission.admitted)
     const planning = () =>
-      asDataOwner(client.visit('api.planning.show', { companyId }), inviteeCookie).send()
+      withSessionCookie(client.visit('api.planning.show', { companyId }), inviteeCookie).send()
     await expectStatus(planning(), 403)
-    const approved = await asLoggedInDataOwner(
+    const approved = await signedInAs(
       client.visit('api.admission_approvals.store', { userId }),
       ownerUser
     ).send()
@@ -199,12 +199,12 @@ test.group('company invitations', (group) => {
     sent.assertStatus(202)
     assert.deepEqual(sent.body().data, { committed: true, emailed: false })
     assert.lengthOf(await db.from('account_invitations'), 1)
-    const listed = await asLoggedInDataOwner(
+    const listed = await signedInAs(
       client.visit('api.invitations.index', { companyId }),
       ownerUser
     ).send()
     const { id } = (listed.body() as { data: { invites: { id: number }[] } }).data.invites[0]
-    const resent = await asLoggedInDataOwner(
+    const resent = await signedInAs(
       client.visit('api.invitation_deliveries.store', { companyId, id }),
       ownerUser
     ).send()
@@ -260,10 +260,7 @@ test.group('company invitations', (group) => {
     const ownerUser = await User.findOrFail(await company())
     for (const id of ['abc', '0', '1.5', '9007199254740992']) {
       for (const route of ['api.invitation_deliveries.store', 'api.invitations.destroy'] as const) {
-        const response = await asLoggedInDataOwner(
-          client.visit(route, { companyId, id }),
-          ownerUser
-        ).send()
+        const response = await signedInAs(client.visit(route, { companyId, id }), ownerUser).send()
         response.assertStatus(422)
         assert.deepEqual(failedFields(response.body()), ['params.id'], `${route} ${id}`)
       }
@@ -288,7 +285,7 @@ test.group('company invitations', (group) => {
     const sent = await invite(client, ownerUser, invitee)
     const first = mail.tokenFor(invitee)
     const { id } = sent.body().data as { id: number }
-    const resent = await asLoggedInDataOwner(
+    const resent = await signedInAs(
       client.visit('api.invitation_deliveries.store', { companyId, id }),
       ownerUser
     ).send()
@@ -297,7 +294,7 @@ test.group('company invitations', (group) => {
     assert.notEqual(second, first)
     await expectStatus(client.visit('api.invitation_links.show', { token: first }).send(), 404)
     env.set('CAPACITYLENS_MAIL_HOST', '')
-    const unavailable = await asLoggedInDataOwner(
+    const unavailable = await signedInAs(
       client.visit('api.invitation_deliveries.store', { companyId, id }),
       ownerUser
     ).send()
@@ -305,7 +302,7 @@ test.group('company invitations', (group) => {
     assert.equal((unavailable.body() as { code?: string }).code, 'E_MAIL_UNAVAILABLE')
     env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
     await expectStatus(client.visit('api.invitation_links.show', { token: second }).send(), 200)
-    const revoked = await asLoggedInDataOwner(
+    const revoked = await signedInAs(
       client.visit('api.invitations.destroy', { companyId, id }),
       ownerUser
     ).send()

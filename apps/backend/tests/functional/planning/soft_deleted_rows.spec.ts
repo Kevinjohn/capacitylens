@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { resetAuthenticatedData } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner } from '#tests/helpers/authenticated_data_fixture'
 import { readState } from '#tests/helpers/state_fixture'
 import { RetainedRowService } from '#services/planning/retained_row_service'
 import { DisciplineWithLaterOrHooks } from '#tests/helpers/planning/soft_deleted_rows'
@@ -13,9 +13,8 @@ test.group('soft-deleted rows', (group) => {
 
   test('keeps later subclass beforeFind and beforeFetch OR hooks inside the delete filter', async ({
     assert,
-    client,
   }) => {
-    await resetAuthenticatedData(client, 'single')
+    await seedDataOwner('single')
     const state = await readState('a-studio', true)
     const disciplineRow = state.disciplines[0]!
     await db.from('disciplines').where('id', disciplineRow.id).update({
@@ -46,9 +45,8 @@ test.group('soft-deleted rows', (group) => {
 
   test('retained-row builders soft delete and purge only the selected company rows', async ({
     assert,
-    client,
   }) => {
-    await resetAuthenticatedData(client, true)
+    await seedDataOwner(true)
     const state = await readState(undefined, true)
     const [deletedLocal, activeLocal] = state.allocations.filter(
       (row) => row.companyId === 'a-studio'

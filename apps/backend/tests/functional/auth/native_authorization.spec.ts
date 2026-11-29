@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import { resetState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
 import { expectStatus, signIn } from '#tests/helpers/identities'
-import { asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import {
   companyId,
   otherCompanyId,
@@ -21,6 +21,7 @@ import {
   currentUser,
   writeDismissal,
   importSeed,
+  seedImport,
   anonymiseResource,
   preparePrivateProjection,
   password,
@@ -71,7 +72,7 @@ test.group('native authorization and role projections', (group) => {
 
     const foreignClient = seed().clients.find((row) => row.companyId === otherCompanyId)
     assert.isDefined(foreignClient)
-    const concealed = await asLoggedInDataOwner(
+    const concealed = await signedInAs(
       trusted(client.post(`/api/v1/clients/${foreignClient!.id}/archive`)),
       user
     )
@@ -110,14 +111,14 @@ test.group('native authorization and role projections', (group) => {
       const me = await currentUser(client, user)
       me.assertStatus(200)
 
-      const currentPlanning = await asLoggedInDataOwner(
+      const currentPlanning = await signedInAs(
         trusted(client.visit('api.planning.show', { companyId })),
         user
       ).send()
       currentPlanning.assertStatus(200)
       const planning = currentPlanning.body().data as { revision: number }
       const settingsRequest = trusted(client.visit('api.planning_mutations.store', { companyId }))
-      const setting = await asLoggedInDataOwner(settingsRequest, user)
+      const setting = await signedInAs(settingsRequest, user)
         .json(
           input(planning.revision, {
             operation: 'settings.update',
@@ -218,16 +219,27 @@ test.group('native authorization and role projections', (group) => {
     const { user, userId } = await createMember('owner')
     // A fresh sign-in per request would never be 16 minutes old, so reuse one session.
     const { cookie } = await signIn(client, user.email, password)
+    const stateOnSession = () =>
+      withSessionCookie(
+        trusted(client.visit('api.company_state.show').qs({ companyId })),
+        cookie
+      ).send()
+    const dismissOnSession = () =>
+      withSessionCookie(trusted(client.visit('api.getting_started.update', { companyId })), cookie)
+        .json({ dismissed: true })
+        .send()
     for (const ageMinutes of [0, 16]) {
       await db
         .from('account_sessions')
         .where('user_id', userId)
         .update({ created_at: new Date(Date.now() - ageMinutes * 60_000).toISOString() })
-      const imported = await importSeed(client, cookie)
+      const imported = await withSessionCookie(trusted(client.visit('api.imports.store')), cookie)
+        .json(await seedImport())
+        .send()
       imported.assertStatus(403)
       assert.equal((imported.body() as { code?: string }).code, 'E_PASSWORD_CONFIRMATION_REQUIRED')
-      await expectStatus(stateFor(client, cookie), 200)
-      await expectStatus(writeDismissal(client, cookie), 200)
+      await expectStatus(stateOnSession(), 200)
+      await expectStatus(dismissOnSession(), 200)
     }
   })
 
@@ -240,13 +252,22 @@ test.group('native authorization and role projections', (group) => {
     const { user, userId } = await createMember('admin')
     // One session throughout: the downgrade must reach a sign-in that already exists.
     const { cookie } = await signIn(client, user.email, password)
-    const before = await writeDismissal(client, cookie)
+    const stateOnSession = () =>
+      withSessionCookie(
+        trusted(client.visit('api.company_state.show').qs({ companyId })),
+        cookie
+      ).send()
+    const dismissOnSession = () =>
+      withSessionCookie(trusted(client.visit('api.getting_started.update', { companyId })), cookie)
+        .json({ dismissed: true })
+        .send()
+    const before = await dismissOnSession()
     before.assertStatus(200)
 
     await setRole(userId, 'viewer')
-    const denied = await writeDismissal(client, cookie)
+    const denied = await dismissOnSession()
     denied.assertStatus(403)
-    const stillReadable = await stateFor(client, cookie)
+    const stillReadable = await stateOnSession()
     stillReadable.assertStatus(200)
     assert.deepEqual(
       await db

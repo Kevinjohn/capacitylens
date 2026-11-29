@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ApiClient, ApiRequest } from '@japa/api-client'
+import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import { seed } from '@capacitylens/shared/data/seed'
@@ -10,7 +10,6 @@ import {
   createIdentity,
   signIn as signInIdentity,
 } from '#tests/helpers/identities'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
 import User from '#models/user'
 
 export const companyId = 'a-studio'
@@ -23,24 +22,6 @@ const password = 'batman-secret-2026'
 
 export const trusted = <T extends { header(name: string, value: string): T }>(request: T) =>
   request.header('sec-fetch-site', 'same-origin')
-
-/** A real session cookie, or a user each request signs in afresh with `loginAs`. */
-export type Credential = string | User
-
-/** Signs a request in, keeping the route's body and response types. */
-export function session<T extends ApiRequest>(request: T, cookie: Credential): T {
-  return typeof cookie === 'string'
-    ? asDataOwner(request, cookie)
-    : asLoggedInDataOwner(request, cookie)
-}
-
-/**
- * Signs a request in without the route's body and response types, for planning tests that send
- * intents the route types do not admit, refusals included.
- */
-export function intentSession(request: ApiRequest, cookie: Credential): ApiRequest {
-  return session(request, cookie)
-}
 
 export function configureAuth(cleanup: (callback: () => void) => void) {
   const prior = env.get('CAPACITYLENS_RATE_LIMIT')
@@ -60,8 +41,9 @@ export async function signIn(client: ApiClient, role: Role = 'owner') {
 }
 
 /**
- * The same member as `signIn` without the password round trip: `session` signs `cookie` in with
- * `loginAs` on every request, so nothing bound to one session lasts from one request to the next.
+ * The same member as `signIn` without the password round trip. Its `cookie` is the `User`, which
+ * `signedInAs` signs in with `loginAs` on every request, so nothing bound to one session lasts
+ * from one request to the next.
  */
 export async function loginAsMember(role: Role = 'owner') {
   const email = `bruce-${randomUUID()}@wayne.example`

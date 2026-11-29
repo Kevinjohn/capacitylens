@@ -7,8 +7,8 @@ import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { resetState } from '#tests/helpers/state_fixture'
 import {
-  asDataOwner,
-  asLoggedInDataOwner,
+  withSessionCookie,
+  signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { signUpAndIn } from '#tests/helpers/identities'
@@ -41,7 +41,7 @@ test.group('company member access and tracking', (group) => {
       'a-studio'
     )
     await db.from('memberships').delete()
-    const response = await asLoggedInDataOwner(
+    const response = await signedInAs(
       client.visit('api.first_company_setup.store'),
       await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
     )
@@ -76,7 +76,7 @@ test.group('company member access and tracking', (group) => {
     editor.assertStatus(200)
     // The member's own requests keep the session it already holds, so suspension is proved
     // against an open session rather than a fresh sign-in.
-    const editorCookie = editor.cookie('adonis-session')!.value
+    const editorCookie = editor.cookie('adonis-session')!.value as string
     const editorId = await userIdByEmail('clark.kent@wayne.example')
     const now = new Date().toISOString()
     await db.table('memberships').insert({
@@ -87,7 +87,7 @@ test.group('company member access and tracking', (group) => {
       created_at: now,
       updated_at: now,
     })
-    const initial = await asLoggedInDataOwner(
+    const initial = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
       ownerUser
     ).send()
@@ -97,7 +97,7 @@ test.group('company member access and tracking', (group) => {
       initial.body().data.members.find((member: { userId: string }) => member.userId === editorId)!
         .signInConfirmed
     )
-    const enabled = await asLoggedInDataOwner(
+    const enabled = await signedInAs(
       client.visit('api.member_sign_in_tracking.update', { companyId: 'a-studio' }),
       ownerUser
     )
@@ -110,7 +110,7 @@ test.group('company member access and tracking', (group) => {
       .json({ email: 'clark.kent@wayne.example', password })
       .send()
     signedIn.assertStatus(200)
-    const observed = await asLoggedInDataOwner(
+    const observed = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
       ownerUser
     ).send()
@@ -120,31 +120,31 @@ test.group('company member access and tracking', (group) => {
         .signInConfirmed
     )
     const editorMember = { companyId: 'a-studio', userId: editorId }
-    const suspended = await asLoggedInDataOwner(
+    const suspended = await signedInAs(
       client.visit('api.member_status.update', editorMember),
       ownerUser
     )
       .json({ status: 'suspended' })
       .send()
     suspended.assertStatus(200)
-    const blocked = await asDataOwner(
+    const blocked = await withSessionCookie(
       client.visit('api.planning.show', { companyId: 'a-studio' }),
       editorCookie
     ).send()
     blocked.assertStatus(403)
-    const restored = await asLoggedInDataOwner(
+    const restored = await signedInAs(
       client.visit('api.member_status.update', editorMember),
       ownerUser
     )
       .json({ status: 'active' })
       .send()
     restored.assertStatus(200)
-    const allowed = await asDataOwner(
+    const allowed = await withSessionCookie(
       client.visit('api.planning.show', { companyId: 'a-studio' }),
       editorCookie
     ).send()
     allowed.assertStatus(200)
-    const after = await asLoggedInDataOwner(
+    const after = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
       ownerUser
     ).send()
@@ -203,7 +203,7 @@ test.group('company member access and tracking', (group) => {
       }))
     )
     for (const companyId of ['a-studio', 'a-loft']) {
-      const enabled = await asLoggedInDataOwner(
+      const enabled = await signedInAs(
         client.visit('api.member_sign_in_tracking.update', { companyId }),
         ownerUser
       )
@@ -211,7 +211,7 @@ test.group('company member access and tracking', (group) => {
         .send()
       enabled.assertStatus(200)
     }
-    const suspended = await asLoggedInDataOwner(
+    const suspended = await signedInAs(
       client.visit('api.member_status.update', { companyId: 'a-studio', userId: editorId }),
       ownerUser
     )
@@ -256,7 +256,7 @@ test.group('company member access and tracking', (group) => {
       name: 'Diana Prince',
     })
     admin.assertStatus(200)
-    const adminCookie = admin.cookie('adonis-session')!.value
+    const adminCookie = admin.cookie('adonis-session')!.value as string
     const adminId = await userIdByEmail('diana.prince@wayne.example')
     const now = new Date().toISOString()
     await db.table('memberships').insert({
@@ -267,9 +267,9 @@ test.group('company member access and tracking', (group) => {
       created_at: now,
       updated_at: now,
     })
-    const available = await asDataOwner(client.visit('api.session.show'), adminCookie).send()
+    const available = await withSessionCookie(client.visit('api.session.show'), adminCookie).send()
     available.assertStatus(200)
-    const refusedWhileActive = await asDataOwner(
+    const refusedWhileActive = await withSessionCookie(
       client.visit('api.first_company_setup.store'),
       adminCookie
     )
@@ -278,19 +278,19 @@ test.group('company member access and tracking', (group) => {
     refusedWhileActive.assertStatus(409)
     refusedWhileActive.assertBodyContains({ code: 'E_COMPANY_SETUP_UNAVAILABLE' })
     assert.deepEqual(await db.from('companies').select('id'), [{ id: 'a-studio' }])
-    const suspended = await asLoggedInDataOwner(
+    const suspended = await signedInAs(
       client.visit('api.member_status.update', { companyId: 'a-studio', userId: adminId }),
       ownerUser
     )
       .json({ status: 'suspended' })
       .send()
     suspended.assertStatus(200)
-    const unavailable = await asDataOwner(client.visit('api.session.show'), adminCookie).send()
+    const unavailable = await withSessionCookie(
+      client.visit('api.session.show'),
+      adminCookie
+    ).send()
     unavailable.assertStatus(200)
-    const refused = await asLoggedInDataOwner(
-      client.visit('api.first_company_setup.store'),
-      ownerUser
-    )
+    const refused = await signedInAs(client.visit('api.first_company_setup.store'), ownerUser)
       .json({ name: 'Stark Industries' })
       .send()
     refused.assertStatus(409)

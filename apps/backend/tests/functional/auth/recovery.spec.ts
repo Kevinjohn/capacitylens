@@ -4,7 +4,7 @@ import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { captureMail, clearIdentities, signIn, expectStatus } from '#tests/helpers/identities'
 import {
   companyId,
@@ -82,7 +82,7 @@ test.group('password recovery', (group) => {
     const reset = await post(client.visit('api.password_resets.update'), { token, newPassword })
     reset.assertStatus(200)
     assert.equal(reset.header('cache-control'), 'no-store')
-    await expectStatus(asDataOwner(client.visit('api.session.show'), cookie).send(), 401)
+    await expectStatus(withSessionCookie(client.visit('api.session.show'), cookie).send(), 401)
     assert.lengthOf(await db.from('account_sessions').where('user_id', editorId), 0)
     await signIn(client, editor, newPassword)
     assert.isFalse(await inspect(client, token))
@@ -103,7 +103,7 @@ test.group('password recovery', (group) => {
     await requestReset(client, editor)
     const token = mail.tokenFor(editor)
     const ownerUser = await User.findOrFail(ownerId)
-    const changed = await asLoggedInDataOwner(
+    const changed = await signedInAs(
       client.visit('api.members.update', { companyId, userId: editorId }),
       ownerUser
     )

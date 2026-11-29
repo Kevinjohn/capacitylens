@@ -1,15 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import type { ApiClient } from '@japa/api-client'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import { readState } from '#tests/helpers/state_fixture'
-import {
-  companyId,
-  newAllocation,
-  intentSession,
-  signIn,
-  type Credential,
-} from '#tests/helpers/planning/functional_helpers'
+import { companyId, newAllocation, signIn } from '#tests/helpers/planning/functional_helpers'
 import { stored } from '#tests/helpers/planning/restoration_helpers'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 export interface Reply {
   revision: number
@@ -21,10 +16,10 @@ export interface Reply {
 export class Page {
   revision = 0
   #client: ApiClient
-  #cookie: Credential
+  #cookie: string
   readonly historyId: string | null
 
-  constructor(client: ApiClient, cookie: Credential, historyId: string | null = randomUUID()) {
+  constructor(client: ApiClient, cookie: string, historyId: string | null = randomUUID()) {
     this.#client = client
     this.#cookie = cookie
     this.historyId = historyId
@@ -34,7 +29,10 @@ export class Page {
     route: 'api.planning_mutations.store' | 'api.planning_undo.store' | 'api.planning_redo.store',
     body: Record<string, unknown>
   ) {
-    const response = await intentSession(this.#client.visit(route, { companyId }), this.#cookie)
+    const response = await withSessionCookie<ApiRequest>(
+      this.#client.visit(route, { companyId }),
+      this.#cookie
+    )
       .json({
         mutationId: randomUUID(),
         baseRevision: this.revision,
@@ -62,7 +60,7 @@ export class Page {
 
   async read() {
     const query = this.historyId === null ? {} : { historyId: this.historyId }
-    const response = await intentSession(
+    const response = await withSessionCookie(
       this.#client.visit('api.planning.show', { companyId }).qs(query),
       this.#cookie
     ).send()

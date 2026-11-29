@@ -1,3 +1,4 @@
+import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -7,11 +8,11 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  intentSession,
   loginAsMember,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
 import { mutationInput } from '#tests/helpers/planning/mutations'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('typed resource availability', (group) => {
   group.setup(() => freshDatabase())
@@ -28,7 +29,7 @@ test.group('typed resource availability', (group) => {
     const { cookie } = await loginAsMember()
     const before = await readState(companyId, true)
     const allocation = before.allocations[0]!
-    const boundary = await intentSession(
+    const boundary = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -43,7 +44,7 @@ test.group('typed resource availability', (group) => {
     boundary.assertStatus(200)
     assert.isTrue(allocation.endDate < '2027-01-01')
 
-    const edit = await intentSession(
+    const edit = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -72,7 +73,7 @@ test.group('typed resource availability', (group) => {
     const { cookie } = await loginAsMember()
     const data = await readState(companyId, true)
     const resourceId = newAllocation(data).resourceId
-    const calendar = await intentSession(
+    const calendar = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -81,7 +82,7 @@ test.group('typed resource availability', (group) => {
       )
       .send()
     calendar.assertStatus(200)
-    const bounded = await intentSession(
+    const bounded = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -100,14 +101,14 @@ test.group('typed resource availability', (group) => {
       startDate: '2026-06-04',
       endDate: '2026-06-05',
     }
-    const ordinary = await intentSession(
+    const ordinary = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
       .json(mutationInput(2, { operation: 'allocation.create', allocation: candidate }))
       .send()
     ordinary.assertStatus(200)
-    const inclusive = await intentSession(
+    const inclusive = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -141,7 +142,7 @@ test.group('typed resource availability', (group) => {
     const { cookie } = await loginAsMember()
     const data = await readState(companyId, true)
     const resourceId = newAllocation(data).resourceId
-    const bounded = await intentSession(
+    const bounded = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -161,7 +162,7 @@ test.group('typed resource availability', (group) => {
       startDate: '2026-06-01',
       endDate: '2026-06-01',
     }
-    const refused = await intentSession(
+    const refused = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )

@@ -6,7 +6,7 @@ import { setSecretSetting } from '#tests/helpers/secret_settings'
 import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
 import ConfigurationProvider from '#providers/configuration_provider'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import User from '#models/user'
 import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
 import { execCommand } from '#tests/helpers/auth/commands'
@@ -52,7 +52,7 @@ test.group('development bootstrap provider recovery', (group) => {
       passwordHash
     )
     await signIn(client, bootstrapEmail, bootstrapPassword)
-    const status = await asLoggedInDataOwner(
+    const status = await signedInAs(
       client.visit('api.admission.show'),
       await User.findOrFail(rows[0]!.id)
     ).send()
@@ -108,7 +108,10 @@ test.group('development bootstrap provider recovery', (group) => {
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', false)
     await provider.start()
     const session = await signIn(client, bootstrapEmail, bootstrapPassword)
-    const status = await asDataOwner(client.visit('api.admission.show'), session.cookie).send()
+    const status = await withSessionCookie(
+      client.visit('api.admission.show'),
+      session.cookie
+    ).send()
     status.assertStatus(200)
     const decision = (
       status.body().data as {
@@ -147,7 +150,7 @@ test.group('development bootstrap provider recovery', (group) => {
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', false)
     await provider.start()
     await signIn(client, bootstrapEmail, bootstrapPassword)
-    const status = await asLoggedInDataOwner(
+    const status = await signedInAs(
       client.visit('api.admission.show'),
       await User.findOrFail(identityId)
     ).send()

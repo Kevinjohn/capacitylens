@@ -8,7 +8,8 @@ import Phase from '#models/phase'
 import TimeOff from '#models/time_off'
 import type { PlanningIntent, PlanningMutationSuccess } from '#validators/planning/contracts'
 import { readState } from '#tests/helpers/state_fixture'
-import { companyId, newAllocation, session } from '#tests/helpers/planning/functional_helpers'
+import { companyId, newAllocation } from '#tests/helpers/planning/functional_helpers'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 export interface SendPlanningOptions {
   client: ApiClient
@@ -18,7 +19,7 @@ export interface SendPlanningOptions {
 }
 
 export async function sendPlanning({ client, cookie, baseRevision, intent }: SendPlanningOptions) {
-  const response = await session(
+  const response = await withSessionCookie(
     client.visit('api.planning_mutations.store', { companyId }),
     cookie
   )
@@ -48,7 +49,10 @@ export async function deleteAllocation(client: ApiClient, cookie: string) {
   const data = await readState(companyId, true)
   const allocation = newAllocation(data)
   const baseRevision = await revision()
-  const created = await session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  const created = await withSessionCookie(
+    client.visit('api.planning_mutations.store', { companyId }),
+    cookie
+  )
     .json({
       mutationId: randomUUID(),
       baseRevision,
@@ -56,7 +60,10 @@ export async function deleteAllocation(client: ApiClient, cookie: string) {
     })
     .send()
   created.assertStatus(200)
-  const deleted = await session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  const deleted = await withSessionCookie(
+    client.visit('api.planning_mutations.store', { companyId }),
+    cookie
+  )
     .json({
       mutationId: randomUUID(),
       baseRevision: baseRevision + 1,
@@ -76,7 +83,10 @@ export async function deleteExistingAllocation(
   cookie: string,
   allocationId: string
 ) {
-  const deleted = await session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  const deleted = await withSessionCookie(
+    client.visit('api.planning_mutations.store', { companyId }),
+    cookie
+  )
     .json({
       mutationId: randomUUID(),
       baseRevision: await revision(),
@@ -92,7 +102,7 @@ export async function deleteExistingAllocation(
 }
 
 export async function restoreAllocation(client: ApiClient, cookie: string, groupId: string) {
-  return session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  return withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
     .json({
       mutationId: randomUUID(),
       baseRevision: await revision(),
@@ -105,7 +115,10 @@ export async function createActiveAllocation(client: ApiClient, cookie: string) 
   const data = await readState(companyId, true)
   const allocation = newAllocation(data)
   const baseRevision = await revision()
-  const created = await session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  const created = await withSessionCookie(
+    client.visit('api.planning_mutations.store', { companyId }),
+    cookie
+  )
     .json({
       mutationId: randomUUID(),
       baseRevision,
@@ -140,7 +153,7 @@ export async function deleteTarget(
     phases: { operation: 'catalogue.delete', entity: { entity: target, id } },
     disciplines: { operation: 'catalogue.delete', entity: { entity: target, id } },
   }
-  return session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  return withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
     .json({ mutationId: randomUUID(), baseRevision, intent: intents[target] } as never)
     .send()
 }

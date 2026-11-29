@@ -1,5 +1,5 @@
 import type { ApiClient } from '@japa/api-client'
-import { asDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { fixturePassword } from '#tests/helpers/identities'
 
 /** The company the password confirmation specs work in. */
@@ -21,5 +21,7 @@ export const anonymiseProofRequest = {
 
 /** Requests a password confirmation with a real sign-in cookie. */
 export function issueProof(client: ApiClient, cookie: string, input = anonymiseProofRequest) {
-  return asDataOwner(client.visit('api.password_confirmations.store'), cookie).json(input).send()
+  return withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+    .json(input)
+    .send()
 }

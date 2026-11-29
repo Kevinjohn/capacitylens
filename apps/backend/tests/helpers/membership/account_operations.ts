@@ -2,7 +2,7 @@ import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import {
-  asDataOwner,
+  withSessionCookie,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { signUpAndIn } from '#tests/helpers/identities'
@@ -27,7 +27,7 @@ export async function signedUpPerson(client: ApiClient, email: string, name: str
   const row = await db.from('users').where('email', email).firstOrFail()
   return {
     id: String(row.id),
-    cookie: response.cookie('adonis-session')!.value,
+    cookie: response.cookie('adonis-session')!.value as string,
     user: await User.findOrFail(row.id),
   }
 }
@@ -51,7 +51,7 @@ export async function retryCompany(client: ApiClient) {
 
 /** Requests a password confirmation for transferring the company to `toUserId`. */
 export async function transferConfirmation(client: ApiClient, cookie: string, toUserId: string) {
-  return asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+  return withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
     .header('sec-fetch-site', 'same-origin')
     .json({ action: 'transfer-ownership', companyId, intent: { toUserId }, password })
     .send()

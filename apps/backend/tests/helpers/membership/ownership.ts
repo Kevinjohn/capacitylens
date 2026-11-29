@@ -1,7 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import {
-  asDataOwner,
+  withSessionCookie,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { signUpAndIn } from '#tests/helpers/identities'
@@ -19,7 +19,7 @@ export async function ownershipFixture(client: ApiClient) {
     name: 'Bruce Wayne',
   })
   owner.assertStatus(200)
-  const ownerCookie = owner.cookie('adonis-session')!.value
+  const ownerCookie = owner.cookie('adonis-session')!.value as string
   const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
   await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
   const admin = await signUpAndIn(client, {
@@ -28,7 +28,7 @@ export async function ownershipFixture(client: ApiClient) {
     name: 'Clark Kent',
   })
   admin.assertStatus(200)
-  const adminCookie = admin.cookie('adonis-session')!.value
+  const adminCookie = admin.cookie('adonis-session')!.value as string
   const adminId = await userIdByEmail('clark.kent@wayne.example')
   const now = new Date().toISOString()
   await db.table('memberships').insert({
@@ -44,7 +44,7 @@ export async function ownershipFixture(client: ApiClient) {
 
 /** Confirms the password for a transfer of `a-studio` to `toUserId` and returns the proof id. */
 export async function transferProof(client: ApiClient, cookie: string, toUserId: string) {
-  const result = await asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+  const result = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
     .header('sec-fetch-site', 'same-origin')
     .json({ action: 'transfer-ownership', companyId: 'a-studio', intent: { toUserId }, password })
     .send()

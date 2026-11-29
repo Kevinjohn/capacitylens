@@ -17,6 +17,7 @@ import {
   storageMaintenance,
   password,
   asSession,
+  asUser,
   verifiedIdentity,
   masqueradeToken,
   startView,
@@ -40,7 +41,7 @@ test.group('native read-only masquerade', (group) => {
     assert,
   }) => {
     const { cookie, targetId, owner } = await fixture(client)
-    const missing = await asSession(
+    const missing = await asUser(
       client
         .visit('api.masquerade.store', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin'),
@@ -55,7 +56,7 @@ test.group('native read-only masquerade', (group) => {
     )
 
     const idleToken = await masqueradeToken(client, cookie)
-    const stale = await asSession(
+    const stale = await asUser(
       client
         .visit('api.masquerade.store', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin'),
@@ -67,7 +68,7 @@ test.group('native read-only masquerade', (group) => {
     stale.assertStatus(409)
     assert.equal((stale.body() as unknown as { code: string }).code, 'E_MASQUERADE_CONTEXT_CHANGED')
 
-    const started = await asSession(
+    const started = await asUser(
       client
         .visit('api.masquerade.store', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin'),
@@ -78,7 +79,7 @@ test.group('native read-only masquerade', (group) => {
       .send()
     started.assertStatus(200)
     const mode = (started.body() as { data: unknown }).data as { masqueradeToken: string }
-    const capturedIdleStart = await asSession(
+    const capturedIdleStart = await asUser(
       client
         .visit('api.masquerade.store', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin'),
@@ -92,7 +93,7 @@ test.group('native read-only masquerade', (group) => {
       (capturedIdleStart.body() as unknown as { code: string }).code,
       'E_MASQUERADE_CONTEXT_CHANGED'
     )
-    const write = await asSession(
+    const write = await asUser(
       client
         .visit('api.getting_started.update', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin'),
@@ -135,7 +136,7 @@ test.group('native read-only masquerade', (group) => {
       }
       // config/masquerade.ts sets durationSeconds: 900; the package derives the expiry from it.
       assert.equal(Date.parse(expiresAt) - Date.parse(startedAt), 900_000)
-      const status = await asSession(
+      const status = await asUser(
         client.visit('api.masquerade.show').qs({ companyId: 'a-studio' }),
         owner
       ).send()
@@ -205,7 +206,7 @@ test.group('native read-only masquerade', (group) => {
       throw failure
     }
     try {
-      const response = await asSession(
+      const response = await asUser(
         client.visit('api.planning.show', { companyId: 'a-studio' }),
         owner
       ).send()
@@ -242,7 +243,7 @@ test.group('native read-only masquerade', (group) => {
     }
 
     try {
-      const pendingWrite = asSession(
+      const pendingWrite = asUser(
         client
           .visit('api.getting_started.update', { companyId: 'a-studio' })
           .header('sec-fetch-site', 'same-origin')
@@ -253,7 +254,7 @@ test.group('native read-only masquerade', (group) => {
         .json({ dismissed: true })
         .send()
       await gate.entered()
-      const stopped = await asSession(
+      const stopped = await asUser(
         client.visit('api.masquerade.destroy').header('sec-fetch-site', 'same-origin'),
         owner,
         activeToken
@@ -286,7 +287,7 @@ test.group('native read-only masquerade', (group) => {
       color: '#123456',
       isPrivate: true,
     }).create()
-    const ownerRead = await asSession(
+    const ownerRead = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
       owner
     ).send()
@@ -307,16 +308,16 @@ test.group('native read-only masquerade', (group) => {
     assert.equal(state.effectiveRole, 'viewer')
     assert.equal(state.masqueradeToken, state.token)
     assert.isAbove(Date.parse(state.expiresAt), Date.now())
-    const projected = await asSession(
+    const projected = await asUser(
       client.visit('api.planning.show', { companyId: 'a-studio' }),
       owner
     ).send()
     projected.assertStatus(200)
-    const status = await asSession(client.visit('api.masquerade.show'), owner).send()
+    const status = await asUser(client.visit('api.masquerade.show'), owner).send()
     status.assertStatus(200)
     // Raw query strings, so the empty and repeated values reach the server as written.
     for (const query of ['companyId=', 'companyId=a-studio&companyId=a-loft']) {
-      const malformed = await asSession(
+      const malformed = await asUser(
         client.visit('api.masquerade.show').unsafeQs(query),
         owner
       ).send()
@@ -355,7 +356,7 @@ test.group('native read-only masquerade', (group) => {
     secondProjected.assertStatus(200)
     const anonymiseAudits = await db.from('audit_entries').where('operation', 'anonymise')
     const auditCount = anonymiseAudits.length
-    const deniedAnonymise = await asSession(
+    const deniedAnonymise = await asUser(
       client
         .visit('api.resource_anonymisations.store', { companyId: 'a-studio', id: 'unavailable' })
         .header('sec-fetch-site', 'same-origin'),
@@ -366,24 +367,24 @@ test.group('native read-only masquerade', (group) => {
       .send()
     deniedAnonymise.assertStatus(403)
     assert.lengthOf(await db.from('audit_entries').where('operation', 'anonymise'), auditCount)
-    const read = await asSession(
+    const read = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
       owner
     ).send()
     read.assertStatus(200)
     assert.notInclude(JSON.stringify(read.body().data), 'Wayne Confidential Client')
     assert.include(JSON.stringify(read.body().data), 'Nightwing')
-    const inactiveExport = await asSession(
+    const inactiveExport = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-studio', includeInactive: '1' }),
       owner
     ).send()
     inactiveExport.assertStatus(403)
-    const foreign = await asSession(
+    const foreign = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-loft' }),
       owner
     ).send()
     foreign.assertStatus(403)
-    const directory = await asSession(client.visit('api.companies.index'), owner).send()
+    const directory = await asUser(client.visit('api.companies.index'), owner).send()
     directory.assertStatus(403)
     assert.equal((directory.body() as unknown as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
     const audit = await db
@@ -392,7 +393,7 @@ test.group('native read-only masquerade', (group) => {
       .first()
     assert.equal(audit.actor_id, ownerId)
 
-    const ended = await asSession(
+    const ended = await asUser(
       client.visit('api.masquerade.destroy').header('sec-fetch-site', 'same-origin'),
       owner,
       state.masqueradeToken
@@ -401,7 +402,7 @@ test.group('native read-only masquerade', (group) => {
       .send()
     ended.assertStatus(200)
     assert.isFalse((ended.body()!.data as { active: boolean }).active)
-    const capturedActiveStart = await asSession(
+    const capturedActiveStart = await asUser(
       client
         .visit('api.masquerade.store', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin'),
@@ -415,7 +416,7 @@ test.group('native read-only masquerade', (group) => {
       (capturedActiveStart.body() as unknown as { code: string }).code,
       'E_MASQUERADE_CONTEXT_CHANGED'
     )
-    const after = await asSession(client.visit('api.companies.index'), owner).send()
+    const after = await asUser(client.visit('api.companies.index'), owner).send()
     after.assertStatus(200)
     const endAudit = await db
       .from('masquerade_events')
@@ -432,47 +433,47 @@ test.group('native read-only masquerade', (group) => {
     const started = await startView(client, cookie, targetId)
     started.assertStatus(200)
     assert.equal((started.body().data as { effectiveRole: string }).effectiveRole, 'editor')
-    const editorRead = await asSession(
+    const editorRead = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
       owner
     ).send()
     editorRead.assertStatus(200)
     const examples = [
-      asSession(
+      asUser(
         client
           .visit('api.getting_started.update', { companyId: 'a-studio' })
           .header('sec-fetch-site', 'same-origin'),
         owner,
         (started.body().data as { masqueradeToken: string }).masqueradeToken
       ).json({} as never),
-      asSession(
+      asUser(
         client.post('/api/v1/no-such-route').header('sec-fetch-site', 'same-origin'),
         owner,
         (started.body().data as { masqueradeToken: string }).masqueradeToken
       ).json({}),
-      asSession(
+      asUser(
         client.post('/api/v1/masquerade').header('sec-fetch-site', 'same-origin'),
         owner,
         (started.body().data as { masqueradeToken: string }).masqueradeToken
       ).json({}),
-      asSession(
+      asUser(
         client.post('/no-such-route').header('sec-fetch-site', 'same-origin'),
         owner,
         (started.body().data as { masqueradeToken: string }).masqueradeToken
       ).json({}),
-      asSession(
+      asUser(
         client.visit('api.session.store').header('sec-fetch-site', 'same-origin'),
         owner,
         (started.body().data as { masqueradeToken: string }).masqueradeToken
       ).json({} as never),
-      asSession(
+      asUser(
         client.post('/api/v1/auth/register').header('sec-fetch-site', 'same-origin'),
         owner,
         (started.body().data as { masqueradeToken: string }).masqueradeToken
       ).json({}),
-      asSession(client.visit('api.session.show'), owner),
-      asSession(client.visit('api.members.index', { companyId: 'a-studio' }), owner),
-      asSession(client.visit('api.diagnostics.show'), owner),
+      asUser(client.visit('api.session.show'), owner),
+      asUser(client.visit('api.members.index', { companyId: 'a-studio' }), owner),
+      asUser(client.visit('api.diagnostics.show'), owner),
     ]
     // Masquerade route rules run after route matching, so a write to a path with no route is a 404 (#1865).
     const expectedStatuses = [403, 404, 404, 404, 403, 404, 403, 403, 403]
@@ -482,7 +483,7 @@ test.group('native read-only masquerade', (group) => {
       if (expectedStatuses[index] === 403)
         assert.equal((response.body() as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
     }
-    const malformed = await asSession(
+    const malformed = await asUser(
       client
         .visit('api.getting_started.update', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin')
@@ -526,7 +527,7 @@ test.group('native read-only masquerade', (group) => {
     await createFixtureCompanyForOwner(ownerId, 'Stark Industries', 'a-loft')
     const started = await startView(client, cookie, targetId)
     started.assertStatus(200)
-    const elsewhere = await asSession(
+    const elsewhere = await asUser(
       client.visit('api.masquerade.show').qs({ companyId: 'a-loft' }),
       owner
     ).send()
@@ -612,16 +613,16 @@ test.group('native read-only masquerade', (group) => {
       .from('memberships')
       .where({ scope_id: 'a-studio', user_id: ownerId })
       .update({ role: 'viewer' })
-    const read = await asSession(
+    const read = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
       owner
     ).send()
     read.assertStatus(409)
-    const status = await asSession(client.visit('api.masquerade.show'), owner).send()
+    const status = await asUser(client.visit('api.masquerade.show'), owner).send()
     status.assertStatus(200)
     const current = status.body()!.data as { active: boolean; masqueradeToken: string }
     assert.isFalse(current.active)
-    const ended = await asSession(
+    const ended = await asUser(
       client.visit('api.masquerade.destroy').header('sec-fetch-site', 'same-origin'),
       owner,
       current.masqueradeToken
@@ -670,7 +671,7 @@ test.group('native read-only masquerade', (group) => {
       .from('users')
       .where('id', targetId)
       .update({ credentials_changed_at: new Date().toISOString() })
-    const status = await asSession(client.visit('api.masquerade.show'), owner).send()
+    const status = await asUser(client.visit('api.masquerade.show'), owner).send()
     status.assertStatus(200)
     assert.isFalse((status.body()!.data as { active: boolean }).active)
   })
@@ -731,7 +732,7 @@ test.group('native read-only masquerade', (group) => {
       code: 'E_MASQUERADE_ACTIVE',
     })
     const activeToken = await masqueradeToken(client, cookie)
-    const ended = await asSession(
+    const ended = await asUser(
       client.visit('api.masquerade.destroy').header('sec-fetch-site', 'same-origin'),
       owner,
       activeToken
@@ -772,7 +773,7 @@ test.group('native read-only masquerade', (group) => {
     const { cookie, companyOwnerId, owner } = await adminFixture(client)
     const refused = await startView(client, cookie, companyOwnerId)
     refused.assertStatus(403)
-    const status = await asSession(
+    const status = await asUser(
       client.visit('api.masquerade.show').qs({ companyId: 'a-studio' }),
       owner
     ).send()
@@ -790,7 +791,7 @@ test.group('native read-only masquerade', (group) => {
       const started = await startView(client, cookie, targetId)
       started.assertStatus(200)
       assert.equal((started.body().data as { effectiveRole: string }).effectiveRole, role)
-      const read = await asSession(
+      const read = await asUser(
         client.visit('api.planning.show', { companyId: 'a-studio' }),
         owner
       ).send()
@@ -821,14 +822,14 @@ test.group('native read-only masquerade', (group) => {
       const started = await startView(client, cookie, targetId)
       started.assertStatus(200)
       await promoteToOwner(targetId, companyOwnerId)
-      const read = await asSession(request(), owner).send()
+      const read = await asUser(request(), owner).send()
       const ended = await db
         .from('masquerade_events')
         .where({ actor_id: adminId, kind: 'invalidated', outcome_code: 'policy_denied' })
       assert.lengthOf(ended, index + 1, path)
       read.assertStatus(409)
       assert.notInclude(read.text(), privateClientName, path)
-      const status = await asSession(
+      const status = await asUser(
         client.visit('api.masquerade.show').qs({ companyId: 'a-studio' }),
         owner
       ).send()
@@ -864,7 +865,7 @@ test.group('native read-only masquerade', (group) => {
       return resolved
     }
     try {
-      const pendingRead = asSession(
+      const pendingRead = asUser(
         client
           .visit('api.planning.show', { companyId: 'a-studio' })
           .header('x-test-admission-pause', 'promote'),
@@ -904,7 +905,7 @@ test.group('native read-only masquerade', (group) => {
     await promoteToOwner(targetId, companyOwnerId)
     // The query names no route company, so admission accepts the view through a-tower and only
     // the in-transaction check sees that the target outranks the Admin in a-studio.
-    const read = await asSession(
+    const read = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
       owner
     ).send()
@@ -940,7 +941,7 @@ test.group('native read-only masquerade', (group) => {
       ['with a company', () => client.visit('api.masquerade.show').qs({ companyId: 'a-studio' })],
       ['without a company', () => client.visit('api.masquerade.show')],
     ] as const) {
-      const status = await asSession(request(), owner).send()
+      const status = await asUser(request(), owner).send()
       status.assertStatus(200)
       assert.deepInclude(
         (status.body() as { data: unknown }).data,

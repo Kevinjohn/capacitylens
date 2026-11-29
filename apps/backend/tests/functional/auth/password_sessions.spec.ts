@@ -4,7 +4,7 @@ import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { clearIdentities, signIn, expectStatus } from '#tests/helpers/identities'
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { masqueradeAdmission } from '#tests/helpers/masquerade_admission'
@@ -39,7 +39,10 @@ test.group('password sign-in and sessions', (group) => {
     const phone = await signIn(client, 'Bruce.Wayne@Wayne.example', password)
     assert.equal(phone.userId, userId)
     assert.lengthOf(await db.from('account_sessions').where('user_id', userId), 2)
-    const signedOut = await asDataOwner(client.visit('api.session.destroy'), laptop.cookie).send()
+    const signedOut = await withSessionCookie(
+      client.visit('api.session.destroy'),
+      laptop.cookie
+    ).send()
     signedOut.assertStatus(200)
     await expectStatus(companies(client, laptop.cookie), 401)
     await expectStatus(companies(client, phone.cookie), 200)
@@ -75,7 +78,7 @@ test.group('password sign-in and sessions', (group) => {
     try {
       // The real handler completes before session middleware attempts its database-store commit.
       await barrier.entered()
-      const signedOut = await asDataOwner(client.visit('api.session.destroy'), cookie).send()
+      const signedOut = await withSessionCookie(client.visit('api.session.destroy'), cookie).send()
       signedOut.assertStatus(200)
       assert.isNull(
         await db.from('adonis_sessions').where('id', session!.id).first(),
@@ -108,7 +111,7 @@ test.group('password sign-in and sessions', (group) => {
     const userId = await owner({ verified: false })
     const unconfirmed = await signIn(client, email, password)
     const user = await User.findOrFail(userId)
-    const me = await asLoggedInDataOwner(client.visit('api.session.show'), user).send()
+    const me = await signedInAs(client.visit('api.session.show'), user).send()
     me.assertStatus(200)
     assert.isFalse(me.body().data.emailVerified)
     await expectStatus(planning(client, unconfirmed.cookie), 403)
@@ -125,7 +128,7 @@ test.group('password sign-in and sessions', (group) => {
       .where('user_id', userId)
       .update({ approval_status: 'revoked' })
     await expectStatus(planning(client, unconfirmed.cookie), 403)
-    const limited = await asLoggedInDataOwner(client.visit('api.session.show'), user).send()
+    const limited = await signedInAs(client.visit('api.session.show'), user).send()
     assert.isFalse(limited.body().data.admission.admitted)
 
     await db
@@ -144,13 +147,13 @@ test.group('password sign-in and sessions', (group) => {
     const userId = await owner()
     const laptop = await signIn(client, email, password)
     const phone = await signIn(client, email, password)
-    const wrong = await asDataOwner(client.visit('api.password.update'), laptop.cookie)
+    const wrong = await withSessionCookie(client.visit('api.password.update'), laptop.cookie)
       .json({ currentPassword: 'not-the-password-2026', newPassword: 'another-batman-2026' })
       .send()
     wrong.assertStatus(403)
     assert.equal((wrong.body() as { code?: string }).code, 'E_CURRENT_PASSWORD_INCORRECT')
     await expectStatus(companies(client, phone.cookie), 200)
-    const changed = await asDataOwner(client.visit('api.password.update'), laptop.cookie)
+    const changed = await withSessionCookie(client.visit('api.password.update'), laptop.cookie)
       .json({ currentPassword: password, newPassword: 'another-batman-2026' })
       .send()
     changed.assertStatus(200)
@@ -212,7 +215,7 @@ test.group('password sign-in and sessions', (group) => {
       .from('account_sessions')
       .where('user_id', userId)
       .update({ expires_at: '2000-01-01T00:00:00.000Z' })
-    const signedOut = await asDataOwner(client.visit('api.session.destroy'), cookie).send()
+    const signedOut = await withSessionCookie(client.visit('api.session.destroy'), cookie).send()
     signedOut.assertStatus(200)
     signedOut.assertBody({ data: { ok: true } })
     assert.lengthOf(await db.from('account_sessions').where('user_id', userId), 0)

@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { captureMail } from '#tests/helpers/identities'
 
 type Method = 'post' | 'put' | 'patch' | 'delete'
@@ -151,7 +151,7 @@ test.group('request body contracts', (group) => {
     .run(async ({ client, assert, cleanup }, name) => {
       captureMail(cleanup)
       const contract = contracts[name]
-      const owner = await resetAuthenticatedClient(client)
+      const owner = await seedDataOwner()
       const { id: companyId } = await db.from('companies').select('id').firstOrFail()
       const valid = contract.body(companyId)
       const refusals: [string, Record<string, unknown>][] = [
@@ -166,7 +166,9 @@ test.group('request body contracts', (group) => {
         }
       }
       for (const [label, body] of refusals) {
-        const response = await owner[contract.method](contract.url(companyId)).json(body).send()
+        const response = await signedInAs(client[contract.method](contract.url(companyId)), owner)
+          .json(body)
+          .send()
         assert.equal(response.status(), 422, `${name}: ${label}`)
         assert.isNotEmpty((response.body() as { errors?: unknown[] }).errors, `${name}: ${label}`)
       }

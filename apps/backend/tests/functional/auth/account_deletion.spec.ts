@@ -4,7 +4,7 @@ import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { clearIdentities, signIn, expectStatus } from '#tests/helpers/identities'
 import {
   companyId,
@@ -92,7 +92,7 @@ test.group('account deletion', (group) => {
     const wrong = await deleteAccount(client, cookie, 'not-the-password-2026')
     wrong.assertStatus(403)
     wrong.assertBodyContains({ code: 'E_PASSWORD_CONFIRMATION_DENIED' })
-    const malformed = await asLoggedInDataOwner(
+    const malformed = await signedInAs(
       client.visit('api.account.destroy'),
       await User.findOrFail(userId)
     )

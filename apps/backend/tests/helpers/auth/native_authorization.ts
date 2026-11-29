@@ -6,7 +6,7 @@ import { seed } from '@capacitylens/shared/data/seed'
 import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
 import { readState } from '#tests/helpers/state_fixture'
 import { createIdentity } from '#tests/helpers/identities'
-import { asActor } from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import User from '#models/user'
 
 export const companyId = 'a-studio'
@@ -59,43 +59,44 @@ export async function setRole(userId: string, role: Role) {
   await db.from('memberships').where({ scope_id: companyId, user_id: userId }).update({ role })
 }
 
-export async function stateFor(
-  client: ApiClient,
-  actor: User | string,
-  targetCompanyId = companyId
-) {
-  return asActor(
+export async function stateFor(client: ApiClient, actor: User, targetCompanyId = companyId) {
+  return signedInAs(
     trusted(client.visit('api.company_state.show').qs({ companyId: targetCompanyId })),
     actor
   ).send()
 }
 
-export async function currentUser(client: ApiClient, actor: User | string) {
-  return asActor(trusted(client.visit('api.session.show')), actor).send()
+export async function currentUser(client: ApiClient, actor: User) {
+  return signedInAs(trusted(client.visit('api.session.show')), actor).send()
 }
 
 export async function writeDismissal(
   client: ApiClient,
-  actor: User | string,
+  actor: User,
   body: Record<string, unknown> = { dismissed: true }
 ) {
-  return asActor(trusted(client.visit('api.getting_started.update', { companyId })), actor)
+  return signedInAs(trusted(client.visit('api.getting_started.update', { companyId })), actor)
     .json(body as never)
     .send()
 }
 
-export async function importSeed(client: ApiClient, actor: User | string) {
+/** An import of the seeded company's own full export. */
+export async function seedImport() {
   const document = buildCompanyExport(await readState(companyId, true), {
     companyId,
     completeness: 'full',
   })
-  return asActor(trusted(client.visit('api.imports.store')), actor)
-    .json({ companyId, document, baseRevision: 0 })
+  return { companyId, document, baseRevision: 0 }
+}
+
+export async function importSeed(client: ApiClient, actor: User) {
+  return signedInAs(trusted(client.visit('api.imports.store')), actor)
+    .json(await seedImport())
     .send()
 }
 
-export async function anonymiseResource(client: ApiClient, actor: User | string, id: string) {
-  return asActor(
+export async function anonymiseResource(client: ApiClient, actor: User, id: string) {
+  return signedInAs(
     trusted(client.visit('api.resource_anonymisations.store', { companyId, id })),
     actor
   )

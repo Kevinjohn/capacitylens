@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { seed } from '@capacitylens/shared/data/seed'
-import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { UserFactory } from '#database/factories/user_factory'
 import { DateTime } from 'luxon'
 
@@ -13,7 +13,7 @@ test.group('membership control-data isolation', (group) => {
     client,
     assert,
   }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const stamp = '2026-10-15T00:00:00.000Z'
     await db.from('account_invitations').where('email', 'diana.prince@wayne.example').delete()
     await db.from('account_member_resources').where('id', 'link-control-isolation').delete()
@@ -73,8 +73,7 @@ test.group('membership control-data isolation', (group) => {
       created_at: stamp,
     })
 
-    const exported = await client
-      .visit('api.company_state.show')
+    const exported = await signedInAs(client.visit('api.company_state.show'), owner)
       .qs({ companyId: 'a-studio', includeInactive: '1' })
       .send()
     exported.assertStatus(200)

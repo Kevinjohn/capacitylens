@@ -1,7 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import {
-  asDataOwner,
+  withSessionCookie,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity } from '#tests/helpers/identities'
@@ -11,11 +11,11 @@ export const password = 'batman-secret-2026'
 export const companyId = 'a-studio'
 
 export const companies = (client: ApiClient, cookie: string) =>
-  asDataOwner(client.visit('api.companies.index'), cookie).send()
+  withSessionCookie(client.visit('api.companies.index'), cookie).send()
 export const planning = (client: ApiClient, cookie: string) =>
-  asDataOwner(client.visit('api.planning.show', { companyId }), cookie).send()
+  withSessionCookie(client.visit('api.planning.show', { companyId }), cookie).send()
 export const dismiss = (client: ApiClient, cookie: string) =>
-  asDataOwner(client.visit('api.getting_started.update', { companyId }), cookie)
+  withSessionCookie(client.visit('api.getting_started.update', { companyId }), cookie)
     .timeout({ response: 10000, deadline: 15000 })
     .json({ dismissed: true })
     .send()

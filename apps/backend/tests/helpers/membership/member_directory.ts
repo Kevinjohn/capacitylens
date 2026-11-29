@@ -1,6 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
 import {
-  asDataOwner,
+  withSessionCookie,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity, signUpAndIn } from '#tests/helpers/identities'
@@ -59,7 +59,7 @@ export function readDirectoryMemberEntry(body: unknown, userId: string) {
 export async function memberDirectoryFixture(client: Parameters<typeof signUpAndIn>[0]) {
   const owner = await signUpAndIn(client, { email: ownerEmail, password, name: 'Bruce Wayne' })
   owner.assertStatus(200)
-  const ownerCookie = owner.cookie('adonis-session')?.value
+  const ownerCookie = owner.cookie('adonis-session')?.value as string | undefined
   if (!ownerCookie) throw new Error('Owner sign-in did not create a session cookie.')
   const ownerId = await userIdByEmail(ownerEmail)
   await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', directoryCompanyId)
@@ -74,7 +74,10 @@ export async function memberDirectoryFixture(client: Parameters<typeof signUpAnd
       updated_at: directoryStamp,
     })
   })
-  const contextResponse = await asDataOwner(client.visit('api.masquerade.show'), ownerCookie).send()
+  const contextResponse = await withSessionCookie(
+    client.visit('api.masquerade.show'),
+    ownerCookie
+  ).send()
   contextResponse.assertStatus(200)
   const contextBody: unknown = contextResponse.body()!.data
   const masqueradeToken =

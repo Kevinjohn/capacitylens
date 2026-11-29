@@ -1,26 +1,22 @@
-import type { ApiClient } from '@japa/api-client'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import { randomUUID } from 'node:crypto'
-import type User from '#models/user'
-import { asActor, asDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { fixtureSession } from '#tests/helpers/identities'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 
 const companyId = 'a-studio'
 
 export async function proof(client: ApiClient, cookie: string) {
-  const issued = await asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+  const issued = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
     .json({ action: 'anonymise', companyId, intent: {}, password: 'fixture-password-2026' })
     .send()
   issued.assertStatus(200)
   return (issued.body().data as { confirmationId: string }).confirmationId
 }
 
-export async function deleteAllocation(
-  client: ApiClient,
-  actor: string | User,
-  resourceId: string
-) {
+/** Deletes `resourceId`'s allocation through `request`, a signed-in planning mutation request. */
+export async function deleteAllocation(request: ApiRequest, resourceId: string) {
   const allocation = await db
     .from('allocations')
     .where({ company_id: companyId, resource_id: resourceId })
@@ -28,8 +24,7 @@ export async function deleteAllocation(
   if (!allocation) throw new Error(`Missing allocation for resource ${resourceId}`)
   const baseRevision = await readPlanningRevision(companyId)
   const mutationId = randomUUID()
-  const request = client.visit('api.planning_mutations.store', { companyId })
-  const removed = await asActor(request, actor)
+  const removed = await request
     .json({
       mutationId,
       baseRevision,
@@ -46,7 +41,7 @@ export async function deleteAllocation(
 
 export async function restoreAllocation(client: ApiClient, cookie: string, groupId: string) {
   const baseRevision = await readPlanningRevision(companyId)
-  return asDataOwner(client.visit('api.planning_mutations.store', { companyId }), cookie)
+  return withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
     .json({
       mutationId: randomUUID(),
       baseRevision,

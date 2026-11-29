@@ -2,8 +2,10 @@ import { test } from '@japa/runner'
 import {
   createFixtureCompanyForOwner,
   grantDataOwner,
+  seedDataOwner,
+  signedInAs,
 } from '#tests/helpers/authenticated_data_fixture'
-import { resetLoggedInDataOwner, trusted } from '#tests/helpers/data/data_owner'
+import { trusted } from '#tests/helpers/data/data_owner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { seed } from '@capacitylens/shared/data/seed'
@@ -25,10 +27,9 @@ test.group('data routes', (group) => {
     assert,
     db: rows,
   }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, true)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(true)
     await rows.assertHas('memberships', {
-      user_id: dataOwner.userId,
+      user_id: dataOwner.id,
       scope_id: 'a-studio',
       role: 'owner',
       status: 'active',
@@ -41,15 +42,13 @@ test.group('data routes', (group) => {
     for (const role of ['viewer', 'editor', 'admin', 'owner']) {
       await db
         .from('memberships')
-        .where({ user_id: dataOwner.userId, scope_id: 'a-studio' })
+        .where({ user_id: dataOwner.id, scope_id: 'a-studio' })
         .update({ role })
-      const explicit = await client
-        .visit('api.company_state.show')
+      const explicit = await signedInAs(client.visit('api.company_state.show'), dataOwner)
         .qs({ companyId: 'a-studio', includeInactive: '1' })
         .send()
       explicit.assertStatus(['viewer', 'editor'].includes(role) ? 403 : 200)
-      const active = await client
-        .visit('api.company_state.show')
+      const active = await signedInAs(client.visit('api.company_state.show'), dataOwner)
         .qs({ companyId: 'a-studio' })
         .send()
       active.assertStatus(200)
@@ -59,18 +58,17 @@ test.group('data routes', (group) => {
   })
 
   test('example data requires Admin access', async ({ client }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, false)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(false)
     const company = { ...seed().companies[0]!, id: 'a-example' }
     await insertProductRows('companies', [company])
-    await grantDataOwner(dataOwner.userId, company.id)
+    await grantDataOwner(dataOwner.id, company.id)
     for (const role of ['editor', 'admin']) {
       await db
         .from('memberships')
-        .where({ user_id: dataOwner.userId, scope_id: company.id })
+        .where({ user_id: dataOwner.id, scope_id: company.id })
         .update({ role })
       const response = await trusted(
-        client.visit('api.example_data.store', { companyId: company.id })
+        signedInAs(client.visit('api.example_data.store', { companyId: company.id }), dataOwner)
       )
         .json({})
         .send()
@@ -82,8 +80,7 @@ test.group('data routes', (group) => {
     client,
     assert,
   }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, true)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(true)
     const candidates = await db
       .from('resources')
       .select('id')
@@ -97,8 +94,7 @@ test.group('data routes', (group) => {
         candidates.map((row) => row.id)
       )
       .update({ archived_at: '2026-10-13T00:00:00.000Z' })
-    const inactive = await client
-      .visit('api.company_state.show')
+    const inactive = await signedInAs(client.visit('api.company_state.show'), dataOwner)
       .qs({ companyId: 'a-studio', includeInactive: '1' })
       .send()
     inactive.assertStatus(200)
@@ -115,8 +111,7 @@ test.group('data routes', (group) => {
   })
 
   test('default export excludes inactive rows', async ({ client, assert }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, true)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(true)
     const candidate = await db
       .from('resources')
       .select('id')
@@ -126,12 +121,10 @@ test.group('data routes', (group) => {
       .from('resources')
       .where('id', candidate.id)
       .update({ archived_at: '2026-10-13T00:00:00.000Z' })
-    const fullResponse = await client
-      .visit('api.company_state.show')
+    const fullResponse = await signedInAs(client.visit('api.company_state.show'), dataOwner)
       .qs({ companyId: 'a-studio', includeInactive: '1' })
       .send()
-    const activeResponse = await client
-      .visit('api.company_state.show')
+    const activeResponse = await signedInAs(client.visit('api.company_state.show'), dataOwner)
       .qs({ companyId: 'a-studio' })
       .send()
     const full = fullResponse.body().data as ReturnType<typeof seed>
@@ -149,8 +142,7 @@ test.group('data routes', (group) => {
   })
 
   test('export excludes membership, invitation and session secrets', async ({ client, assert }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, true)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(true)
     const stamp = '2026-10-13T00:00:00.000Z'
     await db.transaction((trx) =>
       UserFactory.client(trx)
@@ -185,8 +177,7 @@ test.group('data routes', (group) => {
       last_seen_at: stamp,
       expires_at: stamp,
     })
-    const result = await client
-      .visit('api.company_state.show')
+    const result = await signedInAs(client.visit('api.company_state.show'), dataOwner)
       .qs({ companyId: 'a-studio', includeInactive: '1' })
       .send()
     result.assertStatus(200)
@@ -206,25 +197,40 @@ test.group('data routes', (group) => {
     client,
     assert,
   }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, true)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(true)
     const params = { companyId: 'a-studio' }
-    const before = await client.visit('api.getting_started.show', params).send()
+    const before = await signedInAs(
+      client.visit('api.getting_started.show', params),
+      dataOwner
+    ).send()
     before.assertBodyContains({ data: { dismissed: false } })
-    const written = await trusted(client.visit('api.getting_started.update', params))
+    const written = await trusted(
+      signedInAs(client.visit('api.getting_started.update', params), dataOwner)
+    )
       .json({ dismissed: true })
       .send()
     assert.equal(written.status(), 200, JSON.stringify(written.body().data))
-    const shared = await client.visit('api.getting_started.show', params).send()
-    const other = await client.visit('api.getting_started.show', { companyId: 'a-loft' }).send()
+    const shared = await signedInAs(
+      client.visit('api.getting_started.show', params),
+      dataOwner
+    ).send()
+    const other = await signedInAs(
+      client.visit('api.getting_started.show', { companyId: 'a-loft' }),
+      dataOwner
+    ).send()
     assert.equal(shared.body().data.dismissed, true)
     assert.equal(other.body().data.dismissed, false)
-    const reverse = await trusted(client.visit('api.getting_started.update', params))
+    const reverse = await trusted(
+      signedInAs(client.visit('api.getting_started.update', params), dataOwner)
+    )
       // Deliberately outside the generated body type, to reach the server's refusal.
       .json({ dismissed: false } as never)
       .send()
     reverse.assertStatus(422)
-    const stillDismissed = await client.visit('api.getting_started.show', params).send()
+    const stillDismissed = await signedInAs(
+      client.visit('api.getting_started.show', params),
+      dataOwner
+    ).send()
     assert.equal(stillDismissed.body().data.dismissed, true)
   })
 
@@ -232,12 +238,14 @@ test.group('data routes', (group) => {
     client,
     assert,
   }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, true)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(true)
     const now = new Date().toISOString()
     const studio = (table: string) => db.from(table).where('company_id', 'a-studio')
     const read = async (companyId = 'a-studio') => {
-      const reply = await client.visit('api.getting_started.show', { companyId }).send()
+      const reply = await signedInAs(
+        client.visit('api.getting_started.show', { companyId }),
+        dataOwner
+      ).send()
       reply.assertStatus(200)
       // The generated reply type omits the nested steps interface; the route returns it.
       return (
@@ -280,35 +288,46 @@ test.group('data routes', (group) => {
     client,
     assert,
   }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, true)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(true)
     const params = { companyId: 'a-studio' }
-    const extraFields = await trusted(client.visit('api.getting_started.update', params))
+    const extraFields = await trusted(
+      signedInAs(client.visit('api.getting_started.update', params), dataOwner)
+    )
       // Deliberately outside the generated body type, to reach the server's refusal.
       .json({ dismissed: true, extra: 'value' } as never)
       .send()
     extraFields.assertStatus(200)
-    const saved = await client.visit('api.getting_started.show', params).send()
+    const saved = await signedInAs(
+      client.visit('api.getting_started.show', params),
+      dataOwner
+    ).send()
     assert.equal(saved.body().data.dismissed, true)
-    const invalid = await trusted(client.visit('api.getting_started.update', params))
+    const invalid = await trusted(
+      signedInAs(client.visit('api.getting_started.update', params), dataOwner)
+    )
       // Deliberately outside the generated body type, to reach the server's refusal.
       .json({ dismissed: null } as never)
       .send()
     invalid.assertStatus(422)
-    const stillDismissed = await client.visit('api.getting_started.show', params).send()
+    const stillDismissed = await signedInAs(
+      client.visit('api.getting_started.show', params),
+      dataOwner
+    ).send()
     assert.equal(stillDismissed.body().data.dismissed, true)
-    const missing = await client.visit('api.getting_started.show', { companyId: 'unknown' }).send()
+    const missing = await signedInAs(
+      client.visit('api.getting_started.show', { companyId: 'unknown' }),
+      dataOwner
+    ).send()
     missing.assertStatus(403)
   })
 
   test('example data inserts once and refuses a second request', async ({ client, assert }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, false)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(false)
     const company = { ...seed().companies[0]!, id: 'a-example' }
     await insertProductRows('companies', [company])
-    await grantDataOwner(dataOwner.userId, company.id)
+    await grantDataOwner(dataOwner.id, company.id)
     const otherCompanyId = await createFixtureCompanyForOwner(
-      dataOwner.userId,
+      dataOwner.id,
       'Stark Industries',
       'a-example-other'
     )
@@ -318,11 +337,19 @@ test.group('data routes', (group) => {
     ])
     const otherBefore = await readState(otherCompanyId, true)
     const params = { companyId: 'a-example' }
-    const first = await trusted(client.visit('api.example_data.store', params)).json({}).send()
+    const first = await trusted(
+      signedInAs(client.visit('api.example_data.store', params), dataOwner)
+    )
+      .json({})
+      .send()
     assert.equal(first.status(), 201, JSON.stringify(first.body().data))
     assert.isAbove((first.body().data as { added: number }).added, 0)
     assert.deepEqual(await readState(otherCompanyId, true), otherBefore)
-    const second = await trusted(client.visit('api.example_data.store', params)).json({}).send()
+    const second = await trusted(
+      signedInAs(client.visit('api.example_data.store', params), dataOwner)
+    )
+      .json({})
+      .send()
     second.assertStatus(409)
     const audit = await db
       .from('audit_entries')
@@ -334,11 +361,10 @@ test.group('data routes', (group) => {
     client,
     assert,
   }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, false)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(false)
     const company = { ...seed().companies[0]!, id: 'a-example' }
     await insertProductRows('companies', [company])
-    await grantDataOwner(dataOwner.userId, company.id)
+    await grantDataOwner(dataOwner.id, company.id)
     const resource = {
       ...seed().resources[0]!,
       id: 'r-existing',
@@ -348,7 +374,7 @@ test.group('data routes', (group) => {
     await insertProductRows('resources', [resource])
     const before = await readState(company.id, true)
     const response = await trusted(
-      client.visit('api.example_data.store', { companyId: 'a-example' })
+      signedInAs(client.visit('api.example_data.store', { companyId: 'a-example' }), dataOwner)
     )
       .json({})
       .send()
@@ -357,11 +383,10 @@ test.group('data routes', (group) => {
   })
 
   test('example data rejects archived-only work and unknown company', async ({ client }) => {
-    const dataOwner = await resetLoggedInDataOwner(client, false)
-    client = dataOwner.client
+    const dataOwner = await seedDataOwner(false)
     const company = { ...seed().companies[0]!, id: 'a-example' }
     await insertProductRows('companies', [company])
-    await grantDataOwner(dataOwner.userId, company.id)
+    await grantDataOwner(dataOwner.id, company.id)
     const resource = {
       ...seed().resources[0]!,
       id: 'r-archived',
@@ -371,12 +396,14 @@ test.group('data routes', (group) => {
     }
     await insertProductRows('resources', [resource])
     const existing = await trusted(
-      client.visit('api.example_data.store', { companyId: 'a-example' })
+      signedInAs(client.visit('api.example_data.store', { companyId: 'a-example' }), dataOwner)
     )
       .json({})
       .send()
     existing.assertStatus(409)
-    const missing = await trusted(client.visit('api.example_data.store', { companyId: 'unknown' }))
+    const missing = await trusted(
+      signedInAs(client.visit('api.example_data.store', { companyId: 'unknown' }), dataOwner)
+    )
       .json({})
       .send()
     missing.assertStatus(403)
@@ -384,11 +411,10 @@ test.group('data routes', (group) => {
 
   test('example data refuses existing client and project work', async ({ client }) => {
     for (const kind of ['client', 'project'] as const) {
-      const dataOwner = await resetLoggedInDataOwner(client, false)
-      client = dataOwner.client
+      const dataOwner = await seedDataOwner(false)
       const company = { ...seed().companies[0]!, id: 'a-example' }
       await insertProductRows('companies', [company])
-      await grantDataOwner(dataOwner.userId, company.id)
+      await grantDataOwner(dataOwner.id, company.id)
       const clientRow = {
         ...seed().clients.find((row) => row.builtin !== true)!,
         id: 'c-example',
@@ -405,7 +431,7 @@ test.group('data routes', (group) => {
         await insertProductRows('projects', [project])
       }
       const result = await trusted(
-        client.visit('api.example_data.store', { companyId: 'a-example' })
+        signedInAs(client.visit('api.example_data.store', { companyId: 'a-example' }), dataOwner)
       )
         .json({})
         .send()

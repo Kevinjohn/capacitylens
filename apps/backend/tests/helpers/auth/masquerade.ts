@@ -13,20 +13,23 @@ export const storageMaintenance = new StorageMaintenanceService()
 export const password = 'batman-secret-2026'
 
 /**
- * Signs `request` in as `user` with `loginAs`, or with a sign-in's session `cookie` where a test
- * depends on that one sign-in, and sends the masquerade context when given.
+ * Signs `request` in with a sign-in's session `cookie`, for tests that depend on that one sign-in,
+ * and sends the masquerade context when given. Unlike `withSessionCookie` it sends no context of
+ * its own, so a test controls exactly which context token a request carries.
  */
-export function asSession<T extends ApiRequest>(
-  request: T,
-  credential: string | User,
-  context?: string
-): T {
-  const signedIn =
-    typeof credential === 'string'
-      ? request.setup((prepared) => {
-          prepared.withCookie('adonis-session', credential)
-        })
-      : request.loginAs(credential)
+export function asSession<T extends ApiRequest>(request: T, cookie: string, context?: string): T {
+  const signedIn = request.setup((prepared) => {
+    prepared.withCookie('adonis-session', cookie)
+  })
+  return context ? signedIn.header('X-Masquerade-Context', context) : signedIn
+}
+
+/**
+ * Signs `request` in as `user` with `loginAs`, and sends the masquerade context when given.
+ * Unlike `signedInAs` it sends no context of its own, for the same reason as `asSession`.
+ */
+export function asUser<T extends ApiRequest>(request: T, user: User, context?: string): T {
+  const signedIn = request.loginAs(user)
   return context ? signedIn.header('X-Masquerade-Context', context) : signedIn
 }
 
@@ -65,7 +68,7 @@ export async function fixture(client: any, targetRole: 'viewer' | 'editor' | 'ad
     name: 'Bruce Wayne',
   })
   owner.assertStatus(200)
-  const cookie = owner.cookie('adonis-session')!.value
+  const cookie = owner.cookie('adonis-session')!.value as string
   const ownerId = String((owner.body().data as { user: { id: string } }).user.id)
   await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
   const { id: targetId } = await verifiedIdentity('clark.kent@wayne.example', 'Clark Kent')

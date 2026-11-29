@@ -7,11 +7,11 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  session,
   signIn,
   signInAgain,
 } from '#tests/helpers/planning/functional_helpers'
 import { sendPlanning, readPlanningStorage } from '#tests/helpers/planning/retained_rows'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('retained id recreation ownership', (suite) => {
   suite.setup(() => freshDatabase())
@@ -50,7 +50,7 @@ test.group('retained id recreation ownership', (suite) => {
       } else {
         cookie = await signInAgain(client, owner.email)
       }
-      const snapshot = await session(
+      const snapshot = await withSessionCookie(
         client.visit('api.planning.show', { companyId }),
         cookie
       ).send()

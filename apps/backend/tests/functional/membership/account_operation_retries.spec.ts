@@ -3,7 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { captureMail, clearIdentities } from '#tests/helpers/identities'
 import {
   codeOf,
@@ -34,7 +34,7 @@ test.group('account operation retries', (group) => {
     const { owner } = await retryCompany(client)
     const invitee = 'diana.prince@wayne.example'
     const invite = (headers: Record<string, string>) =>
-      asLoggedInDataOwner(client.visit('api.invitations.store'), owner.user)
+      signedInAs(client.visit('api.invitations.store'), owner.user)
         .headers(headers)
         .json({ companyId, email: invitee, role: 'editor' })
         .send()
@@ -63,13 +63,13 @@ test.group('account operation retries', (group) => {
   }) => {
     captureMail(cleanup)
     const { owner } = await retryCompany(client)
-    const sent = await asLoggedInDataOwner(client.visit('api.invitations.store'), owner.user)
+    const sent = await signedInAs(client.visit('api.invitations.store'), owner.user)
       .json({ companyId, email: 'diana.prince@wayne.example', role: 'editor' })
       .send()
     sent.assertStatus(201)
     const { id } = await db.from('account_invitations').firstOrFail()
     const revoke = (n: number) =>
-      asLoggedInDataOwner(client.visit('api.invitations.destroy', { companyId, id }), owner.user)
+      signedInAs(client.visit('api.invitations.destroy', { companyId, id }), owner.user)
         .headers(operation(n))
         .send()
 
@@ -91,7 +91,7 @@ test.group('account operation retries', (group) => {
   }) => {
     const { owner, admin } = await retryCompany(client)
     const suspend = (n: number) =>
-      asLoggedInDataOwner(
+      signedInAs(
         client.visit('api.member_status.update', { companyId, userId: admin.id }),
         owner.user
       )
@@ -118,7 +118,7 @@ test.group('account operation retries', (group) => {
   }) => {
     const { owner, admin } = await retryCompany(client)
     const transfer = (confirmationId: string) =>
-      asDataOwner(client.visit('api.ownership_transfers.store', { companyId }), owner.cookie)
+      withSessionCookie(client.visit('api.ownership_transfers.store', { companyId }), owner.cookie)
         .headers(operation(1))
         .json({ toUserId: admin.id, confirmationId })
         .send()
@@ -144,7 +144,7 @@ test.group('account operation retries', (group) => {
     assert.deepEqual(replayed.body().data, committed.body().data)
 
     // A fresh key instead finds the caller is no longer Owner.
-    const fresh = await asDataOwner(
+    const fresh = await withSessionCookie(
       client.visit('api.ownership_transfers.store', { companyId }),
       owner.cookie
     )
