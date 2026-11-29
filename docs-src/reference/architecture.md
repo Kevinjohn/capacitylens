@@ -130,7 +130,9 @@ Then, in order:
     query keeps its company and soft-delete scopes, runs the model's own `before:fetch` hooks
     (Lucid skips them for plain rows), reads plain rows with `pojo()`, and `transformStoredRows`
     (`apps/backend/app/transformers/row_transformer.ts`) applies the model's column options as
-    `serialize()` would. A model read on a transaction adds two listeners per row to it.
+    `serialize()` would. A timestamp column declares its own stored-to-wire step in its options'
+    `meta`, the check `consume` runs, so the stored string is sent without building a date-time.
+    A model read on a transaction adds two listeners per row to it.
     `structuredClone` copies what was read into the working state the write changes.
 11. `executePlanningIntent` (`apps/backend/app/services/planning/planning_execution_service.ts`) re-checks the write
     permission, then `writeEntity` (`apps/backend/app/services/planning/entity_write_service.ts`) applies

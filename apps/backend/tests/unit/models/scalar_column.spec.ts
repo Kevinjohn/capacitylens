@@ -1,6 +1,11 @@
 import { test } from '@japa/runner'
 import { DateTime, Settings } from 'luxon'
-import { booleanColumn, isWeekday, timestampColumn } from '#services/models/scalar_column'
+import {
+  booleanColumn,
+  isWeekday,
+  storedToWire,
+  timestampColumn,
+} from '#services/models/scalar_column'
 
 test.group('booleanColumn', () => {
   const column = booleanColumn('clients', 'is_private')
@@ -51,11 +56,42 @@ test.group('timestampColumn', () => {
   })
 
   test('refuses a stored value that is not the canonical UTC ISO string', ({ assert }) => {
-    for (const value of ['2026-07-18T00:00:00Z', 'not-a-date']) {
+    for (const value of ['2026-07-18T00:00:00Z', 'not-a-date', undefined, 0]) {
       assert.throws(
         () => column.consume(value),
         /Invalid persisted timestamp in clients\.created_at/
       )
+      assert.throws(
+        () => column.meta.storedToWire(value),
+        /Invalid persisted timestamp in clients\.created_at/
+      )
+    }
+  })
+
+  test('declares a stored-to-wire step that returns what consume then serialize return', ({
+    assert,
+  }) => {
+    const step = storedToWire(column.meta)
+    if (!step) throw new Error('The timestamp column declares no stored-to-wire step')
+    for (const zone of ['system', 'Asia/Kolkata']) {
+      Settings.defaultZone = zone
+      try {
+        for (const value of [...canonical, null]) {
+          assert.strictEqual(
+            step(value),
+            column.serialize(column.consume(value)),
+            `${zone} ${value}`
+          )
+        }
+      } finally {
+        Settings.defaultZone = 'system'
+      }
+    }
+  })
+
+  test('finds no stored-to-wire step in a column that declares none', ({ assert }) => {
+    for (const meta of [undefined, null, {}, { type: 'datetime' }, { storedToWire: 'yes' }]) {
+      assert.isUndefined(storedToWire(meta))
     }
   })
 
