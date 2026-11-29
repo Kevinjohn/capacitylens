@@ -83,7 +83,7 @@ export function createTypedPlanningActions(
     key: K,
     id: string,
     companyId: string
-  ) => getOwned(get().data, companyId, key, id)
+  ) => getOwned({ data: get().data, companyId, key, id })
   const send = async (intentRequest: PlanningIntentRequest | null) =>
     intentRequest ? get().sendPlanningIntent(intentRequest) : undefined
   /** Adds the edited row's opening `updatedAt` to an update, when the form supplied one. */
