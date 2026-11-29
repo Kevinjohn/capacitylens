@@ -45,7 +45,7 @@ interface WriteRepeatOptions<K extends RepeatedTable> extends Omit<
   /** The first occurrence as sent; every later one copies its fields. */
   first: Partial<AppData[K][number]> & { id: string }
   /** Every occurrence's dates, the first included, read once the first occurrence is written. */
-  later: () => Array<{ startDate: ISODate; endDate: ISODate }>
+  occurrences: () => Array<{ startDate: ISODate; endDate: ISODate }>
   /** One id per later occurrence; new ids are minted when the intent names none. */
   occurrenceIds?: readonly string[]
 }
@@ -185,12 +185,12 @@ export class EntityWriteService {
    */
   async writeRepeat<K extends RepeatedTable>({
     first,
-    later,
+    occurrences,
     occurrenceIds,
     ...options
   }: WriteRepeatOptions<K>): Promise<string[]> {
     await this.writeEntity({ ...options, id: first.id, fields: first, mode: 'create' })
-    const dates = later().slice(1)
+    const dates = occurrences().slice(1)
     const ids = occurrenceIds ? [...occurrenceIds] : dates.map(() => crypto.randomUUID())
     // A repeat names one id per later occurrence; a different count means the client's repeat differs.
     if (ids.length !== dates.length) {

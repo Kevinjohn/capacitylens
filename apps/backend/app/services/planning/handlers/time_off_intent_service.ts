@@ -57,7 +57,7 @@ export class TimeOffIntentService {
       ...options,
       table: 'timeOff',
       first: timeOff,
-      later: () => buildTimeOffOccurrences(timeOff, repeat),
+      occurrences: () => buildTimeOffOccurrences(timeOff, repeat),
       occurrenceIds,
     })
     return {}

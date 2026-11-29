@@ -63,7 +63,7 @@ export class AllocationIntentService {
       ...options,
       table: 'allocations',
       first: { ...allocation, seriesId: crypto.randomUUID() },
-      later: () => buildAllocationOccurrences(data, companyId, allocation, repeat),
+      occurrences: () => buildAllocationOccurrences(data, companyId, allocation, repeat),
       occurrenceIds: intent.occurrenceIds,
     })
     return { committed: { ...intent, occurrenceIds } }

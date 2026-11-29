@@ -8,13 +8,18 @@ export type RetainedTable = Extract<
   'allocations' | 'timeOff' | 'closures' | 'phases' | 'disciplines'
 >
 
-const RETAINED_TABLES: ReadonlySet<AppDataKey> = new Set<RetainedTable>([
-  'allocations',
-  'timeOff',
-  'closures',
-  'phases',
-  'disciplines',
-])
+// A record, not a list, so a table added to RetainedTable fails the type-check until it is listed.
+const RETAINED_TABLE_KEYS = {
+  allocations: true,
+  timeOff: true,
+  closures: true,
+  phases: true,
+  disciplines: true,
+} satisfies Record<RetainedTable, true>
+
+const RETAINED_TABLES: ReadonlySet<AppDataKey> = new Set(
+  Object.keys(RETAINED_TABLE_KEYS) as RetainedTable[]
+)
 
 /** Retained planning rows, read and changed in the caller's transaction. */
 export class RetainedRowService {
