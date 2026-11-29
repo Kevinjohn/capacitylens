@@ -45,8 +45,8 @@ flowchart TD
 
 **Code references:**
 
-- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L188)
-- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L218)
+- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L191)
+- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L221)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L98)
 - [schedulerGridDialog.ts](../../apps/frontend/src/components/scheduler/schedulerGridDialog.ts#L6)
 - [SchedulerGridGroupHeader.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L26)

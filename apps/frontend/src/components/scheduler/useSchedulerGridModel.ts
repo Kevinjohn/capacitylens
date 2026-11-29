@@ -2,7 +2,6 @@ import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 import { hasActiveFilters, useStore } from '@/store/useStore'
 import { buildPlanningCapacity } from '@/store/planningCapacity'
 import { useActiveScopedData } from '@/store/useScopedData'
-import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import { LAYOUT } from './layout'
 import { buildSchedulerModel, applyVisibleUtilisation } from './schedulerModel'
 import { applyPendingVisualOverlay } from './pendingVisualOverlay'
@@ -155,19 +154,23 @@ export function useSchedulerGridPreferences() {
   const activeCompany = useStore((state) =>
     state.data.companies.find((company) => company.id === state.activeCompanyId)
   )
-  // Resolve company preferences from one company row to avoid repeated lookups, while retaining each shared selector's absent-field default.
-  const companyPreferences = useMemo(() => {
-    const view = { ...createEmptyAppData(), companies: activeCompany ? [activeCompany] : [] }
-    const id = activeCompany?.id ?? null
-    return {
-      placeholdersEnabled: hasPlaceholdersEnabled(view, id),
-
-      externalEnabled: hasExternalResourcesEnabled(view, id),
-
-      disciplinesEnabled: hasDisciplinesEnabled(view, id),
-      calendarWeekStartsOn: resolveWeekStart(view, id),
-    }
-  }, [activeCompany])
+  // Each company setting is its own primitive subscription, keeping each selector's absent-field default.
+  const placeholdersEnabled = useStore((state) =>
+    hasPlaceholdersEnabled(state.data, state.activeCompanyId)
+  )
+  const externalEnabled = useStore((state) =>
+    hasExternalResourcesEnabled(state.data, state.activeCompanyId)
+  )
+  const disciplinesEnabled = useStore((state) =>
+    hasDisciplinesEnabled(state.data, state.activeCompanyId)
+  )
+  const calendarWeekStartsOn = useStore((state) =>
+    resolveWeekStart(state.data, state.activeCompanyId)
+  )
+  const companyPreferences = useMemo(
+    () => ({ placeholdersEnabled, externalEnabled, disciplinesEnabled, calendarWeekStartsOn }),
+    [placeholdersEnabled, externalEnabled, disciplinesEnabled, calendarWeekStartsOn]
+  )
   const companyWorkingDays = useMemo(() => {
     const weekStartsOn = activeCompany?.weekStartsOn ?? 1
     return activeCompany?.workingDays == null
