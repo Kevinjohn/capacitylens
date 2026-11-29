@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react'
-import { listDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
+import { listDaysISO } from '@capacitylens/shared/lib/dateMath'
 import type { ISODate } from '@capacitylens/shared/types/entities'
 import {
   FALLBACK_TIMELINE_WIDTH,
@@ -13,7 +13,7 @@ import { useStore } from '@/store/useStore'
 import type { SchedulerUI } from '@/store/useStore'
 import { buildColumnGeometry, resolveLeftEdgeDate } from './columnGeometry'
 import { LAYOUT } from './layout'
-import { resolveWeekStartSnapTarget } from './resolveWeekStartSnapTarget'
+import { resolveAnchoredScrollLeft, resolveWeekStartSnapTarget } from './resolveWeekStartSnapTarget'
 
 interface SchedulerViewportOptions {
   ui: SchedulerUI
@@ -33,72 +33,54 @@ const setScrollLeft = (element: HTMLElement, value: number) => {
   publishScrollOffsets(element)
 }
 
-function disconnectResizeObserver(observer: ResizeObserver, timer: number) {
-  clearTimeout(timer)
-  observer.disconnect()
+type TimelineMeasurements = { width: number; height: number; rootFontSize: number }
+
+const INITIAL_TIMELINE_MEASUREMENTS: TimelineMeasurements = {
+  width: 0,
+  height: 0,
+  rootFontSize: 16,
 }
 
-function useTimelineMeasurements(scrollRef: RefObject<HTMLDivElement | null>) {
-  const [timelineWidth, setTimelineWidth] = useState(0)
-  const [timelineHeight, setTimelineHeight] = useState(0)
-  const [rootFontSizePx, setRootFontSizePx] = useState(16)
+const readTimelineMeasurements = (element: HTMLElement): TimelineMeasurements => ({
+  width: element.clientWidth,
+  height: element.clientHeight,
+  rootFontSize: Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+})
+
+const isSameTimelineMeasurement = (left: TimelineMeasurements, right: TimelineMeasurements) =>
+  left.width === right.width &&
+  left.height === right.height &&
+  left.rootFontSize === right.rootFontSize
+
+const readStickyHeaderHeight = (element: HTMLElement) => element.offsetHeight || LAYOUT.headerHeight
+
+/**
+ * Measures an element before paint and again, one task later, after a resize that changes the
+ * measurement. `read` and `isSame` must be stable module functions.
+ */
+function useObservedMeasurement<T>(
+  ref: RefObject<HTMLDivElement | null>,
+  initial: T,
+  read: (element: HTMLElement) => T,
+  isSame: (left: T, right: T) => boolean
+): T {
+  const [value, setValue] = useState(initial)
   useLayoutEffect(() => {
-    const element = scrollRef.current
+    const element = ref.current
     if (!element) return
-    let measuredWidth = -1
-    let measuredHeight = -1
-    let measuredRootFontSize = -1
-    const readMeasurements = () => ({
-      width: element.clientWidth,
-      height: element.clientHeight,
-      rootFontSize: Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
-    })
+    let measured: { value: T } | null = null
+    const hasMeasured = (next: T) => measured !== null && isSame(measured.value, next)
     const measure = () => {
-      const { width, height, rootFontSize } = readMeasurements()
-      if (width !== measuredWidth) setTimelineWidth((measuredWidth = width))
-      if (height !== measuredHeight) setTimelineHeight((measuredHeight = height))
-      if (rootFontSize !== measuredRootFontSize) {
-        setRootFontSizePx((measuredRootFontSize = rootFontSize))
-      }
+      const next = read(element)
+      if (hasMeasured(next)) return
+      measured = { value: next }
+      setValue((current) => (isSame(current, next) ? current : next))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     let resizeTimer = 0
     const observer = new ResizeObserver(() => {
-      const { width, height, rootFontSize } = readMeasurements()
-      if (
-        width === measuredWidth &&
-        height === measuredHeight &&
-        rootFontSize === measuredRootFontSize
-      ) {
-        return
-      }
-      clearTimeout(resizeTimer)
-      resizeTimer = window.setTimeout(measure, 0)
-    })
-    observer.observe(element)
-    return () => disconnectResizeObserver(observer, resizeTimer)
-  }, [scrollRef])
-  return { timelineWidth, timelineHeight, rootFontSizePx }
-}
-
-function useStickyHeaderHeight(headerRef: RefObject<HTMLDivElement | null>) {
-  const [height, setHeight] = useState(LAYOUT.headerHeight)
-  useLayoutEffect(() => {
-    const element = headerRef.current
-    if (!element) return
-    let measuredHeight = -1
-    const measure = () => {
-      const nextHeight = element.offsetHeight || LAYOUT.headerHeight
-      if (nextHeight === measuredHeight) return
-      measuredHeight = nextHeight
-      setHeight(nextHeight)
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    let resizeTimer = 0
-    const observer = new ResizeObserver(() => {
-      if ((element.offsetHeight || LAYOUT.headerHeight) === measuredHeight) return
+      if (hasMeasured(read(element))) return
       clearTimeout(resizeTimer)
       resizeTimer = window.setTimeout(measure, 0)
     })
@@ -107,8 +89,8 @@ function useStickyHeaderHeight(headerRef: RefObject<HTMLDivElement | null>) {
       clearTimeout(resizeTimer)
       observer.disconnect()
     }
-  }, [headerRef])
-  return height
+  }, [ref, read, isSame])
+  return value
 }
 
 function useViewportGeometry({
@@ -153,53 +135,62 @@ interface ViewportAlignmentInput {
   timelineWidth: number
 }
 
+// The layout the viewport last aligned to; `null` before the first layout.
+type AlignedLayout = {
+  geometry: ReturnType<typeof buildColumnGeometry>
+  days: ISODate[]
+  zoom: SchedulerUI['zoom']
+  recenterToken: number
+  calendarWeekStartsOn: 0 | 1
+  focusX: number
+}
+
 function useViewportAlignment(input: ViewportAlignmentInput) {
   const { scrollRef, didScrollRef, scrollRafRef, snapTimerRef } = input
   const { geometry, days, ui } = input
   const { calendarWeekStartsOn, timelineWidth } = input
+  const { zoom, recenterToken } = ui
   const focusX = geometry.getDateX(ui.focusDate)
-  const focusXRef = useRef(focusX)
-  const previousScrollLeftRef = useRef<number | null>(null)
+  const prevLayoutRef = useRef<AlignedLayout | null>(null)
   useLayoutEffect(() => {
-    focusXRef.current = focusX
-  }, [focusX])
-  const previousGeometryRef = useRef(geometry)
-  const previousDaysRef = useRef(days)
-  const previousZoomRef = useRef(ui.zoom)
-  const previousRecenterRef = useRef(ui.recenterToken)
-  useLayoutEffect(() => {
+    const previous = prevLayoutRef.current
+    prevLayoutRef.current = { geometry, days, zoom, recenterToken, calendarWeekStartsOn, focusX }
+    const layoutChanged =
+      previous === null ||
+      previous.geometry !== geometry ||
+      previous.days !== days ||
+      previous.zoom !== zoom ||
+      previous.recenterToken !== recenterToken ||
+      previous.calendarWeekStartsOn !== calendarWeekStartsOn
+    if (!layoutChanged) return
     if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current)
     scrollRafRef.current = 0
     clearTimeout(snapTimerRef.current)
     snapTimerRef.current = 0
-    const previousGeom = previousGeometryRef.current
-    const previousDays = previousDaysRef.current
-    const previousZoom = previousZoomRef.current
-    const previousRecenter = previousRecenterRef.current
-    previousGeometryRef.current = geometry
-    previousDaysRef.current = days
-    previousZoomRef.current = ui.zoom
-    previousRecenterRef.current = ui.recenterToken
     const element = scrollRef.current
-    if (
-      !element ||
-      !didScrollRef.current ||
-      previousGeom === geometry ||
-      previousGeom.totalWidth <= 0
-    ) {
+    if (!element) return
+    // A recenter scrolls to the focus date instead of keeping the left edge in place.
+    if (previous === null || recenterToken !== previous.recenterToken) {
+      if (recenterToken !== 0) setScrollLeft(element, focusX)
       return
     }
-    if (ui.recenterToken !== previousRecenter) return
-    const leftDate = resolveLeftEdgeDate(previousGeom, days, element.scrollLeft)
-    if (leftDate === undefined) return
-    const navigationChanged = ui.zoom !== previousZoom || days !== previousDays
-    const targetDate = navigationChanged ? startOfWeekISO(leftDate, calendarWeekStartsOn) : leftDate
-    setScrollLeft(element, Math.max(0, geometry.getDateX(targetDate)))
+    if (!didScrollRef.current || previous.geometry === geometry) return
+    if (previous.geometry.totalWidth <= 0) return
+    const target = resolveAnchoredScrollLeft({
+      previousGeom: previous.geometry,
+      geom: geometry,
+      days,
+      scrollLeft: element.scrollLeft,
+      weekStartsOn: calendarWeekStartsOn,
+      toWeekStart: zoom !== previous.zoom || days !== previous.days,
+    })
+    if (target !== undefined) setScrollLeft(element, target)
   }, [
     geometry,
     days,
-    ui.zoom,
-    ui.recenterToken,
+    zoom,
+    recenterToken,
+    focusX,
     calendarWeekStartsOn,
     didScrollRef,
     scrollRafRef,
@@ -207,22 +198,17 @@ function useViewportAlignment(input: ViewportAlignmentInput) {
     snapTimerRef,
   ])
   useEffect(() => {
-    if (didScrollRef.current || !scrollRef.current || timelineWidth === 0) return
-    setScrollLeft(scrollRef.current, focusXRef.current)
+    const layout = prevLayoutRef.current
+    if (didScrollRef.current || !scrollRef.current || timelineWidth === 0 || !layout) return
+    setScrollLeft(scrollRef.current, layout.focusX)
     didScrollRef.current = true
   }, [timelineWidth, didScrollRef, scrollRef])
-  useLayoutEffect(() => {
-    if (ui.recenterToken === 0 || !scrollRef.current) return
-    setScrollLeft(scrollRef.current, focusXRef.current)
-  }, [ui.recenterToken, scrollRef])
-  return previousScrollLeftRef
 }
 
 interface ViewportScrollingInput {
   scrollRef: RefObject<HTMLDivElement | null>
   scrollRafRef: MutableRefObject<number>
   snapTimerRef: MutableRefObject<number>
-  previousScrollLeftRef: MutableRefObject<number | null>
   geometry: ReturnType<typeof buildColumnGeometry>
   days: ISODate[]
   ui: SchedulerUI
@@ -275,11 +261,11 @@ function useVisibleStartDate(input: ViewportScrollingInput) {
 }
 
 function useViewportScrolling(input: ViewportScrollingInput) {
+  const previousScrollLeftRef = useRef<number | null>(null)
   const {
     scrollRef,
     scrollRafRef,
     snapTimerRef,
-    previousScrollLeftRef,
     geometry,
     days,
     weekSnapEnabled,
@@ -338,8 +324,8 @@ interface ViewportProtocolInput extends ViewportAlignmentInput {
 }
 
 function useViewportProtocol(input: ViewportProtocolInput) {
-  const previousScrollLeftRef = useViewportAlignment(input)
-  return useViewportScrolling({ ...input, previousScrollLeftRef })
+  useViewportAlignment(input)
+  return useViewportScrolling(input)
 }
 
 /**
@@ -359,8 +345,19 @@ export function useSchedulerViewport({
   const didScrollRef = useRef(false)
   const scrollRafRef = useRef(0)
   const snapTimerRef = useRef(0)
-  const stickyHeaderHeight = useStickyHeaderHeight(headerRef)
-  const { timelineWidth, timelineHeight, rootFontSizePx } = useTimelineMeasurements(scrollRef)
+  const stickyHeaderHeight = useObservedMeasurement(
+    headerRef,
+    LAYOUT.headerHeight,
+    readStickyHeaderHeight,
+    Object.is
+  )
+  const timeline = useObservedMeasurement(
+    scrollRef,
+    INITIAL_TIMELINE_MEASUREMENTS,
+    readTimelineMeasurements,
+    isSameTimelineMeasurement
+  )
+  const { width: timelineWidth, height: timelineHeight, rootFontSize: rootFontSizePx } = timeline
   const [scrollTop, setScrollTop] = useState(0)
   const [leftEdgeIndex, setLeftEdgeIndex] = useState(-1)
 
