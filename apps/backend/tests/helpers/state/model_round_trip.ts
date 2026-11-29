@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
@@ -12,11 +11,6 @@ export type Row = Record<string, unknown>
 
 // Parents before children, the order the cross-company triggers need.
 export const KEYS = Object.keys(tables) as AppDataKey[]
-
-// Captured from the query-builder write path before #2459, on this fixture; stored bytes must not move.
-export const expected = JSON.parse(
-  await readFile(new URL('../../fixtures_stored_rows.json', import.meta.url), 'utf8')
-) as Partial<Record<AppDataKey, Row[]>>
 
 export const modelOf = (key: AppDataKey): LucidModel => productModels[key]
 

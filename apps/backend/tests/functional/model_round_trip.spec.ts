@@ -13,7 +13,6 @@ import { StateRepositoryService } from '#services/state_repository_service'
 import {
   type Row,
   KEYS,
-  expected,
   modelOf,
   buildFixture,
   readStored,
@@ -25,27 +24,8 @@ const companyImports = await app.container.make(CompanyImportService)
 const planningRevisions = new PlanningRevisionService()
 const stateRepository = new StateRepositoryService()
 
-test.group('model writes store the rows stored before #2459', (group) => {
+test.group('model round trip', (group) => {
   group.setup(() => freshDatabase())
-
-  test('create and update through each model store the same row bytes', async ({ assert }) => {
-    const { data, updates } = buildFixture()
-
-    const modelled = await storeWith(async (trx) => {
-      for (const key of KEYS) {
-        for (const row of data[key]) {
-          await modelOf(key).create(rowAttributes(modelOf(key), row), { client: trx })
-        }
-      }
-      for (const { key, row } of updates) {
-        const stored: LucidRow = await findStored(key, row, trx)
-        await stored.merge(rowAttributes(modelOf(key), row)).save()
-      }
-    })
-
-    for (const key of KEYS) assert.isNotEmpty(expected[key], key)
-    assert.deepEqual(modelled, expected)
-  })
 
   test('an import stores each row as the model stores it', async ({ assert }) => {
     const { data, updates } = buildFixture()

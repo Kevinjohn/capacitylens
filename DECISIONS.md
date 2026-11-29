@@ -403,9 +403,8 @@ removed entry retires its number.
     - the stored format a migration converts: `tests/functional/deletion_marker_migration.spec.ts`;
     - 32,767 allocation rows written in bulk, where one model insert per row would dominate the
       suite: `tests/functional/planning/restoration_allocations.spec.ts`.
-39. `tests/functional/state/read_path.spec.ts` sends each recorded request from
-    `tests/fixtures_main_responses.json` by its recorded method and path, not by route name: the
-    path is the fixture's data (#2572).
+39. Retired (#2644). The recorded-response replay and its fixture are gone; every API test calls
+    a route by its name.
 40. `tests/helpers/unit/mail_config.ts`, used by `tests/unit/mail_config.spec.ts`, replaces
     `transports.smtp` with `mock.method` and restores it in `finally`. The test checks the options
     `config/mail.ts` passes when the file is imported, a call that neither the container `swap`
