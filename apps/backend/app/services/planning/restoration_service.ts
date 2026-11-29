@@ -11,15 +11,15 @@ import { assertAllocationPlacement } from '@capacitylens/shared/domain/placement
 import { DomainError } from '@capacitylens/shared/domain/errors'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import type { Allocation, AppData } from '@capacitylens/shared/types/entities'
-import { StateRepositoryService } from '#services/state_repository_service'
+import DeletedBatch from '#models/deleted_batch'
 import { parseAffectedRows } from '#services/models/affected_rows'
 import { RetainedRowService, type RetainedTable } from '#services/planning/retained_row_service'
-import { tables } from '#services/models/product_tables'
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { transformRow } from '#transformers/row_transformer'
 import { createServerRevision } from '#services/planning/server_timestamp'
-import { asRecord, requireExistingRow, type WrittenRow } from '#services/planning/writer'
+import { asRecord, requireExistingRow } from '#services/planning/writer'
+import type { PlanningChangeSet } from '#services/planning/planning_change_set'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
 import PlanningConflictException from '#exceptions/planning_conflict_exception'
@@ -49,40 +49,48 @@ function assertRestorationCandidate(assertion: () => void) {
   }
 }
 
-/** Restoration groups and commitment markers, kept in the caller's transaction. */
+/** The distinct ids of each table the entries name, in first-seen order. */
+function groupIdsByTable(entries: ReadonlyArray<{ entity: RetainedTable; id: string }>) {
+  const byTable = new Map<RetainedTable, Set<string>>()
+  for (const { entity, id } of entries) {
+    const ids = byTable.get(entity) ?? new Set<string>()
+    ids.add(id)
+    byTable.set(entity, ids)
+  }
+  return [...byTable].map(([entity, ids]) => [entity, [...ids]] as const)
+}
+
+/** Restoration groups, kept in the caller's transaction. */
 @inject()
 export class RestorationService {
-  #stateRepository: StateRepositoryService
   #retainedRows: RetainedRowService
 
-  constructor(stateRepository: StateRepositoryService, retainedRows: RetainedRowService) {
-    this.#stateRepository = stateRepository
+  constructor(retainedRows: RetainedRowService) {
     this.#retainedRows = retainedRows
   }
 
   /** Saves expected row identities and surviving-child links, then retains the deleted rows. */
   async deleteRows(
-    trx: TransactionClientContract,
-    data: AppData,
-    companyId: string,
+    changes: PlanningChangeSet,
     table: RetainedTable,
     ids: string[],
-    identity: RestorationIdentity,
-    written: WrittenRow[] = [],
     now = new Date().toISOString()
   ) {
+    const { trx, data, companyId, identity } = changes
     const rows = ids.map((id) => requireExistingRow(data, table, id))
     const groupId = randomUUID()
-    // Restoration bookkeeping, not a product row.
-    await trx.table('deleted_batches').insert({
-      id: groupId,
-      company_id: companyId,
-      actor_id: identity.actorId,
-      account_session_id: identity.sessionId,
-      mutation_id: identity.mutationId,
-      created_at: now,
-      consumed_at: null,
-    })
+    await DeletedBatch.create(
+      rowAttributes(DeletedBatch, {
+        id: groupId,
+        companyId,
+        actorId: identity.actorId,
+        accountSessionId: identity.sessionId,
+        mutationId: identity.mutationId,
+        createdAt: now,
+        consumedAt: null,
+      }),
+      { client: trx }
+    )
     const links = rows.flatMap<{
       entity: 'activities' | 'resources'
       rowId: string
@@ -133,10 +141,11 @@ export class RestorationService {
     }
     for (const link of links) {
       const child = requireExistingRow(data, link.entity, link.rowId)
-      const before = { ...child }
-      if ('phaseId' in child) child.phaseId = null
-      else child.disciplineId = null
-      written.push({ entity: link.entity, id: link.rowId, before, after: { ...child } })
+      changes.update(
+        link.entity,
+        child,
+        'phaseId' in child ? { phaseId: null } : { disciplineId: null }
+      )
     }
     for (let start = 0; start < ids.length; start += 500) {
       const selected = ids.slice(start, start + 500)
@@ -152,26 +161,13 @@ export class RestorationService {
       }
     }
     // A deleted retained row is not part of the snapshot, so it leaves `data`.
-    const deleted = new Set(ids)
-    const stored: AppData[RetainedTable][number][] = data[table]
-    for (const row of stored.filter((item) => deleted.has(item.id))) {
-      written.push({ entity: table, id: row.id, before: { ...row }, after: null })
-    }
-    const remaining = stored.filter((row) => !deleted.has(row.id))
-    stored.splice(0, stored.length, ...remaining)
+    changes.remove(table, ids)
     return groupId
   }
 
   /** Consumes the caller's group once, restoring parents before selectively relinking survivors. */
-  async restoreGroup(
-    trx: TransactionClientContract,
-    data: AppData,
-    companyId: string,
-    groupId: string,
-    identity: RestorationIdentity,
-    written: WrittenRow[],
-    now = new Date().toISOString()
-  ) {
+  async restoreGroup(changes: PlanningChangeSet, groupId: string, now = new Date().toISOString()) {
+    const { trx, data, companyId, identity } = changes
     const owner = {
       id: groupId,
       company_id: companyId,
@@ -210,32 +206,14 @@ export class RestorationService {
       .from('deleted_rows')
       .where({ deleted_batch_id: groupId })
       .select('entity', 'row_id', 'payload_json')
-    const rows: Array<{
-      entity: RetainedTable
-      id: string
-      row: AppData[RetainedTable][number]
-      stored: RetainedRow
-    }> = []
+    const entries: Array<{ entity: RetainedTable; id: string }> = []
     const links: Array<{ entity: 'activities' | 'resources'; rowId: string; parentId: string }> = []
     for (const item of saved) {
       const payload = JSON.parse(String(item.payload_json)) as SavedRow | SavedLink
       if (payload.kind === 'row') {
         const entity = item.entity as RetainedTable
         if (!this.#retainedRows.isRetainedTable(entity)) refuseRestorationConflict()
-        const stored = await this.#retainedRows
-          .buildRetainedQuery(trx, companyId, entity)
-          .onlyTrashed()
-          .where('id', String(item.row_id))
-          .where('deleted_batch_id', groupId)
-          .first()
-        if (!stored) refuseRestorationConflict()
-        // A retained row serializes to the same fields the snapshot reads for its table.
-        rows.push({
-          entity,
-          id: String(item.row_id),
-          row: transformRow(stored) as AppData[typeof entity][number],
-          stored,
-        })
+        entries.push({ entity, id: String(item.row_id) })
       } else {
         links.push({
           entity: item.entity as 'activities' | 'resources',
@@ -244,9 +222,16 @@ export class RestorationService {
         })
       }
     }
+    const trashed = await this.#readTrashedRows(trx, companyId, groupId, entries)
+    const rows = entries.map(({ entity, id }) => {
+      const stored = trashed.get(entity)?.get(id)
+      if (!stored) refuseRestorationConflict()
+      // A retained row serializes to the same fields the snapshot reads for its table.
+      return { entity, id, row: transformRow(stored) as AppData[RetainedTable][number], stored }
+    })
     if (rows.length === 0) refuseRestorationConflict()
-    const dependencies = await this.#stateRepository.readStateWithClient(trx, companyId, true)
-    const company = dependencies.companies.find((row) => row.id === companyId)
+    // `data` is the whole company as read in this transaction: a restore is never a scoped read.
+    const company = data.companies.find((row) => row.id === companyId)
     const companyWorkingDays = normalizeCompanyWorkingDays(
       company?.workingDays,
       company?.weekStartsOn === 0 ? 0 : 1
@@ -256,10 +241,10 @@ export class RestorationService {
         if (entity === 'allocations') {
           // The entry's table is allocations, so its row is an allocation.
           const allocation = row as Allocation
-          const activity = dependencies.activities.find((item) => item.id === allocation.activityId)
-          if (activity) assertScopedRefs(dependencies, companyId, 'activities', { ...activity })
+          const activity = data.activities.find((item) => item.id === allocation.activityId)
+          if (activity) assertScopedRefs(data, companyId, 'activities', { ...activity })
           assertAllocationRefs(
-            dependencies,
+            data,
             companyId,
             allocation.resourceId,
             allocation.activityId,
@@ -267,16 +252,16 @@ export class RestorationService {
             allocation.projectId
           )
           assertDateRange(allocation.startDate, allocation.endDate)
-          const resource = dependencies.resources.find((item) => item.id === allocation.resourceId)
+          const resource = data.resources.find((item) => item.id === allocation.resourceId)
           // `assertAllocationRefs` above refused an allocation whose resource is missing.
           if (resource) assertAllocationPlacement({ allocation, resource, companyWorkingDays })
         }
         if (entity === 'phases') {
-          assertScopedRefs(dependencies, companyId, 'phases', asRecord(row))
+          assertScopedRefs(data, companyId, 'phases', asRecord(row))
         }
         if (entity === 'timeOff') {
           assertResourceExists({
-            data: dependencies,
+            data,
             companyId,
             resourceId: String(asRecord(row).resourceId),
           })
@@ -288,15 +273,13 @@ export class RestorationService {
       // Loaded above as this group's deleted row; one statement clears its group and deletion.
       stored.deletedBatchId = null
       await stored.restore()
-      const restoredRows: AppData[RetainedTable][number][] = data[entity]
-      restoredRows.push({ ...row })
-      written.push({ entity, id, before: null, after: { ...row } })
+      changes.insert(entity, { ...row })
     }
-    const current = await this.#stateRepository.readStateWithClient(trx, companyId, true)
+    // Restored parents are in `data` now, and each relink below updates its child there.
     for (const { entity, rowId, parentId } of links) {
       const field = entity === 'activities' ? 'phaseId' : 'disciplineId'
-      const child = current[entity].find((row) => row.id === rowId)
-      const parent = current[entity === 'activities' ? 'phases' : 'disciplines'].find(
+      const child = data[entity].find((row) => row.id === rowId)
+      const parent = data[entity === 'activities' ? 'phases' : 'disciplines'].find(
         (row) => row.id === parentId
       )
       const linked = child && ('phaseId' in child ? child.phaseId : child.disciplineId)
@@ -305,34 +288,51 @@ export class RestorationService {
       }
       const candidate = { ...child, [field]: parentId }
       assertRestorationCandidate(() => {
-        assertScopedRefs(current, companyId, entity, candidate, child)
+        assertScopedRefs(data, companyId, entity, candidate, child)
       })
       const updatedAt = createServerRevision(child.updatedAt)
-      // The read above, in this transaction, found the child live and unlinked.
+      // The snapshot, read in this transaction, holds the child live and unlinked.
       const relinked = await companyRows(entity, companyId, trx).where('id', rowId).first()
       if (!relinked) refuseRestorationConflict()
       await relinked.merge(rowAttributes(productModels[entity], { ...candidate, updatedAt })).save()
-      const kept = requireExistingRow(data, entity, rowId)
-      const before = { ...kept }
-      Object.assign(kept, { [field]: parentId, updatedAt })
-      written.push({ entity, id: rowId, before, after: { ...kept } })
-      Object.assign(child, candidate)
+      changes.update(entity, child, { [field]: parentId, updatedAt })
     }
+  }
+
+  /**
+   * This group's deleted rows, by table and id, read in one query per table and slice of ids.
+   * SQLite bounds the variables one statement may bind, so each query names at most 500 ids.
+   */
+  async #readTrashedRows(
+    trx: TransactionClientContract,
+    companyId: string,
+    groupId: string,
+    entries: ReadonlyArray<{ entity: RetainedTable; id: string }>
+  ) {
+    const trashed = new Map<RetainedTable, Map<string, RetainedRow>>()
+    for (const [entity, ids] of groupIdsByTable(entries)) {
+      const byId = new Map<string, RetainedRow>()
+      for (let start = 0; start < ids.length; start += 500) {
+        const found = await this.#retainedRows
+          .buildRetainedQuery(trx, companyId, entity)
+          .onlyTrashed()
+          .whereIn('id', ids.slice(start, start + 500))
+          .where('deleted_batch_id', groupId)
+        for (const row of found) byId.set(row.id, row)
+      }
+      trashed.set(entity, byId)
+    }
+    return trashed
   }
 
   /**
    * Lets a create reuse the id of a row this session deleted and can still restore: the retained
    * row is purged first. Any other existing row with that id refuses the create.
    */
-  async reclaimRetainedId(
-    trx: TransactionClientContract,
-    companyId: string,
-    table: RetainedTable,
-    id: string,
-    identity: RestorationIdentity
-  ) {
+  async reclaimRetainedId(changes: PlanningChangeSet, table: RetainedTable, id: string) {
+    const { trx, companyId, identity } = changes
     const prior = await trx
-      .from(tables[table])
+      .from(productModels[table].table)
       .select('company_id', 'deleted_at', 'deleted_batch_id')
       .where('id', id)
       .first()
@@ -341,7 +341,7 @@ export class RestorationService {
       throw new ValidationRefusalException('The record already exists.')
     }
     if (
-      !(await this.hasOwnUnconsumedGroup(trx, companyId, String(prior.deleted_batch_id), identity))
+      !(await this.#hasOwnUnconsumedGroup(trx, companyId, String(prior.deleted_batch_id), identity))
     ) {
       throw new ValidationRefusalException('The record already exists.')
     }
@@ -358,7 +358,7 @@ export class RestorationService {
   }
 
   /** Whether the caller's own session holds the unconsumed group that retained a row. */
-  async hasOwnUnconsumedGroup(
+  async #hasOwnUnconsumedGroup(
     trx: TransactionClientContract,
     companyId: string,
     groupId: string,
@@ -384,41 +384,6 @@ export class RestorationService {
     await trx.from('deleted_batches').where('company_id', companyId).delete()
   }
 
-  /** Whether this company already committed a mutation with this identity. */
-  async isMutationCommitted(trx: TransactionClientContract, companyId: string, mutationId: string) {
-    const marker = await trx
-      .from('planning_mutations')
-      .where({ company_id: companyId, mutation_id: mutationId })
-      .select('mutation_id')
-      .first()
-    return Boolean(marker)
-  }
-
-  /** Records a committed mutation, and the restoration group it created, under its identity. */
-  async recordCommittedMutation(
-    trx: TransactionClientContract,
-    marker: {
-      companyId: string
-      mutationId: string
-      actorId: string
-      revision: number
-      restorationGroupId: string | null
-      originSessionId: number | null
-    },
-    now = new Date().toISOString()
-  ) {
-    // The commitment marker, not a product row.
-    await trx.table('planning_mutations').insert({
-      company_id: marker.companyId,
-      mutation_id: marker.mutationId,
-      actor_id: marker.actorId,
-      revision: marker.revision,
-      restoration_group_id: marker.restorationGroupId,
-      origin_session_id: marker.originSessionId,
-      created_at: now,
-    })
-  }
-
   /**
    * Counts deleted records across every pending company group whose sign-in is still live;
    * surviving-child links are not items. An expired sign-in's groups wait only for pruning.
@@ -437,17 +402,29 @@ export class RestorationService {
       .where('account_sessions.expires_at', '>', now)
       .whereRaw("json_extract(deleted_rows.payload_json, '$.kind') = ?", ['row'])
       .select('deleted_rows.entity', 'deleted_rows.row_id', 'deleted_rows.deleted_batch_id')
-    let total = 0
-    for (const marker of markers) {
-      if (!this.#retainedRows.isRetainedTable(marker.entity)) continue
-      const row = await this.#retainedRows
-        .buildRetainedQuery(trx, companyId, marker.entity)
-        .onlyTrashed()
-        .where('id', marker.row_id)
-        .where('deleted_batch_id', marker.deleted_batch_id)
-        .first()
-      if (row) total++
+    const entries = markers
+      .filter((marker) => this.#retainedRows.isRetainedTable(marker.entity))
+      .map((marker) => ({
+        entity: marker.entity as RetainedTable,
+        id: String(marker.row_id),
+        groupId: String(marker.deleted_batch_id),
+      }))
+    const retained = new Map<RetainedTable, Set<string>>()
+    for (const [entity, ids] of groupIdsByTable(entries)) {
+      const pairs = new Set<string>()
+      for (let start = 0; start < ids.length; start += 500) {
+        const found = await this.#retainedRows
+          .buildRetainedQuery(trx, companyId, entity)
+          .onlyTrashed()
+          .whereIn('id', ids.slice(start, start + 500))
+          .select('id', 'deleted_batch_id')
+        for (const row of found) pairs.add(`${row.id}\u0000${row.deletedBatchId}`)
+      }
+      retained.set(entity, pairs)
     }
-    return total
+    // A marker counts while its row is still retained, deleted, in the marker's own group.
+    return entries.filter(({ entity, id, groupId }) =>
+      retained.get(entity)?.has(`${id}\u0000${groupId}`)
+    ).length
   }
 }

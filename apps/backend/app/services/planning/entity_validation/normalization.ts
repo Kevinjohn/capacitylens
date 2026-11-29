@@ -1,5 +1,6 @@
 import { normalizeWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import { normalizeCodeName } from '@capacitylens/shared/domain/privateNames'
+import { parseResourceAvatarUrl } from '@capacitylens/shared/domain/resourceAvatarUrl'
 import type { ScopedEntityKey, Weekday } from '@capacitylens/shared/types/entities'
 
 interface NormalizeValidWriteInput {
@@ -9,13 +10,16 @@ interface NormalizeValidWriteInput {
   restrictedPrivateRow: boolean
 }
 
-/** Canonicalize only values that already passed strict ordinary-write validation. */
+/** Canonicalize only values that already passed strict ordinary-write validation, by table. */
 export function normalizeValidWrite({
   table,
   candidate,
   restrictedPrivateRow,
 }: NormalizeValidWriteInput): void {
   if (table === 'resources') {
+    if (candidate.avatarUrl !== null && candidate.avatarUrl !== undefined) {
+      candidate.avatarUrl = parseResourceAvatarUrl(candidate.avatarUrl)
+    }
     candidate.workingDays = normalizeWeekdays(candidate.workingDays as Weekday[])
     candidate.halfDays = normalizeWeekdays(candidate.halfDays as Weekday[])
     return

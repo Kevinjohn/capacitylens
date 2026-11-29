@@ -4,7 +4,6 @@ import type { LucidModel } from '@adonisjs/lucid/types/model'
 import type { AppDataKey } from '@capacitylens/shared/types/entities'
 import { productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
-import { tables } from '#services/models/product_tables'
 
 /** The development and test seed rows. */
 export class SeedRowService {
@@ -12,12 +11,12 @@ export class SeedRowService {
   async insertSeed() {
     await db.transaction(async (trx) => {
       const data = seed()
-      for (const key of Object.keys(tables) as AppDataKey[]) {
+      for (const key of Object.keys(productModels) as AppDataKey[]) {
         const rows: readonly { id: string }[] = data[key]
         if (rows.length === 0) continue
         // A row whose id is stored already, in any company and even soft-deleted, is kept as it is.
         const stored = await trx
-          .from(tables[key])
+          .from(productModels[key].table)
           .whereIn(
             'id',
             rows.map((row) => row.id)

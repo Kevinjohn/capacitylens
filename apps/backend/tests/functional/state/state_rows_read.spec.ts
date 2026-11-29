@@ -6,7 +6,6 @@ import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import Company from '#models/company'
 import { productModels } from '#services/models/product_models'
-import { tables } from '#services/models/product_tables'
 import { StateRepositoryService } from '#services/state_repository_service'
 import { transformState } from '#transformers/state_transformer'
 import { KEYS, type Row } from '#tests/helpers/state/model_round_trip'
@@ -82,7 +81,11 @@ test.group('state rows read without models', (group) => {
         'a nullable column left empty'
       )
       for (const key of softDeleted) {
-        await dbAssert.assertHas(tables[key], { id: deleted[key], deleted_at: DELETED_AT }, 1)
+        await dbAssert.assertHas(
+          productModels[key].table,
+          { id: deleted[key], deleted_at: DELETED_AT },
+          1
+        )
       }
       for (const model of Object.values(productModels) as LucidModel[]) {
         assert.equal(model.$computedDefinitions.size, 0, model.name)

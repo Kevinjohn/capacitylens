@@ -1,8 +1,7 @@
 import { inject } from '@adonisjs/core'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import type { AppData, ScopedEntityKey } from '@capacitylens/shared/types/entities'
+import type { AppData, ISODate, ScopedEntityKey } from '@capacitylens/shared/types/entities'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
-import { tables } from '#services/models/product_tables'
+import { productModels } from '#services/models/product_models'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import {
   applyCreateDefaults,
@@ -17,32 +16,41 @@ import {
   assertAllocationStartsOnWorkingDay,
 } from '#services/planning/entity_validation/domain'
 import { RetainedRowService } from '#services/planning/retained_row_service'
-import {
-  RestorationService,
-  type RestorationIdentity,
-} from '#services/planning/restoration_service'
-import { asRecord, type WrittenRow } from '#services/planning/writer'
+import { RestorationService } from '#services/planning/restoration_service'
+import type { PlanningChangeSet } from '#services/planning/planning_change_set'
+import { asRecord } from '#services/planning/writer'
 import { PlanningWriterService } from '#services/planning/planning_writer_service'
 import { RowValidationService } from '#services/planning/row_validation_service'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import RecordChangedException from '#exceptions/record_changed_exception'
 
 interface WriteEntityOptions<K extends ScopedEntityKey> {
-  trx: TransactionClientContract
-  data: AppData
-  /** Receives one entry per row this write persists. */
-  written: WrittenRow[]
-  companyId: string
+  /** Receives the row this write persists. */
+  changes: PlanningChangeSet
   table: K
   id: string
   fields: Partial<AppData[K][number]>
   accessGrant: PlanningAccessGrant
   mode: 'create' | 'update'
-  identity: RestorationIdentity
   permissiveRepeatStart?: boolean
   /** An update refuses the write when the stored row's `updatedAt` differs from this value. */
   expectedUpdatedAt?: string
 }
+
+/** A repeat's first occurrence, and the dates of every occurrence it repeats to. */
+interface WriteRepeatOptions<K extends RepeatedTable> extends Omit<
+  WriteEntityOptions<K>,
+  'id' | 'fields' | 'mode' | 'permissiveRepeatStart'
+> {
+  /** The first occurrence as sent; every later one copies its fields. */
+  first: Partial<AppData[K][number]> & { id: string }
+  /** Every occurrence's dates, the first included, read once the first occurrence is written. */
+  occurrences: () => Array<{ startDate: ISODate; endDate: ISODate }>
+  /** One id per later occurrence; new ids are minted when the intent names none. */
+  occurrenceIds?: readonly string[]
+}
+
+type RepeatedTable = Extract<ScopedEntityKey, 'allocations' | 'timeOff'>
 
 /** One past the company's highest discipline sort order, counting archived and deleted rows. */
 function resolveNextDisciplineSortOrder(data: AppData, companyId: string): number {
@@ -99,19 +107,16 @@ export class EntityWriteService {
    * existing id-conflict refusal leaves the pending deletion intact. Identity is server-verified.
    */
   async writeEntity<K extends ScopedEntityKey>({
-    trx,
-    data,
-    written,
-    companyId,
+    changes,
     table,
     id,
     fields,
     accessGrant,
     mode,
-    identity,
     permissiveRepeatStart,
     expectedUpdatedAt,
   }: WriteEntityOptions<K>) {
+    const { trx, data, companyId } = changes
     const rows: readonly AppData[K][number][] = data[table]
     const existing = rows.find((row) => row.id === id)
     assertMayWriteRestrictedFields(table, asRecord(fields), accessGrant, mode)
@@ -121,7 +126,7 @@ export class EntityWriteService {
     if (
       mode === 'create' &&
       !this.#retainedRows.isRetainedTable(table) &&
-      (await trx.from(tables[table]).select('id').where('id', id).first())
+      (await trx.from(productModels[table].table).select('id').where('id', id).first())
     ) {
       throw new ValidationRefusalException('The record already exists.')
     }
@@ -168,8 +173,39 @@ export class EntityWriteService {
       )
     }
     if (mode === 'create' && this.#retainedRows.isRetainedTable(table)) {
-      await this.#restoration.reclaimRetainedId(trx, companyId, table, id, identity)
+      await this.#restoration.reclaimRetainedId(changes, table, id)
     }
-    return this.#writer.writeRow({ trx, data, table, row: clean, existing, written })
+    return this.#writer.writeRow({ changes, table, row: clean, existing })
+  }
+
+  /**
+   * Writes a repeat: the first occurrence as a create, which refuses what a create refuses, then
+   * each later occurrence under its own id with the working-day start check relaxed. Returns the
+   * later occurrences' ids.
+   */
+  async writeRepeat<K extends RepeatedTable>({
+    first,
+    occurrences,
+    occurrenceIds,
+    ...options
+  }: WriteRepeatOptions<K>): Promise<string[]> {
+    await this.writeEntity({ ...options, id: first.id, fields: first, mode: 'create' })
+    const dates = occurrences().slice(1)
+    const ids = occurrenceIds ? [...occurrenceIds] : dates.map(() => crypto.randomUUID())
+    // A repeat names one id per later occurrence; a different count means the client's repeat differs.
+    if (ids.length !== dates.length) {
+      throw new ValidationRefusalException('The occurrence identities do not match the repeat.')
+    }
+    for (const [index, { startDate, endDate }] of dates.entries()) {
+      const id = ids[index] as string
+      await this.writeEntity({
+        ...options,
+        id,
+        fields: { ...first, id, startDate, endDate },
+        mode: 'create',
+        permissiveRepeatStart: true,
+      })
+    }
+    return ids
   }
 }

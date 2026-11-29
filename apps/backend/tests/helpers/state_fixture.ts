@@ -4,7 +4,7 @@ import { seed } from '@capacitylens/shared/data/seed'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import access from '#config/access_control'
 import { insertProductRows } from '#tests/helpers/product_rows'
-import { tables } from '#services/models/product_tables'
+import { productModels } from '#services/models/product_models'
 import { StateRepositoryService } from '#services/state_repository_service'
 
 const stateRepository = new StateRepositoryService()
@@ -47,7 +47,10 @@ export async function resetState(seedRequested: boolean | 'single') {
     for (const company of await trx.from('companies').select('id')) {
       await access.memberships.removeAllForScope({ scopeId: String(company.id), trx })
     }
-    for (const table of Object.values(tables).reverse()) await trx.from(table).delete()
+    for (const table of Object.values(productModels)
+      .map((model) => model.table)
+      .reverse())
+      await trx.from(table).delete()
     if (!seedRequested) return
     const seeded = seed()
     const firstCompanyId = seeded.companies[0]?.id
@@ -67,7 +70,7 @@ export async function resetState(seedRequested: boolean | 'single') {
             closures: filterCompanyRows(seeded.closures, firstCompanyId),
           }
         : seeded
-    for (const key of Object.keys(tables) as (keyof typeof tables)[]) {
+    for (const key of Object.keys(productModels) as (keyof typeof productModels)[]) {
       await insertProductRows(key, data[key], trx)
     }
   })
