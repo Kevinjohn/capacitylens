@@ -124,7 +124,7 @@ configuration files supply the options for those same operations.
    [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts#L55).
    It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L327)
    for the active company. The store stops a read-only write with a notice and rejects invalid
-   working days. [`buildSettingsUpdate`](../apps/frontend/src/data/planning/planningIntents.ts#L568)
+   working days. [`buildSettingsUpdate`](../apps/frontend/src/data/planning/planningIntents.ts#L506)
    limits the patch to settings fields and returns no intent when the supplied values have not changed.
 2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts#L139)
    checks the planning context and write readiness through the cache before

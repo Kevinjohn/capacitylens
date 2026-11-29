@@ -16,8 +16,8 @@ function refuseNextPlanningMutation(): void {
 
 beforeEach(() => resetStoreWithCompany())
 
-describe('updateResource rejects a kind-flip-to-external that would orphan dependents', () => {
-  it('preserves a server refusal when an external conversion would hide a loaded allocation', async () => {
+describe('updateResource keeps a resource kind fixed after creation', () => {
+  it('sends no kind change, so a person with dependents stays a person', async () => {
     const c = await requireCreated(s().addClient({ name: 'Ferris', color: '#1' }))
     const p = await requireCreated(s().addProject({ name: 'P', clientId: c.id, color: '#2' }))
     const t = await requireCreated(s().addActivity({ name: 'T', kind: 'project', projectId: p.id }))
@@ -30,91 +30,15 @@ describe('updateResource rejects a kind-flip-to-external that would orphan depen
       hoursPerDay: 8,
       status: 'confirmed',
     })
-
+    const callsBefore = getStubPlanningTransport().calls.length
     const before = s().planning.history
-    refuseNextPlanningMutation()
-    await expect(s().updateResource(r.id, { kind: 'external' })).rejects.toMatchObject({
-      status: 422,
-    })
-    expect(getStubPlanningTransport().calls.at(-1)).toMatchObject({
-      operation: 'resource.update',
-      id: r.id,
-      changes: { kind: 'external' },
-    })
+
+    await s().updateResource(r.id, { kind: 'external' })
+    await s().updateResource(r.id, { kind: 'placeholder' })
+
+    expect(getStubPlanningTransport().calls).toHaveLength(callsBefore)
     expect(s().data.resources[0]?.kind).toBe('person')
     expect(s().planning.history).toEqual(before)
-  })
-  it('preserves a server refusal when an external conversion would hide time off', async () => {
-    const r = await requireCreated(s().addResource({ ...personDraft }))
-    await s().addTimeOff({
-      resourceId: r.id,
-      startDate: '2026-06-10',
-      endDate: '2026-06-11',
-      type: 'holiday',
-    })
-
-    const before = s().planning.history
-    refuseNextPlanningMutation()
-    await expect(s().updateResource(r.id, { kind: 'external' })).rejects.toMatchObject({
-      status: 422,
-    })
-    expect(getStubPlanningTransport().calls.at(-1)).toMatchObject({
-      operation: 'resource.update',
-      id: r.id,
-      changes: { kind: 'external' },
-    })
-    expect(s().data.resources[0]?.kind).toBe('person')
-    expect(s().planning.history).toEqual(before)
-  })
-  it('preserves a server refusal for an immutable kind with and without dependents', async () => {
-    const c = await requireCreated(s().addClient({ name: 'Ferris', color: '#1' }))
-    const p = await requireCreated(s().addProject({ name: 'P', clientId: c.id, color: '#2' }))
-    const t = await requireCreated(s().addActivity({ name: 'T', kind: 'project', projectId: p.id }))
-    const free = await requireCreated(
-      s().addResource({
-        ...personDraft,
-        name: 'Free',
-      })
-    )
-    const beforeFree = s().planning.history
-    refuseNextPlanningMutation()
-    await expect(s().updateResource(free.id, { kind: 'external' })).rejects.toMatchObject({
-      status: 422,
-    })
-    expect(getStubPlanningTransport().calls.at(-1)).toMatchObject({
-      operation: 'resource.update',
-      id: free.id,
-      changes: { kind: 'external' },
-    })
-    expect(s().data.resources.find((r) => r.id === free.id)?.kind).toBe('person')
-    expect(s().planning.history).toEqual(beforeFree)
-
-    const z = await requireCreated(
-      s().addResource({
-        ...personDraft,
-        name: 'Zero',
-      })
-    )
-    await s().addAllocation({
-      resourceId: z.id,
-      activityId: t.id,
-      startDate: '2026-06-01',
-      endDate: '2026-06-03',
-      hoursPerDay: 0,
-      status: 'confirmed',
-    })
-    const beforeZero = s().planning.history
-    refuseNextPlanningMutation()
-    await expect(s().updateResource(z.id, { kind: 'external' })).rejects.toMatchObject({
-      status: 422,
-    })
-    expect(getStubPlanningTransport().calls.at(-1)).toMatchObject({
-      operation: 'resource.update',
-      id: z.id,
-      changes: { kind: 'external' },
-    })
-    expect(s().data.resources.find((r) => r.id === z.id)?.kind).toBe('person')
-    expect(s().planning.history).toEqual(beforeZero)
   })
   it('editing an external resource’s OTHER fields (name) with no dependents still SUCCEEDS', async () => {
     const ext = await requireCreated(
