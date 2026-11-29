@@ -29,8 +29,6 @@ export interface SchedulerGridRowProps {
   todayX: LaneProps['todayX']
   geom: LaneProps['geom']
   calendarWeekStartsOn: LaneProps['weekStartsOn']
-  onEdit: LaneProps['onEdit']
-  onDraw: LaneProps['onDraw']
 }
 
 function ResourceIdentity({ group, row }: Pick<SchedulerGridRowProps, 'group' | 'row'>) {
@@ -174,8 +172,9 @@ function SchedulerGridRowHeader({
 
 /** Renders one resource row in the scheduler grid. */
 export function SchedulerGridRow(props: SchedulerGridRowProps) {
-  const { row, rowIndex, days, todayX, geom, calendarWeekStartsOn, onEdit, onDraw } = props
+  const { row, rowIndex, days, todayX, geom, calendarWeekStartsOn } = props
   const canEdit = useCanEdit()
+  const { editAllocation, createFromDraw } = useSchedulerGridActions()
   const { resource, rowHeight, bars, dayStates, timeOff, dimmed } = row
   return (
     /* One scheduler-row surface on the whole row (not just the sticky header) keeps the divider
@@ -209,8 +208,7 @@ export function SchedulerGridRow(props: SchedulerGridRowProps) {
         placeholder={resource.kind === 'placeholder'}
         weekStartsOn={calendarWeekStartsOn}
         // Withhold edit callbacks from Viewers so the lane cannot start a gesture or show the hover add hint.
-        {...(canEdit && onEdit ? { onEdit } : {})}
-        {...(canEdit && onDraw ? { onDraw } : {})}
+        {...(canEdit ? { onEdit: editAllocation, onDraw: createFromDraw } : {})}
       />
     </div>
   )

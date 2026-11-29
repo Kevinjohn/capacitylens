@@ -320,11 +320,17 @@ export function SchedulerGrid() {
     data: preferences.data,
     fallbackRef: scrollRef,
   })
-  const { setDialog } = interactions
+  const { setDialog, editAllocation, createFromDraw } = interactions
   const { viewSchedule } = personScheduleDrawer
   const actions = useMemo(
-    () => ({ setDialog, onViewSchedule: viewSchedule, visibleStartDate }),
-    [setDialog, viewSchedule, visibleStartDate]
+    () => ({
+      setDialog,
+      onViewSchedule: viewSchedule,
+      visibleStartDate,
+      editAllocation,
+      createFromDraw,
+    }),
+    [setDialog, viewSchedule, visibleStartDate, editAllocation, createFromDraw]
   )
 
   return (
@@ -373,8 +379,6 @@ export function SchedulerGrid() {
               days={days}
               todayX={todayX}
               calendarWeekStartsOn={companyPrefs.calendarWeekStartsOn}
-              onEdit={interactions.editAllocation}
-              onDraw={interactions.createFromDraw}
             />
             <SchedulerDialogHost dialog={interactions.dialog} setDialog={setDialog} />
           </SchedulerGridSurface>

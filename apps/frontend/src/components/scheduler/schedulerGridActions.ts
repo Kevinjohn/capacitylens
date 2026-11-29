@@ -9,6 +9,10 @@ export interface SchedulerGridActions {
   onViewSchedule: (resourceId: ID, opener: HTMLButtonElement) => void
   /** Reads the date at the timeline's left edge when called, not at render. */
   visibleStartDate: () => ISODate
+  /** Opens the edit dialog for an allocation. */
+  editAllocation: (allocationId: ID) => void
+  /** Opens the create or time-off dialog for a range drawn on a lane. */
+  createFromDraw: (resourceId: ID, startDate: ISODate, endDate: ISODate) => void
 }
 
 /** Supplies {@link SchedulerGridActions} to the rows of one scheduler grid. */
