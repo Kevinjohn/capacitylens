@@ -1,8 +1,13 @@
 // Device preferences use separate storage from company data. Failed reads use each documented default, and failed writes retain the current session choice.
 
-// All keys below carry the shared brand prefix (defined once in shared/src/brand.ts) so clearing /
-// migrating by prefix catches every one of them.
-import { STORAGE_KEY_PREFIX } from '@capacitylens/shared/brand'
+/**
+ * The single localStorage/sessionStorage key prefix every device preference this app writes uses.
+ *
+ * Invariant: all persisted keys are `${STORAGE_KEY_PREFIX}<name>`. Clearing/iterating by this prefix
+ * touches only this app's keys, never unrelated keys on a shared origin. The trailing slash is part
+ * of the prefix.
+ */
+export const STORAGE_KEY_PREFIX = 'capacitylens/'
 
 interface ReadBooleanPreferenceInput {
   key: string

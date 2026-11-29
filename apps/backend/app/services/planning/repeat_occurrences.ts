@@ -1,5 +1,7 @@
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import {
+  normalizeCompanyWorkingDays,
+  resolveEffectiveWorkingWeek,
+} from '@capacitylens/shared/lib/workingWeek'
 import {
   generateRepeatingStartDates,
   type RepeatPattern,

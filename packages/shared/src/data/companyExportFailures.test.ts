@@ -9,7 +9,6 @@ import {
 import { APP_DATA_KEYS } from '../types/entities.js'
 import type { AppData, AppDataKey } from '../types/entities.js'
 import type { CompanyExport } from './companyExport.js'
-import { buildExampleCompany } from './exampleCompany.js'
 import { buildInternalClient } from './internalClient.js'
 import * as fixtures from './fixtures.js'
 
@@ -369,18 +368,6 @@ const importCompany = (data: AppData, companyId: string) => () =>
     })
   )
 
-function buildExampleCompanyData(): AppData {
-  const companyId = 'a-example'
-  const now = '2031-09-17T10:00:00.000Z'
-  const example = buildExampleCompany({ companyId, referenceDate: '2031-09-17', now })
-  return {
-    ...example,
-    companies: [{ ...fixtures.FIXTURE_COMPANY, id: companyId, createdAt: now, updatedAt: now }],
-    clients: [buildInternalClient(companyId, now), ...example.clients],
-    closures: [],
-  }
-}
-
 function buildFixtureCompanyData(): AppData {
   const company = fixtures.FIXTURE_COMPANY
   return {
@@ -417,7 +404,6 @@ const previousAnswers: [string, () => Answer, Answer][] = [
     'accepted',
   ]),
   ['the seed company with a closure', importCorrupted(() => undefined), 'accepted'],
-  ['the example company', importCompany(buildExampleCompanyData(), 'a-example'), 'accepted'],
   [
     'the fixture company',
     importCompany(buildFixtureCompanyData(), fixtures.FIXTURE_COMPANY.id),

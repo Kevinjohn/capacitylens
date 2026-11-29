@@ -1,4 +1,4 @@
-import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
+import type { MasqueradeState, MasqueradeStatus } from './masqueradeApi'
 import type { StoreState } from '@/store/types'
 
 export type FinishProjectionResult = { kind: 'finished' } | { kind: 'failed'; message: string }

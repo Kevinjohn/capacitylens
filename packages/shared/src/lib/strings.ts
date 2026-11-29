@@ -1,6 +1,6 @@
-// Apply shared text hygiene to user-entered names, roles and notes. The forms, import repair and ordinary server writes use it:
+// Apply shared text hygiene to user-entered names, roles and notes. The forms, import and ordinary server writes use it:
 //   - the forms reject disallowed input via hasDisallowedChars (so the user fixes it);
-//   - import strips disallowed characters via cleanText;
+//   - import rejects a file with disallowed characters, then stores its text in canonical form via cleanText;
 //   - ordinary server writes reject disallowed supplied characters before canonicalization
 //     for the same NFC and whitespace normalisation as the forms.
 // One source definition is imported by client + server, so the rules cannot drift in code.
@@ -93,9 +93,9 @@ export function parseUserName(value: unknown): string | null {
   return normalized
 }
 
-/** Strip disallowed characters, collapse whitespace runs, trim, and cap length. Used on
- * import repair paths after ordinary writes have been validated. Iterates by code
- * point so surrogate pairs / emoji are dropped as whole characters. */
+/** Strip disallowed characters, collapse whitespace runs, trim, and cap length. Import and server
+ * writes call it on text that has already been validated, so it canonicalises rather than repairs.
+ * Iterates by code point so surrogate pairs / emoji are dropped as whole characters. */
 export function cleanText(
   value: string,
   options: { multiline?: boolean; maxLength?: number } = {}

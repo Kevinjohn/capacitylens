@@ -35,13 +35,9 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "../../packages/shared/src"],
+  "include": ["src"],
   // These filesystem-backed tests are type-checked under tsconfig.node.json (which carries
   // `"types": ["node"]`) instead, keeping Node globals out of this browser-only program.
-  "exclude": [
-    "../../packages/shared/src/packageExports.test.ts",
-    "src/test/docs-lightbox.test.ts",
-    "src/test/privacy-posture.test.ts"
-  ],
+  "exclude": ["src/test/docs-lightbox.test.ts", "src/test/privacy-posture.test.ts"],
   "references": [{ "path": "../backend/tsconfig.client.json" }]
 }

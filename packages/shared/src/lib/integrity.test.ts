@@ -9,7 +9,11 @@ import {
   validateProjectClient,
   removeAllocationAttribution,
 } from './integrity.js'
-import { makePlaceholder, makeUnboundPlaceholder, makePerson } from './integrityTestKit.js'
+import {
+  makePlaceholder,
+  makeUnboundPlaceholder,
+  makePerson,
+} from '../../tests/helpers/integrityTestKit.js'
 
 describe('isAllocationAttributionAllowed', () => {
   it('allows allocation-level project attribution only for all-projects activities', () => {

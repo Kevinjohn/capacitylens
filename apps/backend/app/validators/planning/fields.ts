@@ -1,7 +1,7 @@
 import vine from '@vinejs/vine'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { isIsoTimestamp } from '@kevinjohn/adonisjs-lucid-checked-columns'
-import { isWeekdaySet } from '@capacitylens/shared/lib/companyWorkingDays'
+import { isWeekdaySet } from '@capacitylens/shared/lib/workingWeek'
 import { MAX_HOURS_PER_DAY } from '@capacitylens/shared/types/entities'
 import { parseResourceAvatarUrl } from '@capacitylens/shared/domain/resourceAvatarUrl'
 import {

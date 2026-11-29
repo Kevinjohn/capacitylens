@@ -1,7 +1,14 @@
-import { NULLABLE_FIELDS } from '../types/nullableFields.js'
-import type { AppData, Discipline, ID, ISODate, ISOTimestamp, Weekday } from '../types/entities.js'
-import { createId } from '../lib/id.js'
-import { addDaysISO, startOfWeekISO } from '../lib/dateMath.js'
+import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
+import type {
+  AppData,
+  Discipline,
+  ID,
+  ISODate,
+  ISOTimestamp,
+  Weekday,
+} from '@capacitylens/shared/types/entities'
+import { createId } from '@capacitylens/shared/lib/id'
+import { addDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 
 // One small company's worth of rows a new owner can add to an empty company: just enough to see a
 // schedule working (two people, a client, a project, a few bookings) and small enough to read at a

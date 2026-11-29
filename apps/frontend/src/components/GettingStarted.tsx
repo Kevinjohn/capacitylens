@@ -8,7 +8,7 @@ import { Check } from 'lucide-react'
 import { useCan, useRole } from '@/auth/permissionContext'
 import { useTourOperation } from '@/hooks/useTourOperation'
 import { gettingStartedApi } from '@/account/gettingStartedApi'
-import type { GettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
+import type { GettingStartedSteps } from '@/account/gettingStartedApi'
 import { useStore } from '@/store/useStore'
 import { Button } from './ui/button'
 import {

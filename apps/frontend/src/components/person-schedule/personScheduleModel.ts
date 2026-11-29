@@ -1,5 +1,5 @@
 import { getInternalClient } from '@capacitylens/shared/data/internalClient'
-import { resolveBarColor } from '@capacitylens/shared/lib/color'
+import { resolveBarColor } from '@/lib/barColors'
 import { hasRangeOverlap } from '@capacitylens/shared/lib/dateMath'
 import {
   hasHourlyLoad,

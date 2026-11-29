@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDaysISO, countDaysInclusive, MAX_ISO_DATE } from '@capacitylens/shared/lib/dateMath'
-import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import {
   resolveBlockHoursPerDay,
   calculateHoursPerDay,

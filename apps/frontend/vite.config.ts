@@ -64,9 +64,6 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        '@capacitylens/shared': fileURLToPath(
-          new URL('../../packages/shared/src', import.meta.url)
-        ),
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },

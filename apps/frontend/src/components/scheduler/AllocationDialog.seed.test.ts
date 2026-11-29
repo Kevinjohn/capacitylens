@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { makeAllocation } from '@/test/fixtures'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { buildAllocationDialogSeed } from './buildAllocationDialogSeed'
-import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import type { AllocationDialogSnapshot } from './AllocationDialogSnapshot'
 import { ACC, base, resetAllocationDialogStore } from '@/test/allocationDialogTestKit'
 

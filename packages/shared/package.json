@@ -28,11 +28,6 @@
       "types": "./src/brand.ts",
       "default": "./dist/brand.js"
     },
-    "./data/exampleCompany": {
-      "development": "./src/data/exampleCompany.ts",
-      "types": "./src/data/exampleCompany.ts",
-      "default": "./dist/data/exampleCompany.js"
-    },
     "./data/fixtures": {
       "development": "./src/data/fixtures.ts",
       "types": "./src/data/fixtures.ts",
@@ -118,30 +113,15 @@
       "types": "./src/lib/capacity.ts",
       "default": "./dist/lib/capacity.js"
     },
-    "./lib/capacity/repeatAdvisory": {
-      "development": "./src/lib/capacity/repeatAdvisory.ts",
-      "types": "./src/lib/capacity/repeatAdvisory.ts",
-      "default": "./dist/lib/capacity/repeatAdvisory.js"
-    },
     "./lib/color": {
       "development": "./src/lib/color.ts",
       "types": "./src/lib/color.ts",
       "default": "./dist/lib/color.js"
     },
-    "./lib/companyWorkingDays": {
-      "development": "./src/lib/companyWorkingDays.ts",
-      "types": "./src/lib/companyWorkingDays.ts",
-      "default": "./dist/lib/companyWorkingDays.js"
-    },
     "./lib/dateMath": {
       "development": "./src/lib/dateMath.ts",
       "types": "./src/lib/dateMath.ts",
       "default": "./dist/lib/dateMath.js"
-    },
-    "./lib/effectiveWorkingWeek": {
-      "development": "./src/lib/effectiveWorkingWeek.ts",
-      "types": "./src/lib/effectiveWorkingWeek.ts",
-      "default": "./dist/lib/effectiveWorkingWeek.js"
     },
     "./lib/id": {
       "development": "./src/lib/id.ts",

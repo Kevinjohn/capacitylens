@@ -63,7 +63,7 @@ The horizon covers the remainder of the company week and subsequent full weeks. 
 
 - [router.tsx](../../apps/frontend/src/router.tsx#L120)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L130)
-- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L183)
+- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
 - [CapacityOverviewView.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewView.tsx#L17)
 - [capacityOverviewModel.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts#L69)
 - [capacityOverviewModel.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts#L207)

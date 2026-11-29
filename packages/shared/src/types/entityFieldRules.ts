@@ -1,6 +1,6 @@
 import { isIsoInstant } from '../account/types.js'
 import { isValidISODate, parseISOTimestamp } from '../lib/isoDates.js'
-import { isWeekdaySet } from '../lib/companyWorkingDays.js'
+import { isWeekdaySet } from '../lib/workingWeek.js'
 import { isPresetColor, NEUTRAL_COLOR } from '../lib/color.js'
 import { INTERNAL_CLIENT_COLOR } from '../data/internalClient.js'
 import { parseResourceAvatarUrl } from '../domain/resourceAvatarUrl.js'

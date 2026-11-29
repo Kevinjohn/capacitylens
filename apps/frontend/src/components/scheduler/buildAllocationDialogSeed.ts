@@ -1,9 +1,9 @@
-import type { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import type { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { countDaysInclusive, listDaysISO } from '@capacitylens/shared/lib/dateMath'
 import {
   resolveEffectiveWorkingWeek,
   hasNoEffectiveWorkingDays,
-} from '@capacitylens/shared/lib/effectiveWorkingWeek'
+} from '@capacitylens/shared/lib/workingWeek'
 import { countSpanDays } from '@capacitylens/shared/lib/schedulingDays'
 import type { ISODate, Resource } from '@capacitylens/shared/types/entities'
 import { FULL_DAY_HOURS } from '@capacitylens/shared/types/entities'

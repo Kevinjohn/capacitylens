@@ -16,8 +16,8 @@ import {
   makePhase,
   makePlaceholder,
   makeProject,
-} from './assertionTestKit.js'
-import type { Failure } from './assertionTestKit.js'
+} from '../../../tests/helpers/assertionTestKit.js'
+import type { Failure } from '../../../tests/helpers/assertionTestKit.js'
 
 // Each row pins the code a rule refuses with and the English message the wire carries. The
 // server and the client share this module, so the rows pin the rules for both callers.
@@ -157,11 +157,17 @@ describe('getOwned', () => {
     ['returns the row when it belongs to the active company', 'c1', 'c1'],
     ['returns null for an absent id (stale-id no-op contract)', 'c-gone', null],
   ])('%s', (_title, id, expected) => {
-    expect(getOwned(makeWorld(), A1, 'clients', id)?.id ?? null).toBe(expected)
+    expect(getOwned({ data: makeWorld(), companyId: A1, key: 'clients', id })?.id ?? null).toBe(
+      expected
+    )
   })
 
   it('refuses a row that belongs to another company', () => {
-    expect(captureFailure(() => getOwned(makeWorld(), A1, 'clients', 'c-loft'))).toEqual(
+    expect(
+      captureFailure(() =>
+        getOwned({ data: makeWorld(), companyId: A1, key: 'clients', id: 'c-loft' })
+      )
+    ).toEqual(
       refusal('E_RECORD_WRONG_COMPANY', 'That record does not belong to the active company.')
     )
   })

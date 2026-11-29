@@ -1,7 +1,7 @@
 import {
   resolveEffectiveWorkingWeek,
   hasNoEffectiveWorkingDays,
-} from '@capacitylens/shared/lib/effectiveWorkingWeek'
+} from '@capacitylens/shared/lib/workingWeek'
 import type { ID, ISODate, Resource, Weekday } from '@capacitylens/shared/types/entities'
 import { isAllocationMoveStartBlocked, resolveEffectiveWorkingDays } from './creationAvailability'
 

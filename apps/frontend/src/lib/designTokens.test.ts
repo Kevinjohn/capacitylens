@@ -1,10 +1,10 @@
 // App-side design-token guard. The colour math (resolveBarColor / resolveReadableTextColor /
-// calculateContrastRatio / resolveAccessibleBarColors) is canonical in shared and unit-tested there
-// (shared/src/lib/color.test.ts): this file does not re-test it. What lives here is the app's own
+// calculateContrastRatio / resolveAccessibleBarColors) lives in barColors.ts and is unit-tested in
+// barColors.test.ts: this file does not re-test it. What lives here is the app's own
 // presentation layer: the `--c-*` tokens in src/index.css and the DEFAULT_COLORS palette, measured
-// through the shared `calculateContrastRatio` so a token edit that drops below WCAG AA fails the gate.
+// through `calculateContrastRatio` so a token edit that drops below WCAG AA fails the gate.
 import { describe, it, expect } from 'vitest'
-import { calculateContrastRatio, resolveAccessibleBarColors } from '@capacitylens/shared/lib/color'
+import { calculateContrastRatio, resolveAccessibleBarColors } from './barColors'
 import { DEFAULT_COLORS, SWATCHES } from './palette'
 import indexCss from '@/index.css?raw'
 

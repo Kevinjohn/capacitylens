@@ -9,7 +9,7 @@ import { loadPlanningData, makeCompany, makeAppData, resetStoreWithCompany } fro
 import { useStore } from '@/store/useStore'
 import { useCompanySummaries } from './useCompanySummaries'
 import * as companyTransition from './companyTransition'
-import type { MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
+import type { MasqueradeStatus } from './masqueradeApi'
 import { isRole } from '@capacitylens/shared/account/types'
 import { grantFor, masqueradeGrantFor } from '@/test/permissionGrants'
 import { createDeferred } from '@/test/createDeferred'

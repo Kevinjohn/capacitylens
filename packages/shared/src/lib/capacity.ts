@@ -1,4 +1,4 @@
-import { normalizeCompanyWorkingDays } from './companyWorkingDays.js'
+import { normalizeCompanyWorkingDays, resolveEffectiveWorkingWeek } from './workingWeek.js'
 import {
   addDaysISO,
   bucketByCoveredDate,
@@ -7,8 +7,7 @@ import {
   listDaysISO,
   startOfWeekISO,
 } from './dateMath.js'
-import { resolveEffectiveWorkingWeek } from './effectiveWorkingWeek.js'
-import type { EffectiveWorkingWeek } from './effectiveWorkingWeek.js'
+import type { EffectiveWorkingWeek } from './workingWeek.js'
 import {
   CAPACITY_OVERVIEW_HORIZON_WEEKS,
   DEFAULT_RANGE_DAYS,

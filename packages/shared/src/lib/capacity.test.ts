@@ -17,8 +17,8 @@ import {
   makeTimeOff,
   makeClosure,
   makeProposal,
-} from './capacity/capacityTestKit.js'
-import type { CapacityCaseInput } from './capacity/capacityTestKit.js'
+} from '../../tests/helpers/capacityTestKit.js'
+import type { CapacityCaseInput } from '../../tests/helpers/capacityTestKit.js'
 
 function registerSemanticsTableTests(
   cases: readonly CapacityCaseInput[],
