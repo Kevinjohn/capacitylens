@@ -535,7 +535,7 @@ test('a refused scheduler write keeps the schedule and history visible and does 
   await dragByOneDay(page, bar, await dayWidth(page))
   expect((await refused).status()).toBe(403)
 
-  // K2: a 403 keeps readable rows and page-local history and shows the refusal.
+  // A 403 keeps readable rows and page-local history and shows the refusal.
   await expect(page.getByRole('alert').filter({ hasText: /save|persist|refus/i })).toBeVisible()
   await expect(bar).toHaveAttribute('aria-label', /1 Jun to 1 Jun/)
   await expect(undo).toBeEnabled()

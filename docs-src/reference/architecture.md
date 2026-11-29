@@ -339,8 +339,8 @@ Backend test paths are relative to `apps/backend/`.
   `tests/unit/upgrade_command.spec.ts`, `tests/unit/app_reset_command.spec.ts`,
   `tests/unit/owner_reset_command.spec.ts`, `tests/unit/company_initialize_command.spec.ts`.
 - **Browser coordinator.** The frontend files listed under
-  [Browser ownership](#browser-ownership), plus `e2e/planning-cache.auth.spec.ts` and
-  `e2e/scheduler-persistence.auth.spec.ts`, which drive real typed routes against SQLite.
+  [Browser ownership](#browser-ownership), plus `e2e/scheduler-persistence.auth.spec.ts`, which
+  drives real typed routes against SQLite.
 
 ## Lucid soft-delete integration
 
