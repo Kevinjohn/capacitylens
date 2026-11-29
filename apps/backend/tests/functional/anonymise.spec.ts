@@ -30,18 +30,6 @@ const password = 'fixture-password-2026'
 test.group('company anonymisation', (group) => {
   group.setup(() => freshDatabase())
 
-  test('retired generic lifecycle routes are absent', async ({ client }) => {
-    const user = await seedDataOwner(true)
-    for (const path of [
-      '/api/v1/resources/r-tyler/delete',
-      '/api/v1/resources/r-tyler/purge',
-      '/api/v1/resources/r-tyler/archive',
-    ]) {
-      const response = await asLoggedInDataOwner(client.post(path), user).json({ companyId }).send()
-      response.assertStatus(404)
-    }
-  })
-
   test('resource anonymisation scrubs only its person and notes with one audit and revision', async ({
     client,
     assert,

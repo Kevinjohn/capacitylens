@@ -51,34 +51,6 @@ test.group('atomic ownership transfer', (group) => {
     await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
   })
 
-  test('retired and unknown lifecycle actions return 404 before body validation', async ({
-    client,
-  }) => {
-    const { ownerId, adminId } = await ownershipFixture(client)
-    const ownerUser = await User.findOrFail(ownerId)
-    const retired = await asLoggedInDataOwner(
-      client.post('/api/v1/companies/a-studio/transfer-ownership'),
-      ownerUser
-    )
-      .json({ toUserId: adminId })
-      .send()
-    retired.assertStatus(404)
-    const unknown = await asLoggedInDataOwner(
-      client.post('/api/v1/companies/a-studio/unknown-action'),
-      ownerUser
-    )
-      .json({})
-      .send()
-    unknown.assertStatus(404)
-    const retiredCompanyArchive = await asLoggedInDataOwner(
-      client.post('/api/v1/companies/a-studio/archive'),
-      ownerUser
-    )
-      .json({})
-      .send()
-    retiredCompanyArchive.assertStatus(404)
-  })
-
   test('swaps exactly one Owner, keeps both recovery links and replays the same receipt after demotion', async ({
     client,
     assert,

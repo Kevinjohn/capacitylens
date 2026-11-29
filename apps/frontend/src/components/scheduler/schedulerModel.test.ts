@@ -49,7 +49,7 @@ function buildCompanyWorkingWeekRow(data: AppData, companyWorkingDays: Weekday[]
   )
 }
 
-describe('#257 characterization: company-off tint/capacity agreement', () => {
+describe('company-off tint and capacity agreement', () => {
   it('tints a company-closed Friday unavailable', () => {
     const row = buildCompanyWorkingWeekRow(dataset(), [1, 2, 3, 4])
 

@@ -25,7 +25,7 @@ beforeEach(async () => {
   await resetAllocationDialogStore()
 })
 
-describe('#257: dialog and gesture effective-week agreement', () => {
+describe('dialog and gesture effective-week agreement', () => {
   it('saves the same end and hours/day as a resize commit for the same five-day span', async () => {
     await enableDays([1, 2, 3, 4])
     const resource = await requireCreated(
@@ -97,7 +97,7 @@ describe('#257: dialog and gesture effective-week agreement', () => {
   })
 })
 
-describe('#257: stale-start edit and duplicate creation checks', () => {
+describe('stale-start edit and duplicate creation checks', () => {
   it('still saves an existing allocation after its assignee loses every effective working day', async () => {
     await useStore.getState().updateCompany(ACC, { workingDays: [2] })
     const resource = await requireCreated(
