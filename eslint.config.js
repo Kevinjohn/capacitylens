@@ -12,7 +12,6 @@ import { builtinModules } from 'node:module'
 // Their ambient declarations must not grant shared production access to a browser or Node runtime.
 const sharedRuntimeGlobals = new Set([
   ...Object.keys(globals.es2023),
-  'console',
   'crypto',
   'TextEncoder',
   'URL',

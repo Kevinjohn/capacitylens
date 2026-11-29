@@ -1,11 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { applyCapacityMode } from '../capacity.js'
-import {
-  resolveAvailableHoursOnDay,
-  allocatedHoursOnDay,
-  makeResource,
-  makeAlloc,
-} from '../../../tests/helpers/capacityTestKit.js'
+import { makeAlloc } from '../../../tests/helpers/capacityTestKit.js'
 import { addCapacityHours, hasOverCapacity } from './primitives.js'
 
 const expansion = (hours: readonly number[]) => hours.reduce(addCapacityHours, [] as number[])
@@ -50,35 +45,5 @@ describe('capacityAllocationsForMode', () => {
     const blocks = applyCapacityMode({ allocations, blocksMode: true })
     expect(blocks).toEqual([{ ...allocations[0], hoursPerDay: 0 }])
     expect(allocations[0]?.hoursPerDay).toBe(7)
-  })
-})
-
-describe('devAssertFinite (DEV-only console.warn on a non-finite allocation)', () => {
-  const r = makeResource()
-
-  it('ignores a legacy non-finite workingHoursPerDay because full-day capacity is fixed', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    resolveAvailableHoursOnDay({
-      resource: makeResource({ workingHoursPerDay: Number.NaN }),
-      date: '2026-06-01',
-      timeOff: [],
-    })
-    expect(warn).not.toHaveBeenCalled()
-    warn.mockRestore()
-  })
-
-  it('warns with the "allocated hours sum" label when the summed allocation hours are not finite', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const allocs = [
-      makeAlloc({
-        startDate: '2026-06-01',
-        endDate: '2026-06-01',
-        hoursPerDay: Number.NaN,
-      }),
-    ]
-    allocatedHoursOnDay({ resource: r, date: '2026-06-01', allocations: allocs })
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(warn.mock.calls[0]?.[0]).toContain('allocated hours sum')
-    warn.mockRestore()
   })
 })

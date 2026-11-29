@@ -62,23 +62,6 @@ export function applyCapacityMode({
     : allocations
 }
 
-// Vite supplies `import.meta.env` in the browser and under Vitest; Node leaves it undefined.
-type DevImportMeta = ImportMeta & { readonly env?: { readonly DEV?: boolean } }
-
-// Capacity arithmetic requires finite, non-negative hours validated at write boundaries.
-// Warn in development rather than wrap each hot-path calculation; NaN would otherwise
-// make conflict comparisons silently false. Effective weekdays govern ordinary load,
-// while ignoreWorkingDays may place work on zero-capacity days.
-/** Warns during development when a capacity calculation is not finite. */
-export function warnOnNonFiniteCapacity(hours: number): void {
-  if ((import.meta as DevImportMeta).env?.DEV && !Number.isFinite(hours)) {
-    console.warn(
-      `capacity: allocated hours sum is not a finite number (${String(hours)}). Upstream validation ` +
-        `(integrity.ts) should have prevented this — over/utilisation results for this resource will be wrong.`
-    )
-  }
-}
-
 interface HasAllocationLoadOnDayInput {
   effectiveWeek: EffectiveWorkingWeek
   ignoreWorkingDays: boolean | undefined
