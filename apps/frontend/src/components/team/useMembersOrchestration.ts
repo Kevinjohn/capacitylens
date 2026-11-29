@@ -6,11 +6,11 @@ import type { TeamInvitation, TeamMember as Member } from '@/account/teamAccessA
 import { useAuth } from '@/auth/authContext'
 import { useAccessGrant } from '@/auth/permissionContext'
 import { useDeadlineClock } from '@/hooks/useDeadlineClock'
+import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { useFieldError } from '@/hooks/useFieldError'
 import { useStore } from '@/store/useStore'
 import type { StoreState } from '@/store/types'
 import { useTeamDirectory } from './useTeamDirectory'
-import { useTeamOperationLock } from './useTeamOperationLock'
 import { useMemberInvites } from './useMemberInvites'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
 import { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
@@ -60,14 +60,14 @@ function useMemberViewState() {
   }
 }
 
-function useActionStatusFocus(busyAction: string | null) {
+function useActionStatusFocus(busy: boolean) {
   const actionStatusRef = useRef<HTMLParagraphElement>(null)
   const setActionStatusElement = useCallback((element: HTMLParagraphElement | null) => {
     actionStatusRef.current = element
   }, [])
   useEffect(() => {
-    if (busyAction !== null) actionStatusRef.current?.focus()
-  }, [busyAction])
+    if (busy) actionStatusRef.current?.focus()
+  }, [busy])
   return setActionStatusElement
 }
 
@@ -118,7 +118,8 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
     activeCompanyId: input.activeCompanyId,
     fail: input.fail,
   })
-  const operationLock = useTeamOperationLock()
+  // One member or invitation action runs at a time; its busy flag drives the busy announcement.
+  const memberOperation = useExclusiveOperation()
   const authorizedDirectory = selectAuthorizedDirectory(directoryState.directory)
   const members = authorizedDirectory?.members ?? null
   const invites = authorizedDirectory?.invites ?? NO_INVITES
@@ -131,25 +132,25 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
     mounted.current &&
     useStore.getState().activeCompanyId === companyId &&
     getMasqueradeToken() === actionContext
-  const withMemberAction = async (
-    key: string,
-    body: (companyId: string) => Promise<void>
-  ): Promise<void> => {
-    const companyId = requestCompanyId()
-    if (!operationLock.beginAction(key)) return
-    try {
-      await body(companyId)
-    } finally {
-      operationLock.endAction()
-    }
-  }
+  const withMemberAction = (body: (companyId: string) => Promise<void>): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      const companyId = requestCompanyId()
+      if (memberOperation.locked()) {
+        resolve()
+        return
+      }
+      memberOperation.run(async () => {
+        await body(companyId)
+        resolve()
+      }, reject)
+    })
   const renderedAt = useDeadlineClock({
     pickNextDeadline: (clock) => pickNextInviteDeadline(invites, clock),
     readNow: Date.now,
   })
   return {
     ...directoryState,
-    busyAction: operationLock.busyAction,
+    busy: memberOperation.busy,
     members,
     resourceCandidates,
     renderedAt,
@@ -171,8 +172,7 @@ interface MemberMutationStateInput {
   directoryState: ReturnType<typeof useMemberDirectoryState>
 }
 
-function useMemberMutationState(input: MemberMutationStateInput) {
-  const refreshDirectory = input.directoryState.reload
+function createMemberMutationState(input: MemberMutationStateInput) {
   const reconciliation = createMemberAccessReconciliation({
     ...input.directoryState.actionDependencies,
     replaceAuthorizedDirectory: input.directoryState.replaceAuthorizedDirectory,
@@ -180,7 +180,6 @@ function useMemberMutationState(input: MemberMutationStateInput) {
   const actions = createMemberMutations({
     ...input.directoryState.actionDependencies,
     ...reconciliation,
-    refreshDirectory,
     reload: input.directoryState.reload,
   })
   const inviteActions = input.createInviteActions({
@@ -196,29 +195,10 @@ function useMemberMutationState(input: MemberMutationStateInput) {
   }
 }
 
-function selectPublicViewState(viewState: ReturnType<typeof useMemberViewState>) {
-  return {
-    roleEdit: viewState.roleEdit,
-    setRoleEdit: viewState.setRoleEdit,
-    memberConfirmation: viewState.memberConfirmation,
-    setMemberConfirmation: viewState.setMemberConfirmation,
-    openMenuFor: viewState.openMenuFor,
-    setOpenMenuFor: viewState.setOpenMenuFor,
-    inactiveOpen: viewState.inactiveOpen,
-    setInactiveOpen: viewState.setInactiveOpen,
-  }
-}
-
-function useMemberStoreActions() {
-  return {
-    setNotice: useStore((state) => state.setNotice),
-  }
-}
-
 /** Coordinates member reads, invitations, and access mutations for the active company. */
 export function useMembersOrchestration(activeCompanyId: string | null) {
   const { user } = useAuth()
-  const { setNotice } = useMemberStoreActions()
+  const setNotice = useStore((state) => state.setNotice)
   const { error, errorField, errorId, fail, clear } = useFieldError()
   const viewState = useMemberViewState()
   const memberInvites = useMemberInvites()
@@ -247,7 +227,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       (resourceOrder.get(left.resourceId) ?? Number.POSITIVE_INFINITY) -
       (resourceOrder.get(right.resourceId) ?? Number.POSITIVE_INFINITY)
   )
-  const mutationState = useMemberMutationState({
+  const mutationState = createMemberMutationState({
     activeCompanyId,
     clear,
     viewState,
@@ -259,7 +239,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     reload: directoryState.reload,
     acceptedReadGeneration: directoryState.acceptedReadGeneration,
   })
-  const setActionStatusElement = useActionStatusFocus(directoryState.busyAction)
+  const setActionStatusElement = useActionStatusFocus(directoryState.busy)
   const { permissions } = useAccessGrant()
   return {
     activeCompanyId,
@@ -275,11 +255,11 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     resourceCandidates,
     ...buildMemberDirectoryPresentation(directoryState.members, permissions),
     changeSignInTracking: mutationState.actions.changeSignInTracking,
-    busyAction: directoryState.busyAction,
+    busy: directoryState.busy,
     ...inviteState,
     ...mutationState.inviteActions,
     renderedAt: directoryState.renderedAt,
-    ...selectPublicViewState(viewState),
+    ...viewState,
     setActionStatusElement,
     chooseMemberAction: mutationState.confirmationActions.chooseMemberAction,
     confirmedMemberAction: mutationState.confirmationActions.confirmMemberAction,
