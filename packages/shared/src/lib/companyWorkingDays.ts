@@ -4,7 +4,7 @@ const WEEKDAY_COUNT = 7
 const DEFAULT_WORKING_DAY_COUNT = 5
 
 /** True for a whole-number weekday index inside the seven-day week. The one shape test every
- * weekday guard (store asserts, form validation, import repair) reads, so none can drift. */
+ * weekday guard (store asserts, form validation, import validation) reads, so none can drift. */
 export const isWeekday = (value: unknown): value is Weekday =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) < WEEKDAY_COUNT
 

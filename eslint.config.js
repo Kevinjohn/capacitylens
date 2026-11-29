@@ -8,13 +8,14 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import { readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 
-// Standard web types preserve the existing Headers contract and UTF-8/UUID capabilities.
+// Standard web types preserve the existing Headers contract and UTF-8/UUID/URL capabilities.
 // Their ambient declarations must not grant shared production access to a browser or Node runtime.
 const sharedRuntimeGlobals = new Set([
   ...Object.keys(globals.es2023),
   'console',
   'crypto',
   'TextEncoder',
+  'URL',
 ])
 const forbiddenSharedGlobals = [
   ...Object.keys({ ...globals.browser, ...globals.node }).filter(
