@@ -7,6 +7,7 @@ import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import { buildCapacitySection } from '@capacitylens/shared/lib/capacity'
 import env from '#start/env'
 import { PlanningWriterService } from '#services/planning/planning_writer_service'
+import { PlanningChangeSet } from '#services/planning/planning_change_set'
 import { RowValidationService } from '#services/planning/row_validation_service'
 import { readState } from '#tests/helpers/state_fixture'
 import {
@@ -601,9 +602,12 @@ test.group('authenticated typed planning transactions', (group) => {
       async () => {
         await db.transaction(async (trx) => {
           await writer.updateSettings(
-            trx,
-            structuredClone(before),
-            companyId,
+            new PlanningChangeSet({
+              trx,
+              data: structuredClone(before),
+              companyId,
+              identity: { actorId: 'u-bruce', sessionId: 1, mutationId: randomUUID() },
+            }),
             { language: 'en' },
             {
               role: 'owner',

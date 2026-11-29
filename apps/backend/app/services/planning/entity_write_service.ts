@@ -1,5 +1,4 @@
 import { inject } from '@adonisjs/core'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { AppData, ScopedEntityKey } from '@capacitylens/shared/types/entities'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
 import { tables } from '#services/models/product_tables'
@@ -17,28 +16,22 @@ import {
   assertAllocationStartsOnWorkingDay,
 } from '#services/planning/entity_validation/domain'
 import { RetainedRowService } from '#services/planning/retained_row_service'
-import {
-  RestorationService,
-  type RestorationIdentity,
-} from '#services/planning/restoration_service'
-import { asRecord, type WrittenRow } from '#services/planning/writer'
+import { RestorationService } from '#services/planning/restoration_service'
+import type { PlanningChangeSet } from '#services/planning/planning_change_set'
+import { asRecord } from '#services/planning/writer'
 import { PlanningWriterService } from '#services/planning/planning_writer_service'
 import { RowValidationService } from '#services/planning/row_validation_service'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import RecordChangedException from '#exceptions/record_changed_exception'
 
 interface WriteEntityOptions<K extends ScopedEntityKey> {
-  trx: TransactionClientContract
-  data: AppData
-  /** Receives one entry per row this write persists. */
-  written: WrittenRow[]
-  companyId: string
+  /** Receives the row this write persists. */
+  changes: PlanningChangeSet
   table: K
   id: string
   fields: Partial<AppData[K][number]>
   accessGrant: PlanningAccessGrant
   mode: 'create' | 'update'
-  identity: RestorationIdentity
   permissiveRepeatStart?: boolean
   /** An update refuses the write when the stored row's `updatedAt` differs from this value. */
   expectedUpdatedAt?: string
@@ -99,19 +92,16 @@ export class EntityWriteService {
    * existing id-conflict refusal leaves the pending deletion intact. Identity is server-verified.
    */
   async writeEntity<K extends ScopedEntityKey>({
-    trx,
-    data,
-    written,
-    companyId,
+    changes,
     table,
     id,
     fields,
     accessGrant,
     mode,
-    identity,
     permissiveRepeatStart,
     expectedUpdatedAt,
   }: WriteEntityOptions<K>) {
+    const { trx, data, companyId } = changes
     const rows: readonly AppData[K][number][] = data[table]
     const existing = rows.find((row) => row.id === id)
     assertMayWriteRestrictedFields(table, asRecord(fields), accessGrant, mode)
@@ -168,8 +158,8 @@ export class EntityWriteService {
       )
     }
     if (mode === 'create' && this.#retainedRows.isRetainedTable(table)) {
-      await this.#restoration.reclaimRetainedId(trx, companyId, table, id, identity)
+      await this.#restoration.reclaimRetainedId(changes, table, id)
     }
-    return this.#writer.writeRow({ trx, data, table, row: clean, existing, written })
+    return this.#writer.writeRow({ changes, table, row: clean, existing })
   }
 }

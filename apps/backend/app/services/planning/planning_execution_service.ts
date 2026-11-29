@@ -22,6 +22,7 @@ import { rowAttributes } from '#services/models/row_attributes'
 import type { PlanningIntent, PlanningMutationSuccess } from '#validators/planning/contracts'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import { requireExistingRow, type WrittenRow } from '#services/planning/writer'
+import { PlanningChangeSet } from '#services/planning/planning_change_set'
 import { PlanningWriterService } from '#services/planning/planning_writer_service'
 import { EntityWriteService } from '#services/planning/entity_write_service'
 import {
@@ -107,23 +108,15 @@ export class PlanningExecutionService {
    * Typed allocation deletes return a new restoration group; restore returns the group it consumed.
    */
   async executePlanningIntent(options: ExecutePlanningIntentOptions): Promise<PlanningExecution> {
-    const written: WrittenRow[] = []
+    const changes = new PlanningChangeSet(options)
     const committed = { intent: options.intent }
-    const restoration = await this.#applyIntent(options, written, committed)
-    return { restoration, written, intent: committed.intent }
+    const restoration = await this.#applyIntent(options, changes, committed)
+    return { restoration, written: changes.written, intent: committed.intent }
   }
 
   async #applyIntent(
-    {
-      trx,
-      companyId,
-      intent,
-      accessGrant,
-      data,
-      identity,
-      expectedUpdatedAt,
-    }: ExecutePlanningIntentOptions,
-    written: WrittenRow[],
+    { companyId, intent, accessGrant, data, expectedUpdatedAt }: ExecutePlanningIntentOptions,
+    changes: PlanningChangeSet,
     committed: { intent: PlanningIntent }
   ): Promise<PlanningMutationSuccess['restoration']> {
     const unchanged = { consumedGroupId: null, replacementGroupId: null }
@@ -133,15 +126,7 @@ export class PlanningExecutionService {
     if (!data.companies.some((row) => row.id === companyId)) {
       throw new ValidationRefusalException('The company was not found.')
     }
-    const writeOptions = {
-      trx,
-      data,
-      written,
-      companyId,
-      accessGrant,
-      identity,
-      expectedUpdatedAt,
-    }
+    const writeOptions = { changes, accessGrant, expectedUpdatedAt }
     try {
       switch (intent.operation) {
         case 'allocation.create':
@@ -262,18 +247,11 @@ export class PlanningExecutionService {
                 if (allocation.activityId !== entity.id || allocation.projectId === null) continue
                 const updatedAt = createServerRevision(allocation.updatedAt)
                 // A builder update skips column prepare, so updatedAt goes in as its stored ISO string.
-                await Allocation.query({ client: trx })
+                await Allocation.query({ client: changes.trx })
                   .withScopes((scopes) => scopes.forCompany(companyId))
                   .where('id', allocation.id)
                   .update({ projectId: null, updatedAt })
-                const before = { ...allocation }
-                Object.assign(allocation, { projectId: null, updatedAt })
-                written.push({
-                  entity: 'allocations',
-                  id: allocation.id,
-                  before,
-                  after: { ...allocation },
-                })
+                changes.update('allocations', allocation, { projectId: null, updatedAt })
               }
             }
           }
@@ -282,24 +260,16 @@ export class PlanningExecutionService {
         case 'catalogue.archive':
         case 'catalogue.restore':
           await this.#transitionLifecycle(
-            trx,
-            data,
+            changes,
             intent.entity.entity,
             intent.entity.id,
-            intent.operation === 'catalogue.archive' ? 'archive' : 'restore',
-            written
+            intent.operation === 'catalogue.archive' ? 'archive' : 'restore'
           )
           return unchanged
         case 'catalogue.delete': {
-          const groupId = await this.#restoration.deleteRows(
-            trx,
-            data,
-            companyId,
-            intent.entity.entity,
-            [intent.entity.id],
-            identity,
-            written
-          )
+          const groupId = await this.#restoration.deleteRows(changes, intent.entity.entity, [
+            intent.entity.id,
+          ])
           return { consumedGroupId: null, replacementGroupId: groupId }
         }
         case 'resource.create':
@@ -315,12 +285,10 @@ export class PlanningExecutionService {
         case 'resource.archive':
         case 'resource.restore':
           await this.#transitionLifecycle(
-            trx,
-            data,
+            changes,
             'resources',
             intent.id,
-            intent.operation === 'resource.archive' ? 'archive' : 'restore',
-            written
+            intent.operation === 'resource.archive' ? 'archive' : 'restore'
           )
           return unchanged
         case 'timeOff.create':
@@ -368,15 +336,7 @@ export class PlanningExecutionService {
         case 'timeOff.delete':
         case 'timeOff.deleteGroup': {
           const ids = intent.operation === 'timeOff.delete' ? [intent.id] : intent.ids
-          const groupId = await this.#restoration.deleteRows(
-            trx,
-            data,
-            companyId,
-            'timeOff',
-            ids,
-            identity,
-            written
-          )
+          const groupId = await this.#restoration.deleteRows(changes, 'timeOff', ids)
           return { consumedGroupId: null, replacementGroupId: groupId }
         }
         case 'closure.create':
@@ -390,26 +350,11 @@ export class PlanningExecutionService {
           })
           return unchanged
         case 'closure.delete': {
-          const groupId = await this.#restoration.deleteRows(
-            trx,
-            data,
-            companyId,
-            'closures',
-            [intent.id],
-            identity,
-            written
-          )
+          const groupId = await this.#restoration.deleteRows(changes, 'closures', [intent.id])
           return { consumedGroupId: null, replacementGroupId: groupId }
         }
         case 'settings.update':
-          await this.#writer.updateSettings(
-            trx,
-            data,
-            companyId,
-            intent.changes,
-            accessGrant,
-            written
-          )
+          await this.#writer.updateSettings(changes, intent.changes, accessGrant)
           return unchanged
         case 'allocation.delete':
         case 'allocation.deleteGroup': {
@@ -419,26 +364,11 @@ export class PlanningExecutionService {
               : intent.scope === 'future'
                 ? resolveSeriesFrom(data, intent.id)
                 : [intent.id]
-          const groupId = await this.#restoration.deleteRows(
-            trx,
-            data,
-            companyId,
-            'allocations',
-            ids,
-            identity,
-            written
-          )
+          const groupId = await this.#restoration.deleteRows(changes, 'allocations', ids)
           return { consumedGroupId: null, replacementGroupId: groupId }
         }
         case 'planning.restoreGroup':
-          await this.#restoration.restoreGroup(
-            trx,
-            data,
-            companyId,
-            intent.restorationGroupId,
-            identity,
-            written
-          )
+          await this.#restoration.restoreGroup(changes, intent.restorationGroupId)
           return { consumedGroupId: intent.restorationGroupId, replacementGroupId: null }
         default:
           throw new PlanningAuthorizationException('This operation is unavailable.')
@@ -469,14 +399,12 @@ export class PlanningExecutionService {
   }
 
   async #transitionLifecycle(
-    trx: TransactionClientContract,
-    data: AppData,
+    changes: PlanningChangeSet,
     table: LifecycleTable,
     id: string,
-    action: 'archive' | 'restore',
-    written: WrittenRow[]
+    action: 'archive' | 'restore'
   ) {
-    const current = requireExistingRow(data, table, id)
+    const current = requireExistingRow(changes.data, table, id)
     // Checking the table does not narrow the row, but a clients row is a Client.
     if (table === 'clients' && (current as Client).builtin === true) {
       throw new PlanningConflictException(
@@ -503,9 +431,10 @@ export class PlanningExecutionService {
       }
     }
     const model = productModels[table]
-    await this.#writer.snapshotRow(model, current, trx).merge(rowAttributes(model, next)).save()
-    const before = { ...current, id }
-    Object.assign(current, next)
-    written.push({ entity: table, id, before, after: { ...current, id } })
+    await this.#writer
+      .snapshotRow(model, current, changes.trx)
+      .merge(rowAttributes(model, next))
+      .save()
+    changes.update(table, current, next)
   }
 }

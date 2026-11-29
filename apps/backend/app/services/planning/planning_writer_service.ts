@@ -10,7 +10,8 @@ import { productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { assertFrozenCompanyFields } from '#services/planning/entity_rules'
 import { createServerRevision } from '#services/planning/server_timestamp'
-import { requireExistingRow, type WrittenRow } from '#services/planning/writer'
+import { requireExistingRow } from '#services/planning/writer'
+import type { PlanningChangeSet } from '#services/planning/planning_change_set'
 import { RowValidationService } from '#services/planning/row_validation_service'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
@@ -44,31 +45,23 @@ export class PlanningWriterService {
    * snapshot, so later compound entries validate against it. `writeEntity` prepares the row.
    */
   async writeRow<K extends ScopedEntityKey>({
-    trx,
-    data,
+    changes,
     table,
     row,
     existing,
-    written,
   }: {
-    trx: TransactionClientContract
-    data: AppData
+    changes: PlanningChangeSet
     table: K
     row: AppData[K][number]
     existing: AppData[K][number] | undefined
-    written: WrittenRow[]
   }): Promise<AppData[K][number]> {
     const model: LucidModel = productModels[table]
     if (existing) {
-      await this.snapshotRow(model, existing, trx).merge(rowAttributes(model, row)).save()
-      const before = { ...existing }
-      Object.assign(existing, row)
-      written.push({ entity: table, id: existing.id, before, after: { ...existing } })
+      await this.snapshotRow(model, existing, changes.trx).merge(rowAttributes(model, row)).save()
+      changes.update(table, existing, row)
     } else {
-      await model.create(rowAttributes(model, row), { client: trx })
-      const rows: AppData[K][number][] = data[table]
-      rows.push(row)
-      written.push({ entity: table, id: row.id, before: null, after: { ...row } })
+      await model.create(rowAttributes(model, row), { client: changes.trx })
+      changes.insert(table, row)
     }
     return row
   }
@@ -78,28 +71,25 @@ export class PlanningWriterService {
    * The caller owns rollback and no-change detection.
    */
   async updateSettings(
-    trx: TransactionClientContract,
-    data: AppData,
-    companyId: string,
-    changes: Record<string, unknown>,
-    accessGrant: PlanningAccessGrant,
-    written: WrittenRow[] = []
+    changes: PlanningChangeSet,
+    fields: Record<string, unknown>,
+    accessGrant: PlanningAccessGrant
   ) {
-    if (Object.hasOwn(changes, 'capacityOverviewAccess') && !isOwnerOrAdmin(accessGrant.role)) {
+    if (Object.hasOwn(fields, 'capacityOverviewAccess') && !isOwnerOrAdmin(accessGrant.role)) {
       throw new PlanningAuthorizationException('This setting requires an Owner or Admin.')
     }
-    const existing = requireExistingRow(data, 'companies', companyId)
-    const candidate = { ...existing, ...changes }
-    assertFrozenCompanyFields(changes, candidate, existing)
+    const existing = requireExistingRow(changes.data, 'companies', changes.companyId)
+    const candidate = { ...existing, ...fields }
+    assertFrozenCompanyFields(fields, candidate, existing)
     const now = createServerRevision(existing.updatedAt)
     candidate.updatedAt = now
     const validated = await this.#rowValidation.validateRow('companies', candidate)
     validated.name = cleanText(validated.name)
     // Vine drops a null field from its output; the stored column becomes null, so the copy must too.
     fillNullableFields('companies', validated)
-    await this.snapshotRow(Company, existing, trx).merge(rowAttributes(Company, validated)).save()
-    const before = { ...existing }
-    Object.assign(existing, validated)
-    written.push({ entity: 'companies', id: companyId, before, after: { ...existing } })
+    await this.snapshotRow(Company, existing, changes.trx)
+      .merge(rowAttributes(Company, validated))
+      .save()
+    changes.update('companies', existing, validated)
   }
 }
