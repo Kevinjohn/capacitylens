@@ -191,8 +191,8 @@ rm -rf "$dir"
 
 The forwarded codes are listed in `planningMutationErrorCodes` in
 `apps/backend/app/validators/planning/contracts.ts`. A `PlanningOperationException` states one of
-them, `E_PLANNING_CONFLICT` or `E_EMPTY_HISTORY`, and is sent with its own status. The browser reads
-those two 409s by status, like any other conflict.
+them or `E_EMPTY_HISTORY`, and is sent with its own status. The browser reads `E_PLANNING_CONFLICT`
+and `E_EMPTY_HISTORY` by status, like any other conflict.
 
 A request that times out or loses its response may or may not have committed. The browser sends
 nothing new: it refetches, shows the server's state, clears undo history and records an

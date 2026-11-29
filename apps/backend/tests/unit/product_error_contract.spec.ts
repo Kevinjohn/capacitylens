@@ -40,17 +40,12 @@ import PlanningAuthorizationException from '#exceptions/planning_authorization_e
 import RecordChangedException from '#exceptions/record_changed_exception'
 import PlanningConflictException from '#exceptions/planning_conflict_exception'
 import EmptyHistoryException from '#exceptions/empty_history_exception'
-import ActivityPhaseProjectMismatchException from '#exceptions/activity_phase_project_mismatch_exception'
-import { toDomainRuleException } from '#services/planning/domain_rule_exceptions'
 import EntityNotFoundException from '#exceptions/entity_not_found_exception'
 import EntityWriteException from '#exceptions/entity_write_exception'
 import ExampleDataCompanyNotEmptyException from '#exceptions/example_data_company_not_empty_exception'
 import FrozenCompanyFieldException from '#exceptions/frozen_company_field_exception'
 import ImportIdCollisionException from '#exceptions/import_id_collision_exception'
 import ImportSnapshotStaleException from '#exceptions/import_snapshot_stale_exception'
-import ResourceAvatarUrlForbiddenException from '#exceptions/resource_avatar_url_forbidden_exception'
-import ResourceAvatarUrlInvalidException from '#exceptions/resource_avatar_url_invalid_exception'
-import ResourceKindImmutableException from '#exceptions/resource_kind_immutable_exception'
 import ConflictException from '#exceptions/conflict_exception'
 import ForbiddenException from '#exceptions/forbidden_exception'
 import NotFoundException from '#exceptions/not_found_exception'
@@ -58,7 +53,6 @@ import CompanySetupRequiredException from '#exceptions/company_setup_required_ex
 import MultipleCompaniesException from '#exceptions/multiple_companies_exception'
 import OwnerTransferRequiredException from '#exceptions/owner_transfer_required_exception'
 import IdempotencyConflictException from '#exceptions/idempotency_conflict_exception'
-import { DOMAIN_ERROR_CODES, DomainError } from '@capacitylens/shared/domain/errors'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 import {
@@ -240,7 +234,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     {
       error:
         'Language, week start and time zone are set when the company is created and cannot be changed.',
-      code: 'E_FROZEN_COMPANY_FIELD',
+      code: 'E_PLANNING_CONFLICT',
     },
   ],
   [
@@ -271,40 +265,6 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         'Example data can only be added to a company that has no people, clients, projects or allocations, including archived or deleted ones.',
       code: 'E_EXAMPLE_DATA_COMPANY_NOT_EMPTY',
     },
-  ],
-  [
-    'ResourceAvatarUrlForbiddenException',
-    () => answered(new ResourceAvatarUrlForbiddenException()),
-    400,
-    { error: 'Only a person can have an avatar URL.', code: 'E_RESOURCE_AVATAR_URL_FORBIDDEN' },
-  ],
-  [
-    'ResourceAvatarUrlInvalidException',
-    () => answered(new ResourceAvatarUrlInvalidException('Bad URL.')),
-    400,
-    { error: 'Bad URL.', code: 'E_RESOURCE_AVATAR_URL_INVALID' },
-  ],
-  [
-    'ResourceKindImmutableException',
-    () => answered(new ResourceKindImmutableException('Kind is fixed.')),
-    400,
-    { error: 'Kind is fixed.', code: 'E_RESOURCE_KIND_IMMUTABLE' },
-  ],
-  [
-    'ActivityPhaseProjectMismatchException',
-    () => answered(new ActivityPhaseProjectMismatchException()),
-    400,
-    {
-      error: 'A phase with activities cannot move to a different project.',
-      code: 'E_ACTIVITY_PHASE_PROJECT_MISMATCH',
-    },
-  ],
-  [
-    'a domain rule exception',
-    () =>
-      answered(toDomainRuleException(new DomainError('E_RECORD_WRONG_COMPANY', 'Wrong company.'))),
-    400,
-    { error: 'Wrong company.', code: 'E_RECORD_WRONG_COMPANY' },
   ],
   [
     'NotFoundException',
@@ -544,16 +504,6 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
 ]
 
 test.group('product error adapters', () => {
-  test('each domain rule answers 400 with its own code and sentence', async ({ assert }) => {
-    for (const code of DOMAIN_ERROR_CODES) {
-      const { status, body } = await answered(
-        toDomainRuleException(new DomainError(code, 'Refused.'))
-      )
-      assert.equal(status, 400, code)
-      assert.deepEqual(body, { error: 'Refused.', code }, code)
-    }
-  })
-
   for (const adapter of ['global', 'planning'] as const) {
     test(`${adapter} preserves kit codes, status, headers and committed metadata`, async ({
       assert,

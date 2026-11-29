@@ -449,12 +449,7 @@ export class PlanningExecutionService {
       ) {
         throw error
       }
-      if (error instanceof EntityWriteException) {
-        throw error.status === 403
-          ? new PlanningAuthorizationException(error.message)
-          : new ValidationRefusalException(error.message)
-      }
-      if (error instanceof DomainError) {
+      if (error instanceof EntityWriteException || error instanceof DomainError) {
         throw new ValidationRefusalException(error.message)
       }
       if (error instanceof LifecycleTransitionError) {
