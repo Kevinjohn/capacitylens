@@ -139,7 +139,7 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
     today,
   })
   const fieldError = useFieldError()
-  // Register focus before the schedule hook registers its repeat-adjustment effect.
+  // Register focus before useAllocationForm registers useRepeatUntil's adjustment effect.
   useFieldErrorFocus(fieldError)
 
   // If the edited allocation is removed out from under us (e.g. undo), close
