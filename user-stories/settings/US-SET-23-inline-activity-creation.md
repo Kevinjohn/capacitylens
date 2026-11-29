@@ -40,4 +40,4 @@ flowchart TD
   form -->|no| hide["Omit inline Add activity control"]
 ```
 
-**Code references:** [useSettingsViewModel.ts:55](../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L55) · [SettingsSchedulingSection.tsx:175](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L175) · [selectors.ts:69](../../apps/frontend/src/store/selectors.ts#L69) · [useAllocationDialogState.ts:92](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L92) · [AllocationTargetFields.tsx:192](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L192)
+**Code references:** [useSettingsViewModel.ts:64](../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64) · [SettingsSchedulingSection.tsx:175](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L175) · [selectors.ts:69](../../apps/frontend/src/store/selectors.ts#L69) · [useAllocationDialogState.ts:92](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L92) · [AllocationTargetFields.tsx:192](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L192)

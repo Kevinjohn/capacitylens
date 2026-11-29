@@ -121,7 +121,7 @@ configuration files supply the options for those same operations.
 ### Company setting writes
 
 1. An editable Settings control calls
-   [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts#L55).
+   [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64).
    It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L330)
    for the active company. The store stops a read-only write with a notice and rejects invalid
    working days. [`buildSettingsUpdate`](../apps/frontend/src/data/planning/planningIntents.ts#L568)
