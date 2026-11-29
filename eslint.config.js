@@ -194,7 +194,10 @@ export default defineConfig([
   // These paths belong to their package's TypeScript project, including operational server scripts.
   // Root configuration files and JavaScript tooling retain the untyped baseline above.
   {
-    files: ['packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -232,7 +235,11 @@ export default defineConfig([
   // The date-fns barrels load every function and every locale: about three seconds for each test
   // file that reaches them.
   {
-    files: ['apps/frontend/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'apps/frontend/src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -257,7 +264,11 @@ export default defineConfig([
 
   // One record guard for the whole tree: shared/src/lib/isRecord.ts.
   {
-    files: ['apps/frontend/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'apps/frontend/src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     ignores: ['packages/shared/src/lib/isRecord.ts'],
     rules: {
       'no-restricted-syntax': ['error', recordGuard, inlineTypeImportGuard],
@@ -307,7 +318,11 @@ export default defineConfig([
   // style guide allows. `eqeqeq` ignores null because `!= null` deliberately covers both absences:
   // in-memory lookups return undefined and database lookups return null.
   {
-    files: ['apps/frontend/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.{ts,tsx,mts,cts}'],
+    files: [
+      'apps/frontend/src/**/*.{ts,tsx}',
+      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
+      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
+    ],
     // The shadcn primitives are registry-owned text pinned by `pnpm run check:ui`; they are not
     // hand-edited to satisfy repository rules.
     ignores: ['apps/frontend/src/components/ui/**'],
