@@ -13,7 +13,7 @@ import { readFetchRequest } from '@/test/fetchRequests'
 import type { FetchRequest } from '@/test/fetchRequests'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
-import { MembersSection } from './MembersSection'
+import { MembersSection } from '@/components/team/MembersSection'
 
 interface ConfirmMemberActionInput {
   user: User

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
-import { state, inactiveStatus, createHarness } from './masqueradeModelTestKit'
+import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
 import { createDeferred } from '@/test/createDeferred'
 
 beforeEach(async () => {

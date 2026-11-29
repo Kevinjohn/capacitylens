@@ -2,8 +2,8 @@ import { setMasqueradeToken } from '@/api/masqueradeToken'
 import { vi } from 'vitest'
 import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
 import { useStore } from '@/store/useStore'
-import { MasqueradeModel } from './masqueradeModel'
-import type { MasqueradeModelDependencies } from './masqueradeModel'
+import { MasqueradeModel } from '@/auth/masqueradeModel'
+import type { MasqueradeModelDependencies } from '@/auth/masqueradeModel'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 
 export const state: MasqueradeState & { masqueradeToken: string } = {

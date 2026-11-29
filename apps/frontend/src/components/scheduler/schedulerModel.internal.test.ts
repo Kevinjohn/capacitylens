@@ -14,7 +14,7 @@ import {
   geom,
   makeDisciplines,
   start,
-} from './schedulerModelTestKit'
+} from '@/test/schedulerModelTestKit'
 
 const dataset = () => makeDataset(makeDisciplines())
 

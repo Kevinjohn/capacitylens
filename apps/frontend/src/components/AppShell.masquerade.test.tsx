@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from './AppShell'
 import { useStore } from '@/store/useStore'
 import { DEFAULT_COMPANY_ID } from '@/test/fixtures'
-import { setUpAppShellTests, renderAppShell, renderAuthenticated } from './AppShellTestKit'
+import { setUpAppShellTests, renderAppShell, renderAuthenticated } from '@/test/AppShellTestKit'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 
 const i18nMocks = vi.hoisted(() => ({ syncLocaleFromCompany: vi.fn() }))

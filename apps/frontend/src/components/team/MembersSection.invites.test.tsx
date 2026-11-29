@@ -12,7 +12,7 @@ import {
   ownerAndEditor,
   makeRawMember,
   renderSection,
-} from './MembersSectionTestKit'
+} from '@/test/MembersSectionTestKit'
 
 interface InviteFailureCaseInput {
   status: number

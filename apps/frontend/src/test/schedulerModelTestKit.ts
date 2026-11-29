@@ -11,9 +11,9 @@ import {
   makeProject,
   makeResource,
 } from '@/test/fixtures'
-import { buildColumnGeometry } from './columnGeometry'
-import { buildSchedulerModel } from './schedulerModel'
-import type { GroupModel } from './schedulerModel'
+import { buildColumnGeometry } from '@/components/scheduler/columnGeometry'
+import { buildSchedulerModel } from '@/components/scheduler/schedulerModel'
+import type { GroupModel } from '@/components/scheduler/schedulerModel'
 
 interface SchedulerModelTestInput {
   filters?: ReturnType<typeof buildEmptyFilters> | undefined

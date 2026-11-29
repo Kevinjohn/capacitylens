@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from './AuthProviderTestKit'
+import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
 import { SessionProbe } from '@/test/SessionProbe'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 

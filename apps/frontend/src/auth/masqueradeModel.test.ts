@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
 import { loadPlanningData, makeCompany, makeAppData, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
-import { state, inactiveStatus, createHarness } from './masqueradeModelTestKit'
+import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
 
 beforeEach(async () => {
   await resetStoreWithCompany()

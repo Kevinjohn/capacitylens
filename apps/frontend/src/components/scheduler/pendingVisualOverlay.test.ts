@@ -5,7 +5,7 @@ import { makeAllocation } from '@/test/fixtures'
 import { applyPendingVisualOverlay } from './pendingVisualOverlay'
 import { buildSchedulerModel } from './schedulerModel'
 import { buildEmptyFilters } from '@/store/useStore'
-import { days, end, geom, makeDataset, start } from './schedulerModelTestKit'
+import { days, end, geom, makeDataset, start } from '@/test/schedulerModelTestKit'
 
 const COMPANY = 'acct-test'
 const diana = makeAllocation({

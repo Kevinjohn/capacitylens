@@ -11,7 +11,7 @@ import {
   companyToday,
   makeReceipt,
   createHarness,
-} from './planningCacheTestKit'
+} from '@/test/planning/planningCacheTestKit'
 import { makePlanningAccess } from '@/test/planning/planningAccessFixtures'
 
 afterEach(() => setMasqueradeToken(null))
