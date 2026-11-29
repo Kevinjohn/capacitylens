@@ -54,8 +54,11 @@ interface Sample extends Phases {
 
 /** Records how long every company read takes, whole or scoped, so the benchmark can split a call. */
 class TimedStateRepository extends StateRepositoryService {
-  constructor(private phases: Phases) {
+  #phases: Phases
+
+  constructor(phases: Phases) {
     super()
+    this.#phases = phases
   }
 
   async #time<T>(read: Promise<T>) {
@@ -63,7 +66,7 @@ class TimedStateRepository extends StateRepositoryService {
     try {
       return await read
     } finally {
-      this.phases.readState += performance.now() - started
+      this.#phases.readState += performance.now() - started
     }
   }
 
@@ -134,7 +137,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     }
     const migration = await this.kernel.exec('migration:run', ['--force', '--no-schema-generate'])
     if (migration.exitCode) throw new Error('The scratch database could not be migrated.')
-    if (!(await installationCompany.hasNoCompany()) || (await db.from('users').first())) {
+    if (!(await installationCompany.hasNoCompany()) || (await User.query().first())) {
       throw new Error('Refusing the benchmark: the scratch database is not empty.')
     }
 
@@ -145,6 +148,8 @@ export default class BenchmarkPlanning extends OperatorCommand {
       `Seeded ${scale} in ${milliseconds((performance.now() - seedStarted) / 1000)} s: ${this.#describeRows(company.data)}`
     )
 
+    // Resolved before the timed repository is swapped in, so the component timings stay untimed.
+    const repository = await this.app.container.make(StateRepositoryService)
     const phases: Phases = { readState: 0, clone: 0 }
     this.app.container.swap(StateRepositoryService, () => new TimedStateRepository(phases))
     const original = globalThis.structuredClone
@@ -159,7 +164,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     try {
       const planning = await this.app.container.make(PlanningService)
       await this.#measureAll(company, planning, currentActor, auth, phases)
-      await this.#measureComponents(company)
+      await this.#measureComponents(company, repository)
     } finally {
       globalThis.structuredClone = original
       this.app.container.restore(StateRepositoryService)
@@ -412,9 +417,8 @@ export default class BenchmarkPlanning extends OperatorCommand {
    * projections and their diff. A read in a transaction reports the read and the whole
    * transaction, whose difference is the commit.
    */
-  async #measureComponents(company: BenchmarkCompany) {
+  async #measureComponents(company: BenchmarkCompany, repository: StateRepositoryService) {
     const companyId = company.companyId
-    const repository = new StateRepositoryService()
     const time = async (work: () => Promise<number> | number) => {
       const totals: number[] = []
       const parts: number[] = []
