@@ -65,6 +65,6 @@ Ignore working days can bypass the working-day check for a reassignment. Availab
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L177)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L134)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
+- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [allocation_start_availability.spec.ts](../../apps/backend/tests/functional/planning/allocation_start_availability.spec.ts#L95)

@@ -6,8 +6,9 @@ import { addDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import { buildCapacitySection } from '@capacitylens/shared/lib/capacity'
 import env from '#start/env'
-import { PlanningWriterService } from '#services/planning/planning_writer_service'
-import { RowValidationService } from '#services/planning/row_validation_service'
+import { SettingsIntentService } from '#services/planning/handlers/settings_intent_service'
+import { PlanningChangeSet } from '#services/planning/planning_change_set'
+import app from '@adonisjs/core/services/app'
 import { readState } from '#tests/helpers/state_fixture'
 import {
   companyId,
@@ -28,7 +29,7 @@ import {
 } from '#services/storage_maintenance_service'
 
 const planningRevisions = new PlanningRevisionService()
-const writer = new PlanningWriterService(new RowValidationService())
+const settings = await app.container.make(SettingsIntentService)
 
 test.group('authenticated typed planning transactions', (group) => {
   group.setup(() => freshDatabase())
@@ -600,16 +601,21 @@ test.group('authenticated typed planning transactions', (group) => {
     await assert.rejects(
       async () => {
         await db.transaction(async (trx) => {
-          await writer.updateSettings(
-            trx,
-            structuredClone(before),
-            companyId,
-            { language: 'en' },
+          await settings.update(
+            { operation: 'settings.update', changes: { language: 'en' } } as never,
             {
-              role: 'owner',
-              canWrite: true,
-              canSeePrivateNames: true,
-              canSeeTimeOffNote: true,
+              changes: new PlanningChangeSet({
+                trx,
+                data: structuredClone(before),
+                companyId,
+                identity: { actorId: 'u-bruce', sessionId: 1, mutationId: randomUUID() },
+              }),
+              accessGrant: {
+                role: 'owner',
+                canWrite: true,
+                canSeePrivateNames: true,
+                canSeeTimeOffNote: true,
+              },
             }
           )
         })

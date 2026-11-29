@@ -19,7 +19,6 @@ import Company from '#models/company'
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { StateRepositoryService } from '#services/state_repository_service'
-import { tables } from '#services/models/product_tables'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import { AuditService } from '#services/audit_service'
 import { RestorationService } from '#services/planning/restoration_service'
@@ -111,7 +110,7 @@ export class CompanyImportService {
       const ids = data[key].map((row) => row.id)
       for (let offset = 0; offset < ids.length; offset += ID_LOOKUP_CHUNK_SIZE) {
         const foreign = await trx
-          .from(tables[key])
+          .from(productModels[key].table)
           .whereIn('id', ids.slice(offset, offset + ID_LOOKUP_CHUNK_SIZE))
           .whereNot('company_id', companyId)
           .select('id')

@@ -32,7 +32,6 @@ import {
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { productModels } from '#services/models/product_models'
-import { tables } from '#services/models/product_tables'
 import { rowAttributes } from '#services/models/row_attributes'
 import { buildProjectionChanges } from '#services/planning/mutation_changes'
 import { PlanningService } from '#services/planning_service'
@@ -203,7 +202,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     await admission.operator.grantInvitation({ email, role: 'admin' })
     await admission.operator.approve({ email })
     await db.transaction(async (trx) => {
-      for (const key of Object.keys(tables) as AppDataKey[]) {
+      for (const key of Object.keys(productModels) as AppDataKey[]) {
         const model: LucidModel = productModels[key]
         const rows: readonly object[] = company.data[key]
         await model.createMany(
@@ -249,7 +248,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
   }
 
   #describeRows(data: AppData) {
-    return (Object.keys(tables) as AppDataKey[])
+    return (Object.keys(productModels) as AppDataKey[])
       .map((key) => `${key} ${data[key].length}`)
       .join(', ')
   }
@@ -442,16 +441,18 @@ export default class BenchmarkPlanning extends OperatorCommand {
     const sql = await time(
       inTransaction((trx) =>
         Promise.all(
-          Object.values(tables).map((table) =>
-            trx.from(table).where(table === 'companies' ? 'id' : 'company_id', companyId)
-          )
+          Object.values(productModels)
+            .map((model) => model.table)
+            .map((table) =>
+              trx.from(table).where(table === 'companies' ? 'id' : 'company_id', companyId)
+            )
         )
       )
     )
     const models = await time(
       inTransaction((trx) =>
         Promise.all(
-          (Object.keys(tables) as AppDataKey[]).map((key) => {
+          (Object.keys(productModels) as AppDataKey[]).map((key) => {
             const query = (productModels[key] as LucidModel).query({ client: trx })
             return key === 'companies'
               ? query.where('id', companyId)

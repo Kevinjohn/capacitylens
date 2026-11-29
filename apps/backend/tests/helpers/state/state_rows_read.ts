@@ -4,7 +4,6 @@ import type { LucidModel, LucidRow } from '@adonisjs/lucid/types/model'
 import type { AppData, AppDataKey } from '@capacitylens/shared/types/entities'
 import Company from '#models/company'
 import { companyRows, productModels } from '#services/models/product_models'
-import { tables } from '#services/models/product_tables'
 import { rowAttributes } from '#services/models/row_attributes'
 import { transformRow } from '#transformers/row_transformer'
 import { insertProductRows } from '#tests/helpers/product_rows'
@@ -40,7 +39,10 @@ export function withStoredFixture(
       await stored.merge(rowAttributes(productModels[key], row)).save()
     }
     for (const key of softDeleted) {
-      await trx.from(tables[key]).where('id', deleted[key]).update({ deleted_at: DELETED_AT })
+      await trx
+        .from(productModels[key].table)
+        .where('id', deleted[key])
+        .update({ deleted_at: DELETED_AT })
     }
     await read(trx, deleted)
   })

@@ -6,6 +6,7 @@ import access from '#config/access_control'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
 import { operatorDatabasePath, withOperatorDatabase } from '@kevinjohn/adonisjs-sqlite-backup'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
+import { AuditService } from '#services/audit_service'
 import User from '#models/user'
 
 const ineligible = 'Recovery requires a sole active Owner with a local password'
@@ -14,9 +15,11 @@ const ineligible = 'Recovery requires a sole active Owner with a local password'
 @inject()
 export class OwnerRecoveryService {
   #schemaIntegrity: SchemaIntegrityService
+  #audit: AuditService
 
-  constructor(schemaIntegrity: SchemaIntegrityService) {
+  constructor(schemaIntegrity: SchemaIntegrityService, audit: AuditService) {
     this.#schemaIntegrity = schemaIntegrity
+    this.#audit = audit
   }
 
   async #requireSoleOwnerCompanyIds(userId: string, trx: Pick<Trx, 'from'>) {
@@ -61,17 +64,18 @@ export class OwnerRecoveryService {
       await db.transaction(async (trx) => {
         const now = new Date().toISOString()
         for (const companyId of companyIds) {
-          await trx.table('audit_entries').insert({
-            id: crypto.randomUUID(),
-            company_id: companyId,
-            actor_id: null,
-            operation: 'identity.owner_recovery_issued',
-            entity: 'user',
-            entity_id: userId,
-            details: JSON.stringify({ changedFields: ['credential'] }),
-            created_at: now,
-            updated_at: now,
-          })
+          await this.#audit.writeAudit(
+            trx,
+            {
+              companyId,
+              actorId: null,
+              action: 'identity.owner_recovery_issued',
+              entity: 'user',
+              entityId: userId,
+              fields: ['credential'],
+            },
+            now
+          )
         }
       })
       return { email, userId, companyIds, link: issued.url }

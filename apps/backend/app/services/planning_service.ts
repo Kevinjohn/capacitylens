@@ -27,6 +27,7 @@ import {
 import { AuditService } from '#services/audit_service'
 import { buildSaveAdvisory } from '#services/planning/save_advisory'
 import { RestorationService } from '#services/planning/restoration_service'
+import { MutationLedgerService } from '#services/planning/mutation_ledger_service'
 import {
   NO_HISTORY,
   PlanningHistoryService,
@@ -107,6 +108,7 @@ export class PlanningService {
   #access: PlanningAccessService
   #execution: PlanningExecutionService
   #restoration: RestorationService
+  #ledger: MutationLedgerService
   #history: PlanningHistoryService
 
   constructor(
@@ -116,6 +118,7 @@ export class PlanningService {
     access: PlanningAccessService,
     execution: PlanningExecutionService,
     restoration: RestorationService,
+    ledger: MutationLedgerService,
     history: PlanningHistoryService
   ) {
     this.#planningRevisions = planningRevisions
@@ -124,6 +127,7 @@ export class PlanningService {
     this.#access = access
     this.#execution = execution
     this.#restoration = restoration
+    this.#ledger = ledger
     this.#history = history
   }
 
@@ -235,7 +239,7 @@ export class PlanningService {
     if (!planningAccess.canWrite) {
       throw new PlanningAuthorizationException()
     }
-    if (await this.#restoration.isMutationCommitted(trx, companyId, input.mutationId)) {
+    if (await this.#ledger.isMutationCommitted(trx, companyId, input.mutationId)) {
       throw new MutationIdReusedException()
     }
     this.#planningRevisions.assertPlanningBaseRevision(
@@ -305,7 +309,7 @@ export class PlanningService {
       await this.#restoration.discardRestorationGroups(trx, companyId)
     }
     const revision = await this.#planningRevisions.advancePlanningRevision(trx, companyId)
-    await this.#restoration.recordCommittedMutation(trx, {
+    await this.#ledger.recordCommittedMutation(trx, {
       companyId,
       mutationId: input.mutationId,
       actorId: planningAccess.actorId,

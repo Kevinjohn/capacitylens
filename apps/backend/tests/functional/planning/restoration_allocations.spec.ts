@@ -8,6 +8,7 @@ import { readState } from '#tests/helpers/state_fixture'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import app from '@adonisjs/core/services/app'
 import { RestorationService } from '#services/planning/restoration_service'
+import { PlanningChangeSet } from '#services/planning/planning_change_set'
 import {
   companyId,
   configureAuth,
@@ -325,11 +326,16 @@ test.group('session-bound allocation restoration', (suite) => {
     const storedCount = data.allocations.length
     const sessionId = await fixtureSession('u-bruce')
     const groupId = await db.transaction((trx) =>
-      restoration.deleteRows(trx, data, companyId, 'allocations', listed, {
-        actorId: 'u-bruce',
-        sessionId,
-        mutationId: randomUUID(),
-      })
+      restoration.deleteRows(
+        new PlanningChangeSet({
+          trx,
+          data,
+          companyId,
+          identity: { actorId: 'u-bruce', sessionId, mutationId: randomUUID() },
+        }),
+        'allocations',
+        listed
+      )
     )
     assert.lengthOf(await db.from('deleted_batches'), 1)
     const saved = await db.from('deleted_rows').where('deleted_batch_id', groupId).select('row_id')
@@ -361,11 +367,16 @@ test.group('session-bound allocation restoration', (suite) => {
     await assert.rejects(
       () =>
         db.transaction((trx) =>
-          restoration.deleteRows(trx, data, companyId, 'allocations', listed, {
-            actorId: 'u-bruce',
-            sessionId,
-            mutationId: randomUUID(),
-          })
+          restoration.deleteRows(
+            new PlanningChangeSet({
+              trx,
+              data,
+              companyId,
+              identity: { actorId: 'u-bruce', sessionId, mutationId: randomUUID() },
+            }),
+            'allocations',
+            listed
+          )
         ),
       /can no longer be restored/
     )
@@ -386,11 +397,16 @@ test.group('session-bound allocation restoration', (suite) => {
     await assert.rejects(
       () =>
         db.transaction((trx) =>
-          restoration.deleteRows(trx, data, companyId, 'disciplines', [disciplineId], {
-            actorId: 'u-bruce',
-            sessionId,
-            mutationId: randomUUID(),
-          })
+          restoration.deleteRows(
+            new PlanningChangeSet({
+              trx,
+              data,
+              companyId,
+              identity: { actorId: 'u-bruce', sessionId, mutationId: randomUUID() },
+            }),
+            'disciplines',
+            [disciplineId]
+          )
         ),
       /can no longer be restored/
     )

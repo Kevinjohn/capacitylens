@@ -15,7 +15,6 @@ import {
 } from '@capacitylens/shared/domain/resourceWorkingPattern'
 import { cleanText } from '@capacitylens/shared/lib/strings'
 import { hasUsablePrivateCodeName } from '@capacitylens/shared/domain/privateNames'
-import { parseResourceAvatarUrl } from '@capacitylens/shared/domain/resourceAvatarUrl'
 import { fillNullableFields } from '@capacitylens/shared/types/nullableFields'
 import { isLifecycleEntityKey } from '@capacitylens/shared/domain/lifecycle'
 import { requiredFields } from '@capacitylens/shared/types/entityFields'
@@ -189,34 +188,67 @@ function assertResourceKind(candidate: Record<string, unknown>, existing: Record
   }
 }
 
-function assertManagedFields(
-  table: ScopedEntityKey,
+/** Lifecycle state changes only through its archive and restore actions. */
+function assertLifecycleUnchanged(
   requested: Record<string, unknown>,
   candidate: Record<string, unknown>,
   existing: Record<string, unknown> | undefined
 ) {
-  if (isLifecycleEntityKey(table)) {
-    if (
-      Object.hasOwn(requested, 'archivedAt') &&
-      requested.archivedAt !== (existing?.archivedAt ?? null)
-    ) {
-      throw new EntityWriteException('archivedAt is managed by its lifecycle action.')
-    }
-    candidate.archivedAt = existing?.archivedAt ?? null
+  if (
+    Object.hasOwn(requested, 'archivedAt') &&
+    requested.archivedAt !== (existing?.archivedAt ?? null)
+  ) {
+    throw new EntityWriteException('archivedAt is managed by its lifecycle action.')
   }
-  if (table === 'allocations' && existing) {
+  candidate.archivedAt = existing?.archivedAt ?? null
+}
+
+/** A table's own rules on its validated row, before the row's text is cleaned. */
+type FieldRule = (
+  requested: Record<string, unknown>,
+  candidate: Record<string, unknown>,
+  existing: Record<string, unknown> | undefined,
+  accessGrant: PlanningAccessGrant
+) => void
+
+function assertPrivateCodeName(
+  _requested: Record<string, unknown>,
+  candidate: Record<string, unknown>,
+  _existing: Record<string, unknown> | undefined,
+  accessGrant: PlanningAccessGrant
+) {
+  if (accessGrant.canSeePrivateNames && !hasUsablePrivateCodeName(candidate)) {
+    throw new EntityWriteException('A private client or project requires a code name.')
+  }
+}
+
+const FIELD_RULES: Partial<Record<ScopedEntityKey, FieldRule>> = {
+  clients: assertPrivateCodeName,
+  projects: assertPrivateCodeName,
+  // An allocation's repeat series is fixed when it is created.
+  allocations: (requested, candidate, existing) => {
+    if (!existing) return
     if (Object.hasOwn(requested, 'seriesId') && requested.seriesId !== existing.seriesId) {
       throw new EntityWriteException('seriesId is fixed after creation.')
     }
     candidate.seriesId = existing.seriesId ?? null
-  }
-  if (table === 'resources' && existing && candidate.kind === 'person') {
-    for (const field of ['firstAvailableDate', 'lastAvailableDate'] as const) {
-      if (!Object.hasOwn(requested, field) && typeof existing[field] === 'string') {
-        candidate[field] = existing[field]
+  },
+  // A person keeps the stored availability dates an update does not name.
+  resources: (requested, candidate, existing) => {
+    if (existing && candidate.kind === 'person') {
+      for (const field of ['firstAvailableDate', 'lastAvailableDate'] as const) {
+        if (!Object.hasOwn(requested, field) && typeof existing[field] === 'string') {
+          candidate[field] = existing[field]
+        }
       }
     }
-  }
+    assertResourceFields(requested, candidate)
+  },
+  closures: (_requested, candidate) => {
+    if (typeof candidate.name !== 'string' || cleanText(candidate.name).length === 0) {
+      throw new EntityWriteException('Closure name is required.')
+    }
+  },
 }
 
 /** Keep typed settings and entity writes on one set of frozen-field rules. */
@@ -336,28 +368,12 @@ export function completeEntityWrite<K extends ScopedEntityKey>(
     if (Object.hasOwn(draft.candidate, field)) asRecord(validated)[field] = draft.candidate[field]
   }
   const candidate = asRecord(validated)
-  assertManagedFields(table, row, candidate, existing)
-  if (table === 'resources') {
-    assertResourceFields(row, candidate)
-  }
-  if (table === 'clients' || table === 'projects') {
-    if (accessGrant.canSeePrivateNames && !hasUsablePrivateCodeName(candidate)) {
-      throw new EntityWriteException('A private client or project requires a code name.')
-    }
-  }
-  if (
-    table === 'closures' &&
-    (typeof candidate.name !== 'string' || cleanText(candidate.name).length === 0)
-  ) {
-    throw new EntityWriteException('Closure name is required.')
-  }
+  if (isLifecycleEntityKey(table)) assertLifecycleUnchanged(row, candidate, existing)
+  FIELD_RULES[table]?.(row, candidate, existing, accessGrant)
   for (const field of ['name', 'jobTitle', 'codeName', 'note', 'task'] as const) {
     if (typeof candidate[field] === 'string') {
       candidate[field] = cleanText(candidate[field] as string, { multiline: field === 'note' })
     }
-  }
-  if (table === 'resources' && candidate.avatarUrl !== null && candidate.avatarUrl !== undefined) {
-    candidate.avatarUrl = parseResourceAvatarUrl(candidate.avatarUrl)
   }
   normalizeValidWrite({
     table,
