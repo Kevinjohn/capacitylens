@@ -28,6 +28,7 @@ const forbiddenSharedGlobals = [
 const sharedTestFiles = [
   'packages/shared/src/**/*.{test,spec}.{ts,tsx,mts,cts}',
   'packages/shared/src/**/__tests__/**/*.{ts,tsx,mts,cts}',
+  'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
 ]
 // `@/` maps only to src/, so it cannot name a repository file outside it. These files read one,
 // and each may import only the specifiers listed against it.

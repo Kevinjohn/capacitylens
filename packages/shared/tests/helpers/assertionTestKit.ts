@@ -1,4 +1,4 @@
-import { NULLABLE_FIELDS } from '../../types/nullableFields.js'
+import { NULLABLE_FIELDS } from '../../src/types/nullableFields.js'
 import type {
   Activity,
   Allocation,
@@ -10,9 +10,9 @@ import type {
   Project,
   Resource,
   TimeOff,
-} from '../../types/entities.js'
-import { DomainError } from '../errors.js'
-import type { DomainErrorCode } from '../errors.js'
+} from '../../src/types/entities.js'
+import { DomainError } from '../../src/domain/errors.js'
+import type { DomainErrorCode } from '../../src/domain/errors.js'
 
 export const TS = '2026-01-01T00:00:00.000Z'
 export const A1 = 'a-studio'

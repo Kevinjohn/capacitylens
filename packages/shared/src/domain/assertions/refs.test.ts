@@ -16,8 +16,8 @@ import {
   makePhase,
   makePlaceholder,
   makeProject,
-} from './assertionTestKit.js'
-import type { Failure } from './assertionTestKit.js'
+} from '../../../tests/helpers/assertionTestKit.js'
+import type { Failure } from '../../../tests/helpers/assertionTestKit.js'
 
 // Each row pins the code a rule refuses with and the English message the wire carries. The
 // server and the client share this module, so the rows pin the rules for both callers.
