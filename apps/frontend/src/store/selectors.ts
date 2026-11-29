@@ -1,5 +1,5 @@
 import { addDaysISO } from '@capacitylens/shared/lib/dateMath'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { isCapacityTracked, isExternalResource } from '@capacitylens/shared/types/entities'
 import { DATE_STYLES, DEFAULT_DATE_STYLE } from '@capacitylens/shared/types/entities'
 import type { DateStyle } from '@capacitylens/shared/types/entities'

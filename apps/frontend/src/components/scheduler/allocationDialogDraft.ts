@@ -1,10 +1,10 @@
-import type { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
+import type { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { countDaysInclusive } from '@capacitylens/shared/lib/dateMath'
 import {
   hasNoEffectiveWorkingDays,
   resolveEffectiveWorkingWeek,
-} from '@capacitylens/shared/lib/effectiveWorkingWeek'
-import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+} from '@capacitylens/shared/lib/workingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import { resolveEffectiveProjectId } from '@capacitylens/shared/lib/integrity'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { resolveMaximumRepeatUntilDate } from '@capacitylens/shared/lib/repeatingDates'

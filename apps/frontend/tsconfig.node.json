@@ -25,7 +25,6 @@
   // Project membership controls type-checking; Vitest’s discovery glob still collects the tests.
   "include": [
     "vite.config.ts",
-    "../../packages/shared/src/packageExports.test.ts",
     "src/test/docs-lightbox.test.ts",
     "src/test/privacy-posture.test.ts"
   ]

@@ -46,9 +46,9 @@ Zoom and pan can change the visible date sample. Blocks-mode absence conflict ma
 
 **Code references:**
 
-- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L183)
-- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L183)
+- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
+- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
 - [schedulerRowCapacity.ts](../../apps/frontend/src/components/scheduler/schedulerRowCapacity.ts#L60)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L98)
-- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L117)
+- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L116)
 - [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L91)

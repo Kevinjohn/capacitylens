@@ -7,7 +7,7 @@ import type {
   PointerEventHandler,
 } from 'react'
 import { Repeat2 } from 'lucide-react'
-import { resolveAccessibleBarColors } from '@capacitylens/shared/lib/color'
+import { resolveAccessibleBarColors } from '@/lib/barColors'
 import type { ID } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { useCanEdit } from '@/auth/permissionContext'

@@ -1,6 +1,6 @@
 import { setMasqueradeToken } from '@/api/masqueradeToken'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
+import type { MasqueradeState, MasqueradeStatus } from './masqueradeApi'
 import { makeCompany, makeAppData, requireFullSnapshot } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import type { PlanningPendingMutation } from '@/data/planning/planningCacheTypes'

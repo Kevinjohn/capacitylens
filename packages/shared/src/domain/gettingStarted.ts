@@ -4,15 +4,6 @@ import { resolveLifecycleStatus } from './lifecycle.js'
 
 // Getting-started milestones from a company's active projection; the server sends the result.
 
-/** Which getting-started steps the active company has completed. */
-export interface GettingStartedSteps {
-  person: boolean
-  client: boolean
-  project: boolean
-  activity: boolean
-  scheduled: boolean
-}
-
 /**
  * Derive checklist completion from a company's active-only scoped {@link AppData}.
  *
@@ -20,7 +11,7 @@ export interface GettingStartedSteps {
  * contract safe for imported or independently constructed data. Activity ancestry and every
  * allocation reference are verified rather than inferred from row presence.
  */
-export function buildGettingStartedSteps(data: AppData): GettingStartedSteps {
+export function buildGettingStartedSteps(data: AppData) {
   const people = new Set(
     data.resources
       .filter(

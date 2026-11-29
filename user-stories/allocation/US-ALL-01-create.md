@@ -79,7 +79,7 @@ The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md). A bloc
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L80)
-- [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L144)
+- [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L146)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L127)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)

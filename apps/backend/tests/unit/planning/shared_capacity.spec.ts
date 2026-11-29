@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { buildDayCapacity } from '@capacitylens/shared/lib/capacity'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import type { Allocation, Resource } from '@capacitylens/shared/types/entities'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 

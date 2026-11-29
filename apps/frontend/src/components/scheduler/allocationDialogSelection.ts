@@ -1,5 +1,5 @@
 import { countDaysInclusive, MAX_ISO_DATE } from '@capacitylens/shared/lib/dateMath'
-import { hasNoEffectiveWorkingDays } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import { hasNoEffectiveWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { isAllocationAttributionAllowed } from '@capacitylens/shared/lib/integrity'
 import {
   resolveBlockHoursPerDay,

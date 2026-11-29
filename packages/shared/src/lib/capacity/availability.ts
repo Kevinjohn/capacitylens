@@ -1,6 +1,6 @@
 import { isWithin, getWeekday } from '../dateMath.js'
-import { hasEffectiveWeekDay } from '../effectiveWorkingWeek.js'
-import type { EffectiveWorkingWeek } from '../effectiveWorkingWeek.js'
+import { hasEffectiveWeekDay } from '../workingWeek.js'
+import type { EffectiveWorkingWeek } from '../workingWeek.js'
 import {
   FULL_DAY_HOURS,
   HALF_DAY_HOURS,
@@ -16,7 +16,7 @@ import type {
   TimeOff,
   Weekday,
 } from '../../types/entities.js'
-import { addCapacityHours, hasAllocationLoadOnDay, warnOnNonFiniteCapacity } from './primitives.js'
+import { addCapacityHours, hasAllocationLoadOnDay } from './primitives.js'
 
 /** Checks whether a date belongs to the effective working week. */
 export function isWorkingDay(effectiveWeek: EffectiveWorkingWeek, date: ISODate): boolean {
@@ -184,7 +184,6 @@ export function resolveAllocationLoadForWeekday({
     sum += hoursPerDay
     components = addCapacityHours(components, hoursPerDay)
   }
-  warnOnNonFiniteCapacity(sum)
   return { hours: sum, components }
 }
 

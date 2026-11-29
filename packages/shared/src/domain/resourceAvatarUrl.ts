@@ -14,7 +14,6 @@ export function parseResourceAvatarUrl(value: unknown): string | undefined | nul
   let url: URL
   try {
     // The platform URL parser is the canonical normalization and credential-policy primitive here.
-    // eslint-disable-next-line no-restricted-globals
     url = new URL(trimmed)
   } catch {
     // Invalid URL input cannot identify an avatar resource.

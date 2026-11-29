@@ -1,6 +1,6 @@
 import { NULLABLE_FIELDS } from '../../types/nullableFields.js'
 import type { AppData } from '../../types/entities.js'
-import { buildDefaultCompanyWorkingDays } from '../../lib/companyWorkingDays.js'
+import { buildDefaultCompanyWorkingDays } from '../../lib/workingWeek.js'
 import { buildInternalClient } from '../internalClient.js'
 import { SEED_TIMESTAMP, STUDIO, LOFT } from './constants.js'
 

@@ -13,8 +13,10 @@ import {
 import type { AppData, AppDataKey, Client } from '@capacitylens/shared/types/entities'
 import { hasHourlyLoad } from '@capacitylens/shared/types/entities'
 import { reconcileReassignedHours } from '@capacitylens/shared/domain/placement'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import {
+  normalizeCompanyWorkingDays,
+  resolveEffectiveWorkingWeek,
+} from '@capacitylens/shared/lib/workingWeek'
 import { createServerRevision } from '#services/planning/server_timestamp'
 import Allocation from '#models/allocation'
 import { productModels } from '#services/models/product_models'

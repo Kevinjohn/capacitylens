@@ -2,7 +2,9 @@ import type { Route } from '@capacitylens/backend/registry'
 import { requestApiResponse } from '@/api/queryClient'
 import { readApiData } from '@/api/readApiData'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
-import type { GettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
+
+/** Which getting-started steps the active company has completed. */
+export type GettingStartedSteps = Route.Response<'api.getting_started.show'>['data']['steps']
 
 /** Company-scoped getting-started dismissal. Each call throws an `Error` when the server refuses it. */
 export const gettingStartedApi = {

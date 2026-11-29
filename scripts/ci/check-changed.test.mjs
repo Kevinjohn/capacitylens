@@ -61,6 +61,13 @@ test('backend source or shared package changes run the full backend suite', () =
   }
 })
 
+test('a shared test helper outside src runs the frontend tests related to it', () => {
+  const steps = planChecks(['packages/shared/tests/helpers/capacityTestKit.ts'], everything)
+  assert.deepEqual(step(steps, 'test: frontend tests related').args.slice(-1), [
+    '../../packages/shared/tests/helpers/capacityTestKit.ts',
+  ])
+})
+
 test('frontend and shared source run related frontend tests, lint and the type-check', () => {
   const steps = planChecks(
     ['apps/frontend/src/App.tsx', 'packages/shared/src/lib/color.ts'],

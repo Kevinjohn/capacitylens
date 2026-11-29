@@ -1,5 +1,5 @@
 import { m } from '@/i18n'
-import type { listOrderedWeekdays } from '@capacitylens/shared/lib/companyWorkingDays'
+import type { listOrderedWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import type {
   CapacityOverviewAccess,
   DateStyle,

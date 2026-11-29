@@ -122,7 +122,7 @@ configuration files supply the options for those same operations.
 
 1. An editable Settings control calls
    [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64).
-   It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L330)
+   It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L327)
    for the active company. The store stops a read-only write with a notice and rejects invalid
    working days. [`buildSettingsUpdate`](../apps/frontend/src/data/planning/planningIntents.ts#L568)
    limits the patch to settings fields and returns no intent when the supplied values have not changed.
@@ -136,7 +136,7 @@ configuration files supply the options for those same operations.
    creates that holder before routing and includes the operation in the completion record when
    request logging is enabled and validation supplied an operation.
    [The commit path](../apps/backend/app/services/planning_service.ts#L222) checks live write access, mutation
-   identity and base revision before [`executePlanningIntent`](../apps/backend/app/services/planning/planning_execution_service.ts#L401)
+   identity and base revision before [`executePlanningIntent`](../apps/backend/app/services/planning/planning_execution_service.ts#L403)
    dispatches to [`updateSettings`](../apps/backend/app/services/planning/planning_writer_service.ts#L53).
    The writer validates and updates the company row. It additionally requires Owner or Admin for
    Overview access and refuses changes to established calendar fields. A changed commit advances

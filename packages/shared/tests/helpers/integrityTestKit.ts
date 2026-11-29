@@ -1,5 +1,5 @@
-import { NULLABLE_FIELDS } from '../types/nullableFields.js'
-import type { Resource } from '../types/entities.js'
+import { NULLABLE_FIELDS } from '../../src/types/nullableFields.js'
+import type { Resource } from '../../src/types/entities.js'
 
 export const makePlaceholder = (over: Partial<Resource> = {}): Resource => ({
   ...NULLABLE_FIELDS.resources,

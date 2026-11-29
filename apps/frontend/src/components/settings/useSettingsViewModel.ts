@@ -1,5 +1,5 @@
 import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
-import { listOrderedWeekdays } from '@capacitylens/shared/lib/companyWorkingDays'
+import { listOrderedWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import { useId } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useCanEdit, useRole } from '@/auth/permissionContext'

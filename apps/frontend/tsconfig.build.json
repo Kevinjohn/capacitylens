@@ -6,12 +6,6 @@
   // Deployment builds only need to type-check code shipped in the browser bundle. The full
   // tsconfig.app.json and tsconfig.node.json projects continue to cover tests and build tooling
   // in the application gate and pull-request static analysis.
-  "exclude": [
-    "src/**/*.test.ts",
-    "src/**/*.test.tsx",
-    "src/test/**",
-    "src/**/__tests__/**",
-    "../../packages/shared/src/**/*.test.ts"
-  ],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test/**", "src/**/__tests__/**"],
   "references": [{ "path": "../backend/tsconfig.client.json" }]
 }

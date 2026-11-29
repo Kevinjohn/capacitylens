@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Allocation, TimeOff, Weekday } from '../types/entities.js'
-import { resolveEffectiveWorkingWeek } from './effectiveWorkingWeek.js'
+import { resolveEffectiveWorkingWeek } from './workingWeek.js'
 import { generateRepeatingStartDates } from './repeatingDates.js'
 import type { RepeatPattern } from './repeatingDates.js'
 import {

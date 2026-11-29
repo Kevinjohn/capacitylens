@@ -2,8 +2,10 @@ import { test } from '@japa/runner'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import { buildCapacitySection, buildCapacityWindow } from '@capacitylens/shared/lib/capacity'
 import type { CapacityDays } from '@capacitylens/shared/lib/capacity'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
+import {
+  normalizeCompanyWorkingDays,
+  resolveEffectiveWorkingWeek,
+} from '@capacitylens/shared/lib/workingWeek'
 import { isCapacityTracked } from '@capacitylens/shared/types/entities'
 import type { Allocation, Weekday } from '@capacitylens/shared/types/entities'
 import { readState } from '#tests/helpers/state_fixture'

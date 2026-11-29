@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { resolveAccessibleBarColors } from '@capacitylens/shared/lib/color'
+import { resolveAccessibleBarColors } from '@/lib/barColors'
 import { Avatar as ShadAvatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { resolveAvatarInitials } from '@/lib/metadata'
 

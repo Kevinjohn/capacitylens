@@ -57,7 +57,7 @@ function buildStoreRules({ requireCompany, isBlockedByViewer }: BuildStoreRulesI
     data: AppData,
     key: K,
     id: ID
-  ): AppData[K][number] | null => findOwnedIn(data, requireCompany(), key, id)
+  ): AppData[K][number] | null => findOwnedIn({ data, companyId: requireCompany(), key, id })
 
   return { requireCompany, isBlockedByViewer, resolveOwnedRow }
 }
