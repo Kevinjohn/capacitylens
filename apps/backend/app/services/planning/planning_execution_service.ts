@@ -1,65 +1,31 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { isAllocationAttributionAllowed } from '@capacitylens/shared/lib/integrity'
 import { errors as vineErrors } from '@vinejs/vine'
 import { DomainError } from '@capacitylens/shared/domain/errors'
-import {
-  archive,
-  canRestore,
-  LifecycleTransitionError,
-  resolveLifecycleStatus,
-  restore,
-} from '@capacitylens/shared/domain/lifecycle'
-import type { AppData, AppDataKey, Client } from '@capacitylens/shared/types/entities'
-import { hasHourlyLoad } from '@capacitylens/shared/types/entities'
-import { reconcileReassignedHours } from '@capacitylens/shared/domain/placement'
-import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
-import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/effectiveWorkingWeek'
-import { createServerRevision } from '#services/planning/server_timestamp'
-import Allocation from '#models/allocation'
-import { productModels } from '#services/models/product_models'
-import { rowAttributes } from '#services/models/row_attributes'
+import { LifecycleTransitionError } from '@capacitylens/shared/domain/lifecycle'
+import type { AppData } from '@capacitylens/shared/types/entities'
 import type { PlanningIntent, PlanningMutationSuccess } from '#validators/planning/contracts'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
-import { requireExistingRow, type WrittenRow } from '#services/planning/writer'
+import type { WrittenRow } from '#services/planning/writer'
 import { PlanningChangeSet } from '#services/planning/planning_change_set'
-import { PlanningWriterService } from '#services/planning/planning_writer_service'
-import { EntityWriteService } from '#services/planning/entity_write_service'
-import {
-  buildAllocationOccurrences,
-  buildTimeOffOccurrences,
-} from '#services/planning/repeat_occurrences'
-import {
-  RestorationService,
-  type RestorationIdentity,
-} from '#services/planning/restoration_service'
+import type { RestorationIdentity } from '#services/planning/restoration_service'
+import { RestorationService } from '#services/planning/restoration_service'
+import type {
+  PlanningIntentHandler,
+  PlanningIntentHandlers,
+  PlanningOperation,
+} from '#services/planning/handlers/planning_intent_handler'
+import { AllocationIntentService } from '#services/planning/handlers/allocation_intent_service'
+import { CatalogueIntentService } from '#services/planning/handlers/catalogue_intent_service'
+import { ResourceIntentService } from '#services/planning/handlers/resource_intent_service'
+import { TimeOffIntentService } from '#services/planning/handlers/time_off_intent_service'
+import { ClosureIntentService } from '#services/planning/handlers/closure_intent_service'
+import { SettingsIntentService } from '#services/planning/handlers/settings_intent_service'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import PlanningOperationException from '#exceptions/planning_operation_exception'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
 import NoChangeException from '#exceptions/no_change_exception'
-import PlanningConflictException from '#exceptions/planning_conflict_exception'
 import EntityWriteException from '#exceptions/entity_write_exception'
-
-type LifecycleTable = Extract<AppDataKey, 'clients' | 'projects' | 'resources' | 'activities'>
-
-/** A repeat names one id per later occurrence; a different count means the client's repeat differs. */
-function assertOccurrenceIdsMatch(occurrenceIds: readonly string[], later: readonly unknown[]) {
-  if (occurrenceIds.length !== later.length) {
-    throw new ValidationRefusalException('The occurrence identities do not match the repeat.')
-  }
-}
-
-/** The occurrence and every later one in its repeat series, read from the server's snapshot. */
-function resolveSeriesFrom(data: AppData, id: string): string[] {
-  const target = requireExistingRow(data, 'allocations', id)
-  const { seriesId, startDate } = target
-  if (!seriesId) {
-    throw new ValidationRefusalException('This allocation is not part of a repeat series.')
-  }
-  return data.allocations
-    .filter((row) => row.seriesId === seriesId && row.startDate >= startDate)
-    .map((row) => row.id)
-}
 
 /** One planning intent and the verified context it is applied in. */
 export interface ExecutePlanningIntentOptions {
@@ -85,21 +51,75 @@ export interface PlanningExecution {
   intent: PlanningIntent
 }
 
-/** Planning intents applied in the caller's transaction. */
+/** The answer of a refused write, for an error a handler or a shared rule raised. */
+function toRefusal(error: unknown): unknown {
+  if (error instanceof PlanningOperationException || error instanceof ValidationRefusalException) {
+    return error
+  }
+  if (error instanceof EntityWriteException || error instanceof DomainError) {
+    return new ValidationRefusalException(error.message)
+  }
+  if (error instanceof LifecycleTransitionError) {
+    return error.code === 'already_inactive'
+      ? new NoChangeException(error.message)
+      : new ValidationRefusalException(error.message)
+  }
+  if (error instanceof vineErrors.E_VALIDATION_ERROR) {
+    const first = error.messages[0]
+    return new ValidationRefusalException(
+      typeof first?.message === 'string' ? first.message : 'The operation is invalid.'
+    )
+  }
+  return error
+}
+
+/** Planning intents applied in the caller's transaction, each through its operation's handler. */
 @inject()
 export class PlanningExecutionService {
-  #writer: PlanningWriterService
-  #entityWrites: EntityWriteService
-  #restoration: RestorationService
+  #handlers: PlanningIntentHandlers
 
   constructor(
-    writer: PlanningWriterService,
-    entityWrites: EntityWriteService,
+    allocations: AllocationIntentService,
+    catalogue: CatalogueIntentService,
+    resources: ResourceIntentService,
+    timeOff: TimeOffIntentService,
+    closures: ClosureIntentService,
+    settings: SettingsIntentService,
     restoration: RestorationService
   ) {
-    this.#writer = writer
-    this.#entityWrites = entityWrites
-    this.#restoration = restoration
+    this.#handlers = {
+      'allocation.create': (intent, options) => allocations.create(intent, options),
+      'allocation.createGroup': (intent, options) => allocations.createGroup(intent, options),
+      'allocation.update': (intent, options) => allocations.update(intent, options),
+      'allocation.reassign': (intent, options) => allocations.reassign(intent, options),
+      'allocation.duplicate': (intent, options) => allocations.duplicate(intent, options),
+      'allocation.delete': (intent, options) => allocations.delete(intent, options),
+      'allocation.deleteGroup': (intent, options) => allocations.delete(intent, options),
+      'catalogue.create': (intent, options) => catalogue.save(intent, options),
+      'catalogue.update': (intent, options) => catalogue.save(intent, options),
+      'catalogue.archive': (intent, options) => catalogue.transition(intent, options),
+      'catalogue.restore': (intent, options) => catalogue.transition(intent, options),
+      'catalogue.delete': (intent, options) => catalogue.delete(intent, options),
+      'resource.create': (intent, options) => resources.save(intent, options),
+      'resource.update': (intent, options) => resources.save(intent, options),
+      'resource.archive': (intent, options) => resources.transition(intent, options),
+      'resource.restore': (intent, options) => resources.transition(intent, options),
+      'timeOff.create': (intent, options) => timeOff.create(intent, options),
+      'timeOff.update': (intent, options) => timeOff.update(intent, options),
+      'timeOff.repeat': (intent, options) => timeOff.repeat(intent, options),
+      'timeOff.delete': (intent, options) => timeOff.delete(intent, options),
+      'timeOff.deleteGroup': (intent, options) => timeOff.delete(intent, options),
+      'closure.create': (intent, options) => closures.save(intent, options),
+      'closure.update': (intent, options) => closures.save(intent, options),
+      'closure.delete': (intent, options) => closures.delete(intent, options),
+      'settings.update': (intent, options) => settings.update(intent, options),
+      'planning.restoreGroup': async (intent, { changes }) => {
+        await restoration.restoreGroup(changes, intent.restorationGroupId)
+        return {
+          restoration: { consumedGroupId: intent.restorationGroupId, replacementGroupId: null },
+        }
+      },
+    }
   }
 
   /**
@@ -108,333 +128,28 @@ export class PlanningExecutionService {
    * Typed allocation deletes return a new restoration group; restore returns the group it consumed.
    */
   async executePlanningIntent(options: ExecutePlanningIntentOptions): Promise<PlanningExecution> {
-    const changes = new PlanningChangeSet(options)
-    const committed = { intent: options.intent }
-    const restoration = await this.#applyIntent(options, changes, committed)
-    return { restoration, written: changes.written, intent: committed.intent }
-  }
-
-  async #applyIntent(
-    { companyId, intent, accessGrant, data, expectedUpdatedAt }: ExecutePlanningIntentOptions,
-    changes: PlanningChangeSet,
-    committed: { intent: PlanningIntent }
-  ): Promise<PlanningMutationSuccess['restoration']> {
-    const unchanged = { consumedGroupId: null, replacementGroupId: null }
+    const { companyId, intent, accessGrant, data, expectedUpdatedAt } = options
     if (!accessGrant.canWrite) {
       throw new PlanningAuthorizationException('Write access is required.')
     }
     if (!data.companies.some((row) => row.id === companyId)) {
       throw new ValidationRefusalException('The company was not found.')
     }
-    const writeOptions = { changes, accessGrant, expectedUpdatedAt }
+    if (!Object.hasOwn(this.#handlers, intent.operation)) {
+      throw new PlanningAuthorizationException('This operation is unavailable.')
+    }
+    // The table holds the handler for this intent's own operation.
+    const handle = this.#handlers[intent.operation] as PlanningIntentHandler<PlanningOperation>
+    const changes = new PlanningChangeSet(options)
     try {
-      switch (intent.operation) {
-        case 'allocation.create':
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'allocations',
-            id: intent.allocation.id,
-            fields: intent.allocation,
-            mode: 'create',
-          })
-          return unchanged
-        case 'allocation.createGroup': {
-          const { allocation, repeat } = intent
-          const seriesId = crypto.randomUUID()
-          // The first occurrence is the allocation as sent, so its write refuses what a create refuses.
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'allocations',
-            id: allocation.id,
-            fields: { ...allocation, seriesId },
-            mode: 'create',
-          })
-          const later = buildAllocationOccurrences(data, companyId, allocation, repeat).slice(1)
-          // A redo replays the ids minted when the repeat was first committed.
-          const occurrenceIds = intent.occurrenceIds ?? later.map(() => crypto.randomUUID())
-          assertOccurrenceIdsMatch(occurrenceIds, later)
-          committed.intent = { ...intent, occurrenceIds }
-          for (const [index, { startDate, endDate }] of later.entries()) {
-            const id = occurrenceIds[index] as string
-            await this.#entityWrites.writeEntity({
-              ...writeOptions,
-              table: 'allocations',
-              id,
-              fields: { ...allocation, id, startDate, endDate, seriesId },
-              mode: 'create',
-              permissiveRepeatStart: true,
-            })
-          }
-          return unchanged
-        }
-        case 'allocation.update':
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'allocations',
-            id: intent.id,
-            fields: intent.changes,
-            mode: 'update',
-          })
-          return unchanged
-        case 'allocation.reassign': {
-          const { id, resourceId, startDate, endDate } = intent
-          const existing = requireExistingRow(data, 'allocations', id)
-          const target = requireExistingRow(data, 'resources', resourceId)
-          const company = requireExistingRow(data, 'companies', companyId)
-          const hoursPerDay = reconcileReassignedHours({
-            current: existing.hoursPerDay,
-            target,
-            zeroLoadMode: !hasHourlyLoad(company.schedulingMode ?? 'hourly'),
-            startDate,
-            effectiveWeek: resolveEffectiveWorkingWeek(
-              target,
-              normalizeCompanyWorkingDays(company.workingDays, company.weekStartsOn === 0 ? 0 : 1)
-            ),
-          })
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'allocations',
-            id,
-            fields: {
-              resourceId,
-              startDate,
-              endDate,
-              ...(hoursPerDay === existing.hoursPerDay ? {} : { hoursPerDay }),
-            },
-            mode: 'update',
-          })
-          return unchanged
-        }
-        case 'allocation.duplicate': {
-          const source = requireExistingRow(data, 'allocations', intent.sourceAllocationId)
-          const { occurrence } = intent
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'allocations',
-            id: occurrence.id,
-            fields: {
-              resourceId: source.resourceId,
-              activityId: source.activityId,
-              projectId: source.projectId,
-              startDate: occurrence.startDate,
-              endDate: occurrence.endDate,
-              hoursPerDay: source.hoursPerDay,
-              status: source.status,
-              note: source.note,
-              task: source.task,
-              ignoreWorkingDays: source.ignoreWorkingDays,
-              seriesId: null,
-            },
-            mode: 'create',
-          })
-          return unchanged
-        }
-        case 'catalogue.create':
-        case 'catalogue.update': {
-          const entity = intent.entity
-          const fields = 'fields' in entity ? entity.fields : entity.changes
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: entity.entity,
-            id: entity.id,
-            fields,
-            mode: intent.operation === 'catalogue.create' ? 'create' : 'update',
-          })
-          if (entity.entity === 'activities' && intent.operation === 'catalogue.update') {
-            const activity = requireExistingRow(data, 'activities', entity.id)
-            if (!isAllocationAttributionAllowed(activity.kind)) {
-              for (const allocation of data.allocations) {
-                if (allocation.activityId !== entity.id || allocation.projectId === null) continue
-                const updatedAt = createServerRevision(allocation.updatedAt)
-                // A builder update skips column prepare, so updatedAt goes in as its stored ISO string.
-                await Allocation.query({ client: changes.trx })
-                  .withScopes((scopes) => scopes.forCompany(companyId))
-                  .where('id', allocation.id)
-                  .update({ projectId: null, updatedAt })
-                changes.update('allocations', allocation, { projectId: null, updatedAt })
-              }
-            }
-          }
-          return unchanged
-        }
-        case 'catalogue.archive':
-        case 'catalogue.restore':
-          await this.#transitionLifecycle(
-            changes,
-            intent.entity.entity,
-            intent.entity.id,
-            intent.operation === 'catalogue.archive' ? 'archive' : 'restore'
-          )
-          return unchanged
-        case 'catalogue.delete': {
-          const groupId = await this.#restoration.deleteRows(changes, intent.entity.entity, [
-            intent.entity.id,
-          ])
-          return { consumedGroupId: null, replacementGroupId: groupId }
-        }
-        case 'resource.create':
-        case 'resource.update':
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'resources',
-            id: intent.id,
-            fields: intent.operation === 'resource.create' ? intent.fields : intent.changes,
-            mode: intent.operation === 'resource.create' ? 'create' : 'update',
-          })
-          return unchanged
-        case 'resource.archive':
-        case 'resource.restore':
-          await this.#transitionLifecycle(
-            changes,
-            'resources',
-            intent.id,
-            intent.operation === 'resource.archive' ? 'archive' : 'restore'
-          )
-          return unchanged
-        case 'timeOff.create':
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'timeOff',
-            id: intent.timeOff.id,
-            fields: intent.timeOff,
-            mode: 'create',
-          })
-          return unchanged
-        case 'timeOff.update':
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'timeOff',
-            id: intent.id,
-            fields: intent.changes,
-            mode: 'update',
-          })
-          return unchanged
-        case 'timeOff.repeat': {
-          const { timeOff, repeat, occurrenceIds } = intent
-          // The first occurrence is the entry as sent, so its write refuses what a create refuses.
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'timeOff',
-            id: timeOff.id,
-            fields: timeOff,
-            mode: 'create',
-          })
-          const later = buildTimeOffOccurrences(timeOff, repeat).slice(1)
-          assertOccurrenceIdsMatch(occurrenceIds, later)
-          for (const [index, { startDate, endDate }] of later.entries()) {
-            const id = occurrenceIds[index] as string
-            await this.#entityWrites.writeEntity({
-              ...writeOptions,
-              table: 'timeOff',
-              id,
-              fields: { ...timeOff, id, startDate, endDate },
-              mode: 'create',
-            })
-          }
-          return unchanged
-        }
-        case 'timeOff.delete':
-        case 'timeOff.deleteGroup': {
-          const ids = intent.operation === 'timeOff.delete' ? [intent.id] : intent.ids
-          const groupId = await this.#restoration.deleteRows(changes, 'timeOff', ids)
-          return { consumedGroupId: null, replacementGroupId: groupId }
-        }
-        case 'closure.create':
-        case 'closure.update':
-          await this.#entityWrites.writeEntity({
-            ...writeOptions,
-            table: 'closures',
-            id: intent.id,
-            fields: intent.operation === 'closure.create' ? intent.fields : intent.changes,
-            mode: intent.operation === 'closure.create' ? 'create' : 'update',
-          })
-          return unchanged
-        case 'closure.delete': {
-          const groupId = await this.#restoration.deleteRows(changes, 'closures', [intent.id])
-          return { consumedGroupId: null, replacementGroupId: groupId }
-        }
-        case 'settings.update':
-          await this.#writer.updateSettings(changes, intent.changes, accessGrant)
-          return unchanged
-        case 'allocation.delete':
-        case 'allocation.deleteGroup': {
-          const ids =
-            intent.operation === 'allocation.deleteGroup'
-              ? intent.ids
-              : intent.scope === 'future'
-                ? resolveSeriesFrom(data, intent.id)
-                : [intent.id]
-          const groupId = await this.#restoration.deleteRows(changes, 'allocations', ids)
-          return { consumedGroupId: null, replacementGroupId: groupId }
-        }
-        case 'planning.restoreGroup':
-          await this.#restoration.restoreGroup(changes, intent.restorationGroupId)
-          return { consumedGroupId: intent.restorationGroupId, replacementGroupId: null }
-        default:
-          throw new PlanningAuthorizationException('This operation is unavailable.')
+      const outcome = await handle(intent, { changes, accessGrant, expectedUpdatedAt })
+      return {
+        restoration: outcome.restoration ?? { consumedGroupId: null, replacementGroupId: null },
+        written: changes.written,
+        intent: outcome.committed ?? intent,
       }
     } catch (error) {
-      if (
-        error instanceof PlanningOperationException ||
-        error instanceof ValidationRefusalException
-      ) {
-        throw error
-      }
-      if (error instanceof EntityWriteException || error instanceof DomainError) {
-        throw new ValidationRefusalException(error.message)
-      }
-      if (error instanceof LifecycleTransitionError) {
-        throw error.code === 'already_inactive'
-          ? new NoChangeException(error.message)
-          : new ValidationRefusalException(error.message)
-      }
-      if (error instanceof vineErrors.E_VALIDATION_ERROR) {
-        const first = error.messages[0]
-        throw new ValidationRefusalException(
-          typeof first?.message === 'string' ? first.message : 'The operation is invalid.'
-        )
-      }
-      throw error
+      throw toRefusal(error)
     }
-  }
-
-  async #transitionLifecycle(
-    changes: PlanningChangeSet,
-    table: LifecycleTable,
-    id: string,
-    action: 'archive' | 'restore'
-  ) {
-    const current = requireExistingRow(changes.data, table, id)
-    // Checking the table does not narrow the row, but a clients row is a Client.
-    if (table === 'clients' && (current as Client).builtin === true) {
-      throw new PlanningConflictException(
-        `The built-in Internal client cannot be ${action === 'archive' ? 'archived' : 'restored'}.`
-      )
-    }
-    const now = createServerRevision(current.updatedAt)
-    let next: Record<string, unknown>
-    if (action === 'archive') {
-      next = {
-        ...archive(current, now),
-        updatedAt: now,
-      }
-    } else {
-      if (!canRestore(current)) {
-        if (resolveLifecycleStatus(current) === 'active') {
-          throw new NoChangeException('The record is already active.')
-        }
-        throw new ValidationRefusalException('The record is not archived and cannot be restored.')
-      }
-      next = {
-        ...restore(current),
-        updatedAt: now,
-      }
-    }
-    const model = productModels[table]
-    await this.#writer
-      .snapshotRow(model, current, changes.trx)
-      .merge(rowAttributes(model, next))
-      .save()
-    changes.update(table, current, next)
   }
 }

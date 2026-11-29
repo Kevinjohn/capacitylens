@@ -1,30 +1,30 @@
-import { inject } from '@adonisjs/core'
-import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
+import {
+  archive,
+  canRestore,
+  resolveLifecycleStatus,
+  restore,
+} from '@capacitylens/shared/domain/lifecycle'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import type { AppData, ScopedEntityKey } from '@capacitylens/shared/types/entities'
-import { cleanText } from '@capacitylens/shared/lib/strings'
-import { fillNullableFields } from '@capacitylens/shared/types/nullableFields'
+import type {
+  AppData,
+  AppDataKey,
+  Client,
+  ScopedEntityKey,
+} from '@capacitylens/shared/types/entities'
 import type { LucidModel, LucidRow } from '@adonisjs/lucid/types/model'
-import Company from '#models/company'
 import { productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
-import { assertFrozenCompanyFields } from '#services/planning/entity_rules'
 import { createServerRevision } from '#services/planning/server_timestamp'
 import { requireExistingRow } from '#services/planning/writer'
 import type { PlanningChangeSet } from '#services/planning/planning_change_set'
-import { RowValidationService } from '#services/planning/row_validation_service'
-import type { PlanningAccessGrant } from '#services/planning/access_grant'
-import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
+import ValidationRefusalException from '#exceptions/validation_refusal_exception'
+import PlanningConflictException from '#exceptions/planning_conflict_exception'
+import NoChangeException from '#exceptions/no_change_exception'
+
+type LifecycleTable = Extract<AppDataKey, 'clients' | 'projects' | 'resources' | 'activities'>
 
 /** Planning row writes in the caller's transaction. */
-@inject()
 export class PlanningWriterService {
-  #rowValidation: RowValidationService
-
-  constructor(rowValidation: RowValidationService) {
-    this.#rowValidation = rowValidation
-  }
-
   /**
    * The model row for a product row the company snapshot holds, bound to the caller's transaction.
    * The snapshot was read in this transaction and follows each write, so it is the stored row, and
@@ -67,29 +67,43 @@ export class PlanningWriterService {
   }
 
   /**
-   * Validates allowed settings and mutates the supplied complete company state after writing.
-   * The caller owns rollback and no-change detection.
+   * Archives or restores one lifecycle row of the snapshot. The built-in Internal client never
+   * changes state, and a restore refuses a row that is not archived.
    */
-  async updateSettings(
+  async transitionLifecycle(
     changes: PlanningChangeSet,
-    fields: Record<string, unknown>,
-    accessGrant: PlanningAccessGrant
+    table: LifecycleTable,
+    id: string,
+    action: 'archive' | 'restore'
   ) {
-    if (Object.hasOwn(fields, 'capacityOverviewAccess') && !isOwnerOrAdmin(accessGrant.role)) {
-      throw new PlanningAuthorizationException('This setting requires an Owner or Admin.')
+    const current = requireExistingRow(changes.data, table, id)
+    // Checking the table does not narrow the row, but a clients row is a Client.
+    if (table === 'clients' && (current as Client).builtin === true) {
+      throw new PlanningConflictException(
+        `The built-in Internal client cannot be ${action === 'archive' ? 'archived' : 'restored'}.`
+      )
     }
-    const existing = requireExistingRow(changes.data, 'companies', changes.companyId)
-    const candidate = { ...existing, ...fields }
-    assertFrozenCompanyFields(fields, candidate, existing)
-    const now = createServerRevision(existing.updatedAt)
-    candidate.updatedAt = now
-    const validated = await this.#rowValidation.validateRow('companies', candidate)
-    validated.name = cleanText(validated.name)
-    // Vine drops a null field from its output; the stored column becomes null, so the copy must too.
-    fillNullableFields('companies', validated)
-    await this.snapshotRow(Company, existing, changes.trx)
-      .merge(rowAttributes(Company, validated))
-      .save()
-    changes.update('companies', existing, validated)
+    const now = createServerRevision(current.updatedAt)
+    let next: Record<string, unknown>
+    if (action === 'archive') {
+      next = {
+        ...archive(current, now),
+        updatedAt: now,
+      }
+    } else {
+      if (!canRestore(current)) {
+        if (resolveLifecycleStatus(current) === 'active') {
+          throw new NoChangeException('The record is already active.')
+        }
+        throw new ValidationRefusalException('The record is not archived and cannot be restored.')
+      }
+      next = {
+        ...restore(current),
+        updatedAt: now,
+      }
+    }
+    const model = productModels[table]
+    await this.snapshotRow(model, current, changes.trx).merge(rowAttributes(model, next)).save()
+    changes.update(table, current, next)
   }
 }

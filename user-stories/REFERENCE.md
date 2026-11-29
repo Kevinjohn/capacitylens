@@ -136,8 +136,8 @@ configuration files supply the options for those same operations.
    creates that holder before routing and includes the operation in the completion record when
    request logging is enabled and validation supplied an operation.
    [The commit path](../apps/backend/app/services/planning_service.ts#L222) checks live write access, mutation
-   identity and base revision before [`executePlanningIntent`](../apps/backend/app/services/planning/planning_execution_service.ts#L401)
-   dispatches to [`updateSettings`](../apps/backend/app/services/planning/planning_writer_service.ts#L53).
+   identity and base revision before [`executePlanningIntent`](../apps/backend/app/services/planning/planning_execution_service.ts#L130)
+   dispatches to [`SettingsIntentService.update`](../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L34).
    The writer validates and updates the company row. It additionally requires Owner or Admin for
    Overview access and refuses changes to established calendar fields. A changed commit advances
    the revision and records audit and history before returning its projected receipt.

@@ -53,7 +53,7 @@ flowchart TD
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202)
 - [useConfirmDelete.ts](../../apps/frontend/src/hooks/useConfirmDelete.ts#L4)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L325)
-- [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L389)
+- [closure_intent_service.ts](../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L35)
 - [availability.ts](../../packages/shared/src/lib/capacity/availability.ts#L92)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)

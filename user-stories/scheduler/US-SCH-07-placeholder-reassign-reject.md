@@ -52,7 +52,7 @@ The effective project can come from a Project-specific activity or the allocatio
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L255)
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L295)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L154)
-- [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L191)
+- [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L87)
 - [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L359)
 - [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L403)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)

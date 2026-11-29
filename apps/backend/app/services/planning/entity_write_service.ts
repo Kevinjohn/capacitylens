@@ -1,5 +1,5 @@
 import { inject } from '@adonisjs/core'
-import type { AppData, ScopedEntityKey } from '@capacitylens/shared/types/entities'
+import type { AppData, ISODate, ScopedEntityKey } from '@capacitylens/shared/types/entities'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/companyWorkingDays'
 import { tables } from '#services/models/product_tables'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
@@ -36,6 +36,21 @@ interface WriteEntityOptions<K extends ScopedEntityKey> {
   /** An update refuses the write when the stored row's `updatedAt` differs from this value. */
   expectedUpdatedAt?: string
 }
+
+/** A repeat's first occurrence, and the dates of every occurrence it repeats to. */
+interface WriteRepeatOptions<K extends RepeatedTable> extends Omit<
+  WriteEntityOptions<K>,
+  'id' | 'fields' | 'mode' | 'permissiveRepeatStart'
+> {
+  /** The first occurrence as sent; every later one copies its fields. */
+  first: Partial<AppData[K][number]> & { id: string }
+  /** Every occurrence's dates, the first included, read once the first occurrence is written. */
+  later: () => Array<{ startDate: ISODate; endDate: ISODate }>
+  /** One id per later occurrence; new ids are minted when the intent names none. */
+  occurrenceIds?: readonly string[]
+}
+
+type RepeatedTable = Extract<ScopedEntityKey, 'allocations' | 'timeOff'>
 
 /** One past the company's highest discipline sort order, counting archived and deleted rows. */
 function resolveNextDisciplineSortOrder(data: AppData, companyId: string): number {
@@ -161,5 +176,36 @@ export class EntityWriteService {
       await this.#restoration.reclaimRetainedId(changes, table, id)
     }
     return this.#writer.writeRow({ changes, table, row: clean, existing })
+  }
+
+  /**
+   * Writes a repeat: the first occurrence as a create, which refuses what a create refuses, then
+   * each later occurrence under its own id with the working-day start check relaxed. Returns the
+   * later occurrences' ids.
+   */
+  async writeRepeat<K extends RepeatedTable>({
+    first,
+    later,
+    occurrenceIds,
+    ...options
+  }: WriteRepeatOptions<K>): Promise<string[]> {
+    await this.writeEntity({ ...options, id: first.id, fields: first, mode: 'create' })
+    const dates = later().slice(1)
+    const ids = occurrenceIds ? [...occurrenceIds] : dates.map(() => crypto.randomUUID())
+    // A repeat names one id per later occurrence; a different count means the client's repeat differs.
+    if (ids.length !== dates.length) {
+      throw new ValidationRefusalException('The occurrence identities do not match the repeat.')
+    }
+    for (const [index, { startDate, endDate }] of dates.entries()) {
+      const id = ids[index] as string
+      await this.writeEntity({
+        ...options,
+        id,
+        fields: { ...first, id, startDate, endDate },
+        mode: 'create',
+        permissiveRepeatStart: true,
+      })
+    }
+    return ids
   }
 }

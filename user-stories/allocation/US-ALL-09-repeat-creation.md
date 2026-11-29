@@ -65,7 +65,7 @@ The client mints the first ID. The advisory counts affected occurrences across t
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L195)
 - [allocationDraft.ts](../../apps/frontend/src/components/scheduler/allocationDraft.ts#L144)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L91)
-- [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L153)
+- [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L56)
 - [save_advisory.ts](../../apps/backend/app/services/planning/save_advisory.ts#L16)
 - [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L33)
 - [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L138)
