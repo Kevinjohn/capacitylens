@@ -272,42 +272,42 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
   ],
 ]
 
-/** A product refusal declared as every one in `app/exceptions` is: status, code and sentence. */
-class SampleRefusal extends ProductException {
-  static status = 409
-  static code = 'E_SAMPLE_REFUSAL'
-  static message = 'The sample was refused.'
-}
-
-/** A refusal whose body carries one more field, as the revision- and count-bearing ones do. */
-class SampleRevisionRefusal extends SampleRefusal {
-  constructor(readonly revision: number) {
-    super()
-  }
-
-  override body() {
-    return { ...super.body(), revision: this.revision }
-  }
-}
-
-/** A refusal that states no code. */
-class SampleUncodedRefusal extends ProductException {
-  static status = 400
-  static message = 'The sample has no code.'
-}
-
-/** A server fault the product names, as a committed change whose follow-up failed is. */
-class SampleCommittedFault extends ProductException {
-  static status = 503
-  static code = 'E_SAMPLE_COMMITTED'
-  static message = 'The sample committed, then a follow-up step failed.'
-
-  override body() {
-    return { ...super.body(), committed: true }
-  }
-}
-
 test.group('product error adapters', () => {
+  /** A product refusal declared as every one in `app/exceptions` is: status, code and sentence. */
+  class SampleRefusal extends ProductException {
+    static status = 409
+    static code = 'E_SAMPLE_REFUSAL'
+    static message = 'The sample was refused.'
+  }
+
+  /** A refusal whose body carries one more field, as the revision- and count-bearing ones do. */
+  class SampleRevisionRefusal extends SampleRefusal {
+    constructor(readonly revision: number) {
+      super()
+    }
+
+    override body() {
+      return { ...super.body(), revision: this.revision }
+    }
+  }
+
+  /** A refusal that states no code. */
+  class SampleUncodedRefusal extends ProductException {
+    static status = 400
+    static message = 'The sample has no code.'
+  }
+
+  /** A server fault the product names, as a committed change whose follow-up failed is. */
+  class SampleCommittedFault extends ProductException {
+    static status = 503
+    static code = 'E_SAMPLE_COMMITTED'
+    static message = 'The sample committed, then a follow-up step failed.'
+
+    override body() {
+      return { ...super.body(), committed: true }
+    }
+  }
+
   for (const adapter of ['global', 'planning'] as const) {
     test(`${adapter} preserves kit codes, status, headers and committed metadata`, async ({
       assert,
