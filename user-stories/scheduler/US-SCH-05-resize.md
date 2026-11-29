@@ -53,7 +53,7 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 **Code references:**
 
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L193)
-- [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L69)
+- [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L70)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L126)
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L65)
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L255)
@@ -63,6 +63,6 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 - [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L182)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)
 - [pendingVisualOverlay.ts](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
 - [AllocationBar.resize.interaction.test.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.resize.interaction.test.tsx#L155)

@@ -76,5 +76,5 @@ The dialog submits two arguments to `updateAllocation`. The wire mutation carrie
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L75)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)
 - [AllocationDialog.edit.test.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.edit.test.tsx#L151)

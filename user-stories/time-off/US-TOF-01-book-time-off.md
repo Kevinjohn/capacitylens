@@ -77,4 +77,4 @@ The form disables controls during Save. Owner and Admin can edit the protected n
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)

@@ -153,8 +153,6 @@ export interface PlanningCacheOptions {
   /** The current masquerade context proof, captured into each request when it is dispatched. */
   readMasqueradeToken: () => string | null
   createMutationId?: () => string
-  /** Mints the page's in-memory history id; a new id starts a new, empty history. */
-  createHistoryId?: () => string
   onAuthLoss?: () => void
   confirmRestorationCleanup?: (count: number, signal: AbortSignal) => Promise<boolean>
 }

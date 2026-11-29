@@ -91,8 +91,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   const { transport } = options
   const store: PlanningCacheStore = { getState: options.getState, setState: options.setState }
   const createMutationId = options.createMutationId ?? (() => crypto.randomUUID())
-  const createHistoryId = options.createHistoryId ?? (() => crypto.randomUUID())
-  // Replacing the id ends the page's history: the server never reports another id's steps.
+  // Mints the page's in-memory history id. Replacing the id ends the page's history: the server
+  // never reports another id's steps.
+  const createHistoryId = () => crypto.randomUUID()
   let historyId = createHistoryId()
   const withMasqueradeToken = (context: PlanningSessionScope): PlanningSessionScope =>
     context.masqueradeToken === undefined

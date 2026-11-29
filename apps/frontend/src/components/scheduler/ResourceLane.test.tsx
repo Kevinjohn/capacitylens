@@ -76,6 +76,7 @@ function renderLane(overrides: Partial<Parameters<typeof ResourceLane>[0]> = {})
     rowHeight: 52,
     barTop: 10,
     bars: [makeBar()],
+    placeholder: false,
     weekStartsOn: 1,
     onEdit,
     onDraw,

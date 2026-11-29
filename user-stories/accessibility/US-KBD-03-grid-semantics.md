@@ -41,4 +41,4 @@ flowchart TD
   rows --> cell["ResourceLane provides gridcell in column two"]
 ```
 
-**Code references:** [SchedulerGrid.tsx:349](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L349) · [SchedulerGridRows.tsx:87](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L87) · [SchedulerGridRow.tsx:187](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L187) · [buildRowScreenReaderSummary.ts:17](../../apps/frontend/src/components/scheduler/buildRowScreenReaderSummary.ts#L17) · [ResourceLane.tsx:220](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L220)
+**Code references:** [SchedulerGrid.tsx:349](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L349) · [SchedulerGridRows.tsx:87](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L87) · [SchedulerGridRow.tsx:187](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L187) · [buildRowScreenReaderSummary.ts:17](../../apps/frontend/src/components/scheduler/buildRowScreenReaderSummary.ts#L17) · [ResourceLane.tsx:220](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L218)

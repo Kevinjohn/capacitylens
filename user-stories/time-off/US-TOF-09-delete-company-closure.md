@@ -50,12 +50,12 @@ flowchart TD
 **Code references:**
 
 - [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L114)
-- [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L219)
+- [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202)
 - [useConfirmDelete.ts](../../apps/frontend/src/hooks/useConfirmDelete.ts#L4)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L325)
 - [planning_execution_service.ts](../../apps/backend/app/services/planning/planning_execution_service.ts#L389)
 - [availability.ts](../../packages/shared/src/lib/capacity/availability.ts#L92)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)
 - [CompanyClosureSection.test.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.test.tsx#L109)

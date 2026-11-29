@@ -64,5 +64,5 @@ The server duplicate copies the scoped source fields and clears `seriesId`. The 
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L134)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L222)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L471)
+- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L472)
 - [http_contract.spec.ts](../../apps/backend/tests/functional/planning/http_contract.spec.ts#L579)

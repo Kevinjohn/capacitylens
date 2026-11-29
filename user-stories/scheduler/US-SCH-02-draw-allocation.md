@@ -59,4 +59,4 @@ This flow ends at the seeded `AllocationDialog`. [US-ALL-01](../allocation/US-AL
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L138)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L39)
-- [ResourceLane.test.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.test.tsx#L218)
+- [ResourceLane.test.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.test.tsx#L219)

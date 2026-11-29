@@ -141,7 +141,7 @@ configuration files supply the options for those same operations.
    The writer validates and updates the company row. It additionally requires Owner or Admin for
    Overview access and refuses changes to established calendar fields. A changed commit advances
    the revision and records audit and history before returning its projected receipt.
-3. [The planning cache](../apps/frontend/src/data/planning/planningCache.ts#L469) reconciles a
+3. [The planning cache](../apps/frontend/src/data/planning/planningCache.ts#L470) reconciles a
    committed receipt and refreshes the company read. A stale revision triggers refresh after a
    refusal. A lost or invalid reply triggers a canonical read without resending the write.
    [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L29)
