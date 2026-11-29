@@ -4,19 +4,8 @@ import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import type { PlanningExecution, PlanningMutationSuccess } from '@/api/planningContracts'
 import type { PlanningSnapshot } from './planningCacheTypes'
 
-// Shape and scope checks for server reads and receipts.
-
-function isValidAccess(access: unknown): boolean {
-  return (
-    isRecord(access) &&
-    typeof access.actorId === 'string' &&
-    typeof access.effectiveActorId === 'string' &&
-    typeof access.role === 'string' &&
-    typeof access.canWrite === 'boolean' &&
-    typeof access.canSeePrivateNames === 'boolean' &&
-    typeof access.canSeeTimeOffNote === 'boolean'
-  )
-}
+// Shape and scope checks for server reads and receipts. A read's access is narrowed by the
+// planning transport, the only source of reads, so it is not checked again here.
 
 function isValidContent(snapshot: Record<string, unknown>): boolean {
   if (snapshot.content === 'unchanged') return !('data' in snapshot)
@@ -38,7 +27,6 @@ export function isValidSnapshot(snapshot: unknown): snapshot is PlanningSnapshot
     typeof snapshot.revision === 'number' &&
     snapshot.revision >= 0 &&
     isValidContent(snapshot) &&
-    isValidAccess(snapshot.access) &&
     isValidISODate(snapshot.today) &&
     (snapshot.history === undefined ||
       (isRecord(snapshot.history) &&

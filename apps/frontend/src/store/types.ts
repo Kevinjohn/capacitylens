@@ -180,8 +180,6 @@ export interface StoreState extends StoreEntityActions {
    * only after a successful keyboard-committed allocation edit, pointer drags give sighted
    * feedback and must not announce. Transient, never persisted/undone. */
   announceCapacity: (text: string) => void
-  /** Set the unsaved-work flag directly; prefer `setDirtyFormSource` for per-component ownership. */
-  setDirtyForm: (value: boolean) => void
   /** Publish or clear one component's dirty contribution without disturbing another owner. */
   setDirtyFormSource: (options: SetDirtyFormSourceOptions) => void
   /** Mark/clear the allocation being dragged (drives the grid's drag-pin). */

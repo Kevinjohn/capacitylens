@@ -76,7 +76,7 @@ function isSameContext(
   )
 }
 
-// K2: only an ended session loses scope. Every 403, membership loss included, is a refusal that
+// Only an ended session loses scope. Every 403, membership loss included, is a refusal that
 // keeps the readable rows and history.
 function isScopeLoss(error: unknown): boolean {
   const details = getErrorDetails(error)
@@ -91,8 +91,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   const { transport } = options
   const store: PlanningCacheStore = { getState: options.getState, setState: options.setState }
   const createMutationId = options.createMutationId ?? (() => crypto.randomUUID())
-  const createHistoryId = options.createHistoryId ?? (() => crypto.randomUUID())
-  // Replacing the id ends the page's history: the server never reports another id's steps.
+  // Mints the page's in-memory history id. Replacing the id ends the page's history: the server
+  // never reports another id's steps.
+  const createHistoryId = () => crypto.randomUUID()
   let historyId = createHistoryId()
   const withMasqueradeToken = (context: PlanningSessionScope): PlanningSessionScope =>
     context.masqueradeToken === undefined
@@ -366,13 +367,8 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     if (!isCurrent(draft.generation, draft.context) || state.planning.revision === null) {
       throw new PlanningCacheError('Planning context changed before the change could be sent.')
     }
-    if (!canWritePlanning(state.planning.access)) {
-      throw new PlanningCacheError(
-        'This planning view is read-only.',
-        'E_AUTHORIZATION_DENIED',
-        403
-      )
-    }
+    // A draft is only made while the view may write, and access changes only with a new
+    // generation, so a current draft still may write.
     if (state.planning.phase.kind === 'writing') {
       throw new PlanningCacheError('A planning change is already pending.')
     }

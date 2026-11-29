@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
 import { loadPlanningData, makeCompany, makeAppData, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
-import { state, inactiveStatus, createHarness } from './masqueradeModelTestKit'
+import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
 
 beforeEach(async () => {
   await resetStoreWithCompany()
@@ -28,7 +28,7 @@ describe('MasqueradeModel', () => {
     expect(dependencies.api.status).toHaveBeenCalledOnce()
     expect(dependencies.reproject).toHaveBeenCalledWith(state.companyId)
     expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
-    expect(resume).toHaveBeenCalledWith({ dropParkedEdits: true })
+    expect(resume).toHaveBeenCalledWith()
   })
 
   it('retains a replacement server mode after an ambiguous End response', async () => {

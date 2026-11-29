@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import {
   api,
@@ -298,9 +298,11 @@ describe('QueryCacheLifecycle', () => {
     })
     useStore.setState({ activeCompanyId: null, masquerade: { kind: 'inactive' } })
     const tree = (userId: string | null) => (
-      <AuthContext.Provider value={authValue(userId)}>
-        <QueryCacheLifecycle cache={cache} />
-      </AuthContext.Provider>
+      <QueryClientProvider client={cache}>
+        <AuthContext.Provider value={authValue(userId)}>
+          <QueryCacheLifecycle />
+        </AuthContext.Provider>
+      </QueryClientProvider>
     )
     const { rerender, unmount } = render(tree('bruce'))
     const seed = () => cache.setQueryData(['private'], 'sensitive data')

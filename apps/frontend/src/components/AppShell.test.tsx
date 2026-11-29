@@ -4,7 +4,7 @@ import { screen, act, waitFor } from '@testing-library/react'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
-import { setUpAppShellTests, renderAppShell } from './AppShellTestKit'
+import { setUpAppShellTests, renderAppShell } from '@/test/AppShellTestKit'
 
 const i18nMocks = vi.hoisted(() => ({ syncLocaleFromCompany: vi.fn() }))
 vi.mock('@/i18n', async (importOriginal) => ({

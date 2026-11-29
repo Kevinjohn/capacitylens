@@ -11,8 +11,8 @@ import {
   openInactiveGroup,
   renderSection,
   waitForMemberRow,
-} from './MembersSectionTestKit'
-import type { User } from './MembersSectionTestKit'
+} from '@/test/MembersSectionTestKit'
+import type { User } from '@/test/MembersSectionTestKit'
 
 type MembersRead = Awaited<ReturnType<typeof teamAccessApi.listMembers>>
 type LinkWrite = Awaited<ReturnType<typeof teamAccessApi.setMemberResourceLink>>

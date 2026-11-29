@@ -7,7 +7,7 @@ import type { TeamDirectory } from '@/account/teamAccessApi'
 import { AuthContext } from '@/auth/authContext'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
-import { makeAuthValue } from './MembersSectionTestKit'
+import { makeAuthValue } from '@/test/MembersSectionTestKit'
 import { useTeamDirectory } from './useTeamDirectory'
 
 type MembersRead = Awaited<ReturnType<typeof teamAccessApi.listMembers>>

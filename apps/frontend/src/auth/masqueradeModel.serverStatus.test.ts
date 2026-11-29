@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MasqueradeState, MasqueradeStatus } from '@capacitylens/shared/domain/masquerade'
 import { resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
-import { state, inactiveStatus, createHarness } from './masqueradeModelTestKit'
+import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
 import { createDeferred } from '@/test/createDeferred'
 
 beforeEach(async () => {
@@ -127,7 +127,7 @@ describe('MasqueradeModel shared-session reconciliation', () => {
     await vi.waitFor(() => expect(useStore.getState().masquerade.kind).toBe('inactive'))
 
     expect(dependencies.reproject).toHaveBeenCalledWith(state.companyId)
-    expect(resume).toHaveBeenCalledWith({ dropParkedEdits: true })
+    expect(resume).toHaveBeenCalledWith()
   })
 
   it('keeps the real projection suspended until its reload succeeds', async () => {

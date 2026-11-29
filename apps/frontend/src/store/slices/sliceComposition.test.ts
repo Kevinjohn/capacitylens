@@ -52,7 +52,6 @@ describe('store slice composition', () => {
         'setHydrated',
         'setNotice',
         'announceCapacity',
-        'setDirtyForm',
         'setDirtyFormSource',
         'setDraggingAllocation',
         'setTheme',

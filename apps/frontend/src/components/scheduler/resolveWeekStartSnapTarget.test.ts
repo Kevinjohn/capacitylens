@@ -89,36 +89,13 @@ describe('resolveWeekStartSnapTarget — Sunday week start (weekStartsOn=0)', ()
 })
 
 describe('resolveWeekStartSnapTarget — convergence boundary is <=, not <', () => {
-  it('preserves an explicit zero epsilon', () => {
-    const mondayOffset = geom.getDateX('2026-06-08')
+  it('a distance EXACTLY equal to the convergence band still counts as converged (returns null)', () => {
     expect(
       resolveWeekStartSnapTarget({
         geom,
         days: DAYS,
-        scrollLeft: mondayOffset,
+        scrollLeft: mon1 + 0.5,
         weekStartsOn: 1,
-        epsilon: 0,
-      })
-    ).toBeNull()
-    expect(
-      resolveWeekStartSnapTarget({
-        geom,
-        days: DAYS,
-        scrollLeft: mondayOffset + 0.4,
-        weekStartsOn: 1,
-        epsilon: 0,
-      })
-    ).toBe(mondayOffset)
-  })
-
-  it('a distance EXACTLY equal to a custom epsilon still counts as converged (returns null)', () => {
-    expect(
-      resolveWeekStartSnapTarget({
-        geom,
-        days: DAYS,
-        scrollLeft: mon1 + 2,
-        weekStartsOn: 1,
-        epsilon: 2,
       })
     ).toBeNull()
   })

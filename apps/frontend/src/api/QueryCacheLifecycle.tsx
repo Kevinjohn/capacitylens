@@ -1,14 +1,16 @@
 import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/auth/authContext'
 import { useStore } from '@/store/useStore'
-import { clearQueryCacheForScopeChange, queryClient } from './queryClient'
+import { clearQueryCacheForScopeChange } from './queryClient'
 import type { ApiQueryScope } from './queryClient'
 
 const previousScopeByCache = new WeakMap<QueryClient, ApiQueryScope>()
 
 /** Clears server data when its user, active company, or masquerade projection changes. */
-export function QueryCacheLifecycle({ cache = queryClient }: { cache?: QueryClient }) {
+export function QueryCacheLifecycle() {
+  const cache = useQueryClient()
   const { user } = useAuth()
   const companyId = useStore((state) => state.activeCompanyId)
   const masqueradeGeneration = useStore((state) =>

@@ -52,26 +52,19 @@ export const resolveDomainErrorMessage = (code: DomainErrorCode): string =>
 /** Normalise anything thrown (an Error, a bare string, a React Router ErrorResponse, …)
  * to a human message, so a non-Error throw never renders a blank screen.
  *
- * @remarks This function returns the localized fallback when an unsupported or hostile value
- * cannot be read safely. Callers can use it as the catch sink without another guard. */
+ * @remarks This function returns the localized fallback for a value that carries no readable
+ * message. Callers can use it as the catch sink without another guard. */
 export function resolveErrorMessage(error: unknown): string {
-  try {
-    if (error instanceof DomainError) return resolveDomainErrorMessage(error.code)
-    // The change may have saved; the form that is retried must say so, not show the transport text.
-    if (error instanceof PlanningCacheError && error.uncertain) {
-      return m.app_planning_unconfirmed()
-    }
-    if (error instanceof Error && error.message.trim()) return error.message
-    if (typeof error === 'string' && error.trim()) return error
-    if (error && typeof error === 'object') {
-      // Snapshot once: Proxy getters may be stateful, so a guard followed by another read can
-      // change type between validation and return and violate this function's string contract.
-      const statusText: unknown = (error as { statusText?: unknown }).statusText
-      if (typeof statusText === 'string' && statusText.trim()) return statusText
-    }
-  } catch {
-    // Hostile proxies can throw from instanceof or property reads. This is the catch sink,
-    // so even those values must reduce to the generic message rather than escaping.
+  if (error instanceof DomainError) return resolveDomainErrorMessage(error.code)
+  // The change may have saved; the form that is retried must say so, not show the transport text.
+  if (error instanceof PlanningCacheError && error.uncertain) {
+    return m.app_planning_unconfirmed()
+  }
+  if (error instanceof Error && error.message.trim()) return error.message
+  if (typeof error === 'string' && error.trim()) return error
+  if (error && typeof error === 'object') {
+    const statusText: unknown = (error as { statusText?: unknown }).statusText
+    if (typeof statusText === 'string' && statusText.trim()) return statusText
   }
   return m.error_unexpected()
 }

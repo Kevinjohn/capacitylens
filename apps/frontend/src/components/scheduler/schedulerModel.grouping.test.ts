@@ -13,7 +13,7 @@ import {
   makeDisciplines,
   start,
   makeDatasetWithExternal,
-} from './schedulerModelTestKit'
+} from '@/test/schedulerModelTestKit'
 
 const dataset = () => makeDataset(makeDisciplines())
 

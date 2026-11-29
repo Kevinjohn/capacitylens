@@ -14,7 +14,7 @@ import {
   mockApi,
   makeRawMember,
   renderSection,
-} from './MembersSectionTestKit'
+} from '@/test/MembersSectionTestKit'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 
 const companyTransitionMocks = vi.hoisted(() => ({

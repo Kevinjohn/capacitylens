@@ -12,12 +12,12 @@ import { masqueradeGrantFor } from '@/test/permissionGrants'
 
 const reads = vi.hoisted(() => ({ fail: false, count: 0 }))
 
-vi.mock('@/data/planning/storePlanningTransport', async () => {
+vi.mock('@/data/planning/planningTransport', async () => {
   const actual = await vi.importActual<typeof import('@/test/createTestPlanningTransport')>(
     '@/test/createTestPlanningTransport'
   )
   return {
-    createStorePlanningTransport: () => {
+    createPlanningTransport: () => {
       return actual.createTestPlanningTransport((transport) => ({
         ...transport,
         read: async (...args: Parameters<typeof transport.read>) => {
@@ -61,7 +61,6 @@ function modelWithNativeData(bootstrapFailure = false) {
     return { kind: 'reloaded' as const }
   })
   const model = new MasqueradeModel({
-    flush: vi.fn(async () => ({ kind: 'clean' as const })),
     suspend: () => useStore.getState().suspendPlanningIntents(),
     reproject: reprojectAccess,
     readBootstrapCompany: async (companyId) => {

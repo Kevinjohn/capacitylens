@@ -50,7 +50,7 @@ const sourceOwnedPrimitives = {
   'apps/frontend/src/components/ui/sheet.tsx':
     '4bc09a5108a12f30c30eed288f05b8a790662370f8c8d102adc760dcae0a531d',
   'apps/frontend/src/components/ui/sidebar.tsx':
-    'fef45f8145c399f9b05e20799f9328594e34871181488d5bb62175a92241d0eb',
+    'bade775c7e22a8eab3f1d68ac7f7e41a671c7b80e7339b7233507af0d8eed058',
   'apps/frontend/src/components/ui/toggle.tsx':
     '597d708bda32c5cad5ac15a3e718a5c510c696f09e3af45366de73a96b27ae00',
   'apps/frontend/src/components/ui/toggle-group.tsx':

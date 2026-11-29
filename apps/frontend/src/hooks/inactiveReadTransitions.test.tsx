@@ -47,7 +47,7 @@ function view(cache: QueryClient, role: Role, userId: string | null = 'bruce') {
         }}
       >
         <PermissionContext.Provider value={permissionValue(role, 'resolved')}>
-          <QueryCacheLifecycle cache={cache} />
+          <QueryCacheLifecycle />
           <Probe />
         </PermissionContext.Provider>
       </AuthContext.Provider>

@@ -15,7 +15,7 @@ function render(ui: ReactNode) {
 beforeEach(() => {
   loadPlanningData(createEmptyAppData())
   useStore.getState().clearFilters()
-  useStore.getState().setDirtyForm(false)
+  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
 })
 
 describe('ListPage', () => {

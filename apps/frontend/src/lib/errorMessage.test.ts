@@ -37,42 +37,6 @@ describe('errorMessage', () => {
     expect(resolveErrorMessage({ statusText: 123 })).toBe('An unexpected error occurred.')
   })
 
-  it('remains total for hostile proxies whose traps throw', () => {
-    const hostile = new Proxy(
-      {},
-      {
-        getPrototypeOf: () => {
-          throw new Error('prototype denied')
-        },
-        has: () => {
-          throw new Error('membership denied')
-        },
-        get: () => {
-          throw new Error('read denied')
-        },
-      }
-    )
-
-    expect(resolveErrorMessage(hostile)).toBe('An unexpected error occurred.')
-  })
-
-  it('snapshots a stateful Proxy statusText once before validating it', () => {
-    let reads = 0
-    const stateful = new Proxy(
-      {},
-      {
-        get: (_target, property) => {
-          if (property !== 'statusText') return undefined
-          reads += 1
-          return reads === 1 ? 'Temporarily unavailable' : { changed: true }
-        },
-      }
-    )
-
-    expect(resolveErrorMessage(stateful)).toBe('Temporarily unavailable')
-    expect(reads).toBe(1)
-  })
-
   it('maps a domain code through translations instead of trusting fallback prose', () => {
     expect(
       resolveErrorMessage(new DomainError('E_RECORD_WRONG_COMPANY', 'obsolete server wording'))

@@ -14,7 +14,7 @@ import {
   makeRawMember,
   renderSection,
   saveRoleVia,
-} from './MembersSectionTestKit'
+} from '@/test/MembersSectionTestKit'
 
 interface RoleFailureCaseInput {
   status: number
