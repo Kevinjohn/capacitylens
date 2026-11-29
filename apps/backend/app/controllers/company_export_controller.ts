@@ -33,7 +33,7 @@ export default class CompanyExportController {
     const { params } = await request.validateUsing(showCompanyExportValidator)
     const { companyId } = params
     const text = await this.#currentActor.withActor(auth, async (_actor, trx) => {
-      const { planningAccess } = await this.#planningAccess.resolvePlanningAccess(trx, companyId)
+      const planningAccess = await this.#planningAccess.resolvePlanningAccess(trx, companyId)
       const rows = await this.#stateRepository.readStateWithClient(
         trx,
         companyId,

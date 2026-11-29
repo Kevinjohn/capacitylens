@@ -323,7 +323,11 @@ Source: [Exception handling](https://docs.adonisjs.com/guides/basics/exception-h
 - A product exception extends `ProductException` (`app/exceptions/product_exception.ts`) and
   answers for itself: its `handle` sends the product's flat body `{ error, code? }`, so no central
   table lists product exceptions. A domain validation refusal throws `ValidationRefusalException`,
-  which answers like a request validation failure: 422 with `{ errors: [{ message }] }`.
+  which answers like a request validation failure: 422 with `{ errors: [{ message }] }`. One class
+  serves every domain rule because the cause is the refused input (EXC-10): a shared `DomainError`
+  from a planning write propagates unwrapped to the planning execution service, which answers it
+  with this class. Its code names the rule only inside the shared package and the browser, never on
+  the wire.
 - The handler's `handle` answers only the errors that are not ours to describe (package and body
   parser errors) in the same flat body, then calls `super.handle`. Anything else, a database
   constraint failure included, is answered as a 500 with a fixed sentence. Outside production the handler's debug

@@ -45,17 +45,17 @@ describe('readApiError', () => {
 
 describe('peekApiErrorCode', () => {
   it('reads a string code without consuming the response body', async () => {
-    const response = responseWith({ code: 'E_SESSION_NOT_FRESH' })
+    const response = responseWith({ code: 'E_STALE_REVISION' })
 
-    await expect(readApiErrorCode(response)).resolves.toBe('E_SESSION_NOT_FRESH')
-    await expect(response.json()).resolves.toEqual({ code: 'E_SESSION_NOT_FRESH' })
+    await expect(readApiErrorCode(response)).resolves.toBe('E_STALE_REVISION')
+    await expect(response.json()).resolves.toEqual({ code: 'E_STALE_REVISION' })
   })
 
   it('returns null for an unreadable or consumed response', async () => {
     await expect(readApiErrorCode(responseWith({ error: 'Denied.' }))).resolves.toBeNull()
     await expect(readApiErrorCode(new Response('invalid JSON'))).resolves.toBeNull()
 
-    const consumed = responseWith({ code: 'E_SESSION_NOT_FRESH' })
+    const consumed = responseWith({ code: 'E_STALE_REVISION' })
     await consumed.json()
     await expect(readApiErrorCode(consumed)).resolves.toBeNull()
   })

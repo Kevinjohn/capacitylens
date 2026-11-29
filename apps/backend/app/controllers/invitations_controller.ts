@@ -42,7 +42,7 @@ export default class InvitationsController {
         await serialize({ ...this.#invitations.buildInvitationView(invitation), emailed: true })
       )
     } catch (error) {
-      // Does work: a committed invitation whose email failed is logged and answered 202.
+      // A committed invitation whose email failed is logged and answered 202.
       if (!isCommittedFailure(error)) throw error
       logger.warn({ code: 'INVITATION_DELIVERY_FAILED' }, 'Invitation delivery failed')
       return response.accepted(await serialize({ committed: true, emailed: false }))

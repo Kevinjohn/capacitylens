@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { refuseConflictingAdmission } from '#services/errors/admission_errors'
 import access from '#config/access_control'
+import ConflictException from '#exceptions/conflict_exception'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { parseAffectedRows } from '#services/models/affected_rows'
 import { AuditService } from '#services/audit_service'
@@ -45,13 +45,13 @@ export class MemberResourceLinkService {
   async #assertAvailablePerson(trx: Trx, companyId: string, resourceId: string) {
     const row = await this.#getResource(trx, companyId, resourceId)
     if (row?.kind !== 'person' || row.archivedAt) {
-      refuseConflictingAdmission('The selected scheduled person is no longer available.')
+      throw new ConflictException('The selected scheduled person is no longer available.')
     }
   }
 
   async #assertEligibleMember(trx: Trx, companyId: string, userId: string) {
     if (!(await this.#authorization.getActiveMembership(userId, companyId, trx))) {
-      refuseConflictingAdmission('Only an active company member can be linked.')
+      throw new ConflictException('Only an active company member can be linked.')
     }
   }
 
@@ -73,12 +73,12 @@ export class MemberResourceLinkService {
     await this.#assertAvailablePerson(trx, companyId, resourceId)
     const current = await this.#getCurrentLink(trx, companyId, userId)
     if ((current?.revision ?? null) !== expectedRevision) {
-      refuseConflictingAdmission('The member resource link changed. Refresh and retry.')
+      throw new ConflictException('The member resource link changed. Refresh and retry.')
     }
     if (current && current.resource_id !== resourceId) {
       const previous = await this.#getResource(trx, companyId, String(current.resource_id))
       if (previous?.kind !== 'person' || previous.archivedAt) {
-        refuseConflictingAdmission(
+        throw new ConflictException(
           'The current scheduled person is unavailable; unlink it before changing the link.'
         )
       }
@@ -88,7 +88,7 @@ export class MemberResourceLinkService {
       .where({ company_id: companyId, resource_id: resourceId })
       .first()
     if (occupied && occupied.user_id !== userId) {
-      refuseConflictingAdmission('That scheduled person is already linked to another member.')
+      throw new ConflictException('That scheduled person is already linked to another member.')
     }
     if (current?.resource_id === resourceId) {
       return { resourceId, revision: String(current.revision), changed: false }
@@ -133,13 +133,13 @@ export class MemberResourceLinkService {
   ) {
     const { companyId, userId, expectedRevision, actorId } = input
     const member = await access.memberships.find(companyId, userId, trx)
-    if (!member) refuseConflictingAdmission('The company member no longer exists.')
+    if (!member) throw new ConflictException('The company member no longer exists.')
     const changed = await trx
       .from('account_member_resources')
       .where({ company_id: companyId, user_id: userId, revision: expectedRevision })
       .delete()
     if (parseAffectedRows(changed) !== 1) {
-      refuseConflictingAdmission('The member resource link changed. Refresh and retry.')
+      throw new ConflictException('The member resource link changed. Refresh and retry.')
     }
     await this.#planningRevisions.advancePlanningRevision(trx, companyId)
     await this.#audit.writeAudit(trx, {

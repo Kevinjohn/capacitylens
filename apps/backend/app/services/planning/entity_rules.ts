@@ -15,7 +15,6 @@ import {
 } from '@capacitylens/shared/domain/resourceWorkingPattern'
 import { cleanText } from '@capacitylens/shared/lib/strings'
 import { hasUsablePrivateCodeName } from '@capacitylens/shared/domain/privateNames'
-import { DomainError } from '@capacitylens/shared/domain/errors'
 import { parseResourceAvatarUrl } from '@capacitylens/shared/domain/resourceAvatarUrl'
 import { fillNullableFields } from '@capacitylens/shared/types/nullableFields'
 import { isLifecycleEntityKey } from '@capacitylens/shared/domain/lifecycle'
@@ -33,13 +32,7 @@ import { createServerRevision } from '#services/planning/server_timestamp'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
 import EntityWriteException from '#exceptions/entity_write_exception'
-import ClosureNameRequiredException from '#exceptions/closure_name_required_exception'
-import EntityNotFoundException from '#exceptions/entity_not_found_exception'
 import FrozenCompanyFieldException from '#exceptions/frozen_company_field_exception'
-import ResourceAvatarUrlForbiddenException from '#exceptions/resource_avatar_url_forbidden_exception'
-import ResourceAvatarUrlInvalidException from '#exceptions/resource_avatar_url_invalid_exception'
-import ResourceKindImmutableException from '#exceptions/resource_kind_immutable_exception'
-import { toDomainRuleException } from '#services/planning/domain_rule_exceptions'
 
 // Widened so a stored value of unknown type can be checked against the known kinds.
 const resourceKinds: readonly unknown[] = RESOURCE_KINDS
@@ -180,19 +173,19 @@ function assertResourceFields(
   }
   if (Object.hasOwn(requested, 'avatarUrl')) {
     if (requested.avatarUrl !== null && requested.avatarUrl !== undefined) {
-      throw new ResourceAvatarUrlForbiddenException()
+      throw new EntityWriteException('Only a person can have an avatar URL.')
     }
   }
 }
 
 function assertResourceKind(candidate: Record<string, unknown>, existing: Record<string, unknown>) {
   if (!resourceKinds.includes(existing.kind)) {
-    throw new ResourceKindImmutableException(
+    throw new EntityWriteException(
       'The stored resource kind is invalid and must be repaired by import.'
     )
   }
   if (candidate.kind !== existing.kind) {
-    throw new ResourceKindImmutableException('A resource’s kind cannot change after creation.')
+    throw new EntityWriteException('A resource’s kind cannot change after creation.')
   }
 }
 
@@ -299,7 +292,7 @@ export function beginEntityWrite<K extends ScopedEntityKey>(
     throw new EntityWriteException('A string companyId is required.')
   }
   if (existing && existing.companyId !== row.companyId) {
-    throw new EntityNotFoundException('Not found.')
+    throw new EntityWriteException('Not found.')
   }
   const hidden = listHiddenFields(table, accessGrant, existing)
   for (const [field, value] of Object.entries(row)) {
@@ -321,11 +314,7 @@ export function beginEntityWrite<K extends ScopedEntityKey>(
 export function toEntityWriteError(error: unknown): unknown {
   if (error instanceof errors.E_VALIDATION_ERROR) {
     const first = error.messages[0]
-    if (typeof first?.message === 'string') {
-      return first.rule === 'E_RESOURCE_AVATAR_URL_INVALID'
-        ? new ResourceAvatarUrlInvalidException(first.message)
-        : new EntityWriteException(first.message)
-    }
+    if (typeof first?.message === 'string') return new EntityWriteException(first.message)
   }
   return error
 }
@@ -360,7 +349,7 @@ export function completeEntityWrite<K extends ScopedEntityKey>(
     table === 'closures' &&
     (typeof candidate.name !== 'string' || cleanText(candidate.name).length === 0)
   ) {
-    throw new ClosureNameRequiredException('Closure name is required.')
+    throw new EntityWriteException('Closure name is required.')
   }
   for (const field of ['name', 'jobTitle', 'codeName', 'note', 'task'] as const) {
     if (typeof candidate[field] === 'string') {
@@ -375,18 +364,10 @@ export function completeEntityWrite<K extends ScopedEntityKey>(
     candidate,
     restrictedPrivateRow: isPrivateRowRestricted(table, accessGrant, existing),
   })
-  try {
-    // `table` is the key `validated` and `stored` were read for; the compiler cannot relate a
-    // generic key to the table-keyed union, so name the pairing once here.
-    const write = { table, row: validated, existing: stored } as EntityWrite
-    assertEntityDomain(write, state, options.companyWorkingDays)
-  } catch (error) {
-    if (error instanceof EntityWriteException) throw error
-    if (error instanceof DomainError) {
-      throw toDomainRuleException(error)
-    }
-    throw error
-  }
+  // `table` is the key `validated` and `stored` were read for; the compiler cannot relate a
+  // generic key to the table-keyed union, so name the pairing once here.
+  const write = { table, row: validated, existing: stored } as EntityWrite
+  assertEntityDomain(write, state, options.companyWorkingDays)
   fillNullableFields(table, candidate)
   const now = createServerRevision(stored?.updatedAt)
   return { ...validated, createdAt: stored?.createdAt ?? now, updatedAt: now }

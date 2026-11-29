@@ -1,7 +1,6 @@
 /** Every failure code an account operation may report. */
 export type AccountErrorCode =
   | 'E_AUTHENTICATION_REQUIRED'
-  | 'E_SESSION_NOT_FRESH'
   | 'E_FORBIDDEN'
   | 'E_NOT_FOUND'
   | 'E_NOT_MEMBER'

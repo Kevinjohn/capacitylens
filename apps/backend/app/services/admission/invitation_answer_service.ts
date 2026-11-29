@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { Invitation } from '@kevinjohn/adonisjs-account-kit/types'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { CurrentActorService } from '#services/auth/current_actor_service'
-import { refuseMissingAdmission } from '#services/errors/admission_errors'
+import NotFoundException from '#exceptions/not_found_exception'
 import { InstallationCompanyService } from '#services/installation_company_service'
 
 /** The checks and shapes the invitation controllers share. */
@@ -51,7 +51,7 @@ export class InvitationAnswerService {
         trx
       )
       if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
-        refuseMissingAdmission('Company not found.')
+        throw new NotFoundException('Company not found.')
       }
       return actorId
     })

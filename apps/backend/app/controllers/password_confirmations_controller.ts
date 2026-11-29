@@ -57,7 +57,7 @@ export default class PasswordConfirmationsController {
     try {
       await passwordConfirmations.prune()
     } catch (error) {
-      // Does work: pruning is best effort, so its failure is logged and the confirmation stands.
+      // Pruning is best effort, so its failure is logged and the confirmation stands.
       logger.error(
         { event: 'password_confirmation.prune', err: error },
         'Password confirmation pruning failed'

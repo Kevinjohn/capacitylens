@@ -29,7 +29,7 @@ export default class InvitationDeliveriesController {
       const invitation = await accountKit.invitations.resend({ actorId, invitationId: id })
       return serialize({ ...this.#invitations.buildInvitationView(invitation), emailed: true })
     } catch (error) {
-      // Does work: a committed resend whose email failed is answered 202.
+      // A committed resend whose email failed is answered 202.
       if (!isCommittedFailure(error)) throw error
       return response.accepted(await serialize({ committed: true, emailed: false }))
     }

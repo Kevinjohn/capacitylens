@@ -27,7 +27,7 @@ export default class PasswordController {
         throw new CurrentPasswordIncorrectException()
       }
       if (!isCommittedFailure(error)) throw error
-      // Does work: a committed change still ends the session before reporting 503.
+      // A committed change still ends the session before reporting 503.
       await auth.use('web').forRequest().terminate()
       throw new CredentialUpdateCommittedException()
     }

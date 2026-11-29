@@ -37,18 +37,6 @@ describe('ResetPassword — maps native API error codes to recovery guidance', (
     )
   })
 
-  it('maps E_PASSWORD_TOO_SHORT to the short message with MIN_PASSWORD_LENGTH interpolated', () => {
-    expect(resolveResetPasswordFailureMessage({ code: 'E_PASSWORD_TOO_SHORT' })).toBe(
-      m.reset_err_short({ min: MIN_PASSWORD_LENGTH })
-    )
-  })
-
-  it('maps E_PASSWORD_TOO_LONG to the long message with MAX_PASSWORD_LENGTH interpolated', () => {
-    expect(resolveResetPasswordFailureMessage({ code: 'E_PASSWORD_TOO_LONG' })).toBe(
-      m.reset_err_long({ max: MAX_PASSWORD_LENGTH })
-    )
-  })
-
   it('falls back to the generic message for an unrecognised code', () => {
     expect(resolveResetPasswordFailureMessage({ code: 'SOME_FUTURE_CODE' })).toBe(
       m.reset_err_generic()

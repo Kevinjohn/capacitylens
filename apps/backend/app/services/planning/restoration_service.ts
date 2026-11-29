@@ -31,7 +31,6 @@ export interface RestorationIdentity {
   mutationId: string
 }
 
-type DeletableTable = RetainedTable
 type RetainedRow = InstanceType<(typeof productModels)[RetainedTable]>
 type SavedRow = { kind: 'row' }
 type SavedLink = { kind: 'link'; parentId: string }
@@ -66,7 +65,7 @@ export class RestorationService {
     trx: TransactionClientContract,
     data: AppData,
     companyId: string,
-    table: DeletableTable,
+    table: RetainedTable,
     ids: string[],
     identity: RestorationIdentity,
     written: WrittenRow[] = [],
@@ -154,25 +153,13 @@ export class RestorationService {
     }
     // A deleted retained row is not part of the snapshot, so it leaves `data`.
     const deleted = new Set(ids)
-    const stored: AppData[DeletableTable][number][] = data[table]
+    const stored: AppData[RetainedTable][number][] = data[table]
     for (const row of stored.filter((item) => deleted.has(item.id))) {
       written.push({ entity: table, id: row.id, before: { ...row }, after: null })
     }
     const remaining = stored.filter((row) => !deleted.has(row.id))
     stored.splice(0, stored.length, ...remaining)
     return groupId
-  }
-
-  /** Existing allocation callers share the same restoration representation. */
-  deleteAllocations(
-    trx: TransactionClientContract,
-    data: AppData,
-    companyId: string,
-    ids: string[],
-    identity: RestorationIdentity,
-    written: WrittenRow[] = []
-  ) {
-    return this.deleteRows(trx, data, companyId, 'allocations', ids, identity, written)
   }
 
   /** Consumes the caller's group once, restoring parents before selectively relinking survivors. */
@@ -224,16 +211,16 @@ export class RestorationService {
       .where({ deleted_batch_id: groupId })
       .select('entity', 'row_id', 'payload_json')
     const rows: Array<{
-      entity: DeletableTable
+      entity: RetainedTable
       id: string
-      row: AppData[DeletableTable][number]
+      row: AppData[RetainedTable][number]
       stored: RetainedRow
     }> = []
     const links: Array<{ entity: 'activities' | 'resources'; rowId: string; parentId: string }> = []
     for (const item of saved) {
       const payload = JSON.parse(String(item.payload_json)) as SavedRow | SavedLink
       if (payload.kind === 'row') {
-        const entity = item.entity as DeletableTable
+        const entity = item.entity as RetainedTable
         if (!this.#retainedRows.isRetainedTable(entity)) refuseRestorationConflict()
         const stored = await this.#retainedRows
           .buildRetainedQuery(trx, companyId, entity)
@@ -281,10 +268,8 @@ export class RestorationService {
           )
           assertDateRange(allocation.startDate, allocation.endDate)
           const resource = dependencies.resources.find((item) => item.id === allocation.resourceId)
-          if (!resource) {
-            throw new Error('The allocation reference check above guarantees the resource exists.')
-          }
-          assertAllocationPlacement({ allocation, resource, companyWorkingDays })
+          // `assertAllocationRefs` above refused an allocation whose resource is missing.
+          if (resource) assertAllocationPlacement({ allocation, resource, companyWorkingDays })
         }
         if (entity === 'phases') {
           assertScopedRefs(dependencies, companyId, 'phases', asRecord(row))
@@ -303,7 +288,7 @@ export class RestorationService {
       // Loaded above as this group's deleted row; one statement clears its group and deletion.
       stored.deletedBatchId = null
       await stored.restore()
-      const restoredRows: AppData[DeletableTable][number][] = data[entity]
+      const restoredRows: AppData[RetainedTable][number][] = data[entity]
       restoredRows.push({ ...row })
       written.push({ entity, id, before: null, after: { ...row } })
     }

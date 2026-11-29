@@ -14,8 +14,6 @@ import { requireExistingRow, type WrittenRow } from '#services/planning/writer'
 import { RowValidationService } from '#services/planning/row_validation_service'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
-import PlanningConflictException from '#exceptions/planning_conflict_exception'
-import FrozenCompanyFieldException from '#exceptions/frozen_company_field_exception'
 
 /** Planning row writes in the caller's transaction. */
 @inject()
@@ -92,12 +90,7 @@ export class PlanningWriterService {
     }
     const existing = requireExistingRow(data, 'companies', companyId)
     const candidate = { ...existing, ...changes }
-    try {
-      assertFrozenCompanyFields(changes, candidate, existing)
-    } catch (error) {
-      if (!(error instanceof FrozenCompanyFieldException)) throw error
-      throw new PlanningConflictException(error.message)
-    }
+    assertFrozenCompanyFields(changes, candidate, existing)
     const now = createServerRevision(existing.updatedAt)
     candidate.updatedAt = now
     const validated = await this.#rowValidation.validateRow('companies', candidate)

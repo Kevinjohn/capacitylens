@@ -25,8 +25,11 @@ export class PlanningAccessService {
     this.#authorization = authorization
   }
 
-  /** Resolves the caller's planning access and access grant inside the transaction. */
-  async resolvePlanningAccess(trx: TransactionClientContract, companyId: string) {
+  /** Resolves the caller's planning access inside the transaction. */
+  async resolvePlanningAccess(
+    trx: TransactionClientContract,
+    companyId: string
+  ): Promise<PlanningAccess> {
     const user = await this.#masqueradeModes.resolveEffectiveReadUser(
       trx,
       companyId,
@@ -46,7 +49,7 @@ export class PlanningAccessService {
       throw new PlanningAuthorizationException()
     }
     const masquerading = user.isMasquerading
-    const planningAccess: PlanningAccess = {
+    return {
       actorId: user.actorId,
       effectiveActorId: user.effectiveId,
       role,
@@ -54,7 +57,5 @@ export class PlanningAccessService {
       canSeePrivateNames: canSeePrivateNames(role),
       canSeeTimeOffNote: canSeeTimeOffNote(role),
     }
-    const accessGrant: PlanningAccessGrant = planningAccess
-    return { planningAccess, accessGrant }
   }
 }

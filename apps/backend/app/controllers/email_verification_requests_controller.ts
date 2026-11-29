@@ -27,7 +27,7 @@ export default class EmailVerificationRequestsController {
         result: await accountKit.emailVerification.send({ userId: account.id }),
       })
     } catch (error) {
-      // Does work: a committed address whose email failed is logged before answering 503.
+      // A committed address whose email failed is logged before answering 503.
       if (!isCommittedFailure(error)) throw error
       logger.warn({ code: 'VERIFICATION_DELIVERY_FAILED' }, 'Verification delivery failed')
       throw new VerificationDeliveryFailedException()

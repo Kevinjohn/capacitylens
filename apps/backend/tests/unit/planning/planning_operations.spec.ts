@@ -602,13 +602,13 @@ test.group('planning operation contracts', () => {
   }) => {
     let conflict: unknown
     try {
-      planningRevisions.assertPlanningBaseRevision(4, 5, uuid)
+      planningRevisions.assertPlanningBaseRevision(4, 5)
     } catch (error) {
       conflict = error
     }
     assert.instanceOf(conflict, StalePlanningRevisionException)
     assert.equal((conflict as StalePlanningRevisionException).status, 409)
     assert.equal((conflict as StalePlanningRevisionException).code, 'E_STALE_REVISION')
-    assert.doesNotThrow(() => planningRevisions.assertPlanningBaseRevision(5, 5, uuid))
+    assert.doesNotThrow(() => planningRevisions.assertPlanningBaseRevision(5, 5))
   })
 })

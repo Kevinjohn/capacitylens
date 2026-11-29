@@ -400,7 +400,6 @@ removed entry retires its number.
     - the operator command's own SQLite file, which a child process opens:
       `tests/helpers/operator_command_helpers.ts`, `tests/helpers/unit/operator_databases.ts` and
       `tests/unit/owner_reset_command.spec.ts`;
-    - the stored format a migration converts: `tests/functional/deletion_marker_migration.spec.ts`;
     - 32,767 allocation rows written in bulk, where one model insert per row would dominate the
       suite: `tests/functional/planning/restoration_allocations.spec.ts`.
 39. `tests/functional/state/read_path.spec.ts` sends each recorded request from
