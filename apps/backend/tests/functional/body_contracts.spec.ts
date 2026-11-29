@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import type { ApiRequest } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -114,6 +115,11 @@ test.group('request body contracts', (group) => {
       captureMail(cleanup)
       const contract = contracts[name]
       const owner = await seedDataOwner()
+      // The route names are data here, so the typed route and body of `visit` are widened.
+      const visit = client.visit.bind(client) as unknown as (
+        route: string,
+        params?: Record<string, string>
+      ) => ApiRequest
       const { id: companyId } = await db.from('companies').select('id').firstOrFail()
       const valid = contract.body(companyId)
       const refusals: [string, Record<string, unknown>][] = [
@@ -128,7 +134,7 @@ test.group('request body contracts', (group) => {
         }
       }
       for (const [label, body] of refusals) {
-        const response = await signedInAs(client.visit(name, contract.params?.(companyId)), owner)
+        const response = await signedInAs(visit(name, contract.params?.(companyId)), owner)
           .json(body)
           .send()
         assert.equal(response.status(), 422, `${name}: ${label}`)
