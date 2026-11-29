@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  parseFixedWorkingPattern,
-  areHalfDaysWithinWorkingDays,
-  isSameWeekdays,
-} from './resourceWorkingPattern.js'
+import { areHalfDaysWithinWorkingDays, isSameWeekdays } from './resourceWorkingPattern.js'
 
 describe('areHalfDaysWithinWorkingDays', () => {
   it('accepts half days that are working days, including none', () => {
@@ -13,23 +9,6 @@ describe('areHalfDaysWithinWorkingDays', () => {
 
   it('refuses a half day outside the working week', () => {
     expect(areHalfDaysWithinWorkingDays([1, 2, 3], [5])).toBe(false)
-  })
-})
-
-describe('parseFixedWorkingPattern', () => {
-  it('fixes placeholders and external resources to the default week', () => {
-    expect(parseFixedWorkingPattern('placeholder')).toEqual({
-      workingDays: [1, 2, 3, 4, 5],
-      halfDays: [],
-    })
-    expect(parseFixedWorkingPattern('external')).toEqual({
-      workingDays: [1, 2, 3, 4, 5],
-      halfDays: [],
-    })
-  })
-
-  it('leaves a person free to choose', () => {
-    expect(parseFixedWorkingPattern('person')).toBeNull()
   })
 })
 

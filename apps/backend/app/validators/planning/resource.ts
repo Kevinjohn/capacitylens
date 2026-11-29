@@ -5,16 +5,8 @@ import {
   RESOURCE_ENGAGEMENTS,
   RESOURCE_KINDS,
 } from '@capacitylens/shared/types/entities'
-import {
-  buildExternalCapacityDefaults,
-  buildPlaceholderCapacityDefaults,
-} from '@capacitylens/shared/types/entities'
-import {
-  parseFixedWorkingPattern,
-  areHalfDaysWithinWorkingDays,
-  isSameWeekdays,
-} from '@capacitylens/shared/domain/resourceWorkingPattern'
-import { NEUTRAL_COLOR } from '@capacitylens/shared/lib/color'
+import { areHalfDaysWithinWorkingDays } from '@capacitylens/shared/domain/resourceWorkingPattern'
+import { getResourceKindRule, holdsFixedValue } from '@capacitylens/shared/domain/resourceKind'
 import { normalizeUserText } from '@capacitylens/shared/lib/strings'
 import {
   boolean,
@@ -83,15 +75,18 @@ export const resourceIntent = vine.union([
         vine.createRule((value, _options, field) => {
           if (value === null || typeof value !== 'object' || Array.isArray(value)) return
           const fields = value as Record<string, unknown>
+          const rule = getResourceKindRule(fields.kind)
+          // Only a person keeps their own working days, so only a person can leave them empty.
           if (
-            fields.kind === 'person' &&
+            rule !== undefined &&
+            rule.fixed.workingDays === undefined &&
             Array.isArray(fields.workingDays) &&
             fields.workingDays.length === 0
           ) {
             field.report('A person must have at least one working day.', 'workingDays', field)
           }
           if (
-            fields.kind !== 'placeholder' &&
+            rule?.requiresName !== false &&
             (typeof fields.name !== 'string' || normalizeUserText(fields.name).length === 0)
           ) {
             field.report('A person or external resource name is required.', 'name', field)
@@ -107,36 +102,25 @@ export const resourceIntent = vine.union([
               field
             )
           }
-          if (fields.kind === 'external' && fields.color !== NEUTRAL_COLOR) {
+          // Only an external resource fixes its colour.
+          if (rule && !holdsFixedValue(rule, 'color', fields.color)) {
             field.report('External resources must use the neutral color.', 'resourceColor', field)
           }
-          const defaults =
-            fields.kind === 'external'
-              ? buildExternalCapacityDefaults()
-              : fields.kind === 'placeholder'
-                ? buildPlaceholderCapacityDefaults()
-                : undefined
-          const pattern = parseFixedWorkingPattern(fields.kind)
           for (const key of ['workingDays', 'halfDays'] as const) {
-            if (pattern && !isSameWeekdays(fields[key], pattern[key])) {
+            if (rule && !holdsFixedValue(rule, key, fields[key])) {
               field.report(`${key} must match the resource kind defaults.`, key, field)
             }
           }
-          if (defaults) {
-            const defaultValues = defaults as unknown as Record<string, unknown>
-            if (
-              fields.kind === 'external' &&
-              (fields.employmentType !== defaultValues.employmentType ||
-                fields.engagement !== defaultValues.engagement ||
-                fields.workingHoursPerDay !== defaultValues.workingHoursPerDay)
-            ) {
+          const capacityFields = ['employmentType', 'engagement', 'workingHoursPerDay'] as const
+          if (rule && capacityFields.some((key) => !holdsFixedValue(rule, key, fields[key]))) {
+            // A placeholder fixes only its engagement among these.
+            if (fields.kind === 'external') {
               field.report(
                 'External capacity fields must match defaults.',
                 'externalDefaults',
                 field
               )
-            }
-            if (fields.kind === 'placeholder' && fields.engagement !== 'studio') {
+            } else {
               field.report('Placeholder engagement must match defaults.', 'engagement', field)
             }
           }

@@ -1,18 +1,19 @@
 import { errors } from '@vinejs/vine'
-import {
-  RESOURCE_KINDS,
-  buildExternalCapacityDefaults,
-  type Company,
-  type AppData,
-  type ScopedEntityKey,
-  type Weekday,
+import type {
+  Company,
+  AppData,
+  ResourceKind,
+  ScopedEntityKey,
+  Weekday,
 } from '@capacitylens/shared/types/entities'
-import { NEUTRAL_COLOR } from '@capacitylens/shared/lib/color'
+import { areHalfDaysWithinWorkingDays } from '@capacitylens/shared/domain/resourceWorkingPattern'
 import {
-  parseFixedWorkingPattern,
-  areHalfDaysWithinWorkingDays,
-  isSameWeekdays,
-} from '@capacitylens/shared/domain/resourceWorkingPattern'
+  getResourceKindRule,
+  holdsFixedValue,
+  listFixedFields,
+  type KindFixedField,
+  type KindUnusedField,
+} from '@capacitylens/shared/domain/resourceKind'
 import { cleanText } from '@capacitylens/shared/lib/strings'
 import { hasUsablePrivateCodeName } from '@capacitylens/shared/domain/privateNames'
 import { fillNullableFields } from '@capacitylens/shared/types/nullableFields'
@@ -32,9 +33,6 @@ import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
 import EntityWriteException from '#exceptions/entity_write_exception'
 import FrozenCompanyFieldException from '#exceptions/frozen_company_field_exception'
-
-// Widened so a stored value of unknown type can be checked against the known kinds.
-const resourceKinds: readonly unknown[] = RESOURCE_KINDS
 
 /** Server-owned values every new row of a table starts with, before validation. */
 const CREATE_DEFAULTS: Partial<Record<ScopedEntityKey, Record<string, unknown>>> = {
@@ -103,88 +101,66 @@ function pinHiddenFields(
   }
 }
 
+/** Why a requested value breaks its resource kind's fixed value. */
+function describeFixedRefusal(kind: ResourceKind, field: KindFixedField) {
+  if (field === 'workingDays' || field === 'halfDays') {
+    return "must match this resource kind's defaults"
+  }
+  if (field === 'color') return 'must be the external resource colour'
+  if (kind === 'placeholder') return 'must be studio for a placeholder'
+  return "must match an external resource's defaults"
+}
+
+/** Refuses a requested value in a field its resource kind leaves unused. */
+function refuseUnusedField(kind: ResourceKind, field: KindUnusedField): never {
+  if (field === 'avatarUrl') {
+    throw new EntityWriteException('Only a person can have an avatar URL.')
+  }
+  if (field === 'firstAvailableDate' || field === 'lastAvailableDate') {
+    reject(field, 'is only used by people')
+  }
+  reject(
+    field,
+    kind === 'person' ? 'is only used by placeholders' : 'is not used by external resources'
+  )
+}
+
+/** The resource kind's rule on the merged row; only the fields the write names are refused. */
 function assertResourceFields(
   requested: Record<string, unknown>,
   candidate: Record<string, unknown>
 ) {
   const kind = candidate.kind
+  const rule = getResourceKindRule(kind)
   if (
-    kind !== 'placeholder' &&
+    rule?.requiresName !== false &&
     (typeof candidate.name !== 'string' || cleanText(candidate.name).length === 0)
   ) {
     throw new EntityWriteException('A person or external company name is required.')
   }
-  if (kind === 'person') {
-    if (requested.projectId !== undefined && requested.projectId !== null) {
-      reject('projectId', 'is only used by placeholders')
-    }
-    const first = candidate.firstAvailableDate
-    const last = candidate.lastAvailableDate
-    if (typeof first === 'string' && typeof last === 'string' && first > last) {
-      reject('firstAvailableDate', 'cannot be after lastAvailableDate')
-    }
-    const days = candidate.workingDays
-    const halves = candidate.halfDays
-    if (
-      Array.isArray(days) &&
-      Array.isArray(halves) &&
-      !areHalfDaysWithinWorkingDays(days, halves)
-    ) {
-      reject('halfDays', 'must be included in workingDays')
-    }
-    return
-  }
-  if (kind !== 'placeholder' && kind !== 'external') return
-  const pattern = parseFixedWorkingPattern(kind)
-  for (const field of ['workingDays', 'halfDays'] as const) {
-    if (
-      pattern &&
-      Object.hasOwn(requested, field) &&
-      !isSameWeekdays(candidate[field], pattern[field])
-    ) {
-      reject(field, "must match this resource kind's defaults")
+  // The row's kind passed the field check, so an unknown kind cannot reach here.
+  if (!rule) return
+  const resourceKind = kind as ResourceKind
+  for (const field of listFixedFields(rule)) {
+    if (Object.hasOwn(requested, field) && !holdsFixedValue(rule, field, candidate[field])) {
+      reject(field, describeFixedRefusal(resourceKind, field))
     }
   }
-  if (kind === 'placeholder') {
-    if (Object.hasOwn(requested, 'engagement') && candidate.engagement !== 'studio') {
-      reject('engagement', 'must be studio for a placeholder')
-    }
-  } else {
-    const externalDefaults = buildExternalCapacityDefaults()
-    for (const field of ['employmentType', 'engagement', 'workingHoursPerDay'] as const) {
-      if (Object.hasOwn(requested, field) && candidate[field] !== externalDefaults[field]) {
-        reject(field, "must match an external resource's defaults")
-      }
-    }
-    if (Object.hasOwn(requested, 'color') && candidate.color !== NEUTRAL_COLOR) {
-      reject('color', 'must be the external resource colour')
-    }
-    for (const field of ['disciplineId', 'projectId'] as const) {
-      if (requested[field] != null) {
-        reject(field, 'is not used by external resources')
-      }
-    }
-  }
-  for (const field of ['firstAvailableDate', 'lastAvailableDate'] as const) {
+  for (const field of rule.unused) {
     if (requested[field] !== undefined && requested[field] !== null) {
-      reject(field, 'is only used by people')
+      refuseUnusedField(resourceKind, field)
     }
   }
-  if (Object.hasOwn(requested, 'avatarUrl')) {
-    if (requested.avatarUrl !== null && requested.avatarUrl !== undefined) {
-      throw new EntityWriteException('Only a person can have an avatar URL.')
-    }
+  if (resourceKind !== 'person') return
+  const first = candidate.firstAvailableDate
+  const last = candidate.lastAvailableDate
+  if (typeof first === 'string' && typeof last === 'string' && first > last) {
+    reject('firstAvailableDate', 'cannot be after lastAvailableDate')
   }
-}
-
-function assertResourceKind(candidate: Record<string, unknown>, existing: Record<string, unknown>) {
-  if (!resourceKinds.includes(existing.kind)) {
-    throw new EntityWriteException(
-      'The stored resource kind is invalid and must be repaired by import.'
-    )
-  }
-  if (candidate.kind !== existing.kind) {
-    throw new EntityWriteException('A resource’s kind cannot change after creation.')
+  const days = candidate.workingDays
+  const halves = candidate.halfDays
+  if (Array.isArray(days) && Array.isArray(halves) && !areHalfDaysWithinWorkingDays(days, halves)) {
+    reject('halfDays', 'must be included in workingDays')
   }
 }
 
@@ -334,7 +310,6 @@ export function beginEntityWrite<K extends ScopedEntityKey>(
   const candidate = { ...row }
   pinHiddenFields(table, candidate, existing, accessGrant)
   assertRequired(table, candidate)
-  if (table === 'resources' && existing) assertResourceKind(candidate, existing)
   return {
     candidate,
     hidden,
