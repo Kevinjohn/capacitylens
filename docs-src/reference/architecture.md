@@ -270,7 +270,6 @@ These transitions are pinned in `apps/frontend/src/data/planning/planningCache.t
 `apps/frontend/src/data/planning/planningCache.writeTransitions.test.ts`,
 `apps/frontend/src/data/planning/restorationConfirmation.test.ts`,
 `apps/frontend/src/data/planning/typedPlanningFlow.test.ts`,
-`apps/frontend/src/test/createTestPlanningTransport.test.ts`,
 `apps/frontend/src/store/useStore.planningOwnership.test.ts` and
 `apps/frontend/src/components/ImportExport.test.tsx`.
 

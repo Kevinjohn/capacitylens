@@ -58,7 +58,8 @@ function main() {
       'exec',
       'vitest',
       'run',
-      'src/test/storageCompatibility.test.ts',
+      'src/lib/displayPrefs.test.ts',
+      'src/lib/theme.test.ts',
     ])
     run('backend lifecycle regressions', 'pnpm', [
       '--dir',
