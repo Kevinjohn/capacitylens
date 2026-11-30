@@ -1,5 +1,6 @@
 import type { AccountErrorCode } from '@capacitylens/shared/account/errors'
-import { isRecord } from '@capacitylens/shared/lib/isRecord'
+import type { PackageErrorCode } from '@capacitylens/shared/api/httpErrors'
+import { readErrorCode } from '@capacitylens/shared/api/httpErrors'
 
 // These currently defined 409 codes prove that the server reached a terminal refusal. A new or
 // malformed code stays unknown, so the screen re-reads state instead of reporting a refusal.
@@ -8,7 +9,9 @@ const TERMINAL_OPERATION_CONFLICT_CODES = new Set<string>([
   'E_CONFLICT',
   'E_AUTHORIZATION_CHANGED',
   'E_IDEMPOTENCY_CONFLICT',
-] satisfies readonly AccountErrorCode[])
+  'E_ACCESS_CONTROL_ALREADY_MEMBER',
+  'E_ACCESS_CONTROL_CONFLICT',
+] satisfies readonly (AccountErrorCode | PackageErrorCode)[])
 // The server refuses an emailed operation without mail delivery before it writes anything.
 const TERMINAL_SERVER_CODES = new Set<string>(['E_MAIL_UNAVAILABLE'])
 
@@ -31,10 +34,8 @@ export async function readUnknownAccountOperationOutcome(
         : null
   if (!terminalCodes) return false
   try {
-    const body = await readResponseBody(response, parsedBody)
-    if (!isRecord(body)) return true
-    const code = body.code
-    return typeof code !== 'string' || !terminalCodes.has(code)
+    const code = readErrorCode(await readResponseBody(response, parsedBody))
+    return code === undefined || !terminalCodes.has(code)
   } catch {
     // Status alone cannot distinguish a terminal refusal from an in-flight operation. The outcome
     // stays unknown unless a readable, known code proves finality.

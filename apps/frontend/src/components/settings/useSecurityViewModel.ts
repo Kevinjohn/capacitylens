@@ -134,7 +134,7 @@ function useAccountDeletion({ fail, clear, setMessage, setBusy }: PasswordChange
       // A committed deletion whose follow-up failed still removed the account and ended the sign-in.
       if (result.error && result.error.code !== 'E_ACCOUNT_DELETION_COMMITTED') {
         if (requestGeneration !== generation.current) return
-        if (result.error.code === 'E_LAST_OWNER') {
+        if (result.error.code === 'E_ACCESS_CONTROL_LAST_OWNER') {
           fail(null, m.settings_security_err_delete_owner())
         } else {
           fail('current', result.error.message)

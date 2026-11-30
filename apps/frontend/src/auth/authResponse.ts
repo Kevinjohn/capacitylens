@@ -34,7 +34,9 @@ function parseAuthResponseFields(value: unknown): AuthResponseFields | null {
 }
 
 function parseSignInResult(body: unknown): AuthStatusResult {
-  const fields = parseAuthResponseFields(body)
+  // The sign-in refusal carries its setup and reset fields on its error entry.
+  const entry: unknown = isRecord(body) && Array.isArray(body.errors) ? body.errors[0] : undefined
+  const fields = parseAuthResponseFields(entry)
   return {
     kind: 'signIn',
     degraded: fields === null,

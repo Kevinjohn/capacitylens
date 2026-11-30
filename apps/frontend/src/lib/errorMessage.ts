@@ -1,6 +1,7 @@
 import { m } from '@/i18n'
 import { DomainError } from '@capacitylens/shared/domain/errors'
 import type { DomainErrorCode } from '@capacitylens/shared/domain/errors'
+import type { PackageErrorCode } from '@capacitylens/shared/api/httpErrors'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 
@@ -48,6 +49,44 @@ const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, () => string> = {
 /** Resolves a domain error code to its localised user-facing message. */
 export const resolveDomainErrorMessage = (code: DomainErrorCode): string =>
   DOMAIN_ERROR_MESSAGES[code]()
+
+// The sentence each package refusal has always shown. A package sends its own English sentence,
+// so these keep the screens' words. A code left out keeps the server's sentence: the throttled
+// confirmation names its wait, and the others already send the sentence shown here.
+const PACKAGE_ERROR_MESSAGES: Partial<Record<PackageErrorCode, () => string>> = {
+  E_ACCESS_CONTROL_FORBIDDEN: m.server_error_forbidden,
+  E_ACCESS_CONTROL_SELF_MANAGEMENT: m.server_error_forbidden,
+  E_ACCESS_CONTROL_OWNER_PROTECTED: m.server_error_forbidden,
+  E_ACCESS_CONTROL_RANK_TOO_LOW: m.server_error_forbidden,
+  E_ACCESS_CONTROL_NOT_A_MEMBER: m.server_error_not_a_member,
+  E_ACCESS_CONTROL_USER_NOT_FOUND: m.server_error_not_found,
+  E_ACCESS_CONTROL_SCOPE_NOT_FOUND: m.server_error_company_not_found,
+  E_ACCESS_CONTROL_ALREADY_MEMBER: m.server_error_already_member,
+  E_ACCESS_CONTROL_LAST_OWNER: m.server_error_last_owner,
+  E_ACCESS_CONTROL_CONFLICT: m.server_error_company_changed,
+  E_MASQUERADE_UNAUTHENTICATED: m.server_error_sign_in_required,
+  E_MASQUERADE_NOT_ALLOWED: m.server_error_not_allowed,
+  E_MASQUERADE_ACTION_BLOCKED: m.server_error_masquerade_read_only,
+  E_MASQUERADE_ALREADY_ACTIVE: m.server_error_masquerade_active,
+  E_MASQUERADE_CONTEXT_CHANGED: m.server_error_masquerade_context_changed,
+  E_MASQUERADE_CONTEXT_REQUIRED: m.server_error_masquerade_context_required,
+  E_MASQUERADE_INVALID_INPUT: m.server_error_masquerade_invalid,
+  E_MASQUERADE_UNAVAILABLE: m.server_error_masquerade_unavailable,
+  E_ADMISSION_REQUIRED: m.server_error_admission_required,
+  E_ADMISSION_FORBIDDEN: m.server_error_access_denied,
+  E_ADMISSION_CONFLICT: m.server_error_account_request_rejected,
+  E_ADMISSION_POST_COMMIT: m.server_error_account_operation_failed,
+  E_PASSWORD_CONFIRMATION_FORBIDDEN: m.server_error_confirm_again,
+}
+
+/** The sentence to show for a server error entry: the product's words for a package code, else the server's. */
+export function resolveServerErrorMessage(code: string | undefined, message: string): string {
+  const known =
+    code !== undefined && Object.hasOwn(PACKAGE_ERROR_MESSAGES, code)
+      ? PACKAGE_ERROR_MESSAGES[code as PackageErrorCode]
+      : undefined
+  return known ? known() : message
+}
 
 /** Normalise anything thrown (an Error, a bare string, a React Router ErrorResponse, …)
  * to a human message, so a non-Error throw never renders a blank screen.

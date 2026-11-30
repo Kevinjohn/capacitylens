@@ -1,12 +1,12 @@
-import { readHttpErrorBody } from '@capacitylens/shared/api/httpErrors'
-import type { HttpErrorBody } from '@capacitylens/shared/api/httpErrors'
+import { readHttpError } from '@capacitylens/shared/api/httpErrors'
+import type { HttpErrorReading } from '@capacitylens/shared/api/httpErrors'
 import type { RequestArgs, ResponseOf } from '@tuyau/core/types'
 import type { registry, Route } from '@capacitylens/backend/registry'
 import { client, requestApiResponse } from '@/api/queryClient'
+import { resolveServerErrorMessage } from '@/lib/errorMessage'
 import type { ProductRoutes } from '@/api/queryClient'
 
-export interface AuthApiError extends Omit<HttpErrorBody, 'error'> {
-  message: string
+export interface AuthApiError extends HttpErrorReading {
   status: number
 }
 
@@ -20,11 +20,12 @@ type PasswordCredentials = RequestArgs<(typeof registry.routes)['api.session.sto
 type PasswordChangeInput = Route.Body<'api.password.update'>
 
 function readErrorMessage(value: unknown, status: number): AuthApiError {
-  const { error: message, ...metadata } = readHttpErrorBody(
-    value,
-    `Authentication request failed (${status}).`
-  )
-  return { message, ...metadata, status }
+  const reading = readHttpError(value, `Authentication request failed (${status}).`)
+  return {
+    ...reading,
+    message: resolveServerErrorMessage(reading.code, reading.message),
+    status,
+  }
 }
 
 type AuthRoute = Extract<
