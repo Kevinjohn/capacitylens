@@ -23,6 +23,7 @@ import {
   type BenchmarkCompany,
   type BenchmarkScaleName,
 } from '#commands/_planning_benchmark_rows'
+import TimedStateRepository from '#commands/_timed_state_repository'
 import capacitylens from '#config/capacitylens'
 import User from '#models/user'
 import {
@@ -50,35 +51,6 @@ interface Sample extends Phases {
   service: number
   /** The whole `withActor` transaction: session checks, the service call and the commit. */
   transaction: number
-}
-
-/** Records how long every company read takes, whole or scoped, so the benchmark can split a call. */
-class TimedStateRepository extends StateRepositoryService {
-  #phases: Phases
-
-  constructor(phases: Phases) {
-    super()
-    this.#phases = phases
-  }
-
-  async #time<T>(read: Promise<T>) {
-    const started = performance.now()
-    try {
-      return await read
-    } finally {
-      this.#phases.readState += performance.now() - started
-    }
-  }
-
-  readStateWithClient(...options: Parameters<StateRepositoryService['readStateWithClient']>) {
-    return this.#time(super.readStateWithClient(...options))
-  }
-
-  readMutationStateWithClient(
-    ...options: Parameters<StateRepositoryService['readMutationStateWithClient']>
-  ) {
-    return this.#time(super.readMutationStateWithClient(...options))
-  }
 }
 
 /** The value below which `share` of the sorted samples fall, by nearest rank. */
