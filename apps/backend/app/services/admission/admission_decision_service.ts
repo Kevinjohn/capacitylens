@@ -1,6 +1,9 @@
+import { inject } from '@adonisjs/core'
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import type { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import { E_ADMISSION_FORBIDDEN } from '@kevinjohn/adonisjs-account-admission/errors'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
+import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 
@@ -31,13 +34,27 @@ function asProductRefusal(error: unknown) {
 }
 
 /** Owner and Admin admission decisions and the queue they decide, applied through Account Admission. */
+@inject()
 export class AdmissionDecisionService {
-  /** Applies an Owner or Admin admission decision to an account. */
+  #admissionRules: AdmissionRuleService
+
+  constructor(admissionRules: AdmissionRuleService) {
+    this.#admissionRules = admissionRules
+  }
+
+  /**
+   * Applies an Owner or Admin admission decision to an account. The caller's authority is checked
+   * before Account Admission looks the account up, so a caller without it is refused with 403
+   * whether or not the account exists; Account Admission still applies the per-account rules.
+   */
   async decide(input: {
     actorId: string | number
     userId: string
     decision: 'approve' | 'reject' | 'revoke'
   }) {
+    if (!(await this.#admissionRules.canDecideAdmission(String(input.actorId)))) {
+      throw new E_ADMISSION_FORBIDDEN()
+    }
     try {
       const record = await admission[input.decision]({
         actorId: input.actorId,

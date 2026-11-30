@@ -21,7 +21,8 @@ test.group('admission decision service', () => {
       },
     } as never)
     cleanup(() => fake.restore())
-    const service = new AdmissionDecisionService()
+    // The caller holds admission authority, so every decision reaches the fake.
+    const service = new AdmissionDecisionService({ canDecideAdmission: async () => true } as never)
     const failureOf = async (run: () => Promise<unknown>) => {
       try {
         await run()
