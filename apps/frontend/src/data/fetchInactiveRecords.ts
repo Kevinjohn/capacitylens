@@ -11,7 +11,7 @@ import { API_BULK_TIMEOUT_MS } from './requestTimeout'
 /**
  * A non-OK response from the inactive-set read. Carries the raw {@link status} so callers can
  * branch on it (ArchivedSection self-hides the whole section on a 403, an expected non-admin
- * outcome, not an error to toast) and the server's friendly `{ error }` sentence when the body
+ * outcome, not an error to toast) and the server's error sentence when the body
  * offered one, so callers can prefer it over their own status-stamped fallback.
  */
 export class InactiveRecordsHttpError extends Error {
