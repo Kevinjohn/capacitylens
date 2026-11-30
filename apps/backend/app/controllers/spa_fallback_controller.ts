@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import type { HttpContext } from '@adonisjs/core/http'
+import NotFoundException from '#exceptions/not_found_exception'
 
 // A page address is single-slash segments of URL-safe characters. Only such an address is ever a
 // redirect target, so a trailing-slash request cannot be answered with a link to another host.
@@ -12,9 +13,10 @@ export default class SpaFallbackController {
     // A page address typed with a trailing slash opens the same page at the address without it.
     const page = path === '/' ? path : path.replace(/\/+$/, '')
     const lastSegment = page.slice(page.lastIndexOf('/') + 1)
+    // An API address no route matches answers the one error body, like every other API error.
+    if (path.startsWith('/api/')) throw new NotFoundException('Not found')
     if (
       path.startsWith('/assets/') ||
-      path.startsWith('/api/') ||
       lastSegment.includes('.') ||
       (page !== path && !PAGE_ADDRESS.test(page))
     ) {

@@ -47,6 +47,12 @@ test.group('static fallback', (group) => {
     const api = await signedInAs(client.get('/api/v1/does-not-exist'), owner)
     assert.equal(api.status(), 404)
     assert.deepEqual(api.body(), { errors: [{ code: 'E_NOT_FOUND', message: 'Not found' }] })
+    // An API address outside the versioned API is still answered as an API error, not plain text.
+    const unversioned = await client.get('/api/v2/does-not-exist')
+    assert.equal(unversioned.status(), 404)
+    assert.deepEqual(unversioned.body(), {
+      errors: [{ code: 'E_NOT_FOUND', message: 'Not found' }],
+    })
   })
 
   test('opens a page whose address has a trailing slash at the address without it', async ({

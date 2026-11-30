@@ -40,6 +40,7 @@ import {
   routeValidationAnswer,
   serializeErr,
 } from '#tests/helpers/unit/error_answers'
+import { errorBody } from '#tests/helpers/http_errors'
 
 const signUp = {
   email: 'diana.prince@themyscira.example',
@@ -50,11 +51,6 @@ const signUp = {
 
 /** The route parameter and headers `requestData` places beside an invitation sign-up body. */
 const invitationRequest = { params: { token: 'invitation-token' }, headers: {} }
-
-/** The one error body with a single entry. */
-const entry = (code: string, message: string, details: Record<string, unknown> = {}) => ({
-  errors: [{ code, message, ...details }],
-})
 
 /**
  * One row per package or framework error the handler answers, and per route validator sentence,
@@ -83,7 +79,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
       code,
       () => answered(error),
       status,
-      entry(
+      errorBody(
         code,
         error.message,
         code === 'E_MASQUERADE_ACTION_BLOCKED' ? { blockedBy: 'view_only' } : {}
@@ -105,7 +101,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     ] as const
   ).map(([code, status]): [string, () => unknown, number, Record<string, unknown>] => {
     const error = new accessControlErrors[code]()
-    return [code, () => answered(error), status, entry(code, error.message)]
+    return [code, () => answered(error), status, errorBody(code, error.message)]
   }),
   // Product callers check their input first, so these report a programming fault.
   ...(
@@ -120,7 +116,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     code,
     () => inProduction(() => answered(new accessControlErrors[code]('SENTINEL_DETAIL'))),
     500,
-    entry('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
+    errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
   ]),
   ...[
     PasswordConfirmationRequiredException,
@@ -129,49 +125,49 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     PasswordConfirmationDeniedException,
   ].map((Refusal): [string, () => unknown, number, Record<string, unknown>] => {
     const error = new Refusal()
-    return [Refusal.name, () => answered(error), 403, entry(error.code!, error.message)]
+    return [Refusal.name, () => answered(error), 403, errorBody(error.code!, error.message)]
   }),
   [
     'PasswordConfirmationThrottledException',
     () => answered(new PasswordConfirmationThrottledException(90)),
     429,
-    entry('E_PASSWORD_CONFIRMATION_THROTTLED', 'Too many attempts. Try again in 2 minutes.'),
+    errorBody('E_PASSWORD_CONFIRMATION_THROTTLED', 'Too many attempts. Try again in 2 minutes.'),
   ],
   [
     'InvalidPasswordConfirmationRequestException',
     () => answered(new InvalidPasswordConfirmationRequestException('SENTINEL_REASON')),
     400,
-    entry('E_PASSWORD_CONFIRMATION_INVALID_REQUEST', 'Invalid password confirmation.'),
+    errorBody('E_PASSWORD_CONFIRMATION_INVALID_REQUEST', 'Invalid password confirmation.'),
   ],
   [
     'E_ORIGIN_GUARD_REJECTED',
     () => answered(new E_ORIGIN_GUARD_REJECTED()),
     403,
-    entry('E_ORIGIN_GUARD_REJECTED', 'Cross-site request rejected.'),
+    errorBody('E_ORIGIN_GUARD_REJECTED', 'Cross-site request rejected.'),
   ],
   [
     'unsupported field',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, role: 'owner' })),
     422,
-    entry('E_VALIDATION_ERROR', 'Unsupported field.'),
+    errorBody('E_VALIDATION_ERROR', 'Unsupported field.'),
   ],
   [
     'invalid email',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, email: 'diana' })),
     422,
-    entry('E_VALIDATION_ERROR', 'Invalid email.'),
+    errorBody('E_VALIDATION_ERROR', 'Invalid email.'),
   ],
   [
     'invalid name',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, name: ' ' })),
     422,
-    entry('E_VALIDATION_ERROR', 'Invalid name.'),
+    errorBody('E_VALIDATION_ERROR', 'Invalid name.'),
   ],
   [
     'invalid password',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, password: 'short' })),
     422,
-    entry('E_VALIDATION_ERROR', 'Invalid password.'),
+    errorBody('E_VALIDATION_ERROR', 'Invalid password.'),
   ],
   // Invitation sign-up and invitation creation read the same sentences as sign-up.
   [
@@ -185,7 +181,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         })
       ),
     422,
-    entry('E_VALIDATION_ERROR', 'Invalid password.'),
+    errorBody('E_VALIDATION_ERROR', 'Invalid password.'),
   ],
   [
     'invitation sign-up with an unsupported field',
@@ -199,7 +195,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         })
       ),
     422,
-    entry('E_VALIDATION_ERROR', 'Unsupported field.'),
+    errorBody('E_VALIDATION_ERROR', 'Unsupported field.'),
   ],
   [
     'invitation with an invalid email',
@@ -208,25 +204,25 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         createInvitationValidator.validate({ companyId: 'c', role: 'editor', email: 'diana' })
       ),
     422,
-    entry('E_VALIDATION_ERROR', 'Invalid email.'),
+    errorBody('E_VALIDATION_ERROR', 'Invalid email.'),
   ],
   [
     'invalid token',
     () => routeValidationAnswer(() => inspectResetValidator.validate({ token: 'x'.repeat(513) })),
     422,
-    entry('E_VALIDATION_ERROR', 'Invalid token.'),
+    errorBody('E_VALIDATION_ERROR', 'Invalid token.'),
   ],
   [
     'unsupported content encoding',
     () => answered(Object.assign(new Error('Unsupported Content-Encoding: br'), { status: 415 })),
     415,
-    entry('E_UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type.'),
+    errorBody('E_UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type.'),
   ],
   [
     'invalid JSON',
     () => answered(Object.assign(new SyntaxError('Unexpected end'), { status: 400, body: '{' })),
     400,
-    entry('E_INVALID_JSON', 'Request body must be valid JSON.'),
+    errorBody('E_INVALID_JSON', 'Request body must be valid JSON.'),
   ],
   [
     'JSON that is not an object or array',
@@ -235,25 +231,25 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         Object.assign(new Error('Invalid JSON, only supports object and array'), { status: 422 })
       ),
     400,
-    entry('E_INVALID_JSON_SHAPE', 'Request JSON must be an object or array.'),
+    errorBody('E_INVALID_JSON_SHAPE', 'Request JSON must be an object or array.'),
   ],
   [
     'E_ROUTE_NOT_FOUND',
     () => answered(new httpServerErrors.E_ROUTE_NOT_FOUND(['GET', '/missing'])),
     404,
-    entry('E_NOT_FOUND', 'Not found.'),
+    errorBody('E_NOT_FOUND', 'Not found.'),
   ],
   [
     'E_REQUEST_ENTITY_TOO_LARGE',
     () => answered(Object.assign(new Error('too large'), { code: 'E_REQUEST_ENTITY_TOO_LARGE' })),
     413,
-    entry('E_PAYLOAD_TOO_LARGE', 'Request body is too large.'),
+    errorBody('E_PAYLOAD_TOO_LARGE', 'Request body is too large.'),
   ],
   [
     'E_ENCODING_UNSUPPORTED',
     () => answered(Object.assign(new Error('encoding'), { code: 'E_ENCODING_UNSUPPORTED' })),
     415,
-    entry('E_UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type.'),
+    errorBody('E_UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type.'),
   ],
   [
     'database constraint',
@@ -262,20 +258,20 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         answered(Object.assign(new Error('constraint'), { code: 'SQLITE_CONSTRAINT_UNIQUE' }))
       ),
     500,
-    entry('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
+    errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
   ],
   [
     'InvariantViolationException',
     () => inProduction(() => answered(new InvariantViolationException('SENTINEL_INVARIANT'))),
     500,
-    entry('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
+    errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
   ],
   // The browser branches on these two codes and `committed` to tell a person the change happened.
   [
     'CredentialUpdateCommittedException',
     () => inProduction(() => answered(new CredentialUpdateCommittedException())),
     503,
-    entry(
+    errorBody(
       'E_CREDENTIAL_UPDATE_COMMITTED',
       'Your password was changed, but a follow-up step failed. Sign in with the new password.',
       { committed: true }
@@ -285,7 +281,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     'AccountDeletionCommittedException',
     () => inProduction(() => answered(new AccountDeletionCommittedException())),
     503,
-    entry(
+    errorBody(
       'E_ACCOUNT_DELETION_COMMITTED',
       'Your account was deleted, but a follow-up step failed. You are signed out.',
       { committed: true }
@@ -300,7 +296,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         )
       ),
     429,
-    entry('E_TOO_MANY_REQUESTS', 'Too many requests'),
+    errorBody('E_TOO_MANY_REQUESTS', 'Too many requests'),
   ],
 ]
 
@@ -380,7 +376,7 @@ test.group('product error adapters', () => {
       if (adapter === 'global') await new HttpExceptionHandler().handle(error, ctx)
       else Object.assign(result, await answerOnPlanning(error))
       assert.equal(result.status, 403)
-      assert.deepEqual(result.body, entry('E_ADMISSION_REQUIRED', error.message, { decision }))
+      assert.deepEqual(result.body, errorBody('E_ADMISSION_REQUIRED', error.message, { decision }))
     })
   }
   const routeNames = [
@@ -406,17 +402,17 @@ test.group('product error adapters', () => {
     const cases: Array<[() => ProductException, { status: number; body: unknown }]> = [
       [
         () => new SampleRefusal(),
-        { status: 409, body: entry('E_SAMPLE_REFUSAL', 'The sample was refused.') },
+        { status: 409, body: errorBody('E_SAMPLE_REFUSAL', 'The sample was refused.') },
       ],
       [
         () => new SampleRefusal('A sentence the call site passes.'),
-        { status: 409, body: entry('E_SAMPLE_REFUSAL', 'A sentence the call site passes.') },
+        { status: 409, body: errorBody('E_SAMPLE_REFUSAL', 'A sentence the call site passes.') },
       ],
       [
         () => new SampleRevisionRefusal(7),
         {
           status: 409,
-          body: entry('E_SAMPLE_REFUSAL', 'The sample was refused.', { revision: 7 }),
+          body: errorBody('E_SAMPLE_REFUSAL', 'The sample was refused.', { revision: 7 }),
         },
       ],
     ]
@@ -437,7 +433,7 @@ test.group('product error adapters', () => {
     })
     assert.deepEqual(result, {
       status: 503,
-      body: entry('E_SAMPLE_COMMITTED', 'The sample committed, then a follow-up step failed.', {
+      body: errorBody('E_SAMPLE_COMMITTED', 'The sample committed, then a follow-up step failed.', {
         committed: true,
       }),
       headers: {},
@@ -452,7 +448,7 @@ test.group('product error adapters', () => {
     )) {
       assert.deepEqual(answer, {
         status: 403,
-        body: entry('E_IDENTITY_AUTHORIZATION_DENIED', 'Invalid membership role.'),
+        body: errorBody('E_IDENTITY_AUTHORIZATION_DENIED', 'Invalid membership role.'),
       })
     }
   })
@@ -463,17 +459,17 @@ test.group('product error adapters', () => {
     for (const [error, expected] of [
       [
         new admissionErrors.E_ADMISSION_FORBIDDEN(),
-        { status: 403, body: entry('E_ADMISSION_FORBIDDEN', 'Access denied') },
+        { status: 403, body: errorBody('E_ADMISSION_FORBIDDEN', 'Access denied') },
       ],
       [
         new admissionErrors.E_ADMISSION_CONFLICT('invalid_transition', 'Cannot approve.'),
-        { status: 409, body: entry('E_ADMISSION_CONFLICT', 'Cannot approve.') },
+        { status: 409, body: errorBody('E_ADMISSION_CONFLICT', 'Cannot approve.') },
       ],
       [
         new admissionErrors.E_ADMISSION_POST_COMMIT(),
         {
           status: 500,
-          body: entry(
+          body: errorBody(
             'E_ADMISSION_POST_COMMIT',
             'Admission change committed but a follow-up failed',
             { committed: true }
@@ -499,7 +495,7 @@ test.group('product error adapters', () => {
     )) {
       assert.deepEqual(answer, {
         status: 403,
-        body: entry('E_ADMISSION_REQUIRED', 'Admission is required', { decision }),
+        body: errorBody('E_ADMISSION_REQUIRED', 'Admission is required', { decision }),
       })
     }
   })
@@ -597,7 +593,7 @@ test.group('product error adapters', () => {
       await new HttpExceptionHandler().report(error, ctx)
     })
     assert.equal(result.status, 500)
-    assert.deepEqual(result.body, entry('E_INTERNAL_SERVER_ERROR', 'Internal server error.'))
+    assert.deepEqual(result.body, errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'))
     assert.lengthOf(diagnostics, 1)
     const { err, ...fields } = diagnostics[0]!.fields
     assert.deepEqual(fields, {
@@ -628,11 +624,11 @@ test.group('product error adapters', () => {
   }) => {
     const conflict = await answerOnPlanning(new PlanningConflictException('The record is in use.'))
     assert.equal(conflict.status, 409)
-    assert.deepEqual(conflict.body, entry('E_PLANNING_CONFLICT', 'The record is in use.'))
+    assert.deepEqual(conflict.body, errorBody('E_PLANNING_CONFLICT', 'The record is in use.'))
 
     const stale = await answerOnPlanning(new RecordChangedException('Reload first.'))
     assert.equal(stale.status, 409)
-    assert.deepEqual(stale.body, entry('E_STALE_REVISION', 'Reload first.'))
+    assert.deepEqual(stale.body, errorBody('E_STALE_REVISION', 'Reload first.'))
   })
   test('planning restoration failures retain both typed count-bearing variants', async ({
     assert,
@@ -645,7 +641,7 @@ test.group('product error adapters', () => {
       assert.equal(result.status, 409)
       assert.deepEqual(
         result.body,
-        entry(
+        errorBody(
           stale ? 'E_RESTORATION_CONFIRMATION_STALE' : 'E_RESTORATION_CONFIRMATION_REQUIRED',
           error.message,
           { restorableItemCount: 3 }
