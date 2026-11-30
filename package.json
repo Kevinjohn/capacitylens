@@ -95,7 +95,7 @@
     "@adonisjs/prettier-config": "^1.5.0",
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
-    "@kevinjohn/adonisjs-code-conventions": "github:Kevinjohn/oss-adonisjs-code-conventions#8211ab2438719db0714e815fe15b64426c133c03",
+    "@kevinjohn/adonisjs-code-conventions": "github:Kevinjohn/oss-adonisjs-code-conventions#ce6be6a1e0af624fb7e42168c47702d3baf146ad",
     "@playwright/test": "^1.64.1",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
