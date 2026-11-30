@@ -114,17 +114,14 @@ services:
   # obtains and renews a certificate for the host in CAPACITYLENS_PUBLIC_URL and forwards to `web`
   # over the private Compose network. Without the profile, an existing edge proxy uses the loopback
   # port above. Caddy replaces a client's own forwarding headers, so nginx still sees one trusted hop.
+  # The image's default command runs /etc/caddy/Caddyfile, supplied from `configs` below.
   caddy:
     profiles:
       - caddy
     image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-    command:
-      - caddy
-      - reverse-proxy
-      - --from
-      - ${CAPACITYLENS_PUBLIC_URL:?set CAPACITYLENS_PUBLIC_URL to the public HTTPS address}
-      - --to
-      - web:8080
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
     restart: unless-stopped
     init: true
     read_only: true
@@ -148,6 +145,18 @@ services:
     volumes:
       - capacitylens-caddy-data:/data
       - capacitylens-caddy-config:/config
+
+configs:
+  # HSTS on every HTTPS response, Caddy's own errors included. The web container sends none for the
+  # app and the API sends its own, which is dropped so each response carries exactly one.
+  caddyfile:
+    content: |
+      ${CAPACITYLENS_PUBLIC_URL:?set CAPACITYLENS_PUBLIC_URL to the public HTTPS address} {
+        header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        reverse_proxy web:8080 {
+          header_down -Strict-Transport-Security
+        }
+      }
 
 volumes:
   capacitylens-db:

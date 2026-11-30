@@ -43,6 +43,18 @@ test("the nginx site's headers and log suppression stay in step with the web ima
     [...conf.matchAll(/location\s+(~[^{]*)\{\s*access_log off;/g)].map((match) => match[1])
   assert.equal(silenced(edge).length, 2)
   assert.deepEqual(silenced(site), silenced(edge))
+  // One HSTS header per response: the site sends it once and drops the backend's copy from every
+  // proxied location, none of which may declare a proxy_hide_header that would stop inheritance.
+  assert.equal(site.match(/add_header Strict-Transport-Security /g)?.length, 1)
+  const tlsServer = site.slice(site.indexOf('listen 443 ssl;'))
+  const beforeLocations = (conf) => conf.slice(0, conf.search(/^\s*location /m))
+  const serverLevel = beforeLocations(tlsServer)
+  assert.match(serverLevel, /^\s*proxy_hide_header Strict-Transport-Security;$/m)
+  for (const [, body] of tlsServer.matchAll(/location [^{]+\{([^}]*)\}/g))
+    assert.doesNotMatch(body, /proxy_hide_header/)
+  // Both nginx edges declare UTF-8 for the text they serve.
+  for (const conf of [serverLevel, beforeLocations(edge)])
+    assert.match(conf, /^\s*charset utf-8;$/m)
   assert.match(site, /client_max_body_size 6m;/)
   assert.match(site, /root \/opt\/capacitylens\/apps\/backend\/build\/public;/)
   const tls = site.slice(site.indexOf('listen 443 ssl;'))
@@ -57,6 +69,18 @@ test("the nginx site's headers and log suppression stay in step with the web ima
   // API and health clients are refused over plain HTTP rather than redirected.
   assert.match(plain, /location \^~ \/api\/ \{\s*return 421;\s*\}/)
   assert.match(plain, /location \^~ \/health\/ \{\s*return 421;\s*\}/)
+})
+
+test('the Caddy example sends one HSTS header on every HTTPS response', async () => {
+  const caddyfile = await read('packaging/release/Caddyfile.example')
+  assert.deepEqual(caddyfile.match(/^\s*header\s.*$/gm), [
+    '\theader Strict-Transport-Security "max-age=31536000; includeSubDomains"',
+  ])
+  // The server sends the same value; dropping its copy keeps a single header on proxied responses.
+  assert.match(
+    caddyfile,
+    /reverse_proxy 127\.0\.0\.1:8787 \{\s*header_down -Strict-Transport-Security\s*\}/
+  )
 })
 
 test('every shipped nginx config keeps browser bearer routes out of the access log', async () => {

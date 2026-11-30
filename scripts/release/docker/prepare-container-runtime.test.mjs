@@ -158,9 +158,16 @@ test('the optional Caddy profile serves HTTPS in front of the web container only
     if (name !== 'caddy') assert.equal(service.profiles?.includes('caddy') ?? false, false)
   assert.deepEqual(caddy.ports, ['80:80', '443:443', '443:443/udp'])
   assert.match(caddy.image, /^docker\.io\/library\/caddy:[\d.]+-alpine@sha256:[0-9a-f]{64}$/)
-  assert.deepEqual(caddy.command.slice(0, 3), ['caddy', 'reverse-proxy', '--from'])
-  assert.match(caddy.command[3], /^\$\{CAPACITYLENS_PUBLIC_URL:\?/)
-  assert.deepEqual(caddy.command.slice(4), ['--to', 'web:8080'])
+  // The image's default command runs the Caddyfile supplied from the Compose file itself.
+  assert.equal(caddy.command, undefined)
+  assert.deepEqual(caddy.configs, [{ source: 'caddyfile', target: '/etc/caddy/Caddyfile' }])
+  const caddyfile = compose.configs.caddyfile.content
+  assert.match(caddyfile, /^\$\{CAPACITYLENS_PUBLIC_URL:\?[^}]*\} \{$/m)
+  // One HSTS header on every HTTPS response: the edge sets it and drops the API's copy.
+  assert.deepEqual(caddyfile.match(/^\s*header\s.*$/gm), [
+    '  header Strict-Transport-Security "max-age=31536000; includeSubDomains"',
+  ])
+  assert.match(caddyfile, /reverse_proxy web:8080 \{\s*header_down -Strict-Transport-Security\s*\}/)
   assert.equal(caddy.depends_on.web.condition, 'service_healthy')
   assert.equal(caddy.read_only, true)
   assert.deepEqual(caddy.cap_drop, ['ALL'])
