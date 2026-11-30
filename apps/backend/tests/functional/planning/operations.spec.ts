@@ -25,7 +25,7 @@ test.group('authenticated planning operations', (group) => {
     await resetPlanningFixture()
   })
 
-  test('Viewer writes and foreign references are refused', async ({ client, assert, cleanup }) => {
+  test('viewer writes and foreign references are refused', async ({ client, assert, cleanup }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
     const { cookie: viewerCookie } = await loginAsMember('viewer')
