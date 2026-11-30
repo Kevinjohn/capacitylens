@@ -198,6 +198,33 @@ test.group('password sign-in and sessions', (group) => {
     )
   })
 
+  test('a new password is screened offline for common, email and product terms', async ({
+    client,
+    assert,
+  }) => {
+    await owner()
+    const { cookie } = await signInThroughRoute(client, email, password)
+    const change = (newPassword: string) =>
+      withSessionCookie(client.visit('api.password.update'), cookie)
+        .json({ currentPassword: password, newPassword })
+        .send()
+    for (const [newPassword, code] of [
+      ['1qaz2wsx3edc4rfv', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
+      ['Bruce.Wayne@Wayne.example!', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],
+      ['bruce.wayne-gotham-2026', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],
+      ['my-CapacityLens-2026', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],
+      ['my capacity lens 2026', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],
+    ] as const) {
+      const refused = await change(newPassword)
+      refused.assertStatus(422)
+      assert.equal(firstError(refused).code, code, newPassword)
+    }
+    // Every refusal left the session and the old password in place.
+    await expectStatus(companies(client, cookie), 200)
+    const changed = await change('gotham-night-watch-2026')
+    changed.assertStatus(200)
+  })
+
   test('a new sign-in is registered to expire after 14 idle days', async ({ client, assert }) => {
     const userId = await owner()
     const before = Date.now()
@@ -212,6 +239,27 @@ test.group('password sign-in and sessions', (group) => {
     assert.closeTo(idleDays, 14, 0.01)
     // The browser keeps the cookie exactly as long as the registry keeps the sign-in.
     assert.equal(response.cookie('adonis-session')?.maxAge, 14 * 86_400)
+  })
+
+  test('a sign-in ends 90 days after it began, however recently it was used', async ({
+    client,
+    assert,
+  }) => {
+    const userId = await owner()
+    const { cookie } = await signInThroughRoute(client, email, password)
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    const sessions = () => db.from('account_sessions').where('user_id', userId)
+    // Used five minutes ago, so its idle deadline is far off; only its age stands in the way.
+    await sessions().update({ created_at: daysAgo(89), last_seen_at: daysAgo(0.004) })
+    await expectStatus(companies(client, cookie), 200)
+    // A touch never extends the idle deadline past the absolute one.
+    await sessions().update({ last_seen_at: daysAgo(1) })
+    await expectStatus(companies(client, cookie), 200)
+    const touched = await sessions().firstOrFail()
+    const deadlineDays = (new Date(touched.expires_at).getTime() - Date.now()) / 86_400_000
+    assert.closeTo(deadlineDays, 1, 0.01)
+    await sessions().update({ created_at: daysAgo(91) })
+    await expectStatus(companies(client, cookie), 401)
   })
 
   test('an expired or unregistered sign-in is refused', async ({ client }) => {

@@ -1,5 +1,5 @@
 // Sessions use the kit's database-backed session registry with the idle expiry from
-// `SESSION_IDLE_EXPIRY`.
+// `SESSION_IDLE_EXPIRY` and the absolute cap from `SESSION_ABSOLUTE_EXPIRY`.
 
 import { publicOrigin } from '#config/public_origin'
 import app from '@adonisjs/core/services/app'
@@ -13,7 +13,7 @@ import {
   MIN_PASSWORD_LENGTH,
   MAX_PASSWORD_INPUT_CODE_UNITS,
 } from '@capacitylens/shared/domain/password'
-import { SESSION_IDLE_EXPIRY } from '#config/session'
+import { SESSION_ABSOLUTE_EXPIRY, SESSION_IDLE_EXPIRY } from '#config/session'
 import capacitylens from '#config/capacitylens'
 
 export default defineConfig({
@@ -33,11 +33,19 @@ export default defineConfig({
   authentication: { strategy: 'session', guard: 'web' },
   // Invitations a deleted person sent stay acceptable; the Kit clears their inviter instead.
   accountDeletion: { invitations: 'keep' },
-  sessionManagement: { idleExpiry: SESSION_IDLE_EXPIRY },
+  sessionManagement: { idleExpiry: SESSION_IDLE_EXPIRY, absoluteExpiry: SESSION_ABSOLUTE_EXPIRY },
   // One lifetime for every invitation; the documentation names it.
   expiresIn: { invitation: '7d' },
   // The routes count Unicode code points against the shared limits; these are the Kit's UTF-16 bounds.
-  passwordPolicy: { minLength: MIN_PASSWORD_LENGTH, maxLength: MAX_PASSWORD_INPUT_CODE_UNITS },
+  // Screening is offline only: the bundled common list, the account's email and the product name.
+  // Breached-password lookups stay off, so setting a password makes no network request.
+  passwordPolicy: {
+    minLength: MIN_PASSWORD_LENGTH,
+    maxLength: MAX_PASSWORD_INPUT_CODE_UNITS,
+    rejectCommon: true,
+    rejectAccountEmail: true,
+    contextWords: ['capacitylens', 'capacity lens'],
+  },
   limiterSecret: env.get('APP_KEY'),
   limiterNamespace: 'capacitylens',
   ...(app.inTest ? { throttle: { requests: 100, duration: '15m' } } : {}),
