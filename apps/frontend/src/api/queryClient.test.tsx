@@ -11,7 +11,7 @@ import {
 } from './queryClient'
 import { setMasqueradeToken } from './masqueradeToken'
 import { readFetchCalls } from '@/test/fetchRequests'
-import { API_BULK_TIMEOUT_MS, API_REQUEST_TIMEOUT_MS } from '@/data/requestTimeout'
+import { API_BULK_TIMEOUT_MS, API_REQUEST_TIMEOUT_MS } from '@/api/fetchApi'
 
 describe('same-origin API requests', () => {
   it('keeps API requests rooted when the browser is on a nested account route', async () => {

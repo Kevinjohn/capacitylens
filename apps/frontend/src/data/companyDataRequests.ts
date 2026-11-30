@@ -1,7 +1,7 @@
 import type { Route } from '@capacitylens/backend/registry'
 import { requestApiResponse } from '@/api/queryClient'
 import { readApiData } from '@/api/readApiData'
-import { API_BULK_TIMEOUT_MS } from '@/data/requestTimeout'
+import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
 import { readApiError } from '@/lib/readApiError'
 import { m } from '@/i18n'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'

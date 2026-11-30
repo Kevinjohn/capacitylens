@@ -11,7 +11,7 @@ const mocks = await vi.hoisted(async () => {
   }
 })
 
-vi.mock('@/data/requestTimeout', () => ({
+vi.mock('@/api/fetchApi', () => ({
   fetchApi: (input: RequestInfo | URL, init?: RequestInit) => {
     mocks.requests.record(input, init)
     return mocks.fetchApi(input, init)

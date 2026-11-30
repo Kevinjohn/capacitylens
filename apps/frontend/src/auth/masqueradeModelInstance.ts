@@ -1,4 +1,4 @@
-import { setMasqueradeTokenReader, setMasqueradeEndedHandler } from '@/data/requestTimeout'
+import { setMasqueradeTokenReader, setMasqueradeEndedHandler } from '@/api/fetchApi'
 import { createPlanningTransport } from '@/data/planning/planningTransport'
 import { useStore } from '@/store/useStore'
 import { masqueradeApi } from './masqueradeApi'

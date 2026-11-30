@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from '@capacitylens/shared/domain/access'
 import { companyDataRequests } from '@/data/companyDataRequests'
 import { PermissionContext } from '@/auth/permissionContext'
-import { fetchApi } from '@/data/requestTimeout'
+import { fetchApi } from '@/api/fetchApi'
 import { fetchInactiveRecords } from '@/data/fetchInactiveRecords'
 import { reloadPage } from '@/lib/reloadPage'
 import { useStore } from '@/store/useStore'
@@ -22,7 +22,7 @@ import { permissionValue } from '@/test/permissionGrants'
 import { readFetchRequest } from '@/test/fetchRequests'
 import type { FetchRequest } from '@/test/fetchRequests'
 
-vi.mock('@/data/requestTimeout', () => ({ fetchApi: vi.fn(), API_BULK_TIMEOUT_MS: 30000 }))
+vi.mock('@/api/fetchApi', () => ({ fetchApi: vi.fn(), API_BULK_TIMEOUT_MS: 30000 }))
 vi.mock('@/data/fetchInactiveRecords', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/data/fetchInactiveRecords')>()),
   fetchInactiveRecords: vi.fn(),

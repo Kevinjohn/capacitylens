@@ -2,7 +2,7 @@ import { afterEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { getMasqueradeToken } from '@/api/masqueradeToken'
-import { setMasqueradeTokenReader } from '@/data/requestTimeout'
+import { setMasqueradeTokenReader } from '@/api/fetchApi'
 
 // The app registers this reader when the masquerade model is wired; tests that never load that
 // module still send the current context proof, as the running app does.

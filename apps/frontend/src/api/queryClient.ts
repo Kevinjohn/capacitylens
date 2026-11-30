@@ -3,7 +3,7 @@ import { createTuyauReactQueryClient } from '@tuyau/react-query'
 import { QueryClient } from '@tanstack/react-query'
 import type { RequestArgs } from '@tuyau/core/types'
 import { registry } from '@capacitylens/backend/registry'
-import { fetchApi } from '@/data/requestTimeout'
+import { fetchApi } from '@/api/fetchApi'
 
 /** Identifies the user and read projection that owns a cached API result. */
 export interface ApiQueryScope {

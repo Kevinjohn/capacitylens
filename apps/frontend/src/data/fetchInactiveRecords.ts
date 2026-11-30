@@ -4,7 +4,7 @@ import type { AppData, ID } from '@capacitylens/shared/types/entities'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { readApiError } from '@/lib/readApiError'
 import { requestApiResponse } from '@/api/queryClient'
-import { API_BULK_TIMEOUT_MS } from './requestTimeout'
+import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
 
 // The shared inactive-set reader checks the company projection is structurally complete so the archived-records section cannot accept a partial response. The rows are the server's own; it does not re-validate them.
 

@@ -1,5 +1,5 @@
 import { sessionRequests } from '@/account/sessionRequests'
-import { isTransportFailure } from '@/data/requestTimeout'
+import { isTransportFailure } from '@/api/fetchApi'
 import { m } from '@/i18n'
 import type { AuthStatusResult } from './authStatus'
 import { parseAuthUser } from './validateAuthUser'

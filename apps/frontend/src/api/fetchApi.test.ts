@@ -8,7 +8,7 @@ import {
   API_REQUEST_TIMEOUT_MS,
   API_BULK_TIMEOUT_MS,
   setMasqueradeEndedHandler,
-} from './requestTimeout'
+} from '@/api/fetchApi'
 import { MASQUERADE_ERROR_CODES } from '@capacitylens/shared/domain/masquerade'
 import { getMasqueradeToken, setMasqueradeToken } from '@/api/masqueradeToken'
 

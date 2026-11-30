@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useStore } from '@/store/useStore'
 import { requestApiResponse } from '@/api/queryClient'
-import { API_BULK_TIMEOUT_MS } from '@/data/requestTimeout'
+import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
 import { downloadTextFile } from '@/lib/download'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { readApiError } from '@/lib/readApiError'
