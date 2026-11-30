@@ -71,9 +71,8 @@ test.group('account operation retries', (group) => {
   test('a repeated invitation with a fresh key is refused as pending and sends no second email', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     const { owner } = await retryCompany(client)
     const invitee = 'diana.prince@wayne.example'
     const invite = (headers: Record<string, string>) =>
@@ -102,14 +101,14 @@ test.group('account operation retries', (group) => {
   test('a repeated invitation revocation, with the same or a fresh key, is not found', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    captureMail(cleanup)
+    using mail = captureMail()
     const { owner } = await retryCompany(client)
     const sent = await signedInAs(client.visit('api.invitations.store'), owner.user)
       .json({ companyId, email: 'diana.prince@wayne.example', role: 'editor' })
       .send()
     sent.assertStatus(201)
+    assert.equal(mail.count('diana.prince@wayne.example'), 1)
     const { id } = await db.from('account_invitations').firstOrFail()
     const revoke = (n: number) =>
       signedInAs(client.visit('api.invitations.destroy', { companyId, id }), owner.user)

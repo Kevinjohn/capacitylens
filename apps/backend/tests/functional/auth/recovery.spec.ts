@@ -56,7 +56,6 @@ test.group('password recovery', (group) => {
   test('recovery is unavailable without mail and never reveals whether an address exists', async ({
     client,
     assert,
-    cleanup,
   }) => {
     await company()
     const unavailable = await requestReset(client, editor)
@@ -67,7 +66,7 @@ test.group('password recovery', (group) => {
     )
     // The request is validated first, so a malformed one is refused even without mail.
     await expectStatus(requestReset(client, 'not-an-email'), 422)
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     for (const email of [editor, 'joker@wayne.example']) {
       const response = await requestReset(client, email)
       response.assertStatus(200)
@@ -100,9 +99,8 @@ test.group('password recovery', (group) => {
   test('a reset link survives inspection, ends every sign-in and works once', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     const { editorId } = await company()
     const { cookie } = await signIn(client, editor)
     await requestReset(client, editor)
@@ -131,8 +129,8 @@ test.group('password recovery', (group) => {
     )
   })
 
-  test('a role change leaves a pending reset link usable', async ({ client, cleanup }) => {
-    const mail = captureMail(cleanup)
+  test('a role change leaves a pending reset link usable', async ({ client }) => {
+    using mail = captureMail()
     const { ownerId, editorId } = await company()
     await requestReset(client, editor)
     const token = mail.tokenFor(editor)

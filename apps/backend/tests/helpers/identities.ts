@@ -144,15 +144,14 @@ export async function bootstrapInvitation(email: string) {
   return linkToken(url)
 }
 
-/** Stubs mail delivery with AdonisJS `mail.fake()` and reads the links the Kit sends. */
-export function captureMail(cleanup: (callback: () => void) => void) {
+/**
+ * Stubs mail delivery with AdonisJS `mail.fake()` and reads the links the Kit sends. Declare it
+ * with `using`: disposing it restores the mailer and `CAPACITYLENS_MAIL_HOST`.
+ */
+export function captureMail() {
   const fake = mail.fake()
   const host = env.get('CAPACITYLENS_MAIL_HOST')
   env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
-  cleanup(() => {
-    mail.restore()
-    env.set('CAPACITYLENS_MAIL_HOST', host ?? '')
-  })
   const to = (address: string) =>
     [...fake.messages.sent(), ...fake.messages.queued()].filter((message) => message.hasTo(address))
   return {
@@ -166,6 +165,10 @@ export function captureMail(cleanup: (callback: () => void) => void) {
       const url = /https?:\/\/[^\s"'<>]+/.exec(text ?? html ?? '')?.[0]
       if (!url) throw new Error(`The mail to ${address} carries no link.`)
       return linkToken(url.replaceAll('&amp;', '&'))
+    },
+    [Symbol.dispose]() {
+      mail.restore()
+      env.set('CAPACITYLENS_MAIL_HOST', host ?? '')
     },
   }
 }

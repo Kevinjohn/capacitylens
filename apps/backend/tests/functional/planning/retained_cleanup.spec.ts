@@ -168,7 +168,7 @@ test.group('retained planning cleanup', (suite) => {
     cleanup,
   }) => {
     configureAuth(cleanup)
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     const owner = await signIn(client)
     const first = await deleteAllocation(client, owner.cookie)
     const secondCookie = await signInAgain(client, owner.email)

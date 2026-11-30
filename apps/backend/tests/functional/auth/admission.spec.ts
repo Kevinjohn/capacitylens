@@ -41,9 +41,8 @@ test.group('admission and membership completion', (group) => {
   test('signed-out status reports the sign-in code and whether operator setup is needed', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    captureMail(cleanup)
+    using mail = captureMail()
     const entry = {
       code: 'E_SIGN_IN_REQUIRED',
       message: 'Sign-in required.',
@@ -57,6 +56,7 @@ test.group('admission and membership completion', (group) => {
     const existing = await client.visit('api.session.show').send()
     existing.assertStatus(401)
     assert.deepEqual(existing.body(), { errors: [entry] })
+    assert.equal(mail.count(person), 0)
   })
 
   test('a pending person requests admission, an Owner approves, and completion grants the invited role once', async ({
@@ -372,7 +372,6 @@ test.group('address confirmation', (group) => {
   test('an unconfirmed identity confirms its address with the emailed link and chooses its password', async ({
     client: api,
     assert,
-    cleanup,
   }) => {
     await company()
     const userId = await createIdentity(person, { password, verified: false })
@@ -383,7 +382,7 @@ test.group('address confirmation', (group) => {
       unavailable.body(),
       errorBody('E_MAIL_UNAVAILABLE', 'Email delivery is not configured. Ask your administrator.')
     )
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     await expectStatus(as(user).post(api.visit('api.email_verification_requests.store')), 200)
     const token = mail.tokenFor(person)
     const inspect = async () => {
