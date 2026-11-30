@@ -42,7 +42,9 @@ router.use([
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
-  () => import('#middleware/masquerade_context_middleware'),
+  // The Masquerade package's route rules: on a member route it admits the view-as mode, requires
+  // the captured context on a write, and refuses writes and sensitive routes while a mode is active.
+  () => import('@kevinjohn/adonisjs-masquerade/masquerade_context_middleware'),
 ])
 
 /** Named middleware, applied where each route is registered. */

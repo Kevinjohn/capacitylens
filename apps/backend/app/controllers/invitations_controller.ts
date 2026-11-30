@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
-import { MailDeliveryService } from '#services/mail_delivery_service'
+import { InvitationService } from '#services/admission/invitation_service'
 import {
   createInvitationValidator,
   listInvitationsValidator,
@@ -17,20 +17,18 @@ import {
 @inject()
 export default class InvitationsController {
   #invitations: InvitationAnswerService
-  #mailDelivery: MailDeliveryService
+  #companyInvitations: InvitationService
 
-  constructor(invitations: InvitationAnswerService, mailDelivery: MailDeliveryService) {
+  constructor(invitations: InvitationAnswerService, companyInvitations: InvitationService) {
     this.#invitations = invitations
-    this.#mailDelivery = mailDelivery
+    this.#companyInvitations = companyInvitations
   }
 
   async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(createInvitationValidator)
     const { email } = body
     const actorId = await this.#invitations.requireInvitationManager(signIn, body.companyId)
-    if (!this.#mailDelivery.isMailConfigured()) {
-      return response.serviceUnavailable(this.#invitations.buildMailUnavailableBody())
-    }
+    this.#companyInvitations.requireMailDelivery()
     try {
       const invitation = await accountKit.invitations.send({
         actorId,
@@ -52,19 +50,7 @@ export default class InvitationsController {
   async index({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(listInvitationsValidator)
     const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
-    // The Kit pages at 100; a small company's open invitations are read in full.
-    const invites = []
-    let cursor: string | undefined
-    do {
-      const page = await accountKit.invitations.list({
-        actorId,
-        limit: 100,
-        cursor,
-        scope: params.companyId,
-      })
-      invites.push(...page.items.map((item) => this.#invitations.buildInvitationView(item)))
-      cursor = page.nextCursor ?? undefined
-    } while (cursor)
+    const invites = await this.#companyInvitations.listOpenInvitations(actorId, params.companyId)
     return serialize({ invites })
   }
 

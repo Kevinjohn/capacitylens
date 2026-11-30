@@ -11,6 +11,9 @@ import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fix
 import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import type User from '#models/user'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
+import { DatabaseReadinessCheck } from '#services/health/database_readiness_check'
+import SchemaDriftException from '#exceptions/schema_drift_exception'
+import { errorBody } from '#tests/helpers/http_errors'
 
 const schemaIntegrity = new SchemaIntegrityService()
 
@@ -30,7 +33,10 @@ test.group('backup diagnostics', (group) => {
     await db.from('memberships').update({ role: 'editor' })
     const editor = await signedInAs(client.visit('api.diagnostics.show'), owner)
     assert.equal(editor.status(), 403)
-    assert.notProperty(editor.body(), 'server')
+    assert.deepEqual(
+      editor.body(),
+      errorBody('E_FORBIDDEN', 'Diagnostics are limited to Owners and Admins.')
+    )
   })
 
   test('readiness reports database health without a backup latch', async ({ client, assert }) => {
@@ -97,7 +103,7 @@ test.group('backup diagnostics', (group) => {
     assert.lengthOf(errors, 1)
     const [fields, message] = errors[0] as [{ err: unknown; reason: string }, string]
     assert.equal(message, 'Database readiness check failed')
-    assert.instanceOf(fields.err, Error)
+    assert.instanceOf(fields.err, SchemaDriftException)
     assert.equal(
       fields.reason,
       `Database schema drift: shipped migrations are not recorded (${String(record!.name)})`
@@ -114,6 +120,37 @@ test.group('backup diagnostics', (group) => {
     await restoreSchema()
     const healthy = await client.visit('health_checks.ready')
     assert.equal(healthy.status(), 200)
+  })
+
+  test('a readiness failure other than schema drift logs no reason', async ({
+    assert,
+    cleanup,
+  }) => {
+    const errors: unknown[][] = []
+    const originalError = logger.error
+    logger.error = ((...args: unknown[]) => {
+      errors.push(args)
+    }) as typeof logger.error
+    cleanup(() => {
+      logger.error = originalError
+    })
+    for (const failure of [
+      new Error('Database schema drift: a private detail'),
+      new SchemaDriftException('the migration record is missing'),
+    ]) {
+      const check = new DatabaseReadinessCheck({
+        readSchemaIntegrity: () => ({ kind: 'drift', error: failure }),
+      } as unknown as SchemaIntegrityService)
+      const result = await check.run()
+      assert.equal(result.status, 'error')
+      assert.equal(result.message, 'Database readiness check failed')
+    }
+    assert.lengthOf(errors, 2)
+    assert.notProperty(errors[0]![0], 'reason')
+    assert.equal(
+      (errors[1]![0] as { reason: string }).reason,
+      'Database schema drift: the migration record is missing'
+    )
   })
 
   test('diagnostics reports the last applied migration and no snapshot when none exists', async ({

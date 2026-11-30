@@ -441,13 +441,17 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
   `@inject()` `run` method. Package services are injected the same way. A test resolves it with
   `app.container.make` or constructs it.
 - A file of pure functions, with no database, container or HTTP context, is not a service: it
-  stays a module, in `app/services/errors/` or `app/services/models/` when it builds error answers
-  or table helpers, otherwise beside the services that use it.
+  stays a module, in `app/services/models/` when it builds table helpers, otherwise beside the
+  services that use it. The answers to package, parser and framework errors live in the exception
+  handler, `app/exceptions/handler.ts`, not in a module of their own.
 - Account Admission is imported from `@kevinjohn/adonisjs-account-admission/services/main`. The
   approval callbacks in `config/admission.ts` resolve the `capacitylens.admission_rules` binding
   only when they run, so building `AccountAdmission` never waits on `AdmissionRuleService`. The
-  masquerade runtime is registered only under the name `masquerade.runtime`, so it is resolved with
-  `app.container.make` when it is used rather than injected by class.
+  Masquerade permissions in `config/masquerade.ts` and the confirmation `authorize` callback in
+  `config/password_confirmations.ts` resolve `capacitylens.masquerade_authority` and
+  `capacitylens.password_confirmation_rules` the same way, so no config file imports application
+  code. The masquerade runtime is registered only under the name `masquerade.runtime`, so it is
+  resolved with `app.container.make` when it is used rather than injected by class.
 - Write a provider only for container bindings, framework extensions, or work that must start and
   stop with the application. One-off setup is a preload file.
 - In a provider: `register` only binds and is synchronous; `boot` configures; `start` also runs

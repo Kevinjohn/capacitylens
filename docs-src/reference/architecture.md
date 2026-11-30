@@ -34,11 +34,13 @@ apps/backend/
     health/               database readiness check
   app/models/             Lucid models; every scoped row carries its company id
   app/transformers/       company summary and admission request response shapes
-  app/middleware/         view-as context gate, trusted-local session gate, headers, logging
+  app/middleware/         account gate, company scope, headers, logging
   app/exceptions/         global error-to-HTTP mapping
-  start/                  routes, kernel middleware stacks, env schema, Node version gate
+  start/                  routes, kernel middleware stacks, env schema and production refusals,
+                          Node version gate
   config/                 Account Kit, admission, masquerade, backup, session and mail config
-  providers/              boot-time configuration checks and the backup scheduler lifecycle
+  providers/              package callbacks, start-up schema check, hourly maintenance and the
+                          backup scheduler lifecycle
   commands/               app:upgrade, app:reset, company:initialize,
                           owner:reset-password
   database/               migrations, schema rules and seeders
@@ -75,8 +77,8 @@ POST /api/v1/companies/:companyId/planning/mutations
 
 Three middleware gates run, in this order, before the controller and can refuse:
 
-- P1. `apps/backend/app/middleware/masquerade_context_middleware.ts` (router stack) runs the Masquerade
-  package's context middleware on routes using the effective guard (`middleware.auth({ guards: ['web_effective'], access })` in `start/routes/*`). It
+- P1. The Masquerade package's context middleware (router stack, registered in
+  `apps/backend/start/kernel.ts`) runs on routes using the effective guard (`middleware.auth({ guards: ['web_effective'], access })` in `start/routes/*`). It
   admits the view-as mode, requires the current context header on unsafe methods (428
   `E_MASQUERADE_CONTEXT_REQUIRED`), refuses a stale header on any method (409
   `E_MASQUERADE_CONTEXT_CHANGED`), and refuses every unsafe request, and reads marked

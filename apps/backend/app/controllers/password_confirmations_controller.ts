@@ -11,6 +11,7 @@ import { PasswordConfirmationService } from '#services/auth/password_confirmatio
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { confirmPasswordValidator } from '#validators/password_confirmation'
 import { CompanyImportService } from '#services/company_import_service'
+import InvalidPasswordConfirmationException from '#exceptions/invalid_password_confirmation_exception'
 
 @inject()
 export default class PasswordConfirmationsController {
@@ -28,23 +29,14 @@ export default class PasswordConfirmationsController {
     this.#companyImports = companyImports
   }
 
-  async store({ signIn, request, response, logger, serialize }: HttpContext) {
+  async store({ signIn, request, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(confirmPasswordValidator, {
       data: request.body(),
     })
     let intent: unknown = body.intent
     if (body.action === 'import') {
       const document = this.#companyImports.parseRequestDocument(body.intent.document)
-      if (!document) {
-        return response.badRequest({
-          errors: [
-            {
-              code: 'E_PASSWORD_CONFIRMATION_INVALID_REQUEST',
-              message: 'Invalid password confirmation.',
-            },
-          ],
-        })
-      }
+      if (!document) throw new InvalidPasswordConfirmationException()
       intent = { baseRevision: body.intent.baseRevision, document }
     }
     await this.#currentActor.withActor(signIn, async ({ actor, trx }) =>

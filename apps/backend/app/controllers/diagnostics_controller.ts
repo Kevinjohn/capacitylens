@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import capacitylens from '#config/capacitylens'
 import DiagnosticsUnavailableException from '#exceptions/diagnostics_unavailable_exception'
+import ForbiddenException from '#exceptions/forbidden_exception'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { DiagnosticsService } from '#services/diagnostics_service'
 
@@ -16,15 +17,11 @@ export default class DiagnosticsController {
     this.#diagnostics = diagnostics
   }
 
-  async show({ signIn, logger, response, serialize }: HttpContext) {
+  async show({ signIn, logger, serialize }: HttpContext) {
     const administers = await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
       this.#diagnostics.isOwnerOrAdminOfAnyCompany(actor.userId, trx)
     )
-    if (!administers) {
-      return response.forbidden({
-        errors: [{ code: 'E_FORBIDDEN', message: 'Diagnostics are limited to Owners and Admins.' }],
-      })
-    }
+    if (!administers) throw new ForbiddenException('Diagnostics are limited to Owners and Admins.')
     try {
       return serialize(
         await this.#diagnostics.readServerDiagnostics(db, capacitylens.backupDirectory, logger)

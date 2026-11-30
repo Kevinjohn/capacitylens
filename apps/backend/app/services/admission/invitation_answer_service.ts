@@ -33,18 +33,6 @@ export class InvitationAnswerService {
     }
   }
 
-  /** The 503 body answered when invitations cannot be emailed. */
-  buildMailUnavailableBody() {
-    return {
-      errors: [
-        {
-          code: 'E_MAIL_UNAVAILABLE',
-          message: 'Invitations need email delivery. Ask your administrator to configure mail.',
-        },
-      ],
-    }
-  }
-
   /** Confirms the caller manages invitations for this installation's company. */
   async requireInvitationManager(signIn: RequestSignIn, companyId: string) {
     return this.#currentActor.withActor(signIn, async ({ actor, trx }) => {

@@ -3,36 +3,28 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { MemberResourceLinkService } from '#services/member_resources/member_resource_link_service'
 import { clearLinkValidator, setLinkValidator } from '#validators/member_resource'
-import { AccountOperationService } from '#services/account_operation_service'
 
 /** Scoped member/person association. */
 @inject()
 export default class MemberResourceLinkController {
   #memberMutationRequests: MemberMutationRequestService
   #links: MemberResourceLinkService
-  #accountOperations: AccountOperationService
 
   constructor(
     links: MemberResourceLinkService,
-    memberMutationRequests: MemberMutationRequestService,
-    accountOperations: AccountOperationService
+    memberMutationRequests: MemberMutationRequestService
   ) {
     this.#memberMutationRequests = memberMutationRequests
     this.#links = links
-    this.#accountOperations = accountOperations
   }
 
   async update({ signIn, request, serialize }: HttpContext) {
     const { params, headers, ...body } = await request.validateUsing(setLinkValidator)
-    const command = this.#accountOperations.resolveAccountOperation(
-      headers['x-account-operation-id'],
-      headers['idempotency-key']
-    )
     const { companyId, userId } = params
     const result = await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'set-member-resource-link',
-      command,
+      headers,
       payload: { userId, ...body },
       work: async (trx, { actorId }) => {
         const link = await this.#links.set(trx, {
@@ -50,15 +42,11 @@ export default class MemberResourceLinkController {
 
   async destroy({ signIn, request, response }: HttpContext) {
     const { params, headers, ...body } = await request.validateUsing(clearLinkValidator)
-    const command = this.#accountOperations.resolveAccountOperation(
-      headers['x-account-operation-id'],
-      headers['idempotency-key']
-    )
     const { companyId, userId } = params
     await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'clear-member-resource-link',
-      command,
+      headers,
       payload: { userId, ...body },
       work: async (trx, { actorId }) => {
         await this.#links.clear(trx, {
