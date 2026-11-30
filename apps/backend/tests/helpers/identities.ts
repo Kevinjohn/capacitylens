@@ -162,6 +162,16 @@ export async function bootstrapInvitation(email: string) {
   return linkToken(url)
 }
 
+let activeCaptureRelease: (() => void) | undefined
+
+/**
+ * Restores the mail capture a test left active. The suite calls it after every test, because a
+ * test that times out never reaches the end of its body, where `using` disposes the capture.
+ */
+export function releaseMailCapture() {
+  activeCaptureRelease?.()
+}
+
 /**
  * Stubs mail delivery with AdonisJS `mail.fake()` and reads the links the Kit sends. Declare it
  * with `using`: disposing it restores the mailer and `CAPACITYLENS_MAIL_HOST`.
@@ -170,6 +180,15 @@ export function captureMail() {
   const fake = mail.fake()
   const host = env.get('CAPACITYLENS_MAIL_HOST')
   env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
+  // Restores once, and only while this is still the active capture: a test that timed out was
+  // released by the suite, and its late dispose must not end a later test's capture.
+  const release = () => {
+    if (activeCaptureRelease !== release) return
+    activeCaptureRelease = undefined
+    mail.restore()
+    env.set('CAPACITYLENS_MAIL_HOST', host ?? '')
+  }
+  activeCaptureRelease = release
   const to = (address: string) =>
     [...fake.messages.sent(), ...fake.messages.queued()].filter((message) => message.hasTo(address))
   return {
@@ -184,10 +203,7 @@ export function captureMail() {
       if (!url) throw new Error(`The mail to ${address} carries no link.`)
       return linkToken(url.replaceAll('&amp;', '&'))
     },
-    [Symbol.dispose]() {
-      mail.restore()
-      env.set('CAPACITYLENS_MAIL_HOST', host ?? '')
-    },
+    [Symbol.dispose]: release,
   }
 }
 
