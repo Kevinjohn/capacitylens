@@ -77,16 +77,16 @@ test.group('state rows read without models', (group) => {
   function countModelWork(cleanup: (callback: () => void) => void) {
     let hydrated = 0
     const models = Object.values(productModels) as LucidModel[]
-    for (const model of models) {
-      const create = model.$createFromAdapterResult
-      model.$createFromAdapterResult = function (...input: Parameters<typeof create>) {
+    for (const Model of models) {
+      const create = Model.$createFromAdapterResult
+      Model.$createFromAdapterResult = function (...input: Parameters<typeof create>) {
         hydrated++
         return create.apply(this, input)
       } as typeof create
     }
     cleanup(() => {
-      for (const model of models) {
-        delete (model as Partial<Pick<LucidModel, '$createFromAdapterResult'>>)
+      for (const Model of models) {
+        delete (Model as Partial<Pick<LucidModel, '$createFromAdapterResult'>>)
           .$createFromAdapterResult
       }
     })
@@ -164,11 +164,11 @@ test.group('state rows read without models', (group) => {
           1
         )
       }
-      for (const model of Object.values(productModels) as LucidModel[]) {
-        assert.equal(model.$computedDefinitions.size, 0, model.name)
-        assert.isFalse(model.$hooks.has('after:fetch'), model.name)
-        for (const [name, column] of model.$columnsDefinitions) {
-          assert.isFalse(column.hasGetter || column.hasSetter, `${model.name}.${name}`)
+      for (const Model of Object.values(productModels) as LucidModel[]) {
+        assert.equal(Model.$computedDefinitions.size, 0, Model.name)
+        assert.isFalse(Model.$hooks.has('after:fetch'), Model.name)
+        for (const [name, column] of Model.$columnsDefinitions) {
+          assert.isFalse(column.hasGetter || column.hasSetter, `${Model.name}.${name}`)
         }
       }
     })

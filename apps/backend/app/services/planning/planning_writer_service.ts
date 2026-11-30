@@ -55,12 +55,12 @@ export class PlanningWriterService {
     row: AppData[K][number]
     existing: AppData[K][number] | undefined
   }): Promise<AppData[K][number]> {
-    const model: LucidModel = productModels[table]
+    const Model: LucidModel = productModels[table]
     if (existing) {
-      await this.snapshotRow(model, existing, changes.trx).merge(rowAttributes(model, row)).save()
+      await this.snapshotRow(Model, existing, changes.trx).merge(rowAttributes(Model, row)).save()
       changes.update(table, existing, row)
     } else {
-      await model.create(rowAttributes(model, row), { client: changes.trx })
+      await Model.create(rowAttributes(Model, row), { client: changes.trx })
       changes.insert(table, row)
     }
     return row
@@ -83,7 +83,7 @@ export class PlanningWriterService {
         `The built-in Internal client cannot be ${action === 'archive' ? 'archived' : 'restored'}.`
       )
     }
-    const now = createServerRevision(current.updatedAt)
+    const now = createServerRevision(current.updatedAt, Date.now())
     let next: Record<string, unknown>
     if (action === 'archive') {
       next = {
@@ -102,8 +102,8 @@ export class PlanningWriterService {
         updatedAt: now,
       }
     }
-    const model = productModels[table]
-    await this.snapshotRow(model, current, changes.trx).merge(rowAttributes(model, next)).save()
+    const Model = productModels[table]
+    await this.snapshotRow(Model, current, changes.trx).merge(rowAttributes(Model, next)).save()
     changes.update(table, current, next)
   }
 }

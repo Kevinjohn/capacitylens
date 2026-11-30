@@ -65,22 +65,21 @@ export class AnonymisationService {
           rowAttributes(Resource, {
             ...scrubbed,
             avatarUrl: null,
-            updatedAt: createServerRevision(resource.updatedAt),
+            updatedAt: createServerRevision(resource.updatedAt, Date.now()),
           })
         )
         .save()
     }
-    for (const model of [Allocation, TimeOff]) {
+    for (const Model of [Allocation, TimeOff]) {
       for (let start = 0; start < ids.length; start += 500) {
         // Soft-deleted rows can be restored, so their notes are scrubbed too.
-        const noted = await model
-          .query({ client: trx })
+        const noted = await Model.query({ client: trx })
           .withScopes((scopes) => scopes.forCompany(companyId))
           .withTrashed()
           .whereIn('resource_id', ids.slice(start, start + 500))
           .whereNotNull('note')
         for (const dependent of noted) {
-          const updatedAt = createServerRevision(dependent.updatedAt)
+          const updatedAt = createServerRevision(dependent.updatedAt, Date.now())
           await dependent.merge({ note: null, updatedAt }).save()
         }
       }

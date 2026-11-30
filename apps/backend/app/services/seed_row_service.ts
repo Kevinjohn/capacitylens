@@ -23,9 +23,9 @@ export class SeedRowService {
           )
           .select('id')
         const existing = new Set(stored.map((row) => String(row.id)))
-        const model: LucidModel = productModels[key]
-        await model.createMany(
-          rows.filter((row) => !existing.has(row.id)).map((row) => rowAttributes(model, row)),
+        const Model: LucidModel = productModels[key]
+        await Model.createMany(
+          rows.filter((row) => !existing.has(row.id)).map((row) => rowAttributes(Model, row)),
           { client: trx }
         )
       }

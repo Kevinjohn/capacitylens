@@ -63,10 +63,10 @@ test.group('product timestamp columns', () => {
 
   test('every product instant is a checked ISO column, not a Lucid date-time', ({ assert }) => {
     assert.isAbove(columns.length, 30)
-    for (const { model, attribute, column } of columns) {
-      assert.notEqual(column.meta?.type, 'datetime', `${model.table}.${attribute}`)
-      assert.isFunction(column.prepare, `${model.table}.${attribute}`)
-      assert.isFunction(column.consume, `${model.table}.${attribute}`)
+    for (const { model: Model, attribute, column } of columns) {
+      assert.notEqual(column.meta?.type, 'datetime', `${Model.table}.${attribute}`)
+      assert.isFunction(column.prepare, `${Model.table}.${attribute}`)
+      assert.isFunction(column.consume, `${Model.table}.${attribute}`)
     }
   })
 
@@ -74,11 +74,11 @@ test.group('product timestamp columns', () => {
     for (const zone of ['system', 'Asia/Kolkata']) {
       Settings.defaultZone = zone
       try {
-        for (const { model, attribute, column } of columns) {
+        for (const { model: Model, attribute, column } of columns) {
           for (const value of [...canonical, null]) {
-            const where = `${zone} ${model.table}.${attribute} ${value}`
-            assert.strictEqual(column.consume!(value, attribute, new model()), value, where)
-            assert.strictEqual(column.prepare!(value, attribute, new model()), value, where)
+            const where = `${zone} ${Model.table}.${attribute} ${value}`
+            assert.strictEqual(column.consume!(value, attribute, new Model()), value, where)
+            assert.strictEqual(column.prepare!(value, attribute, new Model()), value, where)
           }
         }
       } finally {

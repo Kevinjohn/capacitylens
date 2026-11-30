@@ -285,7 +285,7 @@ export class RestorationService {
       assertRestorationCandidate(() => {
         assertScopedRefs({ data, companyId, key: entity, record: candidate, existing: child })
       })
-      const updatedAt = createServerRevision(child.updatedAt)
+      const updatedAt = createServerRevision(child.updatedAt, Date.now())
       // The snapshot, read in this transaction, holds the child live and unlinked.
       const relinked = await companyRows(entity, companyId, trx).where('id', rowId).first()
       if (!relinked) refuseRestorationConflict()

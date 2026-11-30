@@ -42,7 +42,7 @@ export class SettingsIntentService {
     const existing = requireExistingRow(changes.data, 'companies', changes.companyId)
     const candidate = { ...existing, ...fields }
     assertFrozenCompanyFields(fields, candidate, existing)
-    const now = createServerRevision(existing.updatedAt)
+    const now = createServerRevision(existing.updatedAt, Date.now())
     candidate.updatedAt = now
     const validated = this.#rowValidation.validateRow('companies', candidate)
     validated.name = cleanText(validated.name)

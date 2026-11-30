@@ -45,9 +45,9 @@ export async function insertProductRows(
   client?: QueryClientContract
 ) {
   if (rows.length === 0) return
-  const model: LucidModel = productModels[key]
+  const Model: LucidModel = productModels[key]
   const builder = (productFactories[key] as unknown as ProductFactory).merge(
-    rows.map((row) => rowAttributes(model, row))
+    rows.map((row) => rowAttributes(Model, row))
   )
   await (client ? builder.client(client) : builder).createMany(rows.length)
 }

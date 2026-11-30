@@ -326,7 +326,10 @@ export function toEntityWriteError(error: unknown): unknown {
   return error
 }
 
-/** Completes one entity row for a typed write from its draft and the validated field view. */
+/**
+ * Completes one entity row for a typed write from its draft and the validated field view, stamping
+ * its revision from `now`, the caller's clock reading in epoch milliseconds.
+ */
 export function completeEntityWrite<K extends ScopedEntityKey>(
   table: K,
   row: Record<string, unknown>,
@@ -335,7 +338,8 @@ export function completeEntityWrite<K extends ScopedEntityKey>(
   accessGrant: PlanningAccessGrant,
   options: EntityWriteOptions,
   draft: EntityWriteDraft,
-  validated: AppData[K][number]
+  validated: AppData[K][number],
+  now: number
 ): AppData[K][number] {
   const existing = stored && asRecord(stored)
   // The validated row keeps what the caller cannot see as stored; `candidate` is its field view.
@@ -360,6 +364,6 @@ export function completeEntityWrite<K extends ScopedEntityKey>(
   const write = { table, row: validated, existing: stored } as EntityWrite
   assertEntityDomain(write, state, options.companyWorkingDays)
   fillNullableFields(table, candidate)
-  const now = createServerRevision(stored?.updatedAt)
-  return { ...validated, createdAt: stored?.createdAt ?? now, updatedAt: now }
+  const revision = createServerRevision(stored?.updatedAt, now)
+  return { ...validated, createdAt: stored?.createdAt ?? revision, updatedAt: revision }
 }
