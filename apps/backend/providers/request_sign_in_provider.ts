@@ -1,10 +1,16 @@
 import { HttpContext } from '@adonisjs/core/http'
-import type { RequestSignIn } from '#services/auth/current_actor_service'
+import type { Authenticators } from '@adonisjs/auth/types'
+
+/** The request's two sign-in guards, as `auth` builds them. */
+interface SignInGuards {
+  session: ReturnType<Authenticators['web']>
+  effective: ReturnType<Authenticators['web_effective']>
+}
 
 declare module '@adonisjs/core/http' {
   export interface HttpContext {
     /** The request's sign-in guards, which an action hands to `withActor` in place of `auth`. */
-    signIn: RequestSignIn
+    signIn: SignInGuards
   }
 }
 
@@ -17,7 +23,7 @@ export default class RequestSignInProvider {
   boot() {
     HttpContext.getter(
       'signIn',
-      function (this: HttpContext): RequestSignIn {
+      function (this: HttpContext): SignInGuards {
         return { session: this.auth.use('web'), effective: this.auth.use('web_effective') }
       },
       true
