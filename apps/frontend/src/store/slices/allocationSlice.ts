@@ -11,7 +11,7 @@ import {
 } from '@/data/planning/planningIntents'
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { AllocationSaveAdvisory } from '@/store/StoreEntityActions'
-import type { StoreInternals } from '@/store/storeInternal'
+import type { StoreRules } from '@/store/storeRules'
 import type { Draft, StoreState } from '@/store/types'
 
 type AllocationSlice = Pick<
@@ -27,7 +27,7 @@ type AllocationSlice = Pick<
 
 /** Store dependencies used by allocation actions. */
 export type AllocationSliceInternals = Pick<
-  StoreInternals,
+  StoreRules,
   'requireCompany' | 'isBlockedByViewer' | 'resolveOwnedRow' | 'applyPatch'
 >
 

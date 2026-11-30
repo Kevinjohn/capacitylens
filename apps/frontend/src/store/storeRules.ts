@@ -2,10 +2,18 @@ import type { StoreApi } from 'zustand'
 import { getOwned as findOwnedIn } from '@capacitylens/shared/domain/mutations'
 import { m } from '@/i18n'
 import { canWritePlanning } from '@/data/planning/planningAccess'
-import type { AppData, ID, ScopedEntityKey } from '@capacitylens/shared/types/entities'
-import type { StoreState } from './types'
+import type { AppData, Entity, ID, ScopedEntityKey } from '@capacitylens/shared/types/entities'
+import type { Patch, StoreState } from './types'
 
-/** Create rules that enforce company scoping and entity invariants. */
+const applyPatch = <T extends Entity>(row: T, patch: Patch<T>): T => {
+  const next = { ...row, ...patch }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) Object.assign(next, { [key]: null })
+  }
+  return next
+}
+
+/** Create the company-scoping, write-access and patch rules shared by canonical planning actions. */
 export function createStoreRules(get: StoreApi<StoreState>['getState']) {
   // Every scoped add* stamps the active company. A non-null selection alone is insufficient. The
   // company must either exist in the published data or in the server-authorised summaries while a
@@ -44,20 +52,14 @@ export function createStoreRules(get: StoreApi<StoreState>['getState']) {
     return true
   }
 
-  return buildStoreRules({ requireCompany, isBlockedByViewer })
-}
-
-interface BuildStoreRulesInput {
-  requireCompany: () => ID
-  isBlockedByViewer: () => boolean
-}
-
-function buildStoreRules({ requireCompany, isBlockedByViewer }: BuildStoreRulesInput) {
   const resolveOwnedRow = <K extends ScopedEntityKey>(
     data: AppData,
     key: K,
     id: ID
   ): AppData[K][number] | null => findOwnedIn({ data, companyId: requireCompany(), key, id })
 
-  return { requireCompany, isBlockedByViewer, resolveOwnedRow }
+  return { applyPatch, requireCompany, isBlockedByViewer, resolveOwnedRow }
 }
+
+/** The rules exposed to store slices. */
+export type StoreRules = ReturnType<typeof createStoreRules>

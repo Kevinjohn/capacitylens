@@ -10,7 +10,7 @@ import type { PlanningCacheState, PlanningTransport } from '@/data/planning/plan
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
 import { isPlanningReadyForChange } from '@/data/planning/planningReadiness'
-import type { StoreInternals } from '@/store/storeInternal'
+import type { StoreRules } from '@/store/storeRules'
 import type { StoreState } from '@/store/types'
 
 type PlanningSessionSlice = Pick<
@@ -79,7 +79,7 @@ function publishPlanning(
  * suspension, replacement readiness, undo/redo and the one write path every entity uses.
  */
 export function createPlanningSessionSlice(
-  isBlockedByViewer: StoreInternals['isBlockedByViewer'],
+  isBlockedByViewer: StoreRules['isBlockedByViewer'],
   transport: PlanningTransport
 ): StateCreator<StoreState, [], [], PlanningSessionSlice> {
   return (set, get) => {
