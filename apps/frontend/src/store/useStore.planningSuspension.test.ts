@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   loadPlanningData,
   makeCompany,
@@ -7,6 +7,14 @@ import {
 } from '@/test/fixtures'
 import { requireCreated } from '@/test/requireCreated'
 import { useStore } from './useStore'
+import { subscribePlanningRefresh } from './planningRefresh'
+
+// The application root mounts the company-change refresh; these tests exercise it.
+let detachPlanningRefresh = () => {}
+beforeEach(() => {
+  detachPlanningRefresh = subscribePlanningRefresh()
+})
+afterEach(() => detachPlanningRefresh())
 
 beforeEach(async () => {
   await resetStoreWithCompany()

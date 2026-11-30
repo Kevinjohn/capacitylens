@@ -1,3 +1,4 @@
+import { PlanningRefreshLifecycle } from '@/store/planningRefresh'
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import type { ReactElement } from 'react'
@@ -125,6 +126,7 @@ export function renderAppShell({
 }: RenderAppShellOptions = {}) {
   return renderAuthenticated(
     <MemoryRouter initialEntries={initialEntries}>
+      <PlanningRefreshLifecycle />
       <AppShell />
       {includeLocationProbe && <LocationProbe />}
     </MemoryRouter>

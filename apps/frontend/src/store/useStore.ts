@@ -50,11 +50,3 @@ export const useStore = create<StoreState>()((set, get, store) => {
     ...createTypedPlanningActions(get, rules),
   }
 })
-
-// Entering a company opens its planning context and loads its canonical planning snapshot. Moving
-// the grid's window reads nothing: its capacity figures are built from the rows already held.
-useStore.subscribe((state, previous) => {
-  if (state.activeCompanyId !== previous.activeCompanyId) {
-    void state.refreshPlanning()
-  }
-})

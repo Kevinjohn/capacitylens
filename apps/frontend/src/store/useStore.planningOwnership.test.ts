@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { readPlanningProblem } from '@/data/planning/planningNotices'
 import { useStore } from '@/store/useStore'
+import { subscribePlanningRefresh } from '@/store/planningRefresh'
 import {
   makeCompany,
   makeResourceDraft,
@@ -10,6 +11,13 @@ import {
   updatePlanningFixtureSource,
 } from '@/test/fixtures'
 import { requireCreated } from '@/test/requireCreated'
+
+// The application root mounts the company-change refresh; these tests exercise it.
+let detachPlanningRefresh = () => {}
+beforeEach(() => {
+  detachPlanningRefresh = subscribePlanningRefresh()
+})
+afterEach(() => detachPlanningRefresh())
 
 // Lets a test make the planning transport fail like the server would.
 const failure = vi.hoisted(() => ({
