@@ -47,7 +47,6 @@ router.use([
 
 /** Named middleware, applied where each route is registered. */
 export const middleware = router.named({
-  accountGate: () => import('#middleware/account_gate_middleware'),
   auth: () => import('#middleware/auth_middleware'),
   companyScope: () => import('#middleware/company_scope_middleware'),
   accountKitAccountBlocker: () =>

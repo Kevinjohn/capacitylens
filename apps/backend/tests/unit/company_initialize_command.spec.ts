@@ -218,7 +218,7 @@ test.group('company initialize command', () => {
       const { url } = JSON.parse(bootstrap.stdout.trim()) as { url: string }
       const token = new URL(url).pathname.split('/').at(-1)!
       await withOperatorServer(f, async (origin) => {
-        const accepted = await fetch(`${origin}/api/v1/invitations/${token}/sign-up`, {
+        const accepted = await fetch(`${origin}/api/v1/invitations/${token}/acceptance`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
           body: JSON.stringify({ password: credentials.password, name: 'Bruce Wayne' }),
@@ -229,7 +229,7 @@ test.group('company initialize command', () => {
       assert.equal(initialized.status, 0, initialized.output)
       const { companyId } = JSON.parse(initialized.stdout.trim())
       await withOperatorServer(f, async (origin) => {
-        const signin = await fetch(`${origin}/api/v1/auth/sign-in`, {
+        const signin = await fetch(`${origin}/api/v1/auth/session`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
           body: JSON.stringify(credentials),

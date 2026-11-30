@@ -65,12 +65,24 @@ test('every shipped nginx config keeps browser bearer routes out of the access l
       ['/reset-password/opaque-bearer', '/ReSeT-PaSsWoRd/opaque-bearer/'],
       ['/verify-email/opaque-bearer', '/VeRiFy-EmAiL/opaque-bearer/'],
     ]
-    for (const route of bearerRoutes.flat()) {
+    const apiBearerRoutes = [
+      '/api/v1/invitations/opaque-bearer/preview',
+      '/api/v1/invitations/opaque-bearer/acceptance',
+      // A route added under the token later is covered without editing the location.
+      '/api/v1/invitations/opaque-bearer/any-later-route',
+    ]
+    for (const route of [...bearerRoutes.flat(), ...apiBearerRoutes]) {
       const location = locations.find(({ matcher }) => matcher.test(route))
       assert.ok(location, `${path}: ${route}`)
       assert.match(location.body, /access_log off;/)
     }
-    for (const route of ['/projects/ordinary-path', '/invitation', '/invitees/ordinary-path']) {
+    for (const route of [
+      '/projects/ordinary-path',
+      '/invitation',
+      '/invitees/ordinary-path',
+      '/api/v1/invitations',
+      '/api/v1/companies/opaque-company/invitations/opaque-id/deliveries',
+    ]) {
       const location = locations.find(({ matcher }) => matcher.test(route))
       assert.equal(location, undefined, `${path}: ordinary route ${route} must not match`)
     }

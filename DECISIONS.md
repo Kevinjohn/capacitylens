@@ -270,7 +270,9 @@ and the tests, not here.
 - Every route is gated by name before its handler runs: public routes pass, limited routes need a
   valid sign-in, and every other route also needs a confirmed address and admission. A named route
   in no list gets the strictest check. The gate adds an early refusal; it does not replace the
-  check inside the product transaction.
+  check inside the product transaction. A signed-in route group names its gate with the `access`
+  option of the named `auth` middleware, which runs the gate before authenticating, so a route
+  group cannot list the two apart or in the wrong order.
 - View-as control state and events stay in database backups, outside scheduling exports. Events
   are pruned on a schedule.
 - Unsafe requests are accepted only from the public URL's origin or a configured extra origin;
@@ -298,6 +300,14 @@ does not inherit them.
   operation, plus undo and redo, because each edit carries the company revision and writes one
   audit row and one history step. Import, anonymisation and example data have their own routes.
   There are no per-entity resource routes for planning edits.
+- API routes are HTTP verbs on noun paths (RTE-6, RTE-7): sign-in and sign-out are
+  `POST` and `DELETE /api/v1/auth/session`, sign-up and account deletion are `POST` and
+  `DELETE /api/v1/auth/account`. The verb-path URLs were removed before the first beta, with no
+  redirects or aliases (#2644 K2). An Owner or Admin's admission decision is one route,
+  `POST /api/v1/admission/requests/:userId/decisions`, whose body names `approve`, `reject` or
+  `revoke`: the three share one service call and one refusal set, and a person's record takes
+  more than one decision over time. Undo, redo and preview keep their paths: each names the
+  thing the request creates.
 - Planning entities, companies and users have string primary keys; the browser mints the id of
   a row a person creates. Bookkeeping and package-owned tables keep their own keys.
 
@@ -433,6 +443,10 @@ removed entry retires its number.
     (RTE-5).
 47. Retired (#2615). `config/logger.ts` owns its error-sanitising helpers and matches unexpected
     exceptions by symbol without importing application code (CFG-4).
+48. A password reset or address confirmation link is read with `POST …/preview` and spent with
+    `PUT` on its singular resource, with the token in the body, rather than `GET` with the token in
+    the URL (RTE-7). The token is a secret and stays out of URLs, logs and history, as in 22
+    (#2644).
 
 ## Installation
 

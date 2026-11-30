@@ -8,11 +8,8 @@ export const companyId = 'a-studio'
 export const owner = 'bruce.wayne@wayne.example'
 export const person = 'clark.kent@wayne.example'
 export const password = 'admission-password-2026'
-export const decisionRoutes = {
-  approve: 'api.admission_approvals.store',
-  reject: 'api.admission_rejections.store',
-  revoke: 'api.admission_revocations.store',
-} as const
+/** The decisions an Owner or Admin sends in the admission decision's body. */
+export const decisions = ['approve', 'reject', 'revoke'] as const
 
 /** Requests from `actor`, who signs in afresh with `loginAs` on every request. */
 export const as = (actor: User) => ({

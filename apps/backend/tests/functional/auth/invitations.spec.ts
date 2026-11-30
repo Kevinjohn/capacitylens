@@ -129,9 +129,11 @@ test.group('company invitations', (group) => {
       withSessionCookie(client.visit('api.planning.show', { companyId }), inviteeCookie).send()
     await expectStatus(planning(), 403)
     const approved = await signedInAs(
-      client.visit('api.admission_approvals.store', { userId }),
+      client.visit('api.admission_decisions.store', { userId }),
       ownerUser
-    ).send()
+    )
+      .json({ decision: 'approve' })
+      .send()
     approved.assertStatus(200)
     await expectStatus(planning(), 200)
     await expectStatus(accept(client, token), 400)

@@ -70,13 +70,13 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   dbAuthentication: [
     async ({ dbServer, request, context }, use) => {
       ensureDbTestAdmin(dbServer.target)
-      const apiSignIn = await request.post(`${dbServer.target.api}/api/v1/auth/sign-in`, {
+      const apiSignIn = await request.post(`${dbServer.target.api}/api/v1/auth/session`, {
         data: admin,
         headers: { 'sec-fetch-site': 'same-origin' },
       })
       expect(apiSignIn.status()).toBe(200)
       const browserSignIn = await context.request.post(
-        `${dbServer.target.api}/api/v1/auth/sign-in`,
+        `${dbServer.target.api}/api/v1/auth/session`,
         {
           data: admin,
           headers: { 'sec-fetch-site': 'same-origin' },

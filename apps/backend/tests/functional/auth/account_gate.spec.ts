@@ -27,52 +27,51 @@ test.group('account gate', (group) => {
     const routes = Object.values(router.toJSON()).flat()
     const access = Object.fromEntries(
       routes.map((route) => {
-        const gate = [...route.middleware.all()].find(
+        // The gate runs inside the named `auth` middleware when the route names its `access`.
+        const auth = [...route.middleware.all()].find(
           (entry): entry is ParsedNamedMiddleware =>
-            typeof entry === 'object' && 'name' in entry && entry.name === 'accountGate'
+            typeof entry === 'object' && 'name' in entry && entry.name === 'auth'
         )
-        return [`${route.methods.join(',')} ${route.pattern}`, gate ? gate.args.access : 'public']
+        return [`${route.methods.join(',')} ${route.pattern}`, auth?.args?.access ?? 'public']
       })
     )
     assert.deepEqual(access, {
       'GET,HEAD /*': 'public',
-      'POST /api/v1/auth/change-password': 'public',
-      'POST /api/v1/auth/delete-account': 'public',
-      'POST /api/v1/auth/inspect-reset': 'public',
+      'PUT /api/v1/auth/password': 'public',
+      'DELETE /api/v1/auth/account': 'public',
+      'POST /api/v1/auth/password-reset/preview': 'public',
       'GET,HEAD /api/v1/auth/me': 'public',
       'POST /api/v1/auth/password-confirmation': 'public',
-      'POST /api/v1/auth/request-reset': 'public',
-      'POST /api/v1/auth/reset-password': 'public',
-      'POST /api/v1/auth/sign-in': 'public',
-      'POST /api/v1/auth/sign-out': 'public',
-      'POST /api/v1/auth/sign-up': 'public',
-      'POST /api/v1/auth/verification/complete': 'public',
-      'POST /api/v1/auth/verification/inspect': 'public',
-      'POST /api/v1/auth/verification/send': 'public',
+      'POST /api/v1/auth/password-reset/requests': 'public',
+      'PUT /api/v1/auth/password-reset': 'public',
+      'POST /api/v1/auth/session': 'public',
+      'DELETE /api/v1/auth/session': 'public',
+      'POST /api/v1/auth/account': 'public',
+      'PUT /api/v1/auth/email-verification': 'public',
+      'POST /api/v1/auth/email-verification/preview': 'public',
+      'POST /api/v1/auth/email-verification/requests': 'public',
       'GET,HEAD /api/v1/invitations/:token/preview': 'public',
-      'POST /api/v1/invitations/:token/sign-up': 'public',
+      'POST /api/v1/invitations/:token/acceptance': 'public',
       'GET,HEAD /api/v1/masquerade': 'public',
       'GET,HEAD /health/live': 'public',
       'GET,HEAD /health/ready': 'public',
       'GET,HEAD /api/v1/*': 'limited',
       'GET,HEAD /api/v1/admission': 'limited',
-      'POST /api/v1/admission/:userId/approve': 'limited',
-      'POST /api/v1/admission/:userId/reject': 'limited',
-      'POST /api/v1/admission/:userId/revoke': 'limited',
-      'POST /api/v1/admission/request': 'limited',
+      'POST /api/v1/admission/requests/:userId/decisions': 'limited',
+      'POST /api/v1/admission/requests': 'limited',
       'GET,HEAD /api/v1/admission/requests': 'limited',
       'POST /api/v1/companies/:companyId/masquerade': 'limited',
       'DELETE /api/v1/masquerade': 'limited',
-      'POST /api/v1/admission/complete': 'admitted',
+      'POST /api/v1/admission/membership': 'admitted',
       'GET,HEAD /api/v1/companies': 'admitted',
-      'POST /api/v1/companies/:companyId/anonymise': 'admitted',
+      'POST /api/v1/companies/:companyId/anonymisation': 'admitted',
       'POST /api/v1/companies/:companyId/example-data': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/export': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/getting-started': 'admitted',
       'PUT /api/v1/companies/:companyId/getting-started': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/invitations': 'admitted',
       'DELETE /api/v1/companies/:companyId/invitations/:id': 'admitted',
-      'POST /api/v1/companies/:companyId/invitations/:id/resend': 'admitted',
+      'POST /api/v1/companies/:companyId/invitations/:id/deliveries': 'admitted',
       'PUT /api/v1/companies/:companyId/member-sign-in-tracking': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/members': 'admitted',
       'PUT,PATCH /api/v1/companies/:companyId/members/:userId': 'admitted',
@@ -85,14 +84,53 @@ test.group('account gate', (group) => {
       'POST /api/v1/companies/:companyId/planning/mutations': 'admitted',
       'POST /api/v1/companies/:companyId/planning/redo': 'admitted',
       'POST /api/v1/companies/:companyId/planning/undo': 'admitted',
-      'POST /api/v1/companies/:companyId/resources/:id/anonymise': 'admitted',
+      'POST /api/v1/companies/:companyId/resources/:id/anonymisation': 'admitted',
       'GET,HEAD /api/v1/diagnostics': 'admitted',
       'POST /api/v1/installation/company': 'admitted',
       'POST /api/v1/invitations': 'admitted',
       'GET,HEAD /api/v1/state': 'admitted',
-      'POST /api/v1/import/apply': 'admitted',
+      'POST /api/v1/import': 'admitted',
       'POST /api/v1/import/preview': 'admitted',
     })
+  })
+
+  test('the removed verb-path URLs match no route, even for a signed-in Owner', async ({
+    client,
+    assert,
+  }) => {
+    const ownerUser = await User.findByOrFail('email', owner)
+    const removed = [
+      '/api/v1/auth/sign-up',
+      '/api/v1/auth/sign-in',
+      '/api/v1/auth/sign-out',
+      '/api/v1/auth/request-reset',
+      '/api/v1/auth/inspect-reset',
+      '/api/v1/auth/reset-password',
+      '/api/v1/auth/verification/inspect',
+      '/api/v1/auth/verification/complete',
+      '/api/v1/auth/verification/send',
+      '/api/v1/auth/change-password',
+      '/api/v1/auth/delete-account',
+      `/api/v1/companies/${companyId}/invitations/1/resend`,
+      '/api/v1/invitations/opaque-token/sign-up',
+      '/api/v1/admission/request',
+      `/api/v1/admission/${ownerUser.id}/approve`,
+      `/api/v1/admission/${ownerUser.id}/reject`,
+      `/api/v1/admission/${ownerUser.id}/revoke`,
+      '/api/v1/admission/complete',
+      `/api/v1/companies/${companyId}/anonymise`,
+      `/api/v1/companies/${companyId}/resources/1/anonymise`,
+      '/api/v1/import/apply',
+    ]
+    for (const path of removed) {
+      const response = await signedInAs(client.post(path), ownerUser).json({}).send()
+      assert.equal(response.status(), 404, path)
+      assert.deepEqual(
+        response.body(),
+        { errors: [{ code: 'E_NOT_FOUND', message: 'Not found.' }] },
+        path
+      )
+    }
   })
 
   test('a request with no session is refused on admitted and limited routes', async ({
@@ -168,12 +206,12 @@ test.group('account gate', (group) => {
     const listed = await get(client.visit('api.admission_requests.index'))
     listed.assertStatus(403)
     const limited = [listed]
-    for (const name of [
-      'api.admission_approvals.store',
-      'api.admission_rejections.store',
-      'api.admission_revocations.store',
-    ] as const) {
-      limited.push(await signedInAs(client.visit(name, { userId: ownerId }), user).send())
+    for (const decision of ['approve', 'reject', 'revoke'] as const) {
+      limited.push(
+        await signedInAs(client.visit('api.admission_decisions.store', { userId: ownerId }), user)
+          .json({ decision })
+          .send()
+      )
     }
     limited.push(
       await signedInAs(client.visit('api.masquerade.store', { companyId }), user)

@@ -126,7 +126,7 @@ describe('archived resource actions', () => {
     )
     expect(await readFetchCalls(vi.mocked(fetch))).toContainEqual(
       expect.objectContaining({
-        path: '/api/v1/companies/acct-test/resources/resource-archive/anonymise',
+        path: '/api/v1/companies/acct-test/resources/resource-archive/anonymisation',
         method: 'POST',
       })
     )

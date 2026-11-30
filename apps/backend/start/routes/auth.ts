@@ -4,6 +4,8 @@ import { throttle } from '#start/limiter'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 
+// A secret link token travels in the request body, never the URL, so its read is a POST to the
+// link's `preview` and spending it is a PUT on the singular resource.
 router
   .group(() => {
     router
@@ -11,28 +13,35 @@ router
         router
           .group(() => {
             router.get('/me', [controllers.Session, 'show'])
-            router.post('/sign-up', [controllers.NewAccount, 'store'])
-            router.post('/sign-in', [controllers.Session, 'store'])
-            router.post('/request-reset', [controllers.PasswordResetRequests, 'store'])
-            router.post('/inspect-reset', [controllers.PasswordResets, 'show'])
-            router.post('/reset-password', [controllers.PasswordResets, 'update'])
+            router.post('/account', [controllers.NewAccount, 'store'])
+            router.post('/session', [controllers.Session, 'store'])
             router
               .group(() => {
-                router.post('/inspect', [controllers.EmailVerifications, 'show'])
-                router.post('/complete', [controllers.EmailVerifications, 'update'])
+                router.post('/requests', [controllers.PasswordResetRequests, 'store'])
+                router.post('/preview', [controllers.PasswordResets, 'show'])
+                router.put('/', [controllers.PasswordResets, 'update'])
               })
-              .prefix('/verification')
+              .prefix('/password-reset')
+            router
+              .group(() => {
+                router.post('/preview', [controllers.EmailVerifications, 'show'])
+                router.put('/', [controllers.EmailVerifications, 'update'])
+              })
+              .prefix('/email-verification')
             router
               .group(() => {
                 router.post('/password-confirmation', [controllers.PasswordConfirmations, 'store'])
-                router.post('/change-password', [controllers.Password, 'update'])
-                router.post('/delete-account', [controllers.Account, 'destroy'])
-                router.post('/verification/send', [controllers.EmailVerificationRequests, 'store'])
+                router.put('/password', [controllers.Password, 'update'])
+                router.delete('/account', [controllers.Account, 'destroy'])
+                router.post('/email-verification/requests', [
+                  controllers.EmailVerificationRequests,
+                  'store',
+                ])
               })
               .use(middleware.auth({ guards: ['web'] }))
           })
           .use(middleware.accountKitAccountBlocker())
-        router.post('/sign-out', [controllers.Session, 'destroy'])
+        router.delete('/session', [controllers.Session, 'destroy'])
       })
       .prefix('/auth')
   })

@@ -160,7 +160,7 @@ child.on('exit', (code, signal) => {
 
 async function establishAuthFixtureBaseline(signal) {
   const origin = env.CAPACITYLENS_PUBLIC_URL
-  const setup = await fetch(`${origin}/api/v1/invitations/${baselineToken}/sign-up`, {
+  const setup = await fetch(`${origin}/api/v1/invitations/${baselineToken}/acceptance`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
     signal,
@@ -196,7 +196,7 @@ async function establishAuthFixtureBaseline(signal) {
   if (company.status !== 201)
     throw new Error(`Auth E2E baseline company setup failed (${company.status}).`)
 
-  const administrator = await fetch(`${origin}/api/v1/auth/sign-up`, {
+  const administrator = await fetch(`${origin}/api/v1/auth/account`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
     signal,

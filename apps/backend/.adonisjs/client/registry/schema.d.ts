@@ -140,7 +140,7 @@ export interface Registry {
   }
   'api.imports.store': {
     methods: ["POST"]
-    pattern: '/api/v1/import/apply'
+    pattern: '/api/v1/import'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/import').applyImportValidator)>>
       paramsTuple: []
@@ -179,7 +179,7 @@ export interface Registry {
   }
   'api.company_anonymisations.store': {
     methods: ["POST"]
-    pattern: '/api/v1/companies/:companyId/anonymise'
+    pattern: '/api/v1/companies/:companyId/anonymisation'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/anonymisation').anonymiseCompanyValidator)>>
       paramsTuple: [ParamValue]
@@ -192,7 +192,7 @@ export interface Registry {
   }
   'api.resource_anonymisations.store': {
     methods: ["POST"]
-    pattern: '/api/v1/companies/:companyId/resources/:id/anonymise'
+    pattern: '/api/v1/companies/:companyId/resources/:id/anonymisation'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/anonymisation').anonymiseResourceValidator)>>
       paramsTuple: [ParamValue, ParamValue]
@@ -257,7 +257,7 @@ export interface Registry {
   }
   'api.new_account.store': {
     methods: ["POST"]
-    pattern: '/api/v1/auth/sign-up'
+    pattern: '/api/v1/auth/account'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/new_account').signUpValidator)>>
       paramsTuple: []
@@ -270,7 +270,7 @@ export interface Registry {
   }
   'api.session.store': {
     methods: ["POST"]
-    pattern: '/api/v1/auth/sign-in'
+    pattern: '/api/v1/auth/session'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/session').signInValidator)>>
       paramsTuple: []
@@ -283,7 +283,7 @@ export interface Registry {
   }
   'api.password_reset_requests.store': {
     methods: ["POST"]
-    pattern: '/api/v1/auth/request-reset'
+    pattern: '/api/v1/auth/password-reset/requests'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/password_reset_request').requestResetValidator)>>
       paramsTuple: []
@@ -296,7 +296,7 @@ export interface Registry {
   }
   'api.password_resets.show': {
     methods: ["POST"]
-    pattern: '/api/v1/auth/inspect-reset'
+    pattern: '/api/v1/auth/password-reset/preview'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/password_reset').inspectResetValidator)>>
       paramsTuple: []
@@ -308,8 +308,8 @@ export interface Registry {
     }
   }
   'api.password_resets.update': {
-    methods: ["POST"]
-    pattern: '/api/v1/auth/reset-password'
+    methods: ["PUT"]
+    pattern: '/api/v1/auth/password-reset'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/password_reset').resetPasswordValidator)>>
       paramsTuple: []
@@ -322,7 +322,7 @@ export interface Registry {
   }
   'api.email_verifications.show': {
     methods: ["POST"]
-    pattern: '/api/v1/auth/verification/inspect'
+    pattern: '/api/v1/auth/email-verification/preview'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/verification').inspectVerificationValidator)>>
       paramsTuple: []
@@ -334,8 +334,8 @@ export interface Registry {
     }
   }
   'api.email_verifications.update': {
-    methods: ["POST"]
-    pattern: '/api/v1/auth/verification/complete'
+    methods: ["PUT"]
+    pattern: '/api/v1/auth/email-verification'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/verification').completeVerificationValidator)>>
       paramsTuple: []
@@ -360,8 +360,8 @@ export interface Registry {
     }
   }
   'api.password.update': {
-    methods: ["POST"]
-    pattern: '/api/v1/auth/change-password'
+    methods: ["PUT"]
+    pattern: '/api/v1/auth/password'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/password').changePasswordValidator)>>
       paramsTuple: []
@@ -373,8 +373,8 @@ export interface Registry {
     }
   }
   'api.account.destroy': {
-    methods: ["POST"]
-    pattern: '/api/v1/auth/delete-account'
+    methods: ["DELETE"]
+    pattern: '/api/v1/auth/account'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/account').deleteAccountValidator)>>
       paramsTuple: []
@@ -387,7 +387,7 @@ export interface Registry {
   }
   'api.email_verification_requests.store': {
     methods: ["POST"]
-    pattern: '/api/v1/auth/verification/send'
+    pattern: '/api/v1/auth/email-verification/requests'
     types: {
       body: {}
       paramsTuple: []
@@ -399,8 +399,8 @@ export interface Registry {
     }
   }
   'api.session.destroy': {
-    methods: ["POST"]
-    pattern: '/api/v1/auth/sign-out'
+    methods: ["DELETE"]
+    pattern: '/api/v1/auth/session'
     types: {
       body: {}
       paramsTuple: []
@@ -504,7 +504,7 @@ export interface Registry {
   }
   'api.invitation_deliveries.store': {
     methods: ["POST"]
-    pattern: '/api/v1/companies/:companyId/invitations/:id/resend'
+    pattern: '/api/v1/companies/:companyId/invitations/:id/deliveries'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/invitation').resendInvitationValidator)>>
       paramsTuple: [ParamValue, ParamValue]
@@ -530,7 +530,7 @@ export interface Registry {
   }
   'api.invitation_acceptances.store': {
     methods: ["POST"]
-    pattern: '/api/v1/invitations/:token/sign-up'
+    pattern: '/api/v1/invitations/:token/acceptance'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/invitation').acceptInvitationSignUpValidator)>>
       paramsTuple: [ParamValue]
@@ -554,19 +554,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['show']>>>
     }
   }
-  'api.admission_requests.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/admission/request'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
-    }
-  }
   'api.admission_requests.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/admission/requests'
@@ -580,48 +567,35 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
     }
   }
-  'api.admission_approvals.store': {
+  'api.admission_requests.store': {
     methods: ["POST"]
-    pattern: '/api/v1/admission/:userId/approve'
+    pattern: '/api/v1/admission/requests'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      paramsTuple: [ParamValue]
-      params: { userId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_approvals_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_approvals_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_approvals_controller').default['store']>>>
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
     }
   }
-  'api.admission_rejections.store': {
+  'api.admission_decisions.store': {
     methods: ["POST"]
-    pattern: '/api/v1/admission/:userId/reject'
+    pattern: '/api/v1/admission/requests/:userId/decisions'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
       paramsTuple: [ParamValue]
       params: { userId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_rejections_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_rejections_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_rejections_controller').default['store']>>>
-    }
-  }
-  'api.admission_revocations.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/admission/:userId/revoke'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      paramsTuple: [ParamValue]
-      params: { userId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_revocations_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_revocations_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_revocations_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
     }
   }
   'api.memberships.store': {
     methods: ["POST"]
-    pattern: '/api/v1/admission/complete'
+    pattern: '/api/v1/admission/membership'
     types: {
       body: {}
       paramsTuple: []

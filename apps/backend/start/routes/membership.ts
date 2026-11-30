@@ -20,8 +20,7 @@ router
       })
       .prefix('/companies/:companyId')
       .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
+        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
         middleware.companyScope(),
       ])
   })

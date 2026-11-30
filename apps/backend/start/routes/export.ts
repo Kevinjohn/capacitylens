@@ -13,10 +13,7 @@ router
           .get('/companies/:companyId/export', [controllers.CompanyExport, 'show'])
           .use(middleware.companyScope({ planning: true }))
       })
-      .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
-      ])
+      .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
   })
   .prefix(apiPrefix)
   .as('api')

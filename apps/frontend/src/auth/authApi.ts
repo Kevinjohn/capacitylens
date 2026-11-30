@@ -57,8 +57,9 @@ async function request<Name extends AuthRoute>(
   return { data: (payload as ResponseOf<ProductRoutes[Name]> | null)?.data ?? null, error: null }
 }
 
-const post = <Name extends AuthRoute>(name: Name, body: Route.Body<Name>) =>
-  // Every auth route takes no path parameters, so the body is its whole request.
+const send = <Name extends AuthRoute>(name: Name, body: Route.Body<Name>) =>
+  // Every auth route takes no path parameters, so the body is its whole request; the route's own
+  // verb (POST, PUT or DELETE) comes from the generated registry.
   request(name, { body } as unknown as RequestArgs<ProductRoutes[Name]>)
 
 /** Typed browser client for the product's session, credential, confirmation and admission endpoints. */
@@ -98,22 +99,22 @@ export const authApi = {
       throw error
     },
   },
-  signOut: () => post('api.session.destroy', {}),
-  requestPasswordReset: (email: string) => post('api.password_reset_requests.store', { email }),
-  inspectPasswordReset: (token: string) => post('api.password_resets.show', { token }),
+  signOut: () => send('api.session.destroy', {}),
+  requestPasswordReset: (email: string) => send('api.password_reset_requests.store', { email }),
+  inspectPasswordReset: (token: string) => send('api.password_resets.show', { token }),
   resetPassword: (input: Route.Body<'api.password_resets.update'>) =>
-    post('api.password_resets.update', input),
+    send('api.password_resets.update', input),
   /** Ends every sign-in, this one included, once the password changes. */
-  changePassword: (input: PasswordChangeInput) => post('api.password.update', input),
+  changePassword: (input: PasswordChangeInput) => send('api.password.update', input),
   /** Deletes the signed-in identity after re-entering its password; the server ends the sign-in. */
-  deleteAccount: (input: Route.Body<'api.account.destroy'>) => post('api.account.destroy', input),
-  sendEmailVerification: () => post('api.email_verification_requests.store', {}),
-  inspectEmailVerification: (token: string) => post('api.email_verifications.show', { token }),
+  deleteAccount: (input: Route.Body<'api.account.destroy'>) => send('api.account.destroy', input),
+  sendEmailVerification: () => send('api.email_verification_requests.store', {}),
+  inspectEmailVerification: (token: string) => send('api.email_verifications.show', { token }),
   /** Confirms the address and sets the password the person chose. */
   completeEmailVerification: (input: Route.Body<'api.email_verifications.update'>) =>
-    post('api.email_verifications.update', input),
+    send('api.email_verifications.update', input),
   admissionStatus: () => request('api.admission.show', {}),
-  requestAdmission: () => post('api.admission_requests.store', {}),
+  requestAdmission: () => send('api.admission_requests.store', {}),
   /** Creates the admitted identity's company membership; never restores suspended access. */
-  completeMembership: () => post('api.memberships.store', {}),
+  completeMembership: () => send('api.memberships.store', {}),
 }

@@ -111,7 +111,7 @@ test.describe('database-backed resilience', () => {
   }) => {
     await openApp(page, '/clients')
     const secondContext = await newObservedContext({ baseURL: new URL(page.url()).origin })
-    const secondSignIn = await secondContext.request.post(`${API}/api/v1/auth/sign-in`, {
+    const secondSignIn = await secondContext.request.post(`${API}/api/v1/auth/session`, {
       data: { email: 'admin@admin.admin', password: 'auth-e2e-password-2026' },
       headers: { 'sec-fetch-site': 'same-origin' },
     })

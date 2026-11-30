@@ -44,10 +44,7 @@ describe('SPA content security policy', () => {
     expect(targets.length).toBeGreaterThan(0)
     expect(new Set(targets)).toEqual(new Set(['http://api:8787']))
     expect(nginx).not.toMatch(/proxy_ssl_|capacitylens-internal-tls/)
-    for (const declaration of [
-      'location /api/ {',
-      'location ~ ^/api/v1/invitations/[^/]+/(sign-up|preview)$ {',
-    ]) {
+    for (const declaration of ['location /api/ {', 'location ~ ^/api/v1/invitations/[^/]+/ {']) {
       const block = locationBlock(nginx, declaration)
       expect(block).toContain('proxy_set_header Host $http_host;')
       expect(block).toContain('proxy_set_header X-Forwarded-For $remote_addr;')

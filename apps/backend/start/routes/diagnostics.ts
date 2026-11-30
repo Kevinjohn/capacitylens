@@ -11,11 +11,7 @@ router
       .group(() => {
         router.get('/diagnostics', [controllers.Diagnostics, 'show'])
       })
-      .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
-        sensitive(),
-      ])
+      .use([middleware.auth({ guards: ['web_effective'], access: 'admitted' }), sensitive()])
   })
   .prefix(apiPrefix)
   .as('api')

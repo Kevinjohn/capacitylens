@@ -15,7 +15,7 @@ router
           .use(middleware.companyScope())
         router.delete('/masquerade', [controllers.Masquerade, 'destroy'])
       })
-      .use([middleware.accountGate({ access: 'limited' }), middleware.auth({ guards: ['web'] })])
+      .use(middleware.auth({ guards: ['web'], access: 'limited' }))
     router.get('/masquerade', [controllers.Masquerade, 'show'])
   })
   .prefix(apiPrefix)

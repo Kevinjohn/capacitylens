@@ -39,3 +39,19 @@ describe('admission list query', () => {
     expect(sent.signal.aborted).toBe(true)
   })
 })
+
+describe('admission decision', () => {
+  it.each(['approve', 'reject', 'revoke'] as const)(
+    'sends %s in the body of the one decisions route',
+    async (decision) => {
+      await admissionRequests.decideAdmission('user 1', decision)
+      const requests = await mocks.requests.read()
+      const sent = requests.at(-1)
+      if (!sent) throw new Error('Expected admission decision')
+      expect(sent.method).toBe('POST')
+      expect(sent.path).toBe('/api/v1/admission/requests/user%201/decisions')
+      expect(JSON.parse(String(sent.body))).toEqual({ decision })
+      expect(sent.credentials).toBe('include')
+    }
+  )
+})

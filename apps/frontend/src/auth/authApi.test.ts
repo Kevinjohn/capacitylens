@@ -30,7 +30,7 @@ describe('product auth api', () => {
     expect(fetchMock).toHaveBeenCalledOnce()
     if (!sent) throw new Error('Expected captured request')
     const request = sent
-    expect(request.url).toBe(`${window.location.origin}/api/v1/auth/sign-in`)
+    expect(request.url).toBe(`${window.location.origin}/api/v1/auth/session`)
     expect(request.method).toBe('POST')
     expect(request.credentials).toBe('include')
     expect(timeout).toHaveBeenCalledWith(15_000)
@@ -212,12 +212,12 @@ describe('product auth api', () => {
 
     const sent = await requests.read()
     expect(sent.map(({ path }) => path)).toEqual([
-      '/api/v1/auth/request-reset',
-      '/api/v1/auth/reset-password',
-      '/api/v1/auth/change-password',
-      '/api/v1/auth/sign-out',
+      '/api/v1/auth/password-reset/requests',
+      '/api/v1/auth/password-reset',
+      '/api/v1/auth/password',
+      '/api/v1/auth/session',
     ])
-    expect(sent.map(({ method }) => method)).toEqual(['POST', 'POST', 'POST', 'POST'])
+    expect(sent.map(({ method }) => method)).toEqual(['POST', 'PUT', 'PUT', 'DELETE'])
     expect(sent.map(({ body }) => JSON.parse(String(body)))).toEqual([
       { email: 'bruce@example.test' },
       { token: 'single-use-token', newPassword: 'new-password' },

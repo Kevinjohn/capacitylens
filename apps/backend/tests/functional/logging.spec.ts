@@ -297,7 +297,7 @@ test.group('general HTTP logging privacy', (group) => {
 
     assert.equal(result.status(), 400)
     assert.include(output, 'POST')
-    assert.include(output, '"path":"/api/v1/import/apply"')
+    assert.include(output, '"path":"/api/v1/import"')
     assert.include(output, '400')
     assert.notInclude(output, secret)
   })
@@ -316,7 +316,7 @@ test.group('general HTTP logging privacy', (group) => {
     )
 
     assert.equal(result.status(), 400)
-    assert.include(output, '/api/v1/import/apply')
+    assert.include(output, '"path":"/api/v1/import"')
     assert.notInclude(output, secret)
     assert.notInclude(output, 'stack')
   })

@@ -115,7 +115,7 @@ async function postSignUp(
   email: string,
   name = email.split('@')[0]
 ): Promise<string> {
-  const res = await ctx.post(`${AUTH_API}/api/v1/auth/sign-up`, {
+  const res = await ctx.post(`${AUTH_API}/api/v1/auth/account`, {
     data: { email, password: AUTH_PASSWORD, name },
     headers: { 'sec-fetch-site': 'same-origin' },
   })

@@ -249,7 +249,7 @@ describe('Company-wide people anonymisation', () => {
     const [request] = await Promise.all(sent)
     const timeoutMs = vi.mocked(fetchApi).mock.calls[0]?.[2]
     if (!request) throw new Error('Anonymisation request was not sent.')
-    expect(request.path).toBe(`/api/v1/companies/${DEFAULT_COMPANY_ID}/anonymise`)
+    expect(request.path).toBe(`/api/v1/companies/${DEFAULT_COMPANY_ID}/anonymisation`)
     expect(request.method).toBe('POST')
     expect(JSON.parse(request.body ?? 'null')).toEqual({ confirmationId: 'proof-one' })
     expect(timeoutMs).toEqual(expect.any(Number))
