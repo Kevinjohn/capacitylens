@@ -26,13 +26,13 @@ function startInWorker() {
       '--input-type=module',
       '-e',
       `const { startWorkerServer } = await import(${JSON.stringify(workerServerUrl)});
-const { target } = await startWorkerServer();
-process.stdout.write(JSON.stringify(target) + '\\n');
+const { target, apiPort, launcherPid } = await startWorkerServer();
+process.stdout.write(JSON.stringify({ target, apiPort, launcherPid }) + '\\n');
 setInterval(() => {}, 1000);`,
     ],
     { stdio: ['ignore', 'pipe', 'inherit'] }
   )
-  const target = new Promise((resolve, reject) => {
+  const started = new Promise((resolve, reject) => {
     let output = ''
     child.stdout.setEncoding('utf8').on('data', (chunk) => {
       output += chunk
@@ -40,21 +40,36 @@ setInterval(() => {}, 1000);`,
     })
     child.once('exit', (code, signal) => reject(new Error(`worker exited (${code ?? signal})`)))
   })
-  return { child, target }
+  return { child, started }
 }
 
-const port = (target) => Number(new URL(target.api).port)
+function processGroupAlive(group) {
+  try {
+    process.kill(-group, 0)
+    return true
+  } catch (error) {
+    if (error.code === 'ESRCH') return false
+    throw error
+  }
+}
+
+/** The API behind the proxy is gone: its port is free and its launcher's process group is empty. */
+async function apiStopped({ apiPort, launcherPid }) {
+  return !processGroupAlive(launcherPid) && !(await portInUse(apiPort))
+}
 
 test(
   'a killed worker takes its server down, and the next worker removes the files it left',
   { timeout: 180_000 },
   async () => {
     const worker = startInWorker()
-    const abandoned = await worker.target
+    const killed = await worker.started
+    const abandoned = killed.target
     try {
-      assert.equal(await portInUse(port(abandoned)), true)
+      assert.equal(await portInUse(killed.apiPort), true)
+      assert.equal(processGroupAlive(killed.launcherPid), true)
       worker.child.kill('SIGKILL')
-      await waitUntil(async () => !(await portInUse(port(abandoned))), 'the server stopped')
+      await waitUntil(() => apiStopped(killed), 'the killed worker’s API stopped')
       assert.equal(existsSync(abandoned.databasePath), true, 'a killed worker runs no teardown')
 
       const server = await startWorkerServer()
@@ -65,11 +80,14 @@ test(
       } finally {
         await server.stop()
       }
-      assert.equal(await portInUse(port(server.target)), false)
+      assert.equal(await apiStopped(server), true, 'stop ends the API and its launcher')
+      assert.equal(await portInUse(server.proxy.port), false, 'stop closes the proxy')
       for (const path of [server.target.databasePath, server.target.templatePath])
         assert.equal(existsSync(path), false, path)
     } finally {
       worker.child.kill('SIGKILL')
+      // A server left behind by a failed run must not outlive the test.
+      if (processGroupAlive(killed.launcherPid)) process.kill(-killed.launcherPid, 'SIGKILL')
     }
   }
 )

@@ -21,6 +21,10 @@ export interface WorkerServer {
   baseURL: string
   /** Every browser and fixture request reaches the API through this proxy. */
   proxy: DrainProxy
+  /** The API's own loopback port, behind the proxy. */
+  apiPort: number
+  /** The launcher's process id, which is also its process group id. */
+  launcherPid: number
   stop: () => Promise<void>
 }
 
@@ -143,8 +147,9 @@ export async function startWorkerServer(): Promise<WorkerServer> {
   let lastError: unknown
   for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
     let child: ChildProcess
+    const apiPort = await freePort()
     try {
-      child = await launch(await freePort(), proxy, target)
+      child = await launch(apiPort, proxy, target)
     } catch (error) {
       lastError = error
       removeDatabase(target)
@@ -162,7 +167,7 @@ export async function startWorkerServer(): Promise<WorkerServer> {
       await stop()
       throw error
     }
-    return { target, baseURL: target.api, proxy, stop }
+    return { target, baseURL: target.api, proxy, apiPort, launcherPid: child.pid ?? 0, stop }
   }
   await proxy.close()
   throw lastError
