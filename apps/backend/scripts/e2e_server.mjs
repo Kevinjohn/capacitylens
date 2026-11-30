@@ -19,21 +19,32 @@ function option(name) {
 }
 
 const portLane = ports()
-// A database server belongs to one Playwright worker, which chooses its port and SQLite file.
+// A database server belongs to one Playwright worker, which chooses its port and SQLite file. The
+// browser reaches it through the worker's proxy, so its public origin names the proxy's port.
 const workerPort = option('--port')
+const workerPublicPort = option('--public-port')
 const workerDatabase = option('--database')
-if (flavour === 'db' && (!/^[1-9]\d*$/.test(workerPort ?? '') || !workerDatabase))
-  throw new Error('Database E2E servers require --port <n> and --database <file>.')
-if (flavour === 'auth' && (workerPort || workerDatabase))
+const portPattern = /^[1-9]\d*$/
+if (
+  flavour === 'db' &&
+  (!portPattern.test(workerPort ?? '') ||
+    !portPattern.test(workerPublicPort ?? '') ||
+    !workerDatabase)
+)
+  throw new Error(
+    'Database E2E servers require --port <n>, --public-port <n> and --database <file>.'
+  )
+if (flavour === 'auth' && (workerPort || workerPublicPort || workerDatabase))
   throw new Error('The auth E2E server uses its port lane port and database.')
 const port = flavour === 'db' ? Number(workerPort) : portLane.authApi
+const publicPort = flavour === 'db' ? Number(workerPublicPort) : port
 const database = flavour === 'db' ? workerDatabase : '.auth-e2e.db'
 // A Playwright worker starts this script with an IPC channel, which closes when the worker exits,
 // even when it is killed; the server then stops instead of outliving the run.
 if (process.channel) process.once('disconnect', () => process.kill(process.pid, 'SIGTERM'))
-// A database worker serves the built SPA from its own port; the auth flavour's page comes from its
-// Vite server. Naming the page's port keeps the development default origins out of either list.
-const webPort = flavour === 'db' ? port : portLane.authWeb
+// A database worker serves the built SPA from its public port; the auth flavour's page comes from
+// its Vite server. Naming the page's port keeps the development default origins out of either list.
+const webPort = flavour === 'db' ? publicPort : portLane.authWeb
 const serverDirectory = new URL('../', import.meta.url)
 const env = {
   ...process.env,
@@ -41,7 +52,7 @@ const env = {
   HOST: '127.0.0.1',
   LOG_LEVEL: 'error',
   APP_KEY: 'capacitylens-e2e-key-0123456789abcdef',
-  APP_URL: `http://127.0.0.1:${port}`,
+  APP_URL: `http://127.0.0.1:${publicPort}`,
   CAPACITYLENS_DB: database,
   CAPACITYLENS_ALLOW_RESET: '1',
   // Matches FIXED_NOW in e2e/browserTestKit.ts, so the server's today is the browser's.
@@ -62,7 +73,7 @@ const env = {
   CAPACITYLENS_CREATE_ADMIN_ADMIN: flavour === 'auth' ? 'false' : '1',
   CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: flavour === 'auth' ? '' : 'auth-e2e-password-2026',
   CAPACITYLENS_ALLOW_OPEN_SIGN_UP: '1',
-  CAPACITYLENS_PUBLIC_URL: `http://localhost:${port}`,
+  CAPACITYLENS_PUBLIC_URL: `http://localhost:${publicPort}`,
   CAPACITYLENS_CORS_ORIGIN: `http://localhost:${webPort},http://127.0.0.1:${webPort}`,
 }
 

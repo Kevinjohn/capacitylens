@@ -475,8 +475,9 @@ removed entry retires its number.
 - Local commands and CI validate the same behaviour. A test run passes only when its process exits.
 - The browser-test reset switch stays: the browser-test launcher sets it, and production refuses
   to start with it set. The server has no reset route and no request hook. Each Playwright worker
-  starts its own server and SQLite file, and restores the company data itself, through SQLite,
-  after the previous test's browser contexts have closed and before the next test's open.
+  starts its own server and SQLite file behind a test-only proxy, and restores the company data
+  itself, through SQLite, after the previous test's browser contexts have closed and the proxy
+  has no request in flight, and before the next test's open.
 
 ## Module boundaries
 

@@ -3,6 +3,8 @@ import { ensureDbTestAdmin, resetServer } from './serverTestState'
 import { startWorkerServer } from './workerServer'
 import type { WorkerServer } from './workerServer'
 
+/** How long a reset waits for the previous test's requests; a request still running fails it. */
+const drainTimeoutMs = 5_000
 const admin = { email: 'admin@admin.admin', password: 'auth-e2e-password-2026' }
 
 type WorkerFixtures = { dbServer: WorkerServer }
@@ -24,23 +26,24 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { scope: 'worker', timeout: 180_000 },
   ],
   /**
-   * Restores the company data before the test's browser context and request context exist.
+   * Restores the company data once nothing from the previous test can still reach the API, and
+   * before the test's browser context and request context exist.
    *
    * No request from the previous test can race the restore:
    * - one worker runs its tests one after another, and Playwright finishes a test's teardown,
    *   which closes its `context`, its pages and its `request` context, before the next test's
-   *   fixtures start;
-   * - `newObservedContext` closes the secondary contexts it opened in that same teardown;
+   *   fixtures start; `newObservedContext` closes the secondary contexts it opened in that same
+   *   teardown, and any browser context still open here outlived its test and is closed first;
+   * - closing a context ends its requests only on the browser side, so the restore then waits for
+   *   the worker's proxy to drain: every request that reached it has been answered by the API,
+   *   even one whose browser had already gone, and a request still running fails the test by name;
    * - the default `context` and the `request` fixture read `baseURL`, which waits for this
-   *   fixture, so the current test opens nothing before the restore;
-   * - any browser context still open at this point outlived its test, so it is closed first.
-   *
-   * Closing a context ends its requests on the browser side. A handler the server had already
-   * started keeps running; the restore's `BEGIN IMMEDIATE` waits for a write transaction it holds.
+   *   fixture, so the current test sends nothing before the restore.
    */
   dbReset: [
     async ({ browser, dbServer }, use) => {
       await Promise.all(browser.contexts().map((context) => context.close()))
+      await dbServer.proxy.waitForDrain(drainTimeoutMs)
       resetServer({ target: dbServer.target })
       await use()
     },

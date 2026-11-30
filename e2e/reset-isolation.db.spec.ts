@@ -2,9 +2,16 @@ import { test, expect } from './dbFixtures'
 import { requireStateRows, serverState } from './serverTestState'
 
 const LEAK_PREFIX = 'Leaked write'
+const HELD_CLIENT = 'Held write'
+// Longer than a test's teardown and the next test's setup take, so the write is still on its way to
+// the server when the next test's reset starts.
+const HOLD_MS = 1_500
 
-// The second test must follow the first on the same worker, against the same server.
+// Each test must follow the previous one on the same worker, against the same server.
 test.describe.configure({ mode: 'serial' })
+
+/** The server's answer to the held write of the second test, read by the third. */
+let heldAnswer: Promise<number> | undefined
 
 test.describe('per-test reset', () => {
   test('a test may end while its page is still writing', async ({ page, request }) => {
@@ -54,6 +61,46 @@ test.describe('per-test reset', () => {
       .toBe(true)
   })
 
+  test('a test may end while its last write has not reached the server yet', async ({
+    page,
+    dbServer,
+  }) => {
+    // The proxy keeps the write from the server until after this test's context has closed.
+    const hold = dbServer.proxy.holdNext(
+      (method, path) => method === 'POST' && path.endsWith('/planning/mutations'),
+      HOLD_MS
+    )
+    heldAnswer = hold.answered
+    await page.goto('/health/ready')
+    await page.evaluate(async (name) => {
+      const read = async (path: string) =>
+        ((await (await fetch(path)).json()) as { data: Record<string, unknown> }).data
+      const mode = await read('/api/v1/masquerade?companyId=a-studio')
+      const planning = await read('/api/v1/companies/a-studio/planning')
+      // Not awaited: the page closes while the write is held. Its browser-side failure is expected.
+      void fetch('/api/v1/companies/a-studio/planning/mutations', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-Masquerade-Context': String(mode.masqueradeToken),
+        },
+        body: JSON.stringify({
+          mutationId: crypto.randomUUID(),
+          baseRevision: planning.revision,
+          intent: {
+            operation: 'catalogue.create',
+            entity: {
+              entity: 'clients',
+              id: crypto.randomUUID(),
+              fields: { name, color: '#76a5e7' },
+            },
+          },
+        }),
+      }).catch((error: unknown) => console.info('The held write ended with its page:', error))
+    }, HELD_CLIENT)
+    await hold.held
+  })
+
   test('the next test starts from the seed, with no browser context left from the last', async ({
     browser,
     context,
@@ -61,9 +108,15 @@ test.describe('per-test reset', () => {
   }) => {
     expect(browser.contexts()).toHaveLength(1)
     expect(browser.contexts()[0]).toBe(context)
+    // The held write reached the server and committed; the reset still removed it.
+    expect(await heldAnswer).toBe(200)
     // Long enough for a write loop that survived the teardown to commit again.
     await new Promise((resolve) => setTimeout(resolve, 1_000))
     const clients = requireStateRows(await serverState(request), 'clients')
-    expect(clients.filter((client) => client.name?.startsWith(LEAK_PREFIX))).toEqual([])
+    expect(
+      clients.filter(
+        (client) => client.name?.startsWith(LEAK_PREFIX) || client.name === HELD_CLIENT
+      )
+    ).toEqual([])
   })
 })

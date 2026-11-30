@@ -5,6 +5,8 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { terminateProcessTree } from '../tooling/devProcesses.mjs'
+import { startDrainProxy } from './drainProxy.ts'
+import type { DrainProxy } from './drainProxy.ts'
 import { configureServerTarget, prepareServerTemplate } from './serverTestState.ts'
 import type { ServerTarget } from './serverTestState.ts'
 
@@ -13,10 +15,12 @@ const launcher = join(backendDirectory, 'scripts/e2e_server.mjs')
 const readinessTimeoutMs = 120_000
 const startAttempts = 3
 
-/** One Playwright worker's API, serving the built SPA, and its SQLite file. */
+/** One Playwright worker's API, serving the built SPA, its SQLite file and the proxy in front. */
 export interface WorkerServer {
   target: ServerTarget
   baseURL: string
+  /** Every browser and fixture request reaches the API through this proxy. */
+  proxy: DrainProxy
   stop: () => Promise<void>
 }
 
@@ -80,12 +84,25 @@ async function waitForReady(child: ChildProcess, url: string, output: () => stri
   )
 }
 
-async function launch(port: number, target: ServerTarget): Promise<ChildProcess> {
+async function launch(
+  port: number,
+  proxy: DrainProxy,
+  target: ServerTarget
+): Promise<ChildProcess> {
   // Its own process group, so the teardown stops the launcher and the server it starts together.
   // The IPC channel stops them when this worker dies without a teardown.
   const child = spawn(
     process.execPath,
-    [launcher, 'db', '--port', String(port), '--database', target.databasePath],
+    [
+      launcher,
+      'db',
+      '--port',
+      String(port),
+      '--public-port',
+      String(proxy.port),
+      '--database',
+      target.databasePath,
+    ],
     { cwd: backendDirectory, detached: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }
   )
   let output = ''
@@ -96,7 +113,8 @@ async function launch(port: number, target: ServerTarget): Promise<ChildProcess>
   child.stderr?.on('data', keep)
   child.once('error', (error) => keep(Buffer.from(`\n${error.stack ?? error.message}`)))
   try {
-    await waitForReady(child, `http://127.0.0.1:${port}/health/ready`, () => output)
+    proxy.forwardTo(port)
+    await waitForReady(child, `http://127.0.0.1:${proxy.port}/health/ready`, () => output)
     return child
   } catch (error) {
     await terminateProcessTree(child)
@@ -105,26 +123,28 @@ async function launch(port: number, target: ServerTarget): Promise<ChildProcess>
 }
 
 /**
- * Start this worker's API on a free port with its own SQLite file, and snapshot its company.
+ * Start this worker's API on a free port with its own SQLite file, behind a drain proxy, and
+ * snapshot its company.
  *
- * Nothing is shared with another worker or another run: the kernel hands out the port and the file
- * is named after this worker's process. Another process can take the port between the probe and
- * the bind; the launch then fails before readiness and is retried on a new port.
+ * Nothing is shared with another worker or another run: the kernel hands out both ports and the
+ * file is named after this worker's process. Another process can take the API port between the
+ * probe and the bind; the launch then fails before readiness and is retried on a new port. The
+ * proxy binds its own port directly, and the browser only ever sees that one.
  */
 export async function startWorkerServer(): Promise<WorkerServer> {
   removeAbandonedDatabases()
   const databasePath = join(backendDirectory, 'tmp', `e2e-worker-${process.pid}.db`)
+  const proxy = await startDrainProxy()
+  const target: ServerTarget = Object.freeze({
+    api: `http://localhost:${proxy.port}`,
+    databasePath,
+    templatePath: `${databasePath}.template`,
+  })
   let lastError: unknown
   for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
-    const port = await freePort()
-    const target: ServerTarget = Object.freeze({
-      api: `http://localhost:${port}`,
-      databasePath,
-      templatePath: `${databasePath}.template`,
-    })
     let child: ChildProcess
     try {
-      child = await launch(port, target)
+      child = await launch(await freePort(), proxy, target)
     } catch (error) {
       lastError = error
       removeDatabase(target)
@@ -132,6 +152,7 @@ export async function startWorkerServer(): Promise<WorkerServer> {
     }
     const stop = async () => {
       await terminateProcessTree(child, { graceMs: 10_000 })
+      await proxy.close()
       removeDatabase(target)
     }
     try {
@@ -141,7 +162,8 @@ export async function startWorkerServer(): Promise<WorkerServer> {
       await stop()
       throw error
     }
-    return { target, baseURL: target.api, stop }
+    return { target, baseURL: target.api, proxy, stop }
   }
+  await proxy.close()
   throw lastError
 }
