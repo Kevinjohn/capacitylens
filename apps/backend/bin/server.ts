@@ -9,7 +9,6 @@
 |
 */
 
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 const { assertSupportedNodeVersion } = await import('#bin/node_version')
 assertSupportedNodeVersion()
 const { failUnsettledStart } = await import('#bin/unsettled_start')
@@ -38,13 +37,6 @@ const IMPORTER = (filePath: string) => {
 
 let logConnectionDrop: (entry: Record<string, unknown>) => void = () => {}
 let terminateApplication: (() => Promise<void>) | undefined
-// The reset harness lives in the repository's development tooling, outside the backend's source
-// root, so its signature is restated here rather than imported.
-type E2eRequestActivity = (
-  server: Server,
-  handler: (request: IncomingMessage, response: ServerResponse) => void | Promise<void>
-) => void
-let installE2eHarness: E2eRequestActivity | undefined
 
 const start = new Ignitor(APP_ROOT, { importer: IMPORTER })
   .tap((app) => {
@@ -55,27 +47,12 @@ const start = new Ignitor(APP_ROOT, { importer: IMPORTER })
     app.booted(async () => {
       const { default: logger } = await import('@adonisjs/core/services/logger')
       logConnectionDrop = (entry) => logger.warn(entry)
-
-      // The isolated-worker harness is loaded only for a reset-enabled server, so an ordinary
-      // start keeps the framework's own request wiring and never evaluates the harness modules.
-      const { default: capacitylens } = await import('#config/capacitylens')
-      if (!capacitylens.allowReset) return
-      const { installE2eRequestActivity } =
-        (await import('@capacitylens/tooling/e2e_request_activity')) as {
-          installE2eRequestActivity: E2eRequestActivity
-        }
-      installE2eHarness = installE2eRequestActivity
     })
     app.listen('SIGTERM', () => app.terminate())
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
   })
   .httpServer()
-  .start((handler) => {
-    if (!installE2eHarness) return configureNodeServer(createServer(handler), logConnectionDrop)
-    const server = createServer()
-    installE2eHarness(server, handler)
-    return configureNodeServer(server, logConnectionDrop)
-  })
+  .start((handler) => configureNodeServer(createServer(handler), logConnectionDrop))
   .catch(async (error) => {
     process.exitCode = 1
     prettyPrintError(error)

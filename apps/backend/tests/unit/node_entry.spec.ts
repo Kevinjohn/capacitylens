@@ -6,7 +6,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { PORT_LANE_CEILING, portsForPortLane, resolvePortLane } from '@capacitylens/tooling/ports'
-import { operatorFixture, withOperatorServer } from '#tests/helpers/operator_command_helpers'
 
 test.group('node entry', () => {
   test('native web and Ace entries refuse unsupported Node before creating a database', ({
@@ -70,54 +69,6 @@ test.group('node entry', () => {
     assert.match(output, /Missing environment variable "APP_KEY"/)
     // An error thrown outside the Ignitor chain reaches Node's own uncaught-exception dump instead.
     assert.notMatch(output, /Node\.js v\d/)
-  })
-
-  test('native web entry loads the isolated-worker harness and its request tag only when reset is enabled', async ({
-    assert,
-    test: t,
-  }) => {
-    // `timeout` only sets the option for a test that has not started; an awaiting test must reset the live timer.
-    t.resetTimeout(60000)
-    const f = operatorFixture()
-    try {
-      assert.equal(f.command(['app:upgrade']).status, 0)
-      const preload = join(f.root, 'trace-harness.mjs')
-      writeFileSync(
-        preload,
-        `import { registerHooks } from 'node:module';
-registerHooks({
-  load(url, context, nextLoad) {
-    if (url.includes('/tooling/e2e_')) process.stderr.write('harness-loaded\\n');
-    return nextLoad(url, context);
-  },
-});`
-      )
-      for (const [allowReset, loaded] of [
-        ['false', false],
-        ['true', true],
-      ] as const) {
-        const stderr = await withOperatorServer(
-          f,
-          async (origin) => {
-            // The per-test request tag exists only on a reset-enabled server: without the switch
-            // the control request is an ordinary unknown address and no request is refused as stale.
-            const control = await fetch(`${origin}/__e2e/epoch?next=probe-tag`, { method: 'POST' })
-            assert.equal(control.status === 200, loaded, `control reset=${allowReset}`)
-            const stale = await fetch(`${origin}/api/v1/auth/me`, {
-              headers: { 'x-e2e-epoch': 'another-tag' },
-            })
-            assert.equal(stale.status, loaded ? 409 : 401, `stale tag reset=${allowReset}`)
-          },
-          {
-            nodeArgs: [`--import=${preload}`],
-            environment: { CAPACITYLENS_ALLOW_RESET: allowReset },
-          }
-        )
-        assert.equal(stderr.includes('harness-loaded'), loaded, `reset=${allowReset}: ${stderr}`)
-      }
-    } finally {
-      f.cleanup()
-    }
   })
 
   test('test entry exits at once against a stale test database and names the file', ({

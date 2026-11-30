@@ -2,7 +2,7 @@
   "name": "@capacitylens/tooling",
   "private": true,
   "type": "module",
-  "description": "Port lanes, process control and the end-to-end harness shared by the repository scripts and the backend.",
+  "description": "Port lanes and process control shared by the repository scripts and the backend.",
   "exports": {
     "./devProcesses": {
       "types": "./devProcesses.d.mts",
@@ -15,7 +15,6 @@
     "./smokeSchedule": {
       "types": "./smokeSchedule.d.mts",
       "default": "./smokeSchedule.mjs"
-    },
-    "./e2e_request_activity": "./e2e_request_activity.ts"
+    }
   }
 }

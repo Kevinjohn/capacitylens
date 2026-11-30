@@ -38,7 +38,7 @@ const capacitylens = {
   get mailHost() {
     return env.get('CAPACITYLENS_MAIL_HOST')
   },
-  /** Whether the browser-test reset harness may run; production refuses it. */
+  /** Marks a disposable test server whose database the tests reset; production refuses it. */
   get allowReset() {
     return env.get('CAPACITYLENS_ALLOW_RESET')
   },
