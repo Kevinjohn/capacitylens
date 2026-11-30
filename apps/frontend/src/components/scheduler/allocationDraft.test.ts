@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
 import { MAX_HOURS_PER_DAY } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import { formatShortDate } from '@/lib/dateDisplay'
 import { makeAllocation } from '@/test/fixtures'
 import { resolveEndDate, validateAllocationDraft } from './allocationDraft'
 import type {
@@ -27,6 +26,7 @@ function validInput(
     usesTypedDateRange: true,
     typedDateSpanTooLong: false,
     isBlocks: false,
+    dateStyle: 'day-month',
     isDays: false,
     isExternal: false,
     validDaysOver: true,
@@ -197,9 +197,9 @@ describe('validateAllocationDraft', () => {
 
   it('rejects a cutoff after the maximum and accepts one equal to it', () => {
     expectRejected(
-      { repeat: validRepeat({ maximum: '2027-01-24' }) },
+      { repeat: validRepeat({ maximum: '2027-01-24' }), dateStyle: 'month-day' },
       'repeatUntil',
-      m.form_allocation_err_repeat_until_after_max({ max: formatShortDate('2027-01-24') })
+      m.form_allocation_err_repeat_until_after_max({ max: 'Sun Jan 24th' })
     )
     expectAccepted({ repeat: validRepeat({ maximum: '2027-01-25' }) })
   })

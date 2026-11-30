@@ -8,7 +8,7 @@ import type {
 } from 'react'
 import { Repeat2 } from 'lucide-react'
 import { resolveAccessibleBarColors } from '@/lib/barColors'
-import type { ID } from '@capacitylens/shared/types/entities'
+import type { DateStyle, ID } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { useCanEdit } from '@/auth/permissionContext'
 import { formatDayMonthEndpoint, formatDayMonthRange } from '@/lib/dateDisplay'
@@ -49,6 +49,7 @@ interface AllocationBarProps {
 interface AriaLabelInput {
   bar: BarLayout
   canEdit: boolean
+  dateStyle: DateStyle
   hideHours: boolean
   label: string
   showTaskFieldInSchedule: boolean
@@ -58,6 +59,7 @@ interface AriaLabelInput {
 function buildAriaLabel({
   bar,
   canEdit,
+  dateStyle,
   hideHours,
   label,
   showTaskFieldInSchedule,
@@ -69,11 +71,11 @@ function buildAriaLabel({
       ? ''
       : m.scheduler_bar_aria_hours({ hours: roundToHundredths(bar.allocation.hoursPerDay) }),
     status: statusAnnotation ? m.scheduler_bar_aria_status({ status: statusAnnotation }) : '',
-    start: formatDayMonthEndpoint(bar.allocation.startDate, bar.allocation.endDate),
-    end: formatDayMonthEndpoint(bar.allocation.endDate, bar.allocation.startDate),
+    start: formatDayMonthEndpoint(bar.allocation.startDate, bar.allocation.endDate, dateStyle),
+    end: formatDayMonthEndpoint(bar.allocation.endDate, bar.allocation.startDate, dateStyle),
     series: bar.seriesEnd
       ? m.scheduler_bar_aria_series({
-          end: formatDayMonthEndpoint(bar.seriesEnd, bar.allocation.startDate),
+          end: formatDayMonthEndpoint(bar.seriesEnd, bar.allocation.startDate, dateStyle),
         })
       : '',
   }
@@ -89,15 +91,22 @@ function buildAriaLabel({
   return m.scheduler_bar_aria_viewer({ ...shared, label: viewerLabel, note, task })
 }
 
-function useBarAriaLabel(input: AriaLabelInput) {
+function useBarAriaLabel(input: Omit<AriaLabelInput, 'dateStyle'>) {
   const { bar, canEdit, hideHours, label, showTaskFieldInSchedule, viewerLabel } = input
-  // Date style is an explicit name dependency because its module-level formatter mirror cannot trigger memo invalidation by itself.
   const dateStyle = useDateStyle()
-  // Memoise formatting so pointer-only updates reuse the accessible name. Date style is a real dependency even though the formatter reads it from a module mirror.
+  // Memoise formatting so pointer-only updates reuse the accessible name.
   return useMemo(
-    () => buildAriaLabel({ bar, canEdit, hideHours, label, showTaskFieldInSchedule, viewerLabel }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the style is a real input to the name
-    [bar, canEdit, hideHours, label, showTaskFieldInSchedule, viewerLabel, dateStyle]
+    () =>
+      buildAriaLabel({
+        bar,
+        canEdit,
+        dateStyle,
+        hideHours,
+        label,
+        showTaskFieldInSchedule,
+        viewerLabel,
+      }),
+    [bar, canEdit, dateStyle, hideHours, label, showTaskFieldInSchedule, viewerLabel]
   )
 }
 
@@ -421,6 +430,7 @@ function BarPopover({
   'background' | 'bar' | 'hideHours' | 'popoverFooter' | 'showTaskFieldInSchedule'
 >) {
   const statusAnnotation = resolveAllocationStatusAnnotation(bar.allocation.status)
+  const dateStyle = useDateStyle()
   return (
     <TooltipContent
       side="bottom"
@@ -448,7 +458,7 @@ function BarPopover({
         </div>
       )}
       <div className="text-muted-foreground">
-        {formatDayMonthRange(bar.allocation.startDate, bar.allocation.endDate)}
+        {formatDayMonthRange(bar.allocation.startDate, bar.allocation.endDate, dateStyle)}
         {hideHours
           ? ''
           : m.scheduler_bar_pop_hours({ hours: roundToHundredths(bar.allocation.hoursPerDay) })}
@@ -458,7 +468,7 @@ function BarPopover({
         <div className="mt-1 text-muted-foreground">
           <Repeat2 aria-hidden className="mr-1 inline size-3" />
           {m.scheduler_bar_pop_series({
-            end: formatDayMonthEndpoint(bar.seriesEnd, bar.allocation.startDate),
+            end: formatDayMonthEndpoint(bar.seriesEnd, bar.allocation.startDate, dateStyle),
           })}
         </div>
       )}

@@ -1,6 +1,4 @@
 import { create } from 'zustand'
-import { setActiveDateStyle } from '@/lib/dateDisplay'
-import { resolveDateStyle } from './selectors'
 import { createCompanySlice } from './slices/companySlice'
 import { createAllocationSlice } from './slices/allocationSlice'
 import { createPlanningSessionSlice } from './slices/planningSessionSlice'
@@ -51,13 +49,6 @@ export const useStore = create<StoreState>()((set, get, store) => {
     ...createAllocationSlice(internals)(set, get, store),
     ...createTypedPlanningActions(get, internals),
   }
-})
-
-// Mirror company date style synchronously before React is notified so rendering and
-// imperative notices read the same convention. Seed the mirror for the initial paint.
-setActiveDateStyle(resolveDateStyle(useStore.getState().data, useStore.getState().activeCompanyId))
-useStore.subscribe((state) => {
-  setActiveDateStyle(resolveDateStyle(state.data, state.activeCompanyId))
 })
 
 // Entering a company opens its planning context and loads its canonical planning snapshot. Moving
