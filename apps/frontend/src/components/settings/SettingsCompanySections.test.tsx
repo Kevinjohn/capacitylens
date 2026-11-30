@@ -65,6 +65,20 @@ describe('SettingsCompanyOptions', () => {
     expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
   })
 
+  it('explains invalid changed names accessibly without sending an update', () => {
+    const updateSetting = renderOptions(true)
+    const input = screen.getByRole('textbox', { name: 'Company name' })
+
+    fireEvent.change(input, { target: { value: 'Wayne\u0007' } })
+
+    const error = screen.getByRole('alert')
+    expect(error).toHaveTextContent('Remove emoji or special characters.')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAttribute('aria-describedby', error.id)
+    expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
+    expect(updateSetting).not.toHaveBeenCalled()
+  })
+
   it('shows the company name as read-only text for viewers', () => {
     renderOptions(false)
 

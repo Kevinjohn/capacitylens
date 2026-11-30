@@ -1,7 +1,12 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { m } from '@/i18n'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
-import { parseUserName } from '@capacitylens/shared/lib/strings'
+import {
+  MAX_NAME_LENGTH,
+  countUnicodeCharacters,
+  normalizeUserText,
+  parseUserName,
+} from '@capacitylens/shared/lib/strings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SettingsSection } from './SettingsSection'
@@ -26,10 +31,19 @@ export function SettingsCompanyOptions({
   canEdit,
   updateSetting,
 }: SettingsCompanyOptionsProps) {
+  const nameErrorId = useId()
   const [name, setName] = useState(companyName)
   const [saving, setSaving] = useState(false)
   const canonicalName = parseUserName(name)
   const hasNameChange = canonicalName !== null && canonicalName !== companyName
+  const nameError =
+    canonicalName === null && name !== companyName
+      ? !name.trim()
+        ? m.validation_name_required()
+        : countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH
+          ? m.validation_text_too_long()
+          : m.validation_text_invalid()
+      : null
 
   const saveName = async () => {
     if (!hasNameChange || saving) return
@@ -75,12 +89,19 @@ export function SettingsCompanyOptions({
                     className="text-left sm:max-w-xs"
                     value={name}
                     disabled={saving}
+                    aria-invalid={nameError !== null || undefined}
+                    aria-describedby={nameError ? nameErrorId : undefined}
                     onChange={(event) => setName(event.currentTarget.value)}
                   />
                   {hasNameChange && (
                     <Button type="submit" disabled={saving}>
                       {saving ? m.settings_company_name_saving() : m.settings_company_name_save()}
                     </Button>
+                  )}
+                  {nameError && (
+                    <p id={nameErrorId} role="alert" className="text-sm text-destructive">
+                      {nameError}
+                    </p>
                   )}
                 </form>
               ) : (
