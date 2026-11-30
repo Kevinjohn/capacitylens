@@ -83,7 +83,7 @@ export class PlanningWriterService {
         `The built-in Internal client cannot be ${action === 'archive' ? 'archived' : 'restored'}.`
       )
     }
-    const now = createServerRevision(current.updatedAt)
+    const now = createServerRevision(current.updatedAt, Date.now())
     let next: Record<string, unknown>
     if (action === 'archive') {
       next = {

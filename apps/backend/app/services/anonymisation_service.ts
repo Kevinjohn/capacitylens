@@ -65,7 +65,7 @@ export class AnonymisationService {
           rowAttributes(Resource, {
             ...scrubbed,
             avatarUrl: null,
-            updatedAt: createServerRevision(resource.updatedAt),
+            updatedAt: createServerRevision(resource.updatedAt, Date.now()),
           })
         )
         .save()
@@ -79,7 +79,7 @@ export class AnonymisationService {
           .whereIn('resource_id', ids.slice(start, start + 500))
           .whereNotNull('note')
         for (const dependent of noted) {
-          const updatedAt = createServerRevision(dependent.updatedAt)
+          const updatedAt = createServerRevision(dependent.updatedAt, Date.now())
           await dependent.merge({ note: null, updatedAt }).save()
         }
       }
