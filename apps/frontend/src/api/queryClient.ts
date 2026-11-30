@@ -22,6 +22,18 @@ export interface ApiQueryScope {
 /** The shared cache used by the application and its API query hooks. */
 export const queryClient = new QueryClient()
 
+/** The session check's key. It belongs to no user or company scope, so scope clears keep it. */
+export const AUTH_STATUS_QUERY_KEY = ['auth', 'status'] as const
+
+const isAuthStatusQuery = (queryKey: readonly unknown[]) =>
+  queryKey[0] === AUTH_STATUS_QUERY_KEY[0] && queryKey[1] === AUTH_STATUS_QUERY_KEY[1]
+
+/** Removes every cached read and mutation except the session check, which outlives each scope. */
+export function clearScopedQueries(cache: QueryClient = queryClient): void {
+  cache.removeQueries({ predicate: (query) => !isAuthStatusQuery(query.queryKey) })
+  cache.getMutationCache().clear()
+}
+
 /** Absolute base URL for Tuyau so slash-free routes stay rooted at the site origin. */
 const API_CLIENT_BASE = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
 
@@ -145,7 +157,7 @@ export function clearQueryCacheForScopeChange(
   ) {
     return false
   }
-  cache.clear()
+  clearScopedQueries(cache)
   return true
 }
 

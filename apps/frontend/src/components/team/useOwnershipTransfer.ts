@@ -5,6 +5,7 @@ import { m } from '@/i18n'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamMember } from '@/account/teamAccessApi'
 import { resolveRefusalMessage } from '@/account/accessResult'
+import { clearScopedQueries } from '@/api/queryClient'
 import type { ApiQueryScope } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
 import { useAuth } from '@/auth/authContext'
@@ -78,7 +79,7 @@ async function reconcileCallerAccess(
   companyId: string,
   refreshAuth: () => Promise<void>
 ): Promise<boolean> {
-  queryClient.clear()
+  clearScopedQueries(queryClient)
   try {
     await refreshAuth()
   } catch (cause) {
