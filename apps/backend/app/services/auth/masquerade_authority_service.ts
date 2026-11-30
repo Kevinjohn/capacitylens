@@ -59,8 +59,13 @@ export class MasqueradeAuthorityService {
     return false
   }
 
-  /** The permissions the Masquerade package asks on every admission and request. */
-  readonly masqueradePermissions: MasqueradePermissions<User, HttpContext> = {
+  /**
+   * The permissions the Masquerade package asks on every admission and request; `config/masquerade.ts`
+   * hands them to it. Edit access is never granted, so `canEdit` is absent.
+   */
+  readonly masqueradePermissions: Required<
+    Pick<MasqueradePermissions<User, HttpContext>, 'canMasquerade' | 'canUseRequest'>
+  > = {
     canMasquerade: async ({ actor, target, request }) =>
       actor.id !== target.id && (await this.#sharesMasqueradeCompany(actor.id, target.id, request)),
     canUseRequest: ({ actor, target, request }) =>

@@ -4,6 +4,7 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_THROTTLED } from '@kevinjohn/adonisjs-account-kit/errors'
 import { requestResetValidator } from '#validators/password_reset_request'
 import { MailDeliveryService } from '#services/mail_delivery_service'
+import PasswordRecoveryUnavailableException from '#exceptions/password_recovery_unavailable_exception'
 
 /** Requests a password reset link by email. */
 @inject()
@@ -14,17 +15,11 @@ export default class PasswordResetRequestsController {
     this.#mailDelivery = mailDelivery
   }
 
-  async store({ request, response, logger, serialize }: HttpContext) {
+  async store({ request, logger, serialize }: HttpContext) {
     const { email } = await request.validateUsing(requestResetValidator, {
       data: request.body(),
     })
-    if (!this.#mailDelivery.isMailConfigured()) {
-      return response.notFound({
-        errors: [
-          { code: 'E_PASSWORD_RECOVERY_UNAVAILABLE', message: 'Password recovery is unavailable.' },
-        ],
-      })
-    }
+    if (!this.#mailDelivery.isMailConfigured()) throw new PasswordRecoveryUnavailableException()
     try {
       await accountKit.passwordReset.request({ email, clientKey: request.ip() })
     } catch (error) {

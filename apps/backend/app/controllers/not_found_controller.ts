@@ -1,8 +1,8 @@
-import type { HttpContext } from '@adonisjs/core/http'
+import NotFoundException from '#exceptions/not_found_exception'
 
 /** Answers an API path that no route matches. */
 export default class NotFoundController {
-  handle({ response }: HttpContext) {
-    return response.notFound({ errors: [{ code: 'E_NOT_FOUND', message: 'Not found' }] })
+  handle() {
+    throw new NotFoundException('Not found')
   }
 }

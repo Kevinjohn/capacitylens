@@ -26,8 +26,8 @@ export const trusted = <T extends { header(name: string, value: string): T }>(re
 
 export function configureAuth(cleanup: (callback: () => void) => void) {
   const prior = env.get('CAPACITYLENS_RATE_LIMIT')
-  env.set('CAPACITYLENS_RATE_LIMIT', '0')
-  cleanup(() => env.set('CAPACITYLENS_RATE_LIMIT', prior as never))
+  env.set('CAPACITYLENS_RATE_LIMIT', 0)
+  cleanup(() => env.set('CAPACITYLENS_RATE_LIMIT', prior))
 }
 
 type Role = 'owner' | 'admin' | 'editor' | 'viewer'

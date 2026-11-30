@@ -28,7 +28,7 @@ import {
   company,
   invitedIdentity,
 } from '#tests/helpers/auth/admission'
-import { firstError } from '#tests/helpers/http_errors'
+import { errorBody, firstError } from '#tests/helpers/http_errors'
 
 test.group('admission and membership completion', (group) => {
   group.setup(() => freshDatabase())
@@ -379,6 +379,10 @@ test.group('address confirmation', (group) => {
     const user = await User.findOrFail(userId)
     const unavailable = await as(user).post(api.visit('api.email_verification_requests.store'))
     unavailable.assertStatus(503)
+    assert.deepEqual(
+      unavailable.body(),
+      errorBody('E_MAIL_UNAVAILABLE', 'Email delivery is not configured. Ask your administrator.')
+    )
     const mail = captureMail(cleanup)
     await expectStatus(as(user).post(api.visit('api.email_verification_requests.store')), 200)
     const token = mail.tokenFor(person)

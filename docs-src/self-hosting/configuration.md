@@ -60,9 +60,8 @@ hours while it runs. Use a private local directory that does not contain the liv
 unset only when you have an explicitly managed backup process. The old
 `CAPACITYLENS_BACKUP_INTERVAL_MIN` setting is no longer used.
 
-`CAPACITYLENS_BACKUP_KEEP` retains the newest READY bundles, defaulting to 48.
-Positive fractional values are floored to whole bundles; invalid or nonpositive values use 48
-with a startup warning, and values above 10,000 clamp to 10,000 with a warning. Pre-upgrade
+`CAPACITYLENS_BACKUP_KEEP` retains the newest READY bundles, defaulting to 48. Supply a whole
+number from 1 to 10,000; any other value stops the server at start-up. Pre-upgrade
 bundles in the separate `pre-migration/` directory and reset archives are excluded from scheduled retention. Manual create uses `db:backup create`; run `db:backup prune` explicitly for manual retention. Check backup logs and
 completed files separately from database readiness; see [Backups and restore](/self-hosting/backups-and-restore).
 

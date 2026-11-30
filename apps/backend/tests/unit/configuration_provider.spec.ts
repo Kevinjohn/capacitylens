@@ -3,27 +3,9 @@ import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import app from '@adonisjs/core/services/app'
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
-import ConfigurationProvider, { assertProductionPosture } from '#providers/configuration_provider'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 
 test.group('configuration provider', () => {
-  test('production refuses bootstrap, invalid limiter, and reset settings', ({ assert }) => {
-    const safe = { allowReset: false, rateLimit: '300' }
-    assert.doesNotThrow(() => assertProductionPosture(safe))
-    assert.throws(() => assertProductionPosture({ ...safe, createAdmin: true }), /bootstrap/)
-    assert.throws(
-      () => assertProductionPosture({ ...safe, bootstrapPassword: 'secret' }),
-      /bootstrap/
-    )
-    for (const rateLimit of ['0', ' 100 ', '1e3', '12.5', '+100', '2000000'])
-      assert.throws(() => assertProductionPosture({ ...safe, rateLimit }), /RATE_LIMIT/)
-    assert.throws(() => assertProductionPosture({ ...safe, allowReset: true }), /ALLOW_RESET/)
-    assert.throws(
-      () => assertProductionPosture({ ...safe, fixedToday: '2026-06-03' }),
-      /FIXED_TODAY/
-    )
-  })
-
   test('git ignores the default and operator runtime database files', ({ assert }) => {
     const ignored = (path: string) => {
       try {
@@ -85,50 +67,4 @@ test.group('configuration provider', () => {
       )
     })
   }
-
-  for (const state of ['isTerminating', 'isTerminated'] as const) {
-    test(`a server whose shutdown already began (${state}) starts no maintenance`, async ({
-      assert,
-    }) => {
-      const application = {
-        container: { make: async () => ({ on() {} }) },
-        getEnvironment: () => 'web',
-        inTest: false,
-        isTerminating: state === 'isTerminating',
-        isTerminated: state === 'isTerminated',
-        // The provider registers its shutdown hook before the first pass, so failing here stops a
-        // regression before it opens the database and keeps the test run alive.
-        terminating: () => assert.fail('Maintenance was set up after shutdown began'),
-      }
-      const provider = new ConfigurationProvider(application as never)
-      await provider.ready()
-      await provider.shutdown()
-    })
-  }
-
-  test('a running server stops background maintenance when shutdown begins', async ({ assert }) => {
-    const hooks: Array<() => unknown> = []
-    const passes: string[] = []
-    // The provider resolves its maintenance service from this application's container.
-    const storageMaintenance = {
-      createMaintenance: () => ({
-        run: async () => void passes.push('run'),
-        stop: async () => void passes.push('stop'),
-      }),
-    }
-    const application = {
-      container: { make: async () => storageMaintenance },
-      getEnvironment: () => 'web',
-      inTest: false,
-      isTerminating: false,
-      isTerminated: false,
-      terminating: (hook: () => unknown) => hooks.push(hook),
-    }
-    const provider = new ConfigurationProvider(application as never)
-    await provider.ready()
-    assert.lengthOf(hooks, 1, 'the provider registers one shutdown hook')
-    await hooks[0]()
-    await provider.shutdown()
-    assert.deepEqual(passes, ['run', 'stop'])
-  })
 })

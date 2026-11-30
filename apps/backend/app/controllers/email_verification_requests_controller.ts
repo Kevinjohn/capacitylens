@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import VerificationDeliveryFailedException from '#exceptions/verification_delivery_failed_exception'
+import MailUnavailableException from '#exceptions/mail_unavailable_exception'
 import { MailDeliveryService } from '#services/mail_delivery_service'
 
 /** Address confirmation for a signed-in identity, reachable before admission: sending the link. */
@@ -14,17 +15,8 @@ export default class EmailVerificationRequestsController {
     this.#mailDelivery = mailDelivery
   }
 
-  async store({ auth, response, logger, serialize }: HttpContext) {
-    if (!this.#mailDelivery.isMailConfigured()) {
-      return response.serviceUnavailable({
-        errors: [
-          {
-            code: 'E_MAIL_UNAVAILABLE',
-            message: 'Email delivery is not configured. Ask your administrator.',
-          },
-        ],
-      })
-    }
+  async store({ auth, logger, serialize }: HttpContext) {
+    if (!this.#mailDelivery.isMailConfigured()) throw new MailUnavailableException()
     const account = auth.use('web').getUserOrFail()
     try {
       return serialize({

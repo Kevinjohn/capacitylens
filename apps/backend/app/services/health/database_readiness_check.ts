@@ -3,6 +3,7 @@ import type { HealthCheckResult } from '@adonisjs/core/types/health'
 import type { SchemaIntegrityService } from '#services/schema_integrity_service'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import SchemaDriftException from '#exceptions/schema_drift_exception'
 
 /**
  * Checks connectivity and the schema check boot recorded, without exposing failure details. An
@@ -21,14 +22,15 @@ export class DatabaseReadinessCheck extends BaseCheck {
     try {
       await db.rawQuery('select 1')
       const schema = this.#schemaIntegrity.readSchemaIntegrity()
-      if (schema.kind === 'drift') throw new Error(schema.message)
+      if (schema.kind === 'drift') throw schema.error
       return Result.ok('Database and schema are ready')
     } catch (error) {
       // The public readiness report must not expose database paths or schema details, so the
       // operator log carries the reason: drift messages name only migration files.
-      const drift = error instanceof Error && error.message.startsWith('Database schema drift:')
       logger.error(
-        drift ? { err: error, reason: error.message } : { err: error },
+        error instanceof SchemaDriftException
+          ? { err: error, reason: error.message }
+          : { err: error },
         'Database readiness check failed'
       )
       return Result.failed('Database readiness check failed')

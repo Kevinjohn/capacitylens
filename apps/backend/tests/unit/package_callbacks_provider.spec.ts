@@ -1,10 +1,17 @@
 import { test } from '@japa/runner'
+import { configProvider } from '@adonisjs/core'
 import app from '@adonisjs/core/services/app'
+import type { MasqueradeConfig } from '@kevinjohn/adonisjs-masquerade/types'
+import type { ResolvedPasswordConfirmationsConfig } from '@kevinjohn/adonisjs-confirm-action-with-password/types'
 import type { ApplicationService } from '@adonisjs/core/types'
 import { NativeAdapter } from '@kevinjohn/adonisjs-masquerade/native'
 import admissionConfig from '#config/admission'
 import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
-import { nativeAdapter } from '#services/auth/masquerade_authority_service'
+import {
+  MasqueradeAuthorityService,
+  nativeAdapter,
+} from '#services/auth/masquerade_authority_service'
+import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
 import { registerCallbacks } from '#tests/helpers/unit/providers'
 
 test.group('package callbacks provider', () => {
@@ -64,5 +71,58 @@ test.group('package callbacks provider', () => {
     ])
     assert.deepEqual(madeByConfig, ['capacitylens.admission_rules', 'capacitylens.admission_rules'])
     assert.include(made, 'capacitylens.admission_rules')
+  })
+
+  test('the provider registers only the Masquerade native adapter with the package', async ({
+    assert,
+  }) => {
+    const { factories } = await registerCallbacks({})
+    assert.deepEqual(Object.keys(factories).sort(), [
+      'AccountKitCallbackConfiguration',
+      'MasqueradeCallbackRegistration',
+    ])
+    assert.deepEqual(await factories.MasqueradeCallbackRegistration!(), { native: nativeAdapter })
+  })
+
+  test('the Masquerade and confirmation configs reach the product rules when the packages ask', async ({
+    assert,
+    swap,
+  }) => {
+    assert.instanceOf(
+      await app.container.make('capacitylens.masquerade_authority'),
+      MasqueradeAuthorityService
+    )
+    assert.instanceOf(
+      await app.container.make('capacitylens.password_confirmation_rules'),
+      PasswordConfirmationService
+    )
+
+    const calls: unknown[][] = []
+    swap(MasqueradeAuthorityService, {
+      masqueradePermissions: {
+        canMasquerade: async (input: unknown) => calls.push(['canMasquerade', input]) > 0,
+        canUseRequest: async (input: unknown) => calls.push(['canUseRequest', input]) < 0,
+      },
+    } as unknown as MasqueradeAuthorityService)
+    swap(PasswordConfirmationService, {
+      authorizePasswordConfirmation: async (...args: unknown[]) =>
+        calls.push(['authorize', ...args]) > 0,
+    } as unknown as PasswordConfirmationService)
+
+    const masquerade = await configProvider.resolve<MasqueradeConfig<unknown, unknown>>(
+      app,
+      app.config.get('masquerade')
+    )
+    const confirmations =
+      app.config.get<ResolvedPasswordConfirmationsConfig>('password_confirmations')
+    assert.isUndefined(masquerade!.permissions!.canEdit)
+    assert.isTrue(await masquerade!.permissions!.canMasquerade('masquerade input' as never))
+    assert.isFalse(await masquerade!.permissions!.canUseRequest!('request input' as never))
+    assert.isTrue(await confirmations.authorize!('context' as never, 'request' as never))
+    assert.deepEqual(calls, [
+      ['canMasquerade', 'masquerade input'],
+      ['canUseRequest', 'request input'],
+      ['authorize', 'context', 'request'],
+    ])
   })
 })
