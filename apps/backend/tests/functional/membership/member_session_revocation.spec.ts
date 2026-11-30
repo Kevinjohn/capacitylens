@@ -168,6 +168,11 @@ test.group('member session revocation', (group) => {
       { ...revocation, actor_id: people.admin.id, entity_id: people.editor.id },
       1
     )
+    // The member did not change their own credentials, so no entry says they did.
+    await db.assertMissing('audit_entries', {
+      operation: 'identity.credentials_changed',
+      entity_id: people.editor.id,
+    })
     // The target signs in again with their password.
     await signInThroughRoute(client, 'clark.kent@wayne.example')
   })

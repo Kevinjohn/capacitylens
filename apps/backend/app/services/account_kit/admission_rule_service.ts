@@ -74,12 +74,17 @@ export class AdmissionRuleService {
     list: async (actor, context) => this.#canManageInvitations(String(actor.id), context?.trx),
   }
 
-  /** Records a credential change against every company the identity belongs to. */
+  /**
+   * Records a credential change against every company the identity belongs to. Sign-out
+   * everywhere is ended only by an Owner or Admin, whose `member.sessions.revoke` entry records
+   * who acted, so it is not recorded again here as the member's own change.
+   */
   async onCredentialsChangedTransaction(
     user: AccountUser,
     context: CredentialChangeContext,
     trx: Trx
   ) {
+    if (context.operation === 'sign_out_everywhere') return
     for (const membership of await access.memberships.listForUser(String(user.id), trx)) {
       await this.#audit.writeAudit(trx, {
         companyId: String(membership.scopeId),
