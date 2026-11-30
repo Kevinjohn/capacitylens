@@ -51,7 +51,7 @@ export class MemberMutationRequestService {
         actorId: currentActor.userId,
         scopeId: companyId,
         payload,
-        command,
+        requestIdentity: command,
       })
     })
   }

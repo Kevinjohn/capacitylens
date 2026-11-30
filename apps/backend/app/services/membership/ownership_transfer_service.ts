@@ -128,7 +128,7 @@ export class OwnershipTransferService {
       actorId: actor.userId,
       scopeId: companyId,
       payload: { toUserId },
-      command,
+      requestIdentity: command,
       authorization: confirmationId,
     })
   }

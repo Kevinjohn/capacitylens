@@ -1,7 +1,7 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
- * Receipts for @kevinjohn/adonisjs-duplicate-request-guard. The two unique indexes arbitrate
+ * Receipts for @kevinjohn/adonisjs-request-deduplication. The two unique indexes arbitrate
  * reservations; do not drop them. The operation column holds the JSON tuple [operation name,
  * actor id], so command ids and request keys are scoped to one actor's operation.
  */
