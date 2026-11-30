@@ -8,14 +8,14 @@ import { DevelopmentBootstrapService } from '#services/development_bootstrap_ser
 
 test.group('configuration provider', () => {
   test('production refuses bootstrap, invalid limiter, and reset settings', ({ assert }) => {
-    const safe = { allowReset: false, rateLimit: '300' }
+    const safe = { allowReset: false, rateLimit: 300 }
     assert.doesNotThrow(() => assertProductionPosture(safe))
     assert.throws(() => assertProductionPosture({ ...safe, createAdmin: true }), /bootstrap/)
     assert.throws(
       () => assertProductionPosture({ ...safe, bootstrapPassword: 'secret' }),
       /bootstrap/
     )
-    for (const rateLimit of ['0', ' 100 ', '1e3', '12.5', '+100', '2000000'])
+    for (const rateLimit of [0, -1, 12.5, Number.NaN, 2_000_000])
       assert.throws(() => assertProductionPosture({ ...safe, rateLimit }), /RATE_LIMIT/)
     assert.throws(() => assertProductionPosture({ ...safe, allowReset: true }), /ALLOW_RESET/)
     assert.throws(

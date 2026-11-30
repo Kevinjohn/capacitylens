@@ -71,6 +71,53 @@ test.group('node entry', () => {
     assert.notMatch(output, /Node\.js v\d/)
   })
 
+  test('native web entry refuses invalid backup retention before opening the database', ({
+    assert,
+    test: t,
+  }) => {
+    t.timeout(60000)
+    const root = mkdtempSync(join(tmpdir(), 'capacitylens-node-entry-'))
+    try {
+      // Empty values override a local .env file, so only the setting under test is refused.
+      const quiet = {
+        CAPACITYLENS_CREATE_ADMIN_ADMIN: 'false',
+        CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: '',
+        CAPACITYLENS_ALLOW_RESET: 'false',
+        CAPACITYLENS_FIXED_TODAY: '',
+        CAPACITYLENS_RATE_LIMIT: '',
+        CAPACITYLENS_BACKUP_KEEP: '',
+      }
+      for (const [settings, refusal] of [
+        [
+          { CAPACITYLENS_BACKUP_KEEP: '12.5' },
+          /CAPACITYLENS_BACKUP_KEEP must be an integer from 1 to 10000/,
+        ],
+        [
+          { CAPACITYLENS_BACKUP_KEEP: '10001' },
+          /CAPACITYLENS_BACKUP_KEEP must be an integer from 1 to 10000/,
+        ],
+      ] as const) {
+        const database = join(root, `${Object.values(settings).join('-')}.db`)
+        const result = spawnSync(
+          process.execPath,
+          ['--import=@poppinss/ts-exec', 'bin/server.ts'],
+          {
+            cwd: process.cwd(),
+            encoding: 'utf8',
+            timeout: 15000,
+            env: { ...process.env, ...quiet, ...settings, CAPACITYLENS_DB: database },
+          }
+        )
+        const output = `${result.stdout}\n${result.stderr}`
+        assert.equal(result.status, 1, output)
+        assert.match(output, refusal)
+        assert.isFalse(existsSync(database), output)
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   test('test entry exits at once against a stale test database and names the file', ({
     assert,
     test: t,

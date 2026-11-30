@@ -18,6 +18,29 @@ function createOptionalIntegerValidator(maximum: number, minimum = 1): OptionalS
   }
 }
 
+/**
+ * An optional whole number from `minimum` to `maximum`, parsed once by `Env.schema.number`. Any
+ * other supplied text, such as `1e3`, `12.5` or ` 100 `, stops the server at start-up.
+ */
+function createOptionalWholeNumberValidator(
+  maximum: number,
+  minimum: number
+): OptionalNumberValidator {
+  const parseNumber = Env.schema.number.optional()
+  return (key, value) => {
+    const refusal = `${key} must be an integer from ${minimum} to ${maximum}`
+    if (value !== undefined && value !== '' && !/^\d+$/.test(value)) throw new Error(refusal)
+    const number = parseNumber(key, value)
+    if (
+      number !== undefined &&
+      (!Number.isSafeInteger(number) || number < minimum || number > maximum)
+    ) {
+      throw new Error(refusal)
+    }
+    return number
+  }
+}
+
 /** An optional calendar date, checked when the server starts rather than on the first read. */
 const parseOptionalISODate: OptionalStringValidator = (key, value) => {
   if (value === undefined || value === '') return undefined
@@ -29,6 +52,7 @@ type StringValidator = ReturnType<typeof Env.schema.string>
 type NumberValidator = ReturnType<typeof Env.schema.number>
 type SecretValidator = ReturnType<typeof Env.schema.secret>
 type OptionalStringValidator = ReturnType<typeof Env.schema.string.optional>
+type OptionalNumberValidator = ReturnType<typeof Env.schema.number.optional>
 type OptionalBooleanValidator = ReturnType<typeof Env.schema.boolean.optional>
 type OptionalSecretValidator = ReturnType<typeof Env.schema.secret.optional>
 type EnumValidator<Value extends string> = ReturnType<typeof Env.schema.enum<Value>>
@@ -49,7 +73,6 @@ type OptionalStringKey =
   | 'APP_NAME'
   | 'CAPACITYLENS_ALLOWED_EMAIL_DOMAINS'
   | 'CAPACITYLENS_BACKUP_DIR'
-  | 'CAPACITYLENS_BACKUP_KEEP'
   | 'CAPACITYLENS_CORS_ORIGIN'
   | 'CAPACITYLENS_DB'
   | 'CAPACITYLENS_DEV_WEB_ORIGINS'
@@ -59,7 +82,6 @@ type OptionalStringKey =
   | 'CAPACITYLENS_MAIL_PORT'
   | 'CAPACITYLENS_MAIL_USER'
   | 'CAPACITYLENS_PUBLIC_URL'
-  | 'CAPACITYLENS_RATE_LIMIT'
   | 'CAPACITYLENS_TEST_HTTP_PORT'
 
 type OptionalBooleanKey =
@@ -76,6 +98,8 @@ type CapacityLensEnvironmentSchema = {
   CAPACITYLENS_LOG: ReturnType<typeof Env.schema.enum.optional<'0' | '1'>>
   CAPACITYLENS_MAIL_PASSWORD: OptionalSecretValidator
   CAPACITYLENS_TRUST_PROXY_HEADERS: ProxyTrustValidator
+  CAPACITYLENS_BACKUP_KEEP: OptionalNumberValidator
+  CAPACITYLENS_RATE_LIMIT: OptionalNumberValidator
 } & { [Key in OptionalStringKey]: OptionalStringValidator } & {
   [Key in OptionalBooleanKey]: OptionalBooleanValidator
 }
@@ -102,8 +126,8 @@ export const envSchema: CapacityLensEnvironmentSchema = {
   // Admission owns the domain-list rules; CORS owns its explicit origin-list validation.
   CAPACITYLENS_ALLOWED_EMAIL_DOMAINS: optional,
   CAPACITYLENS_BACKUP_DIR: optional,
-  // Retention deliberately accepts raw text for the backup parser’s warning/default/clamp behavior.
-  CAPACITYLENS_BACKUP_KEEP: optional,
+  // Completed backups to keep; unset keeps 48.
+  CAPACITYLENS_BACKUP_KEEP: createOptionalWholeNumberValidator(10_000, 1),
   CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: Env.schema.secret.optional(),
   CAPACITYLENS_CORS_ORIGIN: optional,
   CAPACITYLENS_CREATE_ADMIN_ADMIN: optionalBoolean,
@@ -119,7 +143,7 @@ export const envSchema: CapacityLensEnvironmentSchema = {
   CAPACITYLENS_MAIL_PORT: createOptionalIntegerValidator(65535),
   CAPACITYLENS_MAIL_USER: optional,
   CAPACITYLENS_PUBLIC_URL: optional,
-  CAPACITYLENS_RATE_LIMIT: createOptionalIntegerValidator(1_000_000, 0),
+  CAPACITYLENS_RATE_LIMIT: createOptionalWholeNumberValidator(1_000_000, 0),
   CAPACITYLENS_TEST_HTTP_PORT: createOptionalIntegerValidator(65535),
   CAPACITYLENS_TRUST_PROXY_HEADERS: parseProxyTrust,
 }

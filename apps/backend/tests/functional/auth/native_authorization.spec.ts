@@ -38,10 +38,10 @@ test.group('native authorization and role projections', (group) => {
       rateLimit: env.get('CAPACITYLENS_RATE_LIMIT'),
     }
     env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', false)
-    env.set('CAPACITYLENS_RATE_LIMIT', '0')
+    env.set('CAPACITYLENS_RATE_LIMIT', 0)
     cleanup(() => {
       env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', prior.openSignUp)
-      env.set('CAPACITYLENS_RATE_LIMIT', prior.rateLimit ?? '')
+      env.set('CAPACITYLENS_RATE_LIMIT', prior.rateLimit)
     })
   }
 

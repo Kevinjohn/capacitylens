@@ -18,7 +18,7 @@ interface ProductionPosture {
   allowReset?: boolean
   createAdmin?: boolean
   bootstrapPassword?: string
-  rateLimit?: string
+  rateLimit?: number
   fixedToday?: string
 }
 
@@ -28,9 +28,9 @@ export function assertProductionPosture(options: ProductionPosture) {
   }
   if (
     options.rateLimit !== undefined &&
-    (!/^\d+$/.test(options.rateLimit) ||
-      Number(options.rateLimit) < 1 ||
-      Number(options.rateLimit) > 1_000_000)
+    (!Number.isSafeInteger(options.rateLimit) ||
+      options.rateLimit < 1 ||
+      options.rateLimit > 1_000_000)
   ) {
     throw new Error('CAPACITYLENS_RATE_LIMIT must be an integer from 1 to 1,000,000 in production')
   }

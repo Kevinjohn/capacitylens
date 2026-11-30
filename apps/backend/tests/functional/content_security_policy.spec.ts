@@ -11,7 +11,7 @@ const originalRateLimit = env.get('CAPACITYLENS_RATE_LIMIT')
 test.group('Shield content security policy', (group) => {
   group.setup(() => freshDatabase())
   group.each.teardown(async () => {
-    env.set('CAPACITYLENS_RATE_LIMIT', originalRateLimit ?? '')
+    env.set('CAPACITYLENS_RATE_LIMIT', originalRateLimit)
     if (originalRateLimit === undefined) delete process.env.CAPACITYLENS_RATE_LIMIT
     await limiter.clear()
   })
@@ -36,7 +36,7 @@ test.group('Shield content security policy', (group) => {
   })
 
   test('a rate-limited response carries the policy', async ({ client, assert }) => {
-    env.set('CAPACITYLENS_RATE_LIMIT', '1')
+    env.set('CAPACITYLENS_RATE_LIMIT', 1)
     await limiter.clear()
     await client.visit('api.session.show')
     const response = await client.visit('api.session.show')

@@ -14,7 +14,7 @@ const capacitylens = {
   get requestLogging() {
     return env.get('CAPACITYLENS_LOG') === '1'
   },
-  /** The configured API request limit, unparsed. */
+  /** The configured API requests per client a minute; 0 turns the limit off. */
   get rateLimit() {
     return env.get('CAPACITYLENS_RATE_LIMIT')
   },
