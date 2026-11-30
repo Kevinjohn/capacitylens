@@ -195,10 +195,10 @@ export async function assertCompanyPermission(
 export default class Client extends compose(ClientSchema, withSoftDeletes) {
 
 /**
- * The Masquerade package's route rules: on a member route it admits the view-as mode, requires
- * the captured context on a write, and refuses writes and sensitive routes while a mode is active.
+ * Refuses a company route before its handler unless the route's user holds an active membership
+ * in `:companyId`; under view-as that user is the viewed-as member.
  */
-export default class MasqueradeContextMiddleware {
+export default class CompanyScopeMiddleware {
 ```
 
 The second and fourth are in the tree today. The first and third are the shape to add when you

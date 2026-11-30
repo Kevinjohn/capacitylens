@@ -75,8 +75,8 @@ POST /api/v1/companies/:companyId/planning/mutations
 
 Three middleware gates run, in this order, before the controller and can refuse:
 
-- P1. `apps/backend/app/middleware/masquerade_context_middleware.ts` (router stack) runs the Masquerade
-  package's context middleware on routes using the effective guard (`middleware.auth({ guards: ['web_effective'], access })` in `start/routes/*`). It
+- P1. The Masquerade package's context middleware (router stack, registered in
+  `apps/backend/start/kernel.ts`) runs on routes using the effective guard (`middleware.auth({ guards: ['web_effective'], access })` in `start/routes/*`). It
   admits the view-as mode, requires the current context header on unsafe methods (428
   `E_MASQUERADE_CONTEXT_REQUIRED`), refuses a stale header on any method (409
   `E_MASQUERADE_CONTEXT_CHANGED`), and refuses every unsafe request, and reads marked
