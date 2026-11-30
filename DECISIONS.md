@@ -271,9 +271,8 @@ and the tests, not here.
   valid sign-in, and every other route also needs a confirmed address and admission. A named route
   in no list gets the strictest check. The gate adds an early refusal; it does not replace the
   check inside the product transaction. A signed-in route group names its gate with the `access`
-  option of the named `auth` middleware, which runs the gate before authenticating; the pair stays
-  one `auth` entry because the Masquerade package finds member routes by that name and its
-  `guards`.
+  option of the named `auth` middleware, which runs the gate before authenticating, so a route
+  group cannot list the two apart or in the wrong order.
 - View-as control state and events stay in database backups, outside scheduling exports. Events
   are pruned on a schedule.
 - Unsafe requests are accepted only from the public URL's origin or a configured extra origin;

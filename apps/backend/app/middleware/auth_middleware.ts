@@ -9,8 +9,9 @@ const gate = new AccountGateMiddleware()
 /**
  * Authenticates the request with the route's guards before its handler runs. A signed-in route
  * group also names its `access`, which the account gate checks first; a gate refusal answers before
- * authentication runs, as it did when the two were listed one after the other. The pair stays one
- * `auth` entry because the Masquerade package finds member routes by this name and its `guards`.
+ * authentication runs, as it did when the two were listed one after the other. Each signed-in route
+ * group names one middleware, so the gate and authentication cannot be listed apart or in the wrong
+ * order.
  */
 export default class AuthMiddleware {
   async handle(
