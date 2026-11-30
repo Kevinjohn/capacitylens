@@ -24,6 +24,9 @@ const portLane = ports()
 const workerPort = option('--port')
 const workerPublicPort = option('--public-port')
 const workerDatabase = option('--database')
+// An origin unique to this start, which only this server's CORS answer names, so the worker can
+// tell its own server from another process that took the port first.
+const probeOrigin = option('--probe-origin')
 const portPattern = /^[1-9]\d*$/
 if (
   flavour === 'db' &&
@@ -34,7 +37,7 @@ if (
   throw new Error(
     'Database E2E servers require --port <n>, --public-port <n> and --database <file>.'
   )
-if (flavour === 'auth' && (workerPort || workerPublicPort || workerDatabase))
+if (flavour === 'auth' && (workerPort || workerPublicPort || workerDatabase || probeOrigin))
   throw new Error('The auth E2E server uses its port lane port and database.')
 const port = flavour === 'db' ? Number(workerPort) : portLane.authApi
 const publicPort = flavour === 'db' ? Number(workerPublicPort) : port
@@ -74,7 +77,11 @@ const env = {
   CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: flavour === 'auth' ? '' : 'auth-e2e-password-2026',
   CAPACITYLENS_ALLOW_OPEN_SIGN_UP: '1',
   CAPACITYLENS_PUBLIC_URL: `http://localhost:${publicPort}`,
-  CAPACITYLENS_CORS_ORIGIN: `http://localhost:${webPort},http://127.0.0.1:${webPort}`,
+  CAPACITYLENS_CORS_ORIGIN: [
+    `http://localhost:${webPort}`,
+    `http://127.0.0.1:${webPort}`,
+    ...(probeOrigin ? [probeOrigin] : []),
+  ].join(','),
 }
 
 for (const suffix of ['', '-wal', '-shm']) {

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { existsSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
@@ -179,6 +181,40 @@ test(
     } finally {
       database.close()
       await server.stop()
+    }
+  }
+)
+
+test(
+  'another process answering on the chosen port is not taken for this worker’s server',
+  { timeout: 300_000 },
+  async () => {
+    let probes = 0
+    const impostor = createServer((_request, response) => {
+      probes += 1
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end('{"status":"ok"}')
+    })
+    impostor.listen(0, '127.0.0.1')
+    await once(impostor, 'listening')
+    const taken = impostor.address().port
+    const spare = createServer().listen(0, '127.0.0.1')
+    await once(spare, 'listening')
+    const free = spare.address().port
+    await new Promise((resolve) => spare.close(resolve))
+    const ports = [taken, free]
+    try {
+      const server = await startWorkerServer({ apiPort: async () => ports.shift() })
+      try {
+        assert.ok(probes > 0, 'the readiness probe reached the other process')
+        assert.equal(server.apiPort, free, 'the start was retried on a new port')
+        assert.equal((await fetch(`${server.target.api}/health/ready`)).ok, true)
+      } finally {
+        await server.stop()
+      }
+    } finally {
+      impostor.closeAllConnections()
+      impostor.close()
     }
   }
 )

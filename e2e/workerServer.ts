@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import type { ChildProcess } from 'node:child_process'
 import { readdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -67,7 +68,17 @@ function removeDatabase(target: ServerTarget) {
     rmSync(`${target.databasePath}${suffix}`, { force: true })
 }
 
-async function waitForReady(child: ChildProcess, url: string, output: () => string) {
+/**
+ * Wait until the server this launch started answers on its port. A 200 alone is not enough: a
+ * process that took the port first answers too, so the server must also allow `probeOrigin`,
+ * which only this launch's CORS list names.
+ */
+async function waitForReady(
+  child: ChildProcess,
+  url: string,
+  probeOrigin: string,
+  output: () => string
+) {
   const deadline = Date.now() + readinessTimeoutMs
   while (Date.now() < deadline) {
     if (child.exitCode !== null || child.signalCode !== null)
@@ -75,9 +86,12 @@ async function waitForReady(child: ChildProcess, url: string, output: () => stri
         `The E2E API exited before readiness (${child.exitCode ?? child.signalCode}).\n${output()}`
       )
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(1_000) })
+      const response = await fetch(url, {
+        headers: { origin: probeOrigin },
+        signal: AbortSignal.timeout(1_000),
+      })
       await response.arrayBuffer()
-      if (response.ok) return
+      if (response.ok && response.headers.get('access-control-allow-origin') === probeOrigin) return
     } catch {
       // The listener is not up yet; the bounded loop keeps polling.
     }
@@ -93,6 +107,7 @@ async function launch(
   proxy: DrainProxy,
   target: ServerTarget
 ): Promise<ChildProcess> {
+  const probeOrigin = `http://start-${randomUUID()}.invalid`
   // Its own process group, so the teardown stops the launcher and the server it starts together.
   // The IPC channel stops them when this worker dies without a teardown.
   const child = spawn(
@@ -106,6 +121,8 @@ async function launch(
       String(proxy.port),
       '--database',
       target.databasePath,
+      '--probe-origin',
+      probeOrigin,
     ],
     { cwd: backendDirectory, detached: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }
   )
@@ -118,7 +135,12 @@ async function launch(
   child.once('error', (error) => keep(Buffer.from(`\n${error.stack ?? error.message}`)))
   try {
     proxy.forwardTo(port)
-    await waitForReady(child, `http://127.0.0.1:${proxy.port}/health/ready`, () => output)
+    await waitForReady(
+      child,
+      `http://127.0.0.1:${proxy.port}/health/ready`,
+      probeOrigin,
+      () => output
+    )
     return child
   } catch (error) {
     await terminateProcessTree(child)
@@ -132,10 +154,16 @@ async function launch(
  *
  * Nothing is shared with another worker or another run: the kernel hands out both ports and the
  * file is named after this worker's process. Another process can take the API port between the
- * probe and the bind; the launch then fails before readiness and is retried on a new port. The
- * proxy binds its own port directly, and the browser only ever sees that one.
+ * probe and the bind. Its answers never prove readiness, which needs this start's own CORS origin,
+ * so the launch fails when the server cannot bind and is retried on a new port. The proxy binds
+ * its own port directly, and the browser only ever sees that one.
  */
-export async function startWorkerServer(): Promise<WorkerServer> {
+export async function startWorkerServer({
+  apiPort: nextApiPort = freePort,
+}: {
+  /** Chooses the API's port for each start attempt; tests use it to stage a taken port. */
+  apiPort?: () => Promise<number>
+} = {}): Promise<WorkerServer> {
   removeAbandonedDatabases()
   const databasePath = join(backendDirectory, 'tmp', `e2e-worker-${process.pid}.db`)
   const proxy = await startDrainProxy()
@@ -147,7 +175,7 @@ export async function startWorkerServer(): Promise<WorkerServer> {
   let lastError: unknown
   for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
     let child: ChildProcess
-    const apiPort = await freePort()
+    const apiPort = await nextApiPort()
     try {
       child = await launch(apiPort, proxy, target)
     } catch (error) {
