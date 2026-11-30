@@ -111,7 +111,9 @@ and the tests, not here.
   browser refetches, shows the server's state, clears undo history and asks the person to check
   that their change is there. It never replays the write.
 - Undo and redo are held on the server, per company, for its last writer. Stored inverses never
-  leave the server, undo and redo write audit rows, and there is no cross-device undo.
+  leave the server, undo and redo write audit rows, and there is no cross-device undo. Each
+  history entry expires two hours after its change is committed; a redo entry starts its lifetime
+  when the undo creates it. Reads silently omit expired or timestamp-free entries.
 - Deleted planning rows stay restorable through package-managed soft deletion. Restore is one
   atomic operation under current authorisation; internal deletion fields and hidden values never
   leave the server. A change to a client or project privacy or code-name field, or to an activity

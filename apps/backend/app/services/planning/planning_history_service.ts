@@ -5,8 +5,12 @@ import type { PlanningHistoryState, PlanningIntent } from '#validators/planning/
 /** The most changes one history steps back or forward through. */
 export const HISTORY_LIMIT = 50
 
+/** An undo or redo entry remains usable for two hours after it is committed. */
+export const HISTORY_ENTRY_TTL_MS = 2 * 60 * 60 * 1000
+
 /** A committed change and the intent that reverses it. */
 export interface HistoryEntry {
+  committedAt?: number
   forward: PlanningIntent
   inverse: PlanningIntent
 }
@@ -54,7 +58,17 @@ export class PlanningHistoryService {
     ) {
       return null
     }
-    return JSON.parse(row.entries_json) as HistoryEntries
+    const entries = JSON.parse(row.entries_json) as HistoryEntries
+    const now = Date.now()
+    const isCurrent = (entry: HistoryEntry) =>
+      typeof entry.committedAt === 'number' &&
+      Number.isFinite(entry.committedAt) &&
+      entry.committedAt <= now &&
+      now - entry.committedAt < HISTORY_ENTRY_TTL_MS
+    return {
+      past: entries.past.filter(isCurrent),
+      future: entries.future.filter(isCurrent),
+    }
   }
 
   /** Whether the owner can undo or redo at this revision. */

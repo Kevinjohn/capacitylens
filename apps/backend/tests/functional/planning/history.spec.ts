@@ -94,6 +94,26 @@ test.group('server-held undo and redo', (suite) => {
 
   const histories = () => db.from('planning_histories').where('company_id', companyId)
 
+  const setEntryTimes = async (stack: 'past' | 'future', times: Array<number | undefined>) => {
+    const [row] = await histories()
+    const entries = JSON.parse(row.entries_json)
+    entries[stack] = entries[stack].map((entry: Record<string, unknown>, index: number) => {
+      const committedAt = times[index]
+      if (committedAt === undefined) {
+        delete entry.committedAt
+      } else {
+        entry.committedAt = committedAt
+      }
+      return entry
+    })
+    await db
+      .from('planning_histories')
+      .where('company_id', companyId)
+      .update({
+        entries_json: JSON.stringify(entries),
+      })
+  }
+
   const cookieFor = async (client: ApiClient, role?: 'editor') => {
     const signedIn = await signIn(client, role)
     return signedIn.cookie
@@ -176,6 +196,59 @@ test.group('server-held undo and redo', (suite) => {
         'allocation.update',
       ]
     )
+  })
+
+  test('history entries expire at two hours and timestamp-free entries are discarded', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    const now = Date.now()
+    await setEntryTimes('past', [now - 2 * 60 * 60 * 1000])
+
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    assert.equal(await statusOf(page.undo()), 409)
+
+    await setNote(page, id, 'Oracle changed')
+    await setEntryTimes('past', [undefined])
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    await setNote(page, id, 'Watchtower changed')
+    assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
+    assert.equal(await statusOf(page.undo()), 200)
+    assert.equal(await noteOf(id), 'Oracle changed')
+  })
+
+  test('undo creates a fresh redo entry and mixed stacks keep only fresh entries', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    await setNote(page, id, 'Oracle changed')
+    const [rowBeforeUndo] = await histories()
+    const previousTimestamp = JSON.parse(rowBeforeUndo.entries_json).past.at(-1).committedAt
+    const undoCommittedAt = Date.now()
+    assert.equal(await statusOf(page.undo()), 200)
+    const [rowAfterUndo] = await histories()
+    const redoEntry = JSON.parse(rowAfterUndo.entries_json).future.at(-1)
+    assert.isAtLeast(redoEntry.committedAt, undoCommittedAt)
+    assert.isAbove(redoEntry.committedAt, previousTimestamp)
+
+    await setEntryTimes('future', [Date.now() - 2 * 60 * 60 * 1000])
+    assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
+    assert.equal(await statusOf(page.redo()), 409)
+
+    await page.read()
+    await setNote(page, id, 'Watchtower changed')
+    await setEntryTimes('past', [Date.now() - 2 * 60 * 60 * 1000, Date.now()])
+    assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
+    assert.equal(await statusOf(page.undo()), 200)
+    assert.equal(await noteOf(id), 'Batcave audit')
   })
 
   test('a delete is undone, redone and undone again with a fresh handle each time', async ({
