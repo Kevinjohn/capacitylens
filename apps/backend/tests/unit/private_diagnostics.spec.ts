@@ -10,6 +10,7 @@ import { test } from '@japa/runner'
 import { PasswordConfirmationRequiredException } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import type { HttpContext } from '@adonisjs/core/http'
 import HttpExceptionHandler from '#exceptions/handler'
+import { errorBody } from '#tests/helpers/http_errors'
 import AccountDeletionCommittedException from '#exceptions/account_deletion_committed_exception'
 import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
 import DiagnosticsUnavailableException from '#exceptions/diagnostics_unavailable_exception'
@@ -37,24 +38,30 @@ test.group('private diagnostics', () => {
     const send = (value: number) => {
       status = value
     }
+    // A package exception renders itself through the same chainable response a real request has.
+    const response = {
+      header: () => response,
+      vary: () => response,
+      send: () => response,
+      json: () => response,
+      badRequest: () => send(400),
+      forbidden: () => send(403),
+      internalServerError: () => send(500),
+      serviceUnavailable: () => send(503),
+      status(value: number) {
+        send(value)
+        return response
+      },
+    }
     const context = {
-      request: { method: () => 'POST', id: () => undefined },
+      request: { method: () => 'POST', id: () => undefined, accepts: () => 'json' },
       route: { pattern: '/api/v1/auth/sign-in' },
       logger: {
         log: (...args: unknown[]) => {
           records.push(args)
         },
       },
-      response: {
-        header: () => undefined,
-        badRequest: () => send(400),
-        forbidden: () => send(403),
-        internalServerError: () => send(500),
-        serviceUnavailable: () => send(503),
-        status(value: number) {
-          return { send: () => send(value) }
-        },
-      },
+      response,
     } as unknown as HttpContext
     return { context, records, status: () => status }
   }
@@ -145,8 +152,8 @@ test.group('private diagnostics', () => {
         assert.deepEqual(
           body,
           environment === 'production'
-            ? { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' }
-            : { error: failure.message, stack: failure.stack }
+            ? errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.')
+            : errorBody('E_INTERNAL_SERVER_ERROR', failure.message, { stack: failure.stack })
         )
       } finally {
         if (descriptor) Object.defineProperty(app, 'inProduction', descriptor)
