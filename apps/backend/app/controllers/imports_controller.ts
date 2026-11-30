@@ -1,8 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { CurrentActorService } from '#services/auth/current_actor_service'
-import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
-import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
 import { applyImportValidator } from '#validators/import'
 import { CompanyImportService } from '#services/company_import_service'
 
@@ -10,16 +8,10 @@ import { CompanyImportService } from '#services/company_import_service'
 @inject()
 export default class ImportsController {
   #currentActor: CurrentActorService
-  #passwordConfirmationRules: PasswordConfirmationService
   #companyImports: CompanyImportService
 
-  constructor(
-    currentActor: CurrentActorService,
-    passwordConfirmationRules: PasswordConfirmationService,
-    companyImports: CompanyImportService
-  ) {
+  constructor(currentActor: CurrentActorService, companyImports: CompanyImportService) {
     this.#currentActor = currentActor
-    this.#passwordConfirmationRules = passwordConfirmationRules
     this.#companyImports = companyImports
   }
 
@@ -32,26 +24,14 @@ export default class ImportsController {
         errors: [{ code: 'E_INVALID_IMPORT', message: 'Invalid beta import request.' }],
       })
     }
-    const result = await this.#currentActor.withActor(auth, async (_actor, trx) => {
-      const actor = await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
+    const result = await this.#currentActor.withActor(auth, (_actor, trx) =>
+      this.#companyImports.applyConfirmedImport(trx, this.#currentActor.requireKitContext(trx), {
         companyId,
-        trx,
-        'import'
-      )
-      await passwordConfirmations.consume(this.#currentActor.requireKitContext(trx), {
-        confirmationId,
-        operation: 'import',
-        scope: companyId,
-        intent: { baseRevision, document },
-      })
-      return this.#companyImports.applyCompanyImport(
-        trx,
-        companyId,
-        document,
         baseRevision,
-        actor.userId
-      )
-    })
+        confirmationId,
+        document,
+      })
+    )
     return serialize(result)
   }
 }

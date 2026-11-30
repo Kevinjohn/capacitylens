@@ -15,6 +15,8 @@ import {
   type AppData,
 } from '@capacitylens/shared/types/entities'
 import type { LucidModel, ModelObject } from '@adonisjs/lucid/types/model'
+import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
+import type { KitContext } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import Company from '#models/company'
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
@@ -23,6 +25,7 @@ import { PlanningRevisionService } from '#services/planning_revision_service'
 import { AuditService } from '#services/audit_service'
 import { RestorationService } from '#services/planning/restoration_service'
 import { PlanningHistoryService } from '#services/planning/planning_history_service'
+import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
 import EntityNotFoundException from '#exceptions/entity_not_found_exception'
 import ImportIdCollisionException from '#exceptions/import_id_collision_exception'
 import ImportSnapshotStaleException from '#exceptions/import_snapshot_stale_exception'
@@ -51,19 +54,22 @@ export class CompanyImportService {
   #planningRevisions: PlanningRevisionService
   #restoration: RestorationService
   #history: PlanningHistoryService
+  #passwordConfirmationRules: PasswordConfirmationService
 
   constructor(
     stateRepository: StateRepositoryService,
     audit: AuditService,
     planningRevisions: PlanningRevisionService,
     restoration: RestorationService,
-    history: PlanningHistoryService
+    history: PlanningHistoryService,
+    passwordConfirmationRules: PasswordConfirmationService
   ) {
     this.#stateRepository = stateRepository
     this.#audit = audit
     this.#planningRevisions = planningRevisions
     this.#restoration = restoration
     this.#history = history
+    this.#passwordConfirmationRules = passwordConfirmationRules
   }
 
   /**
@@ -190,6 +196,36 @@ export class CompanyImportService {
       companyName: company.name,
       counts: Object.fromEntries(SCOPED_KEYS.map((key) => [key, prepared.data[key].length])),
     }
+  }
+
+  /**
+   * Imports a document the caller confirmed with a password: checks the caller's live access to
+   * import, spends the confirmation for this exact document and revision, then replaces the
+   * company slice, all in the caller's transaction.
+   */
+  async applyConfirmedImport(
+    trx: TransactionClientContract,
+    kitContext: KitContext,
+    input: {
+      companyId: string
+      baseRevision: number
+      confirmationId: string
+      document: CompanyExport
+    }
+  ) {
+    const { companyId, baseRevision, confirmationId, document } = input
+    const actor = await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
+      companyId,
+      trx,
+      'import'
+    )
+    await passwordConfirmations.consume(kitContext, {
+      confirmationId,
+      operation: 'import',
+      scope: companyId,
+      intent: { baseRevision, document },
+    })
+    return this.applyCompanyImport(trx, companyId, document, baseRevision, actor.userId)
   }
 
   /** Replaces the company slice with stable IDs; the caller owns authorization and password confirmation consumption. */

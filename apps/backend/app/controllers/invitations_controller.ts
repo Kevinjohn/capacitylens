@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
+import { InvitationService } from '#services/admission/invitation_service'
 import { MailDeliveryService } from '#services/mail_delivery_service'
 import {
   createInvitationValidator,
@@ -17,10 +18,16 @@ import {
 @inject()
 export default class InvitationsController {
   #invitations: InvitationAnswerService
+  #invitationDirectory: InvitationService
   #mailDelivery: MailDeliveryService
 
-  constructor(invitations: InvitationAnswerService, mailDelivery: MailDeliveryService) {
+  constructor(
+    invitations: InvitationAnswerService,
+    invitationDirectory: InvitationService,
+    mailDelivery: MailDeliveryService
+  ) {
     this.#invitations = invitations
+    this.#invitationDirectory = invitationDirectory
     this.#mailDelivery = mailDelivery
   }
 
@@ -52,19 +59,7 @@ export default class InvitationsController {
   async index({ auth, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(listInvitationsValidator)
     const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
-    // The Kit pages at 100; a small company's open invitations are read in full.
-    const invites = []
-    let cursor: string | undefined
-    do {
-      const page = await accountKit.invitations.list({
-        actorId,
-        limit: 100,
-        cursor,
-        scope: params.companyId,
-      })
-      invites.push(...page.items.map((item) => this.#invitations.buildInvitationView(item)))
-      cursor = page.nextCursor ?? undefined
-    } while (cursor)
+    const invites = await this.#invitationDirectory.listOpenInvitations(actorId, params.companyId)
     return serialize({ invites })
   }
 

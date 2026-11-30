@@ -8,6 +8,7 @@ import {
   type Role,
 } from '@capacitylens/shared/account/types'
 import access from '#config/access_control'
+import { AuthorizationService } from '#services/auth/authorization_service'
 import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
 import {
   type MemberResourceFields,
@@ -54,15 +55,28 @@ export interface MemberDirectory {
 /** The company member directory an Owner or Admin manages. */
 @inject()
 export class MemberDirectoryService {
+  #authorization: AuthorizationService
   #memberResources: MemberResourceDirectoryService
   #signInTracking: MemberSignInTrackingService
 
   constructor(
+    authorization: AuthorizationService,
     memberResources: MemberResourceDirectoryService,
     signInTracking: MemberSignInTrackingService
   ) {
+    this.#authorization = authorization
     this.#memberResources = memberResources
     this.#signInTracking = signInTracking
+  }
+
+  /** The member directory, for a caller who holds member management in the company now. */
+  async readManaged(trx: TransactionClientContract, companyId: string): Promise<MemberDirectory> {
+    const actor = await this.#authorization.assertCompanyPermission(
+      companyId,
+      'members:manage',
+      trx
+    )
+    return this.read(trx, companyId, actor)
   }
 
   /** Builds the member directory after the caller authorizes company member management. */
