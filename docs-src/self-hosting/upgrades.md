@@ -54,6 +54,27 @@ backup. After a successful package run, CapacityLens checks that the migration j
 every migration in the release. If any step fails, keep the service stopped, preserve the source
 database and recovery files, and investigate the refusal.
 
+An installation made before the install guide restricted `.git` may leave the clone's Git
+metadata readable by the `capacitylens` service user. Keep it owned by root, which runs `git` in
+these steps, and readable by root alone, then check that the service user cannot list it:
+
+```bash
+sudo chown -R root:root /opt/capacitylens/.git
+sudo chmod 700 /opt/capacitylens/.git
+sudo -u capacitylens ls /opt/capacitylens/.git
+```
+
+The last command must fail with `Permission denied`.
+
+In the nginx site file, check that the TLS `server` block has `charset utf-8;`, exactly one
+`add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;` and
+`proxy_hide_header Strict-Transport-Security;`. Without the last directive, API responses carry the
+header twice, once from nginx and once from the server. Copy any of the three that is missing from
+the new tag's file.
+If Caddy serves the site, copy the `header Strict-Transport-Security` line and the
+`reverse_proxy` block with its `header_down` line from the new tag's
+`packaging/release/Caddyfile.example`, then reload Caddy.
+
 If you changed the nginx configuration, run `sudo nginx -t` and reload nginx after the test succeeds.
 Once the upgrade and any proxy checks pass, start the service:
 

@@ -236,6 +236,8 @@ and the tests, not here.
 - Invitations, address confirmation and password resets need configured mail delivery. Without
   it they are refused with an explanation rather than falling back to a copyable link.
 - Sessions end after 14 days without use, and 90 days after sign-in however active they are.
+  The 90-day cap keeps sign-in rare for agency staff who schedule every week while still forcing
+  re-authentication, even on a device that stays in continuous use.
   Changing or resetting a password ends every session,
   including the current one. An Owner or Admin can sign a member they manage out everywhere; an
   Admin cannot sign out the Owner and nobody uses it on themselves. Password resets by an Owner or

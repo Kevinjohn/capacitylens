@@ -158,9 +158,23 @@ test('the optional Caddy profile serves HTTPS in front of the web container only
     if (name !== 'caddy') assert.equal(service.profiles?.includes('caddy') ?? false, false)
   assert.deepEqual(caddy.ports, ['80:80', '443:443', '443:443/udp'])
   assert.match(caddy.image, /^docker\.io\/library\/caddy:[\d.]+-alpine@sha256:[0-9a-f]{64}$/)
-  assert.deepEqual(caddy.command.slice(0, 3), ['caddy', 'reverse-proxy', '--from'])
-  assert.match(caddy.command[3], /^\$\{CAPACITYLENS_PUBLIC_URL:\?/)
-  assert.deepEqual(caddy.command.slice(4), ['--to', 'web:8080'])
+  // Compose cannot mount an inline config into a read-only service, so the command writes the
+  // Caddyfile to the tmpfs and runs it.
+  assert.equal(caddy.configs, undefined)
+  assert.deepEqual(caddy.command.slice(0, 2), ['sh', '-c'])
+  const script = caddy.command[2]
+  const caddyfile = script.match(
+    /^cat > \/tmp\/Caddyfile <<'CADDYFILE'\n([\s\S]*?)\nCADDYFILE\n/
+  )?.[1]
+  assert.ok(caddyfile, 'The command must write the Caddyfile to the tmpfs.')
+  assert.match(script, /\nexec caddy run --config \/tmp\/Caddyfile --adapter caddyfile\n$/)
+  assert.match(caddyfile, /^\$\{CAPACITYLENS_PUBLIC_URL:\?[^}]*\} \{$/m)
+  // One HSTS header on every HTTPS response: the edge sets it and drops the API's copy.
+  assert.deepEqual(caddyfile.match(/^\s*header\s.*$/gm), [
+    '  header Strict-Transport-Security "max-age=31536000; includeSubDomains"',
+  ])
+  assert.match(caddyfile, /reverse_proxy web:8080 \{\s*header_down -Strict-Transport-Security\s*\}/)
+  assert.ok(caddy.tmpfs.some((mount) => mount.startsWith('/tmp:')))
   assert.equal(caddy.depends_on.web.condition, 'service_healthy')
   assert.equal(caddy.read_only, true)
   assert.deepEqual(caddy.cap_drop, ['ALL'])

@@ -51,7 +51,12 @@ export class AdmissionRuleService {
     return admission.isAdmitted(userId, trx)
   }
 
-  async #canManageInvitations(userId: string, trx: Trx | undefined) {
+  /**
+   * Whether the person holds the authorization to see and decide admission: an admitted Owner or
+   * Admin. The decision route checks it before the account lookup, so a refused caller cannot tell
+   * which account ids exist.
+   */
+  async canDecideAdmission(userId: string, trx?: Trx) {
     const role = await this.#getCompanyRole(userId, trx)
     return Boolean(
       role && access.can(role, 'invitations:manage') && (await this.isAdmitted(userId, trx))
@@ -71,7 +76,7 @@ export class AdmissionRuleService {
       )
     },
     // The Kit checks the decider's own admission; listing, which discloses addresses, needs the same.
-    list: async (actor, context) => this.#canManageInvitations(String(actor.id), context?.trx),
+    list: async (actor, context) => this.canDecideAdmission(String(actor.id), context?.trx),
   }
 
   /**

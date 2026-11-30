@@ -359,6 +359,28 @@ test.group('admission and membership completion', (group) => {
       403
     )
   })
+
+  test('a caller without admission authority cannot tell which account ids exist', async ({
+    client: api,
+    assert,
+  }) => {
+    const ownerUser = await company()
+    const userId = await invitedIdentity('viewer')
+    const editorId = await createIdentity('barry.allen@wayne.example', { password })
+    await MembershipFactory.merge({ scopeId: companyId, userId: editorId, role: 'editor' }).create()
+    const editorUser = await User.findOrFail(editorId)
+    const decide = (actor: User, target: string) =>
+      as(actor).post(api.visit('api.admission_decisions.store', { userId: target }), {
+        decision: 'approve',
+      })
+    const missing = randomUUID()
+    for (const target of [userId, missing]) {
+      const refused = await decide(editorUser, target)
+      refused.assertStatus(403)
+      assert.equal(firstError(refused).code, 'E_ADMISSION_FORBIDDEN')
+    }
+    await expectStatus(decide(ownerUser, missing), 404)
+  })
 })
 
 test.group('address confirmation', (group) => {
