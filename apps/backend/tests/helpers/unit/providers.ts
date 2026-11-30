@@ -5,7 +5,6 @@ import { MasqueradeCallbackRegistration } from '@kevinjohn/adonisjs-masquerade'
 import { PasswordConfirmationAuthorization } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import BackupProvider from '#providers/backup_provider'
 import PackageCallbacksProvider from '#providers/package_callbacks_provider'
-import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 
 export function makeApplication(
   backup: BackupService,
@@ -66,7 +65,7 @@ export async function registerCallbacks(rules: unknown) {
         const name = (key as { name: string }).name
         return { register: (factory: Factory) => (factories[name] = factory) }
       }
-      return key === AdmissionRuleService ? rules : services
+      return key === 'capacitylens.admission_rules' ? rules : services
     },
   }
   await new PackageCallbacksProvider({ container } as unknown as ApplicationService).boot()

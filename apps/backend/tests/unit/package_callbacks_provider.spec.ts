@@ -11,6 +11,10 @@ test.group('package callbacks provider', () => {
   test('the packages resolve with the callbacks the provider registers', async ({ assert }) => {
     assert.exists(await app.container.make('account_kit.manager'))
     assert.exists(await app.container.make('admission'))
+    assert.instanceOf(
+      await app.container.make('capacitylens.admission_rules'),
+      AdmissionRuleService
+    )
     assert.strictEqual(await app.container.make(NativeAdapter), nativeAdapter)
     assert.exists(await app.container.make('password_confirmations.manager'))
   })
@@ -46,8 +50,8 @@ test.group('package callbacks provider', () => {
       },
     } as unknown as ApplicationService
     const admission = await admissionConfig.resolver(configApp)
-    assert.notInclude(made, AdmissionRuleService)
-    assert.notInclude(madeByConfig, AdmissionRuleService)
+    assert.notInclude(made, 'capacitylens.admission_rules')
+    assert.deepEqual(madeByConfig, [])
 
     const authorize = admission.approval!.authorize as unknown as Record<string, Function>
     assert.isTrue(await authorize.decide('actor', 'subject', 'context'))
@@ -58,5 +62,7 @@ test.group('package callbacks provider', () => {
       ['list', 'actor', 'context'],
       ['credentials', 'user', 'change', 'trx'],
     ])
+    assert.deepEqual(madeByConfig, ['capacitylens.admission_rules', 'capacitylens.admission_rules'])
+    assert.include(made, 'capacitylens.admission_rules')
   })
 })

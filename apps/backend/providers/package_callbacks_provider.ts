@@ -2,11 +2,19 @@ import type { ApplicationService } from '@adonisjs/core/types'
 import { AccountKitCallbackConfiguration } from '@kevinjohn/adonisjs-account-kit'
 import { MasqueradeCallbackRegistration } from '@kevinjohn/adonisjs-masquerade'
 import { PasswordConfirmationAuthorization } from '@kevinjohn/adonisjs-confirm-action-with-password'
+import type { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
+
+declare module '@adonisjs/core/types' {
+  interface ContainerBindings {
+    'capacitylens.admission_rules': AdmissionRuleService
+  }
+}
 
 /**
  * Supplies the product callbacks that Account Kit, Masquerade and Password Confirmations call, so
- * their config files hold plain options only; admission's callbacks are in `config/admission.ts`.
- * Runs in `boot()`, before the Masquerade provider resolves its callbacks.
+ * their config files hold plain options only. Runs in `boot()`, before the Masquerade provider
+ * resolves its callbacks. `config/admission.ts` reaches the product's admission rules through the
+ * `capacitylens.admission_rules` binding registered here.
  *
  * The Kit runs the Account Kit factory while it is still building `AccountKit`. A service that
  * takes the Kit or `AccountAdmission` through its constructor is therefore resolved when its
@@ -20,6 +28,13 @@ import { PasswordConfirmationAuthorization } from '@kevinjohn/adonisjs-confirm-a
 export default class PackageCallbacksProvider {
   constructor(protected app: ApplicationService) {}
 
+  register() {
+    this.app.container.bind('capacitylens.admission_rules', async (resolver) => {
+      const { AdmissionRuleService } = await import('#services/account_kit/admission_rule_service')
+      return resolver.make(AdmissionRuleService)
+    })
+  }
+
   async boot() {
     const container = this.app.container
     const accountKitCallbacks = await container.make(AccountKitCallbackConfiguration)
@@ -27,10 +42,7 @@ export default class PackageCallbacksProvider {
     const passwordConfirmationAuthorization = await container.make(
       PasswordConfirmationAuthorization
     )
-    const admissionRules = async () => {
-      const { AdmissionRuleService } = await import('#services/account_kit/admission_rule_service')
-      return container.make(AdmissionRuleService)
-    }
+    const admissionRules = () => container.make('capacitylens.admission_rules')
 
     accountKitCallbacks.register(async () => {
       const { accessControlKitCallbacks } =

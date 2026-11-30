@@ -7,7 +7,6 @@
 
 import env from '#start/env'
 import { defineConfig } from '@kevinjohn/adonisjs-account-admission'
-import { managedGuard } from '#services/auth/managed_guard'
 
 // Comma-separated, for example `example.com,example.org`; unset leaves the domain requirement off.
 const domains = (env.get('CAPACITYLENS_ALLOWED_EMAIL_DOMAINS') ?? '')
@@ -17,14 +16,11 @@ const domains = (env.get('CAPACITYLENS_ALLOWED_EMAIL_DOMAINS') ?? '')
 
 /**
  * Every person needs an invitation and an Owner or Admin approval; bootstrap records both.
- * `AdmissionRuleService` takes the admission service through its constructor, so it is resolved
- * when a callback runs, never while the container builds admission.
+ * The product's rules come from the `capacitylens.admission_rules` binding the callbacks provider
+ * registers. They are resolved when a callback runs, never while the container builds admission.
  */
 export default defineConfig((app) => {
-  const admissionRules = async () => {
-    const { AdmissionRuleService } = await import('#services/account_kit/admission_rule_service')
-    return app.container.make(AdmissionRuleService)
-  }
+  const admissionRules = () => app.container.make('capacitylens.admission_rules')
   return {
     ...(domains.length > 0 ? { domains: { allowed: domains } } : {}),
     invitation: { required: true },
@@ -41,7 +37,5 @@ export default defineConfig((app) => {
         },
       },
     },
-    // The guard Account Kit signs in with, so the admission gate reads the same session.
-    guard: () => managedGuard,
   }
 })
