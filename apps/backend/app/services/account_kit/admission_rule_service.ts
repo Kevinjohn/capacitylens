@@ -4,7 +4,7 @@ import type {
   CredentialChangeContext,
   Trx,
 } from '@kevinjohn/adonisjs-account-kit/types'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import type { AdmissionAuthorizeCallbacks } from '@kevinjohn/adonisjs-account-admission/types'
 import type { Role } from '@capacitylens/shared/account/types'
 import access from '#config/access_control'
@@ -18,25 +18,21 @@ export type InvitableRole = (typeof INVITABLE_ROLES)[number]
 
 /**
  * The product's admission and invitation rules, and the credential audit, for the Account Kit.
- * The callbacks provider resolves this service when a callback runs, so it can take the Kit's
- * admission service through its constructor.
+ * The callbacks provider resolves this service when a callback runs.
  */
 @inject()
 export class AdmissionRuleService {
   #authorization: AuthorizationService
   #audit: AuditService
-  #admission: AccountAdmission
   #installationCompany: InstallationCompanyService
 
   constructor(
     authorization: AuthorizationService,
     audit: AuditService,
-    admission: AccountAdmission,
     installationCompany: InstallationCompanyService
   ) {
     this.#authorization = authorization
     this.#audit = audit
-    this.#admission = admission
     this.#installationCompany = installationCompany
   }
 
@@ -52,7 +48,7 @@ export class AdmissionRuleService {
 
   /** Admission is read through the supplied transaction so a callback never opens a second one. */
   async isAdmitted(userId: string, trx?: Trx) {
-    return this.#admission.isAdmitted(userId, trx)
+    return admission.isAdmitted(userId, trx)
   }
 
   async #canManageInvitations(userId: string, trx: Trx | undefined) {

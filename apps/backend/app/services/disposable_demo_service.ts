@@ -3,7 +3,7 @@ import { inject } from '@adonisjs/core'
 import type { ApplicationService } from '@adonisjs/core/types'
 import db from '@adonisjs/lucid/services/db'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 import { seedForCurrentWeek } from '@capacitylens/shared/data/seed'
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
@@ -20,18 +20,15 @@ import User from '#models/user'
 export class DisposableDemoService {
   #developmentBootstrap: DevelopmentBootstrapService
   #initialCompanyAccess: InitialCompanyAccessService
-  #admission: AccountAdmission
   #installationCompany: InstallationCompanyService
 
   constructor(
     developmentBootstrap: DevelopmentBootstrapService,
     initialCompanyAccess: InitialCompanyAccessService,
-    admission: AccountAdmission,
     installationCompany: InstallationCompanyService
   ) {
     this.#developmentBootstrap = developmentBootstrap
     this.#initialCompanyAccess = initialCompanyAccess
-    this.#admission = admission
     this.#installationCompany = installationCompany
   }
 
@@ -104,7 +101,7 @@ export class DisposableDemoService {
     await this.assertEmptyDemoInstallation(app)
     const owner = await User.findBy('email', 'admin@admin.admin')
     if (!owner) throw new Error('Refusing demo seed: development administrator is missing')
-    if (!(await this.#admission.isAdmitted(owner.id))) {
+    if (!(await admission.isAdmitted(owner.id))) {
       throw new Error('Refusing demo seed: development administrator is not admitted')
     }
     await this.#insertDisposableDemoSeed(owner.id)

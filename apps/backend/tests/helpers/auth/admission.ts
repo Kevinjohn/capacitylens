@@ -1,6 +1,5 @@
 import type { ApiClient, ApiRequest, ApiResponse } from '@japa/api-client'
-import app from '@adonisjs/core/services/app'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import User from '#models/user'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity } from '#tests/helpers/identities'
@@ -34,7 +33,6 @@ export async function company() {
 /** A confirmed identity with operator invitation evidence for `role`, waiting for approval. */
 export async function invitedIdentity(role: string) {
   const userId = await createIdentity(person, { password, admitted: false })
-  const admission = await app.container.make(AccountAdmission)
   await admission.operator.grantInvitation({ email: person, role })
   return userId
 }

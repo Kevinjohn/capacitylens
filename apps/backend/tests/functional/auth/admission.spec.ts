@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto'
 import type { ApiResponse } from '@japa/api-client'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
-import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit/errors'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -125,7 +124,6 @@ test.group('admission and membership completion', (group) => {
     assert.isFalse(pending.body().data.decision.admitted)
     assert.isFalse(pending.body().data.decision.requirements.invitation.met)
 
-    const admission = await app.container.make(AccountAdmission)
     await admission.operator.grantInvitation({ email: recoveryEmail, role: 'admin' })
     const invited = await as(recoveryUser).get(api.visit('api.admission.show'))
     invited.assertStatus(200)

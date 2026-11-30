@@ -3,7 +3,7 @@ import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import { setSecretSetting } from '#tests/helpers/secret_settings'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import ConfigurationProvider from '#providers/configuration_provider'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
@@ -40,7 +40,6 @@ test.group('development bootstrap provider recovery', (group) => {
     const rows = await db.from('users').where('email', bootstrapEmail)
     assert.lengthOf(rows, 1)
     const passwordHash = rows[0]!.password
-    const admission = await app.container.make(AccountAdmission)
     assert.isTrue(await admission.isAdmitted(rows[0]!.id))
 
     await provider.start()
@@ -78,7 +77,6 @@ test.group('development bootstrap provider recovery', (group) => {
     const after = await db.from('users').where('id', identityId).first()
     assert.equal(after.id, before.id)
     assert.equal(after.password, before.password)
-    const admission = await app.container.make(AccountAdmission)
     const identityAdmitted = await admission.isAdmitted(identityId)
     const usersAfterRefusal = await db.from('users')
     assert.isFalse(identityAdmitted)
@@ -95,7 +93,6 @@ test.group('development bootstrap provider recovery', (group) => {
       admitted: false,
     })
     const before = await db.from('users').where('id', identityId).first()
-    const admission = await app.container.make(AccountAdmission)
     await admission.operator.grantInvitation({ email: bootstrapEmail, role: 'admin' })
 
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
@@ -171,7 +168,6 @@ test.group('development bootstrap provider recovery', (group) => {
     approvalCommand.assertSucceeded()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     await provider.start()
-    const admission = await app.container.make(AccountAdmission)
     const identityAdmitted = await admission.isAdmitted(identityId)
     assert.isTrue(identityAdmitted)
     const after = await db.from('users').where('id', identityId).first()

@@ -1,6 +1,8 @@
 import { test } from '@japa/runner'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import app from '@adonisjs/core/services/app'
+import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import ConfigurationProvider, { assertProductionPosture } from '#providers/configuration_provider'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 
@@ -55,12 +57,15 @@ test.group('configuration provider', () => {
           return {} as never
         },
       }
-      const developmentBootstrap = new DevelopmentBootstrapService({ operator } as never)
+      const developmentBootstrap = new DevelopmentBootstrapService()
+      const fake = await fakeAdmission(app, { operator } as never)
       let failure: unknown
       try {
         await developmentBootstrap.recordBootstrapAdmission('admin@admin.admin')
       } catch (error) {
         failure = error
+      } finally {
+        fake.restore()
       }
       assert.instanceOf(failure, Error)
       assert.include(

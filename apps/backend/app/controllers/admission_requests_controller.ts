@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { AdmissionDecisionService } from '#services/admission/admission_decision_service'
 import AdmissionRequestTransformer from '#transformers/admission_request_transformer'
 import { admissionQueryValidator } from '#validators/admission'
@@ -11,16 +11,14 @@ import { admissionQueryValidator } from '#validators/admission'
  */
 @inject()
 export default class AdmissionRequestsController {
-  #admission: AccountAdmission
   #decisions: AdmissionDecisionService
 
-  constructor(admission: AccountAdmission, decisions: AdmissionDecisionService) {
-    this.#admission = admission
+  constructor(decisions: AdmissionDecisionService) {
     this.#decisions = decisions
   }
 
   async store({ auth, serialize }: HttpContext) {
-    const record = await this.#admission.request(await auth.use('web').current())
+    const record = await admission.request(await auth.use('web').current())
     return serialize({ requestedAt: record.requestedAt })
   }
 

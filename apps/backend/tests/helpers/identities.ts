@@ -1,9 +1,8 @@
 import type { ApiClient, ApiResponse } from '@japa/api-client'
-import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
 import { randomUUID } from 'node:crypto'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import mail from '@adonisjs/mail/services/main'
 import env from '#start/env'
 import { DateTime } from 'luxon'
@@ -59,7 +58,6 @@ export async function createIdentity(
     unverifiedEmail: verified ? null : email,
   })
   if (options.admitted ?? true) {
-    const admission = await app.container.make(AccountAdmission)
     await admission.operator.grantInvitation({ email, role: 'viewer' })
     await admission.operator.approve({ email })
   }
@@ -141,7 +139,6 @@ export function linkToken(url: string) {
 
 /** Issues the operator bootstrap invitation and returns its token, as the install command does. */
 export async function bootstrapInvitation(email: string) {
-  const admission = await app.container.make(AccountAdmission)
   const { url } = await admission.operator.bootstrap({ email, role: 'viewer' })
   if (!url) throw new Error('Bootstrap did not print a link.')
   return linkToken(url)
