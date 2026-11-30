@@ -1,14 +1,11 @@
-import { inject } from '@adonisjs/core'
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import type { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
-import { E_ADMISSION_FORBIDDEN } from '@kevinjohn/adonisjs-account-admission/errors'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
-import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 
 /**
- * Besides `User not found`, the `InvalidArgumentsException` messages Account Admission 0.2 raises
+ * Besides `User not found`, the `InvalidArgumentsException` messages Account Admission raises
  * for a request it refuses: an unknown actor, or a listing query it cannot read. Any other argument
  * error comes from a fault (an `authorize` callback, the admission config, a missing transaction)
  * and stays a server fault, so the handler reports it.
@@ -34,27 +31,17 @@ function asProductRefusal(error: unknown) {
 }
 
 /** Owner and Admin admission decisions and the queue they decide, applied through Account Admission. */
-@inject()
 export class AdmissionDecisionService {
-  #admissionRules: AdmissionRuleService
-
-  constructor(admissionRules: AdmissionRuleService) {
-    this.#admissionRules = admissionRules
-  }
-
   /**
-   * Applies an Owner or Admin admission decision to an account. The caller's authority is checked
-   * before Account Admission looks the account up, so a caller without it is refused with 403
-   * whether or not the account exists; Account Admission still applies the per-account rules.
+   * Applies an Owner or Admin admission decision to an account. Account Admission checks the
+   * caller's authority before it looks the account up, so a caller without it is refused with 403
+   * whether or not the account exists.
    */
   async decide(input: {
     actorId: string | number
     userId: string
     decision: 'approve' | 'reject' | 'revoke'
   }) {
-    if (!(await this.#admissionRules.canDecideAdmission(String(input.actorId)))) {
-      throw new E_ADMISSION_FORBIDDEN()
-    }
     try {
       const record = await admission[input.decision]({
         actorId: input.actorId,

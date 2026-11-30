@@ -62,7 +62,9 @@ export default class PackageCallbacksProvider {
       const membershipEffects = await container.make(MembershipEffectService)
       // Access Control decides who may invite, creates the invited membership and removes memberships
       // when an account is deleted; the product adds its audit and planning-revision records.
+      // Invitations are refused outright if the Account Admission provider is ever missing.
       const memberships = accessControlKitCallbacks({
+        admission: 'required',
         onInvitationAccepted: (user, invitation, trx) =>
           membershipEffects.recordInvitationAccepted(user, invitation, trx),
       })

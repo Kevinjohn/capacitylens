@@ -27,9 +27,9 @@ export default defineConfig((app) => {
     approval: {
       required: true,
       authorize: {
-        decide: async (actor, subject, context) => {
+        decide: async (actor, userId, context) => {
           const rules = await admissionRules()
-          return rules.admissionAuthorize.decide(actor, subject, context)
+          return rules.admissionAuthorize.decide(actor, userId, context)
         },
         list: async (actor, context) => {
           const rules = await admissionRules()
