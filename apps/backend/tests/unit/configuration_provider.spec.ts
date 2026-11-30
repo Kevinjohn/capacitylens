@@ -43,6 +43,7 @@ test.group('configuration provider', () => {
   for (const failedOperation of ['grantInvitation', 'approve'] as const) {
     test(`a ${failedOperation} bootstrap failure reports safe operator recovery`, async ({
       assert,
+      cleanup,
     }) => {
       const calls: string[] = []
       const operator = {
@@ -59,13 +60,12 @@ test.group('configuration provider', () => {
       }
       const developmentBootstrap = new DevelopmentBootstrapService()
       const fake = await fakeAdmission(app, { operator } as never)
+      cleanup(() => fake.restore())
       let failure: unknown
       try {
         await developmentBootstrap.recordBootstrapAdmission('admin@admin.admin')
       } catch (error) {
         failure = error
-      } finally {
-        fake.restore()
       }
       assert.instanceOf(failure, Error)
       assert.include(
