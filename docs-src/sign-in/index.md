@@ -53,9 +53,12 @@ existing company.** Ask an Owner or Admin to restore your membership.
 
 <span id="sessions-and-staying-signed-in"></span>
 
-You stay signed in until fourteen days pass without activity, or until you sign out. Changing your
-password in **Account**, or resetting it, signs you out everywhere, including the
-browser you used. Sign in again with the new password.
+You stay signed in until fourteen days pass without activity, until ninety days after you signed
+in, or until you sign out. Changing your password in **Account**, or resetting it, signs you out
+everywhere, including the browser you used. Sign in again with the new password.
+
+A password needs 15 to 128 characters. CapacityLens refuses a commonly used password, and one that
+contains your email address or the product name.
 
 Select **Forgot password?** when it appears on the sign-in page. If the control is unavailable or
 the email does not arrive, contact the installer. The installer’s

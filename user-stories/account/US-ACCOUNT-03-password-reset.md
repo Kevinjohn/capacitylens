@@ -21,7 +21,7 @@ As a person with an account, I want to reset a forgotten password so that I can 
 | New password     | Password input | Required and initially blank; 15–128 Unicode code points. |
 | Confirm password | Password input | Required and initially blank; must match New password.    |
 
-- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; invalid or expired links leave the form open with an inline link error. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
+- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; invalid or expired links leave the form open with an inline link error. A new password that is too common, or contains the person's email address or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
 
 ## User flow
 

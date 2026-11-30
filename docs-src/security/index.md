@@ -12,15 +12,18 @@ vulnerability. The operator's configuration, network and backup policy also matt
 ## What's on by default
 
 - **Passwords.** Everyone [signs in](/sign-in/) with an email address and a password, stored
-  with a modern, slow hashing algorithm. Passwords are not checked against a breached-password list.
+  with a modern, slow hashing algorithm. A new password is refused if it is a commonly used
+  password or contains your email address or the product name. These checks run on the server;
+  passwords are never sent to an outside breached-password service.
 - **Multi-factor sign-in.** There is none. CapacityLens has no Google, Microsoft or other company
   sign-in through which to require it.
 - **Joining.** A new person needs an emailed invitation and an Owner's or Admin's approval before
   they see company data.
-- **Sessions.** A session ends after fourteen days without use. The cookie is confined to your
-  exact CapacityLens address and held back from cross-site background requests. Signing out ends
-  the current session; changing your password ends every session. There is no session list, and no
-  one can end a teammate's sessions.
+- **Sessions.** A session ends after fourteen days without use, and ninety days after sign-in
+  however active it is. The cookie is confined to your exact CapacityLens address and held back
+  from cross-site background requests. Signing out ends the current session; changing your password
+  ends every session. There is no session list. An Owner or Admin can sign a member they manage
+  out everywhere.
 - **Isolation between companies.** Every request checks the signed-in person's membership and role
   in that company before reading or changing anything.
 - **No tracking.** No product analytics, advertising or crash-reporting service.

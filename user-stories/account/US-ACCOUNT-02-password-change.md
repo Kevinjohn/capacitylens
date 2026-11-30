@@ -16,7 +16,7 @@ As a signed-in person, I want to change my password so that I can keep my accoun
 | New password         | Password input | Required and initially blank; 15–128 Unicode code points.    |
 | Confirm new password | Password input | Required and initially blank; must match New password.       |
 
-- **Change password** is disabled until all three fields are nonempty and while a request is pending. Local validation associates errors with the affected field. A server refusal appears on **Current password**.
+- **Change password** is disabled until all three fields are nonempty and while a request is pending. Local validation associates errors with the affected field. A new password the server screens out, because it is too common or contains the person's email address or the product name, is refused on **New password**; any other server refusal appears on **Current password**.
 
 - **Cancel** clears the draft and suppresses feedback from a late reply to that dialog. Confirmed changes end all sessions and the browser returns to sign-in even if the dialog has closed. If the reply is lost, the current dialog asks the person to check which password works.
 
@@ -54,4 +54,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check. See [Check my signed-in identity](US-ACCOUNT-01-identity.md) for Account visibility.
 
-**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L75) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L36) · [password_controller.ts](../../apps/backend/app/controllers/password_controller.ts#L14) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L178)
+**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L75) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L37) · [password_controller.ts](../../apps/backend/app/controllers/password_controller.ts#L14) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L178)
