@@ -38,8 +38,12 @@ router
         router
           .group(() => {
             router.get('/', [controllers.Admission, 'show']).use(sensitive())
-            router.get('/requests', [controllers.AdmissionRequests, 'index']).use(sensitive())
-            router.post('/requests', [controllers.AdmissionRequests, 'store'])
+            router
+              .resource('requests', controllers.AdmissionRequests)
+              .as('admission_requests')
+              .apiOnly()
+              .only(['index', 'store'])
+              .use('index', sensitive())
             router.post('/requests/:userId/decisions', [controllers.AdmissionDecisions, 'store'])
           })
           .use(middleware.auth({ guards: ['web_effective'], access: 'limited' }))
