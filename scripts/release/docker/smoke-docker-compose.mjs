@@ -46,12 +46,13 @@ const bootstrap = compose(
 assert.equal(bootstrap.status, 0, bootstrap.output.replace(/https?:\/\/\S+/g, '<redacted link>'))
 const setupLink = /"url":"([^"]+)"/.exec(bootstrap.output)?.[1]
 assert.ok(setupLink, 'The bootstrap command printed no setup link.')
-const setupToken = new URL(setupLink).pathname.split('/').filter(Boolean).at(-1)
+const setupToken = new URLSearchParams(new URL(setupLink).hash.slice(1)).get('token')
+assert.ok(setupToken, 'The bootstrap link contains no invitation token.')
 
-const signUp = await fetch(`${baseUrl}/api/v1/invitations/${setupToken}/acceptance`, {
+const signUp = await fetch(`${baseUrl}/api/v1/invitations/acceptance`, {
   method: 'POST',
   headers: json,
-  body: JSON.stringify({ name: 'Bruce Wayne', password: credentials.password }),
+  body: JSON.stringify({ token: setupToken, name: 'Bruce Wayne', password: credentials.password }),
 })
 assert.equal(signUp.status, 201, 'First-identity setup failed')
 

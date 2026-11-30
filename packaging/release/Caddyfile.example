@@ -7,8 +7,8 @@
 # sends, so each response carries exactly one.
 #
 # Caddy writes no access log unless a `log` directive is added. If you add one, exclude
-# /invitation/*, /reset-password/* and /api/v1/invitations/*: those request lines carry
-# single-use sign-in secrets.
+# /reset-password/* and /verify-email/*, plus legacy /invitation/* and /api/v1/invitations/*,
+# to keep single-use secrets out of request logs.
 capacity.example.com {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"

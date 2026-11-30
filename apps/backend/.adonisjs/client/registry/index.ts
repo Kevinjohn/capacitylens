@@ -249,15 +249,15 @@ const routes = {
     types: placeholder as Registry['api.invitation_deliveries.store']['types'],
   },
   'api.invitation_links.show': {
-    methods: ["GET","HEAD"],
-    pattern: '/api/v1/invitations/:token/preview',
-    tokens: [[0,"api"],[0,"v1"],[0,"invitations"],[1,"token"],[0,"preview"]],
+    methods: ["POST"],
+    pattern: '/api/v1/invitations/preview',
+    tokens: [[0,"api"],[0,"v1"],[0,"invitations"],[0,"preview"]],
     types: placeholder as Registry['api.invitation_links.show']['types'],
   },
   'api.invitation_acceptances.store': {
     methods: ["POST"],
-    pattern: '/api/v1/invitations/:token/acceptance',
-    tokens: [[0,"api"],[0,"v1"],[0,"invitations"],[1,"token"],[0,"acceptance"]],
+    pattern: '/api/v1/invitations/acceptance',
+    tokens: [[0,"api"],[0,"v1"],[0,"invitations"],[0,"acceptance"]],
     types: placeholder as Registry['api.invitation_acceptances.store']['types'],
   },
   'api.admission.show': {

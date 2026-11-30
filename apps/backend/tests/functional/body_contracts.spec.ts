@@ -80,9 +80,11 @@ const contracts: Record<string, BodyContract> = {
   'api.invitations.store': {
     body: (companyId) => ({ companyId, role: 'viewer', email: 'clark.kent@wayne.example' }),
   },
+  'api.invitation_links.show': {
+    body: () => ({ token: 'token' }),
+  },
   'api.invitation_acceptances.store': {
-    params: () => ({ token: 'token' }),
-    body: () => ({ name: 'Clark Kent', password }),
+    body: () => ({ token: 'token', name: 'Clark Kent', password }),
   },
   'api.member_resource_link.update': {
     params: (companyId) => ({ companyId, userId: 'u1' }),

@@ -57,11 +57,18 @@ test.group('company invitations', (group) => {
       .json({ companyId, email, role } as never)
       .send()
 
+  const readPreview = (client: ApiClient, token: string) =>
+    client
+      .visit('api.invitation_links.show')
+      .header('sec-fetch-site', 'same-origin')
+      .json({ token })
+      .send()
+
   const accept = (client: ApiClient, token: string, name = 'Clark Kent') =>
     client
-      .visit('api.invitation_acceptances.store', { token })
+      .visit('api.invitation_acceptances.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({ name, password })
+      .json({ token, name, password })
       .send()
 
   /** The field each error of a framework validation failure names. */
@@ -98,8 +105,26 @@ test.group('company invitations', (group) => {
       [invitee]
     )
     const token = mail.tokenFor(invitee)
+    await expectStatus(
+      client
+        .visit('api.invitation_links.show')
+        .qs({ token })
+        .header('sec-fetch-site', 'same-origin')
+        .json({} as never)
+        .send(),
+      422
+    )
+    await expectStatus(
+      client
+        .visit('api.invitation_acceptances.store')
+        .qs({ token })
+        .header('sec-fetch-site', 'same-origin')
+        .json({ name: 'Clark Kent', password } as never)
+        .send(),
+      422
+    )
     for (let look = 0; look < 2; look++) {
-      const preview = await client.visit('api.invitation_links.show', { token }).send()
+      const preview = await readPreview(client, token)
       preview.assertStatus(200)
       assert.deepEqual(preview.body().data, {
         companyId,
@@ -142,7 +167,7 @@ test.group('company invitations', (group) => {
     approved.assertStatus(200)
     await expectStatus(planning(), 200)
     await expectStatus(accept(client, token), 400)
-    const spent = await client.visit('api.invitation_links.show', { token }).send()
+    const spent = await readPreview(client, token)
     spent.assertStatus(404)
     assert.deepEqual(spent.body(), errorBody('E_INVALID_TOKEN', 'This link is invalid or expired.'))
   })
@@ -319,12 +344,9 @@ test.group('company invitations', (group) => {
       }
     }
     const token = 'x'.repeat(513)
-    for (const response of [
-      await client.visit('api.invitation_links.show', { token }).send(),
-      await accept(client, token),
-    ]) {
+    for (const response of [await readPreview(client, token), await accept(client, token)]) {
       response.assertStatus(422)
-      assert.deepEqual(failedFields(response.body()), ['params.token'])
+      assert.deepEqual(failedFields(response.body()), ['token'])
     }
   })
 
@@ -344,7 +366,7 @@ test.group('company invitations', (group) => {
     resent.assertStatus(200)
     const second = mail.tokenFor(invitee)
     assert.notEqual(second, first)
-    await expectStatus(client.visit('api.invitation_links.show', { token: first }).send(), 404)
+    await expectStatus(readPreview(client, first), 404)
     env.set('CAPACITYLENS_MAIL_HOST', '')
     const unavailable = await signedInAs(
       client.visit('api.invitation_deliveries.store', { companyId, id }),
@@ -353,7 +375,7 @@ test.group('company invitations', (group) => {
     unavailable.assertStatus(503)
     assert.deepEqual(unavailable.body(), invitationMailUnavailable)
     env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
-    await expectStatus(client.visit('api.invitation_links.show', { token: second }).send(), 200)
+    await expectStatus(readPreview(client, second), 200)
     const revoked = await signedInAs(
       client.visit('api.invitations.destroy', { companyId, id }),
       ownerUser

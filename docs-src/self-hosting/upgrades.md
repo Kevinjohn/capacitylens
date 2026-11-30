@@ -43,9 +43,12 @@ sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
 
 If nginx serves the site from a copy of `packaging/release/capacitylens.nginx.conf`, compare that
 copy with the new tag's file and copy over any changed `location` blocks before starting the
-service. Upgrades never replace it, and its `location` blocks keep secret-bearing invitation and
-password-reset paths out of the access log. Invitation paths are `/api/v1/invitations/<token>/...` and
-`/invitation/<token>`; an older copy logs the tokens in them.
+service. Upgrades never replace it. Its `location` blocks keep reset, confirmation and legacy
+invitation paths out of the access log. Current invitations use `/invitation#token=…` and send
+the bearer in API request bodies.
+
+Ask the sender to resend any outstanding invitation whose link still contains the bearer in its
+path. An operator can reissue an outstanding bootstrap invitation.
 
 For a database that already has tables, `app:upgrade` delegates to SQLite Backup's
 `db:upgrade --no-schema-generate`. The package writes and verifies an online pre-upgrade backup and

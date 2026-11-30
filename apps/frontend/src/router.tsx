@@ -1,8 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- route config, not a component module */
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useLayoutEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom'
-import { PUBLIC_AUTH_ENTRY_PATHS } from './auth/authEntryRoute'
+import { PUBLIC_AUTH_ENTRY_PATHS, takeInvitationLink } from './auth/authEntryRoute'
 import { AppShell } from './components/AppShell'
 import { SchedulerView } from './components/scheduler/SchedulerView'
 import { RouteError } from './components/common/ErrorBoundary'
@@ -166,6 +167,38 @@ function ActivityRoute() {
   return <ActivityList {...(selectedActivityId === undefined ? {} : { selectedActivityId })} />
 }
 
+// Clear the fragment before the router records the initial location.
+let initialInvitation = takeInvitationLink()
+
+function InvitationRoute() {
+  const [invitation, setInvitation] = useState(() => ({
+    token: initialInvitation?.token,
+    revision: 0,
+  }))
+  useLayoutEffect(() => {
+    initialInvitation = undefined
+    const replaceInvitation = (link: NonNullable<ReturnType<typeof takeInvitationLink>>) => {
+      setInvitation(({ revision }) => ({ token: link.token, revision: revision + 1 }))
+    }
+    const pendingLink = takeInvitationLink()
+    if (pendingLink) replaceInvitation(pendingLink)
+
+    const onHashChange = () => {
+      const link = takeInvitationLink()
+      if (!link) return
+      // Dismiss the old form before any of its pending requests can act on the new link.
+      flushSync(() => replaceInvitation(link))
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <InviteAccept key={invitation.revision} token={invitation.token} />
+    </Suspense>
+  )
+}
+
 /** Defines the application routes and their authentication and error boundaries. */
 export const router = createBrowserRouter([
   {
@@ -208,11 +241,7 @@ export const router = createBrowserRouter([
     // cannot wrap invitation acceptance before a company is selected.
     path: PUBLIC_AUTH_ENTRY_PATHS.invitation,
     errorElement: <RouteError />,
-    element: (
-      <Suspense fallback={<RouteLoading />}>
-        <InviteAccept />
-      </Suspense>
-    ),
+    element: <InvitationRoute />,
   },
   {
     // Address confirmation links open signed out or on the limited screen for an unconfirmed address.

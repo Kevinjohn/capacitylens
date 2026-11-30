@@ -56,8 +56,8 @@ const signUp = {
   headers: {},
 }
 
-/** The route parameter and headers `requestData` places beside an invitation sign-up body. */
-const invitationRequest = { params: { token: 'invitation-token' }, headers: {} }
+/** The invitation bearer and request headers shared by the sign-up fixtures. */
+const invitationRequest = { token: 'invitation-token', headers: {} }
 
 /**
  * One row per package or framework error the handler answers, and per route validator sentence,

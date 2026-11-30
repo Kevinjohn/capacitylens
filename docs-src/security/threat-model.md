@@ -92,8 +92,10 @@ Test paths below are relative to `apps/backend/tests/functional/` unless the ful
   audit rows. Treat command access as privileged host access and retain shell audit evidence.
 - Sign-in outcomes are not product audit rows. The opt-in application log records password sign-in
   success, credential failure and throttling separately from the request completion event.
-- Password reset and invitation bearers occur in URL paths. Application route logging suppresses
-  sensitive path values, but proxy, SMTP and mailbox access remain operator-controlled boundaries.
+- Password reset and address confirmation browser links put bearers in URL paths. Application
+  route logging suppresses sensitive path values. Invitation links put the bearer in a fragment
+  which the browser removes before preview. The invitation API accepts it in request bodies.
+  Proxy, SMTP and mailbox access remain operator-controlled boundaries.
 - SMTP delivery, mailbox security and retention, public TLS, encrypted host volumes, secret-manager
   use, clock synchronisation, log retention and off-host collection require deployment evidence.
 - The single-process SQLite service can still be denied service by sufficient network or

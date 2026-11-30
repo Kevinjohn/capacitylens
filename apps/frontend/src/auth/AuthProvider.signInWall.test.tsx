@@ -92,7 +92,7 @@ describe('AuthProvider — server mode', () => {
     expect(screen.getByText(/sign-in configuration could not be loaded/i)).toBeInTheDocument()
   })
   it('password invite routes render before sign-in so the token can sign up a new identity', async () => {
-    window.history.pushState({}, '', '/invitation/invite-token')
+    window.history.pushState({}, '', '/invitation#token=invite-token')
     try {
       vi.stubGlobal(
         'fetch',
@@ -115,7 +115,7 @@ describe('AuthProvider — server mode', () => {
     }
   })
   it('invite routes render before sign-in so the acceptance form keeps the token', async () => {
-    window.history.pushState({}, '', '/invitation/invite-token')
+    window.history.pushState({}, '', '/invitation#token=invite-token')
     try {
       vi.stubGlobal(
         'fetch',

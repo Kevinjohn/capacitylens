@@ -3,7 +3,7 @@ import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { requestApi } from '@/api/queryClient'
 
 /** The name and password an invitee chooses; the invitation fixes the address. */
-export type InvitationSignUpBody = Route.Body<'api.invitation_acceptances.store'>
+export type InvitationSignUpBody = Omit<Route.Body<'api.invitation_acceptances.store'>, 'token'>
 
 /** What an invitation link shows before sign-up. */
 export interface InvitationPreview {
@@ -45,14 +45,16 @@ function parsePreview(body: unknown): InvitationPreview | null {
  * @throws The fetch failure when the server cannot be reached.
  */
 export async function readInvitationPreview(token: string): Promise<InvitationPreviewResult> {
-  const result = await requestApi('api.invitation_links.show', { params: { token } })
+  const result = await requestApi('api.invitation_links.show', { body: { token } })
   if (result.ok) {
     // An off-spec body is reported as unavailable.
-    const preview = parsePreview(result.data.data)
+    const preview = isRecord(result.data) ? parsePreview(result.data.data) : null
     return preview ? { kind: 'ok', preview } : { kind: 'unavailable' }
   }
   const { status } = result.failure
-  return status === 400 || status === 404 ? { kind: 'invalid' } : { kind: 'unavailable' }
+  return status === 400 || status === 404 || status === 422
+    ? { kind: 'invalid' }
+    : { kind: 'unavailable' }
 }
 
 /**
@@ -64,7 +66,7 @@ export async function signUpWithInvitation(
   token: string,
   body: InvitationSignUpBody
 ): Promise<InvitationSignUpResult> {
-  const result = await requestApi('api.invitation_acceptances.store', { params: { token }, body })
+  const result = await requestApi('api.invitation_acceptances.store', { body: { ...body, token } })
   if (result.ok) return { kind: 'signed-up' }
   const { status, code, message } = result.failure
   if (status >= 500) return { kind: 'uncertain' }

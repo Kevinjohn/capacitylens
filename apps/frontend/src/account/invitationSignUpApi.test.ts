@@ -19,8 +19,10 @@ describe('invitation sign-up client', () => {
   it.each([
     [Response.json({ data: { email: 'diana@themyscira.example', role: 'editor' } }), 'ok'],
     [Response.json({ data: { email: 42 } }), 'unavailable'],
+    [Response.json(null), 'unavailable'],
     [new Response(null, { status: 400 }), 'invalid'],
     [new Response(null, { status: 404 }), 'invalid'],
+    [new Response(null, { status: 422 }), 'invalid'],
     [new Response(null, { status: 503 }), 'unavailable'],
   ])('reads a preview answer as a typed result', async (response, kind) => {
     answer(response)
@@ -66,7 +68,7 @@ describe('invitation sign-up client', () => {
     ).resolves.toEqual(result)
   })
 
-  it('reads and accepts the encoded invitation token', async () => {
+  it('sends the invitation bearer in each request body', async () => {
     answer(new Response(null, { status: 404 }))
     await readInvitationPreview('token / one')
     const [preview] = await requests.read()
@@ -75,14 +77,19 @@ describe('invitation sign-up client', () => {
     const [acceptance] = await requests.read()
 
     expect(preview).toMatchObject({
-      method: 'GET',
-      path: '/api/v1/invitations/token%20%2F%20one/preview',
+      method: 'POST',
+      path: '/api/v1/invitations/preview',
+      body: JSON.stringify({ token: 'token / one' }),
       credentials: 'include',
     })
     expect(acceptance).toMatchObject({
       method: 'POST',
-      path: '/api/v1/invitations/token%20%2F%20one/acceptance',
-      body: JSON.stringify({ name: 'New user', password: 'example-password' }),
+      path: '/api/v1/invitations/acceptance',
+      body: JSON.stringify({
+        name: 'New user',
+        password: 'example-password',
+        token: 'token / one',
+      }),
     })
   })
 })

@@ -97,9 +97,6 @@ export const userIdParam = () => vine.string().regex(USER_ID_PATTERN)
 export const positiveIdParam = () =>
   vine.number().withoutDecimals().positive().max(Number.MAX_SAFE_INTEGER)
 
-/** A route's bearer link token. */
-export const tokenParam = () => vine.string().use(bearerToken())
-
 const accountCommandId = vine.createRule((value, _options, field) => {
   if (!isAccountCommandId(value)) field.report('Invalid operation id.', 'accountCommandId', field)
 })

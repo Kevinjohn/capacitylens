@@ -30,7 +30,7 @@ export default class InvitationAcceptancesController {
     let email: string
     try {
       const user = await this.#accountRequests.acceptInvitation({
-        token: body.params.token,
+        token: body.token,
         password: body.password,
         registrationData: { name },
       })

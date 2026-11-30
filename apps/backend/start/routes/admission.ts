@@ -26,11 +26,10 @@ router
       .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
     router
       .group(() => {
-        router.get('/preview', [controllers.InvitationLinks, 'show'])
+        router.post('/preview', [controllers.InvitationLinks, 'show'])
         router.post('/acceptance', [controllers.InvitationAcceptances, 'store'])
       })
-      .prefix('/invitations/:token')
-      .where('token', /^[^/\s]+$/)
+      .prefix('/invitations')
       .use(middleware.accountKitAccountBlocker())
 
     router

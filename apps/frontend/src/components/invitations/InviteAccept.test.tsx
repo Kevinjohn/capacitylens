@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { StrictMode } from 'react'
 import type { ProductHttpErrorBody } from '@capacitylens/shared/api/httpErrors'
 import { InviteAccept } from './InviteAccept'
 import { createRequestLog, readRequestTarget } from '@/test/fetchRequests'
@@ -32,11 +32,9 @@ const preview = {
 
 function renderPage() {
   render(
-    <MemoryRouter initialEntries={['/invitation/single-use-token']}>
-      <Routes>
-        <Route path="/invitation/:token" element={<InviteAccept />} />
-      </Routes>
-    </MemoryRouter>
+    <StrictMode>
+      <InviteAccept token="single-use-token" />
+    </StrictMode>
   )
 }
 
@@ -52,23 +50,79 @@ describe('InviteAccept outcomes', () => {
       answer(new Response(null, { status }))
       renderPage()
       expect(await screen.findByTestId('invite-error')).toHaveTextContent(
-        'Could not check this invitation right now'
+        'Could not check this invitation right now. Wait a moment, then reopen the original invitation link.'
       )
     }
   )
 
-  it('reports a not-found preview as an invalid invitation', async () => {
-    answer(new Response(null, { status: 404 }))
+  it('asks the person to reopen the original invitation after a network failure', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+    renderPage()
+    expect(await screen.findByTestId('invite-error')).toHaveTextContent(
+      'Could not reach the server. Check your connection and reopen the original invitation link.'
+    )
+  })
+
+  it.each([400, 404, 422])('reports a %i preview as an invalid invitation', async (status) => {
+    answer(new Response(null, { status }))
     renderPage()
     expect(await screen.findByTestId('invite-error')).toHaveTextContent(
       'This invitation is invalid or has expired'
     )
   })
 
+  it('fetches a new preview and drops the old one when the token prop changes without remounting', async () => {
+    const log = createRequestLog()
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>(async (input, init) => {
+        log.record(input, init)
+        const rawBody = input instanceof Request ? await input.clone().text() : String(init?.body)
+        const { token } = JSON.parse(rawBody) as { token: string }
+        if (token === 'second-token') await held
+        return Response.json({
+          data: {
+            ...preview,
+            email: token === 'first-token' ? 'clark.kent@wayne.test' : 'diana.prince@wayne.test',
+          },
+        })
+      })
+    )
+    const { rerender } = render(
+      <StrictMode>
+        <InviteAccept token="first-token" />
+      </StrictMode>
+    )
+    expect(await screen.findByText(/clark\.kent@wayne\.test/)).toBeInTheDocument()
+    fireEvent.change(screen.getByTestId('invite-name'), { target: { value: 'Clark Kent' } })
+    rerender(
+      <StrictMode>
+        <InviteAccept token="second-token" />
+      </StrictMode>
+    )
+    // Nothing from the first invitation stays on screen while the second one is checked.
+    expect(screen.queryByText(/clark\.kent@wayne\.test/)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('invite-name')).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByText(/diana\.prince@wayne\.test/)).toBeInTheDocument()
+    expect(screen.getByTestId('invite-name')).toHaveValue('')
+    const calls = await log.read()
+    expect(calls).toHaveLength(2)
+    expect(calls.map((call) => JSON.parse(String(call.body)))).toEqual([
+      { token: 'first-token' },
+      { token: 'second-token' },
+    ])
+  })
+
   it('shows the company name from the preview', async () => {
-    answer(Response.json({ data: preview }))
+    const requests = answer(Response.json({ data: preview }))
     renderPage()
     expect(await screen.findByTestId('invite-company')).toHaveTextContent('Wayne Enterprises')
+    expect(await requests.read()).toHaveLength(1)
   })
 
   it('hides the company line when the preview has no company name', async () => {
@@ -79,7 +133,6 @@ describe('InviteAccept outcomes', () => {
   })
 
   it('sends the person to sign in when the sign-up answer is lost', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
     const fetch = answer(Response.json({ data: preview }), () =>
       Promise.reject(new TypeError('offline'))
     )
@@ -121,8 +174,9 @@ describe('InviteAccept outcomes', () => {
     expect(screen.getByTestId('invite-submit')).toBeEnabled()
     expect(screen.queryByTestId('invite-uncertain')).not.toBeInTheDocument()
     const [signUp] = await acceptances(fetch)
-    expect(signUp?.path).toBe('/api/v1/invitations/single-use-token/acceptance')
+    expect(signUp?.path).toBe('/api/v1/invitations/acceptance')
     expect(JSON.parse(String(signUp?.body))).toEqual({
+      token: 'single-use-token',
       name: 'Clark Kent',
       password: 'invitation-password-2026',
     })

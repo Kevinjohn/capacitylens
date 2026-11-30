@@ -83,7 +83,7 @@ test('the Caddy example sends one HSTS header on every HTTPS response', async ()
   )
 })
 
-test('every shipped nginx config keeps browser bearer routes out of the access log', async () => {
+test('every shipped nginx config keeps bearer routes out of the access log', async () => {
   for (const path of ['nginx.conf', 'packaging/release/capacitylens.nginx.conf']) {
     const conf = await read(path)
     const locations = [...conf.matchAll(/location\s+(~\*?)\s+([^\s{]+)\s*\{([^}]+)\}/g)].map(
@@ -100,8 +100,8 @@ test('every shipped nginx config keeps browser bearer routes out of the access l
     const apiBearerRoutes = [
       '/api/v1/invitations/opaque-bearer/preview',
       '/api/v1/invitations/opaque-bearer/acceptance',
-      // A route added under the token later is covered without editing the location.
-      '/api/v1/invitations/opaque-bearer/any-later-route',
+      '/api/v1/invitations/preview',
+      '/api/v1/invitations/acceptance',
     ]
     for (const route of [...bearerRoutes.flat(), ...apiBearerRoutes]) {
       const location = locations.find(({ matcher }) => matcher.test(route))

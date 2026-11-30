@@ -16,6 +16,23 @@ import {
 import { SESSION_ABSOLUTE_EXPIRY, SESSION_IDLE_EXPIRY } from '#config/session'
 import capacitylens from '#config/capacitylens'
 
+const urls = createActionUrls({
+  backendOrigin: publicOrigin.origin,
+  appFrontendUrl: publicOrigin.origin,
+  destinations: {
+    passwordReset: 'reset-password',
+    emailVerification: 'verify-email',
+    emailChange: 'confirm-email-change',
+  },
+  environment: app.inProduction ? 'production' : app.inTest ? 'test' : 'development',
+})
+
+urls.invitation = (token) => {
+  const link = new URL('/invitation', publicOrigin.origin)
+  link.hash = new URLSearchParams({ token }).toString()
+  return link.href
+}
+
 export default defineConfig({
   enabled: [
     'passwordReset',
@@ -49,17 +66,7 @@ export default defineConfig({
   limiterSecret: env.get('APP_KEY'),
   limiterNamespace: 'capacitylens',
   ...(app.inTest ? { throttle: { requests: 100, duration: '15m' } } : {}),
-  urls: createActionUrls({
-    backendOrigin: publicOrigin.origin,
-    appFrontendUrl: publicOrigin.origin,
-    destinations: {
-      passwordReset: 'reset-password',
-      emailVerification: 'verify-email',
-      invitation: 'invitation',
-      emailChange: 'confirm-email-change',
-    },
-    environment: app.inProduction ? 'production' : app.inTest ? 'test' : 'development',
-  }),
+  urls,
   notify: createMailNotifications({
     from: env.get('CAPACITYLENS_MAIL_FROM') || 'noreply@capacitylens.local',
     brandName: 'CapacityLens',
