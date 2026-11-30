@@ -7,7 +7,7 @@ import { E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED } from '@kevinjohn/
 import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
 import { resetState } from '#tests/helpers/state_fixture'
-import { createIdentity, clearIdentities, signIn } from '#tests/helpers/identities'
+import { createIdentity, clearIdentities, signInThroughRoute } from '#tests/helpers/identities'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import User from '#models/user'
@@ -115,7 +115,7 @@ test.group('ordinary authentication request contracts', (group) => {
       name: 'Clark Kent',
       password,
     })
-    const session = await signIn(client, '  Clark.Kent@Wayne.example  ', password)
+    const session = await signInThroughRoute(client, '  Clark.Kent@Wayne.example  ', password)
     assert.equal(session.userId, userId)
   })
 

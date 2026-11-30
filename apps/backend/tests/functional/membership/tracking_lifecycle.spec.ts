@@ -4,8 +4,8 @@ import { password, signInObservation, userIdByEmail } from '#tests/helpers/membe
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { resetState } from '#tests/helpers/state_fixture'
-import { signUpAndIn } from '#tests/helpers/identities'
-import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import { createUser } from '#tests/helpers/identities'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { CompanyFactory } from '#database/factories/company_factory'
 
 test.group('member sign-in tracking lifecycle', (group) => {
@@ -23,13 +23,11 @@ test.group('member sign-in tracking lifecycle', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    const owner = await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
-    const ownerCookie = owner.cookie('adonis-session')!.value as string
     await CompanyFactory.merge([
       { id: 'a-studio', name: 'Wayne Enterprises', color: '#6366f1' },
       { id: 'a-loft', name: 'Stark Industries', color: '#6366f1' },
@@ -39,12 +37,11 @@ test.group('member sign-in tracking lifecycle', (group) => {
       { scopeId: 'a-loft', userId: await userIdByEmail('bruce.wayne@wayne.example') },
     ]).createMany(2)
 
-    const member = await signUpAndIn(client, {
+    await createUser({
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',
     })
-    member.assertStatus(200)
     const memberId = await userIdByEmail('clark.kent@wayne.example')
     await MembershipFactory.merge([
       { scopeId: 'a-studio', userId: memberId, role: 'viewer' },
@@ -64,7 +61,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
 
     const tracking = (companyId: string) =>
       client.visit('api.member_sign_in_tracking.update', { companyId })
-    const enableStudio = await withSessionCookie(tracking('a-studio'), ownerCookie)
+    const enableStudio = await signedInAs(tracking('a-studio'), owner)
       .json({ enabled: true })
       .send()
     enableStudio.assertStatus(200)
@@ -81,7 +78,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
     observedStudio.assertStatus(200)
     assert.isNotNull(await signInObservation('a-studio', memberId))
     assert.isNull(await signInObservation('a-loft', memberId))
-    const repeatedEnable = await withSessionCookie(tracking('a-studio'), ownerCookie)
+    const repeatedEnable = await signedInAs(tracking('a-studio'), owner)
       .json({ enabled: true })
       .send()
     repeatedEnable.assertStatus(200)
@@ -92,16 +89,14 @@ test.group('member sign-in tracking lifecycle', (group) => {
     assert.equal(repeatedWindow.created_at, firstWindow.created_at)
     assert.isNotNull(await signInObservation('a-studio', memberId))
 
-    const enableLoft = await withSessionCookie(tracking('a-loft'), ownerCookie)
-      .json({ enabled: true })
-      .send()
+    const enableLoft = await signedInAs(tracking('a-loft'), owner).json({ enabled: true }).send()
     enableLoft.assertStatus(200)
     const observedBoth = await signIn()
     observedBoth.assertStatus(200)
     assert.isNotNull(await signInObservation('a-studio', memberId))
     assert.isNotNull(await signInObservation('a-loft', memberId))
 
-    const disableStudio = await withSessionCookie(tracking('a-studio'), ownerCookie)
+    const disableStudio = await signedInAs(tracking('a-studio'), owner)
       .json({ enabled: false })
       .send()
     disableStudio.assertStatus(200)
@@ -118,7 +113,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
     assert.isNull(await signInObservation('a-studio', memberId))
     assert.isNotNull(await signInObservation('a-loft', memberId))
 
-    const reenabledStudio = await withSessionCookie(tracking('a-studio'), ownerCookie)
+    const reenabledStudio = await signedInAs(tracking('a-studio'), owner)
       .json({ enabled: true })
       .send()
     reenabledStudio.assertStatus(200)

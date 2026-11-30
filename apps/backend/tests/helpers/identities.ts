@@ -7,7 +7,7 @@ import mail from '@adonisjs/mail/services/main'
 import env from '#start/env'
 import { DateTime } from 'luxon'
 import { UserFactory } from '#database/factories/user_factory'
-import type User from '#models/user'
+import User from '#models/user'
 
 export const fixturePassword = 'fixture-password-2026'
 const sessionCookieHeaders = new Map<string, string>()
@@ -64,8 +64,16 @@ export async function createIdentity(
   return id
 }
 
-/** Signs in through the public route and returns the session cookie and its raw header. */
-export async function signIn(client: ApiClient, email: string, password = fixturePassword) {
+/**
+ * Signs in through the public route and returns the session cookie and its raw header. Only for
+ * specs whose subject is the sign-in or the session it creates; every other spec signs a user in
+ * with `loginAs`.
+ */
+export async function signInThroughRoute(
+  client: ApiClient,
+  email: string,
+  password = fixturePassword
+) {
   const response = await client
     .visit('api.session.store')
     .header('sec-fetch-site', 'same-origin')
@@ -94,8 +102,11 @@ export async function clearIdentities() {
   await db.from('users').delete()
 }
 
-/** Creates a confirmed, admitted identity and returns the response of its first sign-in. */
-export async function signUpAndIn(
+/**
+ * Creates a confirmed, admitted identity and returns the response of its first sign-in through the
+ * public route. Only for specs whose subject is that sign-in or its session.
+ */
+export async function signUpAndInThroughRoute(
   client: ApiClient,
   details: { email: string; password: string; name: string }
 ) {
@@ -107,6 +118,13 @@ export async function signUpAndIn(
     .send()
   rememberSessionCookie(response)
   return response
+}
+
+/** Creates a confirmed, admitted identity and returns its user, to sign in with `loginAs`. */
+export async function createUser(details: { email: string; password: string; name: string }) {
+  return User.findOrFail(
+    await createIdentity(details.email, { name: details.name, password: details.password })
+  )
 }
 
 /** Records an Account Kit sign-in row for `userId`, creating that identity when it is absent. */
@@ -144,15 +162,33 @@ export async function bootstrapInvitation(email: string) {
   return linkToken(url)
 }
 
-/** Stubs mail delivery with AdonisJS `mail.fake()` and reads the links the Kit sends. */
-export function captureMail(cleanup: (callback: () => void) => void) {
+let activeCaptureRelease: (() => void) | undefined
+
+/**
+ * Restores the mail capture a test left active. The suite calls it after every test, because a
+ * test that times out never reaches the end of its body, where `using` disposes the capture.
+ */
+export function releaseMailCapture() {
+  activeCaptureRelease?.()
+}
+
+/**
+ * Stubs mail delivery with AdonisJS `mail.fake()` and reads the links the Kit sends. Declare it
+ * with `using`: disposing it restores the mailer and `CAPACITYLENS_MAIL_HOST`.
+ */
+export function captureMail() {
   const fake = mail.fake()
   const host = env.get('CAPACITYLENS_MAIL_HOST')
   env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
-  cleanup(() => {
+  // Restores once, and only while this is still the active capture: a test that timed out was
+  // released by the suite, and its late dispose must not end a later test's capture.
+  const release = () => {
+    if (activeCaptureRelease !== release) return
+    activeCaptureRelease = undefined
     mail.restore()
     env.set('CAPACITYLENS_MAIL_HOST', host ?? '')
-  })
+  }
+  activeCaptureRelease = release
   const to = (address: string) =>
     [...fake.messages.sent(), ...fake.messages.queued()].filter((message) => message.hasTo(address))
   return {
@@ -167,6 +203,7 @@ export function captureMail(cleanup: (callback: () => void) => void) {
       if (!url) throw new Error(`The mail to ${address} carries no link.`)
       return linkToken(url.replaceAll('&amp;', '&'))
     },
+    [Symbol.dispose]: release,
   }
 }
 

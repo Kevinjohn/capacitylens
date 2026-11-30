@@ -6,11 +6,7 @@ import env from '#start/env'
 import { seed } from '@capacitylens/shared/data/seed'
 import { type AppData } from '@capacitylens/shared/types/entities'
 import { resetState } from '#tests/helpers/state_fixture'
-import {
-  clearIdentities,
-  createIdentity,
-  signIn as signInIdentity,
-} from '#tests/helpers/identities'
+import { clearIdentities, createIdentity, signInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
 
 export const companyId = 'a-studio'
@@ -32,7 +28,11 @@ export function configureAuth(cleanup: (callback: () => void) => void) {
 
 type Role = 'owner' | 'admin' | 'editor' | 'viewer'
 
-/** A real password sign-in establishes the Account Kit session; membership is fixture data. */
+/**
+ * A real password sign-in establishes the Account Kit session; membership is fixture data. Only for
+ * specs whose subject is that session (restoration, history, view as member, sign-out); every
+ * other spec uses `loginAsMember`.
+ */
 export async function signIn(client: ApiClient, role: Role = 'owner') {
   const email = `bruce-${randomUUID()}@wayne.example`
   const userId = await createIdentity(email, { name: 'Bruce Wayne', password })
@@ -59,7 +59,7 @@ async function joinCompany(userId: string, role: Role) {
 
 /** A real password sign-in opens another native session for an existing user. */
 export async function signInAgain(client: ApiClient, email: string) {
-  const signInResult = await signInIdentity(client, email, password)
+  const signInResult = await signInThroughRoute(client, email, password)
   return signInResult.cookie
 }
 

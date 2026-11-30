@@ -53,6 +53,13 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
  * Learn more - https://japa.dev/docs/test-suites#lifecycle-hooks
  */
 export const configureSuite: Config['configureSuite'] = (suite) => {
+  // A test's `using` capture is not disposed when the test times out; release it here instead.
+  const releaseMailCapture = async () => {
+    const identities = await import('#tests/helpers/identities')
+    identities.releaseMailCapture()
+  }
+  suite.onTest((test) => test.teardown(releaseMailCapture))
+  suite.onGroup((group) => group.each.teardown(releaseMailCapture))
   if (['browser', 'functional', 'e2e'].includes(suite.name)) {
     return suite.setup(() =>
       testUtils

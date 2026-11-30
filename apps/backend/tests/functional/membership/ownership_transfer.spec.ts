@@ -11,7 +11,7 @@ import {
   signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
-import { createIdentity, signUpAndIn } from '#tests/helpers/identities'
+import { createIdentity, signUpAndInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import type { ApiClient } from '@japa/api-client'
@@ -24,7 +24,7 @@ test.group('atomic ownership transfer', (group) => {
 
   /** Signs up an Owner of `a-studio` and an Admin in it, each with a real sign-in cookie. */
   async function ownershipFixture(client: ApiClient) {
-    const owner = await signUpAndIn(client, {
+    const owner = await signUpAndInThroughRoute(client, {
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
@@ -33,7 +33,7 @@ test.group('atomic ownership transfer', (group) => {
     const ownerCookie = owner.cookie('adonis-session')!.value as string
     const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
-    const admin = await signUpAndIn(client, {
+    const admin = await signUpAndInThroughRoute(client, {
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',

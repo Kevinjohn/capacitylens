@@ -8,7 +8,7 @@ import {
   resetAuthenticatedData,
 } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { createIdentity, fixturePassword, signIn } from '#tests/helpers/identities'
+import { createIdentity, fixturePassword, signInThroughRoute } from '#tests/helpers/identities'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { companyId } from '#tests/helpers/privacy/password_confirmation'
 
@@ -45,7 +45,7 @@ test.group('password confirmation bindings', (group) => {
       .where({ scope_id: companyId, user_id: userId })
       .update({ role: 'admin' })
     await MembershipFactory.merge({ scopeId: companyId, userId: successor }).create()
-    const { cookie: successorCookie } = await signIn(client, successorEmail)
+    const { cookie: successorCookie } = await signInThroughRoute(client, successorEmail)
     const auditBefore = await db.from('audit_entries').where('company_id', companyId)
 
     const anonymise = await withSessionCookie(

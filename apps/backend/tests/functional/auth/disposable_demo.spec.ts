@@ -7,7 +7,7 @@ import { setSecretSetting } from '#tests/helpers/secret_settings'
 import { readState } from '#tests/helpers/state_fixture'
 import { seedForCurrentWeek } from '@capacitylens/shared/data/seed'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { createIdentity, signIn } from '#tests/helpers/identities'
+import { createIdentity, signInThroughRoute } from '#tests/helpers/identities'
 import { assertSafeFailure, operatorFixture } from '#tests/helpers/operator_command_helpers'
 import { DisposableDemoService } from '#services/disposable_demo_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
@@ -101,7 +101,7 @@ test.group('disposable development demo', (group) => {
     await assert.rejects(() => disposableDemo.seedDisposableDemo(app), /companies already exist/)
     await assert.rejects(() => disposableDemo.prepareDisposableDemo(app), /companies already exist/)
     assert.lengthOf(await db.from('memberships'), 1)
-    const session = await signIn(client, email, password)
+    const session = await signInThroughRoute(client, email, password)
     const directory = await client
       .visit('api.companies.index')
       .header('cookie', session.cookieHeader)

@@ -11,9 +11,13 @@ import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
 import PasswordConfirmationsController from '#controllers/password_confirmations_controller'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { readState } from '#tests/helpers/state_fixture'
-import { signedInAs, resetAuthenticatedData } from '#tests/helpers/authenticated_data_fixture'
+import {
+  signedInAs,
+  resetAuthenticatedData,
+  seedDataOwner,
+} from '#tests/helpers/authenticated_data_fixture'
 import User from '#models/user'
-import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
+import { clearIdentities, createIdentity, signInThroughRoute } from '#tests/helpers/identities'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import {
@@ -28,10 +32,9 @@ test.group('package proof adoption boundaries', (group) => {
   group.each.setup(() => clearIdentities())
 
   test('a foreign Origin is refused on password proof issuance', async ({ client, assert }) => {
-    const { userId } = await resetAuthenticatedData(client)
     const response = await signedInAs(
       client.visit('api.password_confirmations.store'),
-      await User.findOrFail(userId)
+      await seedDataOwner()
     )
       .header('origin', 'https://lex.example')
       .header('sec-fetch-site', 'cross-site')
@@ -105,11 +108,11 @@ test.group('package proof adoption boundaries', (group) => {
     assert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
-    const second = await signIn(client, 'bruce.wayne@wayne.example')
+    const second = await signInThroughRoute(client, 'bruce.wayne@wayne.example')
     const other = await createIdentity('clark.kent@wayne.example')
     await db.from('memberships').where('scope_id', 'a-loft').delete()
     await MembershipFactory.merge({ scopeId: 'a-loft', userId: other }).create()
-    const browser = await signIn(client, 'clark.kent@wayne.example')
+    const browser = await signInThroughRoute(client, 'clark.kent@wayne.example')
     for (let i = 0; i < 5; i++) {
       const response = await issueProof(client, i % 2 ? second.cookie : cookie, {
         ...anonymiseProofRequest,

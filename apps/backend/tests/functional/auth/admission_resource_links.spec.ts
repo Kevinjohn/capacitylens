@@ -3,10 +3,9 @@ import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
-import User from '#models/user'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { resetState } from '#tests/helpers/state_fixture'
-import { signUpAndIn } from '#tests/helpers/identities'
+import { createUser } from '#tests/helpers/identities'
 import { CompanyFactory } from '#database/factories/company_factory'
 import { ResourceFactory } from '#database/factories/resource_factory'
 import { UserFactory } from '#database/factories/user_factory'
@@ -29,32 +28,28 @@ test.group('direct member resource association', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    const ownerUser = await createUser({
       email: 'bruce.wayne@wayne.example',
       name: 'Bruce Wayne',
       password,
     })
-    const ownerId = (owner.body().data as { user: { id: string } }).user.id
-    const ownerUser = await User.findOrFail(ownerId)
+    const ownerId = ownerUser.id
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
-    const clark = await signUpAndIn(client, {
+    const { id: clarkId } = await createUser({
       email: 'clark.kent@wayne.example',
       name: 'Clark Kent',
       password,
     })
-    const clarkId = (clark.body().data as { user: { id: string } }).user.id
-    const diana = await signUpAndIn(client, {
+    const { id: dianaId } = await createUser({
       email: 'diana.prince@wayne.example',
       name: 'Diana Prince',
       password,
     })
-    const dianaId = (diana.body().data as { user: { id: string } }).user.id
-    const barbara = await signUpAndIn(client, {
+    const { id: barbaraId } = await createUser({
       email: 'barbara.gordon@wayne.example',
       name: 'Barbara Gordon',
       password,
     })
-    const barbaraId = (barbara.body().data as { user: { id: string } }).user.id
     const now = new Date().toISOString()
     const orderedAt = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString()
     await MembershipFactory.merge([
@@ -161,14 +156,12 @@ test.group('direct member resource association', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    const ownerUser = await createUser({
       email: 'bruce.wayne@wayne.example',
       name: 'Bruce Wayne',
       password,
     })
-    owner.assertStatus(200)
-    const ownerId = (owner.body().data as { user: { id: string } }).user.id
-    const ownerUser = await User.findOrFail(ownerId)
+    const ownerId = ownerUser.id
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
     const now = new Date().toISOString()
     await CompanyFactory.merge({
