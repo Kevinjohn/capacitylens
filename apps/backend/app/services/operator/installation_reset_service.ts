@@ -1,17 +1,30 @@
 import { inject } from '@adonisjs/core'
-import { closeSync, existsSync, lstatSync, mkdtempSync, openSync, renameSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  lstatSync,
+  mkdtempSync,
+  openSync,
+  renameSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
-import {
-  createBundle,
-  operatorDatabasePath,
-  syncPath,
-  withOperatorDatabase,
-} from '@kevinjohn/adonisjs-sqlite-backup'
+import { BackupArchive, OperatorDatabase } from '@kevinjohn/adonisjs-sqlite-backup'
 import capacitylens from '#config/capacitylens'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
+
+/** Flushes a file or directory this reset moved, so the archive survives a crash. */
+function syncPath(path: string) {
+  const fd = openSync(path, 'r')
+  try {
+    fsyncSync(fd)
+  } finally {
+    closeSync(fd)
+  }
+}
 
 /** Replaces a stopped disposable installation with a new database, keeping the old one. */
 @inject()
@@ -40,7 +53,8 @@ export class InstallationResetService {
   }) {
     if (app.inProduction) throw new Error('app:reset is unavailable in production')
     if (!input.disposable) throw new Error('app:reset requires --disposable')
-    const sourcePath = resolve(operatorDatabasePath(db, input.confirmServerStopped))
+    const operator = new OperatorDatabase(db)
+    const sourcePath = resolve(operator.databasePath(input.confirmServerStopped))
     const databasePath = resolve(input.newDatabasePath)
     if (
       sourcePath === databasePath ||
@@ -68,7 +82,7 @@ export class InstallationResetService {
     }
     let stage = 'source validation'
     try {
-      await withOperatorDatabase(db, async (connection) => {
+      await operator.run(async (connection) => {
         await this.#schemaIntegrity.assertSchemaIntegrity()
         // wx reserves the destination against concurrent operators; an unsuccessful reset leaves it visible.
         closeSync(openSync(databasePath, 'wx', 0o600))
@@ -76,7 +90,7 @@ export class InstallationResetService {
         const archive = mkdtempSync(`${sourcePath}.reset-archive-`)
         progress.archivePath = join(archive, 'original.db')
         stage = 'verified backup'
-        const bundle = await createBundle({ source: { database: connection }, directory: archive })
+        const bundle = await new BackupArchive(archive).create({ source: { database: connection } })
         progress.backupPath = join(bundle.path, 'db.sqlite')
         stage = 'source checkpoint'
         progress.backupVerified = true

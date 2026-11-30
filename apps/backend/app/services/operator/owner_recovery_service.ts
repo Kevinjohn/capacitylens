@@ -4,7 +4,7 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import access from '#config/access_control'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
-import { operatorDatabasePath, withOperatorDatabase } from '@kevinjohn/adonisjs-sqlite-backup'
+import { OperatorDatabase } from '@kevinjohn/adonisjs-sqlite-backup'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { AuditService } from '#services/audit_service'
 import User from '#models/user'
@@ -45,10 +45,11 @@ export class OwnerRecoveryService {
    * is written after issuance; if it fails no link is shown, and the unseen link simply expires.
    */
   async recover(input: { email: string; confirmServerStopped: boolean }) {
-    operatorDatabasePath(db, input.confirmServerStopped)
+    const operator = new OperatorDatabase(db)
+    operator.databasePath(input.confirmServerStopped)
     const email = normalizeAccountEmail(input.email)
     if (!isAccountEmail(email)) throw new Error('The target is not a valid account address')
-    return withOperatorDatabase(db, async () => {
+    return operator.run(async () => {
       await this.#schemaIntegrity.assertSchemaIntegrity()
       const user = await User.query({ client: db.connection() })
         .where('email', email)

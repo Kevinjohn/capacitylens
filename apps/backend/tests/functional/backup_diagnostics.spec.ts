@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
-import { createBundle } from '@kevinjohn/adonisjs-sqlite-backup'
+import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import type User from '#models/user'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 
@@ -224,14 +224,13 @@ test.group('backup diagnostics', (group) => {
     try {
       const connection = db.getRawConnection(db.primaryConnectionName)!.config
       const livePath = (connection.connection as { filename: string }).filename
-      const older = await createBundle({
+      const archive = new BackupArchive(dir)
+      const older = await archive.create({
         livePath,
-        directory: dir,
         now: () => Date.UTC(2026, 9, 21, 23),
       })
-      const newer = await createBundle({
+      const newer = await archive.create({
         livePath,
-        directory: dir,
         now: () => Date.UTC(2026, 9, 21, 22),
       })
       utimesSync(older.path, new Date('2020-01-01'), new Date('2020-01-01'))
