@@ -331,11 +331,10 @@ removed entry retires its number.
 4. Columns are snake_case. Each model's column serialisation produces the camelCase wire format
    and `projectStateForReader` projects it for the reader's role.
    Calendar dates are date-only strings and flags are boolean columns. Product instants are
-   stored and sent as the canonical UTC ISO string with milliseconds, through one helper,
-   `timestampColumn`, on Lucid's `prepare`/`consume`/`serialize` column options: Lucid's SQLite
-   date-time format drops milliseconds, and `updatedAt` is an edit token compared for equality.
-   The same helper declares a stored-to-wire step in the column's `meta`, built from the check
-   `consume` runs, which plain-row reads use instead of building a date-time (#2641).
+   strings, stored and sent as the canonical UTC ISO string with milliseconds through the
+   package's `isoTimestampColumn`, which checks the string both ways and never builds a date-time:
+   Lucid's SQLite date-time format drops milliseconds, and `updatedAt` is an edit token compared
+   for equality (#2641).
    Flags keep `booleanColumn` because the SQLite driver reads them back as 0 and 1. Soft-delete
    markers use the package's own Lucid column and format (#2442).
 5. Retired. Product environment variables sharing one prefix and framework variables keeping the

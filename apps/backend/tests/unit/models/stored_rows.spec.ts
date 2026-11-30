@@ -108,7 +108,7 @@ test.group('stored row serialisation', () => {
     )
   })
 
-  test('reads a timestamp column through its declared step and refuses a noncanonical one', ({
+  test('reads a timestamp column through its checked consume and refuses a noncanonical one', ({
     assert,
   }) => {
     const stored = {

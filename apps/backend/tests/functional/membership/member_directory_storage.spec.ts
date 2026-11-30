@@ -9,7 +9,6 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity, signUpAndIn } from '#tests/helpers/identities'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { DateTime } from 'luxon'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 
@@ -78,8 +77,8 @@ test.group('member directory malformed storage', (group) => {
           scopeId: directoryCompanyId,
           userId: memberId,
           role: 'editor',
-          createdAt: DateTime.fromISO(directoryStamp),
-          updatedAt: DateTime.fromISO(directoryStamp),
+          createdAt: directoryStamp,
+          updatedAt: directoryStamp,
         })
         .create()
     })
@@ -230,8 +229,8 @@ test.group('member directory malformed storage', (group) => {
           userId: foreignMemberId,
           role: 'foreign-invalid-role-sentinel',
           status: 'foreign-invalid-status-sentinel',
-          createdAt: DateTime.fromISO(directoryStamp),
-          updatedAt: DateTime.fromISO(directoryStamp),
+          createdAt: directoryStamp,
+          updatedAt: directoryStamp,
         })
         .create()
     })

@@ -131,8 +131,8 @@ Then, in order:
     query keeps its company and soft-delete scopes, runs the model's own `before:fetch` hooks
     (Lucid skips them for plain rows), reads plain rows with `pojo()`, and `serializeStoredRows`
     (`apps/backend/app/services/models/stored_rows.ts`) applies the model's column options as
-    `serialize()` would. A timestamp column declares its own stored-to-wire step in its options'
-    `meta`, the check `consume` runs, so the stored string is sent without building a date-time.
+    `serialize()` would. A timestamp column's `consume` checks the stored string and returns it
+    unchanged, so the stored string is sent without building a date-time.
     A model read on a transaction adds two listeners per row to it.
     `structuredClone` copies what was read into the working state the write changes.
 11. `executePlanningIntent` (`apps/backend/app/services/planning/planning_execution_service.ts`) re-checks the write
@@ -358,11 +358,11 @@ Allocation, TimeOff, Closure, Phase and Discipline use the package for restorabl
 Luxon `deletedAt` attribute is the package's own Lucid date-time column, stored in Lucid's
 format, and stays on the server. Client, Project, Activity and Resource have no
 deletion state: archive and restore are their only lifecycle. Product
-`createdAt`, `updatedAt` and `archivedAt` are Luxon attributes too, declared with
-`timestampColumn` (`app/services/models/scalar_column.ts`), which stores and serialises the same canonical
-UTC ISO string. `database/schema_rules.ts` leaves every date-time column on Lucid's default
-`DateTime` type except `users.created_at` and `users.updated_at`, which the `User` model writes as
-strings.
+`createdAt`, `updatedAt`, `archivedAt` and `consumedAt` are canonical UTC ISO strings, declared
+with `isoTimestampColumn` from `@kevinjohn/adonisjs-lucid-checked-columns`, which checks the
+string on every read and write and passes it through unchanged. `database/schema_rules.ts` types
+those product columns, and `users.created_at` and `users.updated_at`, as `ISOTimestamp` strings,
+and leaves every other date-time column on Lucid's default `DateTime` type.
 
 A root `withTrashed()` does not change related queries; select the mode separately on every preload.
 The shared `buildActiveData` projection owns descendant hiding, using the complete parent state.

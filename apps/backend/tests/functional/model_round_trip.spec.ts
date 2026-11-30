@@ -127,11 +127,22 @@ test.group('model round trip', (group) => {
     })
   })
 
-  test('a timestamp that is not the canonical UTC ISO string is refused', ({ assert }) => {
+  test('a timestamp that is not the canonical UTC ISO string is refused on write', async ({
+    assert,
+  }) => {
     const { data } = buildFixture()
-    assert.throws(
-      () => rowAttributes(Client, { ...data.clients[0]!, updatedAt: '2026-11-24T10:11:12Z' }),
-      /Invalid timestamp in clients\.updated_at/
-    )
+    const row = data.clients[0]!
+    await storeWith(async (trx) => {
+      const company = data.companies.find((entry) => entry.id === row.companyId)!
+      await Company.create(rowAttributes(Company, company), { client: trx })
+      await assert.rejects(
+        () =>
+          Client.create(rowAttributes(Client, { ...row, updatedAt: '2026-11-24T10:11:12Z' }), {
+            client: trx,
+          }),
+        /Invalid persisted timestamp in clients\.updated_at/
+      )
+      assert.isNull(await trx.from('clients').where('id', String(row.id)).first())
+    })
   })
 })

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
+import Client from '#models/client'
 import { APP_DATA_KEYS, type AppData, type AppDataKey } from '@capacitylens/shared/types/entities'
 import { readState } from '#tests/helpers/state_fixture'
 import {
@@ -1052,6 +1053,82 @@ test.group('authenticated planning operations', (group) => {
     current.assertStatus(200)
     const after = await readState(companyId, true)
     assert.equal(after.clients.find((entry) => entry.id === row.id)?.name, 'Wayne Enterprises')
+  })
+
+  test('the row timestamp an edit carries is the stored string, byte for byte', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const { cookie } = await loginAsMember()
+    const stored = '2026-01-02T03:04:05.006Z'
+    const target = await db
+      .from('clients')
+      .where('company_id', companyId)
+      .whereRaw('coalesce(builtin, 0) = 0')
+      .firstOrFail()
+    await db.from('clients').where('id', target.id).update({ updated_at: stored })
+    const wireRow = async () => {
+      const read = await signedInAs(client.visit('api.planning.show', { companyId }), cookie).send()
+      read.assertStatus(200)
+      const data = (read.body() as { data: { data: AppData } }).data.data
+      return data.clients.find((entry) => entry.id === target.id)!
+    }
+    const storedRow = async () => db.from('clients').where('id', target.id).firstOrFail()
+    const modelRow = async () =>
+      Client.query()
+        .withScopes((scopes) => scopes.forCompany(companyId))
+        .where('id', target.id)
+        .firstOrFail()
+    const edit = (expectedUpdatedAt: string, name: string) =>
+      signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
+        .json({
+          ...mutationInput(0, {
+            operation: 'catalogue.update',
+            entity: { entity: 'clients', id: target.id, changes: { name } },
+          }),
+          expectedUpdatedAt,
+        })
+        .send()
+
+    const read = await wireRow()
+    const model = await modelRow()
+    assert.strictEqual(read.updatedAt, stored)
+    assert.strictEqual(model.updatedAt, stored)
+    // The same instant without its milliseconds, or one millisecond on, is another token.
+    for (const neighbour of ['2026-01-02T03:04:05.000Z', '2026-01-02T03:04:05.007Z']) {
+      const refused = await edit(neighbour, 'Wayne Enterprises')
+      refused.assertStatus(409)
+      assert.equal(replyBody(refused).code, 'E_STALE_REVISION')
+    }
+    const unchanged = await storedRow()
+    assert.strictEqual(unchanged.updated_at, stored)
+
+    const accepted = await edit(stored, 'Wayne Enterprises')
+    accepted.assertStatus(200)
+    const writtenRow = await storedRow()
+    const written = writtenRow.updated_at as string
+    assert.notEqual(written, stored)
+    assert.strictEqual(written, new Date(Date.parse(written)).toISOString())
+    const next = await wireRow()
+    assert.strictEqual(next.updatedAt, written)
+    assert.strictEqual(next.name, 'Wayne Enterprises')
+    const nextModel = await modelRow()
+    assert.strictEqual(nextModel.updatedAt, written)
+    const followUp = await signedInAs<ApiRequest>(
+      client.visit('api.planning_mutations.store', { companyId }),
+      cookie
+    )
+      .json({
+        ...mutationInput(replyBody(accepted).revision as number, {
+          operation: 'catalogue.update',
+          entity: { entity: 'clients', id: target.id, changes: { name: 'Wayne Tech' } },
+        }),
+        expectedUpdatedAt: next.updatedAt,
+      })
+      .send()
+    followUp.assertStatus(200)
   })
 
   test('allows moving a phase without dependent activities', async ({

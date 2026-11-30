@@ -2,7 +2,6 @@ import { test } from '@japa/runner'
 import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
 import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
 import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
-import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -73,8 +72,8 @@ test.group('storage maintenance', (group) => {
       actorId,
       accountSessionId: sessionId,
       mutationId: `${id}-mutation`,
-      createdAt: DateTime.fromISO(past),
-      consumedAt: consumedAt === null ? null : DateTime.fromISO(consumedAt),
+      createdAt: past,
+      consumedAt,
     })
     await DeletedBatchFactory.merge([
       batch('pending-group', null),
@@ -87,7 +86,7 @@ test.group('storage maintenance', (group) => {
       revision: 1,
       restorationGroupId,
       originSessionId: restorationGroupId ? sessionId : null,
-      createdAt: DateTime.fromISO(createdAt),
+      createdAt,
     })
     await PlanningMutationFactory.merge([
       marker('past-without-group', past, null),
@@ -121,8 +120,8 @@ test.group('storage maintenance', (group) => {
       operation: 'allocation.update',
       entity: 'planning',
       entityId: null,
-      createdAt: DateTime.fromISO(createdAt),
-      updatedAt: DateTime.fromISO(createdAt),
+      createdAt,
+      updatedAt: createdAt,
     })
     await AuditEntryFactory.merge([
       entry('entry-past-window', past),
