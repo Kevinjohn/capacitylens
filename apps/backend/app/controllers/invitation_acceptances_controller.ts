@@ -1,13 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
-import {
-  E_ACCOUNT_KIT_INVALID_TOKEN,
-  E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED,
-  isCommittedFailure,
-} from '@kevinjohn/adonisjs-account-kit/errors'
-import EmailInUseException from '#exceptions/email_in_use_exception'
-import InvalidLinkException from '#exceptions/invalid_link_exception'
+import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
+import { acceptInvitation } from '#services/account_kit/account_requests'
 import { PasswordSignInService } from '#services/auth/password_sign_in_service'
 import { acceptInvitationSignUpValidator } from '#validators/invitation'
 import { requestData } from '#validators/request_rules'
@@ -33,19 +27,13 @@ export default class InvitationAcceptancesController {
     const { name } = body
     let email: string
     try {
-      const user = await accountKit.invitations.accept({
+      const user = await acceptInvitation({
         token: body.params.token,
         password: body.password,
         registrationData: { name },
       })
       email = user.email
     } catch (error) {
-      if (error instanceof E_ACCOUNT_KIT_INVALID_TOKEN) {
-        throw new InvalidLinkException()
-      }
-      if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
-        throw new EmailInUseException()
-      }
       // The identity exists; only a follow-up failed, so the person signs in rather than retrying.
       if (isCommittedFailure(error)) {
         return response.accepted(await serialize({ accepted: true, signInRequired: true }))

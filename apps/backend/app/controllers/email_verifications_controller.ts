@@ -1,11 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
-import {
-  E_ACCOUNT_KIT_INVALID_TOKEN,
-  isCommittedFailure,
-} from '@kevinjohn/adonisjs-account-kit/errors'
-import InvalidLinkException from '#exceptions/invalid_link_exception'
-import VerificationCommittedException from '#exceptions/verification_committed_exception'
+import { completeEmailVerification } from '#services/account_kit/account_requests'
 import {
   completeVerificationValidator,
   inspectVerificationValidator,
@@ -31,20 +26,7 @@ export default class EmailVerificationsController {
     const body = await request.validateUsing(completeVerificationValidator, {
       data: request.body(),
     })
-    try {
-      await accountKit.emailVerification.complete({
-        token: body.token,
-        password: body.password,
-      })
-      return serialize({ result: 'verified' })
-    } catch (error) {
-      if (error instanceof E_ACCOUNT_KIT_INVALID_TOKEN) {
-        throw new InvalidLinkException()
-      }
-      if (isCommittedFailure(error)) {
-        throw new VerificationCommittedException()
-      }
-      throw error
-    }
+    await completeEmailVerification({ token: body.token, password: body.password })
+    return serialize({ result: 'verified' })
   }
 }

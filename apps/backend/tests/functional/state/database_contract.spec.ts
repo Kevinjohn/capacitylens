@@ -2,6 +2,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from '@japa/runner'
+import type { Assert } from '@japa/assert'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { seed } from '@capacitylens/shared/data/seed'
@@ -31,11 +32,24 @@ import {
 } from '#tests/helpers/state/database_contract_cases'
 import app from '@adonisjs/core/services/app'
 import { DiagnosticsService } from '#services/diagnostics_service'
+import DiagnosticsUnavailableException from '#exceptions/diagnostics_unavailable_exception'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { companyIds, stamp, scopedTables, rowCount } from '#tests/helpers/state/database_contract'
 
 const diagnostics = await app.container.make(DiagnosticsService)
 const schemaIntegrity = new SchemaIntegrityService()
+
+/** Reads diagnostics expecting the 503, and returns the cause the diagnostics logged. */
+async function unavailableCause(assert: Assert) {
+  const causes: unknown[] = []
+  const requestLogger = { warn: (fields: { err?: unknown }) => causes.push(fields.err) }
+  await assert.rejects(
+    () => diagnostics.readServerDiagnostics(db, undefined, requestLogger as never),
+    DiagnosticsUnavailableException
+  )
+  assert.lengthOf(causes, 1)
+  return causes[0] instanceof Error ? causes[0].message : String(causes[0])
+}
 
 test.group('database contract', (group) => {
   group.setup(() => freshDatabase())
@@ -187,7 +201,7 @@ test.group('database contract', (group) => {
     try {
       const unrecorded = new RegExp(`Database schema drift: .*${String(record!.name)}`)
       await assert.rejects(() => schemaIntegrity.assertSchemaIntegrity(), unrecorded)
-      await assert.rejects(() => diagnostics.readServerDiagnostics(db), unrecorded)
+      assert.match(await unavailableCause(assert), unrecorded)
     } finally {
       await db.table('adonis_schema').insert(record!)
     }
@@ -198,7 +212,7 @@ test.group('database contract', (group) => {
     try {
       const missing = /Database schema drift: the migration record is missing/
       await assert.rejects(() => schemaIntegrity.assertSchemaIntegrity(), missing)
-      await assert.rejects(() => diagnostics.readServerDiagnostics(db), missing)
+      assert.match(await unavailableCause(assert), missing)
     } finally {
       await db.rawQuery('ALTER TABLE adonis_schema_moved RENAME TO adonis_schema')
     }
