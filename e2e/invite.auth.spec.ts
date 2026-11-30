@@ -94,7 +94,11 @@ test.describe('invitation page', () => {
     const acceptanceUrl = '**/api/v1/invitations/acceptance'
     await page.route(acceptanceUrl, async (route) => {
       await held
-      return route.fulfill({ status: 202 })
+      return route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        json: { data: { accepted: true, signInRequired: true } },
+      })
     })
 
     try {
