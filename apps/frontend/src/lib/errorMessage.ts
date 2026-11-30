@@ -88,6 +88,21 @@ export function resolveServerErrorMessage(code: string | undefined, message: str
   return known ? known() : message
 }
 
+// The sentence for each new-password screening refusal, shown only where a new password is set.
+const PASSWORD_SCREENING_MESSAGES = {
+  E_ACCOUNT_KIT_COMMON_PASSWORD: m.password_err_common,
+  E_ACCOUNT_KIT_CONTEXT_PASSWORD: m.password_err_context,
+}
+
+/**
+ * The message for a new password the server screened out, or `null` when the code is not a
+ * screening refusal.
+ */
+export function resolvePasswordScreeningMessage(code: string | undefined): string | null {
+  if (code === undefined || !Object.hasOwn(PASSWORD_SCREENING_MESSAGES, code)) return null
+  return PASSWORD_SCREENING_MESSAGES[code as keyof typeof PASSWORD_SCREENING_MESSAGES]()
+}
+
 /** Normalise anything thrown (an Error, a bare string, a React Router ErrorResponse, …)
  * to a human message, so a non-Error throw never renders a blank screen.
  *

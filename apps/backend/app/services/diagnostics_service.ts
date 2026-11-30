@@ -4,6 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
+import DiagnosticsUnavailableException from '#exceptions/diagnostics_unavailable_exception'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { AuthorizationService } from '#services/auth/authorization_service'
 
@@ -28,13 +29,28 @@ export class DiagnosticsService {
   }
 
   /**
-   * Reads database, schema and backup state; throws when the database cannot be read. `backupDir`
-   * is absent when backups are not configured.
+   * Reads database, schema and backup state. When the database cannot be read, the cause is logged
+   * and `DiagnosticsUnavailableException` is thrown. `backupDir` is absent when backups are not
+   * configured.
    */
   async readServerDiagnostics(
     database: Pick<typeof db, 'from'>,
     backupDir?: string,
     requestLogger: Pick<typeof logger, 'warn'> = logger
+  ) {
+    try {
+      return await this.#readServerState(database, backupDir, requestLogger)
+    } catch (error) {
+      // The `err` serializer logs the error's class, never its message, which can carry a database path.
+      requestLogger.warn({ err: error }, 'Diagnostics could not read database state')
+      throw new DiagnosticsUnavailableException()
+    }
+  }
+
+  async #readServerState(
+    database: Pick<typeof db, 'from'>,
+    backupDir: string | undefined,
+    requestLogger: Pick<typeof logger, 'warn'>
   ) {
     // The database must answer and have recorded every migration this release ships.
     await db.rawQuery('select 1')

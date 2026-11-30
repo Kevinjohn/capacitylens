@@ -48,7 +48,7 @@ export async function readInvitationPreview(token: string): Promise<InvitationPr
   const result = await requestApi('api.invitation_links.show', { body: { token } })
   if (result.ok) {
     // An off-spec body is reported as unavailable.
-    const preview = parsePreview(result.data.data)
+    const preview = isRecord(result.data) ? parsePreview(result.data.data) : null
     return preview ? { kind: 'ok', preview } : { kind: 'unavailable' }
   }
   const { status } = result.failure

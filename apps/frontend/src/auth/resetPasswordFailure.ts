@@ -1,5 +1,5 @@
 import { m } from '@/i18n'
-import { resolvePasswordScreeningMessage } from './passwordScreening'
+import { resolvePasswordScreeningMessage } from '@/lib/errorMessage'
 
 /** Maps recognized reset failure codes to fixed user-facing recovery messages. Unknown shapes use the generic fallback; raw server text may contain route internals and must not be rendered. */
 export function resolveResetPasswordFailureMessage(
