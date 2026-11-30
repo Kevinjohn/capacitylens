@@ -6,33 +6,10 @@ import type { PlanningSessionScope, PlanningTransport } from './planningCacheTyp
 
 type PlanningClient = typeof client
 
-// The caller captures the proof into the context; a missing one sends an empty proof, never a newer one.
-function getScopeMasqueradeToken(context: PlanningSessionScope): string | null {
-  return context.masqueradeToken ?? null
-}
-
-function applyMasqueradeHeader(
-  apiClient: PlanningClient,
-  masqueradeToken: string | null | undefined
-): PlanningClient {
-  return new Proxy(apiClient, {
-    get(target, property, receiver) {
-      if (property !== 'request') {
-        const value: unknown = Reflect.get(target, property, receiver)
-        return typeof value === 'function' ? value.bind(target) : value
-      }
-      return (
-        name: Parameters<PlanningClient['request']>[0],
-        args: Parameters<PlanningClient['request']>[1]
-      ) => {
-        // An empty proof is explicit too: a delayed action cannot inherit a newer global context.
-        return target.request(name, {
-          ...args,
-          headers: { ...args.headers, 'X-Masquerade-Context': masqueradeToken ?? '' },
-        })
-      }
-    },
-  })
+// The caller captures the proof into the context at dispatch. A missing one sends an empty proof,
+// which is explicit too: a delayed action never inherits a newer shared context.
+function masqueradeHeaders(context: PlanningSessionScope) {
+  return { 'X-Masquerade-Context': context.masqueradeToken ?? '' }
 }
 
 // The generated controller union includes its void refusal branch. A missing success body
@@ -64,6 +41,7 @@ async function sendOperation(
     await apiClient.request('api.planning_mutations.store', {
       params: { companyId: context.companyId },
       body: execution,
+      headers: masqueradeHeaders(context),
       signal,
     })
   ).data
@@ -74,14 +52,14 @@ export function createPlanningTransport(apiClient: PlanningClient = client): Pla
   return {
     async read(context, signal, { historyId, ifRevision } = {}) {
       try {
-        const scopedClient = applyMasqueradeHeader(apiClient, getScopeMasqueradeToken(context))
         const snapshot = requireReply(
-          await scopedClient.request('api.planning.show', {
+          await apiClient.request('api.planning.show', {
             params: { companyId: context.companyId },
             query: {
               ...(historyId === undefined ? {} : { historyId }),
               ...(ifRevision === undefined ? {} : { ifRevision }),
             },
+            headers: masqueradeHeaders(context),
             signal,
           })
         ).data
@@ -121,12 +99,7 @@ export function createPlanningTransport(apiClient: PlanningClient = client): Pla
     },
     async execute(context, execution, signal) {
       try {
-        return await sendOperation(
-          applyMasqueradeHeader(apiClient, getScopeMasqueradeToken(context)),
-          context,
-          execution,
-          signal
-        )
+        return await sendOperation(apiClient, context, execution, signal)
       } catch (error) {
         throw mapPlanningError(error)
       }
@@ -134,10 +107,12 @@ export function createPlanningTransport(apiClient: PlanningClient = client): Pla
     async undo(context, step, signal) {
       try {
         return requireReply(
-          await applyMasqueradeHeader(apiClient, getScopeMasqueradeToken(context)).request(
-            'api.planning_undo.store',
-            { params: { companyId: context.companyId }, body: step, signal }
-          )
+          await apiClient.request('api.planning_undo.store', {
+            params: { companyId: context.companyId },
+            body: step,
+            headers: masqueradeHeaders(context),
+            signal,
+          })
         ).data
       } catch (error) {
         throw mapPlanningError(error)
@@ -146,10 +121,12 @@ export function createPlanningTransport(apiClient: PlanningClient = client): Pla
     async redo(context, step, signal) {
       try {
         return requireReply(
-          await applyMasqueradeHeader(apiClient, getScopeMasqueradeToken(context)).request(
-            'api.planning_redo.store',
-            { params: { companyId: context.companyId }, body: step, signal }
-          )
+          await apiClient.request('api.planning_redo.store', {
+            params: { companyId: context.companyId },
+            body: step,
+            headers: masqueradeHeaders(context),
+            signal,
+          })
         ).data
       } catch (error) {
         throw mapPlanningError(error)
