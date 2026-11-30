@@ -38,7 +38,7 @@ const bootstrap = compose(
   'api',
   'node',
   'ace.js',
-  'account-kit:admission:bootstrap',
+  'admission:bootstrap',
   credentials.email,
   '--role=viewer'
 )
