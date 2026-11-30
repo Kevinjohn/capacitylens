@@ -435,8 +435,9 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
   `@inject()` `run` method. Package services are injected the same way. A test resolves it with
   `app.container.make` or constructs it.
 - A file of pure functions, with no database, container or HTTP context, is not a service: it
-  stays a module, in `app/services/errors/` or `app/services/models/` when it builds error answers
-  or table helpers, otherwise beside the services that use it.
+  stays a module, in `app/services/models/` when it builds table helpers, otherwise beside the
+  services that use it. The answers to package, parser and framework errors live in the exception
+  handler, `app/exceptions/handler.ts`, not in a module of their own.
 - Account Admission is imported from `@kevinjohn/adonisjs-account-admission/services/main`. The
   approval callbacks in `config/admission.ts` resolve the `capacitylens.admission_rules` binding
   only when they run, so building `AccountAdmission` never waits on `AdmissionRuleService`. The
