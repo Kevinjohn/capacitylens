@@ -463,6 +463,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/member_status_controller').default['update']>>>
     }
   }
+  'api.member_sessions.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/v1/companies/:companyId/members/:userId/sessions'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/member').revokeMemberSessionsValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { companyId: ParamValue; userId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/member').revokeMemberSessionsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/member_sessions_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/member_sessions_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/member_sessions_controller').default['destroy']>>>
+    }
+  }
   'api.invitations.store': {
     methods: ["POST"]
     pattern: '/api/v1/invitations'

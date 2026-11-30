@@ -23,7 +23,7 @@ Requirement descriptions are not reproduced here; use the [official ASVS 5.0.0 r
 
 Original 2026-08-18 totals: **200 Pass, 48 Partial, 7 Gap and 90 N/A = 345**. The current
 rows, including the source-backed download assessment in V5.4, total
-**155 Pass, 57 Partial, 15 Gap and 118 N/A = 345**. These counts do not represent certification.
+**156 Pass, 57 Partial, 14 Gap and 118 N/A = 345**. These counts do not represent certification.
 
 ## V1 Encoding and sanitization
 
@@ -94,7 +94,7 @@ rows, including the source-backed download assessment in V5.4, total
 | V7.1 Documentation               | The 14-day inactivity timeout and unlimited concurrent sessions are documented; there is no absolute session lifetime | V7.1.2 | V7.1.1 | — | V7.1.3 |
 | V7.2 Token creation/verification | Backend stateful CSPRNG reference sessions; new token on authentication                                                             | V7.2.1, V7.2.2, V7.2.3, V7.2.4         | —       | —   | —   |
 | V7.3 Timeouts                    | Server-enforced 14-day sliding inactivity expiry; no absolute maximum lifetime | V7.3.1 | — | V7.3.2 | — |
-| V7.4 Termination                 | Sign-out, expiry, account deletion and password change/reset invalidate sessions; no Owner or Admin session-revocation control | V7.4.1, V7.4.2, V7.4.3, V7.4.4 | — | V7.4.5 | — |
+| V7.4 Termination                 | Sign-out, expiry, account deletion and password change/reset invalidate sessions; an Owner or Admin signs a member they manage out everywhere from Team & access | V7.4.1, V7.4.2, V7.4.3, V7.4.4, V7.4.5 | — | — | — |
 | V7.5 Reauthentication | Password confirmation protects sensitive operations; password confirmations are single-use and bound to the user, session, company, action and intent | V7.5.1, V7.5.3 | — | V7.5.2 | — |
 | V7.6 Federation                  | CapacityLens has no identity-provider session federation; session creation follows explicit user sign-in | V7.6.2 | — | — | V7.6.1 |
 
@@ -209,9 +209,10 @@ changed rows are supported by the following source evidence:
 | V6.3.7 | Account Kit credential-change notifications are configured in `apps/backend/config/account_kit.ts`; the product exposes password change/reset but no email-change route in `apps/backend/start/routes/auth.ts`. |
 | V6.4.6 | Account Kit operator commands are registered in `apps/backend/adonisrc.ts`; `apps/backend/app/services/operator/owner_recovery_service.ts` adds the stopped-server sole-Owner recovery path and audit. The product has no Admin-triggered reset route. |
 | V6.8, V7.6.1, V9, V10 | `apps/backend/start/routes/auth.ts` registers password sign-in only: no federation or OAuth callback routes. |
-| V7.3.2, V7.4.5, V7.5.2 | `apps/backend/config/session.ts` sets a 14-day idle expiry; `apps/backend/config/account_kit.ts` enables session management; `apps/backend/start/routes/auth.ts` has no session inventory or revocation route for an Owner or Admin. |
+| V7.3.2, V7.5.2 | `apps/backend/config/session.ts` sets a 14-day idle expiry; `apps/backend/config/account_kit.ts` enables session management; `apps/backend/start/routes/auth.ts` has no session inventory route. |
+| V7.4.5 | `DELETE /api/v1/companies/:companyId/members/:userId/sessions` in `apps/backend/start/routes/membership.ts` lets an Owner or Admin end every session of a member they manage. `MemberMutationService.revokeSessions` in `apps/backend/app/services/membership/member_mutation_service.ts` authorises `members:manage` and the Access Control management rule (never yourself or the Owner), calls Account Kit's `authentication.sessions.revokeAllForUser` and writes the `member.sessions.revoke` audit entry in one transaction; view-as mode refuses it. `apps/backend/tests/functional/membership/member_session_revocation.spec.ts` covers the role matrix, the target's next request answering 401, audit rollback, request deduplication and view-as refusal. |
 | V7.1.1–V7.1.3 | `apps/backend/config/account_kit.ts` sets a 14-day idle expiry; it does not configure an absolute lifetime or concurrent-session cap. Current docs record the absence of an absolute lifetime but not its risk rationale; unlimited concurrent sessions are allowed with no count-based eviction. No federation exists. |
-| CapacityLens configuration with Account Kit 0.12.0 | The package offers optional absolute session expiry, app-authorised session revocation and password screening. CapacityLens configures 14-day sliding idle expiry alone, has no admin revocation route and leaves common, context and breach screening off. The product Gap classifications above still apply. |
+| CapacityLens configuration with Account Kit 0.12.0 | The package offers optional absolute session expiry, app-authorised session revocation and password screening. CapacityLens configures 14-day sliding idle expiry alone, uses the app-authorised revocation for Owner and Admin sign-out everywhere and leaves common, context and breach screening off. The product Gap classifications above still apply. |
 | V7.5.3 | `@kevinjohn/adonisjs-confirm-action-with-password` binds single-use, five-minute password confirmations to user, Kit session, live credential revision, company, action and intent; host authorization is rechecked through `authorizePasswordConfirmation` in `apps/backend/app/services/auth/password_confirmation_service.ts`, which `apps/backend/config/password_confirmations.ts` hands to the package. |
 | V11.3 | `apps/backend/config/encryption.ts` declares AES-256-GCM using `APP_KEY`; no application call site proving which stored data uses it was identified, so the classifications remain Partial. |
 | V11.4.1–V11.4.4 | SHA-256 is used for token and intent digests (approved hash and adequate digest length); password scrypt meets the selected OWASP minimum profile (Met); the application does not derive encryption keys from passwords (N/A). |

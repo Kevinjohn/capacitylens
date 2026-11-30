@@ -6,6 +6,7 @@ import type { TeamMember as Member } from '@/account/teamAccessApi'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import type { MemberOperationDependencies } from './MemberOperationDependencies'
 import type { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
+import type { Route } from '@capacitylens/backend/registry'
 
 /** Authorized request and refresh callbacks needed for member changes. */
 export interface MemberMutationDependencies extends Pick<
@@ -16,6 +17,8 @@ export interface MemberMutationDependencies extends Pick<
     typeof createMemberAccessReconciliation
   >['reconcileUnknownMutation']
   reload: () => void
+  /** The generated sign-out-everywhere mutation, run through TanStack Query. */
+  revokeMemberSessions: (request: Route.Request<'api.member_sessions.destroy'>) => Promise<unknown>
 }
 
 function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
@@ -124,11 +127,50 @@ function createStatusMutation(dependencies: MemberMutationDependencies) {
   }
 }
 
+function createSessionRevocation(dependencies: MemberMutationDependencies) {
+  return async (member: Member) => {
+    await dependencies.withMemberAction(async (companyId) => {
+      try {
+        const result = await teamAccessApi.readSessionRevocation(
+          dependencies.revokeMemberSessions({ params: { companyId, userId: member.userId } })
+        )
+        if (!dependencies.isActiveCompany(companyId)) return
+        if (result.kind !== 'ok') {
+          if (result.kind === 'unknown') {
+            await dependencies.reconcileUnknownMutation(
+              m.settings_members_unknown_revoke_sessions()
+            )
+            return
+          }
+          dependencies.fail(
+            null,
+            resolveRefusalMessage(
+              result,
+              m.settings_members_err_revoke_sessions({ status: result.status })
+            )
+          )
+          return
+        }
+        dependencies.setNotice(m.settings_members_sessions_revoked())
+      } catch (cause) {
+        // The revocation may have committed; reload the directory before another attempt.
+        await dependencies.reconcileUnknownMutation(
+          m.settings_members_error_detail({
+            message: m.settings_members_unknown_revoke_sessions(),
+            error: resolveErrorMessage(cause),
+          })
+        )
+      }
+    })
+  }
+}
+
 /** Builds role, invitation, and lifecycle actions for team members. */
 export function createMemberMutations(dependencies: MemberMutationDependencies) {
   return {
     changeSignInTracking: createSignInTrackingMutation(dependencies),
     changeRole: createRoleMutation(dependencies),
     changeStatus: createStatusMutation(dependencies),
+    revokeSessions: createSessionRevocation(dependencies),
   }
 }

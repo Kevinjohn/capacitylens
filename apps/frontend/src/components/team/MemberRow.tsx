@@ -158,20 +158,30 @@ function MemberSettingsMenuItems({
   memberLabel: string
   chooseMemberAction(action: MemberConfirmationAction, member: TeamMember): void
 }) {
-  return member.status === 'active' ? (
-    <MemberMenuItem
-      testId="member-suspend"
-      label={m.settings_member_suspend()}
-      ariaLabel={m.settings_member_suspend_aria({ member: memberLabel })}
-      onSelect={() => chooseMemberAction('suspend', member)}
-    />
-  ) : (
-    <MemberMenuItem
-      testId="member-restore"
-      label={m.settings_member_restore()}
-      ariaLabel={m.settings_member_restore_aria({ member: memberLabel })}
-      onSelect={() => chooseMemberAction('restore', member)}
-    />
+  return (
+    <>
+      {member.status === 'active' ? (
+        <MemberMenuItem
+          testId="member-suspend"
+          label={m.settings_member_suspend()}
+          ariaLabel={m.settings_member_suspend_aria({ member: memberLabel })}
+          onSelect={() => chooseMemberAction('suspend', member)}
+        />
+      ) : (
+        <MemberMenuItem
+          testId="member-restore"
+          label={m.settings_member_restore()}
+          ariaLabel={m.settings_member_restore_aria({ member: memberLabel })}
+          onSelect={() => chooseMemberAction('restore', member)}
+        />
+      )}
+      <MemberMenuItem
+        testId="member-revoke-sessions"
+        label={m.settings_member_revoke_sessions()}
+        ariaLabel={m.settings_member_revoke_sessions_aria({ member: memberLabel })}
+        onSelect={() => chooseMemberAction('revokeSessions', member)}
+      />
+    </>
   )
 }
 

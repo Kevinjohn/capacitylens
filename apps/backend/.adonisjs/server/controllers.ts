@@ -27,6 +27,7 @@ export const controllers = {
   Invitations: () => import('#controllers/invitations_controller'),
   Masquerade: () => import('#controllers/masquerade_controller'),
   MemberResourceLink: () => import('#controllers/member_resource_link_controller'),
+  MemberSessions: () => import('#controllers/member_sessions_controller'),
   MemberSignInTracking: () => import('#controllers/member_sign_in_tracking_controller'),
   MemberStatus: () => import('#controllers/member_status_controller'),
   Members: () => import('#controllers/members_controller'),

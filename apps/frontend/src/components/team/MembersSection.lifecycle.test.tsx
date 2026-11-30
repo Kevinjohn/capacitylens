@@ -91,6 +91,57 @@ describe('MembersSection — member lifecycle', () => {
       expect(useStore.getState().notice?.message).toBe(m.settings_members_status_changed())
     )
   })
+  it('confirms Sign out everywhere before DELETEing the member sessions', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockApi(lifecycleMembers, {
+      'DELETE /members/ed/sessions': () =>
+        jsonResponse({ data: { userId: 'ed', revokedCount: 2 } }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderSection()
+    const edRow = await waitForMemberRow(/ed@x\.io/)
+
+    await chooseMemberAction(user, edRow, 'member-revoke-sessions')
+    const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByText(/out of every active/i)).toBeInTheDocument()
+    expect(fetchMock.requests.map((request) => request.path)).not.toContainEqual(
+      expect.stringContaining('/sessions')
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: /Sign out everywhere/ }))
+    await waitFor(() =>
+      expect(fetchMock.requests).toContainEqual(
+        expect.objectContaining({
+          path: `/api/v1/companies/${DEFAULT_COMPANY_ID}/members/ed/sessions`,
+          method: 'DELETE',
+        })
+      )
+    )
+    await waitFor(() =>
+      expect(useStore.getState().notice?.message).toBe(m.settings_members_sessions_revoked())
+    )
+  })
+
+  it('shows the refusal when the server declines Sign out everywhere', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      mockApi(lifecycleMembers, {
+        'DELETE /members/ed/sessions': () =>
+          jsonResponse({ errors: [{ code: 'E_FORBIDDEN', message: 'Forbidden.' }] }, 403),
+      })
+    )
+    renderSection()
+    const edRow = await waitForMemberRow(/ed@x\.io/)
+
+    await chooseMemberAction(user, edRow, 'member-revoke-sessions')
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: /Sign out everywhere/ })
+    )
+    expect(await screen.findByText('Forbidden.')).toBeInTheDocument()
+    expect(useStore.getState().notice?.message).not.toBe(m.settings_members_sessions_revoked())
+  })
+
   it('badges a suspended member and offers Restore but no role edit', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi([

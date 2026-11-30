@@ -1,5 +1,7 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { api } from '@/api/queryClient'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { TeamInvitation, TeamMember as Member } from '@/account/teamAccessApi'
@@ -15,6 +17,7 @@ import { useMemberInvites } from './useMemberInvites'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
 import { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
 import { createMemberMutations } from './createMemberMutations'
+import type { MemberMutationDependencies } from './createMemberMutations'
 import { startMasquerade } from '@/auth/companyTransition'
 import { STATUS_FOR_ACTION } from './memberConfirmationCopy'
 import type { MemberConfirmation, MemberConfirmationAction } from './memberConfirmationCopy'
@@ -91,6 +94,9 @@ function createConfirmationActions(
       case 'suspend':
       case 'restore':
         void actions.changeStatus(pending.member, STATUS_FOR_ACTION[pending.kind])
+        return
+      case 'revokeSessions':
+        void actions.revokeSessions(pending.member)
         return
     }
   }
@@ -170,6 +176,7 @@ interface MemberMutationStateInput {
   viewState: ReturnType<typeof useMemberViewState>
   createInviteActions: ReturnType<typeof useMemberInvites>['createActions']
   directoryState: ReturnType<typeof useMemberDirectoryState>
+  revokeMemberSessions: MemberMutationDependencies['revokeMemberSessions']
 }
 
 function createMemberMutationState(input: MemberMutationStateInput) {
@@ -181,6 +188,7 @@ function createMemberMutationState(input: MemberMutationStateInput) {
     ...input.directoryState.actionDependencies,
     ...reconciliation,
     reload: input.directoryState.reload,
+    revokeMemberSessions: input.revokeMemberSessions,
   })
   const inviteActions = input.createInviteActions({
     clear: input.clear,
@@ -227,12 +235,14 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       (resourceOrder.get(left.resourceId) ?? Number.POSITIVE_INFINITY) -
       (resourceOrder.get(right.resourceId) ?? Number.POSITIVE_INFINITY)
   )
+  const sessionRevocation = useMutation(api.api.memberSessions.destroy.mutationOptions())
   const mutationState = createMemberMutationState({
     activeCompanyId,
     clear,
     viewState,
     createInviteActions,
     directoryState,
+    revokeMemberSessions: sessionRevocation.mutateAsync,
   })
   const getResourceLinkRequest = useMemberResourceLinkRequests({
     companyId: activeCompanyId,

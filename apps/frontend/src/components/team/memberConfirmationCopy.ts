@@ -1,9 +1,10 @@
 import { m } from '@/i18n'
+import { APP_NAME } from '@capacitylens/shared/brand'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
 import type { TeamMember } from '@/account/teamAccessApi'
 
 /** Member administration actions that require a confirmation message. */
-export type MemberConfirmationAction = 'masquerade' | 'suspend' | 'restore'
+export type MemberConfirmationAction = 'masquerade' | 'suspend' | 'restore' | 'revokeSessions'
 /** A pending action and its target member. */
 export type MemberConfirmation = { kind: MemberConfirmationAction; member: TeamMember }
 
@@ -40,6 +41,15 @@ export function buildMemberConfirmationCopy({ kind, member }: MemberConfirmation
         title: m.settings_restore_member_title(),
         confirmLabel: m.settings_member_restore(),
         message: m.settings_restore_member_message({ member: resolveMemberLabel(member) }),
+      }
+    case 'revokeSessions':
+      return {
+        title: m.settings_revoke_sessions_title(),
+        confirmLabel: m.settings_member_revoke_sessions(),
+        message: m.settings_revoke_sessions_message({
+          member: resolveMemberLabel(member),
+          app: APP_NAME,
+        }),
       }
   }
 }

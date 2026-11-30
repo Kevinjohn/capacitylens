@@ -97,6 +97,11 @@ session, and keeps their role and history. They move to **No longer active** and
 their own; **Restore membership** brings them back with the same role. You cannot suspend yourself
 or the Owner.
 
+To end a member's sessions without changing their access, select **Sign out everywhere** in
+**More actions** and confirm. Every browser they are signed in on asks them to sign in again on
+its next request; they keep their membership and sign in with their password. You cannot sign out
+yourself or the Owner this way.
+
 Use **Restore membership** for a suspended member. For an existing account without a membership,
 follow the [existing-account steps](/sign-in/#join-through-an-invitation).
 

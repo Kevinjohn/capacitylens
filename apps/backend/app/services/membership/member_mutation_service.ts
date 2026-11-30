@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { MembershipStatus, Role } from '@capacitylens/shared/account/types'
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
@@ -10,7 +11,7 @@ import OwnerTransferRequiredException from '#exceptions/owner_transfer_required_
 import ForbiddenException from '#exceptions/forbidden_exception'
 import NotFoundException from '#exceptions/not_found_exception'
 
-/** Role and status changes to a company member. */
+/** Role, status and sign-in changes to a company member. */
 @inject()
 export class MemberMutationService {
   #authorization: AuthorizationService
@@ -105,5 +106,35 @@ export class MemberMutationService {
       })
     }
     return { userId: input.userId, status: input.status }
+  }
+
+  /**
+   * Ends every sign-in of another member the actor may manage, in the caller's transaction: the
+   * Account Kit revokes them under the target's account lock and the audit entry commits with it.
+   */
+  async revokeSessions(
+    trx: TransactionClientContract,
+    input: { companyId: string; actorId: string; actorRole: Role; userId: string }
+  ) {
+    const member = await this.#requireTargetMember(trx, input.companyId, input.userId)
+    const decision = access.canManage({
+      actorRole: input.actorRole,
+      targetRole: member.role,
+      isSelf: input.userId === input.actorId,
+    })
+    if (!decision.allowed) throw new ForbiddenException()
+    const { revokedCount } = await accountKit.authentication.sessions.revokeAllForUser({
+      userId: input.userId,
+      trx,
+    })
+    await this.#audit.writeAudit(trx, {
+      companyId: input.companyId,
+      actorId: input.actorId,
+      action: 'member.sessions.revoke',
+      entity: 'member',
+      entityId: input.userId,
+      fields: ['sessions'],
+    })
+    return { userId: input.userId, revokedCount }
   }
 }
