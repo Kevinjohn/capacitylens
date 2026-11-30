@@ -1,9 +1,9 @@
 import { inject } from '@adonisjs/core'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { canSeePrivateNames, canSeeTimeOffNote } from '@capacitylens/shared/domain/access'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { MasqueradeModeService } from '#services/auth/masquerade_mode_service'
+import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import MembershipLostException from '#exceptions/membership_lost_exception'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
@@ -27,11 +27,11 @@ export class PlanningAccessService {
 
   /** Resolves the caller's planning access inside the transaction. */
   async resolvePlanningAccess(
-    trx: TransactionClientContract,
+    { actor, trx }: Pick<ActorTransactionContext, 'actor' | 'trx'>,
     companyId: string
   ): Promise<PlanningAccess> {
     const user = await this.#masqueradeModes.resolveEffectiveReadUser(
-      trx,
+      { actor, trx },
       companyId,
       () => new MembershipLostException()
     )

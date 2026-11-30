@@ -45,16 +45,16 @@ export default class MasqueradeController {
     })
   }
 
-  async show({ auth, request, session, serialize }: HttpContext) {
+  async show({ signIn, request, serialize }: HttpContext) {
     const { companyId } = await request.validateUsing(showMasqueradeValidator)
     try {
-      const signIn = await this.#currentActor.getSignedInSession(auth, session)
-      if (!signIn) return serialize({ active: false as const, masqueradeToken: null })
+      const signedIn = await this.#currentActor.getSignedInSession(signIn)
+      if (!signedIn) return serialize({ active: false as const, masqueradeToken: null })
       if (companyId) {
         const mode = await this.#masqueradeControl.readCurrentMasquerade(db.connection(), companyId)
         if (mode.active) return serialize(mode)
         if (
-          !(await this.#authorization.getActiveCompanyRole(signIn.userId, companyId, undefined))
+          !(await this.#authorization.getActiveCompanyRole(signedIn.userId, companyId, undefined))
         ) {
           throw new IdentityAuthorizationException('Company membership is unavailable.')
         }

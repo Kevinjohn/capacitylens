@@ -1,4 +1,4 @@
-import type { HttpContext } from '@adonisjs/core/http'
+import type { Authenticators } from '@adonisjs/auth/types'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
@@ -12,12 +12,17 @@ import User from '#models/user'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 import type { KitContext } from '@kevinjohn/adonisjs-confirm-action-with-password'
-import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
-const handleKey = 'accountKitSession'
-
-/** The request's authenticator, which `withActor` reads the signed-in session from. */
-export type RequestAuth = HttpContext['auth']
+/**
+ * The request's sign-in guards, which the HTTP context's `signIn` property takes from `auth` so an
+ * action hands them on instead of the authenticator.
+ */
+export interface RequestSignIn {
+  /** Account Kit's session guard: the signed-in person and the request's sign-in handle. */
+  session: ReturnType<Authenticators['web']>
+  /** Masquerade's effective guard, which holds the view-as context admitted for this request. */
+  effective: ReturnType<Authenticators['web_effective']>
+}
 
 /** The signed-in user, as the Account Kit verified it in the current transaction. */
 export interface CurrentActor {
@@ -32,8 +37,13 @@ export interface CurrentActor {
   masqueradeContext?: ResolvedContext
 }
 
-const actors = new WeakMap<Trx, CurrentActor>()
-const kitContexts = new WeakMap<Trx, KitContext>()
+/** What `withActor` hands its callback: the verified actor, its transaction and the Kit context. */
+export interface ActorTransactionContext {
+  trx: Trx
+  actor: CurrentActor
+  /** The Account Kit context `withCurrent` verified; a password confirmation spends against it. */
+  kitContext: KitContext
+}
 
 /** The signed-in actor, verified in the Account Kit's transaction. */
 export class CurrentActorService {
@@ -59,19 +69,19 @@ export class CurrentActorService {
    * SQLite may retry it.
    */
   async withActor<T>(
-    auth: HttpContext['auth'],
-    run: (actor: CurrentActor, trx: Trx) => Promise<T>,
+    signIn: RequestSignIn,
+    run: (context: ActorTransactionContext) => Promise<T>,
     options: { limited?: boolean } = {}
   ): Promise<T> {
-    const input = await auth.use('web').current()
+    const input = await signIn.session.current()
     // The view-as context the Masquerade package admitted for this request, or `undefined` on a route
     // that does not use the effective guard. The package admits once per request, and this reads it
     // before the product transaction opens.
-    const effective = auth.use('web_effective')
+    const effective = signIn.effective
     if (!effective.authenticationAttempted) await effective.authenticate()
     const masqueradeContext = effective.context
-    return accountKit.authentication.withCurrent(input, async (context) => {
-      const { account, signInId, trx } = context
+    return accountKit.authentication.withCurrent(input, async (kitContext) => {
+      const { account, signInId, trx } = kitContext
       if (signInId === undefined) throw new E_ACCOUNT_KIT_INVALID_SESSION()
       if (!options.limited) {
         await this.requireConfirmedAdmission(account, trx)
@@ -91,39 +101,19 @@ export class CurrentActorService {
       if (masqueradeContext && masqueradeContext.actorId !== actor.userId) {
         throw new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED()
       }
-      actors.set(trx, actor)
-      kitContexts.set(trx, context)
-      try {
-        return await run(actor, trx)
-      } finally {
-        actors.delete(trx)
-        kitContexts.delete(trx)
-      }
+      return run({ trx, actor, kitContext })
     })
-  }
-
-  /** The actor `withActor` verified for this transaction; anything else is a programming error. */
-  requireActor(trx: Trx): CurrentActor {
-    const actor = actors.get(trx)
-    if (!actor) throw new InvariantViolationException('This operation must run inside withActor.')
-    return actor
-  }
-
-  /** The Kit context verified by `withActor`; valid only during its callback. */
-  requireKitContext(trx: Trx): KitContext {
-    const context = kitContexts.get(trx)
-    if (!context) throw new InvariantViolationException('This operation must run inside withActor.')
-    return context
   }
 
   /**
    * The caller's verified sign-in for request-wide checks, or null when the request carries none or
    * it is no longer valid. Route handlers still authorize through `withActor`.
    */
-  async getSignedInSession(auth: HttpContext['auth'], session: HttpContext['session']) {
-    if (!session.get(handleKey)) return null
+  async getSignedInSession(signIn: RequestSignIn) {
+    const request = signIn.session.forRequest()
+    if (request.strategy !== 'session' || !request.previousHandle?.()) return null
     try {
-      return await this.withActor(auth, async (actor) => actor, { limited: true })
+      return await this.withActor(signIn, async ({ actor }) => actor, { limited: true })
     } catch (error) {
       if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) return null
       throw error

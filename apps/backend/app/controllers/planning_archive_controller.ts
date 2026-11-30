@@ -15,12 +15,12 @@ export default class PlanningArchiveController {
     this.#planning = planning
   }
 
-  async show({ auth, request, serialize }: HttpContext) {
+  async show({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(planningArchiveValidator)
     const { companyId } = params
     return serialize(
-      await this.#currentActor.withActor(auth, (_actor, trx) =>
-        this.#planning.readArchiveRecovery(trx, companyId)
+      await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
+        this.#planning.readArchiveRecovery({ actor, trx }, companyId)
       )
     )
   }

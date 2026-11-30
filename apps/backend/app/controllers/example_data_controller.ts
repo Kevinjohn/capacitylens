@@ -21,16 +21,16 @@ export default class ExampleDataController {
     this.#exampleData = exampleData
   }
 
-  async store({ auth, request, response, logger, serialize }: HttpContext) {
+  async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const { params } = await request.validateUsing(createExampleDataValidator)
     const { companyId } = params
-    const added = await this.#currentActor.withActor(auth, async (_actor, trx) => {
+    const added = await this.#currentActor.withActor(signIn, async (context) => {
       const actor = await this.#authorization.assertCompanyPermission(
         companyId,
         'members:manage',
-        trx
+        context
       )
-      return this.#exampleData.addExampleData(trx, companyId, actor.actorId, logger)
+      return this.#exampleData.addExampleData(context.trx, companyId, actor.actorId, logger)
     })
     try {
       logger.info({ companyId, added }, 'Example data committed')

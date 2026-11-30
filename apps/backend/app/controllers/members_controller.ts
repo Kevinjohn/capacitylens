@@ -34,28 +34,28 @@ export default class MembersController {
     this.#accountOperations = accountOperations
   }
 
-  async index({ auth, request, serialize }: HttpContext) {
+  async index({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(listMembersValidator)
     const { companyId } = params
-    const directory = await this.#currentActor.withActor(auth, async (_actor, trx) => {
+    const directory = await this.#currentActor.withActor(signIn, async (context) => {
       const actor = await this.#authorization.assertCompanyPermission(
         companyId,
         'members:manage',
-        trx
+        context
       )
-      return this.#memberDirectory.read(trx, companyId, actor)
+      return this.#memberDirectory.read(context.trx, companyId, actor)
     })
     return serialize(directory)
   }
 
-  async update({ auth, request, serialize }: HttpContext) {
+  async update({ signIn, request, serialize }: HttpContext) {
     const { role, params, headers } = await request.validateUsing(changeRoleValidator)
     const { companyId, userId } = params
     const command = this.#accountOperations.resolveAccountOperation(
       headers['x-account-operation-id'],
       headers['idempotency-key']
     )
-    const result = await this.#memberMutationRequests.run(auth, {
+    const result = await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'change-member-role',
       command,

@@ -61,7 +61,7 @@ The server keeps up to 50 entries for the last writer. A stale refusal refetches
 - [planning_undo_controller.ts](../../apps/backend/app/controllers/planning_undo_controller.ts#L8)
 - [planning_redo_controller.ts](../../apps/backend/app/controllers/planning_redo_controller.ts#L8)
 - [planning_history_step_service.ts](../../apps/backend/app/services/planning/planning_history_step_service.ts#L20)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
+- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L526)
 - [history.spec.ts](../../apps/backend/tests/functional/planning/history.spec.ts#L204)
 - [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L456)

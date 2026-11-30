@@ -17,10 +17,10 @@ export default class InvitationDeliveriesController {
     this.#mailDelivery = mailDelivery
   }
 
-  async store({ auth, request, response, serialize }: HttpContext) {
+  async store({ signIn, request, response, serialize }: HttpContext) {
     const { params } = await request.validateUsing(resendInvitationValidator)
     const { id } = params
-    const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
     // Resending replaces the link, so without mail it would only invalidate a printed one.
     if (!this.#mailDelivery.isMailConfigured()) {
       return response.serviceUnavailable(this.#invitations.buildMailUnavailableBody())

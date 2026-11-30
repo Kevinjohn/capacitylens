@@ -6,7 +6,7 @@ import {
   E_ACCOUNT_KIT_THROTTLED,
 } from '@kevinjohn/adonisjs-account-kit/errors'
 import capacitylens from '#config/capacitylens'
-import { CurrentActorService } from '#services/auth/current_actor_service'
+import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
 import { buildUserProjection } from '#services/auth/user_projection'
 
@@ -56,7 +56,7 @@ export class PasswordSignInService {
 
   /** Signs in through Account Kit and records the observed sign-in for tracked companies. */
   async signInWithPassword(
-    auth: HttpContext['auth'],
+    signIn: RequestSignIn,
     logger: HttpContext['logger'],
     { email, password, clientAddress, userAgent }: PasswordSignInInput
   ) {
@@ -68,7 +68,7 @@ export class PasswordSignInService {
           clientKey: clientAddress,
           sessionLabel: userAgent?.slice(0, 200),
         },
-        auth.use('web').forRequest()
+        signIn.session.forRequest()
       )
     } catch (error) {
       // Record expected credential refusals, then preserve the original package failure.
@@ -78,8 +78,8 @@ export class PasswordSignInService {
     }
     this.#logSignInOutcome(logger, 'success')
     return this.#currentActor.withActor(
-      auth,
-      async (actor, trx) => {
+      signIn,
+      async ({ actor, trx }) => {
         await this.#signInTracking.recordSignIn(actor.userId, trx)
         return buildUserProjection(actor)
       },

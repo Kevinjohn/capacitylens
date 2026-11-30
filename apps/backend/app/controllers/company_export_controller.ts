@@ -29,11 +29,14 @@ export default class CompanyExportController {
    * for the effective member's role, includes inactive rows only for `members:manage`, and labels
    * the document `full` only for a reader who may see private names.
    */
-  async show({ auth, request, response, serialize }: HttpContext) {
+  async show({ signIn, request, response, serialize }: HttpContext) {
     const { params } = await request.validateUsing(showCompanyExportValidator)
     const { companyId } = params
-    const text = await this.#currentActor.withActor(auth, async (_actor, trx) => {
-      const planningAccess = await this.#planningAccess.resolvePlanningAccess(trx, companyId)
+    const text = await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
+      const planningAccess = await this.#planningAccess.resolvePlanningAccess(
+        { actor, trx },
+        companyId
+      )
       const rows = await this.#stateRepository.readStateWithClient(
         trx,
         companyId,

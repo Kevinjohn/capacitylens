@@ -24,8 +24,8 @@ export default class CompaniesController {
     this.#accessGrant = accessGrant
   }
 
-  async index({ auth, response, serialize }: HttpContext) {
-    const summaries = await this.#currentActor.withActor(auth, async (actor, trx) => {
+  async index({ signIn, response, serialize }: HttpContext) {
+    const summaries = await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
       if (await this.#installationCompany.hasMultipleCompanies(trx)) return null
       const rows = await trx
         .from(`${access.config.membershipsTable} as member`)

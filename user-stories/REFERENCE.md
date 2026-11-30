@@ -100,7 +100,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
   provider. `web_effective` wraps that guard for member routes. It can supply the viewed-as member
   and a request context while keeping the raw sign-in available for account operations.
   [Guard configuration](../apps/backend/config/auth.ts#L8)
-- [`withActor(auth, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L68) gets the registered
+- [`withActor(auth, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L78) gets the registered
   sign-in from `web.current()`, then reads `web_effective.context`, authenticating that guard if it
   has yet to attempt authentication. It captures the view-as context before opening Account Kit's
   `authentication.withCurrent` transaction. Inside that transaction it requires a sign-in ID,
@@ -116,7 +116,7 @@ registration mapping, Access Control invitation and membership callbacks, and th
 transactional effects. The provider also registers admission approval authority, the Masquerade
 adapter and policy, and the authorisation callback for password confirmations. The package
 configuration files supply the options for those same operations.
-[Provider order](../apps/backend/adonisrc.ts#L62) · [Account boundary](../docs-src/decisions/account-boundary.md)
+[Provider order](../apps/backend/adonisrc.ts#L63) · [Account boundary](../docs-src/decisions/account-boundary.md)
 
 ### Company setting writes
 
@@ -135,7 +135,7 @@ configuration files supply the options for those same operations.
    [request logging middleware](../apps/backend/app/middleware/request_logging_middleware.ts#L16)
    creates that holder before routing and includes the operation in the completion record when
    request logging is enabled and validation supplied an operation.
-   [The commit path](../apps/backend/app/services/planning_service.ts#L230) checks live write access, mutation
+   [The commit path](../apps/backend/app/services/planning_service.ts#L233) checks live write access, mutation
    identity and base revision before [`executePlanningIntent`](../apps/backend/app/services/planning/planning_execution_service.ts#L130)
    dispatches to [`SettingsIntentService.update`](../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L34).
    The writer validates and updates the company row. It additionally requires Owner or Admin for

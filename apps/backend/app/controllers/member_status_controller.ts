@@ -22,14 +22,14 @@ export default class MemberStatusController {
     this.#accountOperations = accountOperations
   }
 
-  async update({ auth, request, serialize }: HttpContext) {
+  async update({ signIn, request, serialize }: HttpContext) {
     const { status, params, headers } = await request.validateUsing(changeStatusValidator)
     const { companyId, userId } = params
     const command = this.#accountOperations.resolveAccountOperation(
       headers['x-account-operation-id'],
       headers['idempotency-key']
     )
-    const result = await this.#memberMutationRequests.run(auth, {
+    const result = await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'change-member-status',
       command,

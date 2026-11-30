@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { AuthorizationService } from '#services/auth/authorization_service'
-import { CurrentActorService, type RequestAuth } from '#services/auth/current_actor_service'
+import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import {
   AccountOperationService,
   type AccountOperationIdentity,
@@ -34,18 +34,17 @@ export class MemberMutationRequestService {
   }
 
   /** Runs a member operation as an account operation under live management permission. */
-  async run<T>(auth: RequestAuth, input: SemanticMutationInput<T>) {
+  async run<T>(signIn: RequestSignIn, input: SemanticMutationInput<T>) {
     const { companyId, operation, command, payload, work } = input
-    return this.#currentActor.withActor(auth, async (currentActor, trx) => {
+    return this.#currentActor.withActor(signIn, async ({ actor: currentActor, trx }) => {
       let actor: Awaited<ReturnType<AuthorizationService['assertCompanyPermission']>>
       return this.#accountOperations.runAccountOperation(trx, {
         name: operation,
         authorizeAccess: async () => {
-          actor = await this.#authorization.assertCompanyPermission(
-            companyId,
-            'members:manage',
-            trx
-          )
+          actor = await this.#authorization.assertCompanyPermission(companyId, 'members:manage', {
+            actor: currentActor,
+            trx,
+          })
         },
         work: () => work(trx, actor),
         actorId: currentActor.userId,

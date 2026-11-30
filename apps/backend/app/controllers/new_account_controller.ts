@@ -32,7 +32,7 @@ export default class NewAccountController {
    * Open sign-up, when the operator enables it, creates a limited identity that still needs
    * a confirmed address and admission. The first identity always comes from the bootstrap invitation.
    */
-  async store({ auth, request, response, logger, serialize }: HttpContext) {
+  async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(signUpValidator, {
       data: requestData(request, request.body()),
     })
@@ -62,7 +62,7 @@ export default class NewAccountController {
     try {
       return response.created(
         await serialize({
-          user: await this.#passwordSignIn.signInWithPassword(auth, logger, {
+          user: await this.#passwordSignIn.signInWithPassword(signIn, logger, {
             email,
             password: body.password,
             clientAddress: request.ip(),

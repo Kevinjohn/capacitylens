@@ -16,8 +16,8 @@ export default class DiagnosticsController {
     this.#diagnostics = diagnostics
   }
 
-  async show({ auth, logger, response, serialize }: HttpContext) {
-    const administers = await this.#currentActor.withActor(auth, (actor, trx) =>
+  async show({ signIn, logger, response, serialize }: HttpContext) {
+    const administers = await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
       this.#diagnostics.isOwnerOrAdminOfAnyCompany(actor.userId, trx)
     )
     if (!administers) {

@@ -24,10 +24,10 @@ export default class InvitationsController {
     this.#mailDelivery = mailDelivery
   }
 
-  async store({ auth, request, response, logger, serialize }: HttpContext) {
+  async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(createInvitationValidator)
     const { email } = body
-    const actorId = await this.#invitations.requireInvitationManager(auth, body.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, body.companyId)
     if (!this.#mailDelivery.isMailConfigured()) {
       return response.serviceUnavailable(this.#invitations.buildMailUnavailableBody())
     }
@@ -49,9 +49,9 @@ export default class InvitationsController {
     }
   }
 
-  async index({ auth, request, serialize }: HttpContext) {
+  async index({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(listInvitationsValidator)
-    const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
     // The Kit pages at 100; a small company's open invitations are read in full.
     const invites = []
     let cursor: string | undefined
@@ -68,10 +68,10 @@ export default class InvitationsController {
     return serialize({ invites })
   }
 
-  async destroy({ auth, request, response }: HttpContext) {
+  async destroy({ signIn, request, response }: HttpContext) {
     const { params } = await request.validateUsing(revokeInvitationValidator)
     const { id } = params
-    const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
     await accountKit.invitations.revoke({ actorId, invitationId: id })
     return response.noContent()
   }

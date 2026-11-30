@@ -22,14 +22,14 @@ export default class MemberResourceLinkController {
     this.#accountOperations = accountOperations
   }
 
-  async update({ auth, request, serialize }: HttpContext) {
+  async update({ signIn, request, serialize }: HttpContext) {
     const { params, headers, ...body } = await request.validateUsing(setLinkValidator)
     const command = this.#accountOperations.resolveAccountOperation(
       headers['x-account-operation-id'],
       headers['idempotency-key']
     )
     const { companyId, userId } = params
-    const result = await this.#memberMutationRequests.run(auth, {
+    const result = await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'set-member-resource-link',
       command,
@@ -48,14 +48,14 @@ export default class MemberResourceLinkController {
     return serialize(result)
   }
 
-  async destroy({ auth, request, response }: HttpContext) {
+  async destroy({ signIn, request, response }: HttpContext) {
     const { params, headers, ...body } = await request.validateUsing(clearLinkValidator)
     const command = this.#accountOperations.resolveAccountOperation(
       headers['x-account-operation-id'],
       headers['idempotency-key']
     )
     const { companyId, userId } = params
-    await this.#memberMutationRequests.run(auth, {
+    await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'clear-member-resource-link',
       command,

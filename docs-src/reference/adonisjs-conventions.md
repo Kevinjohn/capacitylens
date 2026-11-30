@@ -425,10 +425,14 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
 
 - Business logic lives in `app/services`. A service does not receive the HTTP context or build a
   response: the controller validates, reads route parameters and headers, passes plain values and
-  serialises the result. A service may take the context's `auth` only to open the actor's
-  transaction with `withActor`, and a request-scoped service wrapping a package bound to the
-  request (such as `MasqueradeControlService`) may receive `HttpContext` through constructor
-  injection only to hand it to that package.
+  serialises the result. No service takes the context's `auth`: an action hands on the context's
+  `signIn` property, the Account Kit session guard and the Masquerade effective guard that
+  `providers/request_sign_in_provider.ts` takes from `auth`, and `withActor` opens the actor's
+  transaction with it. `withActor` passes its callback one `ActorTransactionContext`, the verified
+  actor, the transaction and the Kit context, and a service that needs the actor or the Kit
+  context takes it from there; nothing is looked up by transaction. A request-scoped service
+  wrapping a package bound to the request (such as `MasqueradeControlService`) may receive
+  `HttpContext` through constructor injection only to hand it to that package.
 - A service is a class named `<Name>Service` in `<name>_service.ts`, exported by name as
   `node ace make:service` writes it. The container constructs it. A controller or another service
   takes it through the constructor with `@inject()`; an Ace command takes it as a parameter of an

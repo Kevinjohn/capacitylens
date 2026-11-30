@@ -5,13 +5,16 @@ import { inject } from '@adonisjs/core'
 // rules require a confirmed email, admission, a live Owner and no view-as mode. Credential writes
 // remain Account Kit-owned.
 
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import PasswordConfirmationException from '#exceptions/password_confirmation_exception'
 import Company from '#models/company'
 import type { PermissionKey, Role } from '@capacitylens/shared/domain/access'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
-import { CurrentActorService, type CurrentActor } from '#services/auth/current_actor_service'
+import {
+  CurrentActorService,
+  type ActorTransactionContext,
+  type CurrentActor,
+} from '#services/auth/current_actor_service'
 import type {
   ConfirmationRequest,
   KitContext,
@@ -73,10 +76,9 @@ export class PasswordConfirmationService {
   /** Resolves live access for a password confirmation request or spend inside `withActor`. */
   async requirePasswordConfirmationActor(
     companyId: string,
-    trx: TransactionClientContract,
+    { actor, trx }: Pick<ActorTransactionContext, 'actor' | 'trx'>,
     kind: PasswordConfirmationKind
   ): Promise<CurrentActor> {
-    const actor = this.#currentActor.requireActor(trx)
     this.refuseWhileViewing(actor)
     // The company id arrives in a request body with no length bound, and the membership lookup
     // rejects an overlong id as a fault. This probe turns any unknown id into the proof refusal.

@@ -74,6 +74,6 @@ Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The ser
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L94)
 - [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L206)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
+- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [allocation_start_availability.spec.ts](../../apps/backend/tests/functional/planning/allocation_start_availability.spec.ts#L41)

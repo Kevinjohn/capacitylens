@@ -23,7 +23,7 @@ export default class ImportsController {
     this.#companyImports = companyImports
   }
 
-  async store({ auth, request, response, serialize }: HttpContext) {
+  async store({ signIn, request, response, serialize }: HttpContext) {
     const body = await request.validateUsing(applyImportValidator)
     const { companyId, baseRevision, confirmationId = '' } = body
     const document = this.#companyImports.parseRequestDocument(body.document)
@@ -32,13 +32,14 @@ export default class ImportsController {
         errors: [{ code: 'E_INVALID_IMPORT', message: 'Invalid beta import request.' }],
       })
     }
-    const result = await this.#currentActor.withActor(auth, async (_actor, trx) => {
+    const result = await this.#currentActor.withActor(signIn, async (context) => {
+      const { trx, kitContext } = context
       const actor = await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
         companyId,
-        trx,
+        context,
         'import'
       )
-      await passwordConfirmations.consume(this.#currentActor.requireKitContext(trx), {
+      await passwordConfirmations.consume(kitContext, {
         confirmationId,
         operation: 'import',
         scope: companyId,

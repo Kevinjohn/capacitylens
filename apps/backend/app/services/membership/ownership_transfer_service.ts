@@ -1,10 +1,9 @@
 import { inject } from '@adonisjs/core'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { OwnershipTransferReceipt } from '@capacitylens/shared/account/types'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
-import { CurrentActorService, type CurrentActor } from '#services/auth/current_actor_service'
+import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
 import access from '#config/access_control'
 import { AuditService } from '#services/audit_service'
@@ -18,9 +17,7 @@ import NotFoundException from '#exceptions/not_found_exception'
 import IdempotencyConflictException from '#exceptions/idempotency_conflict_exception'
 
 /** One ownership transfer in the caller's transaction, by its verified actor. */
-export interface OwnershipTransferInput {
-  trx: TransactionClientContract
-  actor: CurrentActor
+export interface OwnershipTransferInput extends ActorTransactionContext {
   companyId: string
   toUserId: string
   confirmationId: string
@@ -32,7 +29,6 @@ export interface OwnershipTransferInput {
 export class OwnershipTransferService {
   #authorization: AuthorizationService
   #passwordConfirmationRules: PasswordConfirmationService
-  #currentActor: CurrentActorService
   #audit: AuditService
   #planningRevisions: PlanningRevisionService
   #accountOperations: AccountOperationService
@@ -40,14 +36,12 @@ export class OwnershipTransferService {
   constructor(
     authorization: AuthorizationService,
     passwordConfirmationRules: PasswordConfirmationService,
-    currentActor: CurrentActorService,
     audit: AuditService,
     planningRevisions: PlanningRevisionService,
     accountOperations: AccountOperationService
   ) {
     this.#authorization = authorization
     this.#passwordConfirmationRules = passwordConfirmationRules
-    this.#currentActor = currentActor
     this.#audit = audit
     this.#planningRevisions = planningRevisions
     this.#accountOperations = accountOperations
@@ -57,6 +51,7 @@ export class OwnershipTransferService {
   async transfer({
     trx,
     actor,
+    kitContext,
     companyId,
     toUserId,
     confirmationId,
@@ -100,7 +95,7 @@ export class OwnershipTransferService {
           .count('* as count')
           .first()
         if (Number(owners?.count) !== 1) throw new Error('Company Owner invariant failed.')
-        await passwordConfirmations.consume(this.#currentActor.requireKitContext(trx), {
+        await passwordConfirmations.consume(kitContext, {
           confirmationId: authorization,
           operation: 'transfer-ownership',
           scope: companyId,

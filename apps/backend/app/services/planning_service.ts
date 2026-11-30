@@ -135,11 +135,11 @@ export class PlanningService {
    * `page.ifRevision` is exactly the current revision the rows are neither read nor sent: the reply
    * carries only the access, revision, company date and history. */
   async readPlanning(
-    trx: TransactionClientContract,
+    { actor, trx }: { actor: CurrentActor; trx: TransactionClientContract },
     companyId: string,
     page?: { sessionId: number; historyId?: string; ifRevision?: number }
   ): Promise<PlanningRead> {
-    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
+    const planningAccess = await this.#access.resolvePlanningAccess({ actor, trx }, companyId)
     const revision = await this.#planningRevisions.getPlanningRevision(trx, companyId)
     const unchanged = page?.ifRevision === revision
     const data = unchanged
@@ -178,8 +178,11 @@ export class PlanningService {
   }
 
   /** Read only recoverable identities under the current transactional write permission. */
-  async readArchiveRecovery(trx: TransactionClientContract, companyId: string) {
-    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
+  async readArchiveRecovery(
+    { actor, trx }: { actor: CurrentActor; trx: TransactionClientContract },
+    companyId: string
+  ) {
+    const planningAccess = await this.#access.resolvePlanningAccess({ actor, trx }, companyId)
     if (!planningAccess.canWrite) {
       throw new PlanningAuthorizationException()
     }
@@ -214,7 +217,7 @@ export class PlanningService {
     companyId,
     historyId,
   }: Pick<PlanningHistoryStepOptions, 'trx' | 'actor' | 'companyId'> & { historyId: string }) {
-    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
+    const planningAccess = await this.#access.resolvePlanningAccess({ actor, trx }, companyId)
     const owner = {
       companyId,
       sessionId: actor.sessionId,
@@ -235,7 +238,7 @@ export class PlanningService {
     step,
     supplied,
   }: CommitOptions): Promise<PlanningMutationSuccess> {
-    const planningAccess = await this.#access.resolvePlanningAccess(trx, companyId)
+    const planningAccess = await this.#access.resolvePlanningAccess({ actor, trx }, companyId)
     if (!planningAccess.canWrite) {
       throw new PlanningAuthorizationException()
     }
