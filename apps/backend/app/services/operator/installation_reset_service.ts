@@ -16,16 +16,6 @@ import { BackupArchive, OperatorDatabase } from '@kevinjohn/adonisjs-sqlite-back
 import capacitylens from '#config/capacitylens'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 
-/** Flushes a file or directory this reset moved, so the archive survives a crash. */
-function syncPath(path: string) {
-  const fd = openSync(path, 'r')
-  try {
-    fsyncSync(fd)
-  } finally {
-    closeSync(fd)
-  }
-}
-
 /** Replaces a stopped disposable installation with a new database, keeping the old one. */
 @inject()
 export class InstallationResetService {
@@ -33,6 +23,16 @@ export class InstallationResetService {
 
   constructor(schemaIntegrity: SchemaIntegrityService) {
     this.#schemaIntegrity = schemaIntegrity
+  }
+
+  /** Flushes a file or directory this reset moved, so the archive survives a crash. */
+  #syncPath(path: string) {
+    const fd = openSync(path, 'r')
+    try {
+      fsyncSync(fd)
+    } finally {
+      closeSync(fd)
+    }
   }
 
   #hasDestinationEntry(path: string) {
@@ -111,16 +111,16 @@ export class InstallationResetService {
           if (existsSync(sidecar)) {
             const retained = join(archive, `retained_source${suffix}`)
             renameSync(sidecar, retained)
-            syncPath(retained)
+            this.#syncPath(retained)
           }
         }
         // The verified checkpoint and DELETE mode make the main archive complete on both supported hosts.
         stage = 'source archive'
         renameSync(sourcePath, progress.archivePath)
         progress.archived = true
-        syncPath(progress.archivePath)
-        syncPath(archive)
-        syncPath(dirname(sourcePath))
+        this.#syncPath(progress.archivePath)
+        this.#syncPath(archive)
+        this.#syncPath(dirname(sourcePath))
       })
       stage = 'new database upgrade'
       const migrated = spawnSync(process.execPath, ['ace.js', 'app:upgrade'], {
