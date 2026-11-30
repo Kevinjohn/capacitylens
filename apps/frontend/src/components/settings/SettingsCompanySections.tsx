@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { m } from '@/i18n'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
 import {
@@ -32,8 +32,16 @@ export function SettingsCompanyOptions({
   updateSetting,
 }: SettingsCompanyOptionsProps) {
   const nameErrorId = useId()
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(companyName)
+  const [shownName, setShownName] = useState(companyName)
   const [saving, setSaving] = useState(false)
+  // A saved rename, Undo or another person's rename replaces the draft without remounting the
+  // field, so keyboard focus stays where it was.
+  if (shownName !== companyName) {
+    setShownName(companyName)
+    setName(companyName)
+  }
   const canonicalName = parseUserName(name)
   const hasNameChange = canonicalName !== null && canonicalName !== companyName
   const nameError =
@@ -52,6 +60,12 @@ export function SettingsCompanyOptions({
       await updateSetting({ name: canonicalName })
     } finally {
       setSaving(false)
+      // Saving disables, then removes, the Save button; return focus to the field it came from.
+      const input = nameInputRef.current
+      const focused = document.activeElement
+      if (input && (!focused || focused === document.body || input.form?.contains(focused))) {
+        input.focus()
+      }
     }
   }
 
@@ -85,10 +99,11 @@ export function SettingsCompanyOptions({
                   }}
                 >
                   <Input
+                    ref={nameInputRef}
                     aria-label={m.settings_company_name_label()}
                     className="text-left sm:max-w-xs"
                     value={name}
-                    disabled={saving}
+                    readOnly={saving}
                     aria-invalid={nameError !== null || undefined}
                     aria-describedby={nameError ? nameErrorId : undefined}
                     onChange={(event) => setName(event.currentTarget.value)}

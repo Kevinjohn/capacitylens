@@ -538,6 +538,23 @@ describe('SettingsView — company options selected at creation', () => {
     expect(within(dialog).getByText(/cannot be changed here/i)).toBeInTheDocument()
     expect(within(dialog).getByText(/set which day starts the week/i)).toBeInTheDocument()
   })
+
+  it('keeps the same focused name field after a keyboard rename is saved', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView />)
+    const name = screen.getByRole('textbox', { name: 'Company name' })
+
+    await user.clear(name)
+    await user.type(name, 'Wayne Group{Enter}')
+
+    await vi.waitFor(() =>
+      expect(
+        useStore.getState().data.companies.find((row) => row.id === DEFAULT_COMPANY_ID)?.name
+      ).toBe('Wayne Group')
+    )
+    expect(screen.getByRole('textbox', { name: 'Company name' })).toBe(name)
+    expect(name).toHaveFocus()
+  })
 })
 
 it('opens and focuses the Import section reached from getting started', () => {

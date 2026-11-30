@@ -4,16 +4,24 @@ import userEvent from '@testing-library/user-event'
 import { SettingsCompanyOptions } from './SettingsCompanySections'
 
 function renderOptions(canEdit: boolean, updateSetting = vi.fn().mockResolvedValue(undefined)) {
-  render(
+  render(options(canEdit, updateSetting))
+  return updateSetting
+}
+
+function options(
+  canEdit: boolean,
+  updateSetting: () => Promise<void>,
+  companyName = 'Wayne Enterprises'
+) {
+  return (
     <SettingsCompanyOptions
-      companyName="Wayne Enterprises"
+      companyName={companyName}
       weekStartsOn={1}
       timezone="Europe/London"
       canEdit={canEdit}
       updateSetting={updateSetting}
     />
   )
-  return updateSetting
 }
 
 describe('SettingsCompanyOptions', () => {
@@ -94,5 +102,46 @@ describe('SettingsCompanyOptions', () => {
       target: { value: 'Wayne Group' },
     })
     expect(screen.getByRole('button', { name: 'Save name' })).toBeEnabled()
+  })
+
+  it('keeps keyboard focus on the field after Enter saves and the saved name arrives', async () => {
+    const user = userEvent.setup()
+    const updateSetting = vi.fn().mockResolvedValue(undefined)
+    const { rerender } = render(options(true, updateSetting))
+    const input = screen.getByRole('textbox', { name: 'Company name' })
+
+    await user.clear(input)
+    await user.type(input, 'Wayne Group{Enter}')
+    rerender(options(true, updateSetting, 'Wayne Group'))
+
+    expect(updateSetting).toHaveBeenCalledWith({ name: 'Wayne Group' })
+    expect(screen.getByRole('textbox', { name: 'Company name' })).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: 'Company name' })).toHaveValue('Wayne Group')
+  })
+
+  it('returns focus to the field and keeps the draft when a clicked save fails', async () => {
+    const user = userEvent.setup()
+    renderOptions(true)
+    const input = screen.getByRole('textbox', { name: 'Company name' })
+
+    await user.clear(input)
+    await user.type(input, 'Wayne Group')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue('Wayne Group')
+    expect(screen.getByRole('button', { name: 'Save name' })).toBeEnabled()
+  })
+
+  it('replaces a stale draft when the stored name changes elsewhere, such as through Undo', () => {
+    const updateSetting = vi.fn().mockResolvedValue(undefined)
+    const { rerender } = render(options(true, updateSetting))
+    const input = screen.getByRole('textbox', { name: 'Company name' })
+
+    fireEvent.change(input, { target: { value: 'Wayne Group' } })
+    rerender(options(true, updateSetting, 'Wayne Global'))
+
+    expect(input).toHaveValue('Wayne Global')
+    expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
   })
 })

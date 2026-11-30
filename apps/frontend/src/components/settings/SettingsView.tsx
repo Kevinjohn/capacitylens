@@ -49,7 +49,7 @@ function SettingsBottomSections({ viewModel }: { viewModel: ViewModel }) {
       <SettingsImportSection />
       {viewModel.activeCompany && (
         <SettingsCompanyOptions
-          key={`${viewModel.activeCompany.id}:${viewModel.activeCompany.name}`}
+          key={viewModel.activeCompany.id}
           companyName={viewModel.activeCompany.name}
           weekStartsOn={scheduling.weekStartsOn}
           timezone={scheduling.timezone}
