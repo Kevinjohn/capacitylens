@@ -21,8 +21,7 @@ export default class InvitationLinksController {
     // An unknown link answers 404 rather than the exception's 400, with the same sentence and code.
     if (!invitation) {
       return response.notFound({
-        error: InvalidLinkException.message,
-        code: InvalidLinkException.code,
+        errors: [{ code: InvalidLinkException.code, message: InvalidLinkException.message }],
       })
     }
     const { companyId, companyName } = await this.#installationCompany.getInstallationCompany()

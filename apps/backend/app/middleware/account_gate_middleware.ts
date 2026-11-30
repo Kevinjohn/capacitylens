@@ -34,8 +34,7 @@ export default class AccountGateMiddleware {
       // code; every other refusal reaches the handler.
       if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) {
         return ctx.response.unauthorized({
-          error: 'Sign-in required.',
-          code: 'E_SIGN_IN_REQUIRED',
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       }
       throw error

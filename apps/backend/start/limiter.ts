@@ -11,4 +11,7 @@ export const throttle = limiter.define('api', (ctx) => {
     .allowRequests(requests)
     .every('1 minute')
     .usingKey(requestClientKey(ctx.request.ip()))
+    .limitExceeded((error) => {
+      error.setMessage('Rate limit exceeded.')
+    })
 })

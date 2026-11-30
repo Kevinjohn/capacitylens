@@ -35,7 +35,16 @@ export default class PasswordConfirmationsController {
     let intent: unknown = body.intent
     if (body.action === 'import') {
       const document = this.#companyImports.parseRequestDocument(body.intent.document)
-      if (!document) return response.badRequest({ error: 'Invalid password confirmation.' })
+      if (!document) {
+        return response.badRequest({
+          errors: [
+            {
+              code: 'E_PASSWORD_CONFIRMATION_INVALID_REQUEST',
+              message: 'Invalid password confirmation.',
+            },
+          ],
+        })
+      }
       intent = { baseRevision: body.intent.baseRevision, document }
     }
     await this.#currentActor.withActor(auth, async (_actor, trx) =>

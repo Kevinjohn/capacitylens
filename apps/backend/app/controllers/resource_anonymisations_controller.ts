@@ -30,8 +30,12 @@ export default class ResourceAnonymisationsController {
       await this.#authorization.assertCompanyPermission(companyId, 'resources:anonymise', trx)
       return this.#anonymisations.anonymiseResources(trx, companyId, actor.userId, id)
     })
-    if (applied === 'forbidden') return response.forbidden({ error: 'Forbidden.' })
-    if (!applied) return response.notFound({ error: 'Not found.' })
+    if (applied === 'forbidden') {
+      return response.forbidden({ errors: [{ code: 'E_FORBIDDEN', message: 'Forbidden.' }] })
+    }
+    if (!applied) {
+      return response.notFound({ errors: [{ code: 'E_NOT_FOUND', message: 'Not found.' }] })
+    }
     return response.noContent()
   }
 }

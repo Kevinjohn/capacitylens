@@ -37,8 +37,12 @@ export class InvitationAnswerService {
   /** The 503 body answered when invitations cannot be emailed. */
   buildMailUnavailableBody() {
     return {
-      error: 'Invitations need email delivery. Ask your administrator to configure mail.',
-      code: 'E_MAIL_UNAVAILABLE',
+      errors: [
+        {
+          code: 'E_MAIL_UNAVAILABLE',
+          message: 'Invitations need email delivery. Ask your administrator to configure mail.',
+        },
+      ],
     }
   }
 

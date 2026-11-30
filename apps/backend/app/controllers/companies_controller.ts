@@ -45,9 +45,13 @@ export default class CompaniesController {
     })
     if (summaries === null) {
       return response.conflict({
-        error:
-          'This installation has more than one company. Contact the administrator to resolve it.',
-        code: 'E_MULTIPLE_COMPANIES',
+        errors: [
+          {
+            code: 'E_MULTIPLE_COMPANIES',
+            message:
+              'This installation has more than one company. Contact the administrator to resolve it.',
+          },
+        ],
       })
     }
     return serialize(CompanySummaryTransformer.transform(summaries))

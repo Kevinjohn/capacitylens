@@ -6,5 +6,5 @@ import type { PlanningMutationErrorCode } from '#validators/planning/contracts'
  * subclass that states its status and code.
  */
 export default class PlanningOperationException extends ProductException {
-  declare readonly code?: PlanningMutationErrorCode
+  declare readonly code: PlanningMutationErrorCode
 }

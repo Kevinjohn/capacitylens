@@ -3,13 +3,21 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 /**
  * A product exception carries its own status, code and a message that is safe to send and to log.
- * It answers for itself with the product's flat error body: the framework's exception handler calls
- * `handle` on a thrown exception that has one, so no central table lists product exceptions.
+ * It answers for itself with the API's one error body, `{ errors: [{ code, message }] }`: the
+ * framework's exception handler calls `handle` on a thrown exception that has one, so no central
+ * table lists product exceptions.
  */
 export default class ProductException extends Exception {
-  /** The response body: the message, the code when there is one, and any field a subclass adds. */
+  declare readonly code: string
+
+  /** Fields a subclass adds to its error entry beside the code and the message. */
+  protected details(): Record<string, unknown> {
+    return {}
+  }
+
+  /** The response body: one entry with the code, the message and the subclass's fields. */
   body(): Record<string, unknown> {
-    return { error: this.message, ...(this.code ? { code: this.code } : {}) }
+    return { errors: [{ code: this.code, message: this.message, ...this.details() }] }
   }
 
   async handle(error: this, ctx: HttpContext) {

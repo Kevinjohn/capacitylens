@@ -3,8 +3,10 @@ import ProductException from '#exceptions/product_exception'
 /** Server diagnostics could not read database state. */
 export default class DiagnosticsUnavailableException extends ProductException {
   static status = 503
+  static code = 'E_DIAGNOSTICS_UNAVAILABLE'
   static message = 'Diagnostics could not read database state.'
 
+  // The diagnostics screen reads this answer as a report, so it is the report, not an error body.
   override body(): Record<string, unknown> {
     return {
       server: {

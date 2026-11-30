@@ -38,7 +38,9 @@ export default class NewAccountController {
     })
     const { email, name } = body
     if (!capacitylens.allowOpenSignUp || (await this.#installationCompany.hasNoCompany())) {
-      return response.forbidden({ error: 'Sign-up is closed.', code: 'E_SIGN_UP_CLOSED' })
+      return response.forbidden({
+        errors: [{ code: 'E_SIGN_UP_CLOSED', message: 'Sign-up is closed.' }],
+      })
     }
     try {
       await accountKit.registration.register({

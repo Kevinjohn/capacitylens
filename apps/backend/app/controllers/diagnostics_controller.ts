@@ -21,7 +21,9 @@ export default class DiagnosticsController {
       this.#diagnostics.isOwnerOrAdminOfAnyCompany(actor.userId, trx)
     )
     if (!administers) {
-      return response.forbidden({ error: 'Diagnostics are limited to Owners and Admins.' })
+      return response.forbidden({
+        errors: [{ code: 'E_FORBIDDEN', message: 'Diagnostics are limited to Owners and Admins.' }],
+      })
     }
     try {
       return serialize(
