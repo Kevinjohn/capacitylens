@@ -8,7 +8,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-175 stories across 19 areas. The retired demo company-switching story has been removed.
+176 stories across 19 areas. The retired demo company-switching story has been removed.
 
 Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
 with links to its implementation sources.
@@ -216,49 +216,50 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Settings
 
-| Story                                                       | Action                                   | Status  |
-| ----------------------------------------------------------- | ---------------------------------------- | ------- |
-| [US-SET-01](settings/US-SET-01-calendar-settings.md)        | Company details                          | Current |
-| [US-SET-02](settings/US-SET-02-bar-labels.md)               | Choose allocation bar labels             | Current |
-| [US-SET-03](settings/US-SET-03-build-stamp.md)              | Read build details                       | Current |
-| [US-SET-04](settings/US-SET-04-send-feedback.md)            | Open a feedback email                    | Current |
-| [US-SET-05](settings/US-SET-05-minimise-weekends.md)        | Minimise weekend columns                 | Current |
-| [US-SET-06](settings/US-SET-06-show-placeholders.md)        | Show placeholders                        | Current |
-| [US-SET-07](settings/US-SET-07-show-external.md)            | Show external resources                  | Current |
-| [US-SET-08](settings/US-SET-08-clear-local-storage.md)      | Keep device preferences separate         | Current |
-| [US-SET-09](settings/US-SET-09-snap-to-week-start.md)       | Snap the schedule to week boundaries     | Current |
-| [US-SET-10](settings/US-SET-10-member-management.md)        | Open member management                   | Current |
-| [US-SET-11](settings/US-SET-11-viewer-readonly.md)          | Review my Viewer permissions             | Current |
-| [US-SET-12](settings/US-SET-12-archived-deleted.md)         | Review archived records                  | Current |
-| [US-SET-13](settings/US-SET-13-password-reset-links.md)     | Find password recovery at sign-in        | Current |
-| [US-SET-14](settings/US-SET-14-internal-work-colours.md)    | Use neutral internal-work colours        | Current |
-| [US-SET-15](settings/US-SET-15-global-working-days.md)      | Set company working days                 | Current |
-| [US-SET-16](settings/US-SET-16-diagnostics.md)              | Copy diagnostics                         | Current |
-| [US-SET-17](settings/US-SET-17-date-style.md)               | Choose the date format                   | Current |
-| [US-SET-18](settings/US-SET-18-ownership-transfer.md)       | Transfer company ownership               | Current |
-| [US-SET-19](settings/US-SET-19-company-admission.md)        | Approve or decline company admission     | Current |
-| [US-SET-20](settings/US-SET-20-allocation-units.md)         | Choose scheduling units                  | Current |
-| [US-SET-21](settings/US-SET-21-overview-access.md)          | Control Overview access                  | Current |
-| [US-SET-22](settings/US-SET-22-use-disciplines.md)          | Enable disciplines                       | Current |
-| [US-SET-23](settings/US-SET-23-inline-activity-creation.md) | Create activities inline                 | Current |
-| [US-SET-24](settings/US-SET-24-task-field.md)               | Show the Task field                      | Current |
-| [US-SET-25](settings/US-SET-25-example-data.md)             | Add example data                         | Current |
-| [US-SET-26](settings/US-SET-26-anonymise-all-people.md)     | Anonymise all people                     | Current |
-| [US-SET-27](settings/US-SET-27-utilisation-visibility.md)   | Choose which utilisation figures to show | Current |
+| Story                                                       | Action                                      | Status  |
+| ----------------------------------------------------------- | ------------------------------------------- | ------- |
+| [US-SET-01](settings/US-SET-01-calendar-settings.md)        | Read company details and rename the company | Current |
+| [US-SET-02](settings/US-SET-02-bar-labels.md)               | Choose allocation bar labels                | Current |
+| [US-SET-03](settings/US-SET-03-build-stamp.md)              | Read build details                          | Current |
+| [US-SET-04](settings/US-SET-04-send-feedback.md)            | Open a feedback email                       | Current |
+| [US-SET-05](settings/US-SET-05-minimise-weekends.md)        | Minimise weekend columns                    | Current |
+| [US-SET-06](settings/US-SET-06-show-placeholders.md)        | Show placeholders                           | Current |
+| [US-SET-07](settings/US-SET-07-show-external.md)            | Show external resources                     | Current |
+| [US-SET-08](settings/US-SET-08-clear-local-storage.md)      | Keep device preferences separate            | Current |
+| [US-SET-09](settings/US-SET-09-snap-to-week-start.md)       | Snap the schedule to week boundaries        | Current |
+| [US-SET-10](settings/US-SET-10-member-management.md)        | Open member management                      | Current |
+| [US-SET-11](settings/US-SET-11-viewer-readonly.md)          | Review my Viewer permissions                | Current |
+| [US-SET-12](settings/US-SET-12-archived-deleted.md)         | Review archived records                     | Current |
+| [US-SET-13](settings/US-SET-13-password-reset-links.md)     | Find password recovery at sign-in           | Current |
+| [US-SET-14](settings/US-SET-14-internal-work-colours.md)    | Use neutral internal-work colours           | Current |
+| [US-SET-15](settings/US-SET-15-global-working-days.md)      | Set company working days                    | Current |
+| [US-SET-16](settings/US-SET-16-diagnostics.md)              | Copy diagnostics                            | Current |
+| [US-SET-17](settings/US-SET-17-date-style.md)               | Choose the date format                      | Current |
+| [US-SET-18](settings/US-SET-18-ownership-transfer.md)       | Transfer company ownership                  | Current |
+| [US-SET-19](settings/US-SET-19-company-admission.md)        | Approve or decline company admission        | Current |
+| [US-SET-20](settings/US-SET-20-allocation-units.md)         | Choose scheduling units                     | Current |
+| [US-SET-21](settings/US-SET-21-overview-access.md)          | Control Overview access                     | Current |
+| [US-SET-22](settings/US-SET-22-use-disciplines.md)          | Enable disciplines                          | Current |
+| [US-SET-23](settings/US-SET-23-inline-activity-creation.md) | Create activities inline                    | Current |
+| [US-SET-24](settings/US-SET-24-task-field.md)               | Show the Task field                         | Current |
+| [US-SET-25](settings/US-SET-25-example-data.md)             | Add example data                            | Current |
+| [US-SET-26](settings/US-SET-26-anonymise-all-people.md)     | Anonymise all people                        | Current |
+| [US-SET-27](settings/US-SET-27-utilisation-visibility.md)   | Choose which utilisation figures to show    | Current |
 
 ## Team
 
-| Story                                              | Action                           | Status  |
-| -------------------------------------------------- | -------------------------------- | ------- |
-| [US-TEAM-01](team/US-TEAM-01-check-access.md)      | Check company access             | Current |
-| [US-TEAM-02](team/US-TEAM-02-invite-member.md)     | Invite a teammate                | Current |
-| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md) | Resend or revoke an invitation   | Current |
-| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md) | Check my invitation link         | Current |
-| [US-TEAM-05](team/US-TEAM-05-request-admission.md) | Request company admission        | Current |
-| [US-TEAM-06](team/US-TEAM-06-change-membership.md) | Change a member's role or access | Current |
-| [US-TEAM-07](team/US-TEAM-07-link-resource.md)     | Link a member to a Resource      | Current |
-| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)    | View the company as a member     | Current |
-| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)  | Record member sign-ins           | Hidden  |
+| Story                                                     | Action                           | Status  |
+| --------------------------------------------------------- | -------------------------------- | ------- |
+| [US-TEAM-01](team/US-TEAM-01-check-access.md)             | Check company access             | Current |
+| [US-TEAM-02](team/US-TEAM-02-invite-member.md)            | Invite a teammate                | Current |
+| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md)        | Resend or revoke an invitation   | Current |
+| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md)        | Check my invitation link         | Current |
+| [US-TEAM-05](team/US-TEAM-05-request-admission.md)        | Request company admission        | Current |
+| [US-TEAM-06](team/US-TEAM-06-change-membership.md)        | Change a member's role or access | Current |
+| [US-TEAM-07](team/US-TEAM-07-link-resource.md)            | Link a member to a Resource      | Current |
+| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)           | View the company as a member     | Current |
+| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)         | Record member sign-ins           | Hidden  |
+| [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md) | Sign out a member everywhere     | Current |
 
 ## Time Off
 

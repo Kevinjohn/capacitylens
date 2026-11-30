@@ -54,7 +54,7 @@ flowchart TD
   inspect -->|Valid| form["Show password form"]
   form -->|Invalid password| form
   form -->|Valid submit| complete["authApi.completeEmailVerification calls EmailVerificationsController.update"]
-  complete --> kit["Account Kit spends the proof and confirms the address with the supplied password"]
+  complete --> kit["EmailVerificationsController calls AccountRequestService; Account Kit spends the proof and confirms the address with the supplied password"]
   kit -->|Success or E_VERIFICATION_COMMITTED| done["Clear password and show completion with sign-in"]
   kit -->|E_INVALID_TOKEN| invalid
   kit -->|Ordinary refusal| form
@@ -64,4 +64,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check used to send the link.
 
-**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L312) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L115) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L37) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L66) · [email_verification_requests_controller.ts](../../apps/backend/app/controllers/email_verification_requests_controller.ts#L16) · [email_verifications_controller.ts](../../apps/backend/app/controllers/email_verifications_controller.ts#L14) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L412)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L312) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L115) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L37) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L66) · [email_verification_requests_controller.ts](../../apps/backend/app/controllers/email_verification_requests_controller.ts#L16) · [email_verifications_controller.ts](../../apps/backend/app/controllers/email_verifications_controller.ts#L14) · [AccountRequestService.completeEmailVerification](../../apps/backend/app/services/account_kit/account_request_service.ts#L48) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L412)

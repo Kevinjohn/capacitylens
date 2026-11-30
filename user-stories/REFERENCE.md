@@ -78,8 +78,9 @@ These apply across stories without repeating a technical checklist in every form
   separately attribute work to a project.
 - Working days, personal time off and company closures affect availability. Ignore working days
   never bypasses time off. Over-capacity means allocated is strictly greater than available.
-- Resource and catalogue archive/restore differ from permanent anonymisation. Undo/redo is
-  page-local and is not a general undo for import or erasure.
+- Resource and catalogue archive/restore differ from permanent anonymisation. The server holds
+  Undo/Redo for the current page, sign-in and last writer. Each entry lasts two hours; Undo starts
+  a fresh lifetime for its Redo entry. Import and erasure cannot be undone.
 - Private client/project names are Owner-only; other members receive code names. Personal time-off
   notes are Owner/Admin-only. Editing unrelated fields must preserve hidden values.
 - Ordinary writes refuse invalid supplied input. The planning cache supports a fresh read after a
@@ -89,7 +90,10 @@ These apply across stories without repeating a technical checklist in every form
   confirmation. Identity and membership data are outside scheduling exports.
 - Changes to privacy, code name or activity kind can clear saved deleted-item recovery data.
   Confirmations show the affected count; cancellation preserves the draft and data.
-- Password sign-in is the only method. Password change/reset ends every session. Sensitive
+- Password sign-in is the only method. Sessions end after 14 idle days or 90 days after sign-in.
+  Password change/reset ends every session, including the current one. New passwords are screened
+  offline against common passwords, the full account email, email local parts of at least four
+  Unicode characters and the product name. Sensitive
   company actions require their own password confirmation; it is not a generic freshness window.
 
 For full rules and any departures, follow [DECISIONS.md](../DECISIONS.md). For runnable validation
@@ -100,7 +104,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 - The [raw `web` guard](../apps/backend/config/auth.ts) uses Account Kit's session guard.
   The effective guard can supply a viewed-as identity and context for member routes.
   Raw account handlers use the real sign-in and their own Account Kit operations.
-- [`CurrentActorService.withActor`](../apps/backend/app/services/auth/current_actor_service.ts#L71)
+- [`CurrentActorService.withActor`](../apps/backend/app/services/auth/current_actor_service.ts#L81)
   gets the sign-in from `signIn.session.current()` and captures the effective context before opening
   `accountKit.authentication.withCurrent`. The Kit checks the session under the account lock.
   The product requires a session ID, checks confirmed admission for ordinary company access,
@@ -112,6 +116,16 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
   automatic refresh can keep the last verified snapshot on failure. Explicit verification
   reports failure and offers a retry. Sign-out or confirmed session loss clears scoped reads and
   planning state.
+- Account controllers delegate password changes, reset completion, email confirmation,
+  invitation acceptance and account deletion to
+  [`AccountRequestService`](../apps/backend/app/services/account_kit/account_request_service.ts).
+  It translates the relevant Kit refusals into product exceptions. A committed outcome remains
+  distinct from a refusal before commit; the story for each action traces its recovery.
+- An Owner or Admin can [sign a member out everywhere](team/US-TEAM-12-sign-out-member-sessions.md).
+  The [member mutation](../apps/backend/app/services/membership/member_mutation_service.ts)
+  checks live management authority and revokes the target's sessions with its audit entry in one
+  transaction. The menu offers it for another manageable active or suspended member. The caller
+  and Owner are ineligible, and View as member cannot perform the action.
 
 ### Account admission
 
@@ -132,6 +146,9 @@ first company assigns Owner after the admission and installation checks.
   effective guard. Listing is sensitive, and the package callback checks live invitation
   authority and admission. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
+  [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L50)
+  checks decision authority before looking up the target. Without authority, real and unknown
+  account IDs both receive 403; an authorised manager still receives 404 for a missing account.
 - An admitted identity without a membership in the existing company can
   [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L32).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
@@ -145,7 +162,7 @@ first company assigns Owner after the admission and installation checks.
 
 1. [`planningTransport`](../apps/frontend/src/data/planning/planningTransport.ts) sends a typed
    company read with the page history ID and, when available, the revision already held.
-   [`PlanningService.readPlanning`](../apps/backend/app/services/planning_service.ts#L134) checks
+   [`PlanningService.readPlanning`](../apps/backend/app/services/planning_service.ts#L144) checks
    access and reads revision, company Today and history on one transaction handle. A matching
    revision returns `content: 'unchanged'` with that metadata. It still reads the company time
    zone to calculate Today. A full read returns role-projected rows. The browser calculates capacity from the confirmed rows and server Today.
@@ -161,7 +178,7 @@ first company assigns Owner after the admission and installation checks.
    It changes neither confirmed rows nor capacity.
 3. [`PlanningMutationsController.store`](../apps/backend/app/controllers/planning_mutations_controller.ts#L19)
    validates and delegates in [the actor's transaction](#signed-in-requests). The
-   [commit path](../apps/backend/app/services/planning_service.ts#L233) checks the live grant,
+   [commit path](../apps/backend/app/services/planning_service.ts#L255) checks the live grant,
    mutation ID and base revision. It dispatches the intent and then writes the new revision,
    commitment marker, audit and history. An accepted operation returns its projected changes
    and operation-specific results. Refusals before commit leave the transaction unchanged.
@@ -187,13 +204,25 @@ currently takes the refusal message. The ready cache can revalidate quietly afte
 session check, limited to one planning read every 30 seconds. Changing the visible span or panning
 uses the current browser data.
 
+### Undo and Redo
+
+The [toolbar buttons](toolbar/US-TBR-06-undo-redo-buttons.md) and
+[keyboard shortcuts](toolbar/US-TBR-07-undo-redo-keyboard.md) use the same server history.
+[`PlanningHistoryService`](../apps/backend/app/services/planning/planning_history_service.ts)
+requires the current company revision, page, sign-in and actor. It silently omits entries at least
+two hours old, entries without a valid commit time, and any entries beneath an unusable step.
+A new change does not extend older entries. An accepted Undo creates a newly timed Redo entry;
+an accepted Redo likewise creates a newly timed Undo entry. A reload, another writer or a write
+with an unknown outcome can end this page's history. The browser displays the availability from
+server reads and receipts; it has no local expiry countdown or history-list page.
+
 ### Restoration consent
 
 A qualifying change to an existing client/project's privacy or code name, or to an activity kind,
 checks the number of restorable items in the same transaction. When consent is needed, the first
 attempt rolls back and the [cache opens the prompt](../apps/frontend/src/data/planning/planningCache.ts#L419).
 **Cancel** keeps the draft and recovery data. **Save change** resends the same mutation ID with the
-confirmed count. [The server](../apps/backend/app/services/planning_service.ts#L298) checks the
+confirmed count. [The server](../apps/backend/app/services/planning_service.ts#L323) checks the
 current grant, revision and count. A stale count refuses. An accepted change clears the recovery
 groups and ends previous history in the commit.
 
@@ -201,7 +230,7 @@ groups and ends previous history in the commit.
 
 - [The Editor recovery query](../apps/frontend/src/hooks/useArchiveRecovery.ts) calls the sensitive
   company archive read. Inside the transaction,
-  [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L180) requires write
+  [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L193) requires write
   access and returns eligible identity and parent labels. A read failure is shown inline.
 - The archive UI uses the browser's effective `members:manage` grant for the privileged list.
   Editors who can write use the separate recovery query. View as member supplies neither grant.
@@ -219,7 +248,10 @@ groups and ends previous history in the commit.
 ### Company setting writes
 
 [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts)
-passes a patch to `updateCompany` for the active company. The store stops read-only writes and
+passes a patch to `updateCompany` for the active company. The
+[Company name field](../apps/frontend/src/components/settings/SettingsCompanySections.tsx)
+uses this path for Editors and higher; Viewers see read-only text. Name validation and
+normalisation match company setup, and a failed request preserves the draft. The store stops read-only writes and
 rejects invalid working days. `buildSettingsUpdate` limits the patch and omits no-op intents.
 [`SettingsIntentService.update`](../apps/backend/app/services/planning/handlers/settings_intent_service.ts)
 owns the handler in the [shared write trace](#planning-reads-and-writes). It checks the extra

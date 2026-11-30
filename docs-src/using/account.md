@@ -28,7 +28,9 @@ Check **Team & access → Your access** for your role in the company.
 3. Select **Change password**. When sign-in opens, use your new password.
 
 A saved change ends every session and returns this browser to sign-in, even if a follow-up step fails.
-If the form rejects your current or new password, correct the error and try again. **Cancel** clears the form.
+A new password cannot be on the common-password list or contain your full email address, an email
+local part of at least four Unicode characters, or the product name. This check runs offline. If the form rejects your current or new password,
+correct the error and try again. **Cancel** clears the form.
 
 If the connection fails and the result cannot be confirmed, try signing in with the new password
 before submitting another change.
@@ -39,7 +41,9 @@ Select **Sign out** when you finish, especially on a shared device. It ends this
 session only; your membership and scheduling records stay.
 
 Account doesn't list your other sessions. Changing your password signs out every browser and
-device.
+device. An Owner or Admin can also [sign a member out everywhere](/admin/invite-teammates#stop-access)
+from Team & access. Sessions end after 14 days without use or 90 days after sign-in, even with
+continuous use.
 
 To leave a company, ask its Owner or Admin to suspend your membership. Only an Owner or Admin can
 restore it, with the same role.

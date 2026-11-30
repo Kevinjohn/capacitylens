@@ -21,7 +21,7 @@ As a person with an account, I want to reset a forgotten password so that I can 
 | New password     | Password input | Required and initially blank; 15–128 Unicode code points. |
 | Confirm password | Password input | Required and initially blank; must match New password.    |
 
-- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; invalid or expired links leave the form open with an inline link error. A new password that is too common, or contains the person's email address or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
+- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; invalid or expired links leave the form open with an inline link error. A new password that is too common, or contains the person's full email address, an email local part of at least four Unicode characters or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
 
 ## User flow
 
@@ -49,7 +49,7 @@ flowchart TD
   request -->|No response| deliveryError
   link["Emailed reset URL opens the empty ResetPassword form"] -->|Valid submit| apply["authApi.resetPassword sends token and new password"]
   link -->|Invalid draft| field["Show field or link error"]
-  apply --> kit["PasswordResetsController.update validates token and newPassword, then calls Account Kit to reset and end all sessions"]
+  apply --> kit["PasswordResetsController.update validates token and newPassword, then calls AccountRequestService to reset through Account Kit and end all sessions"]
   kit -->|Success| done["Show completion"]
   kit -->|Invalid token or other ordinary refusal| field
   kit -->|408 or 5xx, including committed warning| unknown["Ask the person to try the new password before seeking another link"]
@@ -58,4 +58,4 @@ flowchart TD
 
 The browser submits directly. A separate API client can call the non-consuming `PasswordResetsController.show` preview. See [Password-reset availability](../settings/US-SET-13-password-reset-links.md) for the sign-in affordance.
 
-**Code references:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L83) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L18) · [password_reset_requests_controller.ts](../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [ResetPassword.tsx](../../apps/frontend/src/auth/ResetPassword.tsx#L164) · [password_resets_controller.ts](../../apps/backend/app/controllers/password_resets_controller.ts#L12) · [recovery.spec.ts](../../apps/backend/tests/functional/auth/recovery.spec.ts#L109)
+**Code references:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L83) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L18) · [password_reset_requests_controller.ts](../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [ResetPassword.tsx](../../apps/frontend/src/auth/ResetPassword.tsx#L164) · [password_resets_controller.ts](../../apps/backend/app/controllers/password_resets_controller.ts#L12) · [AccountRequestService.resetPassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L40) · [recovery.spec.ts](../../apps/backend/tests/functional/auth/recovery.spec.ts#L109)
