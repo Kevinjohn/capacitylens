@@ -97,6 +97,14 @@ interface CommitOptions {
   step: 'new' | 'undo' | 'redo'
   /** The intent of a new change; a history step takes its intent from the stored entry. */
   supplied: PlanningIntent | null
+  now: number
+}
+
+interface BuildNextEntriesOptions {
+  step: 'new' | 'undo' | 'redo'
+  current: HistoryEntries | null
+  committed: { intent: PlanningIntent; reverse: PlanningIntent }
+  committedAt: number
 }
 
 /** Planning reads and committed changes in the caller's transaction. */
@@ -135,7 +143,11 @@ export class PlanningService {
    * `page.ifRevision` is exactly the current revision the rows are neither read nor sent: the reply
    * carries only the access, revision, company date and history. */
   async readPlanning(
-    { actor, trx }: { actor: CurrentActor; trx: TransactionClientContract },
+    {
+      actor,
+      trx,
+      now = Date.now(),
+    }: { actor: CurrentActor; trx: TransactionClientContract; now?: number },
     companyId: string,
     page?: { sessionId: number; historyId?: string; ifRevision?: number }
   ): Promise<PlanningRead> {
@@ -153,20 +165,21 @@ export class PlanningService {
       companyId,
       revision,
       access: planningAccess,
-      today: readCompanyToday(company?.timezone ?? null, capacitylens.fixedToday, Date.now()),
+      today: readCompanyToday(company?.timezone ?? null, capacitylens.fixedToday, now),
       history:
         page?.historyId === undefined || !planningAccess.canWrite
           ? NO_HISTORY
-          : await this.#history.readHistoryState(
+          : await this.#history.readHistoryState({
               trx,
-              {
+              owner: {
                 companyId,
                 sessionId: page.sessionId,
                 actorId: planningAccess.actorId,
                 historyId: page.historyId,
               },
-              revision
-            ),
+              revision,
+              now,
+            }),
     }
     return data
       ? {
@@ -191,7 +204,7 @@ export class PlanningService {
   }
 
   /** Commits one deliberate operation, its revision, audit entry and identity as one atomic unit. */
-  mutatePlanning({ trx, actor, companyId, input }: PlanningMutationOptions) {
+  mutatePlanning({ trx, actor, companyId, input }: PlanningMutationOptions, now = Date.now()) {
     return this.#commit({
       trx,
       actor,
@@ -199,24 +212,31 @@ export class PlanningService {
       meta: input,
       step: 'new',
       supplied: input.intent,
+      now,
     })
   }
 
   /** Commits the caller's latest undoable or redoable change as one ordinary mutation. */
-  stepPlanningHistory({ trx, actor, companyId, input, step }: PlanningHistoryStepOptions) {
-    return this.#commit({ trx, actor, companyId, meta: input, step, supplied: null })
+  stepPlanningHistory(
+    { trx, actor, companyId, input, step }: PlanningHistoryStepOptions,
+    now = Date.now()
+  ) {
+    return this.#commit({ trx, actor, companyId, meta: input, step, supplied: null, now })
   }
 
   /**
    * Ends the caller's history after the server refused one of its steps. A stored change that can no
    * longer be applied would otherwise stay on top and block every change beneath it.
    */
-  async abandonPlanningHistory({
-    trx,
-    actor,
-    companyId,
-    historyId,
-  }: Pick<PlanningHistoryStepOptions, 'trx' | 'actor' | 'companyId'> & { historyId: string }) {
+  async abandonPlanningHistory(
+    {
+      trx,
+      actor,
+      companyId,
+      historyId,
+    }: Pick<PlanningHistoryStepOptions, 'trx' | 'actor' | 'companyId'> & { historyId: string },
+    now = Date.now()
+  ) {
     const planningAccess = await this.#access.resolvePlanningAccess({ actor, trx }, companyId)
     const owner = {
       companyId,
@@ -225,7 +245,7 @@ export class PlanningService {
       historyId,
     }
     const revision = await this.#planningRevisions.getPlanningRevision(trx, companyId)
-    if (await this.#history.readHistory(trx, owner, revision)) {
+    if (await this.#history.readHistory({ trx, owner, revision, now })) {
       await this.#history.discardHistory(trx, companyId)
     }
   }
@@ -237,6 +257,7 @@ export class PlanningService {
     meta: input,
     step,
     supplied,
+    now,
   }: CommitOptions): Promise<PlanningMutationSuccess> {
     const planningAccess = await this.#access.resolvePlanningAccess({ actor, trx }, companyId)
     if (!planningAccess.canWrite) {
@@ -258,7 +279,9 @@ export class PlanningService {
             actorId: planningAccess.actorId,
             historyId: input.historyId,
           }
-    const current = owner ? await this.#history.readHistory(trx, owner, input.baseRevision) : null
+    const current = owner
+      ? await this.#history.readHistory({ trx, owner, revision: input.baseRevision, now })
+      : null
     const entry = step === 'undo' ? current?.past.at(-1) : current?.future.at(-1)
     const requested = supplied ?? (step === 'undo' ? entry?.inverse : entry?.forward)
     if (!requested) {
@@ -348,7 +371,7 @@ export class PlanningService {
         trx,
         owner,
         revision,
-        buildNextEntries(step, current, { intent, reverse }, Date.now())
+        buildNextEntries({ step, current, committed: { intent, reverse }, committedAt: now })
       )
     }
     return {
@@ -365,12 +388,12 @@ export class PlanningService {
 }
 
 /** Moves the committed change onto the stack its step fills, and off the one it came from. */
-function buildNextEntries(
-  step: 'new' | 'undo' | 'redo',
-  current: HistoryEntries | null,
-  committed: { intent: PlanningIntent; reverse: PlanningIntent },
-  committedAt: number
-): HistoryEntries {
+function buildNextEntries({
+  step,
+  current,
+  committed,
+  committedAt,
+}: BuildNextEntriesOptions): HistoryEntries {
   const past = current?.past ?? []
   const future = current?.future ?? []
   const done: HistoryEntry = {

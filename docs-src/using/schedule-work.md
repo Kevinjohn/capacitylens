@@ -60,7 +60,7 @@ If another session changes the schedule while the form is open, Save is refused:
 changed while you were editing. Close and reopen the form, then re-apply your changes.** This keeps
 your edits from overwriting the newer schedule.
 
-Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking.
+Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. Each change can be undone for two hours after it is saved; each entry expires on its own. Undo creates a new Redo entry with a fresh two-hour lifetime.
 
 ### If a project is archived
 

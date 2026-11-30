@@ -6,7 +6,7 @@ import type { PlanningHistoryState, PlanningIntent } from '#validators/planning/
 export const HISTORY_LIMIT = 50
 
 /** An undo or redo entry remains usable for two hours after it is committed. */
-export const HISTORY_ENTRY_TTL_MS = 2 * 60 * 60 * 1000
+export const HISTORY_ENTRY_LIFETIME_MILLISECONDS = 2 * 60 * 60 * 1000
 
 /** A committed change and the intent that reverses it. */
 export interface HistoryEntry {
@@ -43,11 +43,17 @@ export class PlanningHistoryService {
    * company's present revision. Anything else is stale, because someone else's change has landed
    * or the page was reloaded.
    */
-  async readHistory(
-    trx: TransactionClientContract,
-    owner: HistoryOwner,
+  async readHistory({
+    trx,
+    owner,
+    revision,
+    now,
+  }: {
+    trx: TransactionClientContract
+    owner: HistoryOwner
     revision: number
-  ): Promise<HistoryEntries | null> {
+    now: number
+  }): Promise<HistoryEntries | null> {
     const row = await trx.from('planning_histories').where('company_id', owner.companyId).first()
     if (
       !row ||
@@ -59,12 +65,11 @@ export class PlanningHistoryService {
       return null
     }
     const entries = JSON.parse(row.entries_json) as HistoryEntries
-    const now = Date.now()
     const isCurrent = (entry: HistoryEntry) =>
       typeof entry.committedAt === 'number' &&
       Number.isFinite(entry.committedAt) &&
       entry.committedAt <= now &&
-      now - entry.committedAt < HISTORY_ENTRY_TTL_MS
+      now - entry.committedAt < HISTORY_ENTRY_LIFETIME_MILLISECONDS
     return {
       past: entries.past.filter(isCurrent),
       future: entries.future.filter(isCurrent),
@@ -72,12 +77,13 @@ export class PlanningHistoryService {
   }
 
   /** Whether the owner can undo or redo at this revision. */
-  async readHistoryState(
-    trx: TransactionClientContract,
-    owner: HistoryOwner,
+  async readHistoryState(options: {
+    trx: TransactionClientContract
+    owner: HistoryOwner
     revision: number
-  ): Promise<PlanningHistoryState> {
-    const entries = await this.readHistory(trx, owner, revision)
+    now: number
+  }): Promise<PlanningHistoryState> {
+    const entries = await this.readHistory(options)
     return entries ? buildHistoryAvailability(entries) : NO_HISTORY
   }
 
