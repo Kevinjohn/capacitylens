@@ -32,7 +32,7 @@ for (const key of [
   delete process.env[key]
 // What stays here is computed from the port lane or generated per run.
 Object.assign(process.env, {
-  APP_KEY: process.env.APP_KEY || randomBytes(32).toString('hex'),
+  APP_KEY: randomBytes(32).toString('hex'),
   PORT: String(testHttpPort),
   APP_URL: `http://127.0.0.1:${testHttpPort}`,
   CAPACITYLENS_PUBLIC_URL: `http://127.0.0.1:${testHttpPort}`,
