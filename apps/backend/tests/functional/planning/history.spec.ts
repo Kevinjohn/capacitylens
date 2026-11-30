@@ -1,10 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { mock } from 'node:test'
-import {
-  HISTORY_ENTRY_LIFETIME_MILLISECONDS,
-  HISTORY_LIMIT,
-} from '#services/planning/planning_history_service'
+import { HISTORY_LIMIT } from '#services/planning/planning_history_service'
 import { readState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import {
@@ -25,6 +22,8 @@ import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('server-held undo and redo', (suite) => {
+  const twoHours = 2 * 60 * 60 * 1000
+
   interface Reply {
     revision: number
     code?: string
@@ -216,7 +215,7 @@ test.group('server-held undo and redo', (suite) => {
     const page = new Page(client, await cookieFor(client))
     const { id } = await createAllocation(page)
 
-    mock.timers.tick(HISTORY_ENTRY_LIFETIME_MILLISECONDS - 1)
+    mock.timers.tick(twoHours - 1)
     assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
     mock.timers.tick(1)
     assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
@@ -252,17 +251,17 @@ test.group('server-held undo and redo', (suite) => {
     const { id } = await createAllocation(page)
     await setNote(page, id, 'Oracle changed')
 
-    mock.timers.tick(HISTORY_ENTRY_LIFETIME_MILLISECONDS - 1)
+    mock.timers.tick(twoHours - 1)
     const [rowBeforeUndo] = await histories()
     const previousTimestamp = JSON.parse(rowBeforeUndo.entries_json).past.at(-1).committedAt
     assert.equal(await statusOf(page.undo()), 200)
     const [rowAfterUndo] = await histories()
     const redoEntry = JSON.parse(rowAfterUndo.entries_json).future.at(-1)
-    assert.equal(redoEntry.committedAt, previousTimestamp + HISTORY_ENTRY_LIFETIME_MILLISECONDS - 1)
+    assert.equal(redoEntry.committedAt, previousTimestamp + twoHours - 1)
 
     mock.timers.tick(1)
     assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: true })
-    mock.timers.tick(HISTORY_ENTRY_LIFETIME_MILLISECONDS - 1)
+    mock.timers.tick(twoHours - 1)
     assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
     const expiredRedo = await page.redo()
     assert.equal(expiredRedo.status, 409)
@@ -275,7 +274,7 @@ test.group('server-held undo and redo', (suite) => {
     configureAuth(cleanup)
     const page = new Page(client, await cookieFor(client))
     const { id } = await createAllocation(page)
-    mock.timers.tick(HISTORY_ENTRY_LIFETIME_MILLISECONDS - 1)
+    mock.timers.tick(twoHours - 1)
     await setNote(page, id, 'Oracle changed')
     mock.timers.tick(1)
 
@@ -297,7 +296,7 @@ test.group('server-held undo and redo', (suite) => {
     await setNote(page, id, 'Oracle changed')
     assert.equal(await statusOf(page.undo()), 200)
     assert.equal(await statusOf(page.undo()), 200)
-    await setEntryTimes('future', [Date.now() - HISTORY_ENTRY_LIFETIME_MILLISECONDS, Date.now()])
+    await setEntryTimes('future', [Date.now() - twoHours, Date.now()])
 
     assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: true })
     assert.equal(await statusOf(page.redo()), 200)

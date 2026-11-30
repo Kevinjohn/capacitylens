@@ -28,6 +28,22 @@ export interface HistoryOwner {
   historyId: string
 }
 
+interface ReadHistoryOptions {
+  trx: TransactionClientContract
+  owner: HistoryOwner
+  revision: number
+  readNow: () => number
+}
+
+interface WriteHistoryOptions {
+  trx: TransactionClientContract
+  owner: HistoryOwner
+  revision: number
+  entries: HistoryEntries
+  step: 'new' | 'undo' | 'redo'
+  readNow: () => number
+}
+
 /** What a page with no current history can do. */
 export const NO_HISTORY: PlanningHistoryState = { canUndo: false, canRedo: false }
 
@@ -47,13 +63,8 @@ export class PlanningHistoryService {
     trx,
     owner,
     revision,
-    now,
-  }: {
-    trx: TransactionClientContract
-    owner: HistoryOwner
-    revision: number
-    now: number
-  }): Promise<HistoryEntries | null> {
+    readNow,
+  }: ReadHistoryOptions): Promise<HistoryEntries | null> {
     const row = await trx.from('planning_histories').where('company_id', owner.companyId).first()
     if (
       !row ||
@@ -64,6 +75,7 @@ export class PlanningHistoryService {
     ) {
       return null
     }
+    const now = readNow()
     const entries = JSON.parse(row.entries_json) as HistoryEntries
     const isCurrent = (entry: HistoryEntry) =>
       typeof entry.committedAt === 'number' &&
@@ -77,12 +89,7 @@ export class PlanningHistoryService {
   }
 
   /** Whether the owner can undo or redo at this revision. */
-  async readHistoryState(options: {
-    trx: TransactionClientContract
-    owner: HistoryOwner
-    revision: number
-    now: number
-  }): Promise<PlanningHistoryState> {
+  async readHistoryState(options: ReadHistoryOptions): Promise<PlanningHistoryState> {
     const entries = await this.readHistory(options)
     return entries ? buildHistoryAvailability(entries) : NO_HISTORY
   }
@@ -94,15 +101,23 @@ export class PlanningHistoryService {
   }
 
   /** Replaces the company's one history row with the owner's entries at the committed revision. */
-  async writeHistory(
-    trx: TransactionClientContract,
-    owner: HistoryOwner,
-    revision: number,
-    entries: HistoryEntries
-  ): Promise<PlanningHistoryState> {
+  async writeHistory({
+    trx,
+    owner,
+    revision,
+    entries,
+    step,
+    readNow,
+  }: WriteHistoryOptions): Promise<PlanningHistoryState> {
     // Redo entries only ever come off the past, so bounding the past bounds both lists.
     const bounded = { past: entries.past.slice(-HISTORY_LIMIT), future: entries.future }
     await this.discardHistory(trx, owner.companyId)
+    const committedStack = step === 'undo' ? bounded.future : bounded.past
+    const committedEntry = committedStack.at(-1)
+    if (!committedEntry) {
+      throw new Error('A committed planning change must have a history entry.')
+    }
+    committedEntry.committedAt = readNow()
     await PlanningHistory.create(
       {
         companyId: owner.companyId,
