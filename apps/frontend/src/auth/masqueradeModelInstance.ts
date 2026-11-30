@@ -1,4 +1,4 @@
-import { setMasqueradeTokenReader, setMasqueradeEndedHandler } from '@/api/fetchApi'
+import { setMasqueradeEndedHandler } from '@/api/fetchApi'
 import { createPlanningTransport } from '@/data/planning/planningTransport'
 import { useStore } from '@/store/useStore'
 import { masqueradeApi } from './masqueradeApi'
@@ -34,6 +34,5 @@ export const masqueradeModel = new MasqueradeModel({
   setMasqueradeToken,
 })
 
-// Every API request carries the current context proof; a server-ended projection is recovered here.
-setMasqueradeTokenReader(getMasqueradeToken)
+// A server-ended projection is recovered here.
 setMasqueradeEndedHandler(() => masqueradeModel.restoreServerEndedProjection())

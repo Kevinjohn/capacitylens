@@ -2,15 +2,9 @@ import { MASQUERADE_ERROR_CODES } from '@capacitylens/shared/domain/masquerade'
 import type { MasqueradeErrorCode } from '@capacitylens/shared/domain/masquerade'
 import { noteAuditWarning } from '@/lib/auditWarning'
 import { readApiErrorCode } from '@/lib/readApiError'
+import { getMasqueradeToken } from './masqueradeToken'
 
 let masqueradeEndedHandler: (() => void) | null = null
-let readMasqueradeToken: () => string | null = () => null
-
-/** Register the reader of the current masquerade context proof sent with every request. */
-export function setMasqueradeTokenReader(reader: () => string | null): void {
-  readMasqueradeToken = reader
-}
-
 /** Register the session-projection recovery hook without coupling the common fetch layer to React. */
 export function setMasqueradeEndedHandler(handler: (() => void) | null): void {
   masqueradeEndedHandler = handler
@@ -96,7 +90,7 @@ function buildMasqueradeHeaders(
     requestOptions.method ?? (input instanceof Request ? input.method : 'GET')
   ).toUpperCase()
   if (method === 'OPTIONS') return requestOptions.headers
-  const token = readMasqueradeToken()
+  const token = getMasqueradeToken()
   const headers = new Headers(input instanceof Request ? input.headers : undefined)
   new Headers(requestOptions.headers).forEach((value, name) => headers.set(name, value))
   if (!headers.has('X-Masquerade-Context') && token !== null) {
