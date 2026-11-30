@@ -34,3 +34,9 @@ export const changeStatusValidator = vine.create(
     })
     .use(allowedFields({ fields: ['status', ...REQUEST_CONTEXT_FIELDS] }))
 )
+
+export const revokeMemberSessionsValidator = vine.create(
+  vine
+    .object({ params: memberParams(), headers: accountOperationHeaders() })
+    .use(allowedFields({ fields: [...REQUEST_CONTEXT_FIELDS] }))
+)

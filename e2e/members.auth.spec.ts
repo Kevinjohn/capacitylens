@@ -18,7 +18,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } })
 // creates the first company and seeds admin B plus editor C in the disposable database. As B, it changes C's
 // role, creates and revokes an invite, and verifies that owners cannot be assigned or changed, that
 // nobody changes their own membership, and that members cannot be read across companies. Owner A then
-// suspends and restores C from the gear menu. Ownership transfer remains covered by e2e/ownership-transfer.auth.spec.ts.
+// suspends and restores C from the gear menu, then signs C out everywhere. Ownership transfer remains covered by e2e/ownership-transfer.auth.spec.ts.
 const STAMP = Date.now()
 const OWNER = `m-owner-${STAMP}@capacitylens.dev`
 const ADMIN = `m-admin-${STAMP}@capacitylens.dev`
@@ -174,6 +174,30 @@ async function assertOwnershipIsNotAMemberRowAction(
   await ownerContext.close()
 }
 
+/** The Owner signs the editor out everywhere; the editor's next request needs a new sign-in. */
+async function signEditorOutEverywhere(
+  ownerPage: Page,
+  request: APIRequestContext,
+  editor: { cookie: string }
+) {
+  const readEditorSession = async () =>
+    (
+      await request.get(`${API}/api/v1/auth/me`, {
+        headers: { 'cookie': editor.cookie, 'sec-fetch-site': 'same-origin' },
+      })
+    ).status()
+  expect(await readEditorSession()).toBe(200)
+  const target = ownerPage.getByTestId('member-row').filter({ hasText: EDITOR })
+  await target.getByTestId('member-menu').click()
+  await ownerPage.getByTestId('member-revoke-sessions').click()
+  const confirmation = ownerPage.getByRole('alertdialog')
+  await expect(confirmation).toContainText(EDITOR)
+  await confirmation.getByRole('button', { name: 'Sign out everywhere' }).click()
+  await expect(ownerPage.getByText('Member signed out everywhere.')).toBeVisible()
+  expect(await readEditorSession()).toBe(401)
+  await expect(ownerPage.getByTestId('current-access')).toContainText('Owner')
+}
+
 async function manageOwnerMembers(
   newObservedContext: (options?: { reducedMotion?: 'reduce' }) => Promise<BrowserContext>,
   request: APIRequestContext,
@@ -228,6 +252,7 @@ async function manageOwnerMembers(
     .click()
   await expect(ownerTarget).not.toContainText('Suspended')
   await expect(ownerPage.getByTestId('members-inactive-toggle')).toHaveCount(0)
+  await signEditorOutEverywhere(ownerPage, request, editor)
   await assertOwnershipIsNotAMemberRowAction(
     ownerContext,
     ownerPage,

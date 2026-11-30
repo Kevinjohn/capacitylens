@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { Role } from '@capacitylens/shared/domain/access'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import { AccountOperationService } from '#services/account_operation_service'
@@ -13,7 +14,7 @@ export interface SemanticMutationInput<T> {
   operation: string
   headers: { 'x-account-operation-id'?: string; 'idempotency-key'?: string }
   payload: unknown
-  work: (trx: TransactionClientContract, actor: { actorId: string }) => Promise<T>
+  work: (trx: TransactionClientContract, actor: { actorId: string; role: Role }) => Promise<T>
 }
 
 /** Member operations run as account operations under live management permission. */

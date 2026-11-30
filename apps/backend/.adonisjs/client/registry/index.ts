@@ -218,6 +218,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"members"],[1,"userId"],[0,"status"]],
     types: placeholder as Registry['api.member_status.update']['types'],
   },
+  'api.member_sessions.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/v1/companies/:companyId/members/:userId/sessions',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"members"],[1,"userId"],[0,"sessions"]],
+    types: placeholder as Registry['api.member_sessions.destroy']['types'],
+  },
   'api.invitations.store': {
     methods: ["POST"],
     pattern: '/api/v1/invitations',

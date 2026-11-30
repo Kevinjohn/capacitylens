@@ -73,5 +73,6 @@ anonymised resources and their links remain stored.
 
 ## Known accepted limits
 
-- There is no administrative password reset or session revocation for another member.
+- There is no administrative password reset for another member. An Owner or Admin can sign a
+  member they manage out everywhere.
 - Identities are never merged by email.

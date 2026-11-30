@@ -124,11 +124,48 @@ function createStatusMutation(dependencies: MemberMutationDependencies) {
   }
 }
 
+function createSessionRevocation(dependencies: MemberMutationDependencies) {
+  return async (member: Member) => {
+    await dependencies.withMemberAction(async (companyId) => {
+      try {
+        const result = await teamAccessApi.revokeMemberSessions(companyId, member.userId)
+        if (!dependencies.isActiveCompany(companyId)) return
+        if (result.kind !== 'ok') {
+          if (result.kind === 'unknown') {
+            await dependencies.reconcileUnknownMutation(
+              m.settings_members_unknown_revoke_sessions()
+            )
+            return
+          }
+          dependencies.fail(
+            null,
+            resolveRefusalMessage(
+              result,
+              m.settings_members_err_revoke_sessions({ status: result.status })
+            )
+          )
+          return
+        }
+        dependencies.setNotice(m.settings_members_sessions_revoked())
+      } catch (cause) {
+        // The revocation may have committed; reload the directory before another attempt.
+        await dependencies.reconcileUnknownMutation(
+          m.settings_members_error_detail({
+            message: m.settings_members_unknown_revoke_sessions(),
+            error: resolveErrorMessage(cause),
+          })
+        )
+      }
+    })
+  }
+}
+
 /** Builds role, invitation, and lifecycle actions for team members. */
 export function createMemberMutations(dependencies: MemberMutationDependencies) {
   return {
     changeSignInTracking: createSignInTrackingMutation(dependencies),
     changeRole: createRoleMutation(dependencies),
     changeStatus: createStatusMutation(dependencies),
+    revokeSessions: createSessionRevocation(dependencies),
   }
 }

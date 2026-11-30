@@ -94,6 +94,9 @@ export interface ApiDefinition {
     memberStatus: {
       update: typeof routes['api.member_status.update']
     }
+    memberSessions: {
+      destroy: typeof routes['api.member_sessions.destroy']
+    }
     invitations: {
       store: typeof routes['api.invitations.store']
       index: typeof routes['api.invitations.index']

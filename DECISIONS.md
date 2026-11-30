@@ -236,8 +236,9 @@ and the tests, not here.
 - Invitations, address confirmation and password resets need configured mail delivery. Without
   it they are refused with an explanation rather than falling back to a copyable link.
 - Sessions end after 14 days without use. Changing or resetting a password ends every session,
-  including the current one. Password resets and session revocation by an Owner or Admin for other
-  members are deferred; the operator's kit commands cover recovery.
+  including the current one. An Owner or Admin can sign a member they manage out everywhere; an
+  Admin cannot sign out the Owner and nobody uses it on themselves. Password resets by an Owner or
+  Admin for other members are deferred; the operator's kit commands cover recovery.
 - Ownership transfer, whole-company import and company-wide people anonymisation each require a
   password confirmation for that action; no time-based fresh-session window replaces it.
 - A password confirmation is single-use and short-lived, and binds the real user, Kit session,

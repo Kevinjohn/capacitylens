@@ -98,6 +98,14 @@ export const teamAccessApi = {
     return readOperationResult(result, acceptNoContent)
   },
 
+  /** Ends every sign-in of another member; they sign in again with their password. */
+  async revokeMemberSessions(companyId: string, userId: string): Promise<TeamAccessResult<true>> {
+    const result = await requestApi('api.member_sessions.destroy', {
+      params: { companyId, userId },
+    })
+    return readOperationResult(result, acceptNoContent)
+  },
+
   async setMemberResourceLink(input: {
     companyId: string
     userId: string

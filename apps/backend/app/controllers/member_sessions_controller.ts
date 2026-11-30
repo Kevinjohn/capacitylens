@@ -1,0 +1,39 @@
+import { inject } from '@adonisjs/core'
+import { MemberMutationService } from '#services/membership/member_mutation_service'
+import { MemberMutationRequestService } from '#services/membership/member_mutation_request_service'
+import type { HttpContext } from '@adonisjs/core/http'
+import { revokeMemberSessionsValidator } from '#validators/member'
+
+/** Another member's sign-ins, ended under live management permission. */
+@inject()
+export default class MemberSessionsController {
+  #memberMutations: MemberMutationService
+  #memberMutationRequests: MemberMutationRequestService
+
+  constructor(
+    memberMutations: MemberMutationService,
+    memberMutationRequests: MemberMutationRequestService
+  ) {
+    this.#memberMutations = memberMutations
+    this.#memberMutationRequests = memberMutationRequests
+  }
+
+  async destroy({ signIn, request, serialize }: HttpContext) {
+    const { params, headers } = await request.validateUsing(revokeMemberSessionsValidator)
+    const { companyId, userId } = params
+    const result = await this.#memberMutationRequests.run(signIn, {
+      companyId,
+      operation: 'revoke-member-sessions',
+      headers,
+      payload: { userId },
+      work: (trx, actor) =>
+        this.#memberMutations.revokeSessions(trx, {
+          companyId,
+          actorId: actor.actorId,
+          actorRole: actor.role,
+          userId,
+        }),
+    })
+    return serialize(result)
+  }
+}
