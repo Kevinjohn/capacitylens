@@ -5,18 +5,18 @@ import { RowValidationService } from '#services/planning/row_validation_service'
 
 const rowValidation = new RowValidationService()
 
-/** The refusals a row validation threw, in the order it reported them. */
-async function refusals(run: () => unknown) {
-  try {
-    await run()
-  } catch (error) {
-    if (error instanceof errors.E_VALIDATION_ERROR) return error.messages
-    throw error
-  }
-  throw new Error('The row was accepted.')
-}
-
 test.group('stored row validation', () => {
+  /** The refusals a row validation threw, in the order it reported them. */
+  async function refusals(run: () => unknown) {
+    try {
+      await run()
+    } catch (error) {
+      if (error instanceof errors.E_VALIDATION_ERROR) return error.messages
+      throw error
+    }
+    throw new Error('The row was accepted.')
+  }
+
   test('keeps only the listed fields that hold a value', async ({ assert }) => {
     const validated = rowValidation.validateRow('disciplines', {
       id: 'discipline-1',
