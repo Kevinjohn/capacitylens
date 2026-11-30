@@ -114,14 +114,26 @@ services:
   # obtains and renews a certificate for the host in CAPACITYLENS_PUBLIC_URL and forwards to `web`
   # over the private Compose network. Without the profile, an existing edge proxy uses the loopback
   # port above. Caddy replaces a client's own forwarding headers, so nginx still sees one trusted hop.
-  # The image's default command runs /etc/caddy/Caddyfile, supplied from `configs` below.
+  # It sends HSTS on every HTTPS response, its own errors included, and drops the API's copy so each
+  # response carries exactly one; the web container sends none for the app. Compose cannot mount an
+  # inline config into a read-only container, so the Caddyfile is written to the tmpfs at start.
   caddy:
     profiles:
       - caddy
     image: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-    configs:
-      - source: caddyfile
-        target: /etc/caddy/Caddyfile
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/Caddyfile <<'CADDYFILE'
+        ${CAPACITYLENS_PUBLIC_URL:?set CAPACITYLENS_PUBLIC_URL to the public HTTPS address} {
+          header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+          reverse_proxy web:8080 {
+            header_down -Strict-Transport-Security
+          }
+        }
+        CADDYFILE
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
     restart: unless-stopped
     init: true
     read_only: true
@@ -145,18 +157,6 @@ services:
     volumes:
       - capacitylens-caddy-data:/data
       - capacitylens-caddy-config:/config
-
-configs:
-  # HSTS on every HTTPS response, Caddy's own errors included. The web container sends none for the
-  # app and the API sends its own, which is dropped so each response carries exactly one.
-  caddyfile:
-    content: |
-      ${CAPACITYLENS_PUBLIC_URL:?set CAPACITYLENS_PUBLIC_URL to the public HTTPS address} {
-        header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        reverse_proxy web:8080 {
-          header_down -Strict-Transport-Security
-        }
-      }
 
 volumes:
   capacitylens-db:
