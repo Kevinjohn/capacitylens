@@ -50,10 +50,18 @@ describe('InviteAccept outcomes', () => {
       answer(new Response(null, { status }))
       renderPage()
       expect(await screen.findByTestId('invite-error')).toHaveTextContent(
-        'Could not check this invitation right now'
+        'Could not check this invitation right now. Wait a moment, then reopen the original invitation link.'
       )
     }
   )
+
+  it('asks the person to reopen the original invitation after a network failure', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+    renderPage()
+    expect(await screen.findByTestId('invite-error')).toHaveTextContent(
+      'Could not reach the server. Check your connection and reopen the original invitation link.'
+    )
+  })
 
   it('reports a not-found preview as an invalid invitation', async () => {
     answer(new Response(null, { status: 404 }))

@@ -19,10 +19,10 @@ export function resolvePublicAuthEntry(pathname: string): PublicAuthEntry {
   return null
 }
 
-/** Takes the emailed invitation proof out of the current history entry before the app starts. */
-export function takeInvitationToken(): string | undefined {
+/** Takes the emailed invitation proof out of the current history entry when the link opens. */
+export function takeInvitationLink(): { token: string | undefined } | undefined {
   const { pathname, hash, search } = window.location
   if (!hash || resolvePublicAuthEntry(pathname) !== 'invitation') return undefined
   window.history.replaceState(window.history.state, '', pathname + search)
-  return new URLSearchParams(hash.slice(1)).get('token') ?? undefined
+  return { token: new URLSearchParams(hash.slice(1)).get('token') ?? undefined }
 }

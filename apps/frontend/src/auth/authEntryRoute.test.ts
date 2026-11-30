@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolvePublicAuthEntry, takeInvitationToken } from './authEntryRoute'
+import { resolvePublicAuthEntry, takeInvitationLink } from './authEntryRoute'
 
 describe('publicAuthEntryForPath', () => {
   it.each([
@@ -26,10 +26,10 @@ it('takes an invitation bearer once and replaces the current history entry', () 
   const state: unknown = window.history.state
   try {
     window.history.replaceState({ test: true }, '', '/invitation#token=one%2Btwo')
-    expect(takeInvitationToken()).toBe('one+two')
+    expect(takeInvitationLink()).toEqual({ token: 'one+two' })
     expect(window.location.hash).toBe('')
     expect(window.history.state).toEqual({ test: true })
-    expect(takeInvitationToken()).toBeUndefined()
+    expect(takeInvitationLink()).toBeUndefined()
   } finally {
     window.history.replaceState(state, '', url)
   }

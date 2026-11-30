@@ -56,7 +56,7 @@ const signUp = {
   headers: {},
 }
 
-/** The route parameter and headers `requestData` places beside an invitation sign-up body. */
+/** The invitation bearer and request headers shared by the sign-up fixtures. */
 const invitationRequest = { token: 'invitation-token', headers: {} }
 
 /**

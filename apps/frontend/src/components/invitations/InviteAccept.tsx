@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { isRole } from '@capacitylens/shared/account/types'
@@ -83,6 +83,14 @@ export function InviteAccept({ token }: { token: string | undefined }) {
   const nameId = useId()
   const passwordId = useId()
   const errorId = useId()
+  const active = useRef(false)
+
+  useLayoutEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
 
   useEffect(() => {
     document.title = `${m.invite_title()} · ${APP_NAME}`
@@ -97,6 +105,7 @@ export function InviteAccept({ token }: { token: string | undefined }) {
     setState({ kind: 'working', preview })
     try {
       const result = await signUpWithInvitation(token, { name: name.trim(), password })
+      if (!active.current) return
       if (result.kind === 'signed-up') {
         // A full reload rechecks the session; after a 202 the account exists and sign-in shows.
         window.location.assign('/')
@@ -118,6 +127,7 @@ export function InviteAccept({ token }: { token: string | undefined }) {
       )
       setState({ kind: 'form', preview })
     } catch {
+      if (!active.current) return
       // The account may exist, so send the person to sign in.
       setPassword('')
       setState({ kind: 'uncertain' })

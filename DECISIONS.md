@@ -458,7 +458,8 @@ removed entry retires its number.
     with `PUT` on the singular resource, with the token in the request body (RTE-7, #2644).
     Invitation preview and acceptance use `POST` with the bearer in the request body (#2670).
     Invitation browser links carry the bearer in a fragment which the app removes from the current
-    history entry before starting the router. The bearer stays in memory for the open page. Keep
+    history entry when the link opens, including when the invitation page is already open. The
+    bearer stays in memory for the open page. Keep
     reset and address confirmation browser paths and legacy invitation paths out of logs. API
     request validators refuse credential and token input from query strings as in 22.
 
