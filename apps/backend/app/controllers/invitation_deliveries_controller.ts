@@ -3,18 +3,18 @@ import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
-import { MailDeliveryService } from '#services/mail_delivery_service'
+import { InvitationService } from '#services/admission/invitation_service'
 import { resendInvitationValidator } from '#validators/invitation'
 
 /** Sends an open invitation again with a new link. */
 @inject()
 export default class InvitationDeliveriesController {
   #invitations: InvitationAnswerService
-  #mailDelivery: MailDeliveryService
+  #companyInvitations: InvitationService
 
-  constructor(invitations: InvitationAnswerService, mailDelivery: MailDeliveryService) {
+  constructor(invitations: InvitationAnswerService, companyInvitations: InvitationService) {
     this.#invitations = invitations
-    this.#mailDelivery = mailDelivery
+    this.#companyInvitations = companyInvitations
   }
 
   async store({ auth, request, response, serialize }: HttpContext) {
@@ -22,9 +22,7 @@ export default class InvitationDeliveriesController {
     const { id } = params
     const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
     // Resending replaces the link, so without mail it would only invalidate a printed one.
-    if (!this.#mailDelivery.isMailConfigured()) {
-      return response.serviceUnavailable(this.#invitations.buildMailUnavailableBody())
-    }
+    this.#companyInvitations.requireMailDelivery()
     try {
       const invitation = await accountKit.invitations.resend({ actorId, invitationId: id })
       return serialize({ ...this.#invitations.buildInvitationView(invitation), emailed: true })

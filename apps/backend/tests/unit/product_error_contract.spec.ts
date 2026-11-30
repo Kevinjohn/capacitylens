@@ -32,6 +32,13 @@ import AccountDeletionCommittedException from '#exceptions/account_deletion_comm
 import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
+import InvalidImportException from '#exceptions/invalid_import_exception'
+import MailUnavailableException from '#exceptions/mail_unavailable_exception'
+import UnknownInvitationLinkException from '#exceptions/unknown_invitation_link_exception'
+import PasswordRecoveryUnavailableException from '#exceptions/password_recovery_unavailable_exception'
+import CompanySetupUnavailableException from '#exceptions/company_setup_unavailable_exception'
+import InvalidPasswordConfirmationException from '#exceptions/invalid_password_confirmation_exception'
+import SessionRequiredException from '#exceptions/session_required_exception'
 import {
   answered,
   answerOnPlanning,
@@ -145,6 +152,50 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     403,
     errorBody('E_ORIGIN_GUARD_REJECTED', 'Cross-site request rejected.'),
   ],
+  // The refusals controllers and middleware raise where they once answered inline.
+  ...(
+    [
+      [new InvalidImportException(), 400, 'E_INVALID_IMPORT', 'Invalid beta import request.'],
+      [
+        new MailUnavailableException(),
+        503,
+        'E_MAIL_UNAVAILABLE',
+        'Email delivery is not configured. Ask your administrator.',
+      ],
+      [
+        new UnknownInvitationLinkException(),
+        404,
+        'E_INVALID_TOKEN',
+        'This link is invalid or expired.',
+      ],
+      [
+        new PasswordRecoveryUnavailableException(),
+        404,
+        'E_PASSWORD_RECOVERY_UNAVAILABLE',
+        'Password recovery is unavailable.',
+      ],
+      [
+        new CompanySetupUnavailableException(),
+        409,
+        'E_COMPANY_SETUP_UNAVAILABLE',
+        'First company setup is unavailable for this installation.',
+      ],
+      [
+        new InvalidPasswordConfirmationException(),
+        400,
+        'E_PASSWORD_CONFIRMATION_INVALID_REQUEST',
+        'Invalid password confirmation.',
+      ],
+      [new SessionRequiredException(), 401, 'E_SIGN_IN_REQUIRED', 'Sign-in required.'],
+    ] as const
+  ).map(
+    ([error, status, code, message]): [string, () => unknown, number, Record<string, unknown>] => [
+      error.constructor.name,
+      () => answered(error),
+      status,
+      errorBody(code, message),
+    ]
+  ),
   [
     'unsupported field',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, role: 'owner' })),
@@ -533,6 +584,14 @@ test.group('product error adapters', () => {
       errorType: 'unexpected',
       status: 500,
     })
+  })
+  test('an unconfigured mail server is an expected 503 that is not reported', async ({
+    assert,
+  }) => {
+    const error = new MailUnavailableException()
+    const { ctx, diagnostics } = context(error)
+    await new HttpExceptionHandler().report(error, ctx)
+    assert.lengthOf(diagnostics, 0)
   })
   test('a failed report falls back to one fixed logger line and never throws', async ({
     assert,

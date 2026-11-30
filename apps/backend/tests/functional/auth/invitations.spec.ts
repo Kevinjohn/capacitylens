@@ -24,7 +24,13 @@ import { captureMail, clearIdentities, expectStatus } from '#tests/helpers/ident
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
-import { firstError } from '#tests/helpers/http_errors'
+import { errorBody } from '#tests/helpers/http_errors'
+
+/** The 503 an invitation send or resend answers while mail is not configured. */
+const invitationMailUnavailable = errorBody(
+  'E_MAIL_UNAVAILABLE',
+  'Invitations need email delivery. Ask your administrator to configure mail.'
+)
 
 test.group('company invitations', (group) => {
   const companyId = 'a-studio'
@@ -137,7 +143,9 @@ test.group('company invitations', (group) => {
     approved.assertStatus(200)
     await expectStatus(planning(), 200)
     await expectStatus(accept(client, token), 400)
-    await expectStatus(client.visit('api.invitation_links.show', { token }).send(), 404)
+    const spent = await client.visit('api.invitation_links.show', { token }).send()
+    spent.assertStatus(404)
+    assert.deepEqual(spent.body(), errorBody('E_INVALID_TOKEN', 'This link is invalid or expired.'))
   })
 
   test('a company invitation is stored with its company and one without a company is refused', async ({
@@ -219,7 +227,7 @@ test.group('company invitations', (group) => {
     const editorUser = await User.findOrFail(await member('barry.allen@wayne.example', 'editor'))
     const unavailable = await invite(client, ownerUser, invitee)
     unavailable.assertStatus(503)
-    assert.equal(firstError(unavailable).code, 'E_MAIL_UNAVAILABLE')
+    assert.deepEqual(unavailable.body(), invitationMailUnavailable)
     captureMail(cleanup)
     await expectStatus(invite(client, ownerUser, invitee, 'owner'), 422)
     await expectStatus(invite(client, editorUser, invitee), 403)
@@ -346,7 +354,7 @@ test.group('company invitations', (group) => {
       ownerUser
     ).send()
     unavailable.assertStatus(503)
-    assert.equal(firstError(unavailable).code, 'E_MAIL_UNAVAILABLE')
+    assert.deepEqual(unavailable.body(), invitationMailUnavailable)
     env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
     await expectStatus(client.visit('api.invitation_links.show', { token: second }).send(), 200)
     const revoked = await signedInAs(

@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
+import CompanySetupUnavailableException from '#exceptions/company_setup_unavailable_exception'
 import {
   firstCompanySetupMessage,
   createFirstCompanyValidator,
@@ -47,16 +48,7 @@ export default class FirstCompanySetupController {
         timezone: input.timeZone,
       })
     })
-    if (!result) {
-      return response.conflict({
-        errors: [
-          {
-            code: 'E_COMPANY_SETUP_UNAVAILABLE',
-            message: 'First company setup is unavailable for this installation.',
-          },
-        ],
-      })
-    }
+    if (!result) throw new CompanySetupUnavailableException()
     return response.created(await serialize({ companyId: result.companyId }))
   }
 }

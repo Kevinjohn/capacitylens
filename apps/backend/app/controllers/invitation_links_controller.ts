@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
-import InvalidLinkException from '#exceptions/invalid_link_exception'
+import UnknownInvitationLinkException from '#exceptions/unknown_invitation_link_exception'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { showInvitationLinkValidator } from '#validators/invitation'
 
@@ -15,15 +15,10 @@ export default class InvitationLinksController {
   }
 
   /** What the link offers, without spending it. */
-  async show({ request, response, serialize }: HttpContext) {
+  async show({ request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(showInvitationLinkValidator)
     const invitation = await accountKit.invitations.inspect({ token: params.token })
-    // An unknown link answers 404 rather than the exception's 400, with the same sentence and code.
-    if (!invitation) {
-      return response.notFound({
-        errors: [{ code: InvalidLinkException.code, message: InvalidLinkException.message }],
-      })
-    }
+    if (!invitation) throw new UnknownInvitationLinkException()
     const { companyId, companyName } = await this.#installationCompany.getInstallationCompany()
     return serialize({
       companyId,

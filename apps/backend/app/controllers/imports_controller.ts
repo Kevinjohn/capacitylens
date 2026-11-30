@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { applyImportValidator } from '#validators/import'
 import { CompanyImportService } from '#services/company_import_service'
+import InvalidImportException from '#exceptions/invalid_import_exception'
 
 /** Imports a company export after a password confirmation. */
 @inject()
@@ -15,15 +16,11 @@ export default class ImportsController {
     this.#companyImports = companyImports
   }
 
-  async store({ auth, request, response, serialize }: HttpContext) {
+  async store({ auth, request, serialize }: HttpContext) {
     const body = await request.validateUsing(applyImportValidator)
     const { companyId, baseRevision, confirmationId = '' } = body
     const document = this.#companyImports.parseRequestDocument(body.document)
-    if (!document) {
-      return response.badRequest({
-        errors: [{ code: 'E_INVALID_IMPORT', message: 'Invalid beta import request.' }],
-      })
-    }
+    if (!document) throw new InvalidImportException()
     const result = await this.#currentActor.withActor(auth, (_actor, trx) =>
       this.#companyImports.applyConfirmedImport(trx, this.#currentActor.requireKitContext(trx), {
         companyId,

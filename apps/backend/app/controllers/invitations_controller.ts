@@ -4,7 +4,6 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
 import { InvitationService } from '#services/admission/invitation_service'
-import { MailDeliveryService } from '#services/mail_delivery_service'
 import {
   createInvitationValidator,
   listInvitationsValidator,
@@ -18,26 +17,18 @@ import {
 @inject()
 export default class InvitationsController {
   #invitations: InvitationAnswerService
-  #invitationDirectory: InvitationService
-  #mailDelivery: MailDeliveryService
+  #companyInvitations: InvitationService
 
-  constructor(
-    invitations: InvitationAnswerService,
-    invitationDirectory: InvitationService,
-    mailDelivery: MailDeliveryService
-  ) {
+  constructor(invitations: InvitationAnswerService, companyInvitations: InvitationService) {
     this.#invitations = invitations
-    this.#invitationDirectory = invitationDirectory
-    this.#mailDelivery = mailDelivery
+    this.#companyInvitations = companyInvitations
   }
 
   async store({ auth, request, response, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(createInvitationValidator)
     const { email } = body
     const actorId = await this.#invitations.requireInvitationManager(auth, body.companyId)
-    if (!this.#mailDelivery.isMailConfigured()) {
-      return response.serviceUnavailable(this.#invitations.buildMailUnavailableBody())
-    }
+    this.#companyInvitations.requireMailDelivery()
     try {
       const invitation = await accountKit.invitations.send({
         actorId,
@@ -59,7 +50,7 @@ export default class InvitationsController {
   async index({ auth, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(listInvitationsValidator)
     const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
-    const invites = await this.#invitationDirectory.listOpenInvitations(actorId, params.companyId)
+    const invites = await this.#companyInvitations.listOpenInvitations(actorId, params.companyId)
     return serialize({ invites })
   }
 

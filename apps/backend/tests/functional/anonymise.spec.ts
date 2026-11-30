@@ -23,7 +23,7 @@ import { seed } from '@capacitylens/shared/data/seed'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
-import { firstError } from '#tests/helpers/http_errors'
+import { errorBody, firstError } from '#tests/helpers/http_errors'
 
 const planningRevisions = new PlanningRevisionService()
 
@@ -244,6 +244,14 @@ test.group('company anonymisation', (group) => {
   test('an Editor cannot anonymise an individual resource', async ({ client, assert }) => {
     const user = await seedDataOwner(true)
     const target = await db.from('resources').where('company_id', companyId).first()
+    const missing = await signedInAs(
+      client.visit('api.resource_anonymisations.store', { companyId, id: 'no-such-person' }),
+      user
+    )
+      .json({})
+      .send()
+    missing.assertStatus(404)
+    assert.deepEqual(missing.body(), errorBody('E_NOT_FOUND', 'Not found.'))
     await db
       .from('memberships')
       .where({ scope_id: companyId, user_id: user.id })

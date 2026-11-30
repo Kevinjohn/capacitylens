@@ -11,6 +11,7 @@ import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fix
 import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import type User from '#models/user'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
+import { errorBody } from '#tests/helpers/http_errors'
 
 const schemaIntegrity = new SchemaIntegrityService()
 
@@ -30,7 +31,10 @@ test.group('backup diagnostics', (group) => {
     await db.from('memberships').update({ role: 'editor' })
     const editor = await signedInAs(client.visit('api.diagnostics.show'), owner)
     assert.equal(editor.status(), 403)
-    assert.notProperty(editor.body(), 'server')
+    assert.deepEqual(
+      editor.body(),
+      errorBody('E_FORBIDDEN', 'Diagnostics are limited to Owners and Admins.')
+    )
   })
 
   test('readiness reports database health without a backup latch', async ({ client, assert }) => {
