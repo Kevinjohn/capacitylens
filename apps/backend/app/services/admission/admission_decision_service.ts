@@ -7,15 +7,26 @@ import {
 } from '@kevinjohn/adonisjs-account-kit/errors'
 
 /**
- * Account Admission refuses an unknown account or a malformed query with the framework's
- * `InvalidArgumentsException`; the Kit's own refusals keep the 404 and 422 answers it gave before
- * admission left the Kit.
+ * The `InvalidArgumentsException` messages Account Admission 0.2 raises for a request it refuses:
+ * an unknown subject or actor, or a malformed listing query. Any other argument error comes from a
+ * fault (an `authorize` callback, the admission config, a missing transaction) and stays a server
+ * fault, so the handler reports it.
+ */
+const REFUSAL_MESSAGES = new Set([
+  'Unknown actor',
+  'Invalid admission page limit',
+  'Invalid admission status',
+  'Invalid admission cursor',
+])
+
+/**
+ * Keeps the 404 and 422 answers the Kit gave before admission left it, for the refusals above only.
  */
 function asKitRefusal(error: unknown) {
   if (!(error instanceof InvalidArgumentsException)) return error
-  return error.message === 'User not found'
-    ? new E_ACCOUNT_KIT_USER_NOT_FOUND()
-    : new E_ACCOUNT_KIT_INVALID_INPUT(error.message)
+  if (error.message === 'User not found') return new E_ACCOUNT_KIT_USER_NOT_FOUND()
+  if (REFUSAL_MESSAGES.has(error.message)) return new E_ACCOUNT_KIT_INVALID_INPUT(error.message)
+  return error
 }
 
 /** Owner and Admin admission decisions and the queue they decide, applied through Account Admission. */
