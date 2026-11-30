@@ -198,7 +198,7 @@ export function useCompanySummaries(): void {
   // the store list synchronously. A changed key or unmount cancels the read; nothing else starts one.
   useQuery(
     scopedRouteQuery(
-      { queryKey: api.api.companies.index.queryKey() },
+      api.api.companies.index.queryOptions(),
       { userId, companyId: activeCompanyId, masqueradeGeneration },
       async ({ signal }) =>
         (await refreshCompanySummaries({ signal, isCurrent: () => !signal.aborted })) !== null,
