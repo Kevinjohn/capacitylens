@@ -1,4 +1,3 @@
-import type { Authenticators } from '@adonisjs/auth/types'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
@@ -6,7 +5,11 @@ import {
   E_ACCOUNT_KIT_INVALID_SESSION,
   E_ACCOUNT_KIT_UNVERIFIED_EMAIL,
 } from '@kevinjohn/adonisjs-account-kit/errors'
-import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
+import type {
+  AuthenticationGuard,
+  CurrentAccountInput,
+  Trx,
+} from '@kevinjohn/adonisjs-account-kit/types'
 import { users } from '#services/account_kit/account_users'
 import User from '#models/user'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
@@ -14,14 +17,21 @@ import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 import type { KitContext } from '@kevinjohn/adonisjs-confirm-action-with-password'
 
 /**
- * The request's sign-in guards, which the HTTP context's `signIn` property takes from `auth` so an
- * action hands them on instead of the authenticator.
+ * What a service reads from the request's sign-in guards, which the HTTP context's `signIn`
+ * property takes from `auth` so an action hands them on instead of the authenticator.
  */
 export interface RequestSignIn {
   /** Account Kit's session guard: the signed-in person and the request's sign-in handle. */
-  session: ReturnType<Authenticators['web']>
+  session: {
+    current(): Promise<CurrentAccountInput>
+    forRequest(): AuthenticationGuard<undefined>
+  }
   /** Masquerade's effective guard, which holds the view-as context admitted for this request. */
-  effective: ReturnType<Authenticators['web_effective']>
+  effective: {
+    authenticationAttempted: boolean
+    authenticate(): Promise<unknown>
+    readonly context: ResolvedContext | undefined
+  }
 }
 
 /** The signed-in user, as the Account Kit verified it in the current transaction. */
