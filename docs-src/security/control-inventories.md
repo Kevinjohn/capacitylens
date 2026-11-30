@@ -20,7 +20,7 @@ substitute for deployment-specific data classification, key inventory or log-ret
 | Password confirmation request | Password plus bounded action/intent payload | `@kevinjohn/adonisjs-confirm-action-with-password` and host `authorizePasswordConfirmation` in `app/services/auth/password_confirmation_service.ts`, which `config/password_confirmations.ts` hands to the package | Owner authorization is checked in the current Kit transaction; the five-minute confirmation binds user, session, credential revision, company, action and intent and is consumed with the mutation |
 | Operator commands | Shell arguments and current SQLite state | Registered Account Kit/operator commands (excluding `account-kit:reset-link`) | Bootstrap issues the first invitation; `owner:reset-password` requires a stopped server and eligible sole Owner and writes an audit row before displaying its link |
 | CORS, origin and forwarding headers | HTTP headers | Root middleware and configured proxy trust | Exact origin allow-list, unsafe cross-site refusal and configured trusted-proxy handling |
-| Environment and numeric settings | Process environment | Startup parsers and configuration provider | Bounded integers, explicit boolean grammar and production guards |
+| Environment and numeric settings | Process environment | Startup parsers and production refusals in `start/env.ts` | Bounded integers, explicit boolean grammar and production guards |
 
 There is no runtime XML, LDAP, XPath, GraphQL, WebSocket, WYSIWYG, LaTeX, archive, image,
 arbitrary file-upload, CSV/spreadsheet, template, shell-command, JNDI, memcache, WebRTC or media
