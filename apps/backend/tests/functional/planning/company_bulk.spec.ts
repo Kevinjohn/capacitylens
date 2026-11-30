@@ -8,11 +8,11 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  session,
   loginAsMember,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
 import { mutationInput, otherCompanyId } from '#tests/helpers/planning/mutations'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('typed bulk writer company isolation', (group) => {
   group.setup(() => freshDatabase())
@@ -69,14 +69,17 @@ test.group('typed bulk writer company isolation', (group) => {
       const beforeOwn = await readState(companyId, true)
       const intent = scenario.intent(beforeOwn)
       const beforeOther = await readState(otherCompanyId, true)
-      const own = await session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+      const own = await signedInAs(
+        client.visit('api.planning_mutations.store', { companyId }),
+        cookie
+      )
         .json(mutationInput(0, intent) as never)
         .send()
       own.assertStatus(200)
       assert.notDeepEqual(await readState(companyId, true), beforeOwn)
       assert.deepEqual(await readState(otherCompanyId, true), beforeOther)
 
-      const foreign = await session(
+      const foreign = await signedInAs(
         client.visit('api.planning_mutations.store', { companyId: otherCompanyId }),
         cookie
       )
@@ -96,7 +99,7 @@ test.group('typed bulk writer company isolation', (group) => {
     const { cookie } = await signIn(client)
     const initial = await readState(companyId, true)
     const id = initial.allocations[0]!.id
-    const removed = await session(
+    const removed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -108,7 +111,7 @@ test.group('typed bulk writer company isolation', (group) => {
     const intent = { operation: 'planning.restoreGroup', restorationGroupId: groupId }
     const beforeOwn = await readState(companyId, true)
     const beforeOther = await readState(otherCompanyId, true)
-    const restored = await session(
+    const restored = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -118,7 +121,7 @@ test.group('typed bulk writer company isolation', (group) => {
     assert.notDeepEqual(await readState(companyId, true), beforeOwn)
     assert.deepEqual(await readState(otherCompanyId, true), beforeOther)
 
-    const foreign = await session(
+    const foreign = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId: otherCompanyId }),
       cookie
     )

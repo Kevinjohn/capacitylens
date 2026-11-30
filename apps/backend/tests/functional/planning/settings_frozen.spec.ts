@@ -6,9 +6,9 @@ import {
   companyId,
   configureAuth,
   resetPlanningFixture,
-  session,
   loginAsMember,
 } from '#tests/helpers/planning/functional_helpers'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('typed company calendar settings', (group) => {
   group.setup(() => freshDatabase())
@@ -28,7 +28,7 @@ test.group('typed company calendar settings', (group) => {
       ['weekStartsOn', 0, 1],
       ['timezone', 'Europe/London', 'UTC'],
     ] as const) {
-      const first = await session(
+      const first = await signedInAs(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -41,7 +41,7 @@ test.group('typed company calendar settings', (group) => {
       first.assertStatus(200)
       revision += 1
       const before = await readState(companyId, true)
-      const refused = await session(
+      const refused = await signedInAs(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -53,7 +53,7 @@ test.group('typed company calendar settings', (group) => {
         .send()
       refused.assertStatus(409)
       assert.deepEqual(await readState(companyId, true), before)
-      const planning = await session(
+      const planning = await signedInAs(
         client.visit('api.planning.show', { companyId }),
         cookie
       ).send()

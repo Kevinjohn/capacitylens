@@ -2,8 +2,9 @@ import { test } from '@japa/runner'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { clearIdentities } from '#tests/helpers/identities'
-import { configureAuth, session, loginAsMember } from '#tests/helpers/planning/functional_helpers'
+import { configureAuth, loginAsMember } from '#tests/helpers/planning/functional_helpers'
 import { limitedRead, withServer } from '#tests/helpers/data/raw_http'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 // Proxy trust, HSTS and cookie security are read once at boot, so each case starts its own server.
 test.group('HTTP proxy, transport and cookie contract', (group) => {
@@ -205,7 +206,7 @@ test.group('HTTP response envelope', (group) => {
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember('owner')
-    const signedIn = await session(client.visit('api.companies.index'), cookie).send()
+    const signedIn = await signedInAs(client.visit('api.companies.index'), cookie).send()
     signedIn.assertStatus(200)
     const body = signedIn.body() as Record<string, unknown>
     assert.deepEqual(Object.keys(body), ['data'])

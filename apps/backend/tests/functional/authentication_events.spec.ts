@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { CompanySettingFactory } from '#database/factories/company_setting_factory'
 import { captureAuthenticationLogs } from '#tests/helpers/data/log_capture'
 import env from '#start/env'
 import db from '@adonisjs/lucid/services/db'
@@ -210,15 +211,12 @@ test.group('authentication outcome events', (group) => {
   }) => {
     const userId = await createIdentity(email, { name: 'Bruce Wayne', password })
     await createFixtureCompanyForOwner(userId, 'Wayne Enterprises', 'a-studio')
-    const now = new Date().toISOString()
-    await db.table('company_settings').insert({
+    await CompanySettingFactory.merge({
       id: 'test-sign-in-tracking',
-      company_id: 'a-studio',
+      companyId: 'a-studio',
       key: 'member-sign-in-tracking',
       value: JSON.stringify(true),
-      created_at: now,
-      updated_at: now,
-    })
+    }).create()
     await db.rawQuery(`
       CREATE TRIGGER fail_sign_in_tracking
       BEFORE INSERT ON company_settings

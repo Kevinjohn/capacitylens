@@ -1,3 +1,5 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { CompanyPlanningRevisionFactory } from '#database/factories/company_planning_revision_factory'
 import { test } from '@japa/runner'
 import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
@@ -7,26 +9,84 @@ import hash from '@adonisjs/core/services/hash'
 import { seed } from '@capacitylens/shared/data/seed'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import {
-  asDataOwner,
-  asLoggedInDataOwner,
+  withSessionCookie,
+  signedInAs,
   createFixtureCompanyForOwner,
   resetAuthenticatedData,
 } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { signIn } from '#tests/helpers/identities'
+import { signIn, fixturePassword } from '#tests/helpers/identities'
 import User from '#models/user'
-import {
-  apply,
-  deleteForRestoration,
-  document,
-  proof,
-  revision,
-} from '#tests/helpers/data/import_apply'
+import type { ApiClient } from '@japa/api-client'
+import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 
 const companyId = 'a-studio'
 const password = 'fixture-password-2026'
 
 test.group('beta import apply', (group) => {
+  async function document() {
+    return buildCompanyExport(await readState(companyId, true), { companyId, completeness: 'full' })
+  }
+
+  async function revision() {
+    return readPlanningRevision(companyId)
+  }
+
+  async function deleteForRestoration(
+    client: ApiClient,
+    cookie: string,
+    targetCompanyId = companyId
+  ) {
+    const state = await readState(targetCompanyId, true)
+    const allocation = state.allocations[0]
+    if (!allocation) throw new Error('The restoration fixture has no allocation.')
+    const baseRevision = await readPlanningRevision(targetCompanyId)
+    const mutationId = randomUUID()
+    const response = await withSessionCookie(
+      client.visit('api.planning_mutations.store', { companyId: targetCompanyId }),
+      cookie
+    )
+      .json({
+        mutationId,
+        baseRevision,
+        // Naming a history makes the delete undoable, so the company holds a history to clear.
+        historyId: randomUUID(),
+        intent: { operation: 'allocation.delete', id: allocation.id },
+      })
+      .send()
+    response.assertStatus(200)
+    const body = response.body().data as {
+      restoration: { replacementGroupId: string }
+    }
+    return { groupId: body.restoration.replacementGroupId, mutationId, allocationId: allocation.id }
+  }
+
+  async function proof(client: ApiClient, cookie: string, intent: unknown, action = 'import') {
+    const result = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+      // The helper takes any action and intent; each test supplies a valid pair.
+      .json({ action, companyId, intent, password: fixturePassword } as never)
+      .send()
+    result.assertStatus(200)
+    return (result.body().data as { confirmationId: string }).confirmationId
+  }
+
+  async function apply(
+    client: ApiClient,
+    cookie: string,
+    documentValue: CompanyExport,
+    baseRevision: number,
+    confirmationId?: string
+  ) {
+    return withSessionCookie(client.visit('api.imports.store'), cookie)
+      .json({
+        companyId,
+        document: documentValue,
+        baseRevision,
+        ...(confirmationId ? { confirmationId } : {}),
+      })
+      .send()
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await db.from('account_member_resources').delete()
@@ -44,7 +104,7 @@ test.group('beta import apply', (group) => {
     const memberships = await db.from('memberships').select('*')
     const identities = await db.from('users').select('*')
     const admissions = await db.from('account_admissions').select('*')
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     preview.assertStatus(200)
@@ -80,7 +140,7 @@ test.group('beta import apply', (group) => {
     assert.deepEqual(await db.from('users').select('*'), identities)
     assert.deepEqual(await db.from('account_admissions').select('*'), admissions)
     assert.deepEqual(full, original)
-    const repeatPreview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const repeatPreview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     repeatPreview.assertStatus(200)
@@ -101,7 +161,7 @@ test.group('beta import apply', (group) => {
       [redacted, 'completeness: only full exports can be imported'],
     ]
     for (const [value, error] of refusals) {
-      const response = await asLoggedInDataOwner(client.visit('api.import_previews.store'), user)
+      const response = await signedInAs(client.visit('api.import_previews.store'), user)
         .json({ companyId, document: value })
         .send()
       response.assertStatus(400)
@@ -122,7 +182,7 @@ test.group('beta import apply', (group) => {
     // The same instant the models store as `2026-11-24T10:11:12.000Z`, spelt without milliseconds.
     row.updatedAt = '2026-11-24T10:11:12Z'
 
-    const preview = await asLoggedInDataOwner(
+    const preview = await signedInAs(
       client.visit('api.import_previews.store'),
       await User.findOrFail(userId)
     )
@@ -149,7 +209,7 @@ test.group('beta import apply', (group) => {
     const before = await readState(companyId, true)
     const otherBefore = await readState('a-loft', true)
     const baseRevision = await revision()
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: foreign })
       .send()
     preview.assertStatus(409)
@@ -197,16 +257,14 @@ test.group('beta import apply', (group) => {
     full.data.companies[0]!.name += ' confirmed'
     const before = await readState(companyId, true)
     const linkedPerson = before.resources.find((row) => row.kind === 'person')!
-    await db.table('account_member_resources').insert({
+    await MemberResourceFactory.merge({
       id: 'link-bruce-person',
-      company_id: companyId,
-      user_id: userId,
-      resource_id: linkedPerson.id,
+      companyId,
+      userId,
+      resourceId: linkedPerson.id,
       revision: 'test',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    }).create()
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     preview.assertStatus(200)
@@ -289,7 +347,7 @@ test.group('beta import apply', (group) => {
         })
         .first()
     )
-    const restore = await asDataOwner(
+    const restore = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -334,7 +392,7 @@ test.group('beta import apply', (group) => {
     const wrongAction = await proof(client, cookie, {}, 'anonymise')
     const wrongProof = await apply(client, cookie, full, baseRevision, wrongAction)
     wrongProof.assertStatus(403)
-    const wrongCompany = await asDataOwner(client.visit('api.imports.store'), cookie)
+    const wrongCompany = await withSessionCookie(client.visit('api.imports.store'), cookie)
       .json({
         companyId: 'a-loft',
         document: full,
@@ -366,7 +424,7 @@ test.group('beta import apply', (group) => {
     const bytes = Buffer.byteLength(JSON.stringify(full))
     assert.isAbove(bytes, 1024 * 1024)
     assert.isBelow(bytes, 5 * 1024 * 1024)
-    const preview = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     preview.assertStatus(200)
@@ -391,9 +449,9 @@ test.group('beta import apply', (group) => {
     const baseRevision = await revision()
     const staleProof = await proof(client, cookie, { baseRevision, document: full })
     await db.transaction((trx) =>
-      trx
-        .table('company_planning_revisions')
-        .insert({ company_id: companyId, revision: baseRevision + 1 })
+      CompanyPlanningRevisionFactory.client(trx)
+        .merge({ companyId, revision: baseRevision + 1 })
+        .create()
     )
     const stale = await apply(client, cookie, full, baseRevision, staleProof)
     stale.assertStatus(409)
@@ -406,15 +464,13 @@ test.group('beta import apply', (group) => {
     })
     const redactedResponse = await apply(client, cookie, redacted, baseRevision + 1, redactedProof)
     redactedResponse.assertStatus(400)
-    await db.table('account_member_resources').insert({
+    await MemberResourceFactory.merge({
       id: 'link-person-dangling',
-      company_id: companyId,
-      user_id: userId,
-      resource_id: 'missing-resource',
+      companyId,
+      userId,
+      resourceId: 'missing-resource',
       revision: 'test',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    }).create()
     const danglingProof = await proof(client, cookie, {
       baseRevision: baseRevision + 1,
       document: full,
@@ -446,7 +502,7 @@ test.group('beta import apply', (group) => {
     const documentWithPrototypeKey = JSON.parse(JSON.stringify(full)) as CompanyExport
     documentWithPrototypeKey.data.clients[0] = clientWithPrototypeKey
 
-    const preview = await asLoggedInDataOwner(
+    const preview = await signedInAs(
       client.visit('api.import_previews.store'),
       await User.findOrFail(userId)
     )
@@ -544,7 +600,7 @@ test.group('beta import apply', (group) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const full = await document()
     const baseRevision = await revision()
-    const denied = await asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+    const denied = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
       .json({
         action: 'import',
         companyId,
@@ -562,7 +618,7 @@ test.group('beta import apply', (group) => {
       .update({ role: 'admin' })
     const roleDenied = await apply(client, cookie, full, baseRevision, roleProof)
     roleDenied.assertStatus(403)
-    const previewDenied = await asDataOwner(client.visit('api.import_previews.store'), cookie)
+    const previewDenied = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
       .json({ companyId, document: full })
       .send()
     previewDenied.assertStatus(403)
@@ -609,7 +665,7 @@ test.group('beta import apply', (group) => {
       return result
     }
     try {
-      const request = asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+      const request = withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
         .json({
           action: 'import',
           companyId,

@@ -1,26 +1,28 @@
-import { createIdentity } from '#tests/helpers/identities'
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { MembershipFactory } from '#database/factories/membership_factory'
+import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
+import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
+import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
+import { createIdentity, fixtureSession } from '#tests/helpers/identities'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import {
-  asDataOwner,
-  asLoggedInDataOwner,
+  withSessionCookie,
+  signedInAs,
   createFixtureCompanyForOwner,
   resetAuthenticatedData,
   seedDataOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { randomUUID } from 'node:crypto'
+import { DateTime } from 'luxon'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
 import { PlanningRevisionService } from '#services/planning_revision_service'
-import {
-  deleteAllocation,
-  insertOtherCompanyRestoration,
-  proof,
-  restoreAllocation,
-} from '#tests/helpers/data/anonymise'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
+import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 
 const planningRevisions = new PlanningRevisionService()
 
@@ -28,6 +30,92 @@ const companyId = 'a-studio'
 const password = 'fixture-password-2026'
 
 test.group('company anonymisation', (group) => {
+  async function proof(client: ApiClient, cookie: string) {
+    const issued = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+      .json({ action: 'anonymise', companyId, intent: {}, password: 'fixture-password-2026' })
+      .send()
+    issued.assertStatus(200)
+    return (issued.body().data as { confirmationId: string }).confirmationId
+  }
+
+  /** Deletes `resourceId`'s allocation through `request`, a signed-in planning mutation request. */
+  async function deleteAllocation(request: ApiRequest, resourceId: string) {
+    const allocation = await db
+      .from('allocations')
+      .where({ company_id: companyId, resource_id: resourceId })
+      .first()
+    if (!allocation) throw new Error(`Missing allocation for resource ${resourceId}`)
+    const baseRevision = await readPlanningRevision(companyId)
+    const mutationId = randomUUID()
+    const removed = await request
+      .json({
+        mutationId,
+        baseRevision,
+        // Naming a history makes the delete undoable, so the company holds a history to clear.
+        historyId: randomUUID(),
+        intent: { operation: 'allocation.delete', id: allocation.id },
+      })
+      .send()
+    removed.assertStatus(200)
+    const groupId = (removed.body().data as { restoration: { replacementGroupId: string } })
+      .restoration.replacementGroupId
+    return { allocation, groupId, mutationId }
+  }
+
+  async function restoreAllocation(client: ApiClient, cookie: string, groupId: string) {
+    const baseRevision = await readPlanningRevision(companyId)
+    return withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
+      .json({
+        mutationId: randomUUID(),
+        baseRevision,
+        intent: { operation: 'planning.restoreGroup', restorationGroupId: groupId },
+      })
+      .send()
+  }
+
+  async function insertOtherCompanyRestoration(actorId: string) {
+    const groupId = randomUUID()
+    const mutationId = randomUUID()
+    const sessionId = await fixtureSession(actorId)
+    const createdAt = DateTime.utc()
+    const revision = (await readPlanningRevision('a-loft')) + 1
+    await DeletedBatchFactory.merge({
+      id: groupId,
+      companyId: 'a-loft',
+      actorId,
+      accountSessionId: sessionId,
+      mutationId,
+      createdAt,
+    }).create()
+    await db.table('deleted_rows').insert({
+      deleted_batch_id: groupId,
+      entity: 'allocations',
+      row_id: 'fixture-other-company-allocation',
+      payload_json: JSON.stringify({ kind: 'row' }),
+    })
+    await PlanningMutationFactory.merge({
+      companyId: 'a-loft',
+      mutationId,
+      actorId,
+      revision,
+      restorationGroupId: groupId,
+      originSessionId: sessionId,
+      createdAt,
+    }).create()
+    await db.from('company_planning_revisions').where('company_id', 'a-loft').update({ revision })
+    await AuditEntryFactory.merge({
+      companyId: 'a-loft',
+      actorId,
+      operation: 'allocation.delete',
+      entity: 'planning',
+      entityId: mutationId,
+      details: JSON.stringify({ changedFields: ['allocations'] }),
+      createdAt,
+      updatedAt: createdAt,
+    }).create()
+    return { groupId, mutationId, revision }
+  }
+
   group.setup(() => freshDatabase())
 
   test('resource anonymisation scrubs only its person and notes with one audit and revision', async ({
@@ -65,13 +153,16 @@ test.group('company anonymisation', (group) => {
       .first()
     assert.isDefined(timeOff)
     await db.from('time_off').where({ id: timeOff!.id }).update({ note: 'Private time off note' })
-    const deleted = await deleteAllocation(client, user, other.id)
+    const deleted = await deleteAllocation(
+      signedInAs(client.visit('api.planning_mutations.store', { companyId }), user),
+      other.id
+    )
     const savedRows = await db.from('deleted_rows').where('deleted_batch_id', deleted.groupId)
     assert.isAbove(savedRows.length, 0)
     const before = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, companyId)
     )
-    const changed = await asLoggedInDataOwner(
+    const changed = await signedInAs(
       client.visit('api.resource_anonymisations.store', { companyId, id: target.id }),
       user
     )
@@ -129,7 +220,7 @@ test.group('company anonymisation', (group) => {
       .first()
     assert.isDefined(timeOff)
     await db.from('time_off').where('id', timeOff.id).update(noted)
-    const changed = await asLoggedInDataOwner(
+    const changed = await signedInAs(
       client.visit('api.resource_anonymisations.store', {
         companyId,
         id: allocation.resource_id,
@@ -156,7 +247,7 @@ test.group('company anonymisation', (group) => {
       .from('memberships')
       .where({ scope_id: companyId, user_id: user.id })
       .update({ role: 'editor' })
-    const refused = await asLoggedInDataOwner(
+    const refused = await signedInAs(
       client.visit('api.resource_anonymisations.store', { companyId, id: target.id }),
       user
     )
@@ -175,15 +266,13 @@ test.group('company anonymisation', (group) => {
     const foreignDelete = await insertOtherCompanyRestoration(userId)
     const foreignProductBefore = await readState('a-loft', true)
     const resource = await db.from('resources').where('company_id', companyId).first()
-    await db.table('account_member_resources').insert({
+    await MemberResourceFactory.merge({
       id: 'link-bruce-person',
-      company_id: companyId,
-      user_id: userId,
-      resource_id: resource.id,
+      companyId,
+      userId,
+      resourceId: resource.id,
       revision: 'test',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    }).create()
     await db
       .from('resources')
       .where('id', resource.id)
@@ -203,7 +292,10 @@ test.group('company anonymisation', (group) => {
       .first()
     assert.isDefined(timeOff)
     await db.from('time_off').where({ id: timeOff!.id }).update({ note: 'Sensitive time off note' })
-    const selectedDelete = await deleteAllocation(client, cookie, resource.id)
+    const selectedDelete = await deleteAllocation(
+      withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie),
+      resource.id
+    )
     const membershipBefore = await db.from('memberships').where('scope_id', companyId).select('*')
     const memberLinksBefore = await db
       .from('account_member_resources')
@@ -255,7 +347,7 @@ test.group('company anonymisation', (group) => {
     const before = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, companyId)
     )
-    const missing = await asDataOwner(
+    const missing = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )
@@ -267,7 +359,7 @@ test.group('company anonymisation', (group) => {
       before
     )
     const confirmationId = await proof(client, cookie)
-    const applied = await asDataOwner(
+    const applied = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )
@@ -373,7 +465,10 @@ test.group('company anonymisation', (group) => {
       .first()
     assert.isDefined(allocation)
     await db.from('allocations').where({ id: allocation!.id }).update({ note: 'Private note' })
-    const deleted = await deleteAllocation(client, cookie, resource.id)
+    const deleted = await deleteAllocation(
+      withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie),
+      resource.id
+    )
     const groupId = deleted.groupId
     const groupBefore = await db.from('deleted_batches').where('id', groupId).first()
     const payloadBefore = await db
@@ -394,7 +489,7 @@ test.group('company anonymisation', (group) => {
     await db.rawQuery(`CREATE TRIGGER fail_anonymise_audit BEFORE INSERT ON audit_entries
       WHEN NEW.operation = 'anonymise' BEGIN SELECT RAISE(ABORT, 'injected failure'); END`)
     try {
-      const failed = await asDataOwner(
+      const failed = await withSessionCookie(
         client.visit('api.company_anonymisations.store', { companyId }),
         cookie
       )
@@ -439,7 +534,7 @@ test.group('company anonymisation', (group) => {
       await db.from('deleted_rows').where('deleted_batch_id', groupId).select('*'),
       payloadBefore
     )
-    const applied = await asDataOwner(
+    const applied = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )
@@ -455,7 +550,7 @@ test.group('company anonymisation', (group) => {
     const { cookie } = await resetAuthenticatedData(client, true)
     const before = await db.from('resources').where('company_id', 'a-loft').first()
     const confirmationId = await proof(client, cookie)
-    const mismatch = await asDataOwner(
+    const mismatch = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId: 'a-loft' }),
       cookie
     )
@@ -464,14 +559,14 @@ test.group('company anonymisation', (group) => {
     mismatch.assertStatus(403)
     const unchangedBefore = await db.from('resources').where('id', before.id).first()
     assert.equal(unchangedBefore.name, before.name)
-    const first = await asDataOwner(
+    const first = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )
       .json({ confirmationId })
       .send()
     first.assertStatus(204)
-    const replay = await asDataOwner(
+    const replay = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )
@@ -497,7 +592,7 @@ test.group('company anonymisation', (group) => {
       .from('memberships')
       .where({ scope_id: companyId, user_id: userId })
       .update({ role: 'editor' })
-    const denied = await asDataOwner(
+    const denied = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )
@@ -522,7 +617,7 @@ test.group('company anonymisation', (group) => {
     const { cookie } = await resetAuthenticatedData(client, true)
     const allocation = await db.from('allocations').where('company_id', companyId).first()
     await db.from('allocations').where('id', allocation.id).update({ note: 'Private note' })
-    const removed = await asDataOwner(
+    const removed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -536,7 +631,7 @@ test.group('company anonymisation', (group) => {
     const groupId = (removed.body().data as { restoration: { replacementGroupId: string } })
       .restoration.replacementGroupId
     const confirmationId = await proof(client, cookie)
-    const scrubbed = await asDataOwner(
+    const scrubbed = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )
@@ -553,7 +648,7 @@ test.group('company anonymisation', (group) => {
     const revision = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, companyId)
     )
-    const restored = await asDataOwner(
+    const restored = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -565,7 +660,7 @@ test.group('company anonymisation', (group) => {
       .send()
     restored.assertStatus(409)
     assert.lengthOf(await db.from('allocations').where('id', allocation.id), 0)
-    const unknown = await asDataOwner(
+    const unknown = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -577,7 +672,7 @@ test.group('company anonymisation', (group) => {
       .send()
     unknown.assertStatus(403)
     const sameOwner = await User.findByOrFail('email', 'bruce.wayne@wayne.example')
-    const foreignSession = await asLoggedInDataOwner(
+    const foreignSession = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       sameOwner
     )
@@ -589,7 +684,7 @@ test.group('company anonymisation', (group) => {
       .send()
     foreignSession.assertStatus(403)
 
-    const wrongCompany = await asDataOwner(
+    const wrongCompany = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId: 'a-loft' }),
       cookie
     )
@@ -611,16 +706,8 @@ test.group('company anonymisation', (group) => {
       password,
       name: 'Diana Prince',
     })
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: otherActorId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
-    const otherActor = await asLoggedInDataOwner(
+    await MembershipFactory.merge({ scopeId: companyId, userId: otherActorId }).create()
+    const otherActor = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       await User.findOrFail(otherActorId)
     )

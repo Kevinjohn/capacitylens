@@ -2,10 +2,7 @@ import { test } from '@japa/runner'
 import User from '#models/user'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
-import {
-  asLoggedInDataOwner,
-  createFixtureCompanyForOwner,
-} from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { clearIdentities, createIdentity } from '#tests/helpers/identities'
 
 const owner = {
@@ -44,10 +41,10 @@ test.group('company route identifier bounds', (group) => {
       client.visit('api.invitations.destroy', { companyId: 'a-studio', id: '1'.repeat(129) }),
     ]
     for (const request of refused) {
-      const response = await asLoggedInDataOwner(request, user).send()
+      const response = await signedInAs(request, user).send()
       response.assertStatus(404)
     }
-    const listed = await asLoggedInDataOwner(
+    const listed = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
       user
     ).send()
@@ -95,7 +92,7 @@ test.group('company route identifier bounds', (group) => {
       ],
     ] as const
     for (const [request, param] of refused) {
-      const response = await asLoggedInDataOwner(request, user).send()
+      const response = await signedInAs(request, user).send()
       response.assertStatus(422)
       const { errors } = response.body() as { errors: Array<{ field: string }> }
       assert.equal(errors[0].field, `params.${param}`)

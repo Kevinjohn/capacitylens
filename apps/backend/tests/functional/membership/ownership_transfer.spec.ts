@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
@@ -5,13 +6,55 @@ import { seed } from '@capacitylens/shared/data/seed'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { resetState } from '#tests/helpers/state_fixture'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
-import { createIdentity } from '#tests/helpers/identities'
+import {
+  withSessionCookie,
+  signedInAs,
+  createFixtureCompanyForOwner,
+} from '#tests/helpers/authenticated_data_fixture'
+import { createIdentity, signUpAndIn } from '#tests/helpers/identities'
 import User from '#models/user'
-import { password } from '#tests/helpers/membership/members'
-import { failedFields, ownershipFixture, transferProof } from '#tests/helpers/membership/ownership'
+import { password, userIdByEmail } from '#tests/helpers/membership/members'
+import type { ApiClient } from '@japa/api-client'
 
 test.group('atomic ownership transfer', (group) => {
+  /** The field each error of a framework validation failure names. */
+  const failedFields = (body: unknown) =>
+    (body as { errors: Array<{ field: string }> }).errors.map(({ field }) => field)
+
+  /** Signs up an Owner of `a-studio` and an Admin in it, each with a real sign-in cookie. */
+  async function ownershipFixture(client: ApiClient) {
+    const owner = await signUpAndIn(client, {
+      email: 'bruce.wayne@wayne.example',
+      password,
+      name: 'Bruce Wayne',
+    })
+    owner.assertStatus(200)
+    const ownerCookie = owner.cookie('adonis-session')!.value as string
+    const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
+    const admin = await signUpAndIn(client, {
+      email: 'clark.kent@wayne.example',
+      password,
+      name: 'Clark Kent',
+    })
+    admin.assertStatus(200)
+    const adminCookie = admin.cookie('adonis-session')!.value as string
+    const adminId = await userIdByEmail('clark.kent@wayne.example')
+    const now = new Date().toISOString()
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: adminId, role: 'admin' }).create()
+    return { ownerId, adminId, ownerCookie, adminCookie, now }
+  }
+
+  /** Confirms the password for a transfer of `a-studio` to `toUserId` and returns the proof id. */
+  async function transferProof(client: ApiClient, cookie: string, toUserId: string) {
+    const result = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+      .header('sec-fetch-site', 'same-origin')
+      .json({ action: 'transfer-ownership', companyId: 'a-studio', intent: { toUserId }, password })
+      .send()
+    result.assertStatus(200)
+    return (result.body().data as { confirmationId: string }).confirmationId
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
@@ -28,11 +71,14 @@ test.group('atomic ownership transfer', (group) => {
     db: dbAssert,
   }) => {
     const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
-    const issued = await asDataOwner(client.visit('api.password_confirmations.store'), ownerCookie)
+    const issued = await withSessionCookie(
+      client.visit('api.password_confirmations.store'),
+      ownerCookie
+    )
       .json({ action: 'anonymise', companyId: 'a-studio', intent: {}, password })
       .send()
     issued.assertStatus(200)
-    const response = await asDataOwner(
+    const response = await withSessionCookie(
       client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
       ownerCookie
     )
@@ -59,24 +105,10 @@ test.group('atomic ownership transfer', (group) => {
     const otherCompany = { ...seed().companies[0]!, id: 'a-loft', name: 'Stark Industries' }
     await insertProductRows('companies', [otherCompany])
     await insertProductRows('clients', [buildInternalClient('a-loft', now)])
-    await db.table('memberships').insert([
-      {
-        scope_id: 'a-loft',
-        user_id: ownerId,
-        role: 'owner',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        scope_id: 'a-loft',
-        user_id: adminId,
-        role: 'admin',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-    ])
+    await MembershipFactory.merge([
+      { scopeId: 'a-loft', userId: ownerId },
+      { scopeId: 'a-loft', userId: adminId, role: 'admin' },
+    ]).createMany(2)
     for (const [id, email] of [
       [ownerId, 'bruce.wayne@wayne.example'],
       [adminId, 'clark.kent@wayne.example'],
@@ -94,7 +126,7 @@ test.group('atomic ownership transfer', (group) => {
     }
     const confirmationId = await transferProof(client, ownerCookie, adminId)
     const transfer = (toUserId: string) =>
-      asDataOwner(
+      withSessionCookie(
         client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
         ownerCookie
       )
@@ -121,7 +153,7 @@ test.group('atomic ownership transfer', (group) => {
     assert.deepEqual(replay.body().data, completed.body().data)
     const mismatch = await transfer(ownerId)
     mismatch.assertStatus(409)
-    const differentCompany = await asDataOwner(
+    const differentCompany = await withSessionCookie(
       client.visit('api.ownership_transfers.store', { companyId: 'a-loft' }),
       ownerCookie
     )
@@ -150,7 +182,7 @@ test.group('atomic ownership transfer', (group) => {
       .send()
     unsigned.assertStatus(401)
     const post = (cookie: string, companyId: string, toUserId: string) =>
-      asDataOwner(client.visit('api.ownership_transfers.store', { companyId }), cookie)
+      withSessionCookie(client.visit('api.ownership_transfers.store', { companyId }), cookie)
         .json({ toUserId })
         .send()
     const missingProof = await post(ownerCookie, 'a-studio', adminId)
@@ -169,14 +201,14 @@ test.group('atomic ownership transfer', (group) => {
     const wrongCompany = await post(ownerCookie, 'a-missing', adminId)
     wrongCompany.assertStatus(403)
     assert.deepEqual(wrongCompany.body(), nonOwner.body())
-    const legacyBody = await asLoggedInDataOwner(
+    const legacyBody = await signedInAs(
       client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
       ownerUser
     )
       .json({ toUserId: adminId, expectedRevision: 'old-ceremony' } as never)
       .send()
     legacyBody.assertStatus(422)
-    const unpaired = await asLoggedInDataOwner(
+    const unpaired = await signedInAs(
       client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
       ownerUser
     )
@@ -185,7 +217,7 @@ test.group('atomic ownership transfer', (group) => {
       .send()
     unpaired.assertStatus(422)
     assert.deepEqual(failedFields(unpaired.body()), ['headers.idempotency-key'])
-    const malformedKey = await asLoggedInDataOwner(
+    const malformedKey = await signedInAs(
       client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
       ownerUser
     )
@@ -225,14 +257,14 @@ test.group('atomic ownership transfer', (group) => {
     }
     const confirmationId = await transferProof(client, ownerCookie, adminId)
     const ownerRequest = () =>
-      asDataOwner(
+      withSessionCookie(
         client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
         ownerCookie
       )
         .headers(command)
         .json({ toUserId: adminId, confirmationId })
         .send()
-    const started = await asDataOwner(
+    const started = await withSessionCookie(
       client.visit('api.masquerade.store', { companyId: 'a-studio' }),
       ownerCookie
     )
@@ -243,13 +275,13 @@ test.group('atomic ownership transfer', (group) => {
     refused.assertStatus(403)
     assert.equal((refused.body() as unknown as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
     const token = ((started.body() as { data: unknown }).data as { token: string }).token
-    const ended = await asDataOwner(client.visit('api.masquerade.destroy'), ownerCookie)
+    const ended = await withSessionCookie(client.visit('api.masquerade.destroy'), ownerCookie)
       .json({ token, reason: 'explicit' })
       .send()
     ended.assertStatus(200)
     const completed = await ownerRequest()
     completed.assertStatus(200)
-    const otherActor = await asDataOwner(
+    const otherActor = await withSessionCookie(
       client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
       adminCookie
     )
@@ -264,7 +296,7 @@ test.group('atomic ownership transfer', (group) => {
     assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 1)
     const reverseProof = await transferProof(client, adminCookie, ownerId)
     const reverse = () =>
-      asDataOwner(
+      withSessionCookie(
         client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
         adminCookie
       )
@@ -308,7 +340,7 @@ test.group('atomic ownership transfer', (group) => {
         created_at: now,
       })
     const tryTransfer = (suffix: string) =>
-      asDataOwner(
+      withSessionCookie(
         client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
         ownerCookie
       )
@@ -393,7 +425,7 @@ test.group('atomic ownership transfer', (group) => {
     const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
     const confirmationId = await transferProof(client, ownerCookie, adminId)
     const request = (suffix: string) =>
-      asDataOwner(
+      withSessionCookie(
         client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
         ownerCookie
       )
@@ -432,21 +464,14 @@ test.group('atomic ownership transfer', (group) => {
     client,
     assert,
   }) => {
-    const { ownerId, adminId, ownerCookie, now } = await ownershipFixture(client)
+    const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
     const confirmationId = await transferProof(client, ownerCookie, adminId)
     // A second stored Owner who is neither the actor nor the nominee.
     const extraOwnerId = await createIdentity('diana.prince@wayne.example', {
       name: 'Diana Prince',
     })
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: extraOwnerId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
-    const rejected = await asDataOwner(
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: extraOwnerId }).create()
+    const rejected = await withSessionCookie(
       client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
       ownerCookie
     )

@@ -3,21 +3,63 @@ import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
-import { captureMail, clearIdentities } from '#tests/helpers/identities'
 import {
-  codeOf,
-  companyId,
-  operation,
-  retryCompany,
-  transferConfirmation,
-} from '#tests/helpers/membership/account_operations'
+  withSessionCookie,
+  signedInAs,
+  createFixtureCompanyForOwner,
+} from '#tests/helpers/authenticated_data_fixture'
+import { captureMail, clearIdentities, signUpAndIn } from '#tests/helpers/identities'
+import { MembershipFactory } from '#database/factories/membership_factory'
+import type { ApiClient } from '@japa/api-client'
+import User from '#models/user'
+import { password } from '#tests/helpers/membership/members'
 
 /**
  * What the server does when the browser repeats an account operation after an unknown outcome,
  * with the same operation headers or a fresh pair (issue #2454).
  */
 test.group('account operation retries', (group) => {
+  /** The company the account-operation retry specs work in. */
+  const companyId = 'a-studio'
+
+  /** A numbered pair of account-operation headers. */
+  const operation = (n: number) => ({
+    'x-account-operation-id': `retry-command-${String(n).padStart(4, '0')}`,
+    'idempotency-key': `retry-idempotency-${String(n).padStart(4, '0')}`,
+  })
+
+  /** The refusal code of a typed response. */
+  const codeOf = (response: { body(): unknown }) => (response.body() as { code?: string }).code
+
+  /** Signs a person up and in; returns their id, sign-in cookie and model. */
+  async function signedUpPerson(client: ApiClient, email: string, name: string) {
+    const response = await signUpAndIn(client, { email, password, name })
+    response.assertStatus(200)
+    const row = await db.from('users').where('email', email).firstOrFail()
+    return {
+      id: String(row.id),
+      cookie: response.cookie('adonis-session')!.value as string,
+      user: await User.findOrFail(row.id),
+    }
+  }
+
+  /** A company with a signed-in Owner and an Admin member. */
+  async function retryCompany(client: ApiClient) {
+    const owner = await signedUpPerson(client, 'bruce.wayne@wayne.example', 'Bruce Wayne')
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', companyId)
+    const admin = await signedUpPerson(client, 'clark.kent@wayne.example', 'Clark Kent')
+    await MembershipFactory.merge({ scopeId: companyId, userId: admin.id, role: 'admin' }).create()
+    return { owner, admin }
+  }
+
+  /** Requests a password confirmation for transferring the company to `toUserId`. */
+  async function transferConfirmation(client: ApiClient, cookie: string, toUserId: string) {
+    return withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
+      .header('sec-fetch-site', 'same-origin')
+      .json({ action: 'transfer-ownership', companyId, intent: { toUserId }, password })
+      .send()
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
@@ -34,7 +76,7 @@ test.group('account operation retries', (group) => {
     const { owner } = await retryCompany(client)
     const invitee = 'diana.prince@wayne.example'
     const invite = (headers: Record<string, string>) =>
-      asLoggedInDataOwner(client.visit('api.invitations.store'), owner.user)
+      signedInAs(client.visit('api.invitations.store'), owner.user)
         .headers(headers)
         .json({ companyId, email: invitee, role: 'editor' })
         .send()
@@ -63,13 +105,13 @@ test.group('account operation retries', (group) => {
   }) => {
     captureMail(cleanup)
     const { owner } = await retryCompany(client)
-    const sent = await asLoggedInDataOwner(client.visit('api.invitations.store'), owner.user)
+    const sent = await signedInAs(client.visit('api.invitations.store'), owner.user)
       .json({ companyId, email: 'diana.prince@wayne.example', role: 'editor' })
       .send()
     sent.assertStatus(201)
     const { id } = await db.from('account_invitations').firstOrFail()
     const revoke = (n: number) =>
-      asLoggedInDataOwner(client.visit('api.invitations.destroy', { companyId, id }), owner.user)
+      signedInAs(client.visit('api.invitations.destroy', { companyId, id }), owner.user)
         .headers(operation(n))
         .send()
 
@@ -91,7 +133,7 @@ test.group('account operation retries', (group) => {
   }) => {
     const { owner, admin } = await retryCompany(client)
     const suspend = (n: number) =>
-      asLoggedInDataOwner(
+      signedInAs(
         client.visit('api.member_status.update', { companyId, userId: admin.id }),
         owner.user
       )
@@ -118,7 +160,7 @@ test.group('account operation retries', (group) => {
   }) => {
     const { owner, admin } = await retryCompany(client)
     const transfer = (confirmationId: string) =>
-      asDataOwner(client.visit('api.ownership_transfers.store', { companyId }), owner.cookie)
+      withSessionCookie(client.visit('api.ownership_transfers.store', { companyId }), owner.cookie)
         .headers(operation(1))
         .json({ toUserId: admin.id, confirmationId })
         .send()
@@ -144,7 +186,7 @@ test.group('account operation retries', (group) => {
     assert.deepEqual(replayed.body().data, committed.body().data)
 
     // A fresh key instead finds the caller is no longer Owner.
-    const fresh = await asDataOwner(
+    const fresh = await withSessionCookie(
       client.visit('api.ownership_transfers.store', { companyId }),
       owner.cookie
     )

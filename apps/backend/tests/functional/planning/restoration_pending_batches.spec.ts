@@ -1,4 +1,5 @@
 import { fixtureSession } from '#tests/helpers/identities'
+import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
@@ -10,7 +11,6 @@ import {
   companyId,
   configureAuth,
   resetPlanningFixture,
-  session,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
 import {
@@ -20,6 +20,7 @@ import {
   currentRevision,
   restorationBatch,
 } from '#tests/helpers/planning/restoration_helpers'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('typed catalogue and time-off restoration', (suite) => {
   suite.setup(() => freshDatabase())
@@ -41,15 +42,13 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     const before = await readState(companyId, true)
     const target = before.projects.find((row) => !row.isPrivate)!
     const foreignGroup = randomUUID()
-    await db.table('deleted_batches').insert({
+    await DeletedBatchFactory.merge({
       id: foreignGroup,
-      company_id: 'a-loft',
-      actor_id: 'other-actor',
-      account_session_id: await fixtureSession('other-actor'),
-      mutation_id: randomUUID(),
-      created_at: new Date().toISOString(),
-      consumed_at: null,
-    })
+      companyId: 'a-loft',
+      actorId: 'other-actor',
+      accountSessionId: await fixtureSession('other-actor'),
+      mutationId: randomUUID(),
+    }).create()
     const settings = await send(
       client,
       cookie,
@@ -99,7 +98,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     assert.equal(changed.body().code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
     assert.equal(changed.body().restorableItemCount, 1)
     assert.isNotNull(await restorationBatch(groupId))
-    const confirmed = await session(
+    const confirmed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -168,7 +167,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     assert.equal(changed.body().code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
     assert.equal(changed.body().restorableItemCount, 1)
     assert.isNotNull(await restorationBatch(groupId))
-    const confirmed = await session(
+    const confirmed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -209,15 +208,14 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       [other, null],
       [consumed, new Date().toISOString()],
     ] as const) {
-      await db.table('deleted_batches').insert({
+      await DeletedBatchFactory.merge({
         id,
-        company_id: companyId,
-        actor_id: 'another-actor',
-        account_session_id: await fixtureSession('another-actor'),
-        mutation_id: randomUUID(),
-        created_at: new Date().toISOString(),
-        consumed_at: consumedInstant,
-      })
+        companyId,
+        actorId: 'another-actor',
+        accountSessionId: await fixtureSession('another-actor'),
+        mutationId: randomUUID(),
+        consumedAt: consumedInstant === null ? null : DateTime.fromISO(consumedInstant),
+      }).create()
       await db.table('deleted_rows').multiInsert([
         {
           deleted_batch_id: id,
@@ -271,7 +269,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       },
     }
     const request = (confirmedRestorationCount?: number, baseRevision = 2) =>
-      session(client.visit('api.planning_mutations.store', { companyId }), cookie)
+      withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({
           mutationId,
           baseRevision,

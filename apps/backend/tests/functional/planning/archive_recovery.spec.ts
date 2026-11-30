@@ -1,3 +1,4 @@
+import type { ApiRequest, ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -5,25 +6,140 @@ import {
   companyId,
   configureAuth,
   resetPlanningFixture,
-  intentSession,
   loginAsMember,
   signIn,
   trusted,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import {
-  privateClientName,
-  privateProjectName,
-  recovery,
-  planning,
-  requestWithContext,
-  restore,
-  requireRow,
-  prepareArchiveFixture,
-} from '#tests/helpers/planning/archive_recovery'
 import { mutationInput } from '#tests/helpers/planning/mutations'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import type { AppData } from '@capacitylens/shared/types/entities'
+import type { ArchiveRecovery, ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
+import { readState } from '#tests/helpers/state_fixture'
+import type User from '#models/user'
 
 test.group('identity-only archive recovery', (suite) => {
+  const stamp = '2026-10-01T00:00:00.000Z'
+  const privateClientName = 'Wayne Archive Client'
+  const privateClientCode = 'Project Nightwing'
+  const privateProjectName = 'Wayne Archive Project'
+  const privateProjectCode = 'Project Bat Project'
+
+  type PlanningBody = {
+    revision: number
+    data: AppData
+  }
+
+  function recovery(response: { body(): unknown }) {
+    return (response.body() as { data: ArchiveRecovery }).data
+  }
+
+  function planning(response: { body(): unknown }) {
+    return (response.body() as { data: PlanningBody }).data
+  }
+
+  function requestWithContext(request: ApiRequest, cookie: string, context?: string) {
+    const authenticated = withSessionCookie(request, cookie)
+    return context ? authenticated.header('X-Masquerade-Context', context) : authenticated
+  }
+
+  function restoreOperation(entity: ArchiveRecoveryRow['entity'], id: string) {
+    if (entity === 'resources')
+      return {
+        intent: { operation: 'resource.restore', id },
+      }
+    return {
+      intent: { operation: 'catalogue.restore', entity: { entity, id } },
+    }
+  }
+
+  async function restore(
+    client: ApiClient,
+    cookie: User,
+    entity: ArchiveRecoveryRow['entity'],
+    id: string,
+    baseRevision: number
+  ) {
+    const operation = restoreOperation(entity, id)
+    return signedInAs<ApiRequest>(
+      client.visit('api.planning_mutations.store', { companyId }),
+      cookie
+    )
+      .json(mutationInput(baseRevision, operation.intent))
+      .send()
+  }
+
+  function requireRow<T>(row: T | undefined, label: string): T {
+    if (!row) throw new Error(`Missing archive-recovery fixture row: ${label}`)
+    return row
+  }
+
+  /** Add private, archived and inherited-hidden rows with data that must not leave the server. */
+  async function prepareArchiveFixture(archiveProject = false) {
+    const data = await readState(companyId, true)
+    const client = requireRow(
+      data.clients.find((row) => row.id === 'c-acme'),
+      'c-acme'
+    )
+    const project = requireRow(
+      data.projects.find((row) => row.id === 'p-brand'),
+      'p-brand'
+    )
+
+    await db.from('clients').where({ id: client.id, company_id: companyId }).update({
+      name: privateClientName,
+      is_private: true,
+      code_name: privateClientCode,
+      archived_at: stamp,
+    })
+    await db.from('projects').where({ id: 'p-acme', company_id: companyId }).update({
+      name: privateProjectName,
+      is_private: true,
+      code_name: privateProjectCode,
+    })
+    await db
+      .from('projects')
+      .where({ id: project.id, company_id: companyId })
+      .update({
+        is_private: true,
+        code_name: null,
+        ...(archiveProject ? { archived_at: stamp } : {}),
+      })
+    await db.from('resources').where({ id: 'r-tyler', company_id: companyId }).update({
+      archived_at: stamp,
+      job_title: 'Secret Designer Role',
+      avatar_url: 'private-avatar-sentinel',
+    })
+    await db.from('resources').where({ id: 'r-alex', company_id: companyId }).update({
+      archived_at: stamp,
+      engagement: 'supplementary',
+    })
+    await db.from('resources').where({ id: 'r-ext-northstar', company_id: companyId }).update({
+      archived_at: stamp,
+    })
+    await db.from('resources').where({ id: 'r-ph-designer', company_id: companyId }).update({
+      project_id: project.id,
+    })
+    await db.from('activities').where({ id: 't-admin', company_id: companyId }).update({
+      archived_at: stamp,
+    })
+    await db.from('clients').where({ id: 'c-internal-studio', company_id: companyId }).update({
+      archived_at: stamp,
+    })
+
+    const verified = await readState(companyId, true)
+    if (
+      verified.clients.find((row) => row.id === client.id)?.isPrivate !== true ||
+      verified.projects.find((row) => row.id === project.id)?.isPrivate !== true ||
+      verified.projects.find((row) => row.id === project.id)?.codeName !== null
+    )
+      throw new Error(
+        'Private archive fixtures did not round-trip through the SQLite JSON columns.'
+      )
+
+    return { data, clientId: client.id, projectId: project.id }
+  }
+
   suite.setup(() => freshDatabase())
   suite.each.setup(async () => {
     await resetPlanningFixture()
@@ -43,7 +159,7 @@ test.group('identity-only archive recovery', (suite) => {
         .from('memberships')
         .where({ user_id: actor.userId, scope_id: companyId })
         .update({ role })
-      const response = await intentSession(
+      const response = await signedInAs(
         client.visit('api.planning_archive.show', { companyId }),
         actor.cookie
       ).send()
@@ -158,19 +274,19 @@ test.group('identity-only archive recovery', (suite) => {
   }) => {
     configureAuth(cleanup)
     const viewer = await loginAsMember('viewer')
-    const viewerRead = await intentSession(
+    const viewerRead = await signedInAs(
       client.visit('api.planning_archive.show', { companyId }),
       viewer.cookie
     ).send()
     viewerRead.assertStatus(403)
 
     const editor = await loginAsMember('editor')
-    const foreignRead = await intentSession(
+    const foreignRead = await signedInAs(
       client.visit('api.planning_archive.show', { companyId: 'a-loft' }),
       editor.cookie
     ).send()
     foreignRead.assertStatus(403)
-    const inactiveRead = await intentSession(
+    const inactiveRead = await signedInAs(
       client.visit('api.planning_archive.show', { companyId }),
       editor.cookie
     ).send()
@@ -178,7 +294,7 @@ test.group('identity-only archive recovery', (suite) => {
     await db.from('memberships').where({ user_id: editor.userId, scope_id: companyId }).update({
       status: 'suspended',
     })
-    const removedRead = await intentSession(
+    const removedRead = await signedInAs(
       client.visit('api.planning_archive.show', { companyId }),
       editor.cookie
     ).send()
@@ -186,7 +302,7 @@ test.group('identity-only archive recovery', (suite) => {
 
     const invalidSessionActor = await signIn(client, 'editor')
     await db.from('account_sessions').where({ user_id: invalidSessionActor.userId }).delete()
-    const invalidSession = await intentSession(
+    const invalidSession = await withSessionCookie(
       client.visit('api.planning_archive.show', { companyId }),
       invalidSessionActor.cookie
     ).send()
@@ -194,7 +310,7 @@ test.group('identity-only archive recovery', (suite) => {
 
     const owner = await signIn(client, 'owner')
     const target = await signIn(client, 'editor')
-    const contextResponse = await intentSession(
+    const contextResponse = await withSessionCookie(
       client.visit('api.masquerade.show'),
       owner.cookie
     ).send()
@@ -230,7 +346,7 @@ test.group('identity-only archive recovery', (suite) => {
     const { clientId, projectId } = await prepareArchiveFixture()
     const editor = await loginAsMember('editor')
 
-    const initial = await intentSession(
+    const initial = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       editor.cookie
     ).send()
@@ -254,7 +370,7 @@ test.group('identity-only archive recovery', (suite) => {
     )
 
     // Capture the archive-to-active projection boundary on a normal typed operation.
-    const archiveProject = await intentSession(
+    const archiveProject = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       editor.cookie
     )
@@ -267,7 +383,7 @@ test.group('identity-only archive recovery', (suite) => {
       .send()
     archiveProject.assertStatus(200)
     assert.notInclude(archiveProject.text(), privateProjectName)
-    const afterArchive = await intentSession(
+    const afterArchive = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       editor.cookie
     ).send()
@@ -284,7 +400,7 @@ test.group('identity-only archive recovery', (suite) => {
     assert.notInclude(afterArchive.text(), privateProjectName)
 
     for (const [index, id] of ['t-brand', 't-cms'].entries()) {
-      const response = await intentSession(
+      const response = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         editor.cookie
       )
@@ -310,7 +426,7 @@ test.group('identity-only archive recovery', (suite) => {
         )
     }
 
-    const archiveRead = await intentSession(
+    const archiveRead = await signedInAs(
       client.visit('api.planning_archive.show', { companyId }),
       editor.cookie
     ).send()
@@ -329,7 +445,7 @@ test.group('identity-only archive recovery', (suite) => {
 
     const childRestore = await restore(client, editor.cookie, 'activities', 't-brand', 3)
     childRestore.assertStatus(200)
-    const stillHidden = await intentSession(
+    const stillHidden = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       editor.cookie
     ).send()
@@ -338,7 +454,7 @@ test.group('identity-only archive recovery', (suite) => {
       't-brand'
     )
     const afterChildRestore = recovery(
-      await intentSession(
+      await signedInAs(
         client.visit('api.planning_archive.show', { companyId }),
         editor.cookie
       ).send()
@@ -363,7 +479,7 @@ test.group('identity-only archive recovery', (suite) => {
     parentRestore.assertStatus(200)
     assert.notInclude(parentRestore.text(), 'Secret Designer Role')
 
-    const afterParent = await intentSession(
+    const afterParent = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       editor.cookie
     ).send()
@@ -391,7 +507,7 @@ test.group('identity-only archive recovery', (suite) => {
     const clientRestore = await restore(client, editor.cookie, 'clients', clientId, 5)
     clientRestore.assertStatus(200)
     assert.notInclude(clientRestore.text(), privateClientName)
-    const afterClient = await intentSession(
+    const afterClient = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       editor.cookie
     ).send()
@@ -412,7 +528,7 @@ test.group('identity-only archive recovery', (suite) => {
       response.assertStatus(200)
       revision += 1
     }
-    const final = await intentSession(
+    const final = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       editor.cookie
     ).send()
@@ -439,13 +555,13 @@ test.group('identity-only archive recovery', (suite) => {
     configureAuth(cleanup)
     const { clientId } = await prepareArchiveFixture()
     const editor = await loginAsMember('editor')
-    const archiveRead = await intentSession(
+    const archiveRead = await signedInAs(
       client.visit('api.planning_archive.show', { companyId }),
       editor.cookie
     ).send()
     archiveRead.assertStatus(200)
 
-    const advance = await intentSession(
+    const advance = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       editor.cookie
     )
@@ -462,7 +578,7 @@ test.group('identity-only archive recovery', (suite) => {
     stale.assertStatus(409)
     assert.equal((stale.body() as { code: string }).code, 'E_STALE_REVISION')
 
-    const foreignTarget = await intentSession(
+    const foreignTarget = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       editor.cookie
     )

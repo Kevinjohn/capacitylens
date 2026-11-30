@@ -1,4 +1,8 @@
 import { test } from '@japa/runner'
+import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
+import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
+import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
+import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -65,34 +69,33 @@ test.group('storage maintenance', (group) => {
     const sessionId = await fixtureSession(actorId)
     const batch = (id: string, consumedAt: string | null) => ({
       id,
-      company_id: companyId,
-      actor_id: actorId,
-      account_session_id: sessionId,
-      mutation_id: `${id}-mutation`,
-      created_at: past,
-      consumed_at: consumedAt,
+      companyId,
+      actorId,
+      accountSessionId: sessionId,
+      mutationId: `${id}-mutation`,
+      createdAt: DateTime.fromISO(past),
+      consumedAt: consumedAt === null ? null : DateTime.fromISO(consumedAt),
     })
-    await db
-      .table('deleted_batches')
-      .multiInsert([batch('pending-group', null), batch('consumed-group', past)])
+    await DeletedBatchFactory.merge([
+      batch('pending-group', null),
+      batch('consumed-group', past),
+    ]).createMany(2)
     const marker = (id: string, createdAt: string, restorationGroupId: string | null) => ({
-      company_id: companyId,
-      mutation_id: id,
-      actor_id: actorId,
+      companyId,
+      mutationId: id,
+      actorId,
       revision: 1,
-      restoration_group_id: restorationGroupId,
-      origin_session_id: restorationGroupId ? sessionId : null,
-      created_at: createdAt,
+      restorationGroupId,
+      originSessionId: restorationGroupId ? sessionId : null,
+      createdAt: DateTime.fromISO(createdAt),
     })
-    await db
-      .table('planning_mutations')
-      .multiInsert([
-        marker('past-without-group', past, null),
-        marker('past-consumed-group', past, 'consumed-group'),
-        marker('past-ended-group', past, 'ended-group'),
-        marker('past-pending-group', past, 'pending-group'),
-        marker('at-window-without-group', atWindow, null),
-      ])
+    await PlanningMutationFactory.merge([
+      marker('past-without-group', past, null),
+      marker('past-consumed-group', past, 'consumed-group'),
+      marker('past-ended-group', past, 'ended-group'),
+      marker('past-pending-group', past, 'pending-group'),
+      marker('at-window-without-group', atWindow, null),
+    ]).createMany(5)
 
     assert.equal(await storageMaintenance.prunePlanningMutations(now), 3)
 
@@ -113,18 +116,18 @@ test.group('storage maintenance', (group) => {
     await db.from('audit_entries').delete()
     const entry = (id: string, createdAt: string) => ({
       id,
-      company_id: companyId,
-      actor_id: null,
+      companyId,
+      actorId: null,
       operation: 'allocation.update',
       entity: 'planning',
-      entity_id: null,
-      details: null,
-      created_at: createdAt,
-      updated_at: createdAt,
+      entityId: null,
+      createdAt: DateTime.fromISO(createdAt),
+      updatedAt: DateTime.fromISO(createdAt),
     })
-    await db
-      .table('audit_entries')
-      .multiInsert([entry('entry-past-window', past), entry('entry-at-window', atWindow)])
+    await AuditEntryFactory.merge([
+      entry('entry-past-window', past),
+      entry('entry-at-window', atWindow),
+    ]).createMany(2)
 
     assert.equal(await storageMaintenance.pruneAuditEntries(now), 1)
 

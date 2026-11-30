@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
@@ -10,10 +11,7 @@ import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
 import PasswordConfirmationsController from '#controllers/password_confirmations_controller'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { readState } from '#tests/helpers/state_fixture'
-import {
-  asLoggedInDataOwner,
-  resetAuthenticatedData,
-} from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs, resetAuthenticatedData } from '#tests/helpers/authenticated_data_fixture'
 import User from '#models/user'
 import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -31,7 +29,7 @@ test.group('package proof adoption boundaries', (group) => {
 
   test('a foreign Origin is refused on password proof issuance', async ({ client, assert }) => {
     const { userId } = await resetAuthenticatedData(client)
-    const response = await asLoggedInDataOwner(
+    const response = await signedInAs(
       client.visit('api.password_confirmations.store'),
       await User.findOrFail(userId)
     )
@@ -103,15 +101,7 @@ test.group('package proof adoption boundaries', (group) => {
     const second = await signIn(client, 'bruce.wayne@wayne.example')
     const other = await createIdentity('clark.kent@wayne.example')
     await db.from('memberships').where('scope_id', 'a-loft').delete()
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-loft',
-      user_id: other,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-loft', userId: other }).create()
     const browser = await signIn(client, 'clark.kent@wayne.example')
     for (let i = 0; i < 5; i++) {
       const response = await issueProof(client, i % 2 ? second.cookie : cookie, {
@@ -217,7 +207,7 @@ test.group('package proof adoption boundaries', (group) => {
     const baseRevision = await readPlanningRevision(companyId)
     const responses = [
       await issueProof(client, cookie, { ...anonymiseProofRequest, companyId: scope }),
-      await asLoggedInDataOwner(client.visit('api.imports.store'), user)
+      await signedInAs(client.visit('api.imports.store'), user)
         .json({ companyId: scope, document, baseRevision, confirmationId: 'missing' })
         .send(),
     ]
@@ -225,7 +215,7 @@ test.group('package proof adoption boundaries', (group) => {
       response.assertStatus(403)
       assert.deepEqual(response.body(), confirmationRequired)
     }
-    const anonymise = await asLoggedInDataOwner(
+    const anonymise = await signedInAs(
       client.visit('api.company_anonymisations.store', { companyId: scope }),
       user
     )

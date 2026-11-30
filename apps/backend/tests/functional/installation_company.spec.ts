@@ -5,10 +5,9 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
 import {
   createFixtureCompanyForOwner,
-  resetAuthenticatedData,
+  seedDataOwner,
+  signedInAs,
 } from '#tests/helpers/authenticated_data_fixture'
-import { loggedInDataClient } from '#tests/helpers/data/logged_in_client'
-import User from '#models/user'
 
 const installationCompany = new InstallationCompanyService()
 
@@ -50,11 +49,10 @@ test.group('installation company', (group) => {
   test('fails closed on a multi-company directory without offering a selection', async ({
     client,
   }) => {
-    const session = await resetAuthenticatedData(client, false)
-    await createFixtureCompanyForOwner(session.userId, 'Wayne Enterprises')
-    await createFixtureCompanyForOwner(session.userId, 'Stark Industries')
-    const owner = loggedInDataClient(client, await User.findOrFail(session.userId))
-    const directory = await owner.visit('api.companies.index').send()
+    const owner = await seedDataOwner(false)
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
+    await createFixtureCompanyForOwner(owner.id, 'Stark Industries')
+    const directory = await signedInAs(client.visit('api.companies.index'), owner).send()
     directory.assertStatus(409)
   })
 })

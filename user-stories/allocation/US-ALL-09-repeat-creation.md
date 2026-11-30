@@ -72,4 +72,4 @@ The client mints the first ID. The advisory counts affected occurrences across t
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
-- [history.spec.ts](../../apps/backend/tests/functional/planning/history.spec.ts#L395)
+- [history.spec.ts](../../apps/backend/tests/functional/planning/history.spec.ts#L482)

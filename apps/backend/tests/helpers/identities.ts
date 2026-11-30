@@ -19,7 +19,7 @@ export function sessionCookieHeader(cookie: string) {
 }
 
 export function rememberSessionCookie(response: ApiResponse) {
-  const cookie = response.cookie('adonis-session')?.value
+  const cookie = response.cookie('adonis-session')?.value as string | undefined
   const setCookies = response.header('set-cookie')
   const cookieHeader = (Array.isArray(setCookies) ? setCookies : [setCookies])
     .find(
@@ -74,7 +74,7 @@ export async function signIn(client: ApiClient, email: string, password = fixtur
     .json({ email, password })
     .send()
   response.assertStatus(200)
-  const cookie = response.cookie('adonis-session')?.value
+  const cookie = response.cookie('adonis-session')?.value as string | undefined
   const setCookies = response.header('set-cookie')
   const cookieHeader = (Array.isArray(setCookies) ? setCookies : [setCookies])
     .find(

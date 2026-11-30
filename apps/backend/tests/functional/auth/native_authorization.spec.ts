@@ -1,32 +1,132 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
-import { resetState } from '#tests/helpers/state_fixture'
+import { resetState, readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
-import { expectStatus, signIn } from '#tests/helpers/identities'
-import { asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
-import {
-  companyId,
-  otherCompanyId,
-  privateClientName,
-  privateProjectName,
-  privateTimeOffNote,
-  roles,
-  input,
-  trusted,
-  configureAuth,
-  createMember,
-  setRole,
-  stateFor,
-  currentUser,
-  writeDismissal,
-  importSeed,
-  anonymiseResource,
-  preparePrivateProjection,
-  password,
-} from '#tests/helpers/auth/native_authorization'
+import { expectStatus, signIn, createIdentity } from '#tests/helpers/identities'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import { randomUUID } from 'node:crypto'
+import type { ApiClient } from '@japa/api-client'
+import env from '#start/env'
+import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
+import User from '#models/user'
 
 test.group('native authorization and role projections', (group) => {
+  const companyId = 'a-studio'
+  const otherCompanyId = 'a-loft'
+  const password = 'batman-secret-2026'
+  const privateClientName = 'SENTINEL_PRIVATE_CLIENT_NAME'
+  const privateProjectName = 'SENTINEL_PRIVATE_PROJECT_NAME'
+  const privateTimeOffNote = 'SENTINEL_PRIVATE_TIME_OFF_NOTE'
+  const roles = ['viewer', 'editor', 'admin', 'owner'] as const
+  const input = (baseRevision: number, intent: Record<string, unknown>) => ({
+    mutationId: randomUUID(),
+    baseRevision,
+    intent,
+  })
+  type Role = (typeof roles)[number]
+
+  function trusted<T extends { header(name: string, value: string): T }>(request: T) {
+    return request.header('sec-fetch-site', 'same-origin')
+  }
+
+  function configureAuth(cleanup: (callback: () => void) => void) {
+    const prior = {
+      openSignUp: env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP'),
+      rateLimit: env.get('CAPACITYLENS_RATE_LIMIT'),
+    }
+    env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', false)
+    env.set('CAPACITYLENS_RATE_LIMIT', '0')
+    cleanup(() => {
+      env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', prior.openSignUp)
+      env.set('CAPACITYLENS_RATE_LIMIT', prior.rateLimit ?? '')
+    })
+  }
+
+  async function createMember(role: Role) {
+    const email = `wayne-${randomUUID()}@example.test`
+    const userId = await createIdentity(email, { password, name: 'Bruce Wayne' })
+    await MembershipFactory.merge({ scopeId: companyId, userId, role }).create()
+    return { user: await User.findOrFail(userId), userId }
+  }
+
+  async function setRole(userId: string, role: Role) {
+    await db.from('memberships').where({ scope_id: companyId, user_id: userId }).update({ role })
+  }
+
+  async function stateFor(client: ApiClient, actor: User, targetCompanyId = companyId) {
+    return signedInAs(
+      trusted(client.visit('api.company_state.show').qs({ companyId: targetCompanyId })),
+      actor
+    ).send()
+  }
+
+  async function currentUser(client: ApiClient, actor: User) {
+    return signedInAs(trusted(client.visit('api.session.show')), actor).send()
+  }
+
+  async function writeDismissal(
+    client: ApiClient,
+    actor: User,
+    body: Record<string, unknown> = { dismissed: true }
+  ) {
+    return signedInAs(trusted(client.visit('api.getting_started.update', { companyId })), actor)
+      .json(body as never)
+      .send()
+  }
+
+  /** An import of the seeded company's own full export. */
+  async function seedImport() {
+    const document = buildCompanyExport(await readState(companyId, true), {
+      companyId,
+      completeness: 'full',
+    })
+    return { companyId, document, baseRevision: 0 }
+  }
+
+  async function importSeed(client: ApiClient, actor: User) {
+    return signedInAs(trusted(client.visit('api.imports.store')), actor)
+      .json(await seedImport())
+      .send()
+  }
+
+  async function anonymiseResource(client: ApiClient, actor: User, id: string) {
+    return signedInAs(
+      trusted(client.visit('api.resource_anonymisations.store', { companyId, id })),
+      actor
+    )
+      .json({})
+      .send()
+  }
+
+  async function preparePrivateProjection() {
+    const fixture = seed()
+    const client = fixture.clients.find(
+      (row) => row.companyId === companyId && row.builtin !== true
+    )
+    const project = fixture.projects.find((row) => row.companyId === companyId)
+    const resource = fixture.resources.find((row) => row.companyId === companyId)
+    const timeOff = fixture.timeOff.find((row) => row.companyId === companyId)
+    if (!client || !project || !resource || !timeOff)
+      throw new Error('Seed data is missing the authorization projection fixture')
+    await db
+      .from('clients')
+      .where({ id: client.id })
+      .update({ name: privateClientName, is_private: true, code_name: 'Nightwing' })
+    await db
+      .from('projects')
+      .where({ id: project.id })
+      .update({ name: privateProjectName, is_private: true, code_name: 'Aurora' })
+    await db.from('time_off').where({ id: timeOff.id }).update({ note: privateTimeOffNote })
+    return {
+      clientId: client.id,
+      projectId: project.id,
+      resourceId: resource.id,
+      timeOffId: timeOff.id,
+    }
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await db.from('account_admissions').delete()
@@ -58,20 +158,13 @@ test.group('native authorization and role projections', (group) => {
     const nonMemberProjection = await currentUser(client, user)
     nonMemberProjection.assertStatus(200)
 
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: userId,
-      role: 'editor',
-      status: 'active',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    await MembershipFactory.merge({ scopeId: companyId, userId, role: 'editor' }).create()
     const foreignRead = await stateFor(client, user, otherCompanyId)
     foreignRead.assertStatus(403)
 
     const foreignClient = seed().clients.find((row) => row.companyId === otherCompanyId)
     assert.isDefined(foreignClient)
-    const concealed = await asLoggedInDataOwner(
+    const concealed = await signedInAs(
       trusted(client.post(`/api/v1/clients/${foreignClient!.id}/archive`)),
       user
     )
@@ -110,14 +203,14 @@ test.group('native authorization and role projections', (group) => {
       const me = await currentUser(client, user)
       me.assertStatus(200)
 
-      const currentPlanning = await asLoggedInDataOwner(
+      const currentPlanning = await signedInAs(
         trusted(client.visit('api.planning.show', { companyId })),
         user
       ).send()
       currentPlanning.assertStatus(200)
       const planning = currentPlanning.body().data as { revision: number }
       const settingsRequest = trusted(client.visit('api.planning_mutations.store', { companyId }))
-      const setting = await asLoggedInDataOwner(settingsRequest, user)
+      const setting = await signedInAs(settingsRequest, user)
         .json(
           input(planning.revision, {
             operation: 'settings.update',
@@ -218,16 +311,27 @@ test.group('native authorization and role projections', (group) => {
     const { user, userId } = await createMember('owner')
     // A fresh sign-in per request would never be 16 minutes old, so reuse one session.
     const { cookie } = await signIn(client, user.email, password)
+    const stateOnSession = () =>
+      withSessionCookie(
+        trusted(client.visit('api.company_state.show').qs({ companyId })),
+        cookie
+      ).send()
+    const dismissOnSession = () =>
+      withSessionCookie(trusted(client.visit('api.getting_started.update', { companyId })), cookie)
+        .json({ dismissed: true })
+        .send()
     for (const ageMinutes of [0, 16]) {
       await db
         .from('account_sessions')
         .where('user_id', userId)
         .update({ created_at: new Date(Date.now() - ageMinutes * 60_000).toISOString() })
-      const imported = await importSeed(client, cookie)
+      const imported = await withSessionCookie(trusted(client.visit('api.imports.store')), cookie)
+        .json(await seedImport())
+        .send()
       imported.assertStatus(403)
       assert.equal((imported.body() as { code?: string }).code, 'E_PASSWORD_CONFIRMATION_REQUIRED')
-      await expectStatus(stateFor(client, cookie), 200)
-      await expectStatus(writeDismissal(client, cookie), 200)
+      await expectStatus(stateOnSession(), 200)
+      await expectStatus(dismissOnSession(), 200)
     }
   })
 
@@ -240,13 +344,22 @@ test.group('native authorization and role projections', (group) => {
     const { user, userId } = await createMember('admin')
     // One session throughout: the downgrade must reach a sign-in that already exists.
     const { cookie } = await signIn(client, user.email, password)
-    const before = await writeDismissal(client, cookie)
+    const stateOnSession = () =>
+      withSessionCookie(
+        trusted(client.visit('api.company_state.show').qs({ companyId })),
+        cookie
+      ).send()
+    const dismissOnSession = () =>
+      withSessionCookie(trusted(client.visit('api.getting_started.update', { companyId })), cookie)
+        .json({ dismissed: true })
+        .send()
+    const before = await dismissOnSession()
     before.assertStatus(200)
 
     await setRole(userId, 'viewer')
-    const denied = await writeDismissal(client, cookie)
+    const denied = await dismissOnSession()
     denied.assertStatus(403)
-    const stillReadable = await stateFor(client, cookie)
+    const stillReadable = await stateOnSession()
     stillReadable.assertStatus(200)
     assert.deepEqual(
       await db

@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { readdir } from 'node:fs/promises'
-import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { strictPolicy } from '#tests/helpers/state/http_responses'
 
 test.group('static fallback', (group) => {
@@ -43,8 +43,8 @@ test.group('static fallback', (group) => {
       assert.equal(response.status(), 404, path)
       assert.notInclude(response.text(), '<!doctype html>')
     }
-    client = await resetAuthenticatedClient(client, true)
-    const api = await client.get('/api/v1/does-not-exist')
+    const owner = await seedDataOwner(true)
+    const api = await signedInAs(client.get('/api/v1/does-not-exist'), owner)
     assert.equal(api.status(), 404)
     assert.deepEqual(api.body(), { error: 'Not found' })
   })

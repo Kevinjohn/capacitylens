@@ -390,10 +390,9 @@ removed entry retires its number.
 36. Retired (#2578). The backend imports `tooling/` by its package name, `@capacitylens/tooling`.
 37. Tests insert rows into tables that have no Lucid model with the query builder, because a model
     factory needs a model. This covers `db.table(...).insert` and `multiInsert` under
-    `apps/backend/tests` into any table without a model in `app/models`: today `memberships`,
-    the Account Kit tables (`account_*`, `password_reset_tokens`), `adonis_schema`,
-    `deleted_batches`, `deleted_rows`, `planning_mutations`, `audit_entries`, `request_receipts`,
-    `company_settings` and `company_planning_revisions` (#2572).
+    `apps/backend/tests` into any table without a model in `app/models`: today the Account Kit
+    tables (`account_*` other than `account_member_resources`, and `password_reset_tokens`),
+    `adonis_schema`, `deleted_rows` and `request_receipts` (#2572).
 38. Tests that write a stored row on purpose insert it raw, not through a model factory (#2572):
     - schema CHECK constraints and encoded rows read back: `tests/functional/state/database_contract.spec.ts`;
     - database triggers fed invalid cross-company references: `tests/helpers/state/database_contract_cases.ts`;

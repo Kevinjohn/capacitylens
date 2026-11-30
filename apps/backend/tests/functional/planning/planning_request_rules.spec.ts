@@ -1,3 +1,4 @@
+import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -8,10 +9,10 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  intentSession,
   loginAsMember,
 } from '#tests/helpers/planning/functional_helpers'
 import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('planning request rule boundaries', (group) => {
   group.setup(() => freshDatabase())
@@ -28,7 +29,7 @@ test.group('planning request rule boundaries', (group) => {
     const { cookie } = await loginAsMember()
     const initial = await readState(companyId, true)
     const clientId = randomUUID()
-    const validClient = await intentSession(
+    const validClient = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -50,7 +51,7 @@ test.group('planning request rule boundaries', (group) => {
       .send()
     validClient.assertStatus(200)
     assert.equal(replyBody(validClient).revision, 1)
-    const validProject = await intentSession(
+    const validProject = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -73,7 +74,7 @@ test.group('planning request rule boundaries', (group) => {
       .send()
     validProject.assertStatus(200)
     assert.equal(replyBody(validProject).revision, 2)
-    const paddedPreset = await intentSession(
+    const paddedPreset = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -111,7 +112,7 @@ test.group('planning request rule boundaries', (group) => {
               isPrivate: true,
               codeName: '""',
             }
-      const refused = await intentSession(
+      const refused = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -127,7 +128,7 @@ test.group('planning request rule boundaries', (group) => {
     }
 
     for (const color of ['#7cd9e4']) {
-      const refused = await intentSession(
+      const refused = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -152,7 +153,7 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
     )
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -169,7 +170,7 @@ test.group('planning request rule boundaries', (group) => {
     const initial = await readState(companyId, true)
     const activity = initial.activities.find((row) => row.phaseId !== null)!
     const otherProject = initial.projects.find((row) => row.id !== activity.projectId)!
-    const valid = await intentSession(
+    const valid = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -186,7 +187,7 @@ test.group('planning request rule boundaries', (group) => {
     const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
     const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
 
-    const wrongProject = await intentSession(
+    const wrongProject = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -204,7 +205,7 @@ test.group('planning request rule boundaries', (group) => {
     wrongProject.assertStatus(422)
     assert.isNotEmpty(validationErrors(wrongProject))
 
-    const unassignedProjectActivity = await intentSession(
+    const unassignedProjectActivity = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -222,7 +223,7 @@ test.group('planning request rule boundaries', (group) => {
     unassignedProjectActivity.assertStatus(422)
     assert.isNotEmpty(validationErrors(unassignedProjectActivity))
 
-    const wrongKind = await intentSession(
+    const wrongKind = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -250,7 +251,7 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
     )
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -272,7 +273,7 @@ test.group('planning request rule boundaries', (group) => {
       .from('resources')
       .where({ id: person.id, company_id: companyId })
       .update({ updated_at: priorUpdatedAt })
-    const valid = await intentSession(
+    const valid = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -302,7 +303,7 @@ test.group('planning request rule boundaries', (group) => {
       { id: placeholder.id, changes: { workingDays: [0, 6], halfDays: [6] } },
     ]
     for (const { id, changes } of invalidCases) {
-      const refused = await intentSession(
+      const refused = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -312,7 +313,7 @@ test.group('planning request rule boundaries', (group) => {
       assert.isNotEmpty(validationErrors(refused))
     }
 
-    const changedKind = await intentSession(
+    const changedKind = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -333,7 +334,7 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
     )
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -360,7 +361,7 @@ test.group('planning request rule boundaries', (group) => {
     const initialAudits = await db.from('audit_entries').where('company_id', companyId)
     const initialMutations = await db.from('planning_mutations').where('company_id', companyId)
 
-    const allocationRefusal = await intentSession(
+    const allocationRefusal = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -380,14 +381,14 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       initialMutations
     )
-    const initialSnapshot = await intentSession(
+    const initialSnapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
     assert.equal(replyBody(initialSnapshot).revision, 0)
 
     const timeOffOnlyPersonId = randomUUID()
-    const timeOffOnlyPerson = await intentSession(
+    const timeOffOnlyPerson = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -417,7 +418,7 @@ test.group('planning request rule boundaries', (group) => {
       .send()
     timeOffOnlyPerson.assertStatus(200)
     assert.equal(replyBody(timeOffOnlyPerson).revision, 1)
-    const createdTimeOff = await intentSession(
+    const createdTimeOff = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -450,7 +451,7 @@ test.group('planning request rule boundaries', (group) => {
     const timeOffAudits = await db.from('audit_entries').where('company_id', companyId)
     const timeOffMutations = await db.from('planning_mutations').where('company_id', companyId)
 
-    const timeOffRefusal = await intentSession(
+    const timeOffRefusal = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -470,7 +471,7 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       timeOffMutations
     )
-    const timeOffSnapshot = await intentSession(
+    const timeOffSnapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -492,7 +493,7 @@ test.group('planning request rule boundaries', (group) => {
       (row) => row.kind === 'project' && row.projectId !== placeholder.projectId
     )
     assert.isDefined(otherProjectActivity)
-    const validAllocation = await intentSession(
+    const validAllocation = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -500,7 +501,7 @@ test.group('planning request rule boundaries', (group) => {
       .send()
     validAllocation.assertStatus(200)
     assert.equal(replyBody(validAllocation).revision, 1)
-    const validTimeOff = await intentSession(
+    const validTimeOff = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -534,7 +535,7 @@ test.group('planning request rule boundaries', (group) => {
       { ...baseAllocation, resourceId: placeholder.id, activityId: otherProjectActivity!.id },
     ]
     for (const allocation of invalidAllocations) {
-      const refused = await intentSession(
+      const refused = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -547,7 +548,7 @@ test.group('planning request rule boundaries', (group) => {
     const storedAllocation = canonicalBeforeRefusals.allocations.find(
       (row) => row.id === baseAllocation.id
     )!
-    const excessiveUpdate = await intentSession(
+    const excessiveUpdate = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -562,7 +563,7 @@ test.group('planning request rule boundaries', (group) => {
     excessiveUpdate.assertStatus(422)
     assert.isNotEmpty(validationErrors(excessiveUpdate))
 
-    const refusedUpdate = await intentSession(
+    const refusedUpdate = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -602,7 +603,7 @@ test.group('planning request rule boundaries', (group) => {
     ]
     // The reversed range is refused by request validation, the others by planning rules; all 422.
     for (const timeOff of invalidTimeOff) {
-      const refused = await intentSession(
+      const refused = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -618,7 +619,7 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
     )
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -638,7 +639,7 @@ test.group('planning request rule boundaries', (group) => {
 
     const invalidSettings = [{ workingDays: [] }, { workingDays: [1, 9] }, { color: '#7cd9e4' }]
     for (const changes of invalidSettings) {
-      const refused = await intentSession(
+      const refused = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -654,7 +655,7 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
     )
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -668,7 +669,7 @@ test.group('planning request rule boundaries', (group) => {
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
-    const created = await intentSession(
+    const created = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -686,7 +687,7 @@ test.group('planning request rule boundaries', (group) => {
     const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
     const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
 
-    const refusedUpdate = await intentSession(
+    const refusedUpdate = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -706,7 +707,7 @@ test.group('planning request rule boundaries', (group) => {
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
     )
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -719,7 +720,7 @@ test.group('planning request rule boundaries', (group) => {
     const initial = await readState(companyId, true)
     const color = initial.clients.find((row) => row.companyId === companyId)!.color
     const id = randomUUID()
-    const created = await intentSession(
+    const created = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -735,10 +736,7 @@ test.group('planning request rule boundaries', (group) => {
       )
       .send()
     created.assertStatus(200)
-    const read = await intentSession(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
+    const read = await signedInAs(client.visit('api.planning.show', { companyId }), cookie).send()
     read.assertStatus(200)
     const row = (
       read.body().data as { data: { clients: Array<{ id: string; displayName?: string }> } }

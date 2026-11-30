@@ -1,3 +1,4 @@
+import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { ClientFactory } from '#database/factories/client_factory'
@@ -11,12 +12,12 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  intentSession,
   loginAsMember,
   trusted,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
 import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('independent typed planning operations', (group) => {
   group.setup(() => freshDatabase())
@@ -34,7 +35,7 @@ test.group('independent typed planning operations', (group) => {
     const { cookie } = await loginAsMember()
     // Thursday 1 October repeats on the first of each month; 1 November is a Sunday.
     const first = { ...newAllocation(data), startDate: '2026-10-01', endDate: '2026-10-01' }
-    const committed = await intentSession(
+    const committed = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -88,7 +89,7 @@ test.group('independent typed planning operations', (group) => {
       [[repeated, repeated], 'Entity IDs must be unique.'],
       [[timeOff.id, randomUUID()], 'Entity IDs must be unique.'],
     ] as const) {
-      const refused = await intentSession(
+      const refused = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -117,7 +118,7 @@ test.group('independent typed planning operations', (group) => {
     const { cookie } = await loginAsMember()
     const first = newAllocation(data)
     const before = await readState(companyId, true)
-    const refused = await intentSession(
+    const refused = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -136,7 +137,7 @@ test.group('independent typed planning operations', (group) => {
       'Repeat until must include at least one repeated occurrence.'
     )
     assert.deepEqual(await readState(companyId, true), before)
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -187,7 +188,7 @@ test.group('independent typed planning operations', (group) => {
 
     for (const [index, transition] of transitions.entries()) {
       const mutationId = randomUUID()
-      const response = await intentSession(
+      const response = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -224,7 +225,7 @@ test.group('independent typed planning operations', (group) => {
     const final = await readState(companyId, true)
     assert.isNull(final.clients.find((row) => row.id === clientId)!.archivedAt)
     assert.isNull(final.resources.find((row) => row.id === resourceId)!.archivedAt)
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -247,7 +248,7 @@ test.group('independent typed planning operations', (group) => {
     const clientId = data.clients.find((row) => row.companyId === companyId && !row.builtin)!.id
     const missingId = randomUUID()
 
-    const alreadyActive = await intentSession(
+    const alreadyActive = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -262,7 +263,7 @@ test.group('independent typed planning operations', (group) => {
     assert.equal(replyBody(alreadyActive).code, 'E_NO_CHANGE')
     assert.deepEqual(Object.keys(alreadyActive.body() as object).sort(), ['code', 'error'])
 
-    const missing = await intentSession(
+    const missing = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -277,7 +278,7 @@ test.group('independent typed planning operations', (group) => {
     assert.isString(validationSentence(missing))
     assert.deepEqual(Object.keys(missing.body() as object), ['errors'])
 
-    const archived = await intentSession(
+    const archived = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -289,7 +290,7 @@ test.group('independent typed planning operations', (group) => {
       )
       .send()
     archived.assertStatus(200)
-    const repeated = await intentSession(
+    const repeated = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -304,7 +305,7 @@ test.group('independent typed planning operations', (group) => {
     assert.equal(replyBody(repeated).code, 'E_NO_CHANGE')
     assert.deepEqual(Object.keys(repeated.body() as object).sort(), ['code', 'error'])
 
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -326,7 +327,7 @@ test.group('independent typed planning operations', (group) => {
         !row.builtin &&
         before.projects.some((project) => project.clientId === row.id)
     )!
-    const archived = await intentSession(
+    const archived = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -370,7 +371,7 @@ test.group('independent typed planning operations', (group) => {
     assert.isDefined(before)
 
     for (const operation of ['catalogue.archive', 'catalogue.restore'] as const) {
-      const response = await intentSession(
+      const response = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -385,7 +386,7 @@ test.group('independent typed planning operations', (group) => {
       assert.deepEqual(await db.from('clients').where({ id: internal.id }).first(), before)
     }
 
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -409,7 +410,7 @@ test.group('independent typed planning operations', (group) => {
     const before = await db.from('clients').where({ id: internal.id }).first()
     assert.isDefined(before)
 
-    const renamed = await intentSession(
+    const renamed = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -423,7 +424,7 @@ test.group('independent typed planning operations', (group) => {
     renamed.assertStatus(422)
     assert.isString(validationSentence(renamed))
     assert.deepEqual(await db.from('clients').where({ id: internal.id }).first(), before)
-    const refusedSnapshot = await intentSession(
+    const refusedSnapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -443,7 +444,7 @@ test.group('independent typed planning operations', (group) => {
         fields: { name: 'Second Internal', color: internal.color, builtin: true },
       },
     })
-    const spoofed = await intentSession(
+    const spoofed = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -461,7 +462,7 @@ test.group('independent typed planning operations', (group) => {
       builtin: null,
     })
     assert.deepEqual(await db.from('clients').where({ id: internal.id }).first(), before)
-    const createdSnapshot = await intentSession(
+    const createdSnapshot = await signedInAs<ApiRequest>(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -496,7 +497,7 @@ test.group('independent typed planning operations', (group) => {
         changes: { name: 'Ordinary renamed', builtin: true },
       },
     })
-    const normalRename = await intentSession(
+    const normalRename = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -514,7 +515,7 @@ test.group('independent typed planning operations', (group) => {
       operation: 'catalogue.update',
       entity: { entity: 'clients', id: spoofedId, changes: { builtin: true } },
     })
-    const flagOnly = await intentSession(
+    const flagOnly = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -525,7 +526,7 @@ test.group('independent typed planning operations', (group) => {
     assert.deepEqual(await db.from('clients').where({ id: spoofedId }).first(), ordinaryRenamed)
     assert.deepEqual(await db.from('clients').where({ id: internal.id }).first(), before)
 
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs<ApiRequest>(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -569,7 +570,7 @@ test.group('independent typed planning operations', (group) => {
     const before = await db.from('projects').where({ id: foreignProject.id }).first()
     assert.isDefined(before)
 
-    const refused = await intentSession(
+    const refused = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -584,7 +585,7 @@ test.group('independent typed planning operations', (group) => {
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
     assert.deepEqual(await db.from('projects').where({ id: foreignProject.id }).first(), before)
-    const snapshot = await intentSession(
+    const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -634,7 +635,7 @@ test.group('independent typed planning operations', (group) => {
       color: template.color,
     }).create()
     const { cookie } = await loginAsMember()
-    const response = await intentSession(
+    const response = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )

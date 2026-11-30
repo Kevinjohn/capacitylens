@@ -4,7 +4,6 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import {
   configureAuth,
   resetPlanningFixture,
-  session,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
 import {
@@ -17,6 +16,7 @@ import {
   startMasqueradeAs,
   testUsers,
 } from '#tests/helpers/privacy/restricted_replies'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('restricted values in replies', (group) => {
   group.setup(() => freshDatabase())
@@ -96,7 +96,7 @@ test.group('restricted values in replies', (group) => {
         }
       }
       if (viewToken) {
-        const ended = await session(client.visit('api.masquerade.destroy'), cookie)
+        const ended = await withSessionCookie(client.visit('api.masquerade.destroy'), cookie)
           .json({ token: viewToken, reason: 'explicit' })
           .send()
         ended.assertStatus(200)

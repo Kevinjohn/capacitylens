@@ -4,19 +4,47 @@ import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asDataOwner, asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
-import { captureMail, clearIdentities, signIn, expectStatus } from '#tests/helpers/identities'
 import {
-  companyId,
-  editor,
-  newPassword,
-  post,
-  requestReset,
-  inspect,
-  company,
-} from '#tests/helpers/auth/recovery'
+  withSessionCookie,
+  signedInAs,
+  createFixtureCompanyForOwner,
+} from '#tests/helpers/authenticated_data_fixture'
+import {
+  captureMail,
+  clearIdentities,
+  signIn,
+  expectStatus,
+  createIdentity,
+} from '#tests/helpers/identities'
+import { MembershipFactory } from '#database/factories/membership_factory'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
 
 test.group('password recovery', (group) => {
+  const companyId = 'a-studio'
+  const owner = 'bruce.wayne@wayne.example'
+  const editor = 'clark.kent@wayne.example'
+  const newPassword = 'recovered-password-2026'
+
+  const post = (request: ApiRequest, body: object) =>
+    request.header('sec-fetch-site', 'same-origin').json(body).send()
+
+  const requestReset = (client: ApiClient, email: string) =>
+    post(client.visit('api.password_reset_requests.store'), { email })
+
+  const inspect = async (client: ApiClient, token: string) => {
+    const response = await post(client.visit('api.password_resets.show'), { token })
+    response.assertStatus(200)
+    return ((response.body() as { data: unknown }).data as { valid: boolean }).valid
+  }
+
+  async function company() {
+    const ownerId = await createIdentity(owner, { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
+    const editorId = await createIdentity(editor, { name: 'Clark Kent' })
+    await MembershipFactory.merge({ scopeId: companyId, userId: editorId, role: 'editor' }).create()
+    return { ownerId, editorId }
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
@@ -82,7 +110,7 @@ test.group('password recovery', (group) => {
     const reset = await post(client.visit('api.password_resets.update'), { token, newPassword })
     reset.assertStatus(200)
     assert.equal(reset.header('cache-control'), 'no-store')
-    await expectStatus(asDataOwner(client.visit('api.session.show'), cookie).send(), 401)
+    await expectStatus(withSessionCookie(client.visit('api.session.show'), cookie).send(), 401)
     assert.lengthOf(await db.from('account_sessions').where('user_id', editorId), 0)
     await signIn(client, editor, newPassword)
     assert.isFalse(await inspect(client, token))
@@ -103,7 +131,7 @@ test.group('password recovery', (group) => {
     await requestReset(client, editor)
     const token = mail.tokenFor(editor)
     const ownerUser = await User.findOrFail(ownerId)
-    const changed = await asLoggedInDataOwner(
+    const changed = await signedInAs(
       client.visit('api.members.update', { companyId, userId: editorId }),
       ownerUser
     )

@@ -1,10 +1,6 @@
 import { test } from '@japa/runner'
-import {
-  archiveResource,
-  resetLoggedInDataOwner,
-  roles,
-  setRole,
-} from '#tests/helpers/data/data_owner'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
+import { archiveResource, roles, setRole } from '#tests/helpers/data/data_owner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
@@ -15,15 +11,15 @@ test.group('company export download', (group) => {
   group.setup(() => freshDatabase())
 
   test("serves the role's projected export document", async ({ client, assert }) => {
-    const signedIn = await resetLoggedInDataOwner(client)
-    client = signedIn.client
+    const signedIn = await seedDataOwner()
     await archiveResource()
     await db.from('companies').where('id', 'a-studio').update({ date_style: 'month-day' })
     for (const role of roles) {
-      await setRole(signedIn.userId, role)
-      const response = await client
-        .visit('api.company_export.show', { companyId: 'a-studio' })
-        .send()
+      await setRole(signedIn.id, role)
+      const response = await signedInAs(
+        client.visit('api.company_export.show', { companyId: 'a-studio' }),
+        signedIn
+      ).send()
       response.assertStatus(200)
       assert.equal(
         response.header('content-disposition'),
@@ -46,13 +42,13 @@ test.group('company export download', (group) => {
   })
 
   test("labels only the Owner's export full", async ({ client, assert }) => {
-    const signedIn = await resetLoggedInDataOwner(client)
-    client = signedIn.client
+    const signedIn = await seedDataOwner()
     for (const role of roles) {
-      await setRole(signedIn.userId, role)
-      const response = await client
-        .visit('api.company_export.show', { companyId: 'a-studio' })
-        .send()
+      await setRole(signedIn.id, role)
+      const response = await signedInAs(
+        client.visit('api.company_export.show', { companyId: 'a-studio' }),
+        signedIn
+      ).send()
       response.assertStatus(200)
       const document = JSON.parse(response.text()) as { completeness: string }
       assert.equal(document.completeness, role === 'owner' ? 'full' : 'redacted', role)
@@ -60,14 +56,14 @@ test.group('company export download', (group) => {
   })
 
   test('includes archived rows only for Owner and Admin', async ({ client, assert }) => {
-    const signedIn = await resetLoggedInDataOwner(client)
-    client = signedIn.client
+    const signedIn = await seedDataOwner()
     const archivedId = await archiveResource()
     for (const role of roles) {
-      await setRole(signedIn.userId, role)
-      const response = await client
-        .visit('api.company_export.show', { companyId: 'a-studio' })
-        .send()
+      await setRole(signedIn.id, role)
+      const response = await signedInAs(
+        client.visit('api.company_export.show', { companyId: 'a-studio' }),
+        signedIn
+      ).send()
       response.assertStatus(200)
       const document = JSON.parse(response.text()) as { data: { resources: { id: string }[] } }
       const ids = document.data.resources.map((row) => row.id)
@@ -76,17 +72,18 @@ test.group('company export download', (group) => {
   })
 
   test('refuses a company the caller does not belong to', async ({ client, assert }) => {
-    const signedIn = await resetLoggedInDataOwner(client)
-    client = signedIn.client
-    await db.from('memberships').where({ user_id: signedIn.userId, scope_id: 'a-loft' }).delete()
-    const response = await client.visit('api.company_export.show', { companyId: 'a-loft' }).send()
+    const signedIn = await seedDataOwner()
+    await db.from('memberships').where({ user_id: signedIn.id, scope_id: 'a-loft' }).delete()
+    const response = await signedInAs(
+      client.visit('api.company_export.show', { companyId: 'a-loft' }),
+      signedIn
+    ).send()
     response.assertStatus(403)
     assert.equal((response.body() as unknown as { code: string }).code, 'E_ACCOUNT_MEMBERSHIP_LOST')
   })
 
   test('refuses an export that fails validation with its message', async ({ client, assert }) => {
-    const signedIn = await resetLoggedInDataOwner(client)
-    client = signedIn.client
+    const signedIn = await seedDataOwner()
     const placeholder = await db
       .from('resources')
       .where('company_id', 'a-studio')
@@ -96,7 +93,10 @@ test.group('company export download', (group) => {
       .from('resources')
       .where('id', placeholder.id)
       .update({ avatar_url: 'https://example.test/oracle.png' })
-    const response = await client.visit('api.company_export.show', { companyId: 'a-studio' }).send()
+    const response = await signedInAs(
+      client.visit('api.company_export.show', { companyId: 'a-studio' }),
+      signedIn
+    ).send()
     response.assertStatus(400)
     assert.match(
       (response.body() as unknown as { error: string }).error,

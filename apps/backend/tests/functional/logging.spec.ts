@@ -2,11 +2,9 @@ import { test } from '@japa/runner'
 import { captureLogs } from '#tests/helpers/data/log_capture'
 import {
   createFixtureCompanyForOwner,
-  resetAuthenticatedClient,
-  resetAuthenticatedData,
+  seedDataOwner,
+  signedInAs,
 } from '#tests/helpers/authenticated_data_fixture'
-import { loggedInDataClient } from '#tests/helpers/data/logged_in_client'
-import User from '#models/user'
 import { LoggerFactory } from '@adonisjs/logger/factories'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
@@ -19,7 +17,6 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  session as withPlanningSession,
   loginAsMember,
 } from '#tests/helpers/planning/functional_helpers'
 
@@ -122,7 +119,7 @@ test.group('general HTTP logging privacy', (group) => {
     client,
     assert,
   }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const secret = 'SENTINEL_DISABLED_LOG_PRIVATE_EXCEPTION'
     const originalQuery = Company.query
     env.set('CAPACITYLENS_LOG', '0')
@@ -131,7 +128,10 @@ test.group('general HTTP logging privacy', (group) => {
     }) as typeof Company.query
     try {
       const { output, result } = await captureLogs(() =>
-        client.visit('api.company_state.show').qs({ companyId: 'a-studio' }).send()
+        signedInAs(
+          client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+          owner
+        ).send()
       )
       assert.equal(result.status(), 500)
       assert.include(output, '"event":"http.request.error"')
@@ -151,14 +151,17 @@ test.group('general HTTP logging privacy', (group) => {
     client,
     assert,
   }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const originalQuery = Company.query
     Company.query = (() => {
       throw new Error('secret Bruce Wayne', { cause: new TypeError('inner') })
     }) as typeof Company.query
     try {
       const { output, result } = await captureLogs(() =>
-        client.visit('api.company_state.show').qs({ companyId: 'a-studio' }).send()
+        signedInAs(
+          client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+          owner
+        ).send()
       )
       assert.equal(result.status(), 500)
       const line = output.split('\n').find((entry) => entry.includes('"http.request.error"'))
@@ -178,14 +181,12 @@ test.group('general HTTP logging privacy', (group) => {
     client,
     assert,
   }) => {
-    const session = await resetAuthenticatedData(client, false)
-    await createFixtureCompanyForOwner(session.userId, 'Wayne Enterprises', 'a-studio')
-    client = loggedInDataClient(client, await User.findOrFail(session.userId))
+    const owner = await seedDataOwner(false)
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', 'a-studio')
     const secret = 'SENTINEL_COMPLETION_LOG_FAILURE'
     const { output, result } = await captureLogs(
       () =>
-        client
-          .visit('api.example_data.store', { companyId: 'a-studio' })
+        signedInAs(client.visit('api.example_data.store', { companyId: 'a-studio' }), owner)
           .header('sec-fetch-site', 'same-origin')
           .json({})
           .send(),
@@ -218,7 +219,7 @@ test.group('general HTTP logging privacy', (group) => {
     const data = await resetPlanningFixture()
     const { cookie } = await loginAsMember()
     const { output, result } = await captureLogs(() =>
-      withPlanningSession(client.visit('api.planning_mutations.store', { companyId }), cookie)
+      signedInAs(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({
           mutationId: randomUUID(),
           baseRevision: 0,
@@ -305,11 +306,10 @@ test.group('general HTTP logging privacy', (group) => {
     client,
     assert,
   }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const secret = 'SENTINEL_IMPORT_PARSER_VALUE'
     const { output, result } = await captureLogs(() =>
-      client
-        .visit('api.imports.store')
+      signedInAs(client.visit('api.imports.store'), owner)
         .header('sec-fetch-site', 'same-origin')
         .json({ companyId: 'a-studio', document: { secret }, baseRevision: 0 })
         .send()
@@ -325,14 +325,17 @@ test.group('general HTTP logging privacy', (group) => {
     client,
     assert,
   }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const originalQuery = Company.query
     Company.query = (() => {
       throw new Error(privateError)
     }) as typeof Company.query
     try {
       const captured = await captureLogs(() =>
-        client.visit('api.company_state.show').qs({ companyId: 'a-studio' }).send()
+        signedInAs(
+          client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+          owner
+        ).send()
       )
       assert.notInclude(captured.output, privateError)
       assert.equal(captured.result.status(), 500)

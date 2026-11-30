@@ -5,8 +5,9 @@ import { seed } from '@capacitylens/shared/data/seed'
 import Client from '#models/client'
 import Project from '#models/project'
 import TimeOff from '#models/time_off'
-import { companyId, session } from '#tests/helpers/planning/functional_helpers'
+import { companyId } from '#tests/helpers/planning/functional_helpers'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 // Every named route is classified by whether its reply can carry a restricted value. Routes that can
 // are called for every test user, and the raw reply must not contain a value that user's
@@ -83,7 +84,7 @@ const PREVIEW =
   "Owner only, refused while viewing as: the caller document's name and counts, the revision and a changed flag"
 
 async function send<T extends ApiRequest>(request: T, cookie: string, intent: object) {
-  return session(request, cookie)
+  return withSessionCookie(request, cookie)
     .json({ mutationId: randomUUID(), baseRevision: await readPlanningRevision(companyId), intent })
     .send()
 }
@@ -113,7 +114,7 @@ async function archiveAsOwner(fixture: Fixture, intent: object) {
 
 /** Recolours the marked client under a history, a change every writer may make and undo. */
 async function recolourClient(fixture: Fixture, historyId: string) {
-  return session(
+  return withSessionCookie(
     fixture.client.visit('api.planning_mutations.store', { companyId }),
     fixture.cookie
   )
@@ -134,7 +135,7 @@ async function recolourClient(fixture: Fixture, historyId: string) {
 }
 
 async function stepHistory(fixture: Fixture, step: 'undo' | 'redo', historyId: string) {
-  return session(
+  return withSessionCookie(
     fixture.client.visit(step === 'undo' ? 'api.planning_undo.store' : 'api.planning_redo.store', {
       companyId,
     }),
@@ -162,13 +163,16 @@ export const replies: Record<string, Exposure> = {
     write: false,
     carries: [MARKER_CLIENT, MARKER_PROJECT, MARKER_NOTE],
     call: (fixture) =>
-      session(fixture.client.visit('api.planning.show', { companyId }), fixture.cookie).send(),
+      withSessionCookie(
+        fixture.client.visit('api.planning.show', { companyId }),
+        fixture.cookie
+      ).send(),
   },
   'api.planning_archive.show': {
     write: false,
     carries: [MARKER_ARCHIVED_CLIENT],
     call: (fixture) =>
-      session(
+      withSessionCookie(
         fixture.client.visit('api.planning_archive.show', { companyId }),
         fixture.cookie
       ).send(),
@@ -182,7 +186,7 @@ export const replies: Record<string, Exposure> = {
       ...(canReadInactive(testUser.effective) ? [MARKER_ARCHIVED_CLIENT] : []),
     ],
     call: (fixture) =>
-      session(
+      withSessionCookie(
         fixture.client.visit('api.company_export.show', { companyId }),
         fixture.cookie
       ).send(),
@@ -197,7 +201,7 @@ export const replies: Record<string, Exposure> = {
     ],
     call: (fixture, testUser) => {
       const inactive = canReadInactive(testUser.effective)
-      return session(
+      return withSessionCookie(
         fixture.client
           .visit('api.company_state.show')
           .qs({ companyId, ...(inactive ? { includeInactive: '1' as const } : {}) }),
@@ -467,7 +471,7 @@ export async function prepareMarkers(client: ApiClient, ownerCookie: string) {
 }
 
 export async function readContextToken(client: ApiClient, cookie: string) {
-  const status = await session(client.visit('api.masquerade.show'), cookie).send()
+  const status = await withSessionCookie(client.visit('api.masquerade.show'), cookie).send()
   status.assertStatus(200)
   // The status reply is checked by String(); a missing token fails the masquerade start.
   return String((status.body()!.data as { masqueradeToken: unknown }).masqueradeToken)
@@ -478,7 +482,7 @@ export async function startMasqueradeAs(
   viewerCookie: string,
   targetUserId: string
 ) {
-  return session(
+  return withSessionCookie(
     client
       .visit('api.masquerade.store', { companyId })
       .header('X-Masquerade-Context', await readContextToken(client, viewerCookie)),

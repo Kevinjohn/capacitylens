@@ -1,3 +1,4 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -7,7 +8,6 @@ import {
   companyId,
   configureAuth,
   resetPlanningFixture,
-  session,
   signIn,
   signInAgain,
 } from '#tests/helpers/planning/functional_helpers'
@@ -22,6 +22,7 @@ import {
   restorationBatch,
   consumedAt,
 } from '#tests/helpers/planning/restoration_helpers'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('session-bound allocation restoration', (suite) => {
   suite.setup(() => freshDatabase())
@@ -42,15 +43,7 @@ test.group('session-bound allocation restoration', (suite) => {
     const groupId = deleted.body().data.restoration.replacementGroupId
     const editor = await signIn(client, 'editor')
     const otherSession = await signInAgain(client, owner.email)
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: 'a-loft',
-      user_id: owner.userId,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: 'a-loft', userId: owner.userId }).create()
     const loftRevision = await currentRevision(client, owner.cookie, 'a-loft')
     const loftBefore = await readState('a-loft', true)
     const studioBefore = await readState(companyId, true)
@@ -89,7 +82,10 @@ test.group('session-bound allocation restoration', (suite) => {
     deleted.assertStatus(200)
     const groupId = deleted.body().data.restoration.replacementGroupId
     assert.exists(await restorationBatch(groupId))
-    const signedOut = await session(client.visit('api.session.destroy'), owner.cookie).send()
+    const signedOut = await withSessionCookie(
+      client.visit('api.session.destroy'),
+      owner.cookie
+    ).send()
     signedOut.assertStatus(200)
     assert.notExists(await restorationBatch(groupId))
     assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', groupId), 0)

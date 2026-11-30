@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import type { ApiClient } from '@japa/api-client'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import { addDaysISO } from '@capacitylens/shared/lib/dateMath'
 import { readState } from '#tests/helpers/state_fixture'
-import { companyId, newAllocation, intentSession } from '#tests/helpers/planning/functional_helpers'
+import { companyId, newAllocation } from '#tests/helpers/planning/functional_helpers'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 export const note = 'Gotham night shift briefing'
 
@@ -28,7 +29,7 @@ export async function send(
   mutationId: string = randomUUID(),
   confirmedRestorationCount?: number
 ) {
-  const response = await intentSession(
+  const response = await withSessionCookie<ApiRequest>(
     client.visit('api.planning_mutations.store', { companyId: company }),
     cookie
   )
@@ -109,7 +110,7 @@ export async function stored(id: string) {
 
 /** Allocation ids in the planning read the browser replaces its slice from. */
 export async function readAllocationIds(client: ApiClient, cookie: string) {
-  const snapshot = await intentSession(
+  const snapshot = await withSessionCookie(
     client.visit('api.planning.show', { companyId }),
     cookie
   ).send()
@@ -120,7 +121,7 @@ export async function readAllocationIds(client: ApiClient, cookie: string) {
 }
 
 export async function currentRevision(client: ApiClient, cookie: string, company = companyId) {
-  const snapshot = await intentSession(
+  const snapshot = await withSessionCookie(
     client.visit('api.planning.show', { companyId: company }),
     cookie
   ).send()

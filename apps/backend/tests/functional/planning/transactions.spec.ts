@@ -1,3 +1,4 @@
+import type { ApiRequest } from '@japa/api-client'
 import type { HttpContext } from '@adonisjs/core/http'
 import { masqueradeAdmission } from '#tests/helpers/masquerade_admission'
 import { requestBarrier } from '#tests/helpers/request_barrier'
@@ -15,10 +16,10 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  intentSession,
   loginAsMember,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('planning snapshot and commit boundaries', (group) => {
   group.setup(() => freshDatabase())
@@ -75,7 +76,7 @@ db.exec('COMMIT')`,
     }
     knex.on('query-response', interleave)
     try {
-      const snapshot = await intentSession(
+      const snapshot = await signedInAs<ApiRequest>(
         client.visit('api.planning.show', { companyId }),
         cookie
       ).send()
@@ -88,7 +89,7 @@ db.exec('COMMIT')`,
       knex.off('query-response', interleave)
     }
     assert.equal(externalCommit(), 0)
-    const current = await intentSession(
+    const current = await signedInAs<ApiRequest>(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -121,7 +122,7 @@ db.exec('COMMIT')`,
     }
     knex.on('query', count)
     try {
-      const updated = await intentSession(
+      const updated = await signedInAs(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -171,7 +172,7 @@ db.exec('COMMIT')`,
     })
     const read = async (query: Record<string, string | number>) => {
       queries.length = 0
-      const response = await intentSession(
+      const response = await signedInAs(
         client.visit('api.planning.show', { companyId }).qs(query),
         cookie
       ).send()
@@ -219,7 +220,7 @@ db.exec('COMMIT')`,
       "CREATE TEMP TRIGGER planning_audit_failure BEFORE INSERT ON audit_entries WHEN NEW.entity = 'planning' BEGIN SELECT RAISE(ABORT, 'test audit failure'); END"
     )
     try {
-      const failed = await intentSession(
+      const failed = await signedInAs(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -249,7 +250,7 @@ db.exec('COMMIT')`,
     const allocations = [newAllocation(data), newAllocation(data)]
     const replies = await Promise.all(
       allocations.map((allocation) =>
-        intentSession(client.visit('api.planning_mutations.store', { companyId }), cookie)
+        signedInAs(client.visit('api.planning_mutations.store', { companyId }), cookie)
           .json({
             mutationId: randomUUID(),
             baseRevision: 0,
@@ -271,7 +272,7 @@ db.exec('COMMIT')`,
       ),
       1
     )
-    const current = await intentSession(
+    const current = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -294,7 +295,7 @@ db.exec('COMMIT')`,
     }
     const replies = await Promise.all(
       [1, 2].map(() =>
-        intentSession(client.visit('api.planning_mutations.store', { companyId }), cookie)
+        signedInAs(client.visit('api.planning_mutations.store', { companyId }), cookie)
           .json(input as never)
           .send()
       )
@@ -319,14 +320,14 @@ db.exec('COMMIT')`,
     configureAuth(cleanup)
     const owner = await signIn(client)
     const target = await signIn(client, 'editor')
-    const start = await intentSession(
+    const start = await withSessionCookie(
       client.visit('api.masquerade.store', { companyId }),
       owner.cookie
     )
       .json({ targetUserId: target.userId })
       .send()
     start.assertStatus(200)
-    const snapshot = await intentSession(
+    const snapshot = await withSessionCookie(
       client.visit('api.planning.show', { companyId }),
       owner.cookie
     ).send()
@@ -334,7 +335,7 @@ db.exec('COMMIT')`,
     assert.equal(snapshot.body().data.access.effectiveActorId, target.userId)
     assert.isFalse(snapshot.body().data.access.canWrite)
     const allocation = newAllocation(await readState(companyId, true))
-    const refused = await intentSession(
+    const refused = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       owner.cookie
     )
@@ -360,7 +361,7 @@ db.exec('COMMIT')`,
       configureAuth(cleanup)
       const owner = await signIn(client)
       const target = await signIn(client, 'editor')
-      const started = await intentSession(
+      const started = await withSessionCookie(
         client.visit('api.masquerade.store', { companyId }),
         owner.cookie
       )
@@ -419,7 +420,7 @@ db.exec('COMMIT')`,
       configureAuth(cleanup)
       const owner = await signIn(client)
       const target = await signIn(client, 'editor')
-      const started = await intentSession(
+      const started = await withSessionCookie(
         client.visit('api.masquerade.store', { companyId }),
         owner.cookie
       )

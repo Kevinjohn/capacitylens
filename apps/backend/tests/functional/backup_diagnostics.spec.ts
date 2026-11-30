@@ -7,18 +7,18 @@ import env from '#start/env'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { createBundle } from '@kevinjohn/adonisjs-sqlite-backup'
-import type { ApiClient } from '@japa/api-client'
+import type User from '#models/user'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 
 const schemaIntegrity = new SchemaIntegrityService()
 
 test.group('backup diagnostics', (group) => {
   group.setup(() => freshDatabase())
-  let owner: ApiClient
-  group.each.setup(async ({ context }) => {
-    owner = await resetAuthenticatedClient(context.client)
+  let owner: User
+  group.each.setup(async () => {
+    owner = await seedDataOwner()
   })
 
   test('diagnostics refuse anonymous callers and members below Admin', async ({
@@ -28,7 +28,7 @@ test.group('backup diagnostics', (group) => {
     const anonymous = await client.visit('api.diagnostics.show')
     assert.equal(anonymous.status(), 401)
     await db.from('memberships').update({ role: 'editor' })
-    const editor = await owner.visit('api.diagnostics.show')
+    const editor = await signedInAs(client.visit('api.diagnostics.show'), owner)
     assert.equal(editor.status(), 403)
     assert.notProperty(editor.body(), 'server')
   })
@@ -117,9 +117,10 @@ test.group('backup diagnostics', (group) => {
   })
 
   test('diagnostics reports the last applied migration and no snapshot when none exists', async ({
+    client,
     assert,
   }) => {
-    const response = await owner.visit('api.diagnostics.show')
+    const response = await signedInAs(client.visit('api.diagnostics.show'), owner)
     const latest = await db.from('adonis_schema').select('name').orderBy('id', 'desc').first()
     assert.equal(response.status(), 200)
     assert.deepEqual(response.body().data, {
@@ -133,6 +134,7 @@ test.group('backup diagnostics', (group) => {
   })
 
   test('an unreadable backup directory does not erase verified database diagnostics', async ({
+    client,
     assert,
     cleanup,
   }) => {
@@ -154,7 +156,7 @@ test.group('backup diagnostics', (group) => {
     })
     env.set('CAPACITYLENS_BACKUP_DIR', join(root, 'PRIVATE_BACKUP_TOKEN'))
     const latest = await db.from('adonis_schema').select('name').orderBy('id', 'desc').first()
-    const response = await owner.visit('api.diagnostics.show')
+    const response = await signedInAs(client.visit('api.diagnostics.show'), owner)
     assert.equal(response.status(), 200)
     assert.deepEqual(warnings, [['Diagnostics could not inspect completed backups']])
     const output = JSON.stringify(warnings)
@@ -172,6 +174,7 @@ test.group('backup diagnostics', (group) => {
   })
 
   test('database inspection warnings omit private failures and preserve unavailable diagnostics', async ({
+    client,
     assert,
     cleanup,
   }) => {
@@ -193,7 +196,7 @@ test.group('backup diagnostics', (group) => {
       logger.child = originalChild
       db.from = originalFrom
     })
-    const response = await owner.visit('api.diagnostics.show')
+    const response = await signedInAs(client.visit('api.diagnostics.show'), owner)
     assert.equal(response.status(), 503)
     assert.deepEqual(response.body(), {
       server: {
@@ -213,6 +216,7 @@ test.group('backup diagnostics', (group) => {
   })
 
   test('diagnostics uses the maximum READY manifest time despite name order and file mtime', async ({
+    client,
     assert,
   }) => {
     const dir = mkdtempSync(join(tmpdir(), 'capacitylens-diagnostics-'))
@@ -233,7 +237,7 @@ test.group('backup diagnostics', (group) => {
       utimesSync(older.path, new Date('2020-01-01'), new Date('2020-01-01'))
       utimesSync(newer.path, new Date('2030-01-01'), new Date('2030-01-01'))
       env.set('CAPACITYLENS_BACKUP_DIR', dir)
-      const response = await owner.visit('api.diagnostics.show')
+      const response = await signedInAs(client.visit('api.diagnostics.show'), owner)
       assert.equal(response.status(), 200)
       assert.containsSubset(response.body().data, {
         server: { backup: { newestBackupAt: '2026-10-21T23:00:00.000Z' } },
@@ -243,7 +247,7 @@ test.group('backup diagnostics', (group) => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
-  test('diagnostics does not report an unfinished bundle', async ({ assert }) => {
+  test('diagnostics does not report an unfinished bundle', async ({ client, assert }) => {
     const dir = mkdtempSync(join(tmpdir(), 'capacitylens-diagnostics-'))
     const original = env.get('CAPACITYLENS_BACKUP_DIR')
     try {
@@ -251,7 +255,7 @@ test.group('backup diagnostics', (group) => {
       mkdirSync(partial)
       writeFileSync(join(partial, 'db.sqlite'), 'unfinished')
       env.set('CAPACITYLENS_BACKUP_DIR', dir)
-      const response = await owner.visit('api.diagnostics.show')
+      const response = await signedInAs(client.visit('api.diagnostics.show'), owner)
       assert.equal(response.status(), 200)
       assert.containsSubset(response.body().data, {
         server: { backup: { newestBackupAt: null } },

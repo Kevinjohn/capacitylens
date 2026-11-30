@@ -1,10 +1,11 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { password, signInObservation, userIdByEmail } from '#tests/helpers/membership/members'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { resetState } from '#tests/helpers/state_fixture'
 import { signUpAndIn } from '#tests/helpers/identities'
-import { asDataOwner } from '#tests/helpers/authenticated_data_fixture'
+import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { CompanyFactory } from '#database/factories/company_factory'
 
 test.group('member sign-in tracking lifecycle', (group) => {
@@ -28,30 +29,15 @@ test.group('member sign-in tracking lifecycle', (group) => {
       name: 'Bruce Wayne',
     })
     owner.assertStatus(200)
-    const ownerCookie = owner.cookie('adonis-session')!.value
-    const now = new Date().toISOString()
+    const ownerCookie = owner.cookie('adonis-session')!.value as string
     await CompanyFactory.merge([
       { id: 'a-studio', name: 'Wayne Enterprises', color: '#6366f1' },
       { id: 'a-loft', name: 'Stark Industries', color: '#6366f1' },
     ]).createMany(2)
-    await db.table('memberships').insert([
-      {
-        scope_id: 'a-studio',
-        user_id: await userIdByEmail('bruce.wayne@wayne.example'),
-        role: 'owner',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        scope_id: 'a-loft',
-        user_id: await userIdByEmail('bruce.wayne@wayne.example'),
-        role: 'owner',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-    ])
+    await MembershipFactory.merge([
+      { scopeId: 'a-studio', userId: await userIdByEmail('bruce.wayne@wayne.example') },
+      { scopeId: 'a-loft', userId: await userIdByEmail('bruce.wayne@wayne.example') },
+    ]).createMany(2)
 
     const member = await signUpAndIn(client, {
       email: 'clark.kent@wayne.example',
@@ -60,24 +46,10 @@ test.group('member sign-in tracking lifecycle', (group) => {
     })
     member.assertStatus(200)
     const memberId = await userIdByEmail('clark.kent@wayne.example')
-    await db.table('memberships').insert([
-      {
-        scope_id: 'a-studio',
-        user_id: memberId,
-        role: 'viewer',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        scope_id: 'a-loft',
-        user_id: memberId,
-        role: 'viewer',
-        status: 'active',
-        created_at: now,
-        updated_at: now,
-      },
-    ])
+    await MembershipFactory.merge([
+      { scopeId: 'a-studio', userId: memberId, role: 'viewer' },
+      { scopeId: 'a-loft', userId: memberId, role: 'viewer' },
+    ]).createMany(2)
 
     const signIn = () =>
       client
@@ -92,7 +64,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
 
     const tracking = (companyId: string) =>
       client.visit('api.member_sign_in_tracking.update', { companyId })
-    const enableStudio = await asDataOwner(tracking('a-studio'), ownerCookie)
+    const enableStudio = await withSessionCookie(tracking('a-studio'), ownerCookie)
       .json({ enabled: true })
       .send()
     enableStudio.assertStatus(200)
@@ -109,7 +81,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
     observedStudio.assertStatus(200)
     assert.isNotNull(await signInObservation('a-studio', memberId))
     assert.isNull(await signInObservation('a-loft', memberId))
-    const repeatedEnable = await asDataOwner(tracking('a-studio'), ownerCookie)
+    const repeatedEnable = await withSessionCookie(tracking('a-studio'), ownerCookie)
       .json({ enabled: true })
       .send()
     repeatedEnable.assertStatus(200)
@@ -120,7 +92,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
     assert.equal(repeatedWindow.created_at, firstWindow.created_at)
     assert.isNotNull(await signInObservation('a-studio', memberId))
 
-    const enableLoft = await asDataOwner(tracking('a-loft'), ownerCookie)
+    const enableLoft = await withSessionCookie(tracking('a-loft'), ownerCookie)
       .json({ enabled: true })
       .send()
     enableLoft.assertStatus(200)
@@ -129,7 +101,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
     assert.isNotNull(await signInObservation('a-studio', memberId))
     assert.isNotNull(await signInObservation('a-loft', memberId))
 
-    const disableStudio = await asDataOwner(tracking('a-studio'), ownerCookie)
+    const disableStudio = await withSessionCookie(tracking('a-studio'), ownerCookie)
       .json({ enabled: false })
       .send()
     disableStudio.assertStatus(200)
@@ -146,7 +118,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
     assert.isNull(await signInObservation('a-studio', memberId))
     assert.isNotNull(await signInObservation('a-loft', memberId))
 
-    const reenabledStudio = await asDataOwner(tracking('a-studio'), ownerCookie)
+    const reenabledStudio = await withSessionCookie(tracking('a-studio'), ownerCookie)
       .json({ enabled: true })
       .send()
     reenabledStudio.assertStatus(200)

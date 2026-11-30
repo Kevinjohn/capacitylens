@@ -1,8 +1,12 @@
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
 import { readState } from '#tests/helpers/state_fixture'
-import { asDataOwner, resetAuthenticatedData } from '#tests/helpers/authenticated_data_fixture'
+import {
+  withSessionCookie,
+  resetAuthenticatedData,
+} from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { createIdentity, fixturePassword, signIn } from '#tests/helpers/identities'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
@@ -21,7 +25,10 @@ test.group('password confirmation bindings', (group) => {
     const document = buildCompanyExport(before, { companyId, completeness: 'full' })
     document.data.companies[0]!.name += ' by Lex'
     const issue = async (action: string, intent: unknown) => {
-      const response = await asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+      const response = await withSessionCookie(
+        client.visit('api.password_confirmations.store'),
+        cookie
+      )
         // The helper takes any action and intent, including ones the server refuses.
         .json({ action, companyId, intent, password: fixturePassword } as never)
         .send()
@@ -37,19 +44,11 @@ test.group('password confirmation bindings', (group) => {
       .from('memberships')
       .where({ scope_id: companyId, user_id: userId })
       .update({ role: 'admin' })
-    const now = new Date().toISOString()
-    await db.table('memberships').insert({
-      scope_id: companyId,
-      user_id: successor,
-      role: 'owner',
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    })
+    await MembershipFactory.merge({ scopeId: companyId, userId: successor }).create()
     const { cookie: successorCookie } = await signIn(client, successorEmail)
     const auditBefore = await db.from('audit_entries').where('company_id', companyId)
 
-    const anonymise = await asDataOwner(
+    const anonymise = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       successorCookie
     )
@@ -60,7 +59,7 @@ test.group('password confirmation bindings', (group) => {
       error: 'Confirm this action again.',
       code: 'E_PASSWORD_CONFIRMATION_REQUIRED',
     })
-    const imported = await asDataOwner(client.visit('api.imports.store'), successorCookie)
+    const imported = await withSessionCookie(client.visit('api.imports.store'), successorCookie)
       .json({ companyId, document, baseRevision, confirmationId: importProof })
       .send()
     imported.assertStatus(403)
@@ -92,7 +91,10 @@ test.group('password confirmation bindings', (group) => {
     const before = await readState(companyId, true)
     const baseRevision = await readPlanningRevision()
     const document = buildCompanyExport(before, { companyId, completeness: 'full' })
-    const response = await asDataOwner(client.visit('api.password_confirmations.store'), cookie)
+    const response = await withSessionCookie(
+      client.visit('api.password_confirmations.store'),
+      cookie
+    )
       .json({
         action: 'import',
         companyId,
@@ -102,7 +104,7 @@ test.group('password confirmation bindings', (group) => {
       .send()
     response.assertStatus(200)
     const importProof = (response.body().data as { confirmationId: string }).confirmationId
-    const anonymise = await asDataOwner(
+    const anonymise = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
     )

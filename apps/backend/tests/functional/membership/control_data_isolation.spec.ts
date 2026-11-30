@@ -1,8 +1,10 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { seed } from '@capacitylens/shared/data/seed'
-import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { UserFactory } from '#database/factories/user_factory'
 import { DateTime } from 'luxon'
 
@@ -13,7 +15,7 @@ test.group('membership control-data isolation', (group) => {
     client,
     assert,
   }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const stamp = '2026-10-15T00:00:00.000Z'
     await db.from('account_invitations').where('email', 'diana.prince@wayne.example').delete()
     await db.from('account_member_resources').where('id', 'link-control-isolation').delete()
@@ -30,23 +32,22 @@ test.group('membership control-data isolation', (group) => {
         })
         .create()
     )
-    await db.table('memberships').insert({
-      scope_id: 'a-studio',
-      user_id: 'u-control-isolation',
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId: 'u-control-isolation',
       role: 'viewer',
-      status: 'active',
-      created_at: stamp,
-      updated_at: stamp,
-    })
-    await db.table('account_member_resources').insert({
+      createdAt: DateTime.fromISO(stamp),
+      updatedAt: DateTime.fromISO(stamp),
+    }).create()
+    await MemberResourceFactory.merge({
       id: 'link-control-isolation',
-      company_id: 'a-studio',
-      user_id: 'u-control-isolation',
-      resource_id: resource.id,
+      companyId: 'a-studio',
+      userId: 'u-control-isolation',
+      resourceId: resource.id,
       revision: stamp,
-      created_at: stamp,
-      updated_at: stamp,
-    })
+      createdAt: DateTime.fromISO(stamp),
+      updatedAt: DateTime.fromISO(stamp),
+    }).create()
     await db.table('account_invitations').insert({
       email: 'diana.prince@wayne.example',
       role: 'viewer',
@@ -73,8 +74,7 @@ test.group('membership control-data isolation', (group) => {
       created_at: stamp,
     })
 
-    const exported = await client
-      .visit('api.company_state.show')
+    const exported = await signedInAs(client.visit('api.company_state.show'), owner)
       .qs({ companyId: 'a-studio', includeInactive: '1' })
       .send()
     exported.assertStatus(200)

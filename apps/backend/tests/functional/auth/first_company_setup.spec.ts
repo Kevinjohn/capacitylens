@@ -5,17 +5,54 @@ import env from '#start/env'
 import User from '#models/user'
 import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { asLoggedInDataOwner } from '#tests/helpers/authenticated_data_fixture'
-import { bootstrapInvitation, createIdentity, signIn } from '#tests/helpers/identities'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import {
-  email,
-  password,
-  companyTables,
-  acceptBootstrap,
-  setUp,
-} from '#tests/helpers/auth/first_company_setup'
+  bootstrapInvitation,
+  createIdentity,
+  signIn,
+  rememberSessionCookie,
+} from '#tests/helpers/identities'
+import type { ApiClient } from '@japa/api-client'
 
 test.group('authenticated first company setup', (group) => {
+  const email = 'bruce.wayne@wayne.example'
+  const password = 'company-setup-password-2026'
+  const companyTables = [
+    'companies',
+    'clients',
+    'memberships',
+    'company_planning_revisions',
+    'audit_entries',
+  ]
+
+  /** The fresh-install journey: the printed bootstrap link, accepted with a password. */
+  async function acceptBootstrap(client: ApiClient) {
+    const token = await bootstrapInvitation(email)
+    const preview = await client.visit('api.invitation_links.show', { token }).send()
+    preview.assertStatus(200)
+    const oversized = await client
+      .visit('api.invitation_acceptances.store', { token })
+      .header('sec-fetch-site', 'same-origin')
+      .json({ name: '𐐀'.repeat(101), password })
+      .send()
+    oversized.assertStatus(422)
+    const accepted = await client
+      .visit('api.invitation_acceptances.store', { token })
+      .header('sec-fetch-site', 'same-origin')
+      .json({ name: '𐐀'.repeat(100), password })
+      .send()
+    accepted.assertStatus(201)
+    rememberSessionCookie(accepted)
+    const user = await User.findOrFail((accepted.body().data as { user: { id: string } }).user.id)
+    return { token, cookie: accepted.cookie('adonis-session')!.value as string, accepted, user }
+  }
+
+  async function setUp(client: ApiClient, cookie: string, name = 'Wayne Enterprises') {
+    return withSessionCookie(client.visit('api.first_company_setup.store'), cookie)
+      .json({ name, weekStartsOn: 1, timeZone: 'Etc/GMT' })
+      .send()
+  }
+
   group.each.setup(async () => {
     await freshDatabase()
     await limiter.clear()
@@ -30,7 +67,7 @@ test.group('authenticated first company setup', (group) => {
     assert.isTrue((anonymous.body() as { needsSetup?: boolean }).needsSetup)
     const { token, cookie, accepted, user } = await acceptBootstrap(client)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
-    const before = await asLoggedInDataOwner(client.visit('api.session.show'), user).send()
+    const before = await signedInAs(client.visit('api.session.show'), user).send()
     assert.isTrue(before.body().data.emailVerified)
     assert.isTrue(before.body().data.admission.admitted)
     assert.isTrue(before.body().data.companySetupRequired)
@@ -63,13 +100,13 @@ test.group('authenticated first company setup', (group) => {
       actor_id: userId,
       operation: 'company.initialized',
     })
-    const state = await asLoggedInDataOwner(
+    const state = await signedInAs(
       client.visit('api.company_state.show').qs({ companyId }),
       user
     ).send()
     state.assertStatus(200)
     assert.deepEqual(state.body().data.companies[0].workingDays, [1, 2, 3, 4, 5])
-    const after = await asLoggedInDataOwner(client.visit('api.session.show'), user).send()
+    const after = await signedInAs(client.visit('api.session.show'), user).send()
     assert.isFalse(after.body().data.companySetupRequired)
     const duplicate = await setUp(client, cookie, 'Stark Industries')
     duplicate.assertStatus(409)
@@ -81,11 +118,11 @@ test.group('authenticated first company setup', (group) => {
     assert,
   }) => {
     const { user } = await acceptBootstrap(client)
-    const setup = await asLoggedInDataOwner(client.visit('api.first_company_setup.store'), user)
+    const setup = await signedInAs(client.visit('api.first_company_setup.store'), user)
       .json({ name: 'Wayne Enterprises', weekStartsOn: 0 })
       .send()
     setup.assertStatus(201)
-    const state = await asLoggedInDataOwner(
+    const state = await signedInAs(
       client.visit('api.company_state.show').qs({ companyId: setup.body().data.companyId }),
       user
     ).send()
@@ -113,7 +150,7 @@ test.group('authenticated first company setup', (group) => {
       assert,
     }) => {
       const { user } = await acceptBootstrap(client)
-      const result = await asLoggedInDataOwner(client.visit('api.first_company_setup.store'), user)
+      const result = await signedInAs(client.visit('api.first_company_setup.store'), user)
         .json({ name: 'Wayne Enterprises', ...choice.fields } as never)
         .send()
       result.assertStatus(201)
@@ -140,14 +177,14 @@ test.group('authenticated first company setup', (group) => {
       [{ weekStartsOn: 1, timeZone: '' }, 422],
       [{ weekStartsOn: '1', timeZone: 'Etc/GMT' }, 422],
     ] as const) {
-      const refused = await asLoggedInDataOwner(client.visit('api.first_company_setup.store'), user)
+      const refused = await signedInAs(client.visit('api.first_company_setup.store'), user)
         // Deliberately outside the generated body type, to reach the server's refusal.
         .json({ name: 'Wayne Enterprises', ...extra } as never)
         .send()
       refused.assertStatus(status)
       for (const table of companyTables) assert.lengthOf(await db.from(table), 0)
     }
-    const response = await asLoggedInDataOwner(client.visit('api.first_company_setup.store'), user)
+    const response = await signedInAs(client.visit('api.first_company_setup.store'), user)
       .json({ name: 'Wayne Enterprises', weekStartsOn: 0, timeZone: 'America/New_York' })
       .send()
     response.assertStatus(201)
@@ -215,7 +252,7 @@ test.group('authenticated first company setup', (group) => {
       [{ name: 'Wayne Enterprises', ownerId: 'someone-else' }, 422],
       [['Wayne Enterprises'], 422],
     ] as const) {
-      const result = await asLoggedInDataOwner(client.visit('api.first_company_setup.store'), user)
+      const result = await signedInAs(client.visit('api.first_company_setup.store'), user)
         // Deliberately outside the generated body type, to reach the server's refusal.
         .json(body as never)
         .send()
@@ -255,7 +292,7 @@ test.group('authenticated first company setup', (group) => {
   }) => {
     const { cookie, user } = await acceptBootstrap(client)
     await createIdentity('clark.kent@wayne.example', { name: 'Clark Kent' })
-    const me = await asLoggedInDataOwner(client.visit('api.session.show'), user).send()
+    const me = await signedInAs(client.visit('api.session.show'), user).send()
     assert.isFalse(me.body().data.companySetupRequired)
     const refused = await setUp(client, cookie)
     refused.assertStatus(409)

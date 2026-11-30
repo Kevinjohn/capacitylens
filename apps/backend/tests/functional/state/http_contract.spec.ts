@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { randomUUID } from 'node:crypto'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { replaceWithSeed } from '#tests/helpers/state_fixture'
-import { resetAuthenticatedClient } from '#tests/helpers/authenticated_data_fixture'
+import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import db from '@adonisjs/lucid/services/db'
 import { securityHeaders } from '#tests/helpers/state/http_responses'
 
@@ -11,24 +11,29 @@ test.group('HTTP contract', (group) => {
   group.each.setup(() => replaceWithSeed())
 
   test('validates state queries and scopes the company read', async ({ client, assert }) => {
-    client = await resetAuthenticatedClient(client, true)
-    const empty = await client.visit('api.company_state.show').qs({ companyId: '' })
+    const owner = await seedDataOwner(true)
+    const empty = await signedInAs(client.visit('api.company_state.show'), owner).qs({
+      companyId: '',
+    })
     assert.equal(empty.status(), 422)
     assert.isNotEmpty((empty.body() as unknown as { errors: unknown[] }).errors)
-    const missing = await client.visit('api.company_state.show')
+    const missing = await signedInAs(client.visit('api.company_state.show'), owner)
     assert.equal(missing.status(), 422)
     const refusal = missing.body() as unknown as { errors: Array<{ field: string }> }
     assert.equal(refusal.errors[0]?.field, 'companyId')
-    const repeated = await client
-      .visit('api.company_state.show')
-      .unsafeQs('companyId=a-studio&companyId=a-loft')
+    const repeated = await signedInAs(client.visit('api.company_state.show'), owner).unsafeQs(
+      'companyId=a-studio&companyId=a-loft'
+    )
     assert.equal(repeated.status(), 422)
-    const whitespace = await client.visit('api.company_state.show').unsafeQs('companyId=%20%20')
+    const whitespace = await signedInAs(client.visit('api.company_state.show'), owner).unsafeQs(
+      'companyId=%20%20'
+    )
     assert.equal(whitespace.status(), 422)
     assert.isNotEmpty((whitespace.body() as unknown as { errors: unknown[] }).errors)
-    const invalidInactive = await client
-      .visit('api.company_state.show')
-      .qs({ companyId: 'a-studio', includeInactive: 'true' } as never)
+    const invalidInactive = await signedInAs(client.visit('api.company_state.show'), owner).qs({
+      companyId: 'a-studio',
+      includeInactive: 'true',
+    } as never)
     assert.equal(invalidInactive.status(), 422)
     assert.isNotEmpty((invalidInactive.body() as unknown as { errors: unknown[] }).errors)
     for (const query of [
@@ -36,11 +41,15 @@ test.group('HTTP contract', (group) => {
       'companyId=a-studio&includeInactive=1&includeInactive=1',
       'companyId[unexpected]=1',
     ]) {
-      const invalid = await client.visit('api.company_state.show').unsafeQs(query)
+      const invalid = await signedInAs(client.visit('api.company_state.show'), owner).unsafeQs(
+        query
+      )
       invalid.assertStatus(422)
       assert.isNotEmpty((invalid.body() as unknown as { errors: unknown[] }).errors)
     }
-    const scoped = await client.visit('api.company_state.show').qs({ companyId: 'a-studio' })
+    const scoped = await signedInAs(client.visit('api.company_state.show'), owner).qs({
+      companyId: 'a-studio',
+    })
     assert.equal(scoped.status(), 200)
     assert.deepEqual(
       scoped.body().data.companies.map(({ id }: { id: string }) => id),
@@ -90,21 +99,27 @@ test.group('HTTP contract', (group) => {
     client,
     assert,
   }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const allowed = 'http://localhost:5173'
-    const accepted = await client.visit('health_checks.live').header('origin', allowed)
+    const accepted = await signedInAs(client.visit('health_checks.live'), owner).header(
+      'origin',
+      allowed
+    )
     assert.equal(accepted.header('access-control-allow-origin'), allowed)
     assert.equal(accepted.header('access-control-allow-credentials'), 'true')
 
-    const disallowed = await client
-      .visit('health_checks.live')
-      .header('origin', 'https://attacker.example')
+    const disallowed = await signedInAs(client.visit('health_checks.live'), owner).header(
+      'origin',
+      'https://attacker.example'
+    )
     assert.isUndefined(disallowed.header('access-control-allow-origin'))
     assert.isUndefined(disallowed.header('access-control-allow-credentials'))
     assert.equal(disallowed.status(), 200)
 
-    const preflight = await client
-      .options('/api/v1/companies/a-studio/planning/mutations')
+    const preflight = await signedInAs(
+      client.options('/api/v1/companies/a-studio/planning/mutations'),
+      owner
+    )
       .header('origin', allowed)
       .header('access-control-request-method', 'POST')
       .header('access-control-request-headers', 'content-type')
@@ -112,7 +127,10 @@ test.group('HTTP contract', (group) => {
     assert.equal(preflight.header('access-control-allow-origin'), allowed)
     assert.equal(preflight.header('access-control-allow-credentials'), 'true')
 
-    const planning = await client.visit('api.planning.show', { companyId: 'a-studio' })
+    const planning = await signedInAs(
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
+      owner
+    )
     assert.equal(planning.status(), 200)
     const write = {
       mutationId: randomUUID(),
@@ -126,15 +144,19 @@ test.group('HTTP contract', (group) => {
         },
       },
     }
-    const allowedWrite = await client
-      .visit('api.planning_mutations.store', { companyId: 'a-studio' })
+    const allowedWrite = await signedInAs(
+      client.visit('api.planning_mutations.store', { companyId: 'a-studio' }),
+      owner
+    )
       .header('origin', allowed)
       .header('sec-fetch-site', 'cross-site')
       .json(write)
     assert.equal(allowedWrite.status(), 200)
 
-    const disallowedWrite = await client
-      .visit('api.planning_mutations.store', { companyId: 'a-studio' })
+    const disallowedWrite = await signedInAs(
+      client.visit('api.planning_mutations.store', { companyId: 'a-studio' }),
+      owner
+    )
       .header('origin', 'https://attacker.example')
       .header('sec-fetch-site', 'cross-site')
       .json(write)
@@ -143,14 +165,18 @@ test.group('HTTP contract', (group) => {
     assert.equal(disallowedWrite.header('x-content-type-options'), 'nosniff')
     assert.equal(disallowedWrite.header('x-frame-options'), 'DENY')
 
-    const originlessCrossSite = await client
-      .visit('api.planning_mutations.store', { companyId: 'a-studio' })
+    const originlessCrossSite = await signedInAs(
+      client.visit('api.planning_mutations.store', { companyId: 'a-studio' }),
+      owner
+    )
       .header('sec-fetch-site', 'cross-site')
       .json(write)
     assert.equal(originlessCrossSite.status(), 403)
 
-    const tlsTerminatedOtherHost = await client
-      .visit('api.planning_mutations.store', { companyId: 'a-studio' })
+    const tlsTerminatedOtherHost = await signedInAs(
+      client.visit('api.planning_mutations.store', { companyId: 'a-studio' }),
+      owner
+    )
       .header('host', 'capacity.example.com')
       .header('origin', 'https://other.example.com')
       .json(write)
@@ -159,11 +185,11 @@ test.group('HTTP contract', (group) => {
   })
 
   test('diagnostics preserves the unavailable database projection', async ({ client, assert }) => {
-    client = await resetAuthenticatedClient(client, true)
+    const owner = await seedDataOwner(true)
     const record = await db.from('adonis_schema').orderBy('id').first()
     await db.from('adonis_schema').where('id', record!.id).delete()
     try {
-      const response = await client.visit('api.diagnostics.show')
+      const response = await signedInAs(client.visit('api.diagnostics.show'), owner)
       assert.equal(response.status(), 503)
       assert.deepEqual(response.body(), {
         server: {

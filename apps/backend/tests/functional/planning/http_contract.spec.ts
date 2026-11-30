@@ -1,3 +1,5 @@
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -15,7 +17,6 @@ import {
   configureAuth,
   newAllocation,
   resetPlanningFixture,
-  intentSession,
   loginAsMember,
   signIn,
   trusted,
@@ -27,6 +28,7 @@ import {
   PLANNING_MUTATION_RETENTION_MS,
   StorageMaintenanceService,
 } from '#services/storage_maintenance_service'
+import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 const planningRevisions = new PlanningRevisionService()
 const settings = await app.container.make(SettingsIntentService)
@@ -53,7 +55,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .from('clients')
       .where('id', hidden.id)
       .update({ name: 'Wayne secret', is_private: true, code_name: 'Nightwing' })
-    const response = await intentSession(
+    const response = await signedInAs<ApiRequest>(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -70,7 +72,7 @@ test.group('authenticated typed planning transactions', (group) => {
         .body()
         .data.data.clients.every((row: { companyId: string }) => row.companyId === companyId)
     )
-    const foreign = await intentSession(
+    const foreign = await signedInAs(
       client.visit('api.planning.show', { companyId: 'a-loft' }),
       cookie
     ).send()
@@ -83,10 +85,7 @@ test.group('authenticated typed planning transactions', (group) => {
   test('read carries no capacity figures', async ({ client, assert, cleanup }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember('viewer')
-    const read = await intentSession(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
+    const read = await signedInAs(client.visit('api.planning.show', { companyId }), cookie).send()
     read.assertStatus(200)
     assert.equal(read.body().data.content, 'full')
     // The browser derives capacity from these rows and today with the shared rule.
@@ -130,7 +129,7 @@ test.group('authenticated typed planning transactions', (group) => {
       },
     ]
     for (const [baseRevision, intent] of intents.entries()) {
-      const created = await intentSession(
+      const created = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         owner.cookie
       )
@@ -160,7 +159,7 @@ test.group('authenticated typed planning transactions', (group) => {
     )
     for (const role of ['owner', 'admin', 'editor', 'viewer'] as const) {
       const { cookie } = role === 'owner' ? owner : await loginAsMember(role)
-      const response = await intentSession(
+      const response = await signedInAs<ApiRequest>(
         client.visit('api.planning.show', { companyId }),
         cookie
       ).send()
@@ -211,7 +210,7 @@ test.group('authenticated typed planning transactions', (group) => {
     assert.exists(archivedActivity)
     type Days = { available: number[]; over: boolean[] }
     const readWindow = async () => {
-      const response = await intentSession(
+      const response = await signedInAs<ApiRequest>(
         client.visit('api.planning.show', { companyId }),
         cookie
       ).send()
@@ -246,7 +245,7 @@ test.group('authenticated typed planning transactions', (group) => {
         endDate: date,
         hoursPerDay: 24,
       }
-      const created = await intentSession(
+      const created = await signedInAs(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -284,7 +283,10 @@ test.group('authenticated typed planning transactions', (group) => {
     const { cookie, userId } = await loginAsMember('editor')
     await db.transaction((trx) => planningRevisions.advancePlanningRevision(trx, companyId))
     const read = (query: Record<string, string | number>) =>
-      intentSession(client.visit('api.planning.show', { companyId }).qs(query), cookie).send()
+      signedInAs<ApiRequest>(
+        client.visit('api.planning.show', { companyId }).qs(query),
+        cookie
+      ).send()
 
     const unchanged = await read({ ifRevision: 1 })
     unchanged.assertStatus(200)
@@ -336,7 +338,7 @@ test.group('authenticated typed planning transactions', (group) => {
       baseRevision: 0,
       intent: { operation: 'allocation.create', allocation },
     }
-    const created = await intentSession(
+    const created = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -362,7 +364,7 @@ test.group('authenticated typed planning transactions', (group) => {
       [['allocations', allocation.id]]
     )
     assert.deepEqual(changes.removed, [])
-    const read = await intentSession(
+    const read = await signedInAs<ApiRequest>(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -371,7 +373,7 @@ test.group('authenticated typed planning transactions', (group) => {
     assert.isTrue(
       read.body().data.data.allocations.some((row: { id: string }) => row.id === allocation.id)
     )
-    const duplicate = await intentSession(
+    const duplicate = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -383,7 +385,7 @@ test.group('authenticated typed planning transactions', (group) => {
     await new StorageMaintenanceService().prunePlanningMutations(
       new Date(Date.now() + PLANNING_MUTATION_RETENTION_MS - 60_000)
     )
-    const retained = await intentSession(
+    const retained = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -391,7 +393,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .send()
     retained.assertStatus(409)
     assert.equal((retained.body() as unknown as { code: string }).code, 'E_MUTATION_ID_REUSED')
-    const stale = await intentSession(
+    const stale = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -407,7 +409,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .send()
     stale.assertStatus(409)
     assert.equal((stale.body() as unknown as { code: string }).code, 'E_STALE_REVISION')
-    const moved = await intentSession(
+    const moved = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -580,7 +582,7 @@ test.group('authenticated typed planning transactions', (group) => {
     assert.lengthOf(operations, 38)
     for (const [revision, build] of operations.entries()) {
       const intent = build()
-      const reply = await intentSession(
+      const reply = await withSessionCookie(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
@@ -645,7 +647,7 @@ test.group('authenticated typed planning transactions', (group) => {
         occurrence: { id, startDate: '2026-11-09', endDate: '2026-11-13' },
       },
     }
-    const response = await intentSession(
+    const response = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -675,7 +677,7 @@ test.group('authenticated typed planning transactions', (group) => {
       after.allocations.find((row) => row.id === source.id),
       source
     )
-    const replay = await intentSession(
+    const replay = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -713,20 +715,17 @@ test.group('authenticated typed planning transactions', (group) => {
         .where('id', person.id)
         .update({ avatar_url: imageFor(person.id) })
     }
-    const now = new Date().toISOString()
     for (const [memberId, resourceId] of [
       [userId, linked.id],
       [suspendedUserId, suspendedLink.id],
     ]) {
-      await db.table('account_member_resources').insert({
+      await MemberResourceFactory.merge({
         id: randomUUID(),
-        created_at: now,
-        updated_at: now,
-        company_id: companyId,
-        user_id: memberId,
-        resource_id: resourceId,
+        companyId,
+        userId: memberId,
+        resourceId,
         revision: randomUUID(),
-      })
+      }).create()
     }
     await db
       .from('memberships')
@@ -741,7 +740,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .where('id', foreign.id)
       .update({ avatar_url: imageFor(foreign.id) })
 
-    const response = await intentSession(
+    const response = await signedInAs<ApiRequest>(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
@@ -768,7 +767,7 @@ test.group('authenticated typed planning transactions', (group) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
     const allocation = newAllocation(await readState(companyId, true))
-    const created = await intentSession(
+    const created = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -780,7 +779,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .send()
     created.assertStatus(200)
     const before = await readState(companyId, true)
-    const occupied = await intentSession(
+    const occupied = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -793,7 +792,7 @@ test.group('authenticated typed planning transactions', (group) => {
     occupied.assertStatus(422)
     assert.isString(validationSentence(occupied))
     const missingId = randomUUID()
-    const missing = await intentSession(
+    const missing = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -827,7 +826,7 @@ test.group('authenticated typed planning transactions', (group) => {
     const data = await readState(companyId, true)
     const allocation = data.allocations.find((row) => row.companyId === companyId)!
     const before = await readState(companyId, true)
-    const response = await intentSession(
+    const response = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
@@ -849,7 +848,7 @@ test.group('authenticated typed planning transactions', (group) => {
       await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
       0
     )
-    const current = await intentSession(
+    const current = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
