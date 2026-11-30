@@ -63,12 +63,48 @@ describe('InviteAccept outcomes', () => {
     )
   })
 
-  it('reports a not-found preview as an invalid invitation', async () => {
-    answer(new Response(null, { status: 404 }))
+  it.each([400, 404, 422])('reports a %i preview as an invalid invitation', async (status) => {
+    answer(new Response(null, { status }))
     renderPage()
     expect(await screen.findByTestId('invite-error')).toHaveTextContent(
       'This invitation is invalid or has expired'
     )
+  })
+
+  it('fetches a new preview when the token prop changes without remounting', async () => {
+    const log = createRequestLog()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>(async (input, init) => {
+        log.record(input, init)
+        const rawBody = input instanceof Request ? await input.clone().text() : String(init?.body)
+        const { token } = JSON.parse(rawBody) as { token: string }
+        return Response.json({
+          data: {
+            ...preview,
+            email: token === 'first-token' ? 'clark.kent@wayne.test' : 'diana.prince@wayne.test',
+          },
+        })
+      })
+    )
+    const { rerender } = render(
+      <StrictMode>
+        <InviteAccept token="first-token" />
+      </StrictMode>
+    )
+    expect(await screen.findByText(/clark\.kent@wayne\.test/)).toBeInTheDocument()
+    rerender(
+      <StrictMode>
+        <InviteAccept token="second-token" />
+      </StrictMode>
+    )
+    expect(await screen.findByText(/diana\.prince@wayne\.test/)).toBeInTheDocument()
+    const calls = await log.read()
+    expect(calls).toHaveLength(2)
+    expect(calls.map((call) => JSON.parse(String(call.body)))).toEqual([
+      { token: 'first-token' },
+      { token: 'second-token' },
+    ])
   })
 
   it('shows the company name from the preview', async () => {

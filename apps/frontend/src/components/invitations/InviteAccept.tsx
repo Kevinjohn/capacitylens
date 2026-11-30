@@ -46,12 +46,20 @@ function buildInitialState(token: string | undefined): State {
 
 function useInvitePreview(token: string | undefined) {
   const [state, setState] = useState<State>(() => buildInitialState(token))
-  const preview = useRef<ReturnType<typeof readInvitationPreview> | null>(null)
+  const preview = useRef<{
+    token: string
+    request: ReturnType<typeof readInvitationPreview>
+  } | null>(null)
   useEffect(() => {
-    if (!token) return
+    if (!token) {
+      preview.current = null
+      return
+    }
     let current = true
-    preview.current ??= readInvitationPreview(token)
-    preview.current
+    if (preview.current?.token !== token) {
+      preview.current = { token, request: readInvitationPreview(token) }
+    }
+    preview.current.request
       .then((result) => {
         if (!current) return
         setState(
