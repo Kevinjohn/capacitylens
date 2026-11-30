@@ -6,7 +6,7 @@ import {
   getPasswordLengthFailure,
 } from '@capacitylens/shared/domain/password'
 import { authApi } from '@/auth/authApi'
-import { resolvePasswordScreeningMessage } from '@/auth/passwordScreening'
+import { resolvePasswordScreeningMessage } from '@/lib/errorMessage'
 import { useFieldError } from '@/hooks/useFieldError'
 import { m } from '@/i18n'
 

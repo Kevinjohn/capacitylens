@@ -1,14 +1,9 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
-import {
-  E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED,
-  isCommittedFailure,
-} from '@kevinjohn/adonisjs-account-kit/errors'
+import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import capacitylens from '#config/capacitylens'
-import EmailInUseException from '#exceptions/email_in_use_exception'
-import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
 import SignUpClosedException from '#exceptions/sign_up_closed_exception'
+import { AccountRequestService } from '#services/account_kit/account_request_service'
 import { PasswordSignInService } from '#services/auth/password_sign_in_service'
 import { signUpValidator } from '#validators/new_account'
 import { requestData } from '#validators/request_rules'
@@ -19,13 +14,16 @@ import { InstallationCompanyService } from '#services/installation_company_servi
 export default class NewAccountController {
   #passwordSignIn: PasswordSignInService
   #installationCompany: InstallationCompanyService
+  #accountRequests: AccountRequestService
 
   constructor(
     passwordSignIn: PasswordSignInService,
-    installationCompany: InstallationCompanyService
+    installationCompany: InstallationCompanyService,
+    accountRequests: AccountRequestService
   ) {
     this.#passwordSignIn = passwordSignIn
     this.#installationCompany = installationCompany
+    this.#accountRequests = accountRequests
   }
 
   /**
@@ -41,18 +39,12 @@ export default class NewAccountController {
       throw new SignUpClosedException()
     }
     try {
-      await accountKit.registration.register({
+      await this.#accountRequests.registerAccount({
         email,
         password: body.password,
         registrationData: { name },
       })
     } catch (error) {
-      if (error instanceof FirstCompanyPendingException) {
-        throw new SignUpClosedException()
-      }
-      if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
-        throw new EmailInUseException()
-      }
       // The account exists; only the confirmation email may be missing, and it can be resent.
       if (!isCommittedFailure(error)) throw error
       logger.warn({ code: 'SIGN_UP_FOLLOW_UP_FAILED' }, 'Sign-up follow-up failed')
