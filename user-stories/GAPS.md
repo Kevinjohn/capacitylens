@@ -19,17 +19,6 @@ of every implementation guarantee.
 | Dismiss after a refused deletion                    | A user who receives a deletion refusal can recover from the open confirmation.                                           | A failed time-off, closure or discipline deletion leaves the [confirmation](../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L31) open with a notice. The [confirm dialog](../apps/frontend/src/components/common/dialogs.tsx#L202) keeps its confirmed state, so dismissal stays blocked.                                                                                                                                            |
 | Placeholder assignment copy                         | The form should describe the actual project choices.                                                                     | [Allocation target fields](../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx) can show **Placeholder — locked to its bound project** for an unbound placeholder. Without a bound project, the [project options](../apps/frontend/src/components/scheduler/allocationDialogSelection.ts) follow the ordinary choice rules.                                                                                                        |
 
-### Password-context screening qualification
-
-[The account decision](../DECISIONS.md#accounts-admission-and-security) says new passwords reject
-the account's email address or local part. The configured
-[Account Kit password rules](../apps/backend/config/account_kit.ts) enable this check, but the
-[pinned 0.12.0 implementation](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.12.0/src/password_screening.ts#L31)
-only matches context terms of at least four Unicode characters after normalisation. A shorter
-local part alone therefore does not cause a context refusal. The password stories and account
-guide describe this threshold. Confirm whether the decision's shorthand intends this package
-minimum; requiring shorter matches would need a separate package-policy change.
-
 ### Further behaviour to reconcile
 
 - **Planning conflicts can disappear.** The [planning cache](../apps/frontend/src/data/planning/planningCache.ts#L546)
@@ -95,6 +84,12 @@ minimum; requiring shorter matches would need a separate package-policy change.
   progress. See [Switch draw mode](toolbar/US-TBR-05-draw-mode.md).
 
 ## Resolved catalogue gaps
+
+- **Password-context wording — clarified.** The
+  [account decision](../DECISIONS.md#accounts-admission-and-security) now specifies a local part
+  of at least four characters, matching the
+  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.12.0/src/password_screening.ts#L31)
+  and the password stories. Product behaviour is unchanged.
 
 - **Company rename — fixed by [#2675](https://github.com/Kevinjohn/capacitylens/pull/2675).**
   Editors and higher can rename the company in Settings; Viewers see read-only text. The
