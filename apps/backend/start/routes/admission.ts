@@ -18,7 +18,7 @@ router
               .apiOnly()
               .only(['index', 'destroy'])
               .use('index', sensitive())
-            router.post('/invitations/:id/resend', [controllers.InvitationDeliveries, 'store'])
+            router.post('/invitations/:id/deliveries', [controllers.InvitationDeliveries, 'store'])
           })
           .prefix('/companies/:companyId')
           .use(middleware.companyScope())
@@ -30,7 +30,7 @@ router
     router
       .group(() => {
         router.get('/preview', [controllers.InvitationLinks, 'show'])
-        router.post('/sign-up', [controllers.InvitationAcceptances, 'store'])
+        router.post('/acceptance', [controllers.InvitationAcceptances, 'store'])
       })
       .prefix('/invitations/:token')
       .where('token', /^[^/\s]+$/)
@@ -41,8 +41,8 @@ router
         router
           .group(() => {
             router.get('/', [controllers.Admission, 'show']).use(sensitive())
-            router.post('/request', [controllers.AdmissionRequests, 'store'])
             router.get('/requests', [controllers.AdmissionRequests, 'index']).use(sensitive())
+            router.post('/requests', [controllers.AdmissionRequests, 'store'])
             router
               .group(() => {
                 router.post('/approve', [controllers.AdmissionApprovals, 'store'])
@@ -56,7 +56,7 @@ router
             middleware.auth({ guards: ['web_effective'] }),
           ])
         router
-          .post('/complete', [controllers.Memberships, 'store'])
+          .post('/membership', [controllers.Memberships, 'store'])
           .use([
             middleware.accountGate({ access: 'admitted' }),
             middleware.auth({ guards: ['web_effective'] }),
