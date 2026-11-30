@@ -12,6 +12,7 @@ import type { Option } from '@/components/common/ui'
 import { FieldError } from '@/components/ui/field'
 import { buildAllocationStatusOptions } from '@/lib/metadata'
 import { formatShortDateEndpoint } from '@/lib/dateDisplay'
+import { useDateStyle } from '@/store/useDateStyle'
 import {
   AllocationControlColumn,
   AllocationSpanRow,
@@ -204,6 +205,7 @@ function RepeatFields(props: RepeatProps) {
 }
 
 function RepeatPreview(props: RepeatProps) {
+  const dateStyle = useDateStyle()
   if (!props.repeatExpansion || !props.repeatLastStart) return null
   // Date repeat limits against their first occurrence so a cutoff in another year cannot look earlier than the booking.
   const anchor = props.repeatExpansion.startDates[0] ?? props.repeatLastStart
@@ -212,8 +214,8 @@ function RepeatPreview(props: RepeatProps) {
       <p className="text-xs text-muted-foreground">
         {m.form_allocation_repeat_preview({
           count: props.repeatExpansion.startDates.length,
-          repeatUntil: formatShortDateEndpoint(props.repeatUntil, anchor),
-          lastStart: formatShortDateEndpoint(props.repeatLastStart, anchor),
+          repeatUntil: formatShortDateEndpoint(props.repeatUntil, anchor, dateStyle),
+          lastStart: formatShortDateEndpoint(props.repeatLastStart, anchor, dateStyle),
         })}
       </p>
     </AllocationControlColumn>

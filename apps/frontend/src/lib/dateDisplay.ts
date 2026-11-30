@@ -6,7 +6,8 @@ import type { DateStyle, ISODate } from '@capacitylens/shared/types/entities'
 
 // Pure presentation formatting keeps human date strings separate from scheduler geometry.
 // Valid ISO dates are a caller precondition, so formatting errors propagate as validation faults.
-// Company date style is mirrored for render-time formatting; locale comes from the i18n seam.
+// Every styled formatter takes the company date style from its caller (`useDateStyle()` in React);
+// locale comes from the i18n seam.
 // Preserve year context across year boundaries and keep accessible endpoints complete when
 // there is no visible range to establish context.
 
@@ -24,20 +25,9 @@ const DATE_STYLE_DESCRIPTORS: Record<DateStyle, DateStyleDescriptor> = {
   'month-day-ordinal': { monthFirst: true, ordinal: true },
 }
 
-// Mirror date style before notifying subscribers so synchronous formatters agree
-// with the company snapshot. Consumers still need the style in memo dependencies
-// because changing the mirror alone cannot trigger a render.
-let activeDateStyle: DateStyle = DEFAULT_DATE_STYLE
-
-/** Sets the validated date style used by synchronous formatters. */
-export function setActiveDateStyle(style: DateStyle): void {
-  // Treat unknown styles as the default so a hand-edited row cannot break date
-  // rendering.
-  activeDateStyle = DATE_STYLES.includes(style) ? style : DEFAULT_DATE_STYLE
-}
-
-function resolveDescriptor(): DateStyleDescriptor {
-  return DATE_STYLE_DESCRIPTORS[activeDateStyle]
+// Treat an unknown style as the default so a hand-edited row cannot break date rendering.
+function resolveDescriptor(style: DateStyle): DateStyleDescriptor {
+  return DATE_STYLE_DESCRIPTORS[DATE_STYLES.includes(style) ? style : DEFAULT_DATE_STYLE]
 }
 
 // Keep ordinal choice separate from weekday display because terse and full date forms use different conventions.
@@ -58,7 +48,6 @@ function buildPattern(descriptor: DateStyleDescriptor, parts: DateParts): string
   return descriptor.monthFirst ? `${core}, yyyy` : `${core} yyyy`
 }
 
-// Resolve date style once per format so the endpoints cannot disagree if the mirror changes.
 type PartsFor = (descriptor: DateStyleDescriptor) => DateParts
 
 interface RangeOptions {
@@ -69,12 +58,13 @@ interface RangeOptions {
 interface RangeInput {
   startDate: ISODate
   endDate: ISODate
+  style: DateStyle
   partsFor: PartsFor
   options?: RangeOptions
 }
 
-function formatSingle(date: ISODate, partsFor: PartsFor): string {
-  const descriptor = resolveDescriptor()
+function formatSingle(date: ISODate, style: DateStyle, partsFor: PartsFor): string {
+  const descriptor = resolveDescriptor(style)
   return format(parseDate(date), buildPattern(descriptor, partsFor(descriptor)), {
     locale: readActiveDateLocale(),
   })
@@ -82,9 +72,9 @@ function formatSingle(date: ISODate, partsFor: PartsFor): string {
 
 // Collapse repeated month and year context within a range, but preserve both years
 // across a year boundary so the duration remains unambiguous.
-function formatRange({ startDate, endDate, partsFor, options = {} }: RangeInput): string {
-  if (startDate === endDate) return formatSingle(startDate, partsFor)
-  const descriptor = resolveDescriptor()
+function formatRange({ startDate, endDate, style, partsFor, options = {} }: RangeInput): string {
+  if (startDate === endDate) return formatSingle(startDate, style, partsFor)
+  const descriptor = resolveDescriptor(style)
   const parts = partsFor(descriptor)
   const locale = readActiveDateLocale()
   const start = parseDate(startDate)
@@ -133,8 +123,8 @@ const buildShortParts = (): DateParts => ({
  * glance ("who · when · how long") instead of as a sentence. The ordinal always shows here
  * regardless of style; only day/month order follows the style.
  */
-export function formatShortDate(date: ISODate): string {
-  return formatSingle(date, buildShortParts)
+export function formatShortDate(date: ISODate, style: DateStyle): string {
+  return formatSingle(date, style, buildShortParts)
 }
 
 /**
@@ -143,8 +133,12 @@ export function formatShortDate(date: ISODate): string {
  * 8th Jul"); crossing a year shows the year too. A same-day range degrades to
  * {@link formatShortDate}.
  */
-export function formatShortDateRange(startDate: ISODate, endDate: ISODate): string {
-  return formatRange({ startDate, endDate, partsFor: buildShortParts })
+export function formatShortDateRange(
+  startDate: ISODate,
+  endDate: ISODate,
+  style: DateStyle
+): string {
+  return formatRange({ startDate, endDate, style, partsFor: buildShortParts })
 }
 
 const buildDayMonthParts = (descriptor: DateStyleDescriptor): DateParts => ({
@@ -154,12 +148,12 @@ const buildDayMonthParts = (descriptor: DateStyleDescriptor): DateParts => ({
   year: false,
 })
 
-/** Formats day and abbreviated month without weekday or year. Active style controls
+/** Formats day and abbreviated month without weekday or year. The style controls
  * their order and whether the day has an ordinal. Standalone range endpoints should
  * use formatDayMonthEndpoint to retain cross-year context.
  */
-export function formatDayMonth(date: ISODate): string {
-  return formatSingle(date, buildDayMonthParts)
+export function formatDayMonth(date: ISODate, style: DateStyle): string {
+  return formatSingle(date, style, buildDayMonthParts)
 }
 
 /**
@@ -167,8 +161,12 @@ export function formatDayMonth(date: ISODate): string {
  * "9 Sep – 14 Oct" crossing months, and both years spelled out when the range crosses one. A
  * same-day range degrades to {@link formatDayMonth}.
  */
-export function formatDayMonthRange(startDate: ISODate, endDate: ISODate): string {
-  return formatRange({ startDate, endDate, partsFor: buildDayMonthParts })
+export function formatDayMonthRange(
+  startDate: ISODate,
+  endDate: ISODate,
+  style: DateStyle
+): string {
+  return formatRange({ startDate, endDate, style, partsFor: buildDayMonthParts })
 }
 
 /**
@@ -177,10 +175,15 @@ export function formatDayMonthRange(startDate: ISODate, endDate: ISODate): strin
  * establish the ordered calendar context, and the cell is too narrow to spend two lines on it. Do
  * not use this anywhere a range stands alone. That is what the year exists for.
  */
-export function formatWeekColumnRange(startDate: ISODate, endDate: ISODate): string {
+export function formatWeekColumnRange(
+  startDate: ISODate,
+  endDate: ISODate,
+  style: DateStyle
+): string {
   return formatRange({
     startDate,
     endDate,
+    style,
     partsFor: buildDayMonthParts,
     options: { collapseYearBoundary: true },
   })
@@ -196,16 +199,27 @@ export function formatWeekColumnRange(startDate: ISODate, endDate: ISODate): str
  * through the year rather than the twelve days it is. Inside one year the output is exactly
  * {@link formatDayMonth}.
  */
-export function formatDayMonthEndpoint(date: ISODate, counterpart: ISODate): string {
-  return formatSingle(date, (descriptor) => ({
+export function formatDayMonthEndpoint(
+  date: ISODate,
+  counterpart: ISODate,
+  style: DateStyle
+): string {
+  return formatSingle(date, style, (descriptor) => ({
     ...buildDayMonthParts(descriptor),
     year: isCrossYear(date, counterpart),
   }))
 }
 
 /** The {@link formatShortDate} counterpart to {@link formatDayMonthEndpoint}: weekday, and the year only across one. */
-export function formatShortDateEndpoint(date: ISODate, counterpart: ISODate): string {
-  return formatSingle(date, () => ({ ...buildShortParts(), year: isCrossYear(date, counterpart) }))
+export function formatShortDateEndpoint(
+  date: ISODate,
+  counterpart: ISODate,
+  style: DateStyle
+): string {
+  return formatSingle(date, style, () => ({
+    ...buildShortParts(),
+    year: isCrossYear(date, counterpart),
+  }))
 }
 
 function isCrossYear(date: ISODate, counterpart: ISODate): boolean {
@@ -231,8 +245,12 @@ const scheduleParts = (descriptor: DateStyleDescriptor): DateParts => ({
  * same-year range carries the year once, while a range crossing a year boundary carries a full
  * date at both endpoints. A one-day range is rendered as one full date.
  */
-export function formatScheduleDateRange(startDate: ISODate, endDate: ISODate): string {
-  return formatRange({ startDate, endDate, partsFor: scheduleParts })
+export function formatScheduleDateRange(
+  startDate: ISODate,
+  endDate: ISODate,
+  style: DateStyle
+): string {
+  return formatRange({ startDate, endDate, style, partsFor: scheduleParts })
 }
 
 /** A month and year with no day, no style: "Sep 2026". Used for calendar-header-style context. */
@@ -242,12 +260,17 @@ export function formatMonthYear(date: ISODate): string {
 
 /**
  * A full weekday-anchored schedule date: "Wed 9 Sep 2026" (or "Wed Sep 9, 2026" under a
- * month-first style). Day/month order follows the active style; unlike {@link formatShortDate}
+ * month-first style). Day/month order follows the style; unlike {@link formatShortDate}
  * this never carries an ordinal. It already spells out weekday, month and year, so the ordinal
  * suffix is redundant precision rather than the disambiguation it provides in the terser form.
  */
-export function formatWeekdayScheduleDate(date: ISODate): string {
-  return formatSingle(date, () => ({ weekday: true, ordinal: false, month: true, year: true }))
+export function formatWeekdayScheduleDate(date: ISODate, style: DateStyle): string {
+  return formatSingle(date, style, () => ({
+    weekday: true,
+    ordinal: false,
+    month: true,
+    year: true,
+  }))
 }
 
 /** Formats the inclusive date count, clamped at zero for an empty or reversed range. */

@@ -11,6 +11,7 @@ import { queryClient } from './api/queryClient'
 import { AuthProvider } from './auth/AuthProvider'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { useStore } from './store/useStore'
+import { PlanningRefreshLifecycle } from './store/planningRefresh'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { applyThemeToDom, watchSystemTheme } from './lib/theme'
 
@@ -32,6 +33,7 @@ reactRoot.render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
+        <PlanningRefreshLifecycle />
         <AuthProvider onCompanyAccessReady={startData}>
           <QueryCacheLifecycle />
           <RouterProvider router={router} />

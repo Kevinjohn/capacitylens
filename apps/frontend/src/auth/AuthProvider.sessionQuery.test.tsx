@@ -1,0 +1,160 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { MasqueradeBootstrapStatus } from './masqueradeApi'
+import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+
+const authBootstrapMocks = vi.hoisted(() => ({
+  masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
+    active: false,
+    masqueradeToken: 'idle',
+  })),
+}))
+vi.mock('./masqueradeApi', () => ({
+  masqueradeApi: { status: authBootstrapMocks.masqueradeStatus },
+}))
+
+// The session check is one query: it checks every minute while a visible tab has a company open,
+// when the tab becomes visible and on window focus, and it outlives every scope cache clear.
+
+const fetchSpy = vi.fn(async () => makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' } }))
+let visibility: 'visible' | 'hidden' = 'visible'
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.stubGlobal('fetch', fetchSpy)
+  visibility = 'visible'
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+})
+
+afterEach(() => {
+  fetchSpy.mockClear()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+async function mountSession() {
+  const fresh = await renderFreshProvider()
+  const queries = await import('@/api/queryClient')
+  // The application's QueryClientProvider mounts the client, which wires visibility refetches.
+  const unmountClient = (() => {
+    queries.queryClient.mount()
+    return () => queries.queryClient.unmount()
+  })()
+  const revalidatePlanning = vi.fn(async () => true)
+  const view = render(
+    <fresh.AuthProvider>
+      <div>app-content</div>
+    </fresh.AuthProvider>
+  )
+  expect(await screen.findByText('app-content')).toBeInTheDocument()
+  fresh.useStore.setState({ revalidatePlanning })
+  fetchSpy.mockClear()
+  return { ...fresh, ...queries, view, revalidatePlanning, unmountClient }
+}
+
+const advance = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+
+describe('AuthProvider session check', () => {
+  it('checks a visible selected company every minute and stops after unmount', async () => {
+    const session = await mountSession()
+    try {
+      act(() => session.useStore.setState({ activeCompanyId: 'a-studio' }))
+      await advance(59_999)
+      expect(fetchSpy).not.toHaveBeenCalled()
+      await advance(1)
+      expect(fetchSpy).toHaveBeenCalledOnce()
+      await vi.waitFor(() => expect(session.revalidatePlanning).toHaveBeenCalledOnce())
+
+      visibility = 'hidden'
+      await advance(60_000)
+      expect(fetchSpy).toHaveBeenCalledOnce()
+
+      visibility = 'visible'
+      act(() => session.useStore.setState({ activeCompanyId: null }))
+      await advance(120_000)
+      expect(fetchSpy).toHaveBeenCalledOnce()
+
+      act(() => session.useStore.setState({ activeCompanyId: 'a-studio' }))
+      session.view.unmount()
+      await advance(120_000)
+      expect(fetchSpy).toHaveBeenCalledOnce()
+    } finally {
+      session.unmountClient()
+    }
+  })
+
+  it.each([
+    ['window focus', () => fireEvent.focus(window)],
+    [
+      'the tab becoming visible',
+      () => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+    ],
+  ])('rechecks on %s and then revalidates the open company', async (_trigger, fire) => {
+    const session = await mountSession()
+    try {
+      act(() => session.useStore.setState({ activeCompanyId: 'a-studio' }))
+      await act(async () => {
+        fire()
+      })
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce())
+      await vi.waitFor(() => expect(session.revalidatePlanning).toHaveBeenCalledOnce())
+    } finally {
+      session.unmountClient()
+    }
+  })
+
+  it('ignores focus while the tab is hidden', async () => {
+    const session = await mountSession()
+    try {
+      visibility = 'hidden'
+      await act(async () => {
+        fireEvent.focus(window)
+      })
+      await advance(100)
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      session.unmountClient()
+    }
+  })
+
+  it('sends one check when focus and visibility fire together', async () => {
+    const session = await mountSession()
+    try {
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+        fireEvent.focus(window)
+      })
+      await advance(100)
+      expect(fetchSpy).toHaveBeenCalledOnce()
+    } finally {
+      session.unmountClient()
+    }
+  })
+
+  it('keeps the session check through every scope cache clear', async () => {
+    const session = await mountSession()
+    const find = () =>
+      session.queryClient.getQueryCache().find({ queryKey: session.AUTH_STATUS_QUERY_KEY })
+    try {
+      session.clearScopedQueries(session.queryClient)
+      session.clearQueryCacheForScopeChange(
+        session.queryClient,
+        { userId: 'u1', companyId: 'a-studio', masqueradeGeneration: 0 },
+        { userId: 'u2', companyId: null, masqueradeGeneration: 0 }
+      )
+      expect(find()?.state.data).toMatchObject({ kind: 'pass' })
+      expect(screen.getByText('app-content')).toBeInTheDocument()
+
+      await act(async () => {
+        fireEvent.focus(window)
+      })
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce())
+    } finally {
+      session.unmountClient()
+    }
+  })
+})

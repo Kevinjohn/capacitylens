@@ -61,7 +61,7 @@ For future scope, `resolveSeriesFrom` selects rows in the same series beginning 
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L164)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L21)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L157)
-- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L125)
+- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L127)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)

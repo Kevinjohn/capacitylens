@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
 import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
@@ -107,6 +108,27 @@ describe('AuthProvider — server mode', () => {
       </AuthProvider>
     )
     expect(await screen.findByText('Sign-in is temporarily unavailable.')).toBeInTheDocument()
+  })
+  it('shows the retryable error under StrictMode when the boot check fails', async () => {
+    // StrictMode mounts twice; the first check is cancelled, and the second must still boot.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new Error('ECONNREFUSED')))
+    )
+    const { AuthProvider } = await renderFreshProvider()
+    render(
+      <StrictMode>
+        <AuthProvider>
+          <div>app-content</div>
+        </AuthProvider>
+      </StrictMode>
+    )
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Unable to verify your session',
+      })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
   })
   it('an unreachable auth server renders a retryable auth error boundary', async () => {
     vi.stubGlobal(

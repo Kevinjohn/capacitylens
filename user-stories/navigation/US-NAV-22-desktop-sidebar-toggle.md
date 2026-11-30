@@ -41,4 +41,4 @@ flowchart TD
   persist --> provider
 ```
 
-**Code references:** [AppSidebar.tsx:76](../../apps/frontend/src/components/AppSidebar.tsx#L76) · [AppShell.tsx:110](../../apps/frontend/src/components/AppShell.tsx#L110) · [sidebar.tsx:76](../../apps/frontend/src/components/ui/sidebar.tsx#L76) · [sidebar.tsx:123](../../apps/frontend/src/components/ui/sidebar.tsx#L123) · [shortcutFilters.ts:18](../../apps/frontend/src/lib/shortcutFilters.ts#L18) · [runtimeSlice.ts:72](../../apps/frontend/src/store/slices/runtimeSlice.ts#L69) · [runtimeSlice.ts:130](../../apps/frontend/src/store/slices/runtimeSlice.ts#L125)
+**Code references:** [AppSidebar.tsx:76](../../apps/frontend/src/components/AppSidebar.tsx#L76) · [AppShell.tsx:110](../../apps/frontend/src/components/AppShell.tsx#L110) · [sidebar.tsx:76](../../apps/frontend/src/components/ui/sidebar.tsx#L76) · [sidebar.tsx:123](../../apps/frontend/src/components/ui/sidebar.tsx#L123) · [shortcutFilters.ts:18](../../apps/frontend/src/lib/shortcutFilters.ts#L18) · [runtimeSlice.ts:72](../../apps/frontend/src/store/slices/runtimeSlice.ts#L73) · [runtimeSlice.ts:130](../../apps/frontend/src/store/slices/runtimeSlice.ts#L170)

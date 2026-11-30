@@ -25,7 +25,10 @@ function isEmptyOfUserContent(data: AppData): boolean {
   )
 }
 
-function reportExampleData(outcome: SuspendedReplacementOutcome, setNotice: SetNotice): void {
+function reportExampleData(
+  outcome: SuspendedReplacementOutcome<unknown>,
+  setNotice: SetNotice
+): void {
   switch (outcome.kind) {
     case 'blocked':
       setNotice(m.settings_example_data_blocked(), 'error')
@@ -57,7 +60,7 @@ function reportExampleData(outcome: SuspendedReplacementOutcome, setNotice: SetN
         setNotice(m.settings_example_data_reload(), 'warning')
         return
       }
-      const degradedAudit = outcome.response.headers.get(AUDIT_WARNING_HEADER) === 'true'
+      const degradedAudit = outcome.headers.get(AUDIT_WARNING_HEADER) === 'true'
       setNotice(
         degradedAudit
           ? `${m.settings_example_data_added()} ${m.app_audit_log_warning()}`

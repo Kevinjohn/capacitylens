@@ -2,8 +2,27 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ProductHttpErrorBody } from '@capacitylens/shared/api/httpErrors'
-import { invitationSignUpRequests } from '@/account/invitationSignUpRequests'
 import { InviteAccept } from './InviteAccept'
+import { createRequestLog, readRequestTarget } from '@/test/fetchRequests'
+import type { RequestLog } from '@/test/fetchRequests'
+
+const acceptances = (log: RequestLog) =>
+  log.read().then((calls) => calls.filter(({ path }) => path.endsWith('/acceptance')))
+
+// The preview and the sign-up each answer from their own route.
+function answer(preview: Response, acceptance?: () => Promise<Response>): RequestLog {
+  const log = createRequestLog()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      log.record(input, init)
+      return readRequestTarget(input, init).path.endsWith('/preview')
+        ? preview.clone()
+        : (acceptance?.() ?? Promise.reject(new Error('Unexpected sign-up')))
+    })
+  )
+  return log
+}
 
 const preview = {
   email: 'clark.kent@wayne.test',
@@ -21,15 +40,16 @@ function renderPage() {
   )
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('InviteAccept outcomes', () => {
   it.each([429, 500])(
     'reports a %i preview as unavailable, not as an invalid invitation',
     async (status) => {
-      vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
-        new Response(null, { status })
-      )
+      answer(new Response(null, { status }))
       renderPage()
       expect(await screen.findByTestId('invite-error')).toHaveTextContent(
         'Could not check this invitation right now'
@@ -38,9 +58,7 @@ describe('InviteAccept outcomes', () => {
   )
 
   it('reports a not-found preview as an invalid invitation', async () => {
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
-      new Response(null, { status: 404 })
-    )
+    answer(new Response(null, { status: 404 }))
     renderPage()
     expect(await screen.findByTestId('invite-error')).toHaveTextContent(
       'This invitation is invalid or has expired'
@@ -48,17 +66,13 @@ describe('InviteAccept outcomes', () => {
   })
 
   it('shows the company name from the preview', async () => {
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
-      Response.json({ data: preview })
-    )
+    answer(Response.json({ data: preview }))
     renderPage()
     expect(await screen.findByTestId('invite-company')).toHaveTextContent('Wayne Enterprises')
   })
 
   it('hides the company line when the preview has no company name', async () => {
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
-      Response.json({ data: { ...preview, companyName: null } })
-    )
+    answer(Response.json({ data: { ...preview, companyName: null } }))
     renderPage()
     expect(await screen.findByTestId('invite-role')).toBeInTheDocument()
     expect(screen.queryByTestId('invite-company')).not.toBeInTheDocument()
@@ -66,12 +80,9 @@ describe('InviteAccept outcomes', () => {
 
   it('sends the person to sign in when the sign-up answer is lost', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
-      Response.json({ data: preview })
+    const fetch = answer(Response.json({ data: preview }), () =>
+      Promise.reject(new TypeError('offline'))
     )
-    const signUp = vi
-      .spyOn(invitationSignUpRequests, 'signUpWithInvitation')
-      .mockRejectedValue(new TypeError('offline'))
     renderPage()
     fireEvent.change(await screen.findByTestId('invite-name'), { target: { value: 'Clark Kent' } })
     fireEvent.change(screen.getByTestId('invite-password'), {
@@ -80,7 +91,7 @@ describe('InviteAccept outcomes', () => {
     fireEvent.click(screen.getByTestId('invite-submit'))
     expect(await screen.findByTestId('invite-uncertain')).toBeInTheDocument()
     expect(screen.queryByTestId('invite-password')).not.toBeInTheDocument()
-    expect(signUp).toHaveBeenCalledTimes(1)
+    expect(await acceptances(fetch)).toHaveLength(1)
   })
 
   it('keeps the form and shows existing-account guidance for E_EMAIL_IN_USE', async () => {
@@ -92,12 +103,9 @@ describe('InviteAccept outcomes', () => {
         },
       ],
     } satisfies ProductHttpErrorBody
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
-      Response.json({ data: preview })
+    const fetch = answer(Response.json({ data: preview }), async () =>
+      Response.json(registered, { status: 409 })
     )
-    const signUp = vi
-      .spyOn(invitationSignUpRequests, 'signUpWithInvitation')
-      .mockResolvedValue(Response.json(registered, { status: 409 }))
     renderPage()
     fireEvent.change(await screen.findByTestId('invite-name'), { target: { value: 'Clark Kent' } })
     fireEvent.change(screen.getByTestId('invite-password'), {
@@ -112,7 +120,9 @@ describe('InviteAccept outcomes', () => {
     expect(screen.getByTestId('invite-password')).toBeInTheDocument()
     expect(screen.getByTestId('invite-submit')).toBeEnabled()
     expect(screen.queryByTestId('invite-uncertain')).not.toBeInTheDocument()
-    expect(signUp).toHaveBeenCalledWith('single-use-token', {
+    const [signUp] = await acceptances(fetch)
+    expect(signUp?.path).toBe('/api/v1/invitations/single-use-token/acceptance')
+    expect(JSON.parse(String(signUp?.body))).toEqual({
       name: 'Clark Kent',
       password: 'invitation-password-2026',
     })
@@ -122,9 +132,7 @@ describe('InviteAccept outcomes', () => {
 it.each(['not json', JSON.stringify({ role: 'editor' })])(
   'reports an unreadable or malformed successful preview as unavailable',
   async (body) => {
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
-      new Response(body, { status: 200 })
-    )
+    answer(new Response(body, { status: 200 }))
     renderPage()
     expect(await screen.findByTestId('invite-error')).toHaveTextContent(
       'Could not check this invitation right now'

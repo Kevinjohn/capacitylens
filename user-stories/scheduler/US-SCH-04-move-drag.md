@@ -52,7 +52,7 @@ The slide math uses literal calendar movement for Ignore working days or zero me
 
 **Code references:**
 
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L201)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L99)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L126)
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)

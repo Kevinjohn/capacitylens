@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { PlanningSaveCancelledError } from '@/data/planning/PlanningSaveCancelledError'
+import { PlanningSaveCancelledError } from '@/data/planning/planningErrors'
 import { useEditSubmit } from './useEditSubmit'
 import type { EditSubmitInput } from './useEditSubmit'
 

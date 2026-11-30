@@ -1,10 +1,8 @@
 import { APP_DATA_KEYS } from '@capacitylens/shared/types/entities'
-import { readApiData } from '@/api/readApiData'
 import type { AppData, ID } from '@capacitylens/shared/types/entities'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
-import { readApiError } from '@/lib/readApiError'
-import { requestApiResponse } from '@/api/queryClient'
-import { API_BULK_TIMEOUT_MS } from './requestTimeout'
+import { requestApi } from '@/api/queryClient'
+import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
 
 // The shared inactive-set reader checks the company projection is structurally complete so the archived-records section cannot accept a partial response. The rows are the server's own; it does not re-validate them.
 
@@ -46,15 +44,15 @@ export class InactiveRecordsShapeError extends Error {
  * @throws InactiveRecordsHttpError for non-success HTTP status; InactiveRecordsShapeError for a missing or non-array table or the wrong company. Transport and decoding errors propagate.
  */
 export async function fetchInactiveRecords(companyId: ID, signal?: AbortSignal): Promise<AppData> {
-  const res = await requestApiResponse(
+  const result = await requestApi(
     'api.company_state.show',
     { query: { companyId, includeInactive: '1' }, ...(signal ? { signal } : {}) },
     // The complete (archived + soft-deleted) set is the heaviest read the app makes, the bulk
     // tier, not the interactive 15s, so a large company's archived records aren't aborted mid-flight.
     API_BULK_TIMEOUT_MS
   )
-  if (!res.ok) throw new InactiveRecordsHttpError(res.status, await readApiError(res))
-  const body: unknown = await readApiData(res)
+  if (!result.ok) throw new InactiveRecordsHttpError(result.failure.status, result.failure.message)
+  const body: unknown = result.data.data
   if (!isRecord(body) || !APP_DATA_KEYS.every((key) => Array.isArray(body[key]))) {
     throw new InactiveRecordsShapeError()
   }

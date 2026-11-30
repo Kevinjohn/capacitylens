@@ -1,5 +1,5 @@
-import { sessionRequests } from '@/account/sessionRequests'
-import { isTransportFailure } from '@/data/requestTimeout'
+import { requestApi } from '@/api/queryClient'
+import { isTransportFailure } from '@/api/fetchApi'
 import { m } from '@/i18n'
 import type { AuthStatusResult } from './authStatus'
 import { parseAuthUser } from './validateAuthUser'
@@ -13,9 +13,8 @@ async function resolveIdentityWhileMasqueradeStatusIsUnknown(
 ): Promise<AuthStatusResult> {
   if (!isTransportFailure(statusError)) return buildAuthServiceError(statusError)
   try {
-    const response = await sessionRequests.me()
-    if (response.status === 401) return readAuthResponse(response)
-    if (!response.ok) return readAuthResponse(response)
+    const result = await requestApi('api.session.show', {})
+    if (!result.ok) return readAuthResponse(result)
     // /me does not prove that masquerade is inactive. Keep the auth boundary closed even if
     // the endpoint succeeds while the status endpoint is unreachable.
     return buildAuthServiceError(statusError)
@@ -84,7 +83,7 @@ export async function fetchAuthStatus(isCurrent: () => boolean): Promise<AuthSta
   if (!(await adoptMasqueradeStatus(masquerade, acceptStatus))) return null
   if (!isCurrent()) return null
   try {
-    return await readAuthResponse(await sessionRequests.me())
+    return readAuthResponse(await requestApi('api.session.show', {}))
   } catch (error) {
     console.warn('AuthProvider: /api/v1/auth/me check failed', error)
     return buildAuthServiceError(error)

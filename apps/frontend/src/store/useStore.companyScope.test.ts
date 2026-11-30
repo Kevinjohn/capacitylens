@@ -1,7 +1,8 @@
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import { requireCreated } from '@/test/requireCreated'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { useStore } from './useStore'
+import { subscribePlanningRefresh } from './planningRefresh'
 import { m } from '@/i18n'
 import {
   makeCompany,
@@ -17,6 +18,13 @@ import {
   getStubPlanningTransport,
 } from '@/test/planningTransportHandle'
 import type { AppData } from '@capacitylens/shared/types/entities'
+
+// The application root mounts the company-change refresh; these tests exercise it.
+let detachPlanningRefresh = () => {}
+beforeEach(() => {
+  detachPlanningRefresh = subscribePlanningRefresh()
+})
+afterEach(() => detachPlanningRefresh())
 
 // The store is the strict per-company write boundary: an update/delete must own
 // the target row, and every foreign key on an add/update must point inside the

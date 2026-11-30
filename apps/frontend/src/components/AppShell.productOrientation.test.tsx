@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadPlanningData, makeCompany, makeAppData, DEFAULT_COMPANY_ID } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
+import { subscribePlanningRefresh } from '@/store/planningRefresh'
 import { AppShell } from './AppShell'
 import { HelpView } from './HelpView'
 import { AuthContext } from '@/auth/authContext'
@@ -12,12 +13,16 @@ import type { AuthContextValue } from '@/auth/authContext'
 import { buildProductOrientationKey } from '@/lib/productOrientation'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
 
+// The application root mounts the company-change refresh before any company is entered.
+let detachPlanningRefresh = () => {}
 afterEach(() => {
+  detachPlanningRefresh()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
 beforeEach(() => {
+  detachPlanningRefresh = subscribePlanningRefresh()
   loadPlanningData(makeAppData({ companies: [makeCompany()] }))
   useStore.getState().setCompanySummaries({
     list: [{ id: DEFAULT_COMPANY_ID, name: 'Wayne Enterprises', role: 'owner' }],

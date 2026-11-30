@@ -1,8 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { invitationSignUpRequests } from './invitationSignUpRequests'
 import { readInvitationPreview, signUpWithInvitation } from './invitationSignUpApi'
+import { createRequestLog } from '@/test/fetchRequests'
 
-afterEach(() => vi.restoreAllMocks())
+const requests = createRequestLog()
+const answer = (response: Response) => {
+  requests.clear()
+  const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+    requests.record(input, init)
+    return response.clone()
+  })
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('invitation sign-up client', () => {
   it.each([
@@ -12,7 +23,7 @@ describe('invitation sign-up client', () => {
     [new Response(null, { status: 404 }), 'invalid'],
     [new Response(null, { status: 503 }), 'unavailable'],
   ])('reads a preview answer as a typed result', async (response, kind) => {
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(response)
+    answer(response)
     await expect(readInvitationPreview('token-1')).resolves.toMatchObject({ kind })
   })
 
@@ -21,7 +32,7 @@ describe('invitation sign-up client', () => {
     ['missing', undefined, null],
     ['not a string', 42, null],
   ])('maps a %s companyName from the preview body', async (_label, companyName, expected) => {
-    vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
+    answer(
       Response.json({ data: { email: 'diana@themyscira.example', role: 'editor', companyName } })
     )
     await expect(readInvitationPreview('token-1')).resolves.toEqual({
@@ -49,9 +60,29 @@ describe('invitation sign-up client', () => {
       { kind: 'refused', message: 'Name is too long.' },
     ],
   ])('reads a sign-up answer as a typed result', async (response, result) => {
-    vi.spyOn(invitationSignUpRequests, 'signUpWithInvitation').mockResolvedValue(response)
+    answer(response)
     await expect(
       signUpWithInvitation('token-1', { name: 'Diana Prince', password: 'lasso-of-truth' })
     ).resolves.toEqual(result)
+  })
+
+  it('reads and accepts the encoded invitation token', async () => {
+    answer(new Response(null, { status: 404 }))
+    await readInvitationPreview('token / one')
+    const [preview] = await requests.read()
+    answer(new Response(null, { status: 202 }))
+    await signUpWithInvitation('token / one', { name: 'New user', password: 'example-password' })
+    const [acceptance] = await requests.read()
+
+    expect(preview).toMatchObject({
+      method: 'GET',
+      path: '/api/v1/invitations/token%20%2F%20one/preview',
+      credentials: 'include',
+    })
+    expect(acceptance).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/invitations/token%20%2F%20one/acceptance',
+      body: JSON.stringify({ name: 'New user', password: 'example-password' }),
+    })
   })
 })

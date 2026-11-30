@@ -53,5 +53,5 @@ The projection is independent of Schedule zoom or filters and Overview horizon. 
 - [usePersonScheduleDrawer.ts](../../apps/frontend/src/components/person-schedule/usePersonScheduleDrawer.ts#L14)
 - [usePersonSchedule.ts](../../apps/frontend/src/components/person-schedule/usePersonSchedule.ts#L62)
 - [personScheduleModel.ts](../../apps/frontend/src/components/person-schedule/personScheduleModel.ts#L113)
-- [PersonScheduleSheet.tsx](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L17)
+- [PersonScheduleSheet.tsx](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L18)
 - [usePersonSchedule.test.tsx](../../apps/frontend/src/components/person-schedule/usePersonSchedule.test.tsx#L103)

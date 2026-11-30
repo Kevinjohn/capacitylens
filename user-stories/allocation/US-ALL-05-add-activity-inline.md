@@ -54,9 +54,9 @@ If the allocation draft is later discarded, the separately acknowledged activity
 **Code references:**
 
 - [AllocationTargetFields.tsx](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L149)
-- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L199)
-- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L70)
-- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L114)
+- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L202)
+- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L68)
+- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L111)
 - [catalogue_intent_service.ts](../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)

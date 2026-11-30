@@ -21,6 +21,7 @@ function validInput(overrides: Partial<FlatExpansionInput> = {}): ExpansionInput
     effHoursPerDay: 4,
     ignoreWorkingDays: false,
     isBlocks: false,
+    dateStyle: 'day-month',
     isDays: false,
     isExternal: false,
     mode: 'hourly',

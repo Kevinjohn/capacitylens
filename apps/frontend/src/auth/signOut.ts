@@ -1,4 +1,4 @@
-import { queryClient } from '@/api/queryClient'
+import { clearScopedQueries } from '@/api/queryClient'
 import { authApi } from './authApi'
 import { useStore } from '@/store/useStore'
 
@@ -19,7 +19,7 @@ export async function signOutAndReload({
   if (result.error) throw new Error(result.error.message)
 
   try {
-    queryClient.clear()
+    clearScopedQueries()
     useStore.getState().clearPlanning()
   } catch (error) {
     // Local cleanup failure must not keep the signed-out tab open.

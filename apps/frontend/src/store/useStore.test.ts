@@ -174,17 +174,17 @@ describe('store scheduler UI', () => {
     expect(s().weekSnapEnabled).toBe(true)
   })
 
-  it('the date format is company data: undoable and mirrored to the formatters', async () => {
+  it('the date format is company data: undoable and followed by the formatters', async () => {
     const companyId = s().activeCompanyId
     if (!companyId) throw new Error('Expected an active company.')
     await s().updateCompany(companyId, { dateStyle: 'month-day' })
     expect(resolveDateStyle(s().data, companyId)).toBe('month-day')
 
-    expect(formatDayMonth('2026-09-09')).toBe('Sep 9')
+    expect(formatDayMonth('2026-09-09', resolveDateStyle(s().data, companyId))).toBe('Sep 9')
 
     await s().undoPlanning()
     expect(resolveDateStyle(s().data, companyId)).toBe('day-month')
-    expect(formatDayMonth('2026-09-09')).toBe('9 Sep')
+    expect(formatDayMonth('2026-09-09', resolveDateStyle(s().data, companyId))).toBe('9 Sep')
   })
 
   it('setDrawMode toggles between work and time off', () => {

@@ -379,7 +379,7 @@ function createYieldingHookTest() {
     view.unmount()
   })
 
-  it('publishes the directory to the store only, never to the query cache', async () => {
+  it('publishes the directory to the store only, never a copy to the query cache', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -397,7 +397,15 @@ function createYieldingHookTest() {
     await vi.waitFor(() =>
       expect(useStore.getState().companySummaries.map(({ id }) => id)).toEqual(['a1'])
     )
-    expect(client.getQueryCache().getAll()).toEqual([])
+    // The directory query records only that its read succeeded.
+    await vi.waitFor(() =>
+      expect(
+        client
+          .getQueryCache()
+          .getAll()
+          .map((query) => query.state.data)
+      ).toEqual([true])
+    )
     view.unmount()
   })
 

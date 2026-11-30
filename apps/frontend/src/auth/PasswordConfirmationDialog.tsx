@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import type { Route } from '@capacitylens/backend/registry'
-import { requestApiResponse } from '@/api/queryClient'
-import { readApiData } from '@/api/readApiData'
-import { readApiError } from '@/lib/readApiError'
+import { requestApi } from '@/api/queryClient'
 import { FormDialog } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,15 +38,15 @@ export function PasswordConfirmationDialog({
     setBusy(true)
     setError(null)
     try {
-      const response = await requestApiResponse('api.password_confirmations.store', {
+      const reply = await requestApi('api.password_confirmations.store', {
         body: { ...request, companyId, password },
       })
-      if (!response.ok) {
-        setError((await readApiError(response)) ?? m.reauth_failed())
+      if (!reply.ok) {
+        setError(reply.failure.message ?? m.reauth_failed())
         setBusy(false)
         return
       }
-      const result: unknown = await readApiData(response)
+      const result: unknown = reply.data.data
       if (
         !result ||
         typeof result !== 'object' ||

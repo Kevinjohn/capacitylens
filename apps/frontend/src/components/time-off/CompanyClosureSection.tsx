@@ -5,6 +5,7 @@ import type { Closure } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { formatShortDateRange } from '@/lib/dateDisplay'
+import { useDateStyle } from '@/store/useDateStyle'
 import { resolveWeekStart } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useStore } from '@/store/useStore'
@@ -23,10 +24,11 @@ interface ClosureItemsProps {
 }
 
 function ClosureItems({ closures, onEdit, onDelete }: ClosureItemsProps) {
+  const dateStyle = useDateStyle()
   // Include the row's visible date range in each action's accessible name so voice input identifies the correct closure.
   const labelContext = (closure: Closure) => ({
     name: closure.name,
-    range: formatShortDateRange(closure.startDate, closure.endDate),
+    range: formatShortDateRange(closure.startDate, closure.endDate, dateStyle),
   })
   return (
     <EntityRows
@@ -36,7 +38,7 @@ function ClosureItems({ closures, onEdit, onDelete }: ClosureItemsProps) {
         <>
           <ItemTitle>{closure.name}</ItemTitle>
           <ItemDescription>
-            {formatShortDateRange(closure.startDate, closure.endDate)}
+            {formatShortDateRange(closure.startDate, closure.endDate, dateStyle)}
           </ItemDescription>
         </>
       )}

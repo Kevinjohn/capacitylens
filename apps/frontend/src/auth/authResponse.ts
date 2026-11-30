@@ -1,7 +1,6 @@
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
-import { readApiData } from '@/api/readApiData'
+import type { ApiResult } from '@/api/queryClient'
 import { useStore } from '@/store/useStore'
-import { readApiError } from '@/lib/readApiError'
 import { m } from '@/i18n'
 import type { AccessGate, AdmissionSummary, AuthStatusResult } from './authStatus'
 import { parseAuthUser } from './validateAuthUser'
@@ -118,19 +117,14 @@ function parsePassResult(body: unknown): AuthStatusResult {
   return next
 }
 
-/** Parse the native identity response. */
-export async function readAuthResponse(res: Response): Promise<AuthStatusResult> {
-  if (res.status === 401) {
-    // A 401 always offers sign-in. An unreadable body degrades to the password form.
-    const body: unknown = await res.json().catch(() => null)
-    return parseSignInResult(body)
+/** Parse the identity answer. */
+export function readAuthResponse(result: ApiResult<{ data: unknown }>): AuthStatusResult {
+  if (result.ok) return parsePassResult(result.data.data)
+  const { status, message, body } = result.failure
+  // A 401 always offers sign-in. An unreadable body degrades to the password form.
+  if (status === 401) return parseSignInResult(body)
+  if (status === 503) {
+    return { kind: 'error', message: message ?? m.auth_check_failed({ status }) }
   }
-  if (res.ok) return parsePassResult(await readApiData(res))
-  if (res.status === 503) {
-    return {
-      kind: 'error',
-      message: (await readApiError(res)) ?? m.auth_check_failed({ status: res.status }),
-    }
-  }
-  return { kind: 'error', message: m.auth_check_failed({ status: res.status }) }
+  return { kind: 'error', message: m.auth_check_failed({ status }) }
 }

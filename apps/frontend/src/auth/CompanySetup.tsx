@@ -3,8 +3,7 @@ import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { requestApiResponse } from '@/api/queryClient'
-import { readApiError } from '@/lib/readApiError'
+import { requestApi } from '@/api/queryClient'
 import {
   MAX_NAME_LENGTH,
   parseUserName,
@@ -50,11 +49,13 @@ export function CompanySetup({
     setBusy(true)
     setError(null)
     try {
-      const response = await requestApiResponse('api.first_company_setup.store', {
+      const result = await requestApi('api.first_company_setup.store', {
         body: { name: canonicalName, weekStartsOn, timeZone },
       })
-      if (response.status === 409 && (await onConflict())) return
-      if (!response.ok) throw new Error((await readApiError(response)) ?? m.company_setup_failed())
+      if (!result.ok) {
+        if (result.failure.status === 409 && (await onConflict())) return
+        throw new Error(result.failure.message ?? m.company_setup_failed())
+      }
       await onCreated()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : m.company_setup_failed())

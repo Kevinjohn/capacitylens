@@ -4,6 +4,7 @@ import { m } from '@/i18n'
 import { formatDayMonth, formatMonthYear } from '@/lib/dateDisplay'
 import { useDateStyle } from '@/store/useDateStyle'
 import { parseDate, getWeekday } from '@capacitylens/shared/lib/dateMath'
+import type { DateStyle } from '@capacitylens/shared/types/entities'
 import type { WeeksZoom } from '@/lib/schedulerConfig'
 import { LAYOUT } from './layout'
 import type { ColumnGeometry } from './columnGeometry'
@@ -31,11 +32,11 @@ function buildMonthSpans(days: string[]): Span[] {
   return spans
 }
 
-function buildWeekBlocks(days: string[], weekStartsOn: 0 | 1): Span[] {
+function buildWeekBlocks(days: string[], weekStartsOn: 0 | 1, dateStyle: DateStyle): Span[] {
   const blocks: Span[] = []
   days.forEach((day, i) => {
     if (i === 0 || getWeekday(day) === weekStartsOn) {
-      blocks.push({ key: day, label: formatDayMonth(day), days: 1, start: i })
+      blocks.push({ key: day, label: formatDayMonth(day, dateStyle), days: 1, start: i })
     } else {
       const currentBlock = blocks[blocks.length - 1]
       if (currentBlock) currentBlock.days += 1
@@ -180,13 +181,13 @@ export const DateHeader = memo(function DateHeaderComponent({
 
   const resolveSpanWidth = (span: Span) =>
     geometry.spanWidth(span.start, span.start + span.days - 1)
-  // Month grouping depends on visible dates, while formatted week labels also depend on date style. The style subscription wakes this memoized header for company date-style changes.
+  // Month grouping depends on visible dates; week labels also follow the company date style.
   const dateStyle = useDateStyle()
   const months = useMemo(() => buildMonthSpans(days), [days])
-  // `buildWeekBlocks` formats its labels through `formatDayMonth`, which reads the active style
-  // from a module-level mirror rather than an argument, so the linter cannot see the dependency.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the style is a real input to the labels
-  const weeks = useMemo(() => buildWeekBlocks(days, weekStartsOn), [days, weekStartsOn, dateStyle])
+  const weeks = useMemo(
+    () => buildWeekBlocks(days, weekStartsOn, dateStyle),
+    [days, weekStartsOn, dateStyle]
+  )
 
   return (
     // The date header uses column index 2 to match the timeline cells and the grid's two-column accessibility model.

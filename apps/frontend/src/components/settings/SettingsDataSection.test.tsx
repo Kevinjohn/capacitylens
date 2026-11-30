@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from '@capacitylens/shared/domain/access'
 import { companyDataRequests } from '@/data/companyDataRequests'
 import { PermissionContext } from '@/auth/permissionContext'
-import { fetchApi } from '@/data/requestTimeout'
+import { fetchApi } from '@/api/fetchApi'
 import { fetchInactiveRecords } from '@/data/fetchInactiveRecords'
 import { reloadPage } from '@/lib/reloadPage'
 import { useStore } from '@/store/useStore'
@@ -22,7 +22,7 @@ import { permissionValue } from '@/test/permissionGrants'
 import { readFetchRequest } from '@/test/fetchRequests'
 import type { FetchRequest } from '@/test/fetchRequests'
 
-vi.mock('@/data/requestTimeout', () => ({ fetchApi: vi.fn(), API_BULK_TIMEOUT_MS: 30000 }))
+vi.mock('@/api/fetchApi', () => ({ fetchApi: vi.fn(), API_BULK_TIMEOUT_MS: 30000 }))
 vi.mock('@/data/fetchInactiveRecords', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/data/fetchInactiveRecords')>()),
   fetchInactiveRecords: vi.fn(),
@@ -148,9 +148,8 @@ describe('Settings example data', () => {
   })
 
   it('adds the data, reloads the company and confirms', async () => {
-    const add = vi
-      .spyOn(companyDataRequests, 'addExampleData')
-      .mockResolvedValue(jsonResponse({ added: 15 }, 201))
+    vi.mocked(fetchApi).mockResolvedValue(jsonResponse({ data: { added: 15 } }, 201))
+    const add = vi.spyOn(companyDataRequests, 'addExampleData')
     renderSection()
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Add example data' }))
     await waitFor(() => expect(useStore.getState().notice?.message).toBe('Example data added.'))
@@ -161,7 +160,7 @@ describe('Settings example data', () => {
   })
 
   it("surfaces the server's refusal and does not reload", async () => {
-    vi.spyOn(companyDataRequests, 'addExampleData').mockResolvedValue(
+    vi.mocked(fetchApi).mockResolvedValue(
       jsonResponse(
         { errors: [{ message: 'Example data can only be added to an empty company.' }] },
         409
@@ -189,7 +188,7 @@ describe('Settings example data', () => {
   })
 
   it('keeps the replacement lock after an unknown example-data outcome and failed fresh read', async () => {
-    vi.spyOn(companyDataRequests, 'addExampleData').mockResolvedValue(
+    vi.mocked(fetchApi).mockResolvedValue(
       jsonResponse({ errors: [{ message: 'Unavailable' }] }, 503)
     )
     useStore.setState({ refreshPlanning: async () => false })

@@ -27,7 +27,7 @@ flowchart TD
 flowchart TD
   start["AuthProvider calls fetchAuthStatus"] --> status["Read View as member status"]
   status -->|Active| actor["Adopt the target grant and use the real actor as user"]
-  status -->|Inactive| me["sessionRequests.me and readAuthResponse verify the ordinary identity"]
+  status -->|Inactive| me["The session read and readAuthResponse verify the ordinary identity"]
   status -->|Unverifiable| error["Auth checks keep Account closed"]
   actor --> context["useAuthContextValue supplies the verified user"]
   me -->|Pass| context
@@ -38,4 +38,4 @@ flowchart TD
   gates -->|Yes| account["AccountView renders the user’s name, avatar, email and identity actions"]
 ```
 
-**Code references:** [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L31) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L67) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L257) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L72) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25)
+**Code references:** [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L30) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L312) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L72) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25)

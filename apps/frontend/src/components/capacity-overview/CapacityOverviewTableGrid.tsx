@@ -247,12 +247,9 @@ export function CapacityTable({
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set())
   const periods = model.periods
   const dateStyle = useDateStyle()
-  // Memoise the labels so they are not rebuilt on every render. The date formatters read the
-  // active style from a module-level mirror rather than an argument, so the linter cannot
-  // see that dependency.
+  // Memoise the labels so they are not rebuilt on every render.
   const rangeLabels = useMemo(
-    () => periods.map((period) => formatWeekColumnRange(period.start, period.end)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the style is a real input to the labels
+    () => periods.map((period) => formatWeekColumnRange(period.start, period.end, dateStyle)),
     [periods, dateStyle]
   )
   const totals = useMemo(

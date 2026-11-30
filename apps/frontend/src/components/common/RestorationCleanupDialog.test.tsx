@@ -2,10 +2,12 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { RestorationCleanupDialog } from './RestorationCleanupDialog'
-import {
-  completeRestorationCleanup,
-  requestRestorationCleanup,
-} from '@/data/planning/restorationCleanupConfirmation'
+import { useStore } from '@/store/useStore'
+
+const requestRestorationCleanup = (count: number, signal: AbortSignal) =>
+  useStore.getState().requestRestorationCleanup(count, signal)
+const completeRestorationCleanup = (confirmed: boolean) =>
+  useStore.getState().completeRestorationCleanup(confirmed)
 
 afterEach(() => completeRestorationCleanup(false))
 describe('Restore cleanup dialog', () => {

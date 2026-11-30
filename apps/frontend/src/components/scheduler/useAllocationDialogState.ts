@@ -22,6 +22,7 @@ import {
 } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useStore } from '@/store/useStore'
+import { useDateStyle } from '@/store/useDateStyle'
 import { buildAllocationDialogSeed } from './buildAllocationDialogSeed'
 import { useRepeatUntil } from '@/hooks/useRepeatUntil'
 import { parseText } from '@/lib/validation'
@@ -61,6 +62,7 @@ function useAllocationStoreActions() {
 
 function useSchedulingContext() {
   const mode = useStore((state) => resolveSchedulingMode(state.data, state.activeCompanyId))
+  const dateStyle = useDateStyle()
   const activeCompany = useStore((state) =>
     state.data.companies.find((company) => company.id === state.activeCompanyId)
   )
@@ -68,7 +70,7 @@ function useSchedulingContext() {
     () => normalizeCompanyWorkingDays(activeCompany?.workingDays, activeCompany?.weekStartsOn ?? 1),
     [activeCompany]
   )
-  return { mode, companyWorkingDays }
+  return { mode, dateStyle, companyWorkingDays }
 }
 
 function useAllocationDialogInputs(props: AllocationDialogProps) {
@@ -101,7 +103,7 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
     }
     return result
   }
-  const { mode, companyWorkingDays } = useSchedulingContext()
+  const { mode, dateStyle, companyWorkingDays } = useSchedulingContext()
   // Read the active company row directly because the scoped entity projection omits companies.
   const placeholdersEnabled = useStore((state) =>
     hasPlaceholdersEnabled(state.data, state.activeCompanyId)
@@ -159,6 +161,7 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
     ...actions,
     addActivity,
     mode,
+    dateStyle,
     companyWorkingDays,
     placeholdersEnabled,
     externalEnabled,
@@ -333,6 +336,7 @@ function buildDialogState(
     mode: context.mode,
     isDays: context.isDays,
     isBlocks: context.isBlocks,
+    dateStyle: context.dateStyle,
     initialDaysOver: context.seed.initialDaysOver,
   }
   // One draft feeds the repeat preview and the submit intents.
@@ -360,7 +364,7 @@ function buildDialogState(
   // A typed span can produce an invalid date; guard formatWeekdayScheduleDate() to avoid crashing the dialog.
   const endDateHint = Number.isNaN(parseDate(schedule.effEndDate).getTime())
     ? null
-    : formatWeekdayScheduleDate(schedule.effEndDate)
+    : formatWeekdayScheduleDate(schedule.effEndDate, context.dateStyle)
 
   const createName = resolveCreateName({
     isCreate: context.create !== undefined,

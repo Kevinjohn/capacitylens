@@ -7,6 +7,7 @@ import { AddButton, EmptyState, ListPage } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { formatShortDate, formatShortDateEndpoint, formatDayCount } from '@/lib/dateDisplay'
+import { useDateStyle } from '@/store/useDateStyle'
 import { TimeOffForm } from './TimeOffForm'
 import { buildTimeOffGroups } from './timeOffView'
 import type { TimeOffGroup } from './timeOffView'
@@ -82,10 +83,11 @@ interface TimeOffRowsProps {
 }
 
 function TimeOffRows({ entries, resourceName, onEdit, onDelete }: TimeOffRowsProps) {
+  const dateStyle = useDateStyle()
   const labelContext = (timeOff: TimeOff) => ({
     name: resourceName,
-    start: formatShortDateEndpoint(timeOff.startDate, timeOff.endDate),
-    end: formatShortDateEndpoint(timeOff.endDate, timeOff.startDate),
+    start: formatShortDateEndpoint(timeOff.startDate, timeOff.endDate, dateStyle),
+    end: formatShortDateEndpoint(timeOff.endDate, timeOff.startDate, dateStyle),
   })
   return (
     <EntityRows
@@ -93,7 +95,7 @@ function TimeOffRows({ entries, resourceName, onEdit, onDelete }: TimeOffRowsPro
       rowTestId="timeoff-row"
       renderContent={(timeOff) => (
         <span className="text-sm text-muted-foreground">
-          {formatShortDate(timeOff.startDate)} ·{' '}
+          {formatShortDate(timeOff.startDate, dateStyle)} ·{' '}
           {formatDayCount(timeOff.startDate, timeOff.endDate)}
         </span>
       )}

@@ -15,6 +15,7 @@ import type {
   Allocation,
   AllocationStatus,
   AppData,
+  DateStyle,
   ISODate,
   Resource,
   SchedulingMode,
@@ -323,6 +324,7 @@ export interface AllocationDraftContext {
   mode: SchedulingMode
   isDays: boolean
   isBlocks: boolean
+  dateStyle: DateStyle
   /** The span the form seeded from the stored allocation when it opened. */
   initialDaysOver: number
 }
@@ -349,7 +351,7 @@ export interface DraftValidationSource {
     | 'repeatToday'
     | 'repeatUntilMaximum'
   >
-  context: Pick<AllocationDraftContext, 'create' | 'isBlocks' | 'isDays'>
+  context: Pick<AllocationDraftContext, 'create' | 'isBlocks' | 'isDays' | 'dateStyle'>
 }
 
 /** Projects a dialog draft onto the allocation draft rules; a repeat applies to creation only. */
@@ -374,6 +376,7 @@ export function buildDraftValidationInput({
     maximumDaysOver: schedule.maximumDaysOver,
     daysOfWork: schedule.daysOfWork,
     hoursPerDay: schedule.hoursPerDay,
+    dateStyle: context.dateStyle,
     effHoursPerDay: schedule.effHoursPerDay,
     repeat:
       context.create && schedule.repeat !== 'none'

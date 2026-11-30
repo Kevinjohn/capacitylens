@@ -49,13 +49,13 @@ The dialog check matches an explicit `aria-modal="true"` marker. The shared conf
 
 **Code references:**
 
-- [useAppShellViewModel.ts](../../apps/frontend/src/components/useAppShellViewModel.ts#L50)
+- [useAppShellViewModel.ts](../../apps/frontend/src/components/useAppShellViewModel.ts#L49)
 - [globalShortcuts.ts](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L33)
 - [shortcutFilters.ts](../../apps/frontend/src/lib/shortcutFilters.ts#L19)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L74)
 - [alert-dialog.tsx](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61)
 - [AppShell.keyboard.test.tsx](../../apps/frontend/src/components/AppShell.keyboard.test.tsx#L100)
-- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L200)
+- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L199)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L620)
-- [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L136)
+- [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L126)
 - [planning_history_step_service.ts](../../apps/backend/app/services/planning/planning_history_step_service.ts#L20)

@@ -45,8 +45,8 @@ flowchart TD
 **Code references:**
 
 - [router.tsx](../../apps/frontend/src/router.tsx#L191)
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L27)
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L108)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L28)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L110)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
 - [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36)
 - [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L217)
