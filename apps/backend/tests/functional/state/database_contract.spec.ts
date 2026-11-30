@@ -39,19 +39,19 @@ import { companyIds, stamp, scopedTables, rowCount } from '#tests/helpers/state/
 const diagnostics = await app.container.make(DiagnosticsService)
 const schemaIntegrity = new SchemaIntegrityService()
 
-/** Reads diagnostics expecting the 503, and returns the cause the diagnostics logged. */
-async function unavailableCause(assert: Assert) {
-  const causes: unknown[] = []
-  const requestLogger = { warn: (fields: { err?: unknown }) => causes.push(fields.err) }
-  await assert.rejects(
-    () => diagnostics.readServerDiagnostics(db, undefined, requestLogger as never),
-    DiagnosticsUnavailableException
-  )
-  assert.lengthOf(causes, 1)
-  return causes[0] instanceof Error ? causes[0].message : String(causes[0])
-}
-
 test.group('database contract', (group) => {
+  /** Reads diagnostics expecting the 503, and returns the cause the diagnostics logged. */
+  async function unavailableCause(assert: Assert) {
+    const causes: unknown[] = []
+    const requestLogger = { warn: (fields: { err?: unknown }) => causes.push(fields.err) }
+    await assert.rejects(
+      () => diagnostics.readServerDiagnostics(db, undefined, requestLogger as never),
+      DiagnosticsUnavailableException
+    )
+    assert.lengthOf(causes, 1)
+    return causes[0] instanceof Error ? causes[0].message : String(causes[0])
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await db.from('account_member_resources').delete()

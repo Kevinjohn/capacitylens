@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import capacitylens from '#config/capacitylens'
 import SignUpClosedException from '#exceptions/sign_up_closed_exception'
-import { registerAccount } from '#services/account_kit/account_requests'
+import { AccountRequestService } from '#services/account_kit/account_request_service'
 import { PasswordSignInService } from '#services/auth/password_sign_in_service'
 import { signUpValidator } from '#validators/new_account'
 import { requestData } from '#validators/request_rules'
@@ -14,13 +14,16 @@ import { InstallationCompanyService } from '#services/installation_company_servi
 export default class NewAccountController {
   #passwordSignIn: PasswordSignInService
   #installationCompany: InstallationCompanyService
+  #accountRequests: AccountRequestService
 
   constructor(
     passwordSignIn: PasswordSignInService,
-    installationCompany: InstallationCompanyService
+    installationCompany: InstallationCompanyService,
+    accountRequests: AccountRequestService
   ) {
     this.#passwordSignIn = passwordSignIn
     this.#installationCompany = installationCompany
+    this.#accountRequests = accountRequests
   }
 
   /**
@@ -36,7 +39,7 @@ export default class NewAccountController {
       throw new SignUpClosedException()
     }
     try {
-      await registerAccount({
+      await this.#accountRequests.registerAccount({
         email,
         password: body.password,
         registrationData: { name },

@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
-import { acceptInvitation } from '#services/account_kit/account_requests'
+import { AccountRequestService } from '#services/account_kit/account_request_service'
 import { PasswordSignInService } from '#services/auth/password_sign_in_service'
 import { acceptInvitationSignUpValidator } from '#validators/invitation'
 import { requestData } from '#validators/request_rules'
@@ -10,9 +10,11 @@ import { requestData } from '#validators/request_rules'
 @inject()
 export default class InvitationAcceptancesController {
   #passwordSignIn: PasswordSignInService
+  #accountRequests: AccountRequestService
 
-  constructor(passwordSignIn: PasswordSignInService) {
+  constructor(passwordSignIn: PasswordSignInService, accountRequests: AccountRequestService) {
     this.#passwordSignIn = passwordSignIn
+    this.#accountRequests = accountRequests
   }
 
   /**
@@ -27,7 +29,7 @@ export default class InvitationAcceptancesController {
     const { name } = body
     let email: string
     try {
-      const user = await acceptInvitation({
+      const user = await this.#accountRequests.acceptInvitation({
         token: body.params.token,
         password: body.password,
         registrationData: { name },

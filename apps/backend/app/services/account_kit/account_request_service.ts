@@ -1,0 +1,89 @@
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import {
+  E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED,
+  E_ACCOUNT_KIT_INVALID_TOKEN,
+  E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED,
+  isCommittedFailure,
+} from '@kevinjohn/adonisjs-account-kit/errors'
+import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
+import CurrentPasswordIncorrectException from '#exceptions/current_password_incorrect_exception'
+import EmailInUseException from '#exceptions/email_in_use_exception'
+import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
+import InvalidLinkException from '#exceptions/invalid_link_exception'
+import SignUpClosedException from '#exceptions/sign_up_closed_exception'
+import VerificationCommittedException from '#exceptions/verification_committed_exception'
+
+type Kit = typeof accountKit
+
+function refuseWrongPassword(error: unknown) {
+  if (error instanceof E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED) {
+    return new CurrentPasswordIncorrectException()
+  }
+}
+
+/** Account Kit requests whose refusals the product answers with its own exceptions. */
+export class AccountRequestService {
+  /** Changes a signed-in identity's password; a wrong current password is the product's refusal. */
+  changePassword(input: Parameters<Kit['emailPasswordManagement']['changePassword']>[0]) {
+    return this.#answerRefusals(
+      accountKit.emailPasswordManagement.changePassword(input),
+      refuseWrongPassword
+    )
+  }
+
+  /** Deletes an identity's account data; a wrong current password is the product's refusal. */
+  deleteAccountData(input: Parameters<Kit['accountData']['delete']>[0]) {
+    return this.#answerRefusals(accountKit.accountData.delete(input), refuseWrongPassword)
+  }
+
+  /** Spends a reset link to set a new password; a committed reset whose follow-up failed is a 503. */
+  resetPassword(input: Parameters<Kit['passwordReset']['reset']>[0]) {
+    return this.#answerRefusals(accountKit.passwordReset.reset(input), (error) => {
+      if (error instanceof E_ACCOUNT_KIT_INVALID_TOKEN) return new InvalidLinkException()
+      if (isCommittedFailure(error)) return new CredentialUpdateCommittedException()
+    })
+  }
+
+  /** Spends a confirmation link; a committed confirmation whose follow-up failed is a 503. */
+  completeEmailVerification(input: Parameters<Kit['emailVerification']['complete']>[0]) {
+    return this.#answerRefusals(accountKit.emailVerification.complete(input), (error) => {
+      if (error instanceof E_ACCOUNT_KIT_INVALID_TOKEN) return new InvalidLinkException()
+      if (isCommittedFailure(error)) return new VerificationCommittedException()
+    })
+  }
+
+  /**
+   * Registers an open sign-up. Before the first company exists, open sign-up answers as closed
+   * rather than naming the invited first Owner; a committed failure reaches the caller as it is.
+   */
+  registerAccount(input: Parameters<Kit['registration']['register']>[0]) {
+    return this.#answerRefusals(accountKit.registration.register(input), (error) => {
+      if (error instanceof FirstCompanyPendingException) return new SignUpClosedException()
+      if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
+        return new EmailInUseException()
+      }
+    })
+  }
+
+  /** Accepts an invitation by creating its identity; a committed failure reaches the caller as it is. */
+  acceptInvitation(input: Parameters<Kit['invitations']['accept']>[0]) {
+    return this.#answerRefusals(accountKit.invitations.accept(input), (error) => {
+      if (error instanceof E_ACCOUNT_KIT_INVALID_TOKEN) return new InvalidLinkException()
+      if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
+        return new EmailInUseException()
+      }
+    })
+  }
+
+  /**
+   * Awaits an Account Kit call and throws the product exception `refusal` names for its error, or
+   * the error itself when `refusal` names none.
+   */
+  async #answerRefusals<T>(call: Promise<T>, refusal: (error: unknown) => Error | undefined) {
+    try {
+      return await call
+    } catch (error) {
+      throw refusal(error) ?? error
+    }
+  }
+}
