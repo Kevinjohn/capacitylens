@@ -107,7 +107,7 @@ test.group('company invitations', (group) => {
     const token = mail.tokenFor(invitee)
     await expectStatus(
       client
-        .post('/api/v1/invitations/preview')
+        .visit('api.invitation_links.show')
         .qs({ token })
         .header('sec-fetch-site', 'same-origin')
         .json({} as never)
@@ -116,7 +116,7 @@ test.group('company invitations', (group) => {
     )
     await expectStatus(
       client
-        .post('/api/v1/invitations/acceptance')
+        .visit('api.invitation_acceptances.store')
         .qs({ token })
         .header('sec-fetch-site', 'same-origin')
         .json({ name: 'Clark Kent', password } as never)
