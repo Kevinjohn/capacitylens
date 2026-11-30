@@ -10,15 +10,15 @@ As an Owner, I want imports to stay outside undo history so that an accidental u
 
 ## Acceptance criteria
 
-- Completing an import clears the Undo and Redo history, so neither can reverse the import or any earlier change.
+- A changed import clears Undo/Redo history and archived-record restoration state. Undo and Redo are unavailable after the app reads the replacement, so neither can reverse it or reach earlier changes. An unchanged import spends the confirmation while retaining the prior revision and history.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  import["Confirm and finish import"] --> replace["Imported data replaces the prior company data"]
-  replace --> undo["Select Undo or Redo"]
-  undo --> result["Imported data remains in place"]
+  import["Confirm and finish import"] -->|Changed| replace["See replacement data after the follow-up read"]
+  replace --> undo["Undo and Redo are unavailable"]
+  import -->|Unchanged| same["Keep the available history"]
 ```
 
 ## Code flow
@@ -37,5 +37,7 @@ flowchart TD
   refresh -->|Read accepted| cache["planningCache uses server history availability for Undo and Redo"]
   refresh -->|Read failed| reload["Keep writes suspended and require reload"]
 ```
+
+See [Preview and replace company data](US-DAT-02-import-json.md#code-flow) for the dispatch, refusal and recovery branches.
 
 **Code references:** [useServerImport.ts](../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L151) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L101) · [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L225) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L263) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L329)

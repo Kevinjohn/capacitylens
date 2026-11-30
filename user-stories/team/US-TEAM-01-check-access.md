@@ -10,8 +10,8 @@ As a company member, I want to see my role and its permissions so that I underst
 
 ## Acceptance criteria
 
-- **Your access** shows the member’s role and a summary of what it allows. It is the only place the app states the signed-in person’s role; the left menu does not show a company name or role label. **See all permissions** expands a list marking each capability Allowed or Not allowed (view the schedule, edit scheduling data, manage members and invites, see time-off notes, see private real names, transfer ownership); **Hide all permissions** collapses it.
-- Owners and Admins also see member management; other roles see that an Owner or Admin manages invitations and membership changes.
+- **Your access** shows the member’s role and a summary of what it allows. It is the only place the app states the signed-in person’s role; the left menu does not show a company name or role label. **See all permissions** expands a list marking each capability with a check or cross and screen-reader text of **Allowed** or **Not allowed** (view the schedule, edit scheduling data, manage members and invites, see time-off notes, see private real names, transfer ownership); **Hide all permissions** collapses it.
+- Owners and Admins with management access can open member management. Other roles see who manages invitations and access. During **View as member**, the card shows the viewed role with the read-only grant and the management controls stay closed.
 - A signed-in person without company access sees the applicable limited-access screen instead of Team & access.
 
 ## User flow
@@ -34,7 +34,7 @@ flowchart TD
   grant -->|Waiting| pending["Defer permission and management controls"]
   grant -->|Resolved| card["CurrentAccessCard renders effective role and summary"]
   card -->|View as member| projected["Use target role and read-only summary; management is unavailable"]
-  card -->|See all permissions| list["PermissionList uses listPermissions on the issued grant"]
+  card -->|See all permissions| list["PermissionList maps the grant to status icons and accessible text"]
   list -->|Hide all permissions| card
 ```
 

@@ -3,31 +3,36 @@
 As a signed-in person with an unconfirmed address, I want to confirm my email so that I can continue toward company access.
 
 **Status:** Current
-**Access:** Signed-in person at the email-confirmation gate; a valid emailed confirmation link is required to complete confirmation.
+**Access:** Signed-in person can request a link at the email-confirmation gate. Anyone with a valid confirmation bearer can check and complete it.
 **Entry:** Account access → Email me a confirmation link; emailed link
 **Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx); [en.json](../../apps/frontend/messages/en.json)
 
 ## Acceptance criteria
 
-- **Email me a confirmation link** sends the link and shows **Check your inbox for the confirmation link.** If mail is unavailable, the screen explains that the administrator must confirm the address.
+- **Email me a confirmation link** sends the link and shows **Check your inbox for the confirmation link.** The screen asks the person to contact the administrator if mail is unconfigured or sending fails after link creation. Other request errors display their own messages.
 
-| Field        | Control        | Required/default/conditions  |
-| ------------ | -------------- | ---------------------------- |
-| New password | Password input | Required; 15–128 characters. |
+| Field        | Control        | Required/default/conditions                               |
+| ------------ | -------------- | --------------------------------------------------------- |
+| New password | Password input | Required and initially blank; 15–128 Unicode code points. |
 
-- **Confirm address** submits the password with the valid confirmation link. A successful confirmation asks the person to sign in with the chosen password; **Try again** rechecks a link when its status could not be checked. Invalid or expired links direct the person to sign in and request a new one. The bearer is not displayed or stored by the product.
+- **Confirm address** submits the password after the non-consuming link check. An invalid password keeps the form open. Confirmation changes the credentials and asks the person to sign in with the chosen password. **Try again** rechecks an unavailable link status. Invalid or expired links direct the person to sign in and request a new one. An uncertain completion clears the draft and asks the person to try the chosen password, then the previous password if needed.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   gate["Account access"] --> send["Email me a confirmation link"]
-  send --> inbox["Check inbox → Open confirmation link"]
-  inbox --> password["Choose New password → Confirm address"]
-  password --> success["Success: go to sign in"]
-  password --> invalid["Invalid or expired link: request another link"]
-  inbox --> retry["Link check unavailable: Try again"]
+  send -->|Accepted| inbox["Check inbox and open the link, including while signed out"]
+  send -->|Mail unavailable or request fails| error["Read the request error"]
+  inbox -->|Valid| password["Choose New password and select Confirm address"]
+  password -->|Password invalid| password
+  password -->|Confirmed| success["Go to sign in with the chosen password"]
+  password -->|Outcome unclear| unknown["Draft clears; try signing in with the chosen password, then the previous one"]
+  inbox -->|Invalid or expired| invalid["Sign in and request another link"]
+  password -->|Invalid or expired| invalid
+  inbox -->|Could not check| retry["Try again"]
+  retry --> inbox
 ```
 
 ## Code flow
@@ -36,23 +41,24 @@ flowchart TD
 flowchart TD
   gate["AuthProvider renders AccessScreen with the confirmation gate"] --> send["authApi.sendEmailVerification calls EmailVerificationRequestsController.store"]
   send --> check["EmailVerificationRequestsController.store checks mail setup and reads the signed-in account through auth.use(web).getUserOrFail()"]
-  check -->|Mail configured and account verified| kitMail["Account Kit issues and sends the verification link"]
-  check -->|Mail unavailable| admin
+  check -->|Mail configured and signed-in account available| kitMail["Account Kit issues and sends the verification link"]
+  check -->|Mail unavailable| admin["Show contact-admin message"]
   check -->|Session refused| sendError
   kitMail -->|Accepted| sent["Show delivery acknowledgement"]
-  kitMail -->|Saved but delivery failed| admin["Show contact-admin message"]
+  kitMail -->|Committed delivery failure| admin
   send -->|Other error| sendError["Show request error"]
-  link["VerifyEmail opens the token URL"] --> inspect["authApi.inspectEmailVerification calls EmailVerificationsController.show"]
+  link["VerifyEmail opens the bearer URL from sign-in or the confirmation gate"] --> inspect["authApi.inspectEmailVerification calls EmailVerificationsController.show for non-consuming inspection"]
   inspect -->|Unavailable| retry["Try again reruns inspection"]
   retry --> inspect
   inspect -->|Invalid or expired| invalid["Show invalid link"]
   inspect -->|Valid| form["Show password form"]
+  form -->|Invalid password| form
   form -->|Valid submit| complete["authApi.completeEmailVerification calls EmailVerificationsController.update"]
   complete --> kit["Account Kit spends the proof and confirms the address with the supplied password"]
-  kit -->|Success or E_VERIFICATION_COMMITTED| done["Show confirmation complete"]
+  kit -->|Success or E_VERIFICATION_COMMITTED| done["Clear password and show completion with sign-in"]
   kit -->|E_INVALID_TOKEN| invalid
   kit -->|Ordinary refusal| form
-  kit -->|Other 5xx| uncertain["Explain which passwords to try before requesting a fresh link"]
+  kit -->|Other 5xx| uncertain["Clear the password and explain which passwords to try before requesting a fresh link"]
   complete -->|No response| uncertain
 ```
 

@@ -6,7 +6,7 @@ As a company member, I want to clear all active filters at once so that I can re
 
 **Access:** Viewer, Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Show filters
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -14,7 +14,7 @@ As a company member, I want to clear all active filters at once so that I can re
 
 ## Acceptance criteria
 
-- **Clear Filters** is enabled only when search, a discipline, client, project or activity filter is set, or Tentative is turned off.
+- **Clear Filters** is enabled only when committed search, a discipline, client, project or activity filter is set, or Tentative is turned off.
 - Selecting it resets search, every selection filter, Tentative (back on) and Show unallocated (back off).
 
 ## User flow
@@ -23,7 +23,7 @@ As a company member, I want to clear all active filters at once so that I can re
 flowchart TD
   N1["Choose Clear Filters"]
   N2["search, selection filters, Tentative and Show unallocated reset"]
-  N3["full schedule returns"]
+  N3["schedule recalculates with every filter reset"]
   N1 --> N2
   N2 --> N3
 ```

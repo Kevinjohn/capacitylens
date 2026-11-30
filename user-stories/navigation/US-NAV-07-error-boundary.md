@@ -14,7 +14,7 @@ As a company member, I want a clear recovery action after an unexpected display 
 
 ## Acceptance criteria
 
-- An uncaught rendering failure displays an error screen and Reload action instead of a blank page.
+- An uncaught rendering failure displays **Something went wrong**, a resolved error or fallback message, and **Reload**. Ordinary interaction and API failures use their own error handling.
 
 ## User flow
 
@@ -34,7 +34,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   route["router catches route error"] --> routeError["RouteError resolves message"]
-  outside["ErrorBoundary catches outer React error"] --> fallback["ErrorFallback renders message"]
+  outside["ErrorBoundary catches outer React error"] --> resolve["Resolve caught error message"]
+  resolve --> fallback["ErrorFallback renders message or default copy"]
   routeError --> fallback
   fallback --> reload["reloadPage reloads document"]
 ```

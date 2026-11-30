@@ -71,11 +71,11 @@ your edits from overwriting the newer schedule.
 
 Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking.
 
-### If a project is archived or deleted
+### If a project is archived
 
-Archiving or deleting a project hides every booking made under it, including All-projects
-bookings that count towards it. Restoring an archived project brings them back.
-[Archive or delete a client or project](/using/projects#archive-or-delete-a-client-or-project)
+Archiving a project hides every booking made under it, including All-projects bookings that
+count towards it. Restoring the project brings them back.
+[Archive or restore a client or project](/using/projects#archive-or-restore-a-client-or-project)
 explains who can do each.
 
 ## Fill in the booking form

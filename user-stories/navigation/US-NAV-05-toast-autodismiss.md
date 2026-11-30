@@ -14,7 +14,7 @@ As a company member, I want action feedback announced without blocking the page 
 
 ## Acceptance criteria
 
-- Notices appear at the bottom centre and are announced in a polite live region. Informational notices close after 4 seconds; warnings and errors stay until closed with **Close toast**.
+- Notices appear at the bottom centre and are announced in a polite live region. Informational notices close after 4 seconds; warnings and errors have no timer. **Close toast** dismisses them, and a replacement notice or leaving the shell also clears their display.
 
 ## User flow
 
@@ -23,7 +23,7 @@ flowchart TD
   human1["An action produces a notice"]
   human2["Notice appears in the page live region"]
   human3["Info notice closes after its display period"]
-  human4["Warning or error notice remains until dismissed"]
+  human4["Warning or error notice stays until closed, replaced or the shell unmounts"]
   human1 --> human2
   human2 --> human3
   human1 --> human4

@@ -10,44 +10,50 @@ As an Editor, I want to add a placeholder bound to a project so that reserved ca
 
 ## Acceptance criteria
 
-| Field           | Control    | Required/default/conditions                                                                 |
-| --------------- | ---------- | ------------------------------------------------------------------------------------------- |
-| Name (optional) | Text field | Optional; the role may identify the placeholder                                             |
-| Role            | Text field | Optional                                                                                    |
-| Discipline      | Picker     | Optional; "— None —" by default; shown when disciplines are enabled and at least one exists |
-| Bound project   | Picker     | Required; active projects, labelled Client / Project                                        |
+| Field           | Control    | Required/default/conditions                                                                                                                                                  |
+| --------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name (optional) | Text field | Optional, initially blank. An unnamed placeholder uses the placeholder display name                                                                                          |
+| Job title       | Text field | Optional, initially blank                                                                                                                                                    |
+| Discipline      | Picker     | Optional, initially blank with **— None —**. Shown when disciplines are enabled and there is an active option. See [Discipline assignment](US-RES-08-discipline-grouping.md) |
+| Bound project   | Picker     | Required. Starts at **— Select project —**. Options are active scoped projects labelled Client / Project using projected names                                               |
 
-- The Placeholders section and **Add placeholder** appear only when the company enables Show placeholders. **Save** adds the placeholder, bound to its project, to the Placeholders section. Placeholders have no Engagement, availability-date or working-day controls.
+- **Show placeholders** enables the Placeholders section and **Add placeholder**. An acknowledged addition appears in the single Placeholders section, with its project binding retained.
+- A placeholder uses company working days. The form offers neither Engagement nor personal availability controls.
+- Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
+- **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Resources screen → Placeholders"] --> B["Add placeholder"] --> C["Enter optional Name or Role"] --> D["Choose required Project"] --> E["Save"]
-  B --> Z["Cancel closes without saving"]
-  E -->|valid| F["Placeholder appears in project group"]
-  E -->|missing Project| G["Form stays open with error"]
-
-  E -->|server refuses save| X["Error stays visible in the form"]
+  OPEN["Choose Add placeholder in Placeholders"] --> DRAFT["Enter optional name and job title and choose Bound project"]
+  DRAFT -->|Cancel| CLOSE["Close form"]
+  DRAFT -->|Save| SAVE{"Save outcome"}
+  SAVE -->|Invalid fields| FIELD["Form stays open with an error"]
+  SAVE -->|Request refused or outcome unknown| ERROR["Open form reports a problem. Check planning status before retrying"]
+  SAVE -->|Acknowledged| DONE["Placeholder appears in the Placeholders section"]
+  SAVE -->|Cancel while saving| CLOSE
+  DONE -->|Planning refresh still outstanding| WAIT["Wait for the current planning read before another edit"]
+  SAVE -->|Create blocked| OPENFORM["Form stays open"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ResourceListContent → enabled PlaceholderSection → Add placeholder opens ResourceForm"] --> ACTION{"Form action"}
+  ENTRY["ResourceList opens placeholder ResourceForm when enabled"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepareResourceSave via useResourceSubmit"}
-  FORM -->|Invalid draft| FIELD["Show field error and keep draft"]
-  FORM -->|Valid draft| CREATE{"addResource → buildResourceCreate"}
-  CREATE -->|Blocked create| OPEN["Keep form open"]
+  ACTION -->|Save| FORM{"useEditSubmit runs prepare function"}
+  FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
+  FORM -->|Prepared| PREP["useResourceSubmit prepares project binding and placeholder capacity defaults"]
+  PREP --> CREATE{"addResource → buildResourceCreate"}
+  CREATE -->|Blocked| HOLD["Keep form open"]
   CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
-  SEND --> SERVER{"PlanningMutationsController.store → mutatePlanning authorizes and checks revision, then executes intent"}
-  SERVER -->|Rejected| ERROR["Keep draft and show error"]
-  SERVER -->|Valid| COMMIT["Commit row, revision and audit. Return role-projected receipt"]
-  COMMIT --> DONE["acceptReceipt refreshes planning. Close form. ResourceListContent shows Placeholders and Schedule can render its row."]
+  SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
+  SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The write goes through `POST /api/v1/companies/:companyId/planning/mutations` with admitted company access. The planning cache refreshes on a stale revision and reconciles an uncertain write before another attempt. Footer Cancel closes the form, including during a pending save. The dispatched save can still settle. Show placeholders gates the section. `ResourceFields` uses active project options and requires a bound project. `buildResourcePatch` supplies placeholder defaults. The form omits personal dates and working pattern, and `resolveEffectiveWorkingWeek` uses company days. The server validates project scope and kind requirements.
+The server validates kind and project scope. The active roster uses one Placeholders section. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
-**Code references:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L129) · [workingWeek.ts](../../packages/shared/src/lib/workingWeek.ts#L87) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L216) · [resources.db.spec.ts](../../e2e/resources.db.spec.ts#L188) · [Write controls](../../apps/frontend/src/components/common/crudButtons.tsx#L7) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [Row checks](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)
+**Code references:** [Project options](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [workingWeek.ts](../../packages/shared/src/lib/workingWeek.ts#L87) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L216) · [resources.db.spec.ts](../../e2e/resources.db.spec.ts#L188) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315)

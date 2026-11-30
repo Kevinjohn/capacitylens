@@ -14,7 +14,7 @@ As a company member, I want concise product guidance when I enter so that I can 
 
 ## Acceptance criteria
 
-- Eligible users see non-blocking guidance until dismissed; dismissal is a scoped device preference and the **How CapacityLens works** button on Help reopens it.
+- Eligible users see non-blocking guidance. **Got it** dismisses it using a versioned device preference for the person and company or no-company scope. The current mount remembers the dismissal when storage is unavailable. **How CapacityLens works** on Help reopens and focuses the guidance, and dismissal returns focus to the Help button when it opened the same scope.
 
 ## User flow
 
@@ -34,14 +34,14 @@ flowchart TD
 ```mermaid
 flowchart TD
   shell["AppShell calls useProductOrientation with user and company IDs"] --> subject["resolveProductOrientationSubject selects the identity"]
-  subject --> scope["Hook scopes the versioned browser preference to identity and company or no-company"]
+  subject --> scope["Hook reads live versioned browser preference by identity and company or no-company unless the current mount has an override"]
   scope -->|Not dismissed| render["ProductOrientation renders the guidance"]
   scope -->|Dismissed| hidden["Keep guidance hidden"]
   help["HelpView offers How CapacityLens works"] --> show["Outlet showOrientation makes it visible and records the triggering button"]
   show --> render
   render -->|Focus requested| focus["ProductOrientation scrolls to and focuses its heading"]
   render -->|Got it| dismiss["Attempt to persist dismissal and hide for the current mount"]
-  dismiss --> restore["Return focus to the Help button when it opened the guidance"]
+  dismiss --> restore["Return focus to the same-scope Help button when it opened the guidance"]
 ```
 
 **Code references:** [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L95) · [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L218) · [useProductOrientation.ts](../../apps/frontend/src/components/useProductOrientation.ts#L10) · [ProductOrientation.tsx](../../apps/frontend/src/components/ProductOrientation.tsx#L17) · [HelpView.tsx](../../apps/frontend/src/components/HelpView.tsx#L34) · [productOrientation.ts](../../apps/frontend/src/lib/productOrientation.ts#L9) · [AppShell.productOrientation.test.tsx](../../apps/frontend/src/components/AppShell.productOrientation.test.tsx#L123) · [AppShell.productOrientation.test.tsx](../../apps/frontend/src/components/AppShell.productOrientation.test.tsx#L151)

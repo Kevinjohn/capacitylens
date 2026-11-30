@@ -14,42 +14,63 @@ As a company member, I want to search available pages and schedule destinations 
 
 ## Acceptance criteria
 
-- ⌘K / Ctrl+K opens or closes the palette with its search box focused. It does not open during IME composition or over another open dialog; with unsaved form changes it shows "You have unsaved changes — use Cancel or Save to close this dialog." instead.
-- With no query, the palette lists **Go to today** and every page the role can open; Overview, Diagnostics and Disciplines appear only when available; Diagnostics is listed here and on Help, not in the sidebar. Typing fuzzy-matches pages and active people, projects, clients and activities, up to five per section; a date typed as YYYY-MM-DD adds **Go to date {date}**. People exclude placeholders and external resources while those settings are off.
-- Selecting a page opens it. A person opens the Schedule with filters cleared and scrolls to that row; a project or client opens the Schedule filtered to it; an activity opens Activities with it selected.
+- ⌘K / Ctrl+K toggles the palette and focuses search on open. The chord yields during IME composition and when a different open element is marked `aria-modal="true"`. Unsaved form changes are checked first and show the Cancel or Save notice.
+- With no query, the palette lists **Go to today** and every page the role can open; Overview, Diagnostics and Disciplines appear only when available; Diagnostics is listed here and on Help, not in the sidebar. Typing fuzzy-matches result labels, up to five per section. **People** can include enabled placeholders and external parties. Projects include active Internal projects. Sublabels such as a person’s job title are for display. A valid YYYY-MM-DD query offers **Go to date {date}**.
+- Selecting a page opens it. A resource opens Schedule, clears filters and requests a scroll to its row. The scroll needs the row to render, and a collapsed fallback band can keep it hidden. Project and client results apply their Schedule lenses. Selecting an activity opens Activities at that activity. **Go to today** and **Go to date {date}** centre Schedule on the configured week without changing zoom.
+
+- Search limits input to 256 UTF-16 code units, shows feedback for an overlong paste, and displays a no-results message. Use arrow keys to move through options, Enter to select or Escape to close.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  shortcut["Press Cmd/Ctrl+K"] --> open["Search palette opens focused"]
-  open --> search["Search available pages or schedule items"]
-  search --> choose["Choose a result"]
-  choose --> destination["Destination opens"]
-  open -->|Escape| close["Palette closes"]
+  shortcut["Press Cmd/Ctrl+K"] --> gate{"Is the chord available?"}
+  gate -->|Unsaved changes| notice["Read the notice to Save or Cancel the open form"]
+  gate -->|IME composition or dialog guard| remain["Current view stays open"]
+  gate -->|Yes| open["Palette opens with search focused"]
+  open --> search["Search pages or items, enter a date, or choose Today"]
+  search -->|No match or overlong paste| feedback["See feedback and adjust the query"]
+  feedback --> search
+  search -->|Page or activity| destination["Open the destination or selected activity"]
+  search -->|Project or client| filtered["Schedule opens with that lens active"]
+  search -->|Resource| row["Schedule clears filters and looks for the resource row"]
+  row -->|Fallback band stays collapsed| expand["Expand the band to see the row"]
+  search -->|Today or date| week["Schedule opens at the configured week"]
+  open -->|Escape, backdrop or chord| close["Palette closes"]
 ```
 
 ## Code flow
 
-The dialog shortcut check only recognizes open elements marked aria-modal. The shared alert-dialog wrapper does not supply that marker.
+The keyboard guard checks the explicit `aria-modal` marker. FormDialog and PersonScheduleSheet supply it. The shared AlertDialog, mobile Sheet and palette content leave it unset. See [Schedule date navigation](../toolbar/US-TBR-03-today.md#code-flow).
 
 ```mermaid
 flowchart TD
   key["useGlobalShortcuts receives Cmd or Ctrl+K"] --> guard{"handlePaletteShortcut allows toggle?"}
-  guard -->|composition or an aria-modal dialog| exit["Leave palette state unchanged"]
-  guard -->|dirty form| notice["Prevent default and publish Unsaved changes once per non-repeated keydown"]
+  guard -->|First check, composition| exit["Leave palette state unchanged"]
+  guard -->|Next check, dirty form| notice["Prevent default and publish Unsaved changes once per non-repeated keydown"]
+  guard -->|Then open aria-modal dialog| exit
   guard -->|repeat with clean form| repeated["Prevent default without toggling"]
   guard -->|allowed| open["Toggle paletteOpen; GatedApp mounts CommandPalette while clean"]
   open --> build["usePaletteItems calls buildPaletteItems with visible routes and active scoped data"]
   build -->|empty query| base["Offer Today and visible pages"]
-  build -->|query| search["Filter actions, pages and entities; add date action for valid ISO date"]
+  build -->|query| search["Filter result labels and add date action for valid ISO date"]
+  search -->|No matches| empty["PaletteResults renders no-results message"]
+  open -->|Overlong paste| error["rejectOverlongQueryPaste blocks and CommandInput exposes field error"]
   base --> pick["PaletteResults invokes the selected onSelect"]
-  search --> pick
+  search --> active["useActiveDescendant mirrors the selected option to the search input"]
+  active --> pick
   pick -->|page or activity| nav["navigate to route or encoded activity hash"]
-  pick -->|Today, date, resource, project or client| schedule["Navigate to Schedule then run the corresponding date, jump or filter action"]
+  pick -->|Today or date| schedule["Navigate to Schedule and call goToToday or goToDate"]
+  pick -->|Project or client| lens["Navigate to Schedule and set that lens from empty filters"]
+  pick -->|Resource| jump["Navigate to Schedule and call jumpToResource, which resets filters and opens its resolved group key"]
+  jump --> scroll{"useSchedulerGridVirtualization finds the row in the virtual layout?"}
+  scroll -->|Yes| consume["Scroll and consume the jump request"]
+  scroll -->|No, for example a collapsed fallback whose key differs| wait["Request remains while the row is unavailable"]
   nav --> close["onClose clears paletteOpen"]
   schedule --> close
+  lens --> close
+  jump --> close
   open -->|Escape or backdrop| close
 ```
 
-**Code references:** [globalShortcuts.ts:19](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L19) · [shortcutFilters.ts:18](../../apps/frontend/src/lib/shortcutFilters.ts#L18) · [AppShell.tsx:124](../../apps/frontend/src/components/AppShell.tsx#L124) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [CommandPalette.tsx:165](../../apps/frontend/src/components/CommandPalette.tsx#L165) · [buildPaletteItems.ts:54](../../apps/frontend/src/components/buildPaletteItems.ts#L54) · [buildPaletteItems.ts:101](../../apps/frontend/src/components/buildPaletteItems.ts#L101) · [buildPaletteItems.ts:164](../../apps/frontend/src/components/buildPaletteItems.ts#L164)
+**Code references:** [useSchedulerGridVirtualization.ts:81](../../apps/frontend/src/components/scheduler/useSchedulerGridVirtualization.ts#L81) · [schedulerModel.ts:130](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L130) · [resourceGrouping.ts:74](../../apps/frontend/src/lib/resourceGrouping.ts#L74) · [globalShortcuts.ts:19](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L19) · [shortcutFilters.ts:18](../../apps/frontend/src/lib/shortcutFilters.ts#L18) · [AppShell.tsx:124](../../apps/frontend/src/components/AppShell.tsx#L124) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [CommandPalette.tsx:165](../../apps/frontend/src/components/CommandPalette.tsx#L165) · [buildPaletteItems.ts:54](../../apps/frontend/src/components/buildPaletteItems.ts#L54) · [buildPaletteItems.ts:101](../../apps/frontend/src/components/buildPaletteItems.ts#L101) · [buildPaletteItems.ts:164](../../apps/frontend/src/components/buildPaletteItems.ts#L164)

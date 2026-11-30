@@ -16,23 +16,20 @@ As an Editor, I want to duplicate an allocation so that I can reuse its resource
 
 - The Edit allocation dialog shows **Duplicate** only for an allocation that is not part of a repeating series.
 - **Duplicate** immediately creates a separate allocation from the form’s current values and closes the dialog; the original allocation keeps its saved values.
-- An invalid form or a refused save keeps the dialog open with an error and creates no copy. Undo removes a created copy.
+- Duplicate validates the current form values, then resolves the current source. It fails if that source is missing. Invalid input or definite refusal creates no copy. If the response is uncertain, check the Schedule before trying again. Eligible Undo removes a created copy.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open an allocation that is not part of a repeating series"]
-  N2["optionally adjust the form"]
-  N3["choose Duplicate"]
-  N4["a separate copy appears; the dialog closes"]
-  B1["Invalid form or refused save: error shown, no copy created"]
-  B2["Cancel: no copy"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N3 -.-> B1
-  N2 -.-> B2
+  A["Open a non-series allocation and optionally adjust the values"] -->|Duplicate| B{"Draft and first placement valid?"}
+  A -->|Cancel| Closed["Close without asking for a copy"]
+  B -->|no| Field["Correct the marked fields"]
+  B -->|yes| Send["Request a separate booking"]
+  Send -->|accepted| Done["Dialog closes and the copy appears"]
+  Send -->|missing source or refusal| Error["Read the error; no copy was made"]
+  Send -->|unconfirmed| Unknown["Check whether the copy exists before trying again"]
+  Done -->|follow-up read fails| Refresh["Read error remains until a successful refresh"]
 ```
 
 ## Code flow
@@ -40,29 +37,28 @@ flowchart TD
 ```mermaid
 flowchart TD
   Edit["AllocationFooter offers Duplicate for a writable non-series allocation"] --> Check["createAllocationIntents validates duplicate draft and new placement"]
-  Check -->|invalid| Field["Field error, draft remains"]
-  Check --> Dup["duplicateAllocation → buildAllocationDuplicate"]
-  Dup -->|source copy fields match| Copy["allocation.duplicate sends source ID and new ID and dates"]
-  Dup -->|copy fields changed| Create["allocation.create sends the new draft"]
-  Copy --> Commit["commit checks live write access, mutation identity and base revision"]
-  Create --> Commit
-  Commit --> Write["executePlanningIntent → writeEntity applies create placement checks"]
-  Write -->|committed and reconciled| Close["Close, then show any save advisory"]
-  Commit -->|refused| Refusal["Form error; stale revision refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read and history reset; check whether the copy exists"]
+  Check -->|invalid| Field["Field error; keep draft"]
+  Check -->|valid| Resolve["duplicateAllocation resolves current owned source"]
+  Resolve -->|missing| Error["Form error; no request"]
+  Resolve -->|found| Dup["buildAllocationDuplicate compares captured draft to current copy fields"]
+  Dup -->|copy fields match| Copy["AllocationIntentService.duplicate copies the source with proposed dates and clears seriesId"]
+  Dup -->|copy fields changed| Create["Send allocation.create; pending overlay can draw a new bar"]
+  Copy --> Write["Server validates create placement in the shared write"]
+  Create --> Write
+  Write -->|accepted receipt| Close["Close and show any save advisory"]
+  Write -->|refused or unconfirmed| Report["Report form error; shared write flow owns recovery"]
 ```
 
-The server duplicate copies the scoped source fields and clears `seriesId`. The draft stays available before any acknowledged creation.
+Duplicate skips the Save opening-draft check. A date-only edit can still use the dedicated `allocation.duplicate` intent, which has no pending visual overlay. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the distinct receipt and refresh outcomes.
 
 **Code references:**
 
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+
 - [AllocationFooter.tsx](../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L38)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L256)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L241)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L119)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L144)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L124)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L131)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [http_contract.spec.ts](../../apps/backend/tests/functional/planning/http_contract.spec.ts#L582)

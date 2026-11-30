@@ -10,35 +10,51 @@ As an Editor, I want to restore an archived client so that its active work retur
 
 ## Acceptance criteria
 
-- A directly archived client has an accessible **Restore** control. Selecting it returns the client to active status and active views.
+- A directly archived client has an accessible **Restore** control. Selecting it clears archive status. Dependent records return where they remain otherwise eligible.
 - Clients have no parent record. While a client is archived, its projects and activities appear on the Projects and Activities archived lists with **Hidden because Client {name} is archived.** and **View archived parent**, which opens this client’s archived row; restoring the client reveals those that were not archived on their own.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Clients screen"] --> B["Archived clients"] --> C["Select Restore"] --> D["Client becomes active"] --> E["Client returns to active views"]
-  C -->|Action refused| F["Notice explains the restore failed"]
+  A["Open Archived clients"] --> Load{"Archive data available?"}
+  Load -->|Editor read failed| Inline["See inline error"]
+  Load -->|privileged read denied| Hide["Section disappears"]
+  Load -->|other privileged error| Notice["See error notice"]
+  Load -->|yes| List["Inspect archived rows"]
+  List -->|directly archived, choose Restore| Try["Request restore"]
+  Try -->|accepted| Done["Record can return to active views when its dependencies are active"]
+  Try -->|refused| Refusal["See the refusal notice"]
+  Try -->|unconfirmed| Unknown["Check whether Restore took effect"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ClientList mounts ArchivedEntitySection"] --> ROLE{"Current company permissions"}
-  ROLE -->|Owner or Admin| FULL["PrivilegedArchivedEntitySection → useInactiveCompanyData → includeInactive state read"]
-  ROLE -->|Editor| REDACTED["ArchiveRecoverySection → useArchiveRecovery → readArchiveRecovery identities"]
-  ROLE -->|Viewer or view-as-member| HIDDEN["No archive recovery controls"]
-  FULL --> ROW{"Eligible archived row in this read?"}
-  REDACTED --> ROW
-  ROW -->|Directly archived, Restore clicked| SEND["useExclusiveOperation → useLifecycleOperations.restore sends catalogue.restore"]
-  SEND --> SERVER{"mutatePlanning checks planning authorization and revision. transitionLifecycle requires a scoped archived row"}
-  SERVER -->|Refused| ERROR["Show error. Planning cache refreshes on conflict"]
-  SERVER -->|Accepted| WRITE["Clear archivedAt on target row. Commit revision and audit with projected receipt"]
-  WRITE --> NEXT["acceptReceipt refreshes planning. notifyInactiveDataChanged refreshes archive read"]
-  NEXT --> RESULT["Client and otherwise eligible descendants and bookings return."]
+  Entry["ClientList mounts ArchivedEntitySection"] --> Role{"Effective access and ready archive context"}
+  Role -->|Editor using real identity| Recovery["useArchiveRecovery reads revision-keyed GET planning/archive with planning:write"]
+  Role -->|Owner or Admin| Full["useInactiveCompanyData reads revision-keyed GET state includeInactive with members:manage"]
+  Role -->|Viewer or view as member| Absent["Recovery section absent"]
+  Recovery -->|failed| Inline["Render inline alert"]
+  Full -->|403| Hide["Hide section"]
+  Full -->|other error| Notice["Raise error notice"]
+  Recovery -->|recoverable identities| Rows["ArchivedList renders returned rows"]
+  Full -->|full projected inactive data| Rows
+  Rows -->|directly archived, Restore clicked| Send["useLifecycleOperations.restore queues catalogue.restore with endsHistory"]
+  Send -->|same current company| Writer["transitionLifecycle checks a scoped archived row and clears archivedAt"]
+  Writer -->|accepted receipt| Refresh["invalidateInactiveReads starts reload; eligible records return through projection"]
+  Writer -->|refused or uncertain| Error["Shared write flow owns recovery"]
 ```
 
-The Editor archive read is sensitive and checks `planning:write`; it omits rows with deleted ancestry. The Owner/Admin inactive read checks `members:manage` and projects data for the effective role. An already active row is a server `E_NO_CHANGE`; a deleted row cannot be restored with this command. `endsHistory` omits the history id. A client has no catalogue ancestor. The server refuses a direct attempt to restore Internal. Restore changes only the client row, and other inactive descendants stay hidden.
+[Archived records](../REFERENCE.md#archived-records) traces the two read gates and projections. Editor receives recoverable identities and their parent flags. Privileged rows can show resolved deleted parents. A directly archived row can still be hidden by another archived dependency after restore. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers write authority, archive refusal and canonical refresh.
 
-**Code references:** [ClientList.tsx](../../apps/frontend/src/components/clients/ClientList.tsx#L49) · [Archive access split](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L317) · [Editor recovery controls](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L282) · [Editor recovery read](../../apps/backend/app/services/planning_service.ts#L181) · [useInactiveCompanyData.ts](../../apps/frontend/src/hooks/useInactiveCompanyData.ts#L17) · [Inactive state authority](../../apps/backend/app/controllers/company_state_controller.ts#L32) · [Ancestor lookup](../../apps/frontend/src/components/common/archivedEntityRows.ts#L74) · [Editor recovery projection](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L25) · [Editor query](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L34) · [Privileged query](../../apps/frontend/src/data/fetchInactiveRecords.ts#L21) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L51) · [planning_writer_service.ts](../../apps/backend/app/services/planning/planning_writer_service.ts#L73) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L470)
+**Code references:**
+
+- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L84)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L281)
+- [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
+- [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
+- [Archive recovery tests](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L341)
+- [Archived records](../REFERENCE.md#archived-records)
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

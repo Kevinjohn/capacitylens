@@ -70,7 +70,7 @@ Original 2026-08-18 totals: **200 Pass, 48 Partial, 7 Gap and 90 N/A = 345**. Fo
 | V5.1 Documentation    | JSON import is the sole file-like input; AdonisJS BodyParser defaults apply                                     | V5.1.1         | —       | —   | —                              |
 | V5.2 Uploaded content | JSON content parsed by AdonisJS BodyParser and checked for valid table/row structure; extension/content agreement is not enforced | V5.2.1 | V5.2.2 | — | V5.2.3, V5.2.4, V5.2.5, V5.2.6 |
 | V5.3 Storage/path     | Server data/audit/backup paths are operator configuration, not user filenames; no public uploaded code/archive | V5.3.2         | —       | —   | V5.3.1, V5.3.3                 |
-| V5.4 Downloads        | Export is a browser Blob with a fixed anchor download name, not an HTTP attachment response | V5.4.2 | — | — | V5.4.1, V5.4.3 |
+| V5.4 Downloads        | The server serves projected JSON as an attachment with a fixed filename. The browser saves the response with the same filename. | V5.4.1, V5.4.2 | — | — | V5.4.3 |
 
 ## V6 Authentication
 
@@ -204,6 +204,7 @@ changed rows are supported by the following source evidence:
 | V6.8, V7.6.1, V9, V10 | `apps/backend/start/routes/auth.ts` registers password sign-in only: no federation or OAuth callback routes. |
 | V7.3.2, V7.4.5, V7.5.2 | `apps/backend/config/session.ts` sets a 14-day idle expiry; `apps/backend/config/account_kit.ts` enables session management; `apps/backend/start/routes/auth.ts` has no session inventory or revocation route for an Owner or Admin. |
 | V7.1.1–V7.1.3 | `apps/backend/config/account_kit.ts` sets a 14-day idle expiry; it does not configure an absolute lifetime or concurrent-session cap. Current docs record the absence of an absolute lifetime but not its risk rationale; unlimited concurrent sessions are allowed with no count-based eviction. No federation exists. |
+| CapacityLens configuration with Account Kit 0.12.0 | The package offers optional absolute session expiry, app-authorised session revocation and password screening. CapacityLens configures 14-day sliding idle expiry alone, has no admin revocation route and leaves common, context and breach screening off. The product Gap classifications above still apply. |
 | V7.5.3 | `@kevinjohn/adonisjs-confirm-action-with-password` binds single-use, five-minute password confirmations to user, Kit session, live credential revision, company, action and intent; host authorization is rechecked through `authorizePasswordConfirmation` in `apps/backend/app/services/auth/password_confirmation_service.ts`, which `apps/backend/config/password_confirmations.ts` hands to the package. |
 | V11.3 | `apps/backend/config/encryption.ts` declares AES-256-GCM using `APP_KEY`; no application call site proving which stored data uses it was identified, so the classifications remain Partial. |
 | V11.4.1–V11.4.4 | SHA-256 is used for token and intent digests (approved hash and adequate digest length); password scrypt meets the selected OWASP minimum profile (Met); the application does not derive encryption keys from passwords (N/A). |
@@ -237,7 +238,7 @@ not claims that input validation alone completes another control.
 | V4.1.3, V4.2.1–V4.2.4 — Partial | Historical 2026-10-10 proxy evidence. Current product routes call Account Kit directly and have no authentication proxy; deployed proxy/Node framing and trusted-forwarding still require deployment evidence. |
 | V4.2.5 — Partial | Maintainers must bound constructed outbound URI and header fields against each receiving service's accepted size; transport response limits do not establish that request-side property. |
 | V5.2.2 — Partial | Import parses and validates JSON content, while the file chooser's `.json` hint does not enforce extension/content agreement. Maintainers would need an explicit filename and content check for this control. |
-| V5.4.1 — N/A | Export uses a fixed browser Blob filename through `anchor.download`; it has no HTTP attachment response or user-submitted download filename. No `Content-Disposition` header is emitted or claimed. |
+| V5.4.1, V5.4.2 — Pass | Current export implementation supersedes the 2026-10-10 download evidence. `apps/backend/app/controllers/company_export_controller.ts` sends role-projected JSON with a fixed `Content-Disposition` filename, `capacitylens-data.json`. The filename has no user input. The browser reads the response and saves a Blob with that same filename. |
 | V6.2.4, V6.2.12 — Gap | There is no common-password list or breached-password screening at product password routes. |
 | V6.4.6 — Partial | A host operator can issue a Kit reset link, but an application Admin cannot initiate this flow in the product. |
 | V6.3.8 — Partial | Generic messages alone do not prove indistinguishable response codes and timing across sign-in, sign-up and recovery. Maintainers need differential boundary tests and timing assessment. |

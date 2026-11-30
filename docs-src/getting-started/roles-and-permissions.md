@@ -37,7 +37,7 @@ change the role of the Owner or themselves.
 **No longer active** table beneath.
 [Change a member's role or schedule row](/admin/invite-teammates#managing-someone-who-already-joined)
 covers each action. If a company has no Owner at all, follow
-[A company has no Owner](/self-hosting/incidents#a-company-has-no-owner).
+[the guidance for a company with no Owner](/self-hosting/incidents#a-company-has-no-owner).
 
 ## Tell sign-ins, members and people apart
 

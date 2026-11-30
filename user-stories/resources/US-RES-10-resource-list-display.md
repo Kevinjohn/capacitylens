@@ -1,6 +1,6 @@
 # US-RES-10 — The resource list display
 
-As an Editor, I want a scannable resource roster so that I can find people and priority resources quickly.
+As a company member, I want a scannable resource roster so that I can find people and priority resources quickly.
 
 **Status:** Current
 **Access:** Viewer, Editor, Admin or Owner; editing actions require Editor or higher
@@ -18,12 +18,17 @@ As an Editor, I want a scannable resource roster so that I can find people and p
 
 ```mermaid
 flowchart TD
-  A["Resources screen"] --> B["Browse People, Placeholders and External"]
-  B --> C["Supplementary people present?"]
-  C -->|yes| D["People split into Studio and Supplementary"]
-  C -->|no| E["People appear in one list"]
-  B --> F["Favourite people appear first"]
-  B --> G["No resources"] --> H["No resources yet"]
+  A["Open Resources"] --> PEOPLE{"Any people in the roster?"}
+  PEOPLE -->|Yes| C{"Supplementary people present?"}
+  C -->|Yes| D["Browse Studio and Supplementary with favourites first"]
+  C -->|No| E["Browse the combined list with favourites first"]
+  PEOPLE -->|No| EMPTY["No resources yet"]
+  EMPTY -->|Every visible kind is empty and role can write| ADD["Add your first resource"]
+  A -->|Show placeholders enabled| PH["Browse Placeholders"]
+  A -->|Show external resources enabled| EXT["Browse External with favourites first"]
+  A --> ROLE{"Can edit planning?"}
+  ROLE -->|Yes| EDIT["Eligible rows show edit and archive actions. People and externals can be favourited"]
+  ROLE -->|No| READ["Read the roster and shared ordering"]
 ```
 
 ## Code flow
@@ -36,12 +41,12 @@ flowchart TD
   PEOPLE -->|No| COMBINED["Render people rows together"]
   GROUP --> KINDS["ResourceListContent renders PlaceholderSection or ExternalResourceSection when each setting allows"]
   COMBINED --> EMPTY{"Every enabled section empty?"}
-  EMPTY -->|Yes| ACTION["ResourceRows renders Add your first resource for writers"]
+  EMPTY -->|Yes| ACTION["ResourceRows renders empty state, with Add your first resource requiring edit authority"]
   EMPTY -->|No| ROWS["Render available rows or section-specific empty message"]
   SPLIT --> ROWS
   KINDS --> ROWS
 ```
 
-Viewer and view-as-member can read the same roster and ordering. Edit authority gates row mutations and empty-state create actions. `ResourceRow` renders the resolved name, placeholder badge and available job title or discipline metadata. External rows show their company and descriptor. People and external rows rank favourites before display name within the applicable section. Placeholder sorting does not use favourites.
+Viewer and view-as-member can read the same roster and ordering. Edit authority gates row mutations and empty-state create actions. `ResourceRows` passes content to `EntityRows`, which renders the resolved name, placeholder badge and available job title or discipline metadata. External rows show their company and descriptor. People and external rows rank favourites before display name within the applicable section. Placeholder sorting does not use favourites.
 
 **Code references:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L41) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L137) · [useResourceListModel.ts](../../apps/frontend/src/components/resources/useResourceListModel.ts#L16) · [selectors.ts](../../apps/frontend/src/store/selectors.ts#L57) · [resourceGrouping.ts](../../apps/frontend/src/lib/resourceGrouping.ts#L117) · [ExternalResourceSection.tsx](../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L20) · [ResourceList.test.tsx](../../apps/frontend/src/components/resources/ResourceList.test.tsx#L213)

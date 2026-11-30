@@ -3,7 +3,7 @@
 As an Owner or Admin, I want to resend or revoke an outstanding invitation so that I can keep unaccepted access offers current.
 
 **Status:** Current
-**Access:** Owner, Admin
+**Access:** Owner or Admin with current invitation-management authority.
 **Entry:** Team & access → Outstanding invites
 **Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md#revoke-an-invitation)
 **Source:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx)
@@ -11,8 +11,8 @@ As an Owner or Admin, I want to resend or revoke an outstanding invitation so th
 ## Acceptance criteria
 
 - Each invitation shows its email, offered role and expiry date or expired status.
-- **Resend** emails a fresh link that replaces the previous one; it is refused when email delivery is not configured.
-- **Revoke** cancels an unexpired invitation; expired invitations do not show the Revoke control.
+- **Resend** is available even for an expired row. It requires configured mail and replaces the previous link. A confirmed resend refreshes the list, including when the server says the new link was saved but delivery failed. A refusal or lost reply shows an error without an automatic reread.
+- **Revoke** cancels an unexpired invitation and refreshes the list. If its outcome is unknown, the app reconciles the directory before another attempt.
 
 ## User flow
 
@@ -20,11 +20,14 @@ As an Owner or Admin, I want to resend or revoke an outstanding invitation so th
 flowchart TD
     Open["Open Outstanding invites"] --> Row["Choose an invitation"]
     Row --> Action{"Choose an available action"}
-    Action -->|"Resend"| Resend["A fresh invitation email replaces the old link"]
-    Resend --> Delivery{"Was the email delivered?"}
-    Delivery -->|"Yes"| Notice["Read the sent notice"]
-    Delivery -->|"No"| Error["Read the delivery error or saved-but-not-emailed notice"]
-    Action -->|"Revoke, when unexpired"| Revoke["Invitation is cancelled and removed from the list"]
+    Action -->|"Resend"| Resend["Request a fresh link"]
+    Resend -->|"Saved and emailed"| Notice["Read sent notice and see the refreshed list"]
+    Resend -->|"Saved but delivery failed"| Warning["Read warning and see the refreshed list"]
+    Resend -->|"Refused or uncertain"| Error["Read the action error"]
+    Action -->|"Revoke, when unexpired"| Revoke["Revoke invitation"]
+    Revoke -->|Confirmed| Removed["Invitation disappears on refresh"]
+    Revoke -->|Outcome unclear| Reconcile["Wait for directory reconciliation"]
+    Revoke -->|Refused| Error
 ```
 
 ## Code flow
@@ -47,6 +50,6 @@ flowchart TD
   revoke -->|Unknown| reconcile["Reconcile directory before another attempt"]
 ```
 
-See [package callbacks](../REFERENCE.md#package-callbacks) for the Kit authorization shared with invitation creation.
+See [Account admission](../REFERENCE.md#account-admission) for shared account package boundaries and [Invite a teammate](US-TEAM-02-invite-member.md#code-flow) for invitation creation.
 
 **Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L141) · [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L178) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L95) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L137) · [invitation_deliveries_controller.ts](../../apps/backend/app/controllers/invitation_deliveries_controller.ts#L18) · [invitations_controller.ts](../../apps/backend/app/controllers/invitations_controller.ts#L45) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L362)

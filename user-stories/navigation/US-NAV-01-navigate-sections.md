@@ -6,7 +6,7 @@ As an Owner, Admin, Editor, or Viewer, I want to open the sections available to 
 
 **Access:** Owner, Admin, Editor, Viewer; section visibility and write controls follow role permissions.
 
-**Entry:** Sidebar links; direct route; command palette
+**Entry:** Sidebar links, direct route, command palette, or keyboard focus on **Skip to content**
 
 **Documentation:** [Settings](../../docs-src/using/settings.md)
 
@@ -15,6 +15,8 @@ As an Owner, Admin, Editor, or Viewer, I want to open the sections available to 
 ## Acceptance criteria
 
 - Selecting a permitted destination renders its page and preserves valid deep links; a page address entered with a trailing slash still opens the page; unknown routes show the not-found page. A direct link to Overview or Diagnostics without access, or to Disciplines while disciplines are off, returns to the Schedule. The sidebar lists the working destinations, **Team & access** and **Settings**, then **Help** and **Account**; Diagnostics is reached from Help or the command palette, not the sidebar.
+
+- Tab to **Skip to content** and activate it to move to the main content. Schedule, Capacity Overview and Time off wait for the company date when loading a permitted destination.
 
 ## User flow
 
@@ -29,6 +31,8 @@ flowchart TD
   human2 --> human3
   human1 --> human4
   human4 --> human5
+  human1 -->|Tab then activate Skip to content| SKIP["Move to the main page content"]
+  human4 -->|Destination disallowed| SCHEDULE["Return to Schedule"]
 ```
 
 ## Code flow
@@ -41,15 +45,20 @@ flowchart TD
   visible --> nav["GatedSidebar renders navigation links; CommandPalette receives the same visible routes"]
   nav --> match["Link selection matches a router route"]
   direct["Direct URL or bookmark"] --> match
-  match -->|ordinary child| child["AppShell Outlet renders the child"]
-  match -->|Overview or Diagnostics| perm{"Checking, allowed or denied?"}
+  match -->|Ordinary child| child["AppShell Outlet renders the child"]
+  match -->|Schedule or Time off| date["CompanyDateRoute waits for a company date, or leaves content absent after initial read failure"]
+  match -->|Overview or Diagnostics| perm{"Route checks permission"}
   perm -->|checking| progress["Route loading status"]
-  perm -->|allowed| child
+  perm -->|Overview allowed| date
+  perm -->|Diagnostics allowed| child
   perm -->|denied| schedule["Navigate replaces URL with Schedule"]
   match -->|Disciplines| flag{"Disciplines enabled?"}
   flag -->|yes| child
   flag -->|no| schedule
   match -->|unmatched| missing["Top-level NotFound after the outer auth gate"]
+  schedule --> date
+  date -->|Company date present| child
+  nav -->|Skip to content| focus["GatedSidebar anchor targets focusable main"]
 ```
 
-**Code references:** [useVisibleRoutes.ts:37](../../apps/frontend/src/components/useVisibleRoutes.ts#L37) · [navLinks.ts:173](../../apps/frontend/src/lib/navLinks.ts#L173) · [AppShell.tsx:132](../../apps/frontend/src/components/AppShell.tsx#L132) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [router.tsx:113](../../apps/frontend/src/router.tsx#L113) · [router.tsx:238](../../apps/frontend/src/router.tsx#L238)
+**Code references:** [AppShell.tsx:132](../../apps/frontend/src/components/AppShell.tsx#L132) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [useVisibleRoutes.ts:37](../../apps/frontend/src/components/useVisibleRoutes.ts#L37) · [navLinks.ts:173](../../apps/frontend/src/lib/navLinks.ts#L173) · [AppShell.tsx:132](../../apps/frontend/src/components/AppShell.tsx#L132) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [router.tsx:113](../../apps/frontend/src/router.tsx#L113) · [router.tsx:238](../../apps/frontend/src/router.tsx#L238)

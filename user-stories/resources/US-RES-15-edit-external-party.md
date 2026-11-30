@@ -10,44 +10,49 @@ As an Editor, I want to edit an external party’s company name and descriptor s
 
 ## Acceptance criteria
 
-| Field      | Control    | Required/default/conditions                   |
-| ---------- | ---------- | --------------------------------------------- |
-| Company    | Text field | Required; prefilled with current company name |
-| Descriptor | Text field | Optional; prefilled with current descriptor   |
+| Field      | Control    | Required/default/conditions                                                                  |
+| ---------- | ---------- | -------------------------------------------------------------------------------------------- |
+| Company    | Text field | Required, prefilled with current company name                                                |
+| Descriptor | Text field | Optional, prefilled with the saved descriptor or blank. Hint is **e.g. Print, Overflow dev** |
 
-- **Save** updates the External row; **Cancel** closes the form without saving.
+- **Show external resources** makes the row available for editing. Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
+- **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish. An unchanged draft can close without a mutation. If the row changed while open, close and reopen to reapply the edits.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Resources screen → External"] --> B["Edit external row"] --> C["Change Company or Descriptor"] --> D["Save"]
-  D -->|valid| E["Updated external row appears"]
-  D -->|Company missing| F["Form stays open with error"]
-  C --> G["Cancel"] --> H["Form closes without saving"]
-
-  D -->|server refuses save| X["Error stays visible in the form"]
+  OPEN["Choose Edit in External"] --> DRAFT["Change Company or Descriptor"]
+  DRAFT -->|Cancel| CLOSE["Close form"]
+  DRAFT -->|Save| SAVE{"Save outcome"}
+  SAVE -->|Invalid fields| FIELD["Form stays open with an error"]
+  SAVE -->|Request refused or outcome unknown| ERROR["Open form reports a problem. Check planning status before retrying"]
+  SAVE -->|Acknowledged| DONE["External row shows the accepted changes"]
+  SAVE -->|Cancel while saving| CLOSE
+  DONE -->|Planning refresh still outstanding| WAIT["Wait for the current planning read before another edit"]
+  SAVE -->|Row changed| STALE["Close and reopen before trying again"]
+  SAVE -->|Unchanged| CLOSE
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ExternalResourceSection row EditButton opens ExternalForm through ResourceList"] --> ACTION{"Form action"}
+  ENTRY["ExternalResourceSection EditButton opens ExternalForm with opening row"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepareSave"}
-  FORM -->|Invalid draft| FIELD["Show field error and keep draft"]
-  FORM -->|Valid draft| STALE{"Opening row still current?"}
-  STALE -->|No| REOPEN["Show stale error. Reopen the form before applying edits"]
-  STALE -->|Yes| DIFF{"updateResource → buildResourceUpdate produces a change?"}
-  DIFF -->|No| CLOSE
-  DIFF -->|Yes| SEND["sendPlanningIntent sends resource.update with opening updatedAt"]
-  SEND --> SERVER{"PlanningMutationsController.store → mutatePlanning authorizes and checks revision, then executes intent"}
-  SERVER -->|Rejected| ERROR["Keep draft and show error"]
-  SERVER -->|Valid| COMMIT["Commit row, revision and audit. Return role-projected receipt"]
-  COMMIT --> DONE["acceptReceipt refreshes planning. Close form. ExternalResourceSection shows the updated company and descriptor."]
+  ACTION -->|Save| FORM{"useEditSubmit runs prepare function"}
+  FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
+  FORM -->|Prepared| PREP["ExternalForm prepares name, jobTitle and external capacity defaults"]
+  PREP --> STALE{"useEditSubmit opening basis still current?"}
+  STALE -->|No| REOPEN["Show form error asking to reopen"]
+  STALE -->|Yes| DIFF{"updateResource prepares a changed intent?"}
+  DIFF -->|No intent or store blocked| CLOSE
+  DIFF -->|Changed| SEND["sendPlanningIntent sends resource.update with opening updatedAt"]
+  SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
+  SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The write goes through `POST /api/v1/companies/:companyId/planning/mutations` with admitted company access. The planning cache refreshes on a stale revision and reconciles an uncertain write before another attempt. Footer Cancel closes the form, including during a pending save. The dispatched save can still settle. Show external resources gates the row entry. The form prefills Company from name and Descriptor from jobTitle, including an optional blank descriptor. `prepareSave` supplies neutral colour and external capacity defaults. The server independently forbids a type conversion and validates external fields.
+The patch supplies neutral grey and external-kind defaults. `useFormLifetimeClose` prevents completion from closing a different opening. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
-**Code references:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ExternalResourceSection.tsx](../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L20) · [ExternalForm.tsx](../../apps/frontend/src/components/external/ExternalForm.tsx#L76) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L129) · [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L243) · [Write controls](../../apps/frontend/src/components/common/crudButtons.tsx#L7) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [Row checks](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)
+**Code references:** [Text validation](../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ExternalResourceSection.tsx](../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L20) · [ExternalForm.tsx](../../apps/frontend/src/components/external/ExternalForm.tsx#L76) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351)

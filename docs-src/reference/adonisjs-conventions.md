@@ -324,7 +324,10 @@ Source: [Exception handling](https://docs.adonisjs.com/guides/basics/exception-h
 - Every code is `E_UPPER_SNAKE`: the framework's, and every product code on the wire.
 - A product exception extends `ProductException` (`app/exceptions/product_exception.ts`) and
   answers for itself: its `handle` sends the API's one error body `{ errors: [{ code, message }] }`,
-  so no central table lists product exceptions. A domain validation refusal throws
+  so no central table lists product exceptions. The diagnostics route currently returns a
+  flat 503 report when server facts cannot be read. See the
+  [documented discrepancy](https://github.com/Kevinjohn/capacitylens/blob/main/user-stories/GAPS.md#differences-requiring-reconciliation).
+  A domain validation refusal throws
   `ValidationRefusalException`, which answers like a request validation failure: 422 with
   `{ errors: [{ code: 'E_VALIDATION_REFUSAL', message }] }`. One class
   serves every domain rule because the cause is the refused input (EXC-10): a shared `DomainError`
@@ -477,8 +480,9 @@ Source: [Authentication](https://docs.adonisjs.com/guides/auth/introduction),
 - In the framework, an action reads the user with `auth.getUserOrFail()` and the `User` model
   composes `withAuthFinder`. In CapacityLens, Account Kit owns sign-in, sessions and credential
   checks, and an action receives the verified actor (departure 24). Account Kit's
-  session guard sets `auth.user`; an action that writes still takes its actor from `withActor`,
-  which re-checks the session inside the product transaction.
+  session guard sets `auth.user`. Company handlers that enter a product transaction verify the
+  actor through `withActor`. Own-account routes such as changing the password and deleting the
+  account use the raw `web` guard and their own Account Kit operations.
 - Authorization in the framework is a Bouncer ability in `app/abilities/main.ts` or a policy in
   `app/policies`, called from the controller. CapacityLens authorizes a company permission inside
   the product transaction through the Access Control package (departure 11).

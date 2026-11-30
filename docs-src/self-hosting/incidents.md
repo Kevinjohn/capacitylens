@@ -46,6 +46,14 @@ The result contains a single-use recovery link. Deliver it privately, do not pas
 support reports, and never set a password with direct database edits. The command refuses if the
 target is not the sole active Owner or the database is not safe for recovery.
 
+## A company has no Owner
+
+The sole-Owner password reset requires an existing active Owner. If ownership is missing, stop
+ownership changes, preserve the database and logs, and
+[contact support](/self-hosting/ownership-transfer-recovery) with redacted diagnostics. If
+recovery requires restoration, use a verified backup and check the membership state before
+resuming normal operation.
+
 ## Emailed links do not arrive
 
 Invitations, address confirmation and password resets need the `CAPACITYLENS_MAIL_*` settings.

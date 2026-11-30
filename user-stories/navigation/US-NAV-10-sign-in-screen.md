@@ -1,58 +1,68 @@
-# US-NAV-10 — Enter the persisted application
+# US-NAV-10 — Sign in with a password
 
-As an invited company member, I want to sign in before accessing persisted company data so that my session is authenticated.
+As a person with an existing password, I want to sign in so that I can reach the next access step or my company.
 
 **Status:** Current
 
-**Access:** Unauthenticated visitors; admitted users can sign in
+**Access:** Signed-out people with existing credentials. Confirmation, admission, membership and setup govern the next screen.
 
-**Entry:** Sign-in screen; Account → Sign out
+**Entry:** Sign-in screen after a signed-out session result
 
 **Documentation:** [Account](../../docs-src/using/account.md)
 
-**Source:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx); [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx)
+**Source:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx)
 
 ## Acceptance criteria
 
-| Field    | Control        | Required/default/conditions                                                                                        |
-| -------- | -------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Email    | Email input    | Submitted for password sign-in; browser email autofill enabled                                                     |
-| Password | Password input | Submitted for password sign-in; current-password autofill; overlong input is rejected and associated with an error |
+| Field    | Control        | Required/default/conditions                                                                                                                   |
+| -------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email    | Email input    | Initially blank with email autofill and initial focus when enabled. Required valid normalized address up to 254 UTF-8 bytes                   |
+| Password | Password input | Initially blank with current-password autofill. Nonempty on the server, up to 256 UTF-16 code units. Overlong input shows an associated error |
 
-- Sign in submits credentials; Account → Sign out ends the session and returns to sign-in. The disposable demo uses its printed development sign-in.
+- **Sign in** is disabled while busy. Validation, sign-in refusal, rate limit and server or network failures can leave an error on the form and allow another attempt.
+- Successful credential submission reloads the page for a new session check. An unconfirmed email address, missing admission or membership, or required first-company setup opens the corresponding step before company content.
+- Password recovery is available when the sign-in state enables it. See [Reset a forgotten password](../account/US-ACCOUNT-03-password-reset.md) and [Sign out](../account/US-ACCOUNT-04-sign-out.md) for their own actions.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  enter["Enter email and password"] --> submit["Submit sign-in"]
-  submit -->|accepted| app["Persisted app opens"]
-  submit -->|rejected| error["Sign-in error remains visible"]
-  app --> account["Open Account and choose Sign out"]
-  account --> signin["Sign-in screen returns"]
+  ENTER["Enter Email and Password on the sign-in screen"] --> SUBMIT["Select Sign in"]
+  SUBMIT -->|Invalid or refused, rate-limited, or failed| ERROR["Read the error and try again"]
+  ERROR --> ENTER
+  SUBMIT -->|Accepted| RELOAD["Page reloads and checks session"]
+  RELOAD -->|Could not check session| RETRY["Retry the session check"]
+  RETRY --> RELOAD
+  RELOAD -->|No valid session| ENTER
+  RELOAD -->|Email, admission or membership step pending| ACCESS["Follow the access screen"]
+  RELOAD -->|Initial setup required| SETUP["Set up your company"]
+  RELOAD -->|Company access allowed| APP["Continue to company entry"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  entry["SignInScreen renders SignInForm"] --> validate["usePasswordSignIn normalizes email and checks input"]
-  validate -->|Invalid| refusal["Show validation or server refusal and allow retry"]
-  validate -->|Valid| api["authApi.signIn.email sends credentials"]
-  api --> controller["SessionController.store validates request and calls signInWithPassword"]
-  controller --> kit["signInWithPassword calls Account Kit login through the raw web guard adapter"]
-  kit -->|Sign-in registered| session["Use limited withActor to verify it, record member sign-in for active memberships with tracking enabled, and build the user response"]
-  kit -->|Invalid credentials, throttled or otherwise refused| refusal
-  api -->|Transport failure| network["Show network error and allow retry"]
-  session -->|Success| reload["onSignedIn fully reloads the page"]
-  session -->|Follow-up fails| followUp["Show the error even though Account Kit already registered the sign-in"]
-  reload --> status["AuthProvider fetchAuthStatus rechecks the server session"]
-  status -->|Unconfirmed address, admission or membership| limited["Render first applicable AccessScreen"]
-  status -->|First company required| setup["Render CompanySetup"]
-  status -->|Pass| app["Open the router and AppShell"]
-  status -->|Signed out or check failed| retry["Render sign-in or retryable AuthError"]
+  FORM["SignInScreen renders SignInForm"] --> VALID{"PasswordForm and usePasswordSignIn check input"}
+  VALID -->|Invalid| ERROR["Show associated sign-in error"]
+  VALID -->|Allowed| API["authApi.signIn.email posts credentials"]
+  API -->|Transport failure| ERROR
+  API --> SERVER["SessionController.store validates body then calls signInWithPassword"]
+  SERVER -->|Invalid or refused| ERROR
+  SERVER --> KIT["PasswordSignInService calls Account Kit with the raw web guard"]
+  KIT -->|Credential refusal or rate limit| ERROR
+  KIT -->|Sign-in registered| ACTOR["Limited withActor verifies actor, optionally observes member sign-in and builds user response"]
+  ACTOR -->|Follow-up failed after creating session| ERROR
+  ACTOR -->|Accepted| RELOAD["SignInGate onSignedIn reloads document"]
+  RELOAD --> BOOT{"AuthProvider boot query calls fetchAuthStatus"}
+  BOOT -->|Signed out| FORM
+  BOOT -->|Read could not be resolved| RETRY["AuthError offers Retry"]
+  RETRY --> BOOT
+  BOOT -->|Limited gate| LIMITED["Render AccessScreen"]
+  BOOT -->|Setup required| SETUP["Render CompanySetup"]
+  BOOT -->|Passed| APP["Mount RouterProvider and continue to company entry"]
 ```
 
-See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and transaction checks and [Sign out of this browser](../account/US-ACCOUNT-04-sign-out.md#code-flow) for sign-out.
+See [Check the current session](../account/US-ACCOUNT-08-session-verification.md#code-flow) for the session and projection read, [Account admission](../REFERENCE.md#account-admission) for the access gates and [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for company entry.
 
-**Code references:** [SignInForm.tsx](../../apps/frontend/src/auth/SignInForm.tsx#L46) · [usePasswordSignIn.ts](../../apps/frontend/src/auth/usePasswordSignIn.ts#L9) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L81) · [password_sign_in_service.ts](../../apps/backend/app/services/auth/password_sign_in_service.ts#L49) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L207) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L305) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L138)
+**Code references:** [session_controller.ts:24](../../apps/backend/app/controllers/session_controller.ts#L24) · [session validator](../../apps/backend/app/validators/session.ts#L11) · [auth routes](../../apps/backend/start/routes/auth.ts#L15) · [AuthProvider.tsx:60](../../apps/frontend/src/auth/AuthProvider.tsx#L60) · [fetchAuthStatus.ts:66](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [SignInForm.tsx](../../apps/frontend/src/auth/SignInForm.tsx#L46) · [usePasswordSignIn.ts](../../apps/frontend/src/auth/usePasswordSignIn.ts#L9) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L81) · [password_sign_in_service.ts](../../apps/backend/app/services/auth/password_sign_in_service.ts#L49) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L207) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L305) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L138)

@@ -1,12 +1,12 @@
-# US-NAV-03 — Wait for company data
+# US-NAV-03 — Wait for the requested page
 
-As a company member, I want a loading state while company data is read so that incomplete data is not mistaken for an empty schedule.
+As a company member, I want to see when the requested page is still loading so that I can tell that its data or access is being checked.
 
 **Status:** Current
 
 **Access:** Owner, Admin, Editor, Viewer
 
-**Entry:** Application content during initial load
+**Entry:** Opening or reloading a company page, or starting or ending View as member
 
 **Documentation:** [Read The Schedule](../../docs-src/using/read-the-schedule.md)
 
@@ -14,39 +14,51 @@ As a company member, I want a loading state while company data is read so that i
 
 ## Acceptance criteria
 
-- The page content area shows **Loading…** until the selected data source finishes loading, and again while a view as another member is starting or ending.
+- The session check runs before the router and can offer **Retry** if the result is unknown. Once company access passes, a separate loading screen covers initial shell hydration and company-directory selection. An ambiguous directory or a complete directory with no company has its own message. An unresolved initial directory read can leave **Loading…** on screen with no action there.
+- The company shell shows a loader while View as member is starting or ending and while a lazy page loads. Route-specific permission or feature checks still apply.
+- Schedule, Capacity Overview and Time off wait for the authoritative company date. An initial failed planning read leaves that content absent and the shell displays the [planning alert](US-NAV-04-persist-error-banner.md). Ordinary lazy pages follow their own guards.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  human1["Open the application"]
-  human2["Data is loading"]
-  human3["Loading status remains visible"]
-  human4["Hydration completes"]
-  human5["requested page appears"]
-  human1 --> human2
-  human2 --> human3
-  human3 --> human4
-  human4 --> human5
+  OPEN["Open or reload a protected page"] --> AUTH{"Session check"}
+  AUTH -->|No or limited access| ACCESS["Sign in or complete the access step shown"]
+  AUTH -->|Could not check| RETRY["Retry the session check"]
+  RETRY --> AUTH
+  AUTH -->|Access passes| DIR{"Company entry"}
+  DIR -->|Incomplete or still waiting| LOAD["Loading remains visible"]
+  DIR -->|Ambiguous or confirmed none| RECOVERY["Read the company-directory message"]
+  DIR -->|Company selected| SHELL["Requested page may wait for permissions, projection or page code"]
+  SHELL --> DATE{"Does the destination need the company date?"}
+  DATE -->|Date available or unnecessary| PAGE["Display the requested page"]
+  DATE -->|Read pending| WAIT["Keep showing Loading"]
+  DATE -->|Initial read fails| NOTICE["Planning alert appears without the Schedule, Overview or Time off content"]
 ```
 
 ## Code flow
 
-The planning read notice is a separate shell branch described in [US-NAV-04](US-NAV-04-persist-error-banner.md#code-flow).
-
 ```mermaid
 flowchart TD
-  auth["AuthProvider permits RouterProvider to render the company shell"] --> facts["AppShell passes current hydration and company facts to AppEntryGate"]
-  auth --> effect["useCompanyAccessReady effect calls startData once ready"]
-  effect --> state["startData marks the store hydrated; AppShell observes the change"]
-  state --> facts
-  facts --> gate{"AppEntryGate stage"}
-  gate -->|hydration pending on this render| loading["LoadingGate fills the entry screen"]
-  gate -->|ambiguous or missing required company| recovery["CompanyAccessRecovery renders"]
-  gate -->|children allowed| main{"GatedMain: projection starting or ending?"}
-  main -->|yes| loader["AppShellLoader delays the child route"]
-  main -->|no| outlet["Suspense renders Outlet or AppShellLoader while lazy content loads"]
+  ROOT["main mounts AuthProvider and starts planning refresh subscription"] --> AUTH{"useAuthStatus query verdict"}
+  AUTH -->|Checking or boot error| RETRY["AuthLoading or AuthError with retry"]
+  AUTH -->|Signed out, limited or setup| ACCESS["AuthProvider renders applicable gate"]
+  AUTH -->|Company access passes| ROUTE["Router renders AppShell. useCompanyAccessReady calls startData to mark hydration"]
+  ROUTE --> DIRECTORY["useCompanySummaries validates and publishes directory in store. Query holds a read marker"]
+  DIRECTORY -->|Incomplete, ordinary failure, ambiguity or no membership| RECOVERY["AppEntryGate renders CompanyAccessRecovery where company required"]
+  DIRECTORY -->|Complete sole membership or valid joined-company handoff| SELECT["useSingleCompanyReload or useJoinedCompanyHandoff enters company"]
+  SELECT --> PERM["PermissionProvider checks directory and role; planningRefresh starts company read on selection"]
+  ROUTE -->|While hydration pending| HYDRATE["AppEntryGate renders LoadingGate"]
+  PERM --> MAIN{"GatedMain projection transitioning or pending lazy content?"}
+  MAIN -->|Yes| LOADER["AppShellLoader"]
+  MAIN -->|No| OUTLET{"Render Outlet and check destination access"}
+  OUTLET -->|Schedule, allowed Overview or Time off| DATE{"CompanyDateRoute reads date and planning phase"}
+  OUTLET -->|Other allowed child| PAGE["Render lazy route content"]
+  DATE -->|Date present| PAGE
+  DATE -->|Date missing and read pending| LOADER
+  DATE -->|Date missing and read failed| NONE["No child content; GatedMain shows planning alert"]
 ```
 
-**Code references:** [AuthProvider.tsx:64](../../apps/frontend/src/auth/AuthProvider.tsx#L64) · [main.tsx:25](../../apps/frontend/src/main.tsx#L25) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:35](../../apps/frontend/src/components/AppEntryGate.tsx#L35) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)
+The no-company shell permits Account where eligible. See [Check the current session](../account/US-ACCOUNT-08-session-verification.md#code-flow) for session-read recovery and [US-NAV-04](US-NAV-04-persist-error-banner.md#code-flow) for planning notices.
+
+**Code references:** [useCompanySummaries.ts:118](../../apps/frontend/src/auth/useCompanySummaries.ts#L118) · [companyEntry.ts:67](../../apps/frontend/src/components/app-shell/companyEntry.ts#L67) · [CompanyAccessRecovery.tsx:10](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L10) · [PermissionProvider.tsx:51](../../apps/frontend/src/auth/PermissionProvider.tsx#L51) · [planningRefresh.ts:7](../../apps/frontend/src/store/planningRefresh.ts#L7) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [AuthProvider.tsx:64](../../apps/frontend/src/auth/AuthProvider.tsx#L64) · [main.tsx:25](../../apps/frontend/src/main.tsx#L25) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:35](../../apps/frontend/src/components/AppEntryGate.tsx#L35) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)

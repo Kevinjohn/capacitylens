@@ -1,57 +1,52 @@
-# US-ACCOUNT-09 — Resolve my limited account access
+# US-ACCOUNT-09 — Join after admission
 
-As a signed-in person who cannot yet open company data, I want to see and complete the next available access step so that I can join when eligible.
+As an admitted person without a company membership, I want to join the company so that I can open its planning data.
 
 **Status:** Current
-**Access:** Signed-in person at an admission or membership gate.
-**Entry:** Account access screen
-**Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md)
-**Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [en.json](../../apps/frontend/messages/en.json)
+**Access:** Signed-in person at the Account access gate. Joining requires verified email, admission and an existing company with no membership row for this account.
+**Entry:** Account access → Join company when offered
+**Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md#when-you-see-a-limited-screen)
+**Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts)
 
 ## Acceptance criteria
 
-- The screen shows the signed-in email when available and the applicable state: waiting for approval, access declined or withdrawn, invitation required, email domain refused, or approved and ready to join.
-- When eligible to request admission, **Ask for access** sends the request and the screen reports that it is waiting for approval. **Check again** refreshes the state after an Owner or Admin responds.
-- When approved without a membership, **Join company** joins with the invited role or Viewer. Company data opens after the next access check.
-- **Sign out** ends the current session from the limited screen.
+- The screen shows the signed-in email if available and offers **Sign out**. It first asks an unconfirmed person to [confirm their email](US-ACCOUNT-07-confirm-email.md), then shows [admission steps](../team/US-TEAM-05-request-admission.md) when required.
+- **Join company** appears only when admitted and an existing company has no membership row for the person. An inactive membership blocks company access and requires management action to restore. A vacant installation follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
+- **Join company** grants the role from invitation evidence if assignable, or Viewer otherwise, and checks access again. A refused or failed request shows an error.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  screen["Account access screen shows current gate"] --> eligible["Choose an offered step"]
-  eligible --> ask["Ask for access → wait for approval"]
-  eligible --> check["Check again → see latest decision"]
-  eligible --> join["Join company → continue into company"]
-  screen --> refused["Declined or missing invitation: follow the message"]
-  screen --> out["Sign out ends this browser session"]
+  screen["Check the current Account access step"] -->|Email unconfirmed| verify["Confirm email"]
+  screen -->|Admission incomplete| admission["Follow the admission instructions"]
+  screen -->|Admitted and no membership in the existing company| join["Select Join company"]
+  screen -->|Admitted and setup required| setup["Follow Set up your company when offered"]
+  screen -->|Membership suspended| suspended["Company data stays closed; ask an Owner or Admin"]
+  join -->|Accepted| open["Recheck access and open the company"]
+  join -->|Refused or unavailable| error["Read the error"]
+  screen --> out["Sign out"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  session["SessionController.show returns admission and membership state after a limited withActor check"] --> gate["readAuthResponse selects the first applicable gate"]
-  gate -->|Address unconfirmed| verify["AuthProvider renders confirmation gate"]
-  gate -->|Admission incomplete| admission["AdmissionStep explains the current decision"]
-  admission -->|Declined, withdrawn or prerequisites missing| reason["Show reason and keep Sign out available"]
-  admission -->|Request offered| request["authApi.requestAdmission calls AdmissionRequestsController.store"]
-  request --> kit["The limited access web_effective route uses the raw web sign-in for Account Admission to check and record the request"]
-  kit -->|Accepted| refresh["onRefresh checks the current session again"]
-  kit -->|Refusal or request failure| error["Limited screen shows error"]
-  admission -->|Check again, before request or while waiting| refresh
-  refresh --> session
-  gate -->|Admitted and no membership| join["MembershipStep calls authApi.completeMembership"]
-  join --> service["On the admitted web_effective route, MembershipsController.store uses withActor to recheck the real sign-in before completeMembership"]
-  service -->|Missing member| write["Grant invited role or Viewer; record audit and revision"]
+  session["SessionController.show reads admission and membership state under limited withActor"] --> gate["readAuthResponse and AuthProvider select the first applicable gate"]
+  gate -->|Unconfirmed| verify["AccessScreen renders email confirmation"]
+  gate -->|Admission incomplete| admission["AccessScreen renders AdmissionStep"]
+  gate -->|Membership required| join["MembershipStep calls authApi.completeMembership"]
+  gate -->|Setup required| setup["Render CompanySetup"]
+  gate -->|No limited or setup gate| app["Open router; company access still requires an active membership"]
+  join --> service["MembershipsController.store uses admitted withActor and calls completeMembership"]
+  service -->|Company exists and row missing| write["Grant invited assignable role or Viewer, write audit and advance revision"]
+  service -->|Existing active row| refresh["Recheck session; existing membership was unchanged"]
+  service -->|No company, suspended or other refusal| error["Show error in MembershipStep"]
+  join -->|Request fails| error
   write --> refresh
-  service -->|Already active| refresh
-  service -->|Suspended on direct or stale Join, or another refusal| error
-  gate -->|Admitted with membership| app["Open the router; suspended membership cannot open company data"]
+  refresh --> session
 ```
 
-The manager’s decision controls are documented in [Approve or decline company admission](../settings/US-SET-19-company-admission.md#code-flow).
+See [Account admission](../REFERENCE.md#account-admission) for the authenticated routes, and [Change a member’s access](../team/US-TEAM-06-change-membership.md) for restoration.
 
-See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the two guards and the transaction check.
-
-**Code references:** [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L74) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L22) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L37) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L198)
+**Code references:** [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L74) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L305) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L37) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L198)

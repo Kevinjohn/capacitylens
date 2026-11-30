@@ -6,7 +6,7 @@ As a company member viewing a narrow screen, I want compact navigation and a usa
 
 **Access:** Owner, Admin, Editor, Viewer
 
-**Entry:** Sidebar toggle; mobile Sidebar sheet
+**Entry:** Sidebar toggle, mobile Sidebar sheet, or portrait phone orientation prompt
 
 **Documentation:** [Read The Schedule](../../docs-src/using/read-the-schedule.md)
 
@@ -14,7 +14,8 @@ As a company member viewing a narrow screen, I want compact navigation and a usa
 
 ## Acceptance criteria
 
-- At viewport widths up to 767 px, navigation opens as a labelled sheet from the top-bar sidebar toggle and closes after a destination is chosen; mobile scheduling workflows are out of scope.
+- At viewport widths up to 767 px, navigation opens as a labelled sheet from the top-bar sidebar toggle and closes after a destination is chosen. This journey supports inspection and navigation.
+- At up to 767 px in portrait, **Best in landscape** appears in the company shell or directory recovery. Rotate to landscape to hide it or choose **Got it** to dismiss it for this browser tab session.
 
 ## User flow
 
@@ -27,6 +28,9 @@ flowchart TD
   human1 --> human2
   human2 --> human3
   human3 --> human4
+  human1 -->|Portrait phone| HINT["Best in landscape appears"]
+  HINT -->|Rotate to landscape| HIDE["Hint hides"]
+  HINT -->|Got it| DISMISS["Dismiss for the visit"]
 ```
 
 ## Code flow
@@ -41,6 +45,11 @@ flowchart TD
   state --> sheet["MobileSidebar renders controlled Sheet"]
   sheet -->|dismiss| close["Sheet onOpenChange updates openMobile"]
   sheet -->|select link| nav["AppSidebar closeOnMobile sets openMobile false as NavLink navigates"]
+  app["GatedApp or AppEntryGate recovery mounts RotateHint"] --> media{"Portrait phone media query and no session dismissal?"}
+  media -->|Yes| hint["Render FormDialog"]
+  media -->|No| hidden["Keep prompt hidden"]
+  hint -->|Got it or close| store["Try sessionStorage dismissal and set mounted state"]
+  hint -->|Rotate to landscape| hidden
 ```
 
-**Code references:** [AppShell.tsx:27](../../apps/frontend/src/components/AppShell.tsx#L27) · [AppShell.tsx:165](../../apps/frontend/src/components/AppShell.tsx#L165) · [sidebar.tsx:73](../../apps/frontend/src/components/ui/sidebar.tsx#L73) · [sidebar.tsx:246](../../apps/frontend/src/components/ui/sidebar.tsx#L246) · [sidebar.tsx:371](../../apps/frontend/src/components/ui/sidebar.tsx#L371) · [AppSidebar.tsx:36](../../apps/frontend/src/components/AppSidebar.tsx#L36)
+**Code references:** [RotateHint.tsx:15](../../apps/frontend/src/components/RotateHint.tsx#L15) · [AppEntryGate.tsx:43](../../apps/frontend/src/components/AppEntryGate.tsx#L43) · [AppShell.tsx:27](../../apps/frontend/src/components/AppShell.tsx#L27) · [AppShell.tsx:165](../../apps/frontend/src/components/AppShell.tsx#L165) · [sidebar.tsx:73](../../apps/frontend/src/components/ui/sidebar.tsx#L73) · [sidebar.tsx:246](../../apps/frontend/src/components/ui/sidebar.tsx#L246) · [sidebar.tsx:371](../../apps/frontend/src/components/ui/sidebar.tsx#L371) · [AppSidebar.tsx:36](../../apps/frontend/src/components/AppSidebar.tsx#L36)

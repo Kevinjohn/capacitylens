@@ -198,11 +198,12 @@ and the tests, not here.
 
 ## Accounts, admission and security
 
-- Account Kit owns accounts: password sign-in, registration, address confirmation, password
-  change and reset, invitations, sessions and admission. CapacityLens owns company membership,
-  roles, the member↔resource link, the permission keys, the access-control services and every
-  screen and word that renders a kit outcome. CapacityLens has no authorisation policies of its
-  own. Password sign-in is the only sign-in method; there are no identity providers.
+- Account Kit owns password sign-in, registration, address confirmation, password change and
+  reset, invitations and sessions. Account Admission owns admission evidence and evaluation.
+  Access Control implements scoped memberships, role capabilities and their management rules.
+  CapacityLens defines its company roles and permission keys and owns member↔resource links,
+  its access-control services and every screen that renders these outcomes. Access Control owns
+  the Bouncer abilities. Password is the only sign-in method.
 - Roles rank viewer < editor < admin < owner, and the permission keys are declared once. A route
   with the company in its path refuses a caller without an active membership before its handler,
   with the refusal the handler would give. The server always authorises inside the request
@@ -212,8 +213,9 @@ and the tests, not here.
   controls from them, and a view-as sends only `planning:read`. The browser's Owner-or-Admin,
   Capacity Overview and sole-Owner checks and the view-as rank check still read the role. A
   membership is active or suspended. Nobody manages their own membership, and an Admin cannot manage the Owner.
-- Admission is cumulative and owned by the kit: an optional allowed email domain, invitation
-  evidence and Owner or Admin approval, all from static configuration (restart to change).
+- Admission is cumulative. Account Admission evaluates the optional allowed email domain,
+  required invitation evidence and required Owner or Admin approval. The requirements are set in
+  static configuration and change after restart.
   Accepting an emailed invitation records the evidence, confirms the address and creates the
   membership with the invited role; approval is still required. A person who is signed in but not
   admitted reaches only the limited screens, which show the step that applies. Approval, rejection
@@ -222,8 +224,9 @@ and the tests, not here.
   explicitly, with the invited role or Viewer, never Owner. A suspended member cannot rejoin this
   way; only an Owner or Admin restores them. A new identity always needs fresh invitation evidence
   and approval.
-- Invitations are emailed only; the acceptance link is never shown in the product. One configured
-  lifetime (seven days) applies to every invitation. Accepting creates a new identity and refuses an
+- Product invitations are emailed, with a seven-day lifetime. The product keeps the acceptance
+  link out of the interface. The operator's first-identity bootstrap prints its setup link on
+  the server. Accepting creates a new identity and refuses an
   already-registered address; identities are never merged by email. When an existing limited
   account needs invitation evidence, the operator grants it. An invitation never proposes or creates
   a Resource; link the member to a Resource after they join.
@@ -419,18 +422,15 @@ removed entry retires its number.
     `config/mail.ts` passes when the file is imported, a call that neither the container `swap`
     nor `mail.fake()` can observe (#2572).
 
-41. **Aligning (Kevinjohn/oss-adonisjs-masquerade#527, Kevinjohn/oss-adonisjs-sqlite-backup#154).**
-    `config/masquerade.ts` resolves `lucid.db`, and `providers/backup_provider.ts` resolves
-    `sqlite.backup`, from the container instead of importing their `services` modules (IMP-6). The
-    masquerade package opens its store while providers boot, before the `db` service import
-    resolves, and the backup provider's tests bind a fake backup in the container.
+41. **Aligning (Kevinjohn/oss-adonisjs-sqlite-backup#154).**
+    `providers/backup_provider.ts` resolves `sqlite.backup` from the container so its tests can bind a
+    fake (IMP-6). The Masquerade part is retired. Its store now opens after provider boot and
+    `config/masquerade.ts` imports Lucid's database service.
 42. **Aligning (Kevinjohn/oss-adonisjs-account-kit#1069, Kevinjohn/oss-adonisjs-confirm-action-with-password#122, Kevinjohn/oss-adonisjs-masquerade#527).**
-    Tests replace methods of the Account Kit, confirm-action and masquerade services by assignment
-    and restore them in `finally` (SVC-4, TST-9), because those packages resolve their services once
-    at boot and controllers import them directly, so a container `swap` does not reach them. This
-    covers `tests/functional/auth/masquerade.spec.ts`, `authentication_events.spec.ts`,
-    `auth/request_contracts.spec.ts`, `auth/admission.spec.ts`, `auth/invitations.spec.ts` and
-    `privacy/password_confirmation_adoption.spec.ts`.
+    Some tests still replace service methods by assignment and restore them in `finally` (SVC-4,
+    TST-9). The pinned releases expose `fakeAccountKit`, `fakePasswordConfirmations` and
+    `fakeMasquerade` through their testing entries. The departure remains for the tests that
+    still use assignment.
 43. The database readiness check logs with the logger service, not `ctx.logger` (OPS-1): the
     framework's health check runner gives a check no request, and a check's result is serialised
     into the public probe body, which must not name migrations.

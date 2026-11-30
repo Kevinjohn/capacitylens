@@ -10,43 +10,52 @@ As an Editor, I want to add a named, coloured discipline so that resources can b
 
 ## Acceptance criteria
 
-| Field  | Control         | Required/default/conditions           |
-| ------ | --------------- | ------------------------------------- |
-| Name   | Text field      | Required; initially blank             |
-| Colour | Preset swatches | Defaults to discipline colour #2d75da |
+| Field  | Control         | Required/default/conditions                                         |
+| ------ | --------------- | ------------------------------------------------------------------- |
+| Name   | Text field      | Required; initially blank; up to 100 characters after normalization |
+| Colour | Preset swatches | Defaults to discipline colour #2d75da                               |
 
-- **Save** adds the discipline; its sort order is assigned automatically after existing disciplines. **Cancel** closes without saving.
+- **Save** and **Cancel** are disabled during a pending save. Before dispatch, **Cancel** discards the draft. Escape or clicking outside closes a clean form and warns if it has unsaved changes.
+- An accepted add appears alphabetically in Disciplines. Its Schedule group appears when it has eligible rows.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Disciplines screen"] --> B["Add discipline"] --> C["Enter Name and choose Colour"] --> D["Save"]
-  D -->|valid| E["Discipline appears in list and schedule groups"]
-  D -->|Name missing| F["Form stays open with error"]
-  C --> G["Cancel"] --> H["Dialog closes without saving"]
-
-  D -->|server refuses save| X["Error stays visible in the form"]
+  Open["Open Add discipline"] --> Form["Fill in the required fields"]
+  Form -->|Cancel before sending| Close["Discard the draft"]
+  Form -->|Save| Save["Check inputs and submit"]
+  Save -->|invalid| Field["Correct the marked field"]
+  Save -->|blocked| Remain["Keep the form open"]
+  Save -->|accepted| Done["Discipline appears alphabetically; group shows when eligible rows exist"]
+  Save -->|refused| Error["See the error and keep the draft"]
+  Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["DisciplineRoute → DisciplineList AddButton or editable empty-state action opens DisciplineForm"] --> ACTION{"Form action"}
-  ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepareSave"}
-  FORM -->|Invalid draft| FIELD["Show field error and keep draft"]
-  FORM -->|Valid draft| CREATE{"addDiscipline → buildCatalogueCreate"}
-  CREATE -->|Blocked create| OPEN["Keep form open"]
-  CREATE -->|Prepared| SEND["sendPlanningIntent sends catalogue.create"]
-  SEND --> SERVER{"PlanningMutationsController.store → mutatePlanning authorizes and checks revision, then executes intent"}
-  SERVER -->|Rejected| ERROR["Keep draft and show error"]
-  SERVER -->|Valid| WRITE["writeEntity assigns server sortOrder and persists the discipline"]
-  WRITE --> COMMIT["Commit row, revision and audit. Return role-projected receipt"]
-  COMMIT --> DONE["acceptReceipt refreshes planning. Close form. List sorts by name. Schedule can group visible resources by discipline."]
+  Open["DisciplineList opens DisciplineForm from Add discipline or the empty-state action"] --> Action{"Form action"}
+  Action -->|Cancel before dispatch| Close["useFormLifetimeClose discards form draft"]
+  Action -->|Save| Prepare["useEditSubmit prepares and validates draft"]
+  Prepare -->|invalid| Field["Show field error; keep draft"]
+  Prepare -->|valid| Send["addDiscipline → buildCatalogueCreate → catalogue.create"]
+  Send -->|blocked| OpenForm["Keep form open"]
+  Send --> Commit["CatalogueIntentService.save checks scoped fields and writes via the planning transaction"]
+  Commit -->|accepted receipt| Done["Close form; render current projection"]
+  Commit -->|refused or unconfirmed| Error["Show error through useEditSubmit"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The write goes through `POST /api/v1/companies/:companyId/planning/mutations` with admitted company access. The planning cache refreshes on a stale revision and reconciles an uncertain write before another attempt. Footer Cancel closes the form, including during a pending save. The dispatched save can still settle. The router exposes Disciplines only when Use disciplines is enabled. The server owns `sortOrder` on create. It assigns zero when the company query returns no disciplines, or one above the largest returned order. The query excludes soft-deleted disciplines.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. A blocked create keeps the form open. An already dispatched write can still settle if the form unmounts. Use disciplines gates the page. The server assigns one past the highest order returned, as traced in [US-DIS-04](US-DIS-04-sort-order.md).
 
-**Code references:** [DisciplineList.tsx](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L16) · [DisciplineForm.tsx](../../apps/frontend/src/components/disciplines/DisciplineForm.tsx#L44) · [router.tsx](../../apps/frontend/src/router.tsx#L115) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L148) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L272) · [state_repository_service.ts](../../apps/backend/app/services/state_repository_service.ts#L28) · [discipline.ts](../../apps/backend/app/models/discipline.ts#L10) · [operations.spec.ts](../../apps/backend/tests/functional/planning/operations.spec.ts#L144) · [Write controls](../../apps/frontend/src/components/common/crudButtons.tsx#L7) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [Row checks](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L173) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L394) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)
+**Code references:**
+
+- [DisciplineList](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L31)
+- [DisciplineForm](../../apps/frontend/src/components/disciplines/DisciplineForm.tsx#L21)
+- [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
+- [FormButtons](../../apps/frontend/src/components/common/FormButtons.tsx#L17)
+- [typed planning actions](../../apps/frontend/src/store/typedPlanningActions.ts#L173)
+- [catalogue intent builder](../../apps/frontend/src/data/planning/planningIntents.ts#L425)
+- [CatalogueIntentService.save](../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

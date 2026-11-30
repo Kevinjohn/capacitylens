@@ -6,7 +6,7 @@ As a company member, I want to minimise weekend columns so that working days hav
 **Access:** Owner, Admin, Editor, Viewer
 **Entry:** Settings → My display → Schedule on this device
 **Documentation:** [Settings](../../docs-src/using/settings.md)
-**Source:** [SettingsSchedulingSection.tsx](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx)
+**Source:** [SettingsAppearanceSection.tsx](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx)
 
 ## Acceptance criteria
 
@@ -19,7 +19,9 @@ As a company member, I want to minimise weekend columns so that working days hav
 ```mermaid
 flowchart TD
 A["Open Settings: Schedule on this device"] --> B["Switch Minimise weekends on or off"]
-B --> C["Weekend columns change width without hiding dates"]
+B --> C{"Current zoom uses individual day columns with room to narrow weekends?"}
+C -->|Yes| D["Setting controls weekend widths; all dates stay visible"]
+C -->|No| E["Column widths stay the same"]
 ```
 
 ## Code flow
@@ -35,4 +37,4 @@ flowchart TD
   branch -->|no| uniform["Keep the normal fit without special weekend narrowing"]
 ```
 
-**Code references:** [SettingsView.tsx:86](../../apps/frontend/src/components/settings/SettingsView.tsx#L86) · [SettingsSchedulingSection.tsx:106](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L106) · [runtimeSlice.ts:133](../../apps/frontend/src/store/slices/runtimeSlice.ts#L173) · [displayPrefs.ts:205](../../apps/frontend/src/lib/displayPrefs.ts#L205) · [useSchedulerViewport.ts:96](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L96) · [columnGeometry.ts:232](../../apps/frontend/src/components/scheduler/columnGeometry.ts#L232)
+**Code references:** [SettingsView.tsx:86](../../apps/frontend/src/components/settings/SettingsView.tsx#L86) · [SettingsAppearanceSection.tsx](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L28) · [runtimeSlice.ts:133](../../apps/frontend/src/store/slices/runtimeSlice.ts#L173) · [displayPrefs.ts:205](../../apps/frontend/src/lib/displayPrefs.ts#L205) · [useSchedulerViewport.ts:96](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L96) · [columnGeometry.ts:232](../../apps/frontend/src/components/scheduler/columnGeometry.ts#L232)

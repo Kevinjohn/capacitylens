@@ -11,6 +11,10 @@ running the migration command.
 
 ## Upgrade to a new tag
 
+These steps apply to repository-based installations. For an older archive installation, read
+the source and destination release notes before reusing a database. Use the fresh-install
+procedure below with a supported full beta export when the release requires it.
+
 Stop the service first: the build replaces the directory the running server reads. Then fetch
 the new tag, install the locked dependencies and build:
 

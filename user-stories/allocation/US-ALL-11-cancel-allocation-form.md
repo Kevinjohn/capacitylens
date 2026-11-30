@@ -10,19 +10,17 @@ As an Editor, I want to cancel an allocation form so that an unsaved draft is di
 
 ## Acceptance criteria
 
-- **Cancel** or the close control closes the dialog without creating or changing an allocation.
+- The footer **Cancel** discards the unsent draft. Escape or outside dismissal closes a clean form. A dirty form warns and stays open. Closing after dispatch leaves any pending allocation write to settle. Separately saved inline activities remain.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open create or edit allocation form"]
-  N2["change draft"]
-  N3["Cancel or close"]
-  N4["dialog closes and schedule remains as before"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
+  Form["Open the create or edit form"] -->|Cancel before dispatch| Discard["Close and discard the unsent draft"]
+  Form -->|Escape or outside| Dirty{"Draft changed?"}
+  Dirty -->|clean| Discard
+  Dirty -->|dirty| Warn["See unsaved-changes warning; form stays open"]
+  Form -->|Cancel after dispatch| Pending["Close form; a dispatched write can still settle"]
 ```
 
 ## Code flow
@@ -48,4 +46,4 @@ The separately saved inline activity survives allocation form dismissal.
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L65)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L141)
 - [useFormLifetimeClose.ts](../../apps/frontend/src/hooks/useFormLifetimeClose.ts#L4)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L246)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L268)

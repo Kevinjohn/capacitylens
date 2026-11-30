@@ -10,33 +10,27 @@ As an Editor, I want to record a company-wide closure so that people and placeho
 
 ## Acceptance criteria
 
-| Field | Control    | Required/default/conditions                        |
-| ----- | ---------- | -------------------------------------------------- |
-| Name  | Text input | Required.                                          |
-| Start | Date input | Required; defaults to today.                       |
-| End   | Date input | Required; defaults to today; cannot precede Start. |
+| Field | Control    | Required/default/conditions                                       |
+| ----- | ---------- | ----------------------------------------------------------------- |
+| Name  | Text input | Required. Starts blank. Up to 100 characters after normalization. |
+| Start | Date input | Required. Defaults to company Today.                              |
+| End   | Date input | Required. Defaults to company Today and cannot precede Start.     |
 
-- Save creates the closure; Cancel leaves the schedule unchanged.
+- A closure is one inclusive company-calendar span. The form has no Resource or Repeat fields.
+- The Schedule band and capacity change apply to people and placeholders, including dates with personal absences. Closure appears in the forward list when its end reaches the company week.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open Company closures"]
-  N2["Add closure"]
-  N3["enter a name and date range"]
-  N4["Save"]
-  N5["closure band affects everyone"]
-  B1["Invalid range; field error"]
-  B2["Save failure; error shown"]
-  B3["Cancel; no closure added"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N4 --> N5
-  N4 -.-> B1
-  N4 -.-> B2
-  N1 -.-> B3
+  Entry["Open Add closure in Time off → Company closures"] --> Form["Set a name and literal Start and End dates"]
+  Form -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|Save| Check["Check the fields"]
+  Check -->|invalid| Error["Correct the marked fields"]
+  Check -->|blocked| Keep["Keep the form open"]
+  Check -->|accepted| Saved["Closure band and tracked capacity reflect the saved span"]
+  Check -->|refused| Refused["See the error and keep the draft"]
+  Check -->|unconfirmed| Unknown["Check whether the closure saved"]
 ```
 
 ## Code flow
@@ -49,14 +43,16 @@ flowchart TD
   Check -->|invalid| Field["Form error, no request"]
   Check -->|valid| Send["addClosure sends closure.create"]
   Send --> Commit["commit checks live write access and revision; writeEntity persists one literal inclusive span"]
-  Commit -->|committed and reconciled| Project["Dismiss form; recompute closure band and capacity for people and placeholders"]
+  Commit -->|accepted receipt| Project["Dismiss form; recompute closure band and capacity for people and placeholders"]
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show closure; reset history without replay"]
 ```
 
-The pending form disables its fields and buttons during Save. Resource and Repeat controls are absent. The list shows the reconciled closure only when it ends in the current company week or later.
+`closure.create` stores literal Start and End calendar values. Display follows the company date style. The list only shows a closure whose end overlaps the current company week or later. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write acknowledgement and recovery.
 
 **Code references:**
+
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L53)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
@@ -66,7 +62,4 @@ The pending form disables its fields and buttons during Save. Resource and Repea
 - [closure_intent_service.ts](../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L21)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
 - [availability.ts](../../packages/shared/src/lib/capacity/availability.ts#L83)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [ClosureForm.test.tsx](../../apps/frontend/src/components/time-off/ClosureForm.test.tsx#L51)

@@ -64,7 +64,7 @@ each action.
 ## What does it cost?
 
 Nothing. CapacityLens is free and open source (GPL-3.0), with no paid tier and no hosted version.
-The only cost is the server it runs on ([server size](/self-hosting/install#server-size)).
+The only cost is the server it runs on ([host requirements](/self-hosting/install#host-requirements)).
 
 ## Is our client information private?
 

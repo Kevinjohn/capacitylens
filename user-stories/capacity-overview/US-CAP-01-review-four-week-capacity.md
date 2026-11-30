@@ -26,13 +26,15 @@ As a company member, I want to compare available capacity across the selected we
 
 ```mermaid
 flowchart TD
-  A["Authorized member opens Overview"]
-  B["Member changes horizon or display controls"]
-  C["Table redraws locally from capacity figures built from the last planning read"]
-  D["Blocks mode: explanation appears instead of capacity figures"]
-  A --> B
-  B --> C
-  A --> D
+  A["Member opens Overview"] --> Gate{"Overview access granted?"}
+  Gate -->|denied| Schedule["Return to Schedule"]
+  Gate -->|allowed| Measured{"Measured scheduling input?"}
+  Measured -->|Blocks| Explanation["Show Overview needs measured capacity"]
+  Measured -->|Hours or Days| Table["Display capacity by week"]
+  Table -->|change horizon or display controls| Result{"Any rows match the current view?"}
+  Result -->|yes| Table
+  Result -->|no| Empty["Show No people match this view."]
+  Table -->|select an eligible avatar| Drawer["Open the resource schedule"]
 ```
 
 ## Code flow
@@ -46,12 +48,12 @@ flowchart TD
   Date -->|pending| Loading
   Date -->|read failed and no date| Wait["Wait for successful planning refresh"]
   Date -->|date ready| View["CapacityOverviewView initializes 4 weeks, Ledger and Tentative on"]
-  Read["readPlanning → buildCapacitySection supplies tracked resource horizon"] --> View
+  Read["buildPlanningCapacity → buildCapacitySection derives tracked horizon from confirmed rows and company Today"] --> View
   View --> Model["buildCapacityOverviewModel builds selected periods from company Today and week start"]
   Model -->|Blocks mode| Alert["CapacityOverviewTable keeps toolbar and renders explanatory alert"]
   Model -->|measured| Periods["calculatePeriod sums daily free, over and tentative hours, then rounds"]
   Periods --> Filter["applyAvailabilityFilter checks minimum free time or positive placeholder demand"]
-  Filter -->|empty| Empty["CapacityTable shows empty result"]
+  Filter -->|empty| Empty["CapacityTable shows No people match this view."]
   Filter -->|rows remain| Table["CapacityTable renders Ledger or Load curve, with independent collapse"]
   Table -->|Totals enabled| Totals["Sum precise filtered people hours before rounding; collapsed groups still count"]
   Table -->|avatar| Sheet["usePersonScheduleDrawer opens resource schedule"]
@@ -62,7 +64,7 @@ The horizon covers the remainder of the company week and subsequent full weeks. 
 **Code references:**
 
 - [router.tsx](../../apps/frontend/src/router.tsx#L120)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137)
+- [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
 - [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
 - [CapacityOverviewView.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewView.tsx#L17)
 - [capacityOverviewModel.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts#L69)

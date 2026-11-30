@@ -1,35 +1,35 @@
-# US-SET-11 — View role permissions
+# US-SET-11 — Review my Viewer permissions
 
-As a company member, I want to review my role permissions so that I know what I can do in this company.
+As a Viewer, I want to see which actions my role allows so that I know how I can use the company.
 
-**Status:** Current — detailed access actions live in Team & access.
-**Access:** Owner, Admin, Editor, Viewer
-**Entry:** Team & access → Your access
+**Status:** Current
+**Access:** Viewer. The permissions list is available to all roles and shows their effective grant.
+**Entry:** Team & access → Your access → See all permissions
 **Documentation:** [Team & access](../../docs-src/using/team-access.md)
 **Source:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx)
 
 ## Acceptance criteria
 
-- Every member can review their role and permission summary. Server authorisation independently controls access.
+- **Your access** shows the effective role and lets the person **See all permissions** or **Hide all permissions**. The check or cross indicates the permission visually. Screen readers announce **Allowed** or **Not allowed**.
+- A Viewer can read authorised planning data. The server independently checks each requested action. See [Check company access](../team/US-TEAM-01-check-access.md) for the complete permission view.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-A["Open Team & access"] --> B["Read Your access and current role"]
-B --> C["Expand or collapse See all permissions"]
+  open["Open Team & access → Your access"] --> list["Select See all permissions"]
+  list --> read["Review the permissions available to Viewer"]
+  read --> hide["Select Hide all permissions"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  route["Team & access renders TeamAccessView"] --> grant["Read resolved effective access grant, role and visibility flags"]
-  grant -->|Waiting| pending["Defer permission and management controls"]
-  grant -->|Resolved| card["CurrentAccessCard renders effective role and summary"]
-  card -->|View as member| projected["Use target role and read-only summary; management is unavailable"]
-  card -->|See all permissions| list["PermissionList uses listPermissions on the issued grant"]
-  list -->|Hide all permissions| card
+  view["TeamAccessView supplies the effective grant to CurrentAccessCard"] -->|See all permissions| list["PermissionList maps grants to status icons and screen-reader text"]
+  list -->|Hide all permissions| view
 ```
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L42) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L81) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L154) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)
+See [Check company access](../team/US-TEAM-01-check-access.md#code-flow) for the grant and pending-permission branches.
+
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L42) · [CurrentAccessCard](../../apps/frontend/src/components/team/TeamAccessView.tsx#L80)

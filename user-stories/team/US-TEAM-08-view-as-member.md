@@ -12,7 +12,7 @@ As an Owner or Admin, I want to view the app as another active member ranked at 
 
 - On the row of another active member ranked at or below you, the eye button (**View the app as {member}**) opens **View as this member?**; **View as member** starts the view as that member and **Cancel** closes the dialog.
 - A banner reads **Viewing as {name}** with **Ends {time}** and offers **End now**; a **Retry** control appears when the view as that member needs to be restored.
-- The view as a member is read-only and expires after 15 minutes. Company navigation ends it; signing out ends it for the current session.
+- The view as a member is read-only and expires after 15 minutes. Ending or expiry restores the real projection. If the status or read cannot be reconciled, the app keeps the affected data closed and offers recovery. Signing out ends the sign-in for this browser.
 - Other signed-in sessions observe the same view as that member, or its end, on their next request.
 
 ## User flow
@@ -23,7 +23,8 @@ flowchart TD
     Confirm --> View["Read-only app opens with member banner and expiry"]
     View --> End["Select End now"]
     End --> Own["Return to your own company view"]
-    View --> Retry["If the view as that member needs restoring, select Retry"]
+    View --> Retry["If the view as that member needs restoring, select Retry or End now"]
+    View --> Expired["On expiry, recover the real company view"]
 ```
 
 ## Code flow
@@ -32,16 +33,16 @@ flowchart TD
 flowchart TD
   row["MemberRow offers View the app as this member to an eligible manager"] --> dialog["MemberConfirmations asks View as member or Cancel"]
   dialog -->|Cancel| close["Close without starting"]
-  dialog -->|Confirm| flush["masqueradeModel flushes pending saves and claims the transition"]
+  dialog -->|Confirm| flush["masqueradeModel requires settled planning and suspends writes before starting"]
   flush -->|Cannot start| refused["Show start error"]
   flush -->|Ready| start["MasqueradeController.store passes targetUserId and expected token to MasqueradeControlService.startMasquerade"]
-  start --> policy["Package checks current Account Kit credentials and masqueradePermissions for company and rank"]
+  start --> policy["View as member package checks real sign-in and registered authority for company and target rank"]
   policy -->|Refused| refused
   policy -->|View-only context returned| load["Load target grant and canonical read-only projection"]
   load -->|Failed| recovery["Keep unsafe projection closed; offer Retry"]
   recovery --> load
   load -->|Ready| banner["AppShell shows MasqueradeBanner"]
-  banner --> request["Member routes use web_effective; Masquerade admits the request and checks current context"]
+  banner --> request["Ongoing reads use web_effective and the current View as member context"]
   request -->|Write, restricted read or invalid context| denied["Server refuses"]
   request -->|Planning read admitted| scope["resolveEffectiveReadUser rechecks both roles in the actor transaction"]
   scope -->|Ineligible| denied
@@ -51,10 +52,13 @@ flowchart TD
   banner -->|End now| stop["MasqueradeController.destroy validates matching context and calls MasqueradeControlService.endMasquerade"]
   transition["Retained company transition handler"] -->|company_switch| stop
   stop -->|Stopped| real["Reload real or destination projection"]
-  stop -->|Failed| endError["Show close failure and retain recovery"]
-  banner -->|Expiry detected| refresh["MasqueradeController.show checks the session and view-as status; client restores the real projection"]
+  stop -->|Refusal or reply lost| status["Read authoritative View as member status before restoring"]
+  banner -->|Expiry or context loss detected| status
+  status -->|Inactive| real
+  status -->|Active| recovery
+  status -->|Read or projection cannot be reconciled| endError["Keep affected projection closed and show recovery error"]
 ```
 
-The current one-company interface offers no company switcher. See [signed-in requests](../REFERENCE.md#signed-in-requests) for how an admitted view-as context reaches the actor transaction.
+The retained internal company transition ends the projection with the company_switch reason before selecting its destination. See [signed-in requests](../REFERENCE.md#signed-in-requests) for how an admitted view-as context reaches the actor transaction.
 
 **Code references:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L98) · [MasqueradeBanner.tsx](../../apps/frontend/src/components/MasqueradeBanner.tsx#L24) · [masqueradeModel.ts](../../apps/frontend/src/auth/masqueradeModel.ts#L171) · [masqueradeModel.ts](../../apps/frontend/src/auth/masqueradeModel.ts#L268) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L39) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L75) · [masquerade.ts](../../apps/backend/app/validators/masquerade.ts#L12) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L73) · [masquerade_authority_service.ts](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) · [routes.ts](../../apps/backend/start/routes.ts#L35) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L117) · [masquerade_mode_service.ts](../../apps/backend/app/services/auth/masquerade_mode_service.ts#L36) · [planning_access_service.ts](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [masquerade.spec.ts](../../apps/backend/tests/functional/auth/masquerade.spec.ts#L388)

@@ -35,11 +35,11 @@ flowchart TD
   project -->|Other reader| redact["Redacted export quotes replacement name, keeps isPrivate and serializes codeName as null"]
   full --> file["Download server response"]
   redact --> file
-  file -->|Chosen for import by Owner| preview["prepareCompanyImport requires a full export and validates private names and destination"]
+  file -->|Chosen for import by Owner| preview["ImportPreviewsController parses portable private fields and checks live Owner access before preparing a full export against the destination"]
   preview -->|Refused| invalid["Show validation reason; no replacement"]
-  preview -->|Accepted| boundary["Protected import requires exact document/revision proof before transactional apply"]
+  preview -->|Accepted| boundary["Continue with approved preview and the exact document and revision"]
 ```
 
 See [Confirm the exact import operation](US-DAT-08-preview-exact-import.md#code-flow) for the apply proof and outcomes.
 
-**Code references:** [company_exports_controller.ts](../../apps/backend/app/controllers/company_export_controller.ts#L35) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L21) · [privateNames.ts](../../packages/shared/src/domain/privateNames.ts#L64) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L104) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L161) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_export.spec.ts](../../apps/backend/tests/functional/company_export.spec.ts#L68) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L478)
+**Code references:** [company_export_controller.ts](../../apps/backend/app/controllers/company_export_controller.ts#L35) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L21) · [privateNames.ts](../../packages/shared/src/domain/privateNames.ts#L64) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L104) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L161) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_export.spec.ts](../../apps/backend/tests/functional/company_export.spec.ts#L68) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L478)

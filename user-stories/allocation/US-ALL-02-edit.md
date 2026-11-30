@@ -10,71 +10,70 @@ As an Editor, I want to change an allocation in place so that an updated plan ke
 
 ## Acceptance criteria
 
-| Field               | Control           | Required/default/conditions                                                                                                                                                   |
-| ------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Assignee            | Select            | Required; prefilled with the current resource                                                                                                                                 |
-| Project             | Select            | Prefilled with the saved project scope; options: Internal, No specific project, then projects sorted by client and name; a placeholder limits the choice to its bound project |
-| Activity            | Select            | Required; prefilled with the current activity; choices follow the selected Project                                                                                            |
-| Task                | Text input        | Optional; up to 100 characters; shown only when the company enables Show task field in schedule; prefilled                                                                    |
-| Start Date          | Date input        | Required; prefilled with the saved start date                                                                                                                                 |
-| End                 | Date input        | Hours mode and external resources only; required; prefilled with the saved end date                                                                                           |
-| Hours / day         | Select            | Hours mode, not for external resources; prefilled; 1 h, 2 h - quarter day, 4 h - half day or 8 h - full day                                                                   |
-| Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; prefilled                                                                                          |
-| Days over           | Number input      | Days and Blocks modes, not for external resources; prefilled; whole number from 1 to the supported maximum; disabled when the person has no effective working days            |
-| Status              | Segmented control | Prefilled with the saved status; Confirmed, Tentative or Completed                                                                                                            |
-| Note                | Text input        | Optional; prefilled with the saved note                                                                                                                                       |
-| Ignore working days | Checkbox          | Prefilled with the saved value; hidden for external resources                                                                                                                 |
+| Field               | Control           | Required/default/conditions                                                                                                                                                                                                                                                                |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Assignee            | Select            | Required. Prefilled with the current resource. Offers active resources of enabled kinds plus the current assignee even when their kind is hidden.                                                                                                                                          |
+| Project             | Select            | Prefilled with the saved project scope. Offers Internal, No specific project and active projects sorted by client and name. A bound placeholder fixes the Project. Changing Project or choosing a bound placeholder clears Activity.                                                       |
+| Activity            | Select            | Required. Prefilled with the saved activity. Internal offers Internal activities. No specific project offers All projects activities. A named project offers its Project-specific activities and All projects activities. Only All projects can save a separate named-project attribution. |
+| Task                | Text input        | Optional; up to 100 characters; shown only when the company enables Show task field in schedule; prefilled                                                                                                                                                                                 |
+| Start Date          | Date input        | Required. Prefilled with the saved start date.                                                                                                                                                                                                                                             |
+| End                 | Date input        | Required in Hours mode and for external resources. Prefilled with the saved end date.                                                                                                                                                                                                      |
+| Hours / day         | Select            | Hours mode, not for external resources; prefilled; 1 h, 2 h - quarter day, 4 h - half day or 8 h - full day                                                                                                                                                                                |
+| Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; prefilled                                                                                                                                                                                                       |
+| Days over           | Number input      | Days and Blocks modes, not for external resources; prefilled; whole number from 1 to the supported maximum; lower maximum near the end of the supported date domain; disabled when the resource has no effective working days and Ignore working days is off                               |
+| Status              | Segmented control | Prefilled with the saved status; Confirmed, Tentative or Completed                                                                                                                                                                                                                         |
+| Note                | Text input        | Optional, up to 1,000 characters. Prefilled with the saved note.                                                                                                                                                                                                                           |
+| Ignore working days | Checkbox          | Prefilled with the saved value; hidden for external resources                                                                                                                                                                                                                              |
 
-- Save updates the existing allocation; Cancel leaves its saved values unchanged.
+- Save checks the form’s opening context and revision. A stale draft must be reopened. A same-assignee edit can retain an existing placement exception. Cancel discards an unsent draft.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open an allocation"]
-  N2["change its fields"]
-  N3["Save"]
-  N4["updated booking appears"]
-  B1["Cancel/close: saved booking remains unchanged"]
-  B2["Invalid or stale draft: error shown; correct or close"]
-  B3["Save failure: error shown; form stays open"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N3 -.-> B1
-  N3 -.-> B2
-  N3 -.-> B3
+  Bar["Open an allocation in Work mode"] --> Form["Change the booking"]
+  Form -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|Save| Check{"Draft current and field values valid?"}
+  Check -->|stale| Reopen["Reopen to edit current values"]
+  Check -->|invalid| Field["Correct the marked field"]
+  Check -->|no changes| Closed
+  Check -->|changes| Wait["Proposed dates, assignee or hours can appear on the pending bar"]
+  Wait -->|accepted| Saved["Close and show saved booking and any warning"]
+  Wait -->|refused| Refused["Read the error and keep the draft"]
+  Wait -->|unconfirmed| Unknown["Check whether the booking changed before trying again"]
+  Saved -->|follow-up read fails| Refresh["See read error until a successful refresh"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Bar["AllocationBar activation in Work mode with planning write access"] --> Draft["useAllocationDialogInputs captures company context and revision"]
+  Bar["AllocationBar activation in Work mode"] --> Draft["useAllocationDialogInputs captures company context and revision"]
   Draft -->|Cancel or projected row disappears| Close["Close form"]
   Draft --> Submit["createAllocationIntents checks canEdit and opening draft basis"]
   Submit -->|stale| Stale["Keep form open with reopen error"]
-  Submit -->|current| Validate["parseAllocationIntentDraft; recheck start on resource change"]
-  Validate -->|invalid| Field["Field error, draft remains"]
+  Submit -->|current| Validate["parseAllocationIntentDraft; recheck start for changed assignee"]
+  Validate -->|invalid| Field["Field error; keep draft"]
   Validate -->|valid| Update["updateAllocation → buildAllocationUpdate"]
   Update -->|unchanged diff| Close
-  Update -->|changes| Commit["commit checks live write access and revision before allocation.update"]
-  Commit -->|valid writeEntity result and accepted receipt| Saved["Reconcile projected row; close, then show any advisory"]
-  Commit -->|known refusal| Refusal["Form error; stale reply triggers refresh"]
-  Commit -->|lost or invalid reply| Unknown["settleUnconfirmed reads canonical state without replay"]
+  Update -->|changes| Send["sendPlanningIntent sends allocation.update without expectedUpdatedAt"]
+  Send --> Pending["applyPendingVisualOverlay draws the proposed update"]
+  Send --> Writer["AllocationIntentService.update validates and writes the scoped row"]
+  Writer -->|accepted receipt| Saved["Close form and show any advisory"]
+  Writer -->|refused or unconfirmed| Refusal["Report form error; shared write flow owns recovery"]
 ```
 
-The dialog submits two arguments to `updateAllocation`. The wire mutation carries the company base revision and omits `expectedUpdatedAt`. The [general edit decision](../../DECISIONS.md#data-and-company-separation) calls for the opening row timestamp. A same-assignee edit can retain an existing placement conflict.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers receipt reconciliation, including an accepted change whose canonical refresh fails. The wire update uses the company base revision and omits `expectedUpdatedAt`, including when Assignee changes. The [general edit decision](../../DECISIONS.md#data-and-company-separation) requires the opening row timestamp. See [Decision gaps](../GAPS.md).
 
 **Code references:**
 
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L200)
 - [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L55)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L177)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L161)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L138)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L80)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [AllocationDialog.edit.test.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.edit.test.tsx#L151)

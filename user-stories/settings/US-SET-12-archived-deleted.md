@@ -1,62 +1,49 @@
-# US-SET-12 — Archive and anonymise records
+# US-SET-12 — Review archived records
 
-As a company Editor, I want to archive records and authorised staff to anonymise people so that obsolete or identifying information is handled appropriately.
+As a company Editor, I want to find archived records on their owning pages so that I can see what can be restored and what depends on a parent.
 
-**Status:** Current — catalogue lifecycle is covered by its owning stories.
-**Access:** Owner, Admin, Editor
-**Entry:** Resource, Client, Project or Activity archive controls; Settings → Anonymise all people
+**Status:** Current
+**Access:** Owner and Admin have privileged inactive data. Editors have recovery identities. Both require current company access. View as member and Viewer have neither archive view.
+**Entry:** Archived sections on Resources, Clients, Projects and Activities
 **Documentation:** [Settings](../../docs-src/using/settings.md)
-**Source:** [CompanyAnonymiseSection.tsx](../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx)
+**Source:** [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx); [useInactiveCompanyData.ts](../../apps/frontend/src/hooks/useInactiveCompanyData.ts)
 
 ## Acceptance criteria
 
-- Restore archived records from their owning pages. Individual resource anonymisation is Owner/Admin; company-wide anonymisation is Owner-only with password confirmation. See [US-RES-16](../resources/US-RES-16-anonymise-resource.md).
+- An archived row can show **Restore**, even when an archived parent would still hide the restored row. An otherwise active row hidden by a parent shows that reason and a link when available, with restoration offered on the parent.
+- The privileged section disappears on a 403; other privileged read failures show a notice. The Editor recovery read shows errors inline.
+- Follow the owning story for an action. Client, Project and Resource archive and restore use the lifecycle commands. [Activities archive](../activities/US-ACT-04-delete-activity-cascade.md) uses the Activities list action with Undo. Individual [resource anonymisation](../resources/US-RES-16-anonymise-resource.md) is a separate authorised archived-resource action. [Anonymise all people](US-SET-26-anonymise-all-people.md) is the separate company-wide action in Settings.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-A["Open the relevant resource or catalogue page"] --> B{"Choose an available lifecycle action"}
-B -->|archive| C["Confirm Archive, or Cancel"]
-B -->|restore| D["Select Restore on the archived row"]
-B -->|authorised anonymisation| E["Review the anonymisation confirmation"]
-C -->|confirmed| F["Record leaves active views"]
-C -->|cancel| I["Leave the record unchanged"]
-D --> G["Record returns to active views"]
-E -->|confirmed| H["Identifying resource details are removed"]
-E -->|cancel| I
+  open["Open the relevant Resource or catalogue page"] --> archived{"Archived section available?"}
+  archived -->|No eligible rows or privileged view refused| hidden["Section is absent"]
+  archived -->|Read failed| error["See an inline recovery error or a notice"]
+  archived -->|Rows available| row["Read the archived row or parent warning"]
+  row -->|Archived row| restore["Restore if offered"]
+  row -->|Hidden by archived parent| parent["Follow parent link if shown"]
+  row -->|Authorised archived resource action| anonymise["Review individual anonymisation"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  list["Owning catalogue page offers archive under planning write access"] -->|Confirm| dispatch["useLifecycleOperations sends the typed lifecycle intent"]
-  list -->|Cancel| quiet["Leave records unchanged"]
-  archive["ArchivedEntitySection selects the view by resolved permission"] -->|Owner or Admin| full["PrivilegedArchivedEntitySection calls useInactiveCompanyData"]
-  archive -->|Editor| recovery["ArchiveRecoverySection reads authorized recovery identities from PlanningArchiveController.show"]
-  full -->|Read succeeded| rows["Show archived rows for the owning page"]
-  recovery -->|Read succeeded| rows
-  recovery -->|Read refused or unavailable| errors["Show lifecycle read/action error"]
-  full -->|Read refused or unavailable| errors
-  rows -->|Hidden by an ancestor| parent["Link to the ancestor"]
-  rows -->|Restore archived row| dispatch
-  dispatch --> transaction["PlanningMutationsController authorizes and applies lifecycle transition in the planning transaction"]
-  transaction -->|Refused| errors
-  transaction -->|Committed| refresh["Reconcile planning and notify the inactive list to refresh"]
-  dispatch -->|Commit uncertain| reread["Planning cache rereads; show an uncertainty notice"]
-  full -->|Eligible archived Resource| dialog["PrivilegedArchivedEntitySection opens anonymisation confirmation"]
-  dialog -->|Cancel| quiet
-  dialog -->|Confirm| scrub["runResourceAnonymisation suspends planning writes and sends dedicated request"]
-  scrub -->|Ready| endpoint["ResourceAnonymisationsController checks resources:anonymise and scoped Resource"]
-  endpoint -->|Refused| errors
-  scrub -->|Blocked| errors
-  endpoint -->|Scrub committed| canonical["Refresh canonical planning"]
-  scrub -->|Commit uncertain| canonical
-  canonical -->|Read succeeds| refresh
-  canonical -->|Read fails| recover["Keep planning locked and require reload"]
+  entry["ArchivedEntitySection reads the resolved permissions"] -->|members:manage| full["PrivilegedArchivedEntitySection uses useInactiveCompanyData"]
+  entry -->|planning:write without members:manage| recovery["ArchiveRecoverySection uses useArchiveRecovery"]
+  entry -->|Neither| absent["Omit archived section"]
+  full -->|403| absent
+  full -->|Other read error| notice["Show notice"]
+  recovery -->|Read failed| inline["Show inline alert"]
+  full -->|Projected inactive rows| rows["ArchivedList renders rows for this entity"]
+  recovery -->|Recovery identities and parent labels| rows
+  rows -->|Row archived directly| restore["Offer Restore and hand off to useLifecycleOperations"]
+  rows -->|Active row hidden by parent| parent["Show parent reason and link where rendered"]
+  rows -->|Eligible archived resource and resources:anonymise| action["Open the individual resource anonymisation confirmation"]
 ```
 
-See [Anonymise all people](US-SET-26-anonymise-all-people.md#code-flow) for the separate Owner-only company operation.
+See [Archived records](../REFERENCE.md#archived-records) for the two server reads, restoration and query updates. [Restore an archived activity](../activities/US-ACT-05-restore-activity.md#code-flow) traces the restore handoff. [Anonymise an archived resource](../resources/US-RES-16-anonymise-resource.md#code-flow) traces the separate resource action.
 
-**Code references:** [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L190) · [CompanyStateController](../../apps/backend/app/controllers/company_state_controller.ts#L14) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L281) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L76) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L51) · [planning_archive_controller.ts](../../apps/backend/app/controllers/planning_archive_controller.ts#L8) · [planning_writer_service.ts](../../apps/backend/app/services/planning/planning_writer_service.ts#L73) · [resource_anonymisations_controller.ts](../../apps/backend/app/controllers/resource_anonymisations_controller.ts#L28) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L472) · [resourceAnonymisation.ts](../../apps/frontend/src/store/resourceAnonymisation.ts#L26)
+**Code references:** [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L165) · [useInactiveCompanyData.ts](../../apps/frontend/src/hooks/useInactiveCompanyData.ts#L18) · [useArchiveRecovery.ts](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13) · [company_state_controller.ts](../../apps/backend/app/controllers/company_state_controller.ts#L31) · [planning_archive_controller.ts](../../apps/backend/app/controllers/planning_archive_controller.ts#L8) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L51) · [ActivityList.tsx](../../apps/frontend/src/components/activities/ActivityList.tsx#L204) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L417)

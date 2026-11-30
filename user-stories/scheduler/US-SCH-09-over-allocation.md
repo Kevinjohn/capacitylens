@@ -15,42 +15,43 @@ As an Editor, I want over-capacity days marked on the Schedule so that I can see
 ## Acceptance criteria
 
 - With Hours or Days scheduling input, a resource day gets the over-capacity marker (red top border and red fill) only when its allocated hours exceed its available hours; at or below availability, no marker appears.
-- With Blocks, allocations carry no hours, so a day is marked only when an allocation falls on a time-off day.
+- With Blocks, allocations carry no hours, so a day is marked only when an allocation overlaps personal time off or a company closure.
 - On a day with time off, the marker uses a stronger red fill. External resources are not capacity-tracked and show no marker.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Viewer sees a resource day"]
-  B["Allocated hours exceed availability"]
-  C["Over-capacity marker appears"]
-  D["Load is at or below availability"]
-  E["No marker appears"]
-  A --> B
-  B --> C
-  A --> D
-  D --> E
+  A["Viewer inspects a resource day"] --> Kind{"Scheduling input and capacity tracking"}
+  Kind -->|Hours or Days on a tracked row| Load{"Hours exceed availability?"}
+  Kind -->|Blocks on a tracked row| Conflict{"Booking overlaps time off or closure?"}
+  Kind -->|external| None["No capacity marker"]
+  Load -->|no| None
+  Conflict -->|no| None
+  Load -->|yes| Absence{"Day has time off?"}
+  Conflict -->|yes| Absence
+  Absence -->|yes| Strong["Marker has a stronger red fill"]
+  Absence -->|no| Ordinary["Show red marker"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Read["readPlanning → buildCapacitySection computes scoped capacity for tracked resources"] --> Day["Compute over and timeOffConflict independently"]
+  Read["buildPlanningCapacity → buildCapacitySection derives capacity for tracked resources"] --> Day["Compute over and timeOffConflict independently"]
   Day -->|measured modes| Measured["Strict excess sets over; absence with excess sets timeOffConflict"]
   Day -->|Blocks| Blocks["Overlapping allocation plus closure or time off sets timeOffConflict"]
-  Measured --> Model["schedulerRowCapacity and buildDayStates consume server flags"]
+  Measured --> Model["schedulerRowCapacity and buildDayStates consume derived day flags"]
   Blocks --> Model
   Model -->|flag present| Marker["ScheduleSignals draws marker; hasTimeOff selects stronger fill"]
-  Model -->|no flag, unread date or external row| None["No marker"]
+  Model -->|no flag, date outside capacity section or external row| None["No marker"]
 ```
 
-Capacity uses tracked bookings independently of bar display filters. A missing server day has no marker until a covering read arrives.
+Capacity uses tracked bookings independently of bar display filters. A date outside the locally derived section can have no marker. Panning operates on the confirmed rows already held.
 
 **Code references:**
 
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137)
+- [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
 - [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
 - [primitives.ts](../../packages/shared/src/lib/capacity/primitives.ts#L29)
 - [schedulerRowCapacity.ts](../../apps/frontend/src/components/scheduler/schedulerRowCapacity.ts#L33)

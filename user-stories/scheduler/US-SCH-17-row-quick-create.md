@@ -14,7 +14,7 @@ As an Editor, I want to start an allocation from a resource row so that the corr
 
 ## Acceptance criteria
 
-- In Work draw mode, the row **+** (**Add allocation for {name}**) opens **New allocation for {name}** with that resource fixed and the visible start date as Start and End.
+- In Work draw mode, the row **+** (**Add allocation for {name}**) opens **New allocation for {name}** with that resource fixed and the visible left-edge date as the seed. Hours and external work show Start Date and End. Tracked Days and Blocks show a count and computed end.
 - In Time off draw mode the same control is **Add time off for {name}** and opens the time-off form instead; external resources have no **+** in Time off mode.
 - The control appears only for Editors, Admins and Owners.
 
@@ -22,17 +22,9 @@ As an Editor, I want to start an allocation from a resource row so that the corr
 
 ```mermaid
 flowchart TD
-  A["Editor selects + on a resource row"]
-  B["New allocation opens with that resource and visible start date"]
-  C["Editor chooses Save"]
-  D["Booking is created"]
-  E["Editor chooses Cancel"]
-  F["Form closes without saving"]
-  A --> B
-  B --> C
-  C --> D
-  B --> E
-  E --> F
+  A["Editor selects + on an eligible resource row"] --> Mode{"Current mode?"}
+  Mode -->|Work| Work["Open New allocation for that resource at the visible start"]
+  Mode -->|Time off on a person or placeholder| Off["Open Add time off with that resource and date"]
 ```
 
 ## Code flow
@@ -41,7 +33,7 @@ flowchart TD
 flowchart TD
   Row["ResourceActions computes visibility from canEdit, drawMode and resource"] -->|viewer or external in Time off mode| None["No quick-create control"]
   Row -->|eligible, click +| Date["visibleStartDate supplies both seed dates"]
-  Date -->|Work| Work["setDialog → SchedulerDialog opens AllocationDialog"]
+  Date -->|Work seeds without lane draw checks| Work["setDialog → SchedulerDialog opens AllocationDialog"]
   Date -->|Time off| Off["setDialog → SchedulerDialog opens TimeOffForm"]
 ```
 
@@ -49,7 +41,7 @@ This flow ends at the seeded form. [US-ALL-01](../allocation/US-ALL-01-create.md
 
 **Code references:**
 
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L128)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 - [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L255)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L39)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)

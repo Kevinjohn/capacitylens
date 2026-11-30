@@ -18,17 +18,13 @@ As an Editor, I want to add a short task description so that an allocation can c
 
 ```mermaid
 flowchart TD
-  N1["When task details are enabled, enter optional task text in allocation form"]
-  N2["Save"]
-  N3["task appears with the booking"]
-  B1["Task field disabled: no task control shown"]
-  B2["Invalid text: field error; correct and retry"]
-  B3["Cancel: discard task draft"]
-  N1 --> N2
-  N2 --> N3
-  N2 -.-> B1
-  N2 -.-> B2
-  N2 -.-> B3
+  Form["Open the allocation form"] --> Flag{"Show task field in schedule enabled?"}
+  Flag -->|no| Hidden["Task is hidden and an existing value is kept"]
+  Flag -->|yes| Field["Enter or clear Task"]
+  Field -->|Cancel| Closed["Discard unsent changes"]
+  Field -->|Save with invalid value| Error["Correct Task"]
+  Field -->|Save with valid value| Result["Use the allocation Save flow"]
+  Result -->|saved| Popover["Read Task in the popover or hear it in the bar's accessible name"]
 ```
 
 ## Code flow
@@ -41,10 +37,10 @@ flowchart TD
   Text --> Parse["parseAllocationIntentDraft → parseOptionalTask"]
   Retain --> Parse
   Parse -->|invalid| Field["Task field error"]
-  Parse -->|valid| Diff["Task text or null enters the ordinary create/edit draft"]
+  Parse -->|valid| Diff["Task text, or null for an explicit visible clear in an edit"]
   Diff -->|unchanged edit| Close["Close without dispatch"]
   Diff -->|changed| Commit["Scoped planning mutation authorizes and validates before persistence"]
-  Commit -->|committed and reconciled| Display["AllocationBar includes Task in its name and popover when enabled"]
+  Commit -->|accepted receipt| Display["AllocationBar includes Task in its accessible name and popover when enabled"]
   Commit -->|refused| Error["Form error; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read verifies saved value without replay"]
 ```
@@ -53,14 +49,13 @@ Save follows the [create](US-ALL-01-create.md) or [edit](US-ALL-02-edit.md) vali
 
 **Code references:**
 
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+
 - [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L46)
 - [allocationDialogDraft.ts](../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L145)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L69)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L127)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L80)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L91)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L82)
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L466)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [AllocationDialog.activity-and-task.test.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.activity-and-task.test.tsx#L259)

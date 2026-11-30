@@ -15,61 +15,58 @@ As an Editor, I want to create linked repeating allocations so that a repeating 
 | Repeat       | Select     | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                    |
 | Repeat until | Date input | Required when repeating; suggested as the end of the second calendar month after Start; not before today or Start; at most six calendar months after Start |
 
-- The form previews **Creates {count} linked allocations through {repeatUntil}. Last start: {lastStart}.**
-- After Save, a warning notice reports how many occurrences exceed capacity, overlap time off or start on a non-working day. It never blocks the save.
+- With a resource, activity, effective working week and valid compatible draft/span, the form previews **Creates {count} linked allocations through {repeatUntil}. Last start: {lastStart}.**
+- Save separately validates first placement. A returned advisory can report counts of written occurrences that exceed capacity, overlap time off or start on non-working days. Later starts can fall on non-working days.
 - Save creates the previewed occurrences as one undoable action; each occurrence remains separately editable.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Choose a repeat pattern"]
-  N2["set Repeat until"]
-  N3["review the preview of count and last start"]
-  N4["Save"]
-  N5["linked occurrences are created together"]
-  B1["Invalid cutoff or dates: correct repeat fields"]
-  B2["Save failure: error shown; dialog remains open"]
-  B3["Cancel: no occurrences created"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N4 --> N5
-  N4 -.-> B1
-  N4 -.-> B2
-  N1 -.-> B3
+  Form["Open New allocation and choose a pattern and Repeat until"] -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|valid compatible draft| Preview["Review count and last start"]
+  Form -->|invalid values| Field["Correct the repeat fields"]
+  Preview -->|Save| Placement{"First start eligible?"}
+  Placement -->|no| Field
+  Placement -->|yes| Write["Request all occurrences together"]
+  Write -->|accepted| Saved["See the linked bookings and any advisory"]
+  Write -->|refused| Error["Read the error; keep the draft"]
+  Write -->|unconfirmed| Unknown["Check whether the series was created"]
+  Saved -->|follow-up read fails| Refresh["See read error until a successful refresh"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Form["Writable AllocationDialog create mode shows repeat preview"] --> Save["createAllocationIntents validates cutoff and first placement"]
+  Form["buildRepeatExpansion previews a valid compatible create draft"] --> Save["createAllocationIntents validates cutoff and first placement"]
   Form -->|Cancel| Discard["Close without submitting"]
   Save -->|invalid| Field["Field error, draft remains"]
   Save --> Send["addRepeatedAllocation sends first allocation and repeat in allocation.createGroup"]
+  Send --> Wait["No single-allocation visual overlay for createGroup"]
   Send --> Commit["commit checks live write access, identity and base revision"]
   Commit --> First["executePlanningIntent mints series ID and writes first row with create checks"]
   First --> Later["Expand repeat; mint later IDs and write with permissiveRepeatStart in same transaction"]
-  Later -->|committed receipt| Reconcile["Apply projected rows and refresh history"]
+  Later -->|committed receipt| Reconcile["acceptReceipt applies eligible rows and starts canonical refresh"]
   Reconcile --> Done["Close, then show any advisory for the whole written group"]
   Commit -->|known refusal| Error["Form error; transaction rolls back and stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may contain batch; reset history without replay"]
 ```
 
-The client mints the first ID. The advisory counts affected occurrences across the entire batch. Eligible Undo deletes the recorded group and Redo restores that deletion group.
+The client mints the first ID. The server assigns the series and later IDs. Eligible Undo deletes the recorded group and Redo restores it. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers accepted and unconfirmed outcomes, including a receipt followed by a failed read.
 
 **Code references:**
 
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+
 - [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L202)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L195)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L161)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L187)
+- [buildRepeatExpansion.ts](../../apps/frontend/src/components/scheduler/buildRepeatExpansion.ts#L93)
 - [allocationDraft.ts](../../apps/frontend/src/components/scheduler/allocationDraft.ts#L146)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L91)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L58)
 - [save_advisory.ts](../../apps/backend/app/services/planning/save_advisory.ts#L18)
 - [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L33)
 - [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L138)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [history.spec.ts](../../apps/backend/tests/functional/planning/history.spec.ts#L486)

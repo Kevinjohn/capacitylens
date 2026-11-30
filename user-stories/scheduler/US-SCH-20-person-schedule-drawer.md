@@ -1,12 +1,12 @@
 # US-SCH-20 — Open a read-only person schedule
 
-As a company member, I want to open a person’s read-only schedule so that I can review their dated work and time off without leaving the current view.
+As a company member, I want to open a resource’s read-only schedule so that I can review their dated work and time off without leaving the current view.
 
 **Status:** Current
 
 **Access:** Viewer, Editor, Admin or Owner
 
-**Entry:** Schedule resource avatar or Overview person avatar
+**Entry:** Schedule avatar for any visible eligible resource or Overview avatar for an eligible person or enabled placeholder, where the member has Overview access
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -14,26 +14,26 @@ As a company member, I want to open a person’s read-only schedule so that I ca
 
 ## Acceptance criteria
 
-- The resource avatar opens a read-only side sheet listing the person’s dated allocations and time off for 28 days from the start of the current company week.
-- Closing the sheet returns focus to its avatar.
+- The avatar opens a read-only side sheet listing dated allocations and, for tracked resources, personal time off overlapping the 28 days from the start of the current company week. Schedule can open enabled placeholders and external parties. Overview can open enabled placeholders and people.
+- If the resource becomes ineligible, the sheet closes. Dismissal returns focus to the connected avatar or the owning view’s fallback.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Viewer selects a person’s avatar in Schedule or Overview"]
-  B["A read-only drawer shows that person’s dated work and time off"]
-  C["Close returns focus to the avatar"]
-  A --> B
-  B --> C
+  A["Select an eligible avatar in Schedule or Overview"] --> B{"Dated work or personal time off in the company window?"}
+  B -->|yes| Rows["Review entries in the read-only drawer"]
+  B -->|no| Empty["See the empty state"]
+  Rows -->|dismiss or lose access| Close["Drawer closes and restores focus to the avatar or view fallback"]
+  Empty -->|dismiss or lose access| Close
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Schedule["SchedulerGridRow resource avatar"] --> Open["usePersonScheduleDrawer captures company, resource and opener"]
-  Overview["CapacityOverviewTableGrid permitted row avatar"] --> Open
+  Schedule["SchedulerGridRow visible person, enabled placeholder or enabled external avatar"] --> Open["usePersonScheduleDrawer captures company, resource and opener"]
+  Overview["CapacityOverviewTableGrid person or enabled placeholder avatar on permitted Overview page"] --> Open
   Open --> Access["usePersonSchedule checks live permission, company and resource visibility"]
   Access -->|available| Build["buildPersonSchedule projects company-week-based 28-day overlaps"]
   Access -->|unavailable or access lost| Unavailable["PersonScheduleSheet stays closed or closes on access loss"]
@@ -44,7 +44,7 @@ flowchart TD
   Unavailable --> Close
 ```
 
-The projection is independent of Schedule zoom or filters and Overview horizon. Tracked resources can have personal time off. Note visibility follows the effective grant.
+The projection is independent of Schedule zoom or filters and Overview horizon. Tracked resources can have personal time off. Personal time-off note visibility follows the effective grant checked in `usePersonSchedule`.
 
 **Code references:**
 

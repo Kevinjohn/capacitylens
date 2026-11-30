@@ -1,24 +1,28 @@
 # US-RES-09 — A resource's colour comes from its discipline
 
-As an Editor, I want resource colour to follow its discipline so that the schedule uses consistent group colours.
+As a company member, I want resource colour cues to reflect discipline grouping so that I can scan the roster and Schedule.
 
 **Status:** Current
 **Access:** Viewer, Editor, Admin or Owner
-**Entry:** Disciplines screen → Edit discipline → Colour; Schedule → resource row
+**Entry:** Resources or Schedule → resource row. Discipline colour editing is a separate action.
 **Documentation:** [Guide](../../docs-src/using/resources.md)
 **Source:** [useResourceListModel.ts](../../apps/frontend/src/components/resources/useResourceListModel.ts) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts)
 
 ## Acceptance criteria
 
 - Add/Edit resource has no Colour control.
-- With disciplines enabled, the Resources list swatch and the Schedule group use the assigned discipline’s colour; a person with no discipline uses neutral grey. With disciplines off, the list uses the resource’s stored colour.
+- The roster uses the assigned discipline’s colour when it resolves. With disciplines enabled, a person with no discipline ID uses neutral grey. A saved colour is used when an ID is unresolved, a person’s disciplines are disabled or an unassigned placeholder has no discipline colour. The External roster uses neutral grey.
+
+- Schedule uses the rendered band colour when present and the stored colour as fallback. An unassigned placeholder uses its stored colour. See [Edit a discipline](../disciplines/US-DIS-02-edit-discipline.md) for changing the preset.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Disciplines screen"] --> B["Change discipline Colour"] --> C["Save"] --> D["Resource colour cues follow that discipline"]
-  E["Resource without discipline"] --> F["Uses neutral fallback colour"]
+  OPEN["Open Resources or Schedule"] --> CUE{"Inspect a resource cue"}
+  CUE -->|Resolved discipline| DISCIPLINE["Resource follows its discipline colour"]
+  CUE -->|Fallback band or roster swatch| FALLBACK["Colour follows that view’s fallback"]
+  CUE -->|Change a preset as an editor| CHANGE["Use Edit discipline on the Disciplines page"]
 ```
 
 ## Code flow
@@ -33,7 +37,7 @@ flowchart TD
   ROSTER --> EXTERNAL["ExternalResourceSection always uses neutral grey"]
   DATA --> SCHEDULE["buildResourceGroups forms discipline, fallback and external Schedule bands"]
   SCHEDULE --> AVATAR["ResourceIdentity uses band colour or saved fallback. Unassigned placeholder keeps its own colour"]
-  EDIT["DisciplineForm writes a preset colour through catalogue.update"] --> DATA
+  EDIT["DisciplineForm offers preset colour. See US-DIS-02 for its write path"] -.-> DATA
   FORM["ResourceFields and ExternalFormFields have no colour control"]
 ```
 

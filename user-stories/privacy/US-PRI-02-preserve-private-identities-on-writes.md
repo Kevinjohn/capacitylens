@@ -3,42 +3,42 @@
 As a company Owner, I want permitted non-Owner edits to preserve private identity fields so that ordinary changes cannot expose or overwrite them.
 
 **Status:** Current
-
-**Access:** Owner may manage privacy fields; Admin and Editor may make permitted ordinary edits; Viewer is read-only
-
-**Entry:** Client and Project create/update and lifecycle operations
-
+**Access:** Owner manages privacy fields. Admin and Editor can submit permitted ordinary changes. Viewer and View as member are read-only.
+**Entry:** Client and Project create or edit forms
 **Documentation:** [Privacy](../../docs-src/security/privacy.md)
-
-**Source:** [native_authorization.spec.ts](../../apps/backend/tests/functional/auth/native_authorization.spec.ts)
+**Source:** [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts); [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts)
 
 ## Acceptance criteria
 
-- When an Admin or Editor saves a client or project that uses a code name, the server keeps its real name, Use code name and code name as stored and applies only the other fields; nothing is refused.
-- A non-Owner cannot turn on Use code name for a public record. Responses to non-Owners show the code name in place of the real name. Owners can change every privacy field.
+- A non-Owner's form omits the privacy controls and disables the projected **Name** for an existing private row. A valid ordinary update preserves the stored real name, privacy flag and code name, even if a submitted Name differed from the stored real name.
+- A non-Owner update explicitly carrying `isPrivate` or `codeName` is refused, including false or null. On create only, omitted or empty privacy values are accepted. Empty means undefined, null or false.
+- Invalid or unauthorised changes are refused without a mutation receipt. A permitted change returns the role-safe projection.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  edit["Admin or Editor saves a client or project"] --> submit["Server applies the ordinary fields"]
-  submit --> keep["Real name, Use code name and code name stay as stored"]
-  keep --> response["Response shows the code name to non-Owners"]
+  edit["Admin or Editor opens a private client or project"] --> fields["See its disabled display name and editable ordinary fields"]
+  fields --> save["Save an ordinary change"]
+  save -->|Valid and authorised| keep["See the saved fields and the same projected name"]
+  save -->|Invalid or refused| error["Read the refusal"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  edit["ClientForm or ProjectForm submits an ordinary create or edit"] --> mutate["mutatePlanning checks company write authorization"]
-  mutate --> restricted["writeEntity calls assertMayWriteRestrictedFields before preparing the write"]
-  restricted -->|Non-Owner names isPrivate or codeName unless empty on create| refused["E_AUTHORIZATION_DENIED"]
-  restricted -->|Allowed, including empty privacy defaults on create| prepare["prepareEntityWrite preserves the stored real name on a private row for a non-Owner, even if a name was supplied"]
-  prepare -->|Invalid| validation["Reject invalid values without persisting"]
-  prepare -->|Valid| persist["Persist allowed changes in the planning transaction"]
-  persist --> reply["projectStateForReader projects the role-safe receipt"]
+  form["ClientForm or ProjectForm omits protected controls for non-Owners"] --> mutate["mutatePlanning checks live planning access"]
+  mutate -->|Allowed| write["writeEntity checks restricted field presence before preparing the row"]
+  mutate -->|Refused| denied["Refuse without persisting"]
+  write -->|Forbidden privacy field| denied
+  write -->|Allowed, including empty privacy values on create| begin["beginEntityWrite pins the stored protected values and builds the visible validation draft"]
+  begin --> validate["Validate the row and run remaining domain checks in completeEntityWrite"]
+  validate -->|Invalid| denied
+  validate -->|Valid| persist["Persist allowed changes in planning transaction"]
+  persist --> reply["projectStateForReader supplies role-safe receipt changes"]
 ```
 
-For separate lifecycle operations, see [Archive and anonymise records](../settings/US-SET-12-archived-deleted.md#code-flow).
+See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for mutation reconciliation and [Review archived records](../settings/US-SET-12-archived-deleted.md) for lifecycle actions.
 
-**Code references:** [ClientForm.tsx](../../apps/frontend/src/components/clients/ClientForm.tsx#L108) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L191) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L21) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L54) · [Preserve hidden values](../../apps/backend/app/services/planning/entity_rules.ts#L342) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L305) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L328) · [operations.spec.ts](../../apps/backend/tests/functional/planning/operations.spec.ts#L292)
+**Code references:** [ClientForm.tsx](../../apps/frontend/src/components/clients/ClientForm.tsx#L43) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L155) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [Restricted fields](../../apps/backend/app/services/planning/entity_rules.ts#L58) · [Begin write](../../apps/backend/app/services/planning/entity_rules.ts#L287) · [Complete write](../../apps/backend/app/services/planning/entity_rules.ts#L330) · [Receipt projection](../../apps/backend/app/services/planning_service.ts#L323) · [operations.spec.ts](../../apps/backend/tests/functional/planning/operations.spec.ts#L292)

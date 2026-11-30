@@ -1,41 +1,35 @@
-# US-SET-13 — Recover a password
+# US-SET-13 — Find password recovery at sign-in
 
-As a person with an account, I want to reset a forgotten password so that I can regain sign-in access.
+As a person who has forgotten my password, I want to know whether I can request a reset link so that I can recover my sign-in.
 
-**Status:** Current — detailed account story is US-ACCOUNT-03.
-**Access:** Any person with an account
+**Status:** Current
+**Access:** Signed-out people on installations with reset mail configured. The request is public. Reset requires the bearer.
 **Entry:** Sign in → Forgot password?
-**Documentation:** [Account](../../docs-src/using/account.md)
-**Source:** [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx), [ResetPassword.tsx](../../apps/frontend/src/auth/ResetPassword.tsx)
+**Documentation:** [Passwords and sessions](../../docs-src/sign-in/index.md#passwords-and-sessions)
+**Source:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx); [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts)
 
 ## Acceptance criteria
 
-- Use the recovery email and new-password fields in [Recover a password](../account/US-ACCOUNT-03-password-reset.md).
+- **Forgot password?** appears when the sign-in response advertises reset-email availability. Selecting it reveals the **Email** field and **Email reset link**. See [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md) for the request, reset fields and outcomes.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-A["Open password recovery at sign-in"] --> B["Enter email and request a reset link"]
-B --> C["Open the emailed link"] --> D["Enter and confirm a new password"]
-D --> E{"Reset accepted?"}
-E -->|yes| F["Sign in with the new password"]
-E -->|no| G["Read the error; request a new link if it expired"]
+  open["Open password sign-in"] --> reset{"Is Forgot password? offered?"}
+  reset -->|Yes| form["Select it to open the reset request form"]
+  reset -->|No| unavailable["Sign-in has no reset link control"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  entry["SignInScreen offers Forgot password? when reset email is available"] --> request["ForgotPassword calls PasswordResetRequestsController.store through authApi"]
-  request -->|Accepted| acknowledgement["Show neutral email acknowledgement"]
-  request -->|Refused or failed| error["Show delivery-request error"]
-  link["Emailed bearer opens ResetPassword form"] -->|Submit valid draft| apply["PasswordResetsController.update asks Account Kit to spend bearer, change password and end all sessions"]
-  apply -->|Accepted| done["Show reset complete"]
-  apply -->|Ordinary refusal| field["Show link or request error"]
-  apply -->|Timeout, server error or no response| check["Ask the person to try the new password before requesting another link"]
+  source["readAuthResponse parses the sign-in reply"] --> flag["SignInScreen reads the reset-email availability flag"]
+  flag -->|Enabled| form["Render ForgotPassword and open the request form on activation"]
+  flag -->|Unavailable| skip["Omit the control"]
 ```
 
-See [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md#code-flow) for the separate inspection API and detailed reset outcomes.
+The form continues with [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md#code-flow).
 
-**Code references:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L83) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L18) · [ResetPassword.tsx](../../apps/frontend/src/auth/ResetPassword.tsx#L164) · [password_reset_requests_controller.ts](../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [password_resets_controller.ts](../../apps/backend/app/controllers/password_resets_controller.ts#L23) · [recovery.spec.ts](../../apps/backend/tests/functional/auth/recovery.spec.ts#L111)
+**Code references:** [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L83) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L41)

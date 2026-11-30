@@ -3,20 +3,22 @@
 As a signed-in person, I want to change my password so that I can keep my account protected with a new credential.
 
 **Status:** Current
-**Access:** Any signed-in person.
+**Access:** Signed-in person who can open Account. The control remains visible in View as member, where the server refuses the write.
 **Entry:** Account → Change password
 **Documentation:** [Account](../../docs-src/using/account.md)
 **Source:** [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx); [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts); [en.json](../../apps/frontend/messages/en.json)
 
 ## Acceptance criteria
 
-| Field                | Control        | Required/default/conditions        |
-| -------------------- | -------------- | ---------------------------------- |
-| Current password     | Password input | Required.                          |
-| New password         | Password input | Required; 15–128 characters.       |
-| Confirm new password | Password input | Required; must match New password. |
+| Field                | Control        | Required/default/conditions                                  |
+| -------------------- | -------------- | ------------------------------------------------------------ |
+| Current password     | Password input | Required and initially blank; maximum 256 UTF-16 code units. |
+| New password         | Password input | Required and initially blank; 15–128 Unicode code points.    |
+| Confirm new password | Password input | Required and initially blank; must match New password.       |
 
-- **Change password** submits the form; **Cancel** closes it and clears its fields. On success, the fields clear and the person signs in again with the new password. Validation or rejected changes leave the password unchanged.
+- **Change password** is disabled until all three fields are nonempty and while a request is pending. Local validation associates errors with the affected field. A server refusal appears on **Current password**.
+
+- **Cancel** clears the draft and suppresses feedback from a late reply to that dialog. Confirmed changes end all sessions and the browser returns to sign-in even if the dialog has closed. If the reply is lost, the current dialog asks the person to check which password works.
 
 ## User flow
 
@@ -25,7 +27,8 @@ flowchart TD
   open["Account → Change password"] --> fields["Enter current password and matching new password"]
   fields --> submit["Change password"]
   submit --> success["Success: sign in again with the new password"]
-  submit --> error["Error: correct the form and retry"]
+  submit --> error["Validation or refusal: correct the indicated field and retry"]
+  submit --> unknown["Outcome unclear: check which password works"]
   fields --> cancel["Cancel: close the dialog and clear its fields"]
 ```
 
@@ -34,21 +37,21 @@ flowchart TD
 ```mermaid
 flowchart TD
   form["AccountView opens SecuritySection PasswordDialog"] -->|Cancel| clear["Reset draft; an already dispatched request continues"]
-  form -->|Submit| validate["usePasswordChange validates the draft"]
+  form -->|Submit| validate["usePasswordChange checks the current length, new password policy and matching confirmation"]
   validate -->|Invalid| error["Current dialog shows the field error"]
   validate -->|Valid| request["authApi.changePassword"]
   request --> guard["Auth route refuses own-account writes in View as member"]
   guard -->|Allowed| current["PasswordController.update validates the request and reads the signed-in account through auth.use(web).getUserOrFail()"]
   current -->|Verified| kit["Account Kit checks the current password, sets the new password and revokes all registered sign-ins"]
-  current -->|Refused| error
-  guard -->|Refused| error
-  kit -->|Wrong current password or other refusal| error
+  current -->|Refused| refused["Show refusal on Current password if the dialog still owns the request"]
+  guard -->|Refused| refused
+  kit -->|Wrong current password or other refusal| refused
   kit -->|Changed or committed with a follow-up warning| terminate["PasswordController terminates the browser session through the raw web guard"]
   terminate --> response["Ordinary success or E_CREDENTIAL_UPDATE_COMMITTED"]
   response --> reload["Navigate to the root to sign in with the new password"]
   request -->|No response| unknown["Current dialog asks the person to check which password works"]
 ```
 
-See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check.
+See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check. See [Check my signed-in identity](US-ACCOUNT-01-identity.md) for Account visibility.
 
 **Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L75) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L36) · [password_controller.ts](../../apps/backend/app/controllers/password_controller.ts#L14) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L173)

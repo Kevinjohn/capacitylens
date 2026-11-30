@@ -13,14 +13,16 @@ hosting maintenance still needs someone with the technical skills.
 
 ## Install it
 
-You need a server with Node 24, a hostname and an HTTPS proxy on the same machine. Managed hosts
-may provide controls for these steps; check that they support the required process and storage.
+You need a server with Node 24, a hostname and an HTTPS proxy on the same machine. For a release
+with a repository-based installation, follow the sequence below. Managed hosts must support the
+required process and storage.
 
 <div class="steps">
 
-1. **Clone** the repository at the tag of the
-   [latest release](https://github.com/Kevinjohn/capacitylens/releases/latest) into
-   `/opt/capacitylens`, then run `pnpm install --frozen-lockfile` and `pnpm run build`.
+1. **Choose your release and its installation guide.** Start with
+   [Install CapacityLens](/self-hosting/install#choose-instructions-for-your-release).
+   For repository-based installation, clone that tag into `/opt/capacitylens`, install the locked
+   dependencies and use the [production build command](/self-hosting/install-without-docker#clone-install-and-build).
 
 2. **Configure and start it.** Write the environment file, run `node ace.js app:upgrade` and start
    the service under systemd behind your HTTPS proxy. The

@@ -14,44 +14,45 @@ As a company member, I want an unmatched address to explain that the page was no
 
 ## Acceptance criteria
 
-- An unmatched application route renders **Page not found** (“That page does not exist or may have moved.”) with a **Go to schedule** link. Missing assets and API routes remain HTTP errors; valid invitation and reset paths retain their route handling.
+- An unmatched application route renders **Page not found** (“That page does not exist or may have moved.”) with a **Go to schedule** link. Missing assets and API paths use HTTP errors. Safe trailing-slash page requests redirect while preserving the original query. Valid invitation, address confirmation and password-reset paths have their own entry checks.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  human1["Open an unmatched address"]
-  human2["Page not found appears"]
-  human3["Select Go to schedule"]
-  human4["Schedule opens"]
-  human1 --> human2
-  human2 --> human3
-  human3 --> human4
+  URL["Open an unmatched application page address"] --> AUTH{"Session and access checks"}
+  AUTH -->|Signed out or limited| GATE["Follow the sign-in or access screen"]
+  AUTH -->|Check failed| RETRY["Retry checking the session"]
+  RETRY --> AUTH
+  AUTH -->|Allowed| MISS["Page not found appears"]
+  MISS --> LINK["Select Go to schedule"]
+  LINK --> LOAD["Company entry opens; Schedule waits for the current company date"]
 ```
 
 ## Code flow
 
-The frontend wildcard handles a navigation miss after the server and authentication gates allow the SPA route.
-
 ```mermaid
 flowchart TD
-  url["Unmatched browser GET reaches backend fallback"] --> type{"Request path"}
-  type -->|API| api["Limited account gate precedes JSON 404 on the API fallback"]
-  type -->|asset or dotted last segment| http["SPA fallback replies HTTP 404"]
-  type -->|trailing slash| slash["Redirect with HTTP 301 to the address without it"]
-  slash --> url
-  type -->|eligible navigation| spa["Send index.html with no-store"]
-  spa --> auth{"Outer AuthProvider gate"}
-  auth -->|signed out and ordinary address| sign["SignInGate renders sign-in before RouterProvider"]
-  auth -->|checking| loading["AuthLoading renders before RouterProvider"]
-  auth -->|lookup failed| authError["AuthError offers a new auth check"]
-  authError -->|retry| auth
-  auth -->|limited access or company setup| limited["AuthProvider renders the applicable gate"]
-  auth -->|public entry, allowed email verification or admitted| match{"router matches path"}
-  match -->|known invitation, verification or reset| specifically["Matched public route renders its own entry"]
-  match -->|unmatched| page["NotFound renders outside the company shell"]
-  page --> link["Go to schedule navigates to /"]
-  link --> root["AppShell and CompanyDateRoute gate SchedulerView"]
+  REQUEST["Unmatched request reaches backend route fallback"] --> GET{"Matched GET /api/v1 catch-all?"}
+  GET -->|Yes| LIMITED["Limited web_effective and throttle precede NotFoundController JSON 404"]
+  GET -->|Unmatched GET reaches SPA fallback| PATH{"SpaFallbackController classifies path"}
+  PATH -->|Other API path| JSON["Throw NotFoundException for JSON 404"]
+  PATH -->|Asset, dotted segment or unsafe slash trim| HTTP["Plain HTTP 404"]
+  PATH -->|Safe trailing slash| REDIRECT["301 to trimmed page with original query"]
+  REDIRECT --> REQUEST
+  PATH -->|Page address| SPA["Serve index.html with no-store"]
+  SPA --> AUTH{"AuthProvider Query session result"}
+  AUTH -->|Checking or unresolved| RETRY["AuthLoading or AuthError with retry"]
+  RETRY --> AUTH
+  AUTH -->|Signed out on ordinary address| SIGN["SignInGate shows SignInScreen"]
+  AUTH -->|Limited or setup required| GATE["Show applicable gate"]
+  AUTH -->|Permitted public entry or admitted| ROUTE{"Router matches page?"}
+  ROUTE -->|Known| MATCH["Render specific route"]
+  ROUTE -->|Unknown| MISS["NotFound renders outside AppShell"]
+  MISS --> LINK["Go to schedule navigates to /"]
+  LINK --> LOAD["AppShell and CompanyDateRoute gate SchedulerView"]
 ```
 
-**Code references:** [routes.ts:34](../../apps/backend/start/routes.ts#L34) · [main.tsx:31](../../apps/frontend/src/main.tsx#L31) · [AuthProvider.tsx:300](../../apps/frontend/src/auth/AuthProvider.tsx#L300) · [router.tsx:172](../../apps/frontend/src/router.tsx#L172) · [router.tsx:206](../../apps/frontend/src/router.tsx#L206) · [router.tsx:238](../../apps/frontend/src/router.tsx#L238) · [NotFound.tsx:1](../../apps/frontend/src/components/common/NotFound.tsx#L1)
+See [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for the company entry and date gates.
+
+**Code references:** [spa_fallback_controller.ts:12](../../apps/backend/app/controllers/spa_fallback_controller.ts#L12) · [not_found_controller.ts:4](../../apps/backend/app/controllers/not_found_controller.ts#L4) · [authEntryRoute.ts:5](../../apps/frontend/src/auth/authEntryRoute.ts#L5) · [routes.ts:34](../../apps/backend/start/routes.ts#L34) · [main.tsx:31](../../apps/frontend/src/main.tsx#L31) · [AuthProvider.tsx:300](../../apps/frontend/src/auth/AuthProvider.tsx#L300) · [router.tsx:172](../../apps/frontend/src/router.tsx#L172) · [router.tsx:206](../../apps/frontend/src/router.tsx#L206) · [router.tsx:238](../../apps/frontend/src/router.tsx#L238) · [NotFound.tsx:1](../../apps/frontend/src/components/common/NotFound.tsx#L1)

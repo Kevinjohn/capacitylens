@@ -21,7 +21,7 @@ You book work by the day and read the plan by the week. CapacityLens does not tr
 budgets or timesheets.
 
 It is free and open source (GPL-3.0), with no paid tier and no hosted version. You run it on your
-own server, and the only cost is that server ([server size](/self-hosting/install#server-size)).
+own server, and the only cost is that server ([host requirements](/self-hosting/install#host-requirements)).
 
 ## Which one are you?
 
@@ -33,7 +33,7 @@ own server, and the only cost is that server ([server size](/self-hosting/instal
 <span id="day-to-day-usage"></span>
 <span id="self-hosting-operations"></span>
 
-**I manage the hosting.** Clone a release tag and build it on a Node 24 host, ending with Open.
+**I manage the hosting.** Choose the installation guide for your release and run it on a Node 24 host.
 You handle HTTPS, backups, upgrades and service health. [Start the installation](/self-hosting/)
 
 **I own the company.** Create your sign-in, name the company in the browser and invite someone

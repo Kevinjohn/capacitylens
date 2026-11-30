@@ -14,18 +14,18 @@ As an Editor, I want a mismatched placeholder reassignment to be rejected so tha
 
 ## Acceptance criteria
 
-- A drop onto a placeholder bound to another project is rejected.
+- A reassignment onto a placeholder bound to a different effective project is rejected. A drop that passes date preflight can briefly show a pending bar before the server refuses the reassignment.
 - The allocation stays unchanged and the user sees a reason.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Editor drops a booking onto a placeholder bound to another project"]
-  B["The move is refused with an explanation"]
-  C["The booking remains on its original resource and dates"]
-  A --> B
-  B --> C
+  A["Drop a booking onto a placeholder bound to another project"] --> Gate{"Drop dates eligible?"}
+  Gate -->|no| Preflight["See placement explanation and keep original booking"]
+  Gate -->|yes| Pending["Destination bar can appear pending while checking assignment"]
+  Pending -->|project mismatch refused| Refused["See the reason and return to the original booking"]
+  Pending -->|unconfirmed response| Unknown["Check the Schedule for the confirmed position"]
 ```
 
 ## Code flow
@@ -38,13 +38,14 @@ flowchart TD
   Release -->|different row, calendar rejected| Notice["Show drop error; no request"]
   Release -->|different row, calendar accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
   Release -->|no different target| Other["Same-row branch"]
+  Send --> Pending["applyPendingVisualOverlay draws the proposed destination while pending"]
   Send --> Commit["commit checks live write access and revision; writeEntity runs assertAllocationRefs"]
   Commit -->|effective project mismatch| Refuse["Refuse reassignment; preserve original dates and resource"]
-  Commit -->|valid and committed| Done["Apply projected row and show receipt outcome"]
+  Commit -->|valid and committed| Done["Apply projected row using the shared receipt path"]
   Commit -->|lost or invalid reply| Unknown["Canonical read; no fallback date write"]
 ```
 
-The effective project can come from a Project-specific activity or the allocation’s attribution to an All-projects activity. A stale refusal refreshes the cache.
+The effective project can come from a Project-specific activity or the allocation’s attribution to an All-projects activity. A stale refusal refreshes the cache. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the overlay and response outcomes. [US-SCH-06](US-SCH-06-reassign-drag.md) traces a valid reassignment.
 
 **Code references:**
 
@@ -55,7 +56,4 @@ The effective project can come from a Project-specific activity or the allocatio
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L89)
 - [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L374)
 - [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L432)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [AllocationBar.pointerDrag.interaction.test.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.pointerDrag.interaction.test.tsx#L202)

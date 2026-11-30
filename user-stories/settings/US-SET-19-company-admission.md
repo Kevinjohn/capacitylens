@@ -1,48 +1,56 @@
-# US-SET-19 — Approve company admission
+# US-SET-19 — Approve or decline company admission
 
-As an Owner or Admin, I want to approve or decline admission so that company access follows our admission rules.
+As an Owner or Admin, I want to approve or decline admission requests so that company access follows our admission rules.
 
 **Status:** Current
-**Access:** Owner, Admin; invited person
-**Entry:** Team & access → Waiting for approval; admission screen
-**Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md)
-**Source:** [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
+**Access:** Admitted Owner or Admin with live invitation-management authority, outside View as member.
+**Entry:** Team & access → Waiting for approval
+**Documentation:** [Approve new people](../../docs-src/admin/invite-teammates.md#approve-new-people)
+**Source:** [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx); [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts)
 
 ## Acceptance criteria
 
-- Invitation acceptance creates membership but does not grant company data before approval. Owner/Admin decisions apply on the person’s next request. See [US-TEAM-05](../team/US-TEAM-05-request-admission.md).
+- **Waiting for approval** lists email, invited role when available, and **Declined** or **Approval revoked** when applicable. The card shows its explanation when it has requests, **Nobody is waiting for approval.** when empty, and **Retry** after a read failure.
+- **Approve** is available on pending, declined and revoked rows. **Decline** is available on pending rows. Decisions send no notification. The applicant sees the result when they [check their access](../team/US-TEAM-05-request-admission.md).
+- A confirmed decision refreshes the list. A returned refusal shows its message and refreshes the list. A thrown request failure shows the action error and leaves the list as it was.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-A["A person requests access from the limited access screen"] --> B["Owner or Admin opens Waiting for approval"]
-B --> C{"Choose an available decision"}
-C -->|approve| D["Person checks access again and joins if eligible"]
-C -->|decline pending request| E["Person sees declined access on the next check"]
+  open["Open Team & access → Waiting for approval"] --> list{"What is listed?"}
+  list -->|None| empty["Nobody is waiting for approval"]
+  list -->|Read failed| retry["Retry"]
+  retry --> list
+  list -->|Requests present| decide["Approve a listed person or Decline a pending request"]
+  decide -->|Saved| list
+  decide -->|Refused| denied["Show refusal and refresh"]
+  denied --> list
+  decide -->|Request failed| error["Show action error"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  team["TeamAccessView mounts Waiting for approval for real Owner or Admin"] --> list["AdmissionRequestsPanel fetches the authorized paged list"]
-  list -->|No rows| empty["Show empty state"]
-  list -->|Read failed| retry["Show Retry"]
+  panel["TeamAccessView renders AdmissionRequestsPanel for real management access"] --> list["Read pending, rejected and revoked pages through AdmissionRequestsController.index"]
+  list --> read["Sensitive read middleware and effective authentication; validate query and list as authenticated actor in pages of 100"]
+  read -->|Actor is admitted and has live invitation authority| rows["Render available decisions from the complete list"]
+  read -->|Read failed| retry["Render Retry"]
   retry --> list
-  list -->|Pending, declined or revoked rows| buttons["Approve any returned row; offer Decline on pending rows"]
-  buttons --> submit["teamAccessApi posts approve or reject for the selected userId to AdmissionDecisionsController"]
-  submit --> service["AdmissionDecisionService.decide validates userId, reads the signed-in account from web and calls AccountAdmission"]
-  service --> policy["Registered admissionAuthorize callback checks live invitation-management permission and whether the actor can manage an existing target member"]
-  policy -->|Authorized| persist["Persist the decision; the person observes it on a later request"]
-  service -->|Returned refusal| error["Show refusal"]
-  policy -->|Refused| error
-  error --> list
-  persist --> list
-  submit -->|Transport failure| uncertain["Show decision failure"]
-  retained["Revoke on the same decisions route"] --> api["AdmissionDecisionsController calls AdmissionDecisionService.decide with revoke"]
+  rows --> submit["teamAccessApi.decideAdmission sends selected user ID and decision"]
+  submit --> controller["AdmissionDecisionsController.store validates route and body and reads the effective authenticated actor"]
+  controller --> service["AdmissionDecisionService.decide passes actor and subject IDs to Account Admission"]
+  service --> rules["Account Admission checks actor admission; admissionAuthorize checks live invitation and active-subject management authority"]
+  rules -->|Allowed| save["Persist decision"]
+  rules -->|Refused| refusal["Show decision refusal"]
+  controller -->|Returned refusal| refusal
+  save --> refresh["Invalidate exact scoped queue query"]
+  refusal --> refresh
+  refresh --> list
+  submit -->|Throws| error["Show action error"]
 ```
 
-See [Request company access and check the decision](../team/US-TEAM-05-request-admission.md#code-flow) for the person’s next session check.
+See [Account admission](../REFERENCE.md#account-admission) for route details and the retained API revocation operation.
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L51) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L75) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L151) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L38) · [admission.ts](../../apps/backend/config/admission.ts#L31) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L60) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts#L18) · [admission.ts](../../apps/backend/start/routes/admission.ts#L37) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L184)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L28) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L159) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L24) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts#L18) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L24) · [admission rule callbacks](../../apps/backend/config/admission.ts#L22) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L54) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L184)

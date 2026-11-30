@@ -36,7 +36,7 @@ The **How CapacityLens works** introduction can be reopened from **Help**.
 - **Your own server.** Your data stays in one file on a server you control.
 
 It is free and open source (GPL-3.0). There is no paid tier and no hosted version: you run it on
-your own server, and the only cost is that server ([server size](/self-hosting/install#server-size)).
+your own server, and the only cost is that server ([host requirements](/self-hosting/install#host-requirements)).
 
 ## What it leaves out
 

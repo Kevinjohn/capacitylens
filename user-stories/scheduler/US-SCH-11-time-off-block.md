@@ -14,17 +14,17 @@ As an Editor, I want time off shown as a labelled block so that time off is dist
 
 ## Acceptance criteria
 
+- Company closures have a separate band over tracked rows and an accessible announcement.
 - Each time-off entry appears as a hatched block across its dates on the resource lane, behind the allocation bars. The block shows its type (Holiday, Sick, Unpaid or Other) when it is wider than 44 px; the type is always available to screen readers.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Viewer opens a resource lane with time off"]
-  B["A labelled hatched block appears on the covered dates"]
-  C["Allocation bars remain a separate layer"]
-  A --> B
-  B --> C
+  A["Viewer opens a resource lane with time off"] --> B{"Hatched block wider than 44 px?"}
+  B -->|yes| Label["Read the visible time-off type"]
+  B -->|no| Compact["See the hatch and hear the type with a screen reader"]
+  A -->|company closure overlaps view| Closure["See the separate closure band on tracked rows"]
 ```
 
 ## Code flow
@@ -36,10 +36,11 @@ flowchart TD
   Model -->|tracked row and overlap| Render["ResourceLane → ScheduleSignals draws hatched block with spoken type"]
   Render -->|over 44 px| Label["Show visible type"]
   Render -->|at most 44 px| Compact["Spoken type only"]
-  Read --> Closure["SchedulerGridFooter draws separate company closure band"]
+  Read --> Closure["SchedulerGridRows → ClosureBand draws closure over tracked grid height"]
+  Read --> Footer["SchedulerGridFooter announces visible closures and hosts the live region"]
 ```
 
-Allocation bars remain a distinct layer. Company closures use the separate footer band.
+Allocation bars remain a distinct layer. The separate closure band covers tracked rows.
 
 **Code references:**
 
@@ -47,5 +48,6 @@ Allocation bars remain a distinct layer. Company closures use the separate foote
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L193)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L103)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L167)
-- [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L269)
+- [SchedulerGridRows.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L100)
+- [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L191)
 - [SchedulerGrid.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.test.tsx#L238)

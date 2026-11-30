@@ -1,12 +1,12 @@
-# US-FIL-01 — Search resources by name or role
+# US-FIL-01 — Search resources by name or job title
 
-As a company member, I want to search resources by name or role so that I can find the people I want to review.
+As a company member, I want to search resources by name or job title so that I can find the people I want to review.
 
 **Status:** Current
 
 **Access:** Viewer, Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Show filters
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -14,18 +14,19 @@ As a company member, I want to search resources by name or role so that I can fi
 
 ## Acceptance criteria
 
-- **Search people…** filters resource rows by resource name or role.
-- Clearing the query restores the matching rows.
+- **Search people…** matches resource display name, stored name or job title, ignoring case and accents. An unnamed placeholder can match its displayed name. The input limits search to 256 UTF-16 code units and reports an overlong paste.
+- Clearing the query removes search while keeping the other filters.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Enter a name or role in Schedule search"]
+  N1["Open Show filters and enter a name or job title in Search people"]
   N2["matching resources remain"]
   B1["No matches: see the empty state and clear filters"]
   B2["Clear the query: matching rows return"]
   N1 --> N2
+  N1 -->|Overlong paste| ERROR["Paste is refused and the input shows an error"]
   N1 -.-> B1
   N1 -.-> B2
 ```
@@ -34,18 +35,26 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  OPEN["Show filters mounts SchedulerToolbarFilters"] --> INPUT{"Search people input event"}
+  OPEN["SchedulerToolbar owns useToolbarSearch and Show filters mounts SchedulerToolbarFilters"] --> INPUT{"Search people input event"}
   INPUT -->|Paste would exceed 256 UTF-16 units| ERROR["rejectOverlongQueryPaste prevents paste and FieldError appears"]
   INPUT -->|Change accepted, including clear| DRAFT["useToolbarSearch.changeSearch updates draft, clears error and starts a 180 ms timer"]
   DRAFT --> TIMER{"Pending search outcome"}
   TIMER -->|Timer fires with same filter object| COMMIT["setFilters commits search"]
   TIMER -->|Another toolbar filter changes| BOTH["setToolbarFilters cancels timer and commits patch with draft search"]
   TIMER -->|Clear, external filter replacement or company change| CANCEL["Cancel pending search and reset draft from current filters"]
-  COMMIT --> MATCH["createAllocationFilters.resourceVisible folds and matches name and job title"]
+  COMMIT --> MATCH["createAllocationFilters.resourceVisible folds and matches display name, stored name and job title"]
   BOTH --> MATCH
   MATCH --> ROWS["buildSchedulerModel retains matching eligible rows and drops empty groups"]
 ```
 
-These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. Clearing only the input keeps the other filter choices. The predicate folds the trimmed term and a combined string containing the display name, stored name and job title.
+Closing the filter row leaves the toolbar and its pending timer mounted.
+
+### How Schedule applies filters
+
+The in-memory filters apply to Schedule for every reader, including Viewer and View as member.
+
+- [`createAllocationFilters`](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L66) checks enabled resource kinds, search and a still-valid discipline. Its allocation predicate checks the client/project or activity lens plus **Tentative**.
+- [`createRowBuilder`](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L155) matches bars across the materialised timeline. A row with a matching bar shows matching work. If a lens has no matching bar on a row, [`buildSchedulerModel`](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L206) hides it unless **Show unallocated** is enabled. Retained rows are dimmed and can show other in-timeline bars allowed by **Tentative**.
+- [`buildPlanningCapacity`](../../apps/frontend/src/store/planningCapacity.ts#L24) calculates capacity from confirmed planning rows and the company date, including hidden tentative work. [`useSchedulerModelProjection`](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L102) overlays pending allocation displays separately and uses `applyVisibleUtilisation` to calculate utilisation for the visible window.
 
 **Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L221) · [localQueryInput.ts](../../apps/frontend/src/lib/localQueryInput.ts#L5) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L22) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L26) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L552)

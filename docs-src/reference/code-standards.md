@@ -52,8 +52,8 @@ A function name starts with a verb, and the verb tells the caller what comes bac
 anything happens on the way. Read these two calls from `app/services/auth/authorization_service.ts`:
 
 ```ts
-const role = await getActiveCompanyRole(userId, companyId, trx); // Role | null: absence is a value
-await assertCompanyPermission(companyId, 'write', trx); // throws if refused
+const role = await authorization.getActiveCompanyRole(userId, companyId, trx)
+await authorization.assertCompanyPermission(companyId, 'planning:write', { actor, trx })
 ```
 
 | Verb               | Promise                                                                                              | Example in the tree                                                              |
@@ -62,9 +62,9 @@ await assertCompanyPermission(companyId, 'write', trx); // throws if refused
 | `assert`           | Throws when the condition fails. On success returns what it established, or nothing.                 | `assertCompanyPermission` in `apps/backend/app/services/auth/authorization_service.ts`        |
 | `require`          | Returns what the caller needs or throws. The throwing partner of `get`.                              | `requireCompanyScope` in `apps/backend/app/services/models/scoped_model.ts`                |
 | `prepare`           | Prepares a resource for use according to its stated prerequisites.                                         | `BackupArchive.prepareDirectory` from `@kevinjohn/adonisjs-sqlite-backup`  |
-| `get`              | Looks one thing up by key. Returns it, or `null` when absent. Never throws for absence.               | `getMasqueradeContextToken` in `apps/frontend/src/api/masqueradeContext.ts`         |
+| `get`              | Looks one thing up by key. Returns it, or `null` when absent. Never throws for absence.               | `getActiveCompanyRole` in `apps/backend/app/services/auth/authorization_service.ts`         |
 | `list`             | Returns an array of matches, empty when there are none.                                              | `listActiveCompanyIds` in `apps/backend/app/services/auth/authorization_service.ts`                |
-| `read`             | Reads from storage, the network or the environment.                                                  | `readApiError` in `apps/frontend/src/lib/readApiError.ts`                         |
+| `read`             | Reads from storage, the network or the environment.                                                  | `readApiErrorCode` in `apps/frontend/src/lib/readApiError.ts`                         |
 | `parse`            | Turns untrusted input into a typed value and never returns garbage: `null`, a typed error or a default. | `parseISOTimestamp` in `packages/shared/src/lib/isoDates.ts`                    |
 | `validate`         | Checks a value that is already typed. Returns a `ValidationResult` and never throws.                 | `validateProjectClient` in `packages/shared/src/lib/integrity.ts`                 |
 | `normalize`        | Returns a repaired copy of the same type.                                                            | `normalizeAccountEmail` in `packages/shared/src/account/validation.ts`            |

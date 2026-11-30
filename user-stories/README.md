@@ -39,7 +39,7 @@ status definitions. Guide and implementation links live with each story; tests r
 | [US-ACCOUNT-06](account/US-ACCOUNT-06-sign-up.md)              | Create my account from an invitation | Current |
 | [US-ACCOUNT-07](account/US-ACCOUNT-07-confirm-email.md)        | Confirm my email address             | Current |
 | [US-ACCOUNT-08](account/US-ACCOUNT-08-session-verification.md) | Retry session verification           | Current |
-| [US-ACCOUNT-09](account/US-ACCOUNT-09-limited-access.md)       | Resolve my limited account access    | Current |
+| [US-ACCOUNT-09](account/US-ACCOUNT-09-limited-access.md)       | Join after admission                 | Current |
 
 ## Activities
 
@@ -110,7 +110,7 @@ status definitions. Guide and implementation links live with each story; tests r
 
 | Story                                               | Action                                 | Status  |
 | --------------------------------------------------- | -------------------------------------- | ------- |
-| [US-FIL-01](filters/US-FIL-01-search.md)            | Search resources by name or role       | Current |
+| [US-FIL-01](filters/US-FIL-01-search.md)            | Search resources by name or job title  | Current |
 | [US-FIL-02](filters/US-FIL-02-filter-discipline.md) | Filter by discipline                   | Current |
 | [US-FIL-03](filters/US-FIL-03-filter-client.md)     | Filter by client                       | Current |
 | [US-FIL-04](filters/US-FIL-04-filter-project.md)    | Filter by project                      | Current |
@@ -125,7 +125,7 @@ status definitions. Guide and implementation links live with each story; tests r
 
 | Story                                                     | Action                                  | Status   |
 | --------------------------------------------------------- | --------------------------------------- | -------- |
-| [US-INS-01](installation/US-INS-01-install-one-agency.md) | Install and operate one agency instance | Operator |
+| [US-INS-01](installation/US-INS-01-install-one-agency.md) | Install and upgrade one agency instance | Operator |
 
 ## Navigation
 
@@ -133,14 +133,14 @@ status definitions. Guide and implementation links live with each story; tests r
 | ------------------------------------------------------------- | --------------------------------------------- | ------- |
 | [US-NAV-01](navigation/US-NAV-01-navigate-sections.md)        | Navigate permitted sections                   | Current |
 | [US-NAV-02](navigation/US-NAV-02-active-section-indicated.md) | See the active section                        | Current |
-| [US-NAV-03](navigation/US-NAV-03-loading-gate.md)             | Wait for company data                         | Current |
+| [US-NAV-03](navigation/US-NAV-03-loading-gate.md)             | Wait for the requested page                   | Current |
 | [US-NAV-04](navigation/US-NAV-04-persist-error-banner.md)     | See planning read and save failures           | Current |
 | [US-NAV-05](navigation/US-NAV-05-toast-autodismiss.md)        | Read and dismiss action notices               | Current |
 | [US-NAV-06](navigation/US-NAV-06-dark-mode.md)                | Choose appearance                             | Current |
 | [US-NAV-07](navigation/US-NAV-07-error-boundary.md)           | Recover from a rendering error                | Current |
 | [US-NAV-08](navigation/US-NAV-08-command-palette.md)          | Jump with the command palette                 | Current |
 | [US-NAV-09](navigation/US-NAV-09-mobile-affordances.md)       | Use navigation on a narrow screen             | Current |
-| [US-NAV-10](navigation/US-NAV-10-sign-in-screen.md)           | Enter the persisted application               | Current |
+| [US-NAV-10](navigation/US-NAV-10-sign-in-screen.md)           | Sign in with a password                       | Current |
 | [US-NAV-12](navigation/US-NAV-12-product-orientation.md)      | Understand the product at entry               | Current |
 | [US-NAV-13](navigation/US-NAV-13-getting-started.md)          | Track first schedule progress                 | Current |
 | [US-NAV-14](navigation/US-NAV-14-company-picker-setup.md)     | Set up and open the installation company      | Current |
@@ -227,16 +227,16 @@ status definitions. Guide and implementation links live with each story; tests r
 | [US-SET-07](settings/US-SET-07-show-external.md)            | Show external resources                  | Current |
 | [US-SET-08](settings/US-SET-08-clear-local-storage.md)      | Keep device preferences separate         | Current |
 | [US-SET-09](settings/US-SET-09-snap-to-week-start.md)       | Snap the schedule to week boundaries     | Current |
-| [US-SET-10](settings/US-SET-10-member-management.md)        | Manage members and invitations           | Current |
-| [US-SET-11](settings/US-SET-11-viewer-readonly.md)          | View role permissions                    | Current |
-| [US-SET-12](settings/US-SET-12-archived-deleted.md)         | Archive and anonymise records            | Current |
-| [US-SET-13](settings/US-SET-13-password-reset-links.md)     | Recover a password                       | Current |
+| [US-SET-10](settings/US-SET-10-member-management.md)        | Open member management                   | Current |
+| [US-SET-11](settings/US-SET-11-viewer-readonly.md)          | Review my Viewer permissions             | Current |
+| [US-SET-12](settings/US-SET-12-archived-deleted.md)         | Review archived records                  | Current |
+| [US-SET-13](settings/US-SET-13-password-reset-links.md)     | Find password recovery at sign-in        | Current |
 | [US-SET-14](settings/US-SET-14-internal-work-colours.md)    | Use neutral internal-work colours        | Current |
 | [US-SET-15](settings/US-SET-15-global-working-days.md)      | Set company working days                 | Current |
 | [US-SET-16](settings/US-SET-16-diagnostics.md)              | Copy diagnostics                         | Current |
 | [US-SET-17](settings/US-SET-17-date-style.md)               | Choose the date format                   | Current |
 | [US-SET-18](settings/US-SET-18-ownership-transfer.md)       | Transfer company ownership               | Current |
-| [US-SET-19](settings/US-SET-19-company-admission.md)        | Approve company admission                | Current |
+| [US-SET-19](settings/US-SET-19-company-admission.md)        | Approve or decline company admission     | Current |
 | [US-SET-20](settings/US-SET-20-allocation-units.md)         | Choose scheduling units                  | Current |
 | [US-SET-21](settings/US-SET-21-overview-access.md)          | Control Overview access                  | Current |
 | [US-SET-22](settings/US-SET-22-use-disciplines.md)          | Enable disciplines                       | Current |
@@ -248,17 +248,17 @@ status definitions. Guide and implementation links live with each story; tests r
 
 ## Team
 
-| Story                                              | Action                            | Status  |
-| -------------------------------------------------- | --------------------------------- | ------- |
-| [US-TEAM-01](team/US-TEAM-01-check-access.md)      | Check company access              | Current |
-| [US-TEAM-02](team/US-TEAM-02-invite-member.md)     | Invite a teammate                 | Current |
-| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md) | Resend or revoke an invitation    | Current |
-| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md) | Accept an emailed invitation      | Current |
-| [US-TEAM-05](team/US-TEAM-05-request-admission.md) | Request and decide company access | Current |
-| [US-TEAM-06](team/US-TEAM-06-change-membership.md) | Change a member's role or access  | Current |
-| [US-TEAM-07](team/US-TEAM-07-link-resource.md)     | Link a member to a Resource       | Current |
-| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)    | View the company as a member      | Current |
-| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)  | Record member sign-ins            | Hidden  |
+| Story                                              | Action                           | Status  |
+| -------------------------------------------------- | -------------------------------- | ------- |
+| [US-TEAM-01](team/US-TEAM-01-check-access.md)      | Check company access             | Current |
+| [US-TEAM-02](team/US-TEAM-02-invite-member.md)     | Invite a teammate                | Current |
+| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md) | Resend or revoke an invitation   | Current |
+| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md) | Check my invitation link         | Current |
+| [US-TEAM-05](team/US-TEAM-05-request-admission.md) | Request company admission        | Current |
+| [US-TEAM-06](team/US-TEAM-06-change-membership.md) | Change a member's role or access | Current |
+| [US-TEAM-07](team/US-TEAM-07-link-resource.md)     | Link a member to a Resource      | Current |
+| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)    | View the company as a member     | Current |
+| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)  | Record member sign-ins           | Hidden  |
 
 ## Time Off
 
@@ -283,5 +283,5 @@ status definitions. Guide and implementation links live with each story; tests r
 | [US-TBR-03](toolbar/US-TBR-03-today.md)              | Re-centre on Today                                    | Current |
 | [US-TBR-05](toolbar/US-TBR-05-draw-mode.md)          | Switch Work / Time-off draw mode                      | Current |
 | [US-TBR-06](toolbar/US-TBR-06-undo-redo-buttons.md)  | Undo / Redo toolbar buttons                           | Current |
-| [US-TBR-07](toolbar/US-TBR-07-undo-redo-keyboard.md) | Undo / Redo with ⌘Z / ⌘⇧Z                             | Current |
+| [US-TBR-07](toolbar/US-TBR-07-undo-redo-keyboard.md) | Undo / Redo with keyboard shortcuts                   | Current |
 | [US-TBR-08](toolbar/US-TBR-08-week-start-snap.md)    | Navigation re-anchors the left edge to the week start | Current |

@@ -3,18 +3,18 @@
 As a company Editor, I want to set company working days so that capacity reflects our shared work week.
 
 **Status:** Current
-**Access:** Owner, Admin, Editor
+**Access:** Owner, Admin and Editor can change the setting. Viewer can read it.
 **Entry:** Settings → Company setup → Company-wide working days
 **Documentation:** [Settings](../../docs-src/using/settings.md)
 **Source:** [SettingsWorkingDaysSection.tsx](../../apps/frontend/src/components/settings/SettingsWorkingDaysSection.tsx)
 
 ## Acceptance criteria
 
-| Field         | Control            | Required/default/conditions                                        |
-| ------------- | ------------------ | ------------------------------------------------------------------ |
-| Monday–Sunday | Weekday checkboxes | Company-wide; at least one remains checked. Read-only for Viewers. |
+| Field   | Control            | Required/default/conditions                                                                                                                                                                                                |
+| ------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mon–Sun | Weekday checkboxes | Short weekday labels with full accessible names, ordered by the company week start. Selects stored days or the first five days of the company week (Mon–Fri by default), with at least one checked. Read-only for Viewers. |
 
-- Changes apply immediately; existing booking dates remain in place.
+- A change saves immediately and shows a notice on refusal. Existing booking dates stay in place when capacity is recalculated.
 
 ## User flow
 
@@ -41,4 +41,4 @@ flowchart TD
   read --> capacity["Calendar and schedule use the new pattern for availability and capacity"]
 ```
 
-**Code references:** [SettingsSchedulingSection.tsx:210](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L210) · [SettingsWorkingDaysSection.tsx:26](../../apps/frontend/src/components/settings/SettingsWorkingDaysSection.tsx#L26) · [SettingsWorkingDaysSection.tsx:91](../../apps/frontend/src/components/settings/SettingsWorkingDaysSection.tsx#L91) · [typedPlanningActions.ts:331](../../apps/frontend/src/store/typedPlanningActions.ts#L324) · [selectors.ts:94](../../apps/frontend/src/store/selectors.ts#L94)
+**Code references:** [SettingsSchedulingSection.tsx:210](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L210) · [SettingsWorkingDaysSection.tsx:26](../../apps/frontend/src/components/settings/SettingsWorkingDaysSection.tsx#L26) · [SettingsWorkingDaysSection.tsx:91](../../apps/frontend/src/components/settings/SettingsWorkingDaysSection.tsx#L91) · [typedPlanningActions.ts:331](../../apps/frontend/src/store/typedPlanningActions.ts#L324) · [selectors.ts](../../apps/frontend/src/store/selectors.ts#L94) · [Working-week default](../../packages/shared/src/lib/workingWeek.ts#L23)

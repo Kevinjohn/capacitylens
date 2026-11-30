@@ -10,55 +10,73 @@ As an Editor, I want to edit a project’s name, client and colour so that its u
 
 ## Acceptance criteria
 
-| Field         | Control         | Required/default/conditions                                                                                                |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Client        | Picker          | Required; Internal first, then active clients by name; a current archived client stays selected but cannot be chosen again |
-| Name          | Text field      | Required; current value prefilled; read-only for non-Owners when the project uses a code name                              |
-| Use code name | Switch          | Owner only; current value prefilled                                                                                        |
-| Code name     | Text field      | Owner only; shown and required when Use code name is on                                                                    |
-| Colour        | Preset swatches | Current colour preselected; hidden when the client is Internal                                                             |
+| Field         | Control         | Required/default/conditions                                                                                                                                    |
+| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client        | Picker          | Required; prefilled with current client. Internal first, then active clients by name. A supplied archived or missing reference appears as a disabled fallback. |
+| Name          | Text field      | Required; current value prefilled; disabled for non-Owners when the project uses a code name; up to 100 characters after normalization                         |
+| Use code name | Switch          | Owner only; current value prefilled                                                                                                                            |
+| Code name     | Text field      | Owner only; shown and required when Use code name is on; prefilled with the current code name when present; up to 100 characters after normalization           |
+| Colour        | Preset swatches | Current colour preselected; hidden when the client is Internal                                                                                                 |
 
-- **Save** updates the project. Invalid required values keep the form open with an error. **Cancel** closes without saving.
+- **Save** and **Cancel** are disabled during a pending save. Before dispatch, **Cancel** discards the draft. Escape or clicking outside closes a clean form and warns if it has unsaved changes.
+- Projects for Internal display neutral grey. The stored preset swatch is retained.
+- Members with ordinary edit access see a disabled quoted Name on a private project. A 99- or 100-character code name makes the quoted Name exceed the form limit and blocks ordinary edits before dispatch. See [Decision gaps](../GAPS.md).
+- If privacy or code name changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt leaves the form open and the draft unsaved.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Projects screen"] --> B["Edit project"] --> C["Change Name, Client or Colour"] --> D["Save"]
-  D -->|valid| E["Updated project appears in list and schedule"]
-  D -->|invalid| F["Form stays open with error"]
-  C --> G["Cancel"] --> H["Dialog closes without saving"]
-
-  D -->|server refuses save| X["Error stays visible in the form"]
+  Open["Open Edit project"] --> Form["Change the permitted fields"]
+  Form -->|Cancel before sending| Close["Discard the draft"]
+  Form -->|Save| Save["Check inputs and opening values"]
+  Save -->|invalid| Field["Read the field error and keep the draft"]
+  Save -->|quoted private name exceeds limit| Protected["See error on the disabled Name field"]
+  Save -->|stale| Reopen["Reopen the form to edit current values"]
+  Save -->|unchanged| Same["Close with saved values unchanged"]
+  Save -->|accepted| Done["See the projected update"]
+  Save -->|counted confirmation| Consent["This change clears the shown number of restorable items"]
+  Consent -->|Cancel| Stay["Return to the open draft without saving"]
+  Consent -->|Save change| Recheck{"Can the confirmed change still be saved?"}
+  Recheck -->|no| Recover["See the refusal; reopen a stale edit"]
+  Recheck -->|accepted| Done
+  Recheck -->|unconfirmed response| Unknown
+  Save -->|refused| Error["See the error and keep the draft"]
+  Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ProjectList → EditButton opens ProjectForm"] --> ACTION{"Form action"}
-  ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepareProjectSave"}
-  FORM -->|Invalid draft| FIELD["Show field error and keep draft"]
-  FORM -->|Valid draft| STALE{"Opening row still current?"}
-  STALE -->|No| REOPEN["Show stale error. Reopen the form before applying edits"]
-  STALE -->|Yes| DIFF{"updateProject → buildCatalogueUpdate produces a change?"}
-  DIFF -->|No| CLOSE
-  DIFF -->|Yes| SEND["sendPlanningIntent sends catalogue.update with opening updatedAt"]
-  SEND --> SERVER{"PlanningMutationsController.store → mutatePlanning authorizes and checks revision, then executes intent"}
-  SERVER -->|Rejected| ERROR["Keep draft and show error"]
-  SERVER -->|Valid| CLEAN{"Actual change invalidates pending restoration?"}
-  CLEAN -->|Change with pending items| PROMPT{"Rollback first attempt. Planning cache asks for counted cleanup consent"}
-  PROMPT -->|Cancel| KEEP["Keep unsaved draft"]
-  PROMPT -->|Save change| RETRY{"Resend original attempt with confirmedRestorationCount"}
-  RETRY -->|Changed count, revision or refused| ERROR
-  RETRY -->|Accepted| DISCARD["Discard recovery groups in the transaction and end previous history"]
-  CLEAN -->|Trigger changed, no pending items| DISCARD
-  DISCARD --> COMMIT["Commit row changes, revision and audit. Return role-projected receipt"]
-  CLEAN -->|No trigger change| COMMIT
-  COMMIT --> DONE["acceptReceipt refreshes planning. Close form. ProjectList shows the projected result."]
+  Open["ProjectList opens ProjectForm from Edit"] --> Action{"Form action"}
+  Action -->|Cancel before dispatch| Close["Discard unsent draft"]
+  Action -->|Save| Prepare["useEditSubmit runs prepareProjectSave and checks opening updatedAt"]
+  Prepare -->|invalid, including an overlong projected Name| Field["Mark field; retain draft"]
+  Prepare -->|stale| Stale["Ask member to reopen the form"]
+  Prepare -->|current| Diff["updateProject → buildCatalogueUpdate"]
+  Diff -->|unchanged| Close
+  Diff -->|changes| Send["Send catalogue.update with opening updatedAt"]
+  Send --> Commit["CatalogueIntentService.save validates scoped fields and writes in planning transaction"]
+  Commit -->|refused or unconfirmed| Reply["useEditSubmit keeps the draft with error"]
+  Commit -->|actual change to existing privacy or code name| Consent["PlanningService checks restoration consent before committing"]
+  Commit -->|ordinary accepted update| Done["Close after accepted receipt; show projected update"]
+  Consent -->|accepted| Done
+  Consent -->|declined or refused| Keep["Keep the draft open"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The write goes through `POST /api/v1/companies/:companyId/planning/mutations` with admitted company access. The planning cache refreshes on a stale revision and reconciles an uncertain write before another attempt. Footer Cancel closes the form, including during a pending save. The dispatched save can still settle. The list reads the active projection. The form has a disabled fallback for a supplied missing or archived current client. A non-Owner editing a private project sees a protected name and can update permitted client and colour fields. The server pins unauthorized hidden fields. A project’s own private name and its client’s projected name are independent.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. Server restrictions preserve protected stored values during an ordinary allowed edit. The disabled quoted Name can fail `parseName` before that server check. [Restoration consent](../REFERENCE.md#restoration-consent) covers actual updates to the privacy fields.
 
-**Code references:** [ProjectList.tsx](../../apps/frontend/src/components/projects/ProjectList.tsx#L53) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L151) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L128) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L79) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L178) · [restoration_pending_groups.spec.ts](../../apps/backend/tests/functional/planning/restoration_pending_batches.spec.ts#L30) · [Write controls](../../apps/frontend/src/components/common/crudButtons.tsx#L7) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [Row checks](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L182) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L462) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465) · [usePrivateNameFields.ts](../../apps/frontend/src/components/common/usePrivateNameFields.ts#L27) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L21) · [mutation_changes.ts](../../apps/backend/app/services/planning/mutation_changes.ts#L74) · [Confirmation retry](../../apps/frontend/src/data/planning/planningCache.ts#L416) · [Role projection](../../apps/backend/app/services/planning/state_projection.ts#L10)
+**Code references:**
+
+- [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L100)
+- [ProjectForm](../../apps/frontend/src/components/projects/ProjectForm.tsx#L46)
+- [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
+- [FormButtons](../../apps/frontend/src/components/common/FormButtons.tsx#L17)
+- [typed planning actions](../../apps/frontend/src/store/typedPlanningActions.ts#L182)
+- [catalogue intent builder](../../apps/frontend/src/data/planning/planningIntents.ts#L460)
+- [CatalogueIntentService.save](../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+- [Restricted fields](../../apps/backend/app/services/planning/restricted_fields.ts#L21)
+- [Private name fields](../../apps/frontend/src/components/common/usePrivateNameFields.ts#L18)
+- [Neutral Internal display](../../apps/frontend/src/lib/barColors.ts)

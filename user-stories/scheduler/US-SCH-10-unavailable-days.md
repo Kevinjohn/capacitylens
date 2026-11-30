@@ -21,18 +21,16 @@ As an Editor, I want non-working and time-off days distinguished so that I can p
 
 ```mermaid
 flowchart TD
-  A["Viewer zooms in until day columns are at least 18 px wide"]
-  B["Non-working, closure and time-off days are shaded grey"]
-  C["Coarser scales omit the day shading"]
-  A --> B
-  B --> C
+  A["Viewer changes the visible weeks or pans the Schedule"] --> B{"Day columns at least 18 px wide?"}
+  B -->|yes| Fine["Shade unavailable days and the lower half of personal half days"]
+  B -->|no| Coarse["Omit daily shading and keep separate time-off blocks"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Read["schedulerRowCapacity supplies server day availability"] --> State["buildDayStates combines server availability with the effective calendar and absence"]
+  Read["buildPlanningCapacity → buildCapacitySection derives day availability"] --> State["buildDayStates combines derived capacity with the effective calendar and absence"]
   State -->|blocked or tracked availability zero| Unavailable["Set unavailable"]
   State -->|tracked, available and half day| Half["Set partialCapacity"]
   State -->|ordinary available day| None["No tint"]
@@ -45,6 +43,8 @@ flowchart TD
 Fine-column tint starts at the 18 px base width. The local calendar and absence check supplies `creationBlocked`. External rows use the company calendar and have no personal absence or closure shading. Pointer-down draw eligibility uses `creationBlocked`.
 
 **Code references:**
+
+- [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
 
 - [schedulerRowCapacity.ts](../../apps/frontend/src/components/scheduler/schedulerRowCapacity.ts#L33)
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)

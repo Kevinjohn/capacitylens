@@ -1,56 +1,47 @@
-# US-TEAM-04 — Accept an emailed invitation
+# US-TEAM-04 — Check my invitation link
 
-As an invited person, I want to accept my email invitation so that I can request access to the company.
+As an invited person, I want to check the invitation before accepting it so that I know which address I will use to create my account.
 
 **Status:** Current
-**Access:** Person with a valid invitation
-**Entry:** Invitation email → Accept invitation
-**Documentation:** [Join your team](../../docs-src/using/join-your-team.md#accept-an-invitation)
-**Source:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx)
+**Access:** Person who has an invitation link. Preview requires the link's valid bearer.
+**Entry:** Open the invitation link
+**Documentation:** [Accept an invitation](../../docs-src/using/join-your-team.md#accept-an-invitation)
+**Source:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx); [invitation_links_controller.ts](../../apps/backend/app/controllers/invitation_links_controller.ts)
 
 ## Acceptance criteria
 
-- Use the **Name** and **Password** fields in [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md).
-
-- A company invitation shows the invited company and role. **Accept invitation** creates a confirmed account and membership. The person still has to ask for access and receive approval before opening the company. The installation’s first identity accepts a bootstrap invitation and continues to first-company setup.
+- A valid link shows its fixed email and **Invitation role**. Where a company exists, the **Company** row shows the installation's company and the role comes from the invitation. Before setup the role text is **Company setup** and the company row is absent.
+- The preview leaves the link usable. Its company information describes the installation and does not determine whether the invitation acceptance creates a membership. [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md) owns the form, acceptance and next steps.
+- An invalid or expired link shows an error and **Go to App**. If the preview cannot be read, the page reports the unavailable status or network error and offers the same exit.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-    Open["Open the emailed invitation"] --> Review["Review company and offered role"]
-    Review --> Details{"Is the invitation valid?"}
-    Details -->|"No"| Error["Read the invalid or expired invitation message"]
-    Details -->|"Yes"| Form["Enter Name and Password"]
-    Form --> Submit["Select Accept invitation"]
-    Submit --> SignIn["Continue to the app; sign in if prompted"]
-    SignIn -->|"Company invitation"| Request["Ask for access and wait for approval"]
-    SignIn -->|"Bootstrap invitation"| Setup["Continue to first-company setup"]
+  open["Open invitation link"] --> check{"Can it be checked?"}
+  check -->|Valid| details["Review email and role, and Company when shown"]
+  details --> form["Continue to the Name and Password form"]
+  check -->|Invalid or expired| invalid["Read the link error and ask for a new invitation"]
+  check -->|Unavailable| unavailable["Read the availability error"]
+  invalid --> app["Go to App"]
+  unavailable --> app
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  page["InviteAccept loads readInvitationPreview for the URL token"] --> inspect["InvitationLinksController.show calls the Kit's non-consuming inspection"]
-  inspect -->|Invalid| invalid["Render invalid invitation"]
-  inspect -->|Valid| form["Render Name and Password with the invited context"]
-  page -->|Preview unavailable| retry["Show unavailable or network error with Go to App"]
-  form -->|Valid submit| endpoint["signUpWithInvitation calls InvitationAcceptancesController.store"]
-  form -->|Invalid draft| invalidDraft["Show client field error"]
-  endpoint --> kit["Validate submitted fields; Account Kit creates the confirmed identity and the registered callback adds invitation evidence"]
-  kit -->|Expired or invalid| invalid
-  kit -->|E_EMAIL_IN_USE| signIn["Return to the form with the sign-in message"]
-  kit -->|Other known refusal| refusal["Show refusal in the form"]
-  kit -->|Company invitation| membership["Access Control creates membership; recordInvitationAccepted writes audit and revision in the same transaction"]
-  membership --> session["Try signInWithPassword"]
-  kit -->|Bootstrap invitation| session
-  session -->|Session created| ok["HTTP 201"]
-  session -->|Sign-in failed| accepted["HTTP 202 with signInRequired"]
-  kit -->|Committed follow-up failure| accepted
-  ok --> browser["Client maps both to signed-up and navigates to the root for a session check"]
-  accepted --> browser
-  endpoint -->|5xx or no response| uncertain["Remain on the uncertainty screen with Go to App"]
+  page["InviteAccept calls readInvitationPreview for the URL token"] --> endpoint["InvitationLinksController.show validates token and calls Account Kit inspect"]
+  endpoint -->|Valid| company["Read the installation company and serialize email, company and role context"]
+  company --> form["InviteAccept renders the form and preview"]
+  endpoint -->|HTTP 400 or 404| invalid["Render invalid invitation"]
+  endpoint -->|Other refusal, including 422, or bad response| unavailable["Render preview unavailable"]
+  page -->|Transport failed| network["Render network error"]
+  invalid --> app["Offer Go to App"]
+  unavailable --> app
+  network --> app
 ```
 
-**Code references:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L55) · [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L97) · [invitation_links_controller.ts](../../apps/backend/app/controllers/invitation_links_controller.ts#L11) · [invitation_acceptances_controller.ts](../../apps/backend/app/controllers/invitation_acceptances_controller.ts#L31) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L67) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L63) · [membership_effect_service.ts](../../apps/backend/app/services/account_kit/membership_effect_service.ts#L26) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L127)
+The form continues in [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md#code-flow).
+
+**Code references:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L55) · [Preview and form](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L148) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L47) · [invitation_links_controller.ts](../../apps/backend/app/controllers/invitation_links_controller.ts#L17) · [admission.ts](../../apps/backend/start/routes/admission.ts#L27) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L183)

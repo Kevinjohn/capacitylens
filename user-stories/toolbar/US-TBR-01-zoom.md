@@ -1,6 +1,6 @@
 # US-TBR-01 — Zoom the timeline (1/2/4/6/8 weeks)
 
-As an Editor, I want to choose how many weeks are visible so that I can trade timeline detail for a broader view.
+As a company member, I want to choose how many weeks are visible so that I can trade timeline detail for a broader view.
 
 **Status:** Current
 
@@ -14,8 +14,8 @@ As an Editor, I want to choose how many weeks are visible so that I can trade ti
 
 ## Acceptance criteria
 
-- The **Weeks visible** select offers 1 week, 2 weeks, 4 weeks, 6 weeks or 8 weeks; it starts at 2 weeks.
-- Choosing a span resizes the visible timeline without changing allocations.
+- The selector offers **1 week**, **2 weeks**, **4 weeks**, **6 weeks** and **8 weeks**. The default is **2 weeks** and the accessible name includes the current span, for example **Weeks visible, 2 weeks**.
+- Choosing a span changes local timeline geometry and visible utilisation. The in-memory zoom stays selected when **Today** or palette **Go to date** recentres the Schedule.
 
 ## User flow
 
@@ -34,7 +34,8 @@ flowchart TD
   A["ToolbarDateNavigation Select emits zoom"] --> B["SchedulerToolbar passes setZoom"]
   B --> C["schedulerSlice.setZoom updates local UI state"]
   C --> D["useSchedulerViewport recalculates timeline geometry"]
-  D --> E["SchedulerGrid renders the selected span"]
+  D --> E["useViewportAlignment re-anchors and SchedulerGrid renders the selected span"]
+  E --> U["applyVisibleUtilisation projects confirmed capacity into the new visible window"]
 ```
 
-**Code references:** [ToolbarDateNavigation.tsx](../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx), [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx), [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts), [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts), [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
+**Code references:** [ToolbarDateNavigation.tsx:58](../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx#L58) · [useSchedulerViewport.ts:148](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L148) · [useSchedulerGridModel.ts:124](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L124) · [ToolbarDateNavigation.tsx](../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx), [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx), [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts), [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts), [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)

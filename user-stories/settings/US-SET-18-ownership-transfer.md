@@ -3,58 +3,63 @@
 As an Owner, I want to transfer company ownership so that another active Admin can take responsibility.
 
 **Status:** Current
-**Access:** Owner
-**Entry:** Team & access → Company ownership
+**Access:** Current Owner for a new transfer, outside View as member.
+**Entry:** Team & access → Company ownership → Manage ownership
 **Documentation:** [Transfer ownership](../../docs-src/owner/responsibilities.md#transfer-ownership)
-**Source:** [OwnershipTransferCard.tsx](../../apps/frontend/src/components/team/OwnershipTransferCard.tsx), [PasswordConfirmationDialog.tsx](../../apps/frontend/src/auth/PasswordConfirmationDialog.tsx)
+**Source:** [OwnershipTransferCard.tsx](../../apps/frontend/src/components/team/OwnershipTransferCard.tsx); [useOwnershipTransfer.ts](../../apps/frontend/src/components/team/useOwnershipTransfer.ts)
 
 ## Acceptance criteria
 
-| Field      | Control        | Required/default/conditions                                                  |
-| ---------- | -------------- | ---------------------------------------------------------------------------- |
-| Next Owner | Member picker  | Required to transfer; another active Admin in this company.                  |
-| Password   | Password input | Required in the following confirmation dialog; the current Owner's password. |
+| Field      | Control        | Required/default/conditions                                                                                                                 |
+| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next Owner | Member picker  | Initially no selection, with **Choose an active Admin**. Requires selecting another active Admin from the current company member directory. |
+| Password   | Password input | Initially blank. Current Owner's password, required in the confirmation dialog.                                                             |
 
-- **Transfer ownership** opens password confirmation; **Continue** completes it. **Close** or **Cancel** leaves ownership unchanged. The selected Admin becomes Owner and the former Owner becomes Admin.
+- **Manage ownership** reads the available nominees. It shows **Try again** if the list cannot be read and explains when there is no eligible Admin. **Transfer ownership** becomes available with an eligible selection. **Cancel** in the password dialog returns to the chooser. **Close** in the chooser dismisses it.
+- **Continue** submits the transfer. The new Owner and former Owner's Admin role take effect together. A stale or ineligible nominee shows a refusal. When the outcome is unknown, the app shows an error and reconciles access. If refreshing access fails, it closes the company and asks the person to reopen it.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-A["Open Team & access: Manage ownership"] --> B["Choose another active Admin as Next Owner"]
-B --> C{"Transfer ownership or Close?"}
-C -->|close| D["Ownership remains unchanged"]
-C -->|transfer| E["Enter the current password"]
-E -->|cancel| D
-E -->|continue| F{"Confirmation and transfer accepted?"}
-F -->|yes| G["Selected Admin becomes Owner; former Owner becomes Admin"]
-F -->|no| H["Read the error and review current access"]
+  open["Open Manage ownership"] -->|Candidates available| nominee["Choose an active Admin as Next Owner"]
+  open -->|Cannot read| retry["Try again"]
+  retry --> open
+  open -->|No eligible Admin| empty["Read the explanation"]
+  nominee -->|Close| close["Dismiss chooser"]
+  nominee -->|Transfer ownership| proof["Enter current Password → Continue"]
+  proof -->|Cancel| nominee
+  proof -->|Password or transfer refused| error["Read the error, including if the nominee changed"]
+  proof -->|Transfer confirmed| ready["Recheck access and show success"]
+  proof -->|Outcome unclear| uncertain["Read the error and recheck access"]
+  ready -->|Access recheck fails| reopen["Reopen company"]
+  uncertain -->|Access recheck fails| reopen
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  card["Manage ownership in OwnershipTransferCard reads the Owner directory"] -->|Read failure| retry["Show Try again"]
+  card["OwnershipTransferCard reads active Admin candidates from the shared scoped member query"] -->|Read failure| retry["Show Try again"]
   retry --> card
-  card -->|Close| closed["Dismiss chooser without sending a transfer"]
-  card -->|No active Admin| empty["Show no eligible successor"]
-  card -->|Choose another active Admin| dialog["PasswordConfirmationDialog requests transfer-ownership proof bound to toUserId"]
+  card -->|Chooses another active Admin| dialog["PasswordConfirmationDialog requests transfer-ownership proof for toUserId"]
   dialog -->|Cancel| card
-  dialog -->|Proof refused| inlineError["Show proof error"]
-  dialog -->|Confirmed| request["useOwnershipTransfer submits the target and proof"]
-  request --> guard["OwnershipTransfersController uses withActor(signIn); transferOwnership calls runAccountOperation"]
-  guard -->|Repeat carrying the same operation key; the browser sends none| receipt["Return stored receipt without spending proof again"]
-  guard -->|New operation| checks["Check live Owner, eligible active Admin and one-Owner invariant before consuming proof"]
-  checks -->|Refused| refusal["Show transfer refusal"]
-  guard -->|Access or operation refused| refusal
-  checks -->|Proof consumed| swap["Commit role swap, revision, audit and operation receipt"]
-  swap --> reconcile["settleTransfer refreshes auth and reprojects caller access"]
-  receipt --> reconcile
-  request -->|Unknown result| reconcile
-  reconcile -->|Failed| reload["Close the company and ask the person to reopen it"]
+  dialog -->|Refused| inline["Show password confirmation error"]
+  dialog -->|Confirmed| request["teamAccessApi.transferOwnership sends target and proof without an operation key"]
+  request --> guard["OwnershipTransfersController validates and uses withActor; OwnershipTransferService.transfer requires current active company access"]
+  api["Direct API request may carry an operation key"] --> guard
+  guard -->|Existing exact keyed operation| replay["Return stored receipt when actor, target and operation match"]
+  guard -->|New operation| checks["Check live Owner, eligible active Admin and one-Owner rule before consuming proof"]
+  guard -->|Access or operation refused| refusal["Show transfer refusal"]
+  checks -->|Refused| refusal
+  checks -->|Proof checked and spent| swap["Commit role swap, revision, audit and operation receipt"]
+  swap --> reconcile["settleTransfer clears scoped queries, refreshes auth and reprojects access"]
+  request -->|Reply unknown| uncertain["Show uncertainty and reconcile access"]
+  uncertain --> reconcile
+  reconcile -->|Confirmed transfer and reconciliation succeeds| done["Show success notice"]
+  reconcile -->|Access refresh fails| closed["Close company and show reopen notice"]
 ```
 
-See [password proof issuance](../data/US-DAT-08-preview-exact-import.md#code-flow) for the shared authorization callback. Ownership transfer binds the proof to the selected successor.
+An exact direct API replay uses the same operation identity and requires current company access, so a former Owner now serving as Admin can receive the matching receipt without spending fresh proof. See [password proof issuance](../data/US-DAT-08-preview-exact-import.md#code-flow) for the shared confirmation boundary.
 
-**Code references:** [OwnershipTransferCard.tsx](../../apps/frontend/src/components/team/OwnershipTransferCard.tsx#L69) · [OwnershipTransferCard.tsx](../../apps/frontend/src/components/team/OwnershipTransferCard.tsx#L114) · [useOwnershipTransfer.ts](../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L34) · [useOwnershipTransfer.ts](../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L115) · [ownership_transfers_controller.ts](../../apps/backend/app/controllers/ownership_transfers_controller.ts#L25) · [ownership_transfer_service.ts](../../apps/backend/app/services/membership/ownership_transfer_service.ts#L48) · [account_operation_service.ts](../../apps/backend/app/services/account_operation_service.ts#L33) · [ownership_transfer.spec.ts](../../apps/backend/tests/functional/membership/ownership_transfer.spec.ts#L159)
+**Code references:** [OwnershipTransferCard.tsx](../../apps/frontend/src/components/team/OwnershipTransferCard.tsx#L24) · [useOwnershipTransfer.ts](../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L34) · [Transfer reconciliation](../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L77) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L210) · [ownership_transfers_controller.ts](../../apps/backend/app/controllers/ownership_transfers_controller.ts#L25) · [ownership_transfer_service.ts](../../apps/backend/app/services/membership/ownership_transfer_service.ts#L61) · [account_operation_service.ts](../../apps/backend/app/services/account_operation_service.ts#L33) · [account_operation_retries.spec.ts](../../apps/backend/tests/functional/membership/account_operation_retries.spec.ts)

@@ -14,24 +14,18 @@ As an Editor, I want to draw a date range on an empty resource lane so that I ca
 
 ## Acceptance criteria
 
-- In Work mode, drawing across an empty resource lane opens a prefilled allocation form.
+- In Work mode, clicking or drawing from an eligible empty resource lane can open a prefilled allocation form.
 - The form uses that resource and the drawn date range.
+
+- A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Editor draws across an empty resource lane in Work mode"]
-  B["A new allocation form opens with that resource and date span"]
-  C["Editor chooses Save"]
-  D["Booking is created"]
-  E["Editor chooses Cancel"]
-  F["Form closes without saving"]
-  A --> B
-  B --> C
-  C --> D
-  B --> E
-  E --> F
+  A["Editor clicks or draws on a resource lane in Work mode"] --> B{"Can the selected gesture open the form?"}
+  B -->|blocked or cancelled| None["No form opens"]
+  B -->|eligible| Form["Open New allocation with that resource and the selected date or span"]
 ```
 
 ## Code flow
@@ -53,7 +47,8 @@ This flow ends at the seeded `AllocationDialog`. [US-ALL-01](../allocation/US-AL
 
 **Code references:**
 
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L260)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L174)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L210)
 - [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L34)
 - [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L53)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L138)

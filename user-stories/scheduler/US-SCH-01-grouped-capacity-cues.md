@@ -33,8 +33,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Read["readPlanning authorizes and returns active projected data plus capacity"] --> Grid["useSchedulerGridPreferences reads scoped data and company settings"]
-  Grid --> Group["buildSchedulerModel → buildResourceGroups"]
+  Read["buildPlanningCapacity → buildCapacitySection derives capacity from confirmed rows and company Today"] --> Grid["useSchedulerGridModel reads scoped data, settings and capacity"]
+  Grid --> Group["useSchedulerModelProjection → buildSchedulerModel → buildResourceGroups"]
   Group -->|disciplines enabled| Discipline["Discipline and fallback groups"]
   Group -->|disciplines disabled| Engagement["Staffing or default grouping"]
   Discipline --> Filter["Apply feature visibility and row filters; omit empty groups"]
@@ -47,7 +47,7 @@ Supplementary people can introduce staffing subgroups. Placeholder and External 
 
 **Code references:**
 
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137)
+- [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
 - [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L102)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L132)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208)
