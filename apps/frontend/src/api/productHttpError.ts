@@ -30,6 +30,12 @@ export class UnreadableResponseError extends Error {
   }
 }
 
+/**
+ * What the API client's JSON parser returns for a body that is not JSON, so an unreadable body is
+ * never mistaken for a JSON `null`.
+ */
+export const UNREADABLE_JSON = Symbol('unreadable-json')
+
 /** A refusal whose body could not be read keeps its status and nothing else. */
 export function unreadableFailure(status: number): ApiFailure {
   return { status, code: undefined, message: undefined, body: null }
@@ -51,6 +57,7 @@ export function decodeBody(response: unknown): unknown {
  */
 export function readApiFailure(error: unknown): ApiFailure | null {
   if (!(error instanceof TuyauHTTPError) || typeof error.status !== 'number') return null
+  if (error.response === UNREADABLE_JSON) return unreadableFailure(error.status)
   const body = decodeBody(error.response)
   const entry = readHttpError(body, '')
   return {

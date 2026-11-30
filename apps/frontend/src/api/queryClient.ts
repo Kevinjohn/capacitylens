@@ -8,6 +8,7 @@ import {
   decodeBody,
   readApiFailure,
   unreadableFailure,
+  UNREADABLE_JSON,
   UnreadableResponseError,
 } from './productHttpError'
 import type { ApiFailure } from './productHttpError'
@@ -53,12 +54,13 @@ export const client = createTuyau({
   credentials: 'include',
   retry: 0,
   timeout: false,
-  // An unreadable JSON body reads as null, so a refusal keeps its status and the caller's fallback.
+  // An unreadable JSON body reads as `UNREADABLE_JSON`, so a refusal keeps its status and the
+  // caller's fallback, and a JSON `null` stays a value.
   parseJson: (text) => {
     try {
       return JSON.parse(text) as unknown
     } catch {
-      return null
+      return UNREADABLE_JSON
     }
   },
   // Tuyau carries cancellation on a Request; fetchApi composes its timeout from init.signal.
@@ -110,8 +112,9 @@ export async function requestApi<Name extends keyof ProductRoutes>(
     })
     .safe()
   if (error === null) {
-    // Only an unreadable JSON body decodes to null.
-    if (data === null) throw new UnreadableResponseError(received?.status ?? 200)
+    if (data === UNREADABLE_JSON) {
+      throw new UnreadableResponseError(received?.status ?? 200)
+    }
     return {
       ok: true,
       status: received?.status ?? 200,
