@@ -71,14 +71,19 @@ describe('InviteAccept outcomes', () => {
     )
   })
 
-  it('fetches a new preview when the token prop changes without remounting', async () => {
+  it('fetches a new preview and drops the old one when the token prop changes without remounting', async () => {
     const log = createRequestLog()
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof globalThis.fetch>(async (input, init) => {
         log.record(input, init)
         const rawBody = input instanceof Request ? await input.clone().text() : String(init?.body)
         const { token } = JSON.parse(rawBody) as { token: string }
+        if (token === 'second-token') await held
         return Response.json({
           data: {
             ...preview,
@@ -93,12 +98,18 @@ describe('InviteAccept outcomes', () => {
       </StrictMode>
     )
     expect(await screen.findByText(/clark\.kent@wayne\.test/)).toBeInTheDocument()
+    fireEvent.change(screen.getByTestId('invite-name'), { target: { value: 'Clark Kent' } })
     rerender(
       <StrictMode>
         <InviteAccept token="second-token" />
       </StrictMode>
     )
+    // Nothing from the first invitation stays on screen while the second one is checked.
+    expect(screen.queryByText(/clark\.kent@wayne\.test/)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('invite-name')).not.toBeInTheDocument()
+    release()
     expect(await screen.findByText(/diana\.prince@wayne\.test/)).toBeInTheDocument()
+    expect(screen.getByTestId('invite-name')).toHaveValue('')
     const calls = await log.read()
     expect(calls).toHaveLength(2)
     expect(calls.map((call) => JSON.parse(String(call.body)))).toEqual([
