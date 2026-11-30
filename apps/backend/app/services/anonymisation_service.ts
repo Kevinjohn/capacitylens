@@ -70,11 +70,10 @@ export class AnonymisationService {
         )
         .save()
     }
-    for (const model of [Allocation, TimeOff]) {
+    for (const Model of [Allocation, TimeOff]) {
       for (let start = 0; start < ids.length; start += 500) {
         // Soft-deleted rows can be restored, so their notes are scrubbed too.
-        const noted = await model
-          .query({ client: trx })
+        const noted = await Model.query({ client: trx })
           .withScopes((scopes) => scopes.forCompany(companyId))
           .withTrashed()
           .whereIn('resource_id', ids.slice(start, start + 500))
