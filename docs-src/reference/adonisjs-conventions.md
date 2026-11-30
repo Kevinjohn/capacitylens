@@ -226,7 +226,9 @@ Source: [Routing](https://docs.adonisjs.com/guides/basics/routing) and
 - Use `router.resource()` for a resource with the standard actions, with `.apiOnly()` for an API.
   Planning edits use one mutation route instead (a product data-design choice in `DECISIONS.md`).
 - Use the verb for what the route does: `GET` reads, `POST` creates or acts, `PUT` replaces,
-  `PATCH` changes part, `DELETE` removes.
+  `PATCH` changes part, `DELETE` removes. Paths are nouns: sign-in is `POST /auth/session` and
+  sign-out `DELETE /auth/session`. A secret link token is read with `POST …/preview` instead of
+  `GET` (departure 48).
 - Constrain a route parameter with `.where()` or `router.matchers`.
 - An unmatched request raises `E_ROUTE_NOT_FOUND`, and the exception handler answers it.
 - Routes are split by area into plain route files, `start/routes/<area>.ts`, that

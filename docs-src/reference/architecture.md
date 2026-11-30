@@ -76,13 +76,14 @@ POST /api/v1/companies/:companyId/planning/mutations
 Three middleware gates run, in this order, before the controller and can refuse:
 
 - P1. `apps/backend/app/middleware/masquerade_context_middleware.ts` (router stack) runs the Masquerade
-  package's context middleware on routes using the effective guard (`middleware.auth({ guards: ['web_effective'] })` in `start/routes/*`). It
+  package's context middleware on routes using the effective guard (`middleware.auth({ guards: ['web_effective'], access })` in `start/routes/*`). It
   admits the view-as mode, requires the current context header on unsafe methods (428
   `E_MASQUERADE_CONTEXT_REQUIRED`), refuses a stale header on any method (409
   `E_MASQUERADE_CONTEXT_CHANGED`), and refuses every unsafe request, and reads marked
   `sensitive()`, while viewing as another member (403 `E_MASQUERADE_ACTION_BLOCKED`).
-- P2. The `accountGate` named middleware (`apps/backend/app/middleware/account_gate_middleware.ts`)
-  runs the check that the route's group, or the route itself, names with the `access` option.
+- P2. The named `auth` middleware runs the account gate
+  (`apps/backend/app/middleware/account_gate_middleware.ts`) before authenticating, with the check
+  that the route's group, or the route itself, names with the `access` option.
   Account Admission's `AdmissionMiddleware` refuses an `admitted` route unless the session is valid, the
   address is confirmed and the person is admitted; Account Kit's `ManagedAccountMiddleware` asks only for a
   valid session on a `limited` route; a route without the gate is public. Without a valid session
@@ -304,9 +305,9 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 | View-as | `/api/v1/masquerade`, `…/masquerade`; Team & access | `@kevinjohn/adonisjs-masquerade`; `app/services/auth/masquerade_control_service.ts`, `app/services/auth/masquerade_mode_service.ts` | Package control-store transaction, outside product transactions | Package policy; middleware refuses writes; target role re-checked in each product transaction | `readCurrentMasquerade` | `E_MASQUERADE_ACTION_BLOCKED`, `E_MASQUERADE_CONTEXT_CHANGED`, `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/auth/masquerade.spec.ts` |
 | Company state read | `GET /api/v1/state`; archived records | `app/controllers/company_state_controller.ts` `show` | Read-only `withActor` | Effective actor and live role; inactive rows need `members:manage` | `transformState` by role | 400, 401, 403 | `tests/functional/data_routes.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
 | Export | `GET /api/v1/companies/:companyId/export`; import/export screen | `app/controllers/company_export_controller.ts` `show` | Read-only `withActor` | Effective member through `resolvePlanningAccess`; inactive rows need `members:manage` | Serialised export document, `full` only for the Owner | 400 `E_INVALID_IMPORT`, 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 409 `E_MASQUERADE_CONTEXT_CHANGED`, 428 `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/company_export.spec.ts` |
-| Import preview and apply | `POST /api/v1/import/{preview,apply}`; import screen | `app/services/company_import_service.ts` | Parse outside; preview read-only `withActor`; apply spends the password confirmation, replaces rows, audits in one `withActor` | Live Owner, not viewing as; password confirmation bound to company, session and document | `{ baseRevision, imported, changed, companyName, counts }` (preview); `{ imported, changed, revision }` (apply) | `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IMPORT_SNAPSHOT_STALE`, `E_IMPORT_ID_COLLISION` | `tests/functional/import_apply.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
-| Anonymise resource | `POST …/resources/:id/anonymise` | `app/services/anonymisation_service.ts` | `withActor`: scrub, restoration purge, audit, revision | Not viewing as; `resources:anonymise` ability (Owner or Admin) | 204 | 403, 404 | `tests/functional/anonymise.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
-| Anonymise company | `POST …/anonymise` | `app/services/anonymisation_service.ts` | `withActor`: password confirmation spend then scrub, audit, revision | Live Owner and a single-use password confirmation | 204 | `E_PASSWORD_CONFIRMATION_REQUIRED` | `tests/functional/anonymise.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
+| Import preview and apply | `POST /api/v1/import/preview`, `POST /api/v1/import`; import screen | `app/services/company_import_service.ts` | Parse outside; preview read-only `withActor`; apply spends the password confirmation, replaces rows, audits in one `withActor` | Live Owner, not viewing as; password confirmation bound to company, session and document | `{ baseRevision, imported, changed, companyName, counts }` (preview); `{ imported, changed, revision }` (apply) | `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IMPORT_SNAPSHOT_STALE`, `E_IMPORT_ID_COLLISION` | `tests/functional/import_apply.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
+| Anonymise resource | `POST …/resources/:id/anonymisation` | `app/services/anonymisation_service.ts` | `withActor`: scrub, restoration purge, audit, revision | Not viewing as; `resources:anonymise` ability (Owner or Admin) | 204 | 403, 404 | `tests/functional/anonymise.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
+| Anonymise company | `POST …/anonymisation` | `app/services/anonymisation_service.ts` | `withActor`: password confirmation spend then scrub, audit, revision | Live Owner and a single-use password confirmation | 204 | `E_PASSWORD_CONFIRMATION_REQUIRED` | `tests/functional/anonymise.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | Backup, restore, upgrade | `db:backup create/list/verify/prune/restore-prepare`, daily scheduler, `app:upgrade`; [Backups and restore](../self-hosting/backups-and-restore.md) | `@kevinjohn/adonisjs-sqlite-backup`, `providers/backup_provider.ts`, `commands/app_upgrade.ts` | Package one-step online copy and verification; reset borrows the exclusive operator handle; upgrade uses Lucid per-migration transactions; restore stages a verified copy before upgrade | Operator shell access; private local root outside the live database; stop the service for recovery | READY bundles; maximum manifest creation time as `newestBackupAt` | Non-zero `db:backup`/upgrade exit, scheduled errors logged | `tests/unit/backup_provider.spec.ts`, `tests/unit/backup_config.spec.ts`, `tests/unit/upgrade_command.spec.ts`, `tests/unit/app_reset_command.spec.ts` |
 | Diagnostics | `GET /api/v1/diagnostics`, `/health/ready`; diagnostics screen | `start/routes.ts`, `app/services/health/database_readiness_check.ts` | Diagnostics: read-only `withActor`; readiness: no transaction, `select 1` and schema check | Owner or Admin in some company; readiness is public and returns no paths | Server facts without paths | 401, 403, 503 | `tests/functional/backup_diagnostics.spec.ts` |
 
@@ -406,7 +407,7 @@ server-owned `{ companyId, memberResourceLinks }` context and returns `{ data, i
 projected dataset; the completeness marker grants no permission.
 
 Settings uses this contract for import/export, including the disposable demo. Preview and apply go
-through `POST /api/v1/import/preview` and `POST /api/v1/import/apply`. Apply requires the live Owner and a single-use password
+through `POST /api/v1/import/preview` and `POST /api/v1/import`. Apply requires the live Owner and a single-use password
 proof bound to the exact document, company and previewed revision. Inside the transaction it checks
 the current revision and member links again, refuses scheduling IDs held by another company, then
 replaces the company slice and supported settings atomically. It retains the destination company ID,

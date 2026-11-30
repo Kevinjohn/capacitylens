@@ -31,7 +31,7 @@ flowchart TD
   list -->|Read failed| retry["Show Retry"]
   retry --> list
   list -->|Pending, declined or revoked rows| buttons["Approve any returned row; offer Decline on pending rows"]
-  buttons --> submit["teamAccessApi sends selected userId to the approval or rejection controller"]
+  buttons --> submit["teamAccessApi posts approve or reject for the selected userId to AdmissionDecisionsController"]
   submit --> service["AdmissionDecisionService.decide validates userId, reads the signed-in account from web and calls AccountAdmission"]
   service --> policy["Registered admissionAuthorize callback checks live invitation-management permission and whether the actor can manage an existing target member"]
   policy -->|Authorized| persist["Persist the decision; the person observes it on a later request"]
@@ -40,9 +40,9 @@ flowchart TD
   error --> list
   persist --> list
   submit -->|Transport failure| uncertain["Show decision failure"]
-  retained["Separate revocation route"] --> api["AdmissionRevocationsController calls AdmissionDecisionService.decide with revoke"]
+  retained["Revoke on the same decisions route"] --> api["AdmissionDecisionsController calls AdmissionDecisionService.decide with revoke"]
 ```
 
 See [Request company access and check the decision](../team/US-TEAM-05-request-admission.md#code-flow) for the person’s next session check.
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L51) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L75) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L126) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L38) · [admission.ts](../../apps/backend/config/admission.ts#L31) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L60) · [admission_approvals_controller.ts](../../apps/backend/app/controllers/admission_approvals_controller.ts#L18) · [admission.ts](../../apps/backend/start/routes/admission.ts#L40) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L181)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L51) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L75) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L126) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L38) · [admission.ts](../../apps/backend/config/admission.ts#L31) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L60) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts#L18) · [admission.ts](../../apps/backend/start/routes/admission.ts#L37) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L184)
