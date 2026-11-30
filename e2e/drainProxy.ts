@@ -3,6 +3,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 type Exchange = { method: string; path: string }
 
+/** The header naming the test a request belongs to; the proxy removes it before forwarding. */
+export const TEST_TOKEN_HEADER = 'x-capacitylens-e2e-test'
+
 /** Matches a request the proxy should hold, by method and path. */
 export type RequestMatch = (method: string, path: string) => boolean
 
@@ -19,6 +22,12 @@ export interface DrainProxy {
   port: number
   /** Send requests to this loopback port from now on. */
   forwardTo: (port: number) => void
+  /**
+   * Make `token` the current test's. From the first call on, a request is forwarded only when its
+   * `TEST_TOKEN_HEADER` names the current test; any other is refused with 409 and never reaches
+   * the server.
+   */
+  setTestToken: (token: string) => void
   /** The requests that have arrived and are not yet finished on both sides. */
   inFlight: () => Exchange[]
   /**
@@ -45,15 +54,26 @@ type PendingHold = {
  * browser's response has finished or closed. A browser that goes away does not end the count: the
  * request is still forwarded once its body has arrived, and the server's response is read to its
  * end, so a handler the server is still running holds the count. Headers, including Host, Origin
- * and cookies, and bodies pass through unchanged.
+ * and cookies, and bodies pass through unchanged, except the test token header.
+ *
+ * The count covers requests that have arrived. A request whose bytes are still on their way, or
+ * still unparsed in a socket buffer, is not counted yet; the test token refuses it instead.
  */
 export async function startDrainProxy(): Promise<DrainProxy> {
   const agent = new Agent({ keepAlive: true })
   const inFlight = new Map<symbol, Exchange>()
   const holds: PendingHold[] = []
   let upstreamPort: number | undefined
+  let currentToken: string | undefined
 
   function relay(request: IncomingMessage, response: ServerResponse) {
+    // Before the first test there is no token; only the worker's own start-up requests arrive.
+    if (currentToken !== undefined && request.headers[TEST_TOKEN_HEADER] !== currentToken) {
+      response
+        .writeHead(409, { 'content-type': 'application/json', 'connection': 'close' })
+        .end('{"error":"This request belongs to an earlier test."}')
+      return
+    }
     const key = Symbol(request.url)
     const exchange = { method: request.method ?? 'GET', path: request.url ?? '/' }
     inFlight.set(key, exchange)
@@ -74,6 +94,8 @@ export async function startDrainProxy(): Promise<DrainProxy> {
     const index = holds.findIndex((hold) => hold.match(exchange.method, exchange.path))
     const hold = index === -1 ? undefined : holds.splice(index, 1)[0]
 
+    const forwardedHeaders = { ...request.headers }
+    delete forwardedHeaders[TEST_TOKEN_HEADER]
     const chunks: Buffer[] = []
     request.on('data', (chunk: Buffer) => chunks.push(chunk))
     request.once('end', () => {
@@ -91,7 +113,7 @@ export async function startDrainProxy(): Promise<DrainProxy> {
             port: upstreamPort,
             method: exchange.method,
             path: exchange.path,
-            headers: request.headers,
+            headers: forwardedHeaders,
           },
           (answer) => {
             upstream = answer
@@ -143,8 +165,13 @@ export async function startDrainProxy(): Promise<DrainProxy> {
     forwardTo(port) {
       upstreamPort = port
     },
+    setTestToken(token) {
+      currentToken = token
+    },
     inFlight: () => [...inFlight.values()],
     async waitForDrain(timeoutMs) {
+      // Let the parser deliver any request already in a socket buffer, so it is counted or refused.
+      await new Promise((resolveTurn) => setImmediate(resolveTurn))
       const deadline = Date.now() + timeoutMs
       while (inFlight.size > 0) {
         if (Date.now() >= deadline) {

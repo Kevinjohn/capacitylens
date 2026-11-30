@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer, request } from 'node:http'
 import { once } from 'node:events'
 import test from 'node:test'
-import { startDrainProxy } from '../../e2e/drainProxy.ts'
+import { startDrainProxy, TEST_TOKEN_HEADER } from '../../e2e/drainProxy.ts'
 
 /**
  * A loopback API whose handler for `/slow` runs until the test releases it, and whose `/partial`
@@ -129,5 +129,30 @@ test('a browser leaving in the middle of a response body does not hold the drain
     await assert.rejects(proxy.waitForDrain(100), /GET \/partial/)
     release()
     await proxy.waitForDrain(2_000)
+  })
+})
+
+test('after a reset, a request carrying an earlier test’s token is refused and never forwarded', async () => {
+  await withApi(async ({ proxy, seen }) => {
+    const send = (token) =>
+      fetch(`http://127.0.0.1:${proxy.port}/api/v1/thing`, {
+        headers: token === undefined ? {} : { [TEST_TOKEN_HEADER]: token },
+      })
+    assert.equal((await send(undefined)).status, 201, 'start-up requests come before any test')
+    proxy.setTestToken('first-test')
+    assert.equal((await send('first-test')).status, 201)
+    assert.equal(seen.at(-1).headers[TEST_TOKEN_HEADER], undefined, 'the token is not forwarded')
+    proxy.setTestToken('second-test')
+    const forwarded = seen.length
+    for (const stale of ['first-test', undefined]) {
+      const refused = await send(stale)
+      assert.equal(refused.status, 409, String(stale))
+      assert.deepEqual(await refused.json(), {
+        error: 'This request belongs to an earlier test.',
+      })
+    }
+    assert.equal(seen.length, forwarded, 'the server never saw a refused request')
+    assert.equal((await send('second-test')).status, 201)
+    await proxy.waitForDrain(1_000)
   })
 })

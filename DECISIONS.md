@@ -477,7 +477,8 @@ removed entry retires its number.
   to start with it set. The server has no reset route and no request hook. Each Playwright worker
   starts its own server and SQLite file behind a test-only proxy, and restores the company data
   itself, through SQLite, after the previous test's browser contexts have closed and the proxy
-  has no request in flight, and before the next test's open.
+  has no request in flight, and before the next test's open. Each test's requests carry its
+  token, and from each reset on the proxy refuses any request carrying another.
 
 ## Module boundaries
 

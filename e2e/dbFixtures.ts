@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { TEST_TOKEN_HEADER } from './drainProxy'
 import { test as base, expect } from './fixtures'
 import { ensureDbTestAdmin, resetServer } from './serverTestState'
 import { startWorkerServer } from './workerServer'
@@ -8,7 +10,11 @@ const drainTimeoutMs = 5_000
 const admin = { email: 'admin@admin.admin', password: 'auth-e2e-password-2026' }
 
 type WorkerFixtures = { dbServer: WorkerServer }
-type TestFixtures = { dbReset: void; dbAuthentication: void }
+type TestFixtures = {
+  /** This test's token, which every request it sends to the worker's API carries. */
+  dbReset: string
+  dbAuthentication: void
+}
 
 /** Database-backed specs each receive an isolated real API serving the built SPA, and a SQLite file. */
 export const test = base.extend<TestFixtures, WorkerFixtures>({
@@ -34,24 +40,32 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
    *   which closes its `context`, its pages and its `request` context, before the next test's
    *   fixtures start; `newObservedContext` closes the secondary contexts it opened in that same
    *   teardown, and any browser context still open here outlived its test and is closed first;
+   * - the worker's proxy then switches to this test's token, so from that moment it refuses any
+   *   request carrying the previous test's, including one whose bytes are still on their way;
    * - closing a context ends its requests only on the browser side, so the restore then waits for
-   *   the worker's proxy to drain: every request that reached it has been answered by the API,
-   *   even one whose browser had already gone, and a request still running fails the test by name;
-   * - the default `context` and the `request` fixture read `baseURL`, which waits for this
-   *   fixture, so the current test sends nothing before the restore.
+   *   the proxy to drain: every request it admitted has been answered by the API, even one whose
+   *   browser had already gone, and a request still running fails the test by name;
+   * - the default `context`, the `request` fixture and `newObservedContext` read `baseURL` and
+   *   `extraHTTPHeaders`, which wait for this fixture, so the current test sends nothing before
+   *   the restore, and everything it sends afterwards carries its token.
    */
   dbReset: [
     async ({ browser, dbServer }, use) => {
       await Promise.all(browser.contexts().map((context) => context.close()))
+      const token = randomUUID()
+      dbServer.proxy.setTestToken(token)
       await dbServer.proxy.waitForDrain(drainTimeoutMs)
       resetServer({ target: dbServer.target })
-      await use()
+      await use(token)
     },
     { auto: true },
   ],
   baseURL: async ({ dbReset, dbServer }, use) => {
     void dbReset
     await use(dbServer.baseURL)
+  },
+  extraHTTPHeaders: async ({ dbReset, extraHTTPHeaders }, use) => {
+    await use({ ...extraHTTPHeaders, [TEST_TOKEN_HEADER]: dbReset })
   },
   dbAuthentication: [
     async ({ dbServer, request, context }, use) => {

@@ -1,4 +1,5 @@
 import { test, expect } from './dbFixtures'
+import { TEST_TOKEN_HEADER } from './drainProxy'
 import { requireStateRows, serverState } from './serverTestState'
 
 const LEAK_PREFIX = 'Leaked write'
@@ -12,8 +13,11 @@ test.describe.configure({ mode: 'serial' })
 
 /** The server's answer to the held write of the second test, read by the third. */
 let heldAnswer: Promise<number> | undefined
+/** The second test's token, which the third sends after its own reset. */
+let previousToken: string | undefined
 
-test.describe('per-test reset', () => {
+// Engine-sensitive: each engine applies context headers, and so the test token, its own way.
+test.describe('per-test reset', { tag: '@engine' }, () => {
   test('a test may end while its page is still writing', async ({ page, request }) => {
     await page.goto('/health/ready')
     // Creates clients through the real API, one after another, until the page's context closes.
@@ -64,7 +68,9 @@ test.describe('per-test reset', () => {
   test('a test may end while its last write has not reached the server yet', async ({
     page,
     dbServer,
+    dbReset,
   }) => {
+    previousToken = dbReset
     // The proxy keeps the write from the server until after this test's context has closed.
     const hold = dbServer.proxy.holdNext(
       (method, path) => method === 'POST' && path.endsWith('/planning/mutations'),
@@ -110,6 +116,12 @@ test.describe('per-test reset', () => {
     expect(browser.contexts()[0]).toBe(context)
     // The held write reached the server and committed; the reset still removed it.
     expect(await heldAnswer).toBe(200)
+    // A request the last test sends from now on is refused before it reaches the server.
+    if (!previousToken) throw new Error('The second test did not record its token.')
+    const late = await request.get('/api/v1/companies/a-studio/planning', {
+      headers: { [TEST_TOKEN_HEADER]: previousToken },
+    })
+    expect(late.status()).toBe(409)
     // Long enough for a write loop that survived the teardown to commit again.
     await new Promise((resolve) => setTimeout(resolve, 1_000))
     const clients = requireStateRows(await serverState(request), 'clients')
