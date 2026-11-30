@@ -82,10 +82,11 @@ export class PlanningHistoryService {
       Number.isFinite(entry.committedAt) &&
       entry.committedAt <= now &&
       now - entry.committedAt < HISTORY_ENTRY_LIFETIME_MILLISECONDS
-    return {
-      past: entries.past.filter(isCurrent),
-      future: entries.future.filter(isCurrent),
-    }
+    // Each step must reverse the change above it first, so an unusable entry also ends every
+    // entry beneath it, even one whose clock reading still looks current.
+    const keepCurrentTop = (stack: HistoryEntry[]) =>
+      stack.slice(stack.findLastIndex((entry) => !isCurrent(entry)) + 1)
+    return { past: keepCurrentTop(entries.past), future: keepCurrentTop(entries.future) }
   }
 
   /** Whether the owner can undo or redo at this revision. */

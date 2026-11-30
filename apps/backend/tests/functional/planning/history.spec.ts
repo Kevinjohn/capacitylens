@@ -307,6 +307,32 @@ test.group('server-held undo and redo', (suite) => {
     assert.isDefined(await stored(id))
   })
 
+  test('an unusable entry hides every entry beneath it', async ({ client, assert, cleanup }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    await setNote(page, id, 'Oracle changed')
+    await setEntryTimes('past', [Date.now(), Date.now() - twoHours])
+
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    const refusedUndo = await page.undo()
+    assert.equal(refusedUndo.status, 409)
+    assert.equal(refusedUndo.code, 'E_EMPTY_HISTORY')
+    assert.isDefined(await stored(id))
+
+    await setNote(page, id, 'Watchtower changed')
+    await setNote(page, id, 'Fortress changed')
+    assert.equal(await statusOf(page.undo()), 200)
+    assert.equal(await statusOf(page.undo()), 200)
+    await setEntryTimes('future', [Date.now(), Date.now() + twoHours])
+
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    const refusedRedo = await page.redo()
+    assert.equal(refusedRedo.status, 409)
+    assert.equal(refusedRedo.code, 'E_EMPTY_HISTORY')
+    assert.equal(await noteOf(id), 'Oracle changed')
+  })
+
   test('a delete is undone, redone and undone again with a fresh handle each time', async ({
     client,
     assert,
