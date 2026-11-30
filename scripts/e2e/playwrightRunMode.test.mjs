@@ -3,24 +3,6 @@ import test from 'node:test'
 import { E2E_RUN_PRESETS, resolvePlaywrightRunMode } from './playwrightRunMode.mjs'
 import { parseReportPhaseName } from './playwrightServerScope.ts'
 
-test('server API calls use the claimed port lane despite an inherited API override', async () => {
-  const previousPortLane = process.env.CAPACITYLENS_PORT_LANE
-  const previousApi = process.env.VITE_CAPACITYLENS_API
-  process.env.CAPACITYLENS_PORT_LANE = '3'
-  process.env.VITE_CAPACITYLENS_API = 'http://localhost:9000'
-  try {
-    const { API, serverTarget } = await import('../../e2e/serverTestState.ts')
-    assert.equal(API, 'http://localhost:10150')
-    assert.equal(serverTarget(3, 1).api, 'http://localhost:10151')
-    assert.match(serverTarget(3, 1).databasePath, /\.e2e-l3-w1\.db$/)
-  } finally {
-    if (previousPortLane === undefined) delete process.env.CAPACITYLENS_PORT_LANE
-    else process.env.CAPACITYLENS_PORT_LANE = previousPortLane
-    if (previousApi === undefined) delete process.env.VITE_CAPACITYLENS_API
-    else process.env.VITE_CAPACITYLENS_API = previousApi
-  }
-})
-
 for (const [name, preset] of Object.entries(E2E_RUN_PRESETS)) {
   test(`the ${name} preset keeps its projects and server profile aligned`, () => {
     const mode = resolvePlaywrightRunMode(preset.environment)

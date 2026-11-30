@@ -6,7 +6,7 @@ export const WORKER_MEMORY_BYTES: number
 export function macosAvailableMemoryBytes(vmStat: string): number
 /** Read memory available for isolated browser workers. */
 export function availableMemoryBytes(): number
-/** Select a nonzero memory-, CPU- and port-bounded worker count, or refuse before startup. */
+/** Select a nonzero memory- and CPU-bounded worker count, or refuse before startup. */
 export function browserWorkerCount(
   environment?: Readonly<Record<string, string | undefined>>,
   memory?: { freeBytes?: number; workerBytes?: number; reservedBytes?: number }

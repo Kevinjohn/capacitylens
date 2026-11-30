@@ -105,7 +105,7 @@ export const test = base.extend<CapacityLensFixtures>({
     const contexts: BrowserContext[] = []
     try {
       await use(async (options) => {
-        // `browser.newContext` does not inherit fixture options; a database spec's request tag is one.
+        // `browser.newContext` does not inherit fixture options such as `extraHTTPHeaders`.
         const context = await browser.newContext({
           ...options,
           extraHTTPHeaders: { ...extraHTTPHeaders, ...options?.extraHTTPHeaders },

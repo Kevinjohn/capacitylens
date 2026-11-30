@@ -1,9 +1,9 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
-import { ports, resolvePortLane, workerPorts } from '@capacitylens/tooling/ports'
-import { portInUse } from '@capacitylens/tooling/devProcesses'
+import { ports } from '@capacitylens/tooling/ports'
 import { admitIdentity } from './e2e_identity.mjs'
 
 const flavour = process.argv[2]
@@ -12,24 +12,28 @@ if (flavour !== 'db' && flavour !== 'auth') {
   process.exit(2)
 }
 
-const portLane = ports()
-const slotArgument = process.argv.indexOf('--slot')
-const slot = slotArgument === -1 ? null : Number(process.argv[slotArgument + 1])
-if (slot !== null && flavour !== 'db') throw new Error('Only db fixtures have worker slots.')
-if (flavour === 'db' && slot === null) throw new Error('Database E2E fixtures require --slot <n>.')
-const worker = slot === null ? null : workerPorts(resolvePortLane(), slot)
-const port = worker?.api ?? portLane.authApi
-const database = slot === null ? '.auth-e2e.db' : `.e2e-l${resolvePortLane()}-w${slot}.db`
-if (worker) {
-  if (await portInUse(port))
-    throw new Error(
-      `Worker API ${port} port is already occupied; refusing to replace its database.`
-    )
-  console.info('E2E_WORKER_SLOT_READY_FOR_RESET')
+/** The value after `name`, or undefined when the flag is absent. */
+function option(name) {
+  const index = process.argv.indexOf(name)
+  return index === -1 ? undefined : process.argv[index + 1]
 }
+
+const portLane = ports()
+// A database server belongs to one Playwright worker, which chooses its port and SQLite file.
+const workerPort = option('--port')
+const workerDatabase = option('--database')
+if (flavour === 'db' && (!/^[1-9]\d*$/.test(workerPort ?? '') || !workerDatabase))
+  throw new Error('Database E2E servers require --port <n> and --database <file>.')
+if (flavour === 'auth' && (workerPort || workerDatabase))
+  throw new Error('The auth E2E server uses its port lane port and database.')
+const port = flavour === 'db' ? Number(workerPort) : portLane.authApi
+const database = flavour === 'db' ? workerDatabase : '.auth-e2e.db'
+// A Playwright worker starts this script with an IPC channel, which closes when the worker exits,
+// even when it is killed; the server then stops instead of outliving the run.
+if (process.channel) process.once('disconnect', () => process.kill(process.pid, 'SIGTERM'))
 // A database worker serves the built SPA from its own port; the auth flavour's page comes from its
 // Vite server. Naming the page's port keeps the development default origins out of either list.
-const webPort = worker ? port : portLane.authWeb
+const webPort = flavour === 'db' ? port : portLane.authWeb
 const serverDirectory = new URL('../', import.meta.url)
 const env = {
   ...process.env,
@@ -63,7 +67,7 @@ const env = {
 }
 
 for (const suffix of ['', '-wal', '-shm']) {
-  rmSync(new URL(`../${database}${suffix}`, import.meta.url), { force: true })
+  rmSync(resolve(fileURLToPath(serverDirectory), `${database}${suffix}`), { force: true })
 }
 
 function runAce(args, stdout = 'inherit') {
@@ -127,7 +131,11 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 child.on('exit', (code, signal) => {
   childExited = true
   startupController.abort(new Error('Auth E2E server exited during startup.'))
-  if (stopping) return
+  if (stopping) {
+    // An open IPC channel would keep this process alive after its server has stopped.
+    if (process.connected) process.disconnect()
+    return
+  }
   if (signal) process.kill(process.pid, signal)
   else process.exit(code ?? 1)
 })

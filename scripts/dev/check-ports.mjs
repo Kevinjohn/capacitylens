@@ -17,9 +17,6 @@ export const GUARDED_FILES = Object.freeze([
   'scripts/e2e/serve-dist.mjs',
   'docs-src/.vitepress/config.mts',
   'e2e/authTestKit.ts',
-  'e2e/serverTestState.ts',
-  'e2e/workerServer.ts',
-  'scripts/e2e/e2eWorkerRuntime.mjs',
   'apps/backend/scripts/e2e_server.mjs',
 ])
 

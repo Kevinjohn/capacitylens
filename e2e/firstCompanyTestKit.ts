@@ -5,7 +5,7 @@ import { resetServer } from './serverTestState'
 
 /** Opens first-install setup for the fixture's sole admitted identity. */
 export async function openFirstCompanySetup(page: Page): Promise<void> {
-  await resetServer({ withSeed: false })
+  resetServer({ withSeed: false })
   await freezeBrowserDate(page)
   await page.goto('/')
   await expect(page.getByTestId('company-setup')).toBeVisible()

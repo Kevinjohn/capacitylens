@@ -8,10 +8,6 @@
       "types": "./devProcesses.d.mts",
       "default": "./devProcesses.mjs"
     },
-    "./e2eTestSlots": {
-      "types": "./e2eTestSlots.d.mts",
-      "default": "./e2eTestSlots.mjs"
-    },
     "./ports": {
       "types": "./ports.d.mts",
       "default": "./ports.mjs"

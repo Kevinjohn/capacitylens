@@ -1,27 +1,147 @@
-import { resolvePortLane } from '../tooling/ports.mjs'
-import { startE2eWorkerServer } from '../scripts/e2e/e2eWorkerRuntime.mjs'
-import { configureServerTarget, prepareServerTemplate, serverTarget } from './serverTestState'
+import { spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import { readdirSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { terminateProcessTree } from '../tooling/devProcesses.mjs'
+import { configureServerTarget, prepareServerTemplate } from './serverTestState.ts'
+import type { ServerTarget } from './serverTestState.ts'
 
-/** The process handles and target owned by one Playwright worker slot. */
-export type E2eWorkerServer = Awaited<ReturnType<typeof startE2eWorkerServer>>
+const backendDirectory = fileURLToPath(new URL('../apps/backend/', import.meta.url))
+const launcher = join(backendDirectory, 'scripts/e2e_server.mjs')
+const readinessTimeoutMs = 120_000
+const startAttempts = 3
 
-/** Start the real API, serving the built SPA, for this worker's stable parallel index. */
-export async function startWorkerServer(parallelIndex: number): Promise<E2eWorkerServer> {
-  const portLane = resolvePortLane()
-  const target = serverTarget(portLane, parallelIndex)
-  const runtime = await startE2eWorkerServer(target, portLane, parallelIndex)
+/** One Playwright worker's API, serving the built SPA, and its SQLite file. */
+export interface WorkerServer {
+  target: ServerTarget
+  baseURL: string
+  stop: () => Promise<void>
+}
+
+/** Ask the kernel for a free loopback port; the server binds it moments later. */
+function freePort(): Promise<number> {
+  return new Promise((resolvePort, reject) => {
+    const probe = createServer()
+    probe.once('error', reject)
+    probe.listen(0, '127.0.0.1', () => {
+      const address = probe.address()
+      probe.close(() =>
+        typeof address === 'object' && address
+          ? resolvePort(address.port)
+          : reject(new Error('The kernel did not assign a port.'))
+      )
+    })
+  })
+}
+
+function processAlive(pid: number): boolean {
   try {
-    configureServerTarget(target)
-    await prepareServerTemplate(target)
-    return runtime
+    process.kill(pid, 0)
+    return true
   } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+/** Remove the files of workers that died before their teardown ran. */
+function removeAbandonedDatabases() {
+  const directory = join(backendDirectory, 'tmp')
+  for (const name of readdirSync(directory)) {
+    const owner = /^e2e-worker-(\d+)\.db/.exec(name)?.[1]
+    if (owner && !processAlive(Number(owner))) rmSync(join(directory, name), { force: true })
+  }
+}
+
+function removeDatabase(target: ServerTarget) {
+  for (const suffix of ['', '-wal', '-shm', '.template'])
+    rmSync(`${target.databasePath}${suffix}`, { force: true })
+}
+
+async function waitForReady(child: ChildProcess, url: string, output: () => string) {
+  const deadline = Date.now() + readinessTimeoutMs
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null)
+      throw new Error(
+        `The E2E API exited before readiness (${child.exitCode ?? child.signalCode}).\n${output()}`
+      )
     try {
-      await runtime.stop()
-    } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], 'Worker fixture setup and cleanup failed.', {
-        cause: cleanupError,
-      })
+      const response = await fetch(url, { signal: AbortSignal.timeout(1_000) })
+      await response.arrayBuffer()
+      if (response.ok) return
+    } catch {
+      // The listener is not up yet; the bounded loop keeps polling.
     }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 100))
+  }
+  throw new Error(
+    `The E2E API was not ready at ${url} within ${readinessTimeoutMs} ms.\n${output()}`
+  )
+}
+
+async function launch(port: number, target: ServerTarget): Promise<ChildProcess> {
+  // Its own process group, so the teardown stops the launcher and the server it starts together.
+  // The IPC channel stops them when this worker dies without a teardown.
+  const child = spawn(
+    process.execPath,
+    [launcher, 'db', '--port', String(port), '--database', target.databasePath],
+    { cwd: backendDirectory, detached: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] }
+  )
+  let output = ''
+  const keep = (chunk: Buffer) => {
+    output = `${output}${chunk.toString('utf8')}`.slice(-12_000)
+  }
+  child.stdout?.on('data', keep)
+  child.stderr?.on('data', keep)
+  child.once('error', (error) => keep(Buffer.from(`\n${error.stack ?? error.message}`)))
+  try {
+    await waitForReady(child, `http://127.0.0.1:${port}/health/ready`, () => output)
+    return child
+  } catch (error) {
+    await terminateProcessTree(child)
     throw error
   }
+}
+
+/**
+ * Start this worker's API on a free port with its own SQLite file, and snapshot its company.
+ *
+ * Nothing is shared with another worker or another run: the kernel hands out the port and the file
+ * is named after this worker's process. Another process can take the port between the probe and
+ * the bind; the launch then fails before readiness and is retried on a new port.
+ */
+export async function startWorkerServer(): Promise<WorkerServer> {
+  removeAbandonedDatabases()
+  const databasePath = join(backendDirectory, 'tmp', `e2e-worker-${process.pid}.db`)
+  let lastError: unknown
+  for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
+    const port = await freePort()
+    const target: ServerTarget = Object.freeze({
+      api: `http://localhost:${port}`,
+      databasePath,
+      templatePath: `${databasePath}.template`,
+    })
+    let child: ChildProcess
+    try {
+      child = await launch(port, target)
+    } catch (error) {
+      lastError = error
+      removeDatabase(target)
+      continue
+    }
+    const stop = async () => {
+      await terminateProcessTree(child, { graceMs: 10_000 })
+      removeDatabase(target)
+    }
+    try {
+      configureServerTarget(target)
+      prepareServerTemplate(target)
+    } catch (error) {
+      await stop()
+      throw error
+    }
+    return { target, baseURL: target.api, stop }
+  }
+  throw lastError
 }
