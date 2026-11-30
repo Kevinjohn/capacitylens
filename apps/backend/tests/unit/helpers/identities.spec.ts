@@ -17,4 +17,13 @@ test.group('Mail capture', () => {
     assert.equal(env.get('CAPACITYLENS_MAIL_HOST'), 'mail.wayne.example')
     assert.strictEqual(mail.use(), later.mailer)
   })
+
+  test('a test that leaves its capture undisposed, as a timed-out test does', ({ assert }) => {
+    const capture = captureMail()
+    assert.strictEqual(mail.use(), capture.mailer)
+  })
+
+  test('the next test starts with real mail delivery', ({ assert }) => {
+    assert.notEqual(env.get('CAPACITYLENS_MAIL_HOST'), 'mail.wayne.example')
+  })
 })
