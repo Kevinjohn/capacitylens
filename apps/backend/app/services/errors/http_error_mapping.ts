@@ -10,6 +10,7 @@ import { errors as limiterErrors } from '@adonisjs/limiter'
 import { CompanyExportError } from '@capacitylens/shared/data/companyExport'
 import { E_ACCOUNT_KIT_ADMISSION_REQUIRED } from '@kevinjohn/adonisjs-account-kit/admission'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
+import { E_ORIGIN_GUARD_REJECTED } from '@kevinjohn/adonisjs-origin-guard'
 import {
   PasswordConfirmationRequiredException,
   PasswordConfirmationStaleException,
@@ -241,6 +242,10 @@ export function mapPackageError(error: unknown): HttpErrorResponse | undefined {
   }
   const confirmation = buildConfirmationResponse(error)
   if (confirmation) return confirmation
+  // The origin guard throws its refusal; it keeps the body the guard answered with before 0.5.
+  if (error instanceof E_ORIGIN_GUARD_REJECTED) {
+    return { status: 403, body: { error: 'Cross-site request rejected.' } }
+  }
   // Shared code holds no backend code (departure 1), so the export format's own error is answered here.
   if (error instanceof CompanyExportError) {
     return { status: 400, body: { error: error.message } }
