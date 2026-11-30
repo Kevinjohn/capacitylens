@@ -122,13 +122,13 @@ configuration files supply the options for those same operations.
 
 1. An editable Settings control calls
    [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64).
-   It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L327)
+   It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L324)
    for the active company. The store stops a read-only write with a notice and rejects invalid
    working days. [`buildSettingsUpdate`](../apps/frontend/src/data/planning/planningIntents.ts#L506)
    limits the patch to settings fields and returns no intent when the supplied values have not changed.
-2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts#L139)
+2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts#L138)
    checks the planning context and write readiness through the cache before
-   [the transport](../apps/frontend/src/data/planning/planningTransport.ts#L57) sends
+   [the transport](../apps/frontend/src/data/planning/planningTransport.ts#L34) sends
    `settings.update` with the base revision. [`PlanningMutationsController.store`](../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
    validates the request, records the validated `intent.operation` in `requestLog`, then calls
    `mutatePlanning` through [`withActor(auth, …)`](#signed-in-requests). The

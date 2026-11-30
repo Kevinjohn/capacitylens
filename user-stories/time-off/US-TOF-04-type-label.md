@@ -45,7 +45,7 @@ The list uses start and duration. The Schedule renders the personal time-off typ
 
 **Code references:**
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L84)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L85)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L44)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L103)

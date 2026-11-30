@@ -54,7 +54,7 @@ A zero-column drop can still reassign. It offers the original start and re-place
 
 **Code references:**
 
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L201)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L126)
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L189)
 - [useAllocationGesture.ts](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)

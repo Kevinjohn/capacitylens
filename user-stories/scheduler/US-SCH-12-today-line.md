@@ -53,6 +53,6 @@ On failed refresh the client has no new authoritative date to apply. The visible
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L239)
 - [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L191)
-- [DateHeader.tsx](../../apps/frontend/src/components/scheduler/DateHeader.tsx#L174)
+- [DateHeader.tsx](../../apps/frontend/src/components/scheduler/DateHeader.tsx#L175)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L167)
 - [SchedulerGrid.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.test.tsx#L436)

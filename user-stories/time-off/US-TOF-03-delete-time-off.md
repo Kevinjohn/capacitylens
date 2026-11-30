@@ -51,10 +51,10 @@ An eligible Undo restores that individual row. The mounted prompt suppresses dis
 
 **Code references:**
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L149)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L151)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202)
 - [ConfirmRemoveDialog.tsx](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
-- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L284)
+- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L281)
 - [time_off_intent_service.ts](../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L66)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L230)
