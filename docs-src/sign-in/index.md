@@ -12,8 +12,9 @@ Google, Microsoft or other company sign-in.
 ## Join through an invitation
 
 An Owner or Admin invites you from **Team & access**, and CapacityLens emails you the link. The link
-works once and expires after seven days. Ask for a new invitation if yours has expired; the Owner or
-Admin can also select **Resend**, which replaces the earlier link.
+works once and expires after seven days. For an expired link, an Owner or Admin can select **Resend**
+if the row still appears and remains stored, or create a new invitation for a still-unregistered
+address. If you already accepted the link, sign in with the account you created and check your access.
 
 1. Open the link. The page shows the company and the role you were invited with.
 2. Enter your **Name** and choose a **Password**, then select **Accept invitation**. Your address is
@@ -22,27 +23,31 @@ Admin can also select **Resend**, which replaces the earlier link.
    **Waiting for approval**. Select **Check again** once they tell you it's done, and the company
    opens with the role on your invitation. Nobody joins as Owner.
 
-An invitation creates a new sign-in. If your address already has one, sign in instead and ask the
-installer to record the invitation for that account with the `admission:grant-invitation`
-operator command. CapacityLens never merges two sign-ins because their addresses match.
+An invitation creates a new sign-in. If you already have an account and still need invitation
+evidence, sign in and ask the installer to record it with `admission:grant-invitation`. You still
+need a verified address and must meet the admission requirements. If you have no membership,
+select **Join company** when offered.
 
 An invitation does not put you on the schedule. An Owner or Admin links your membership to a
 scheduled person after you join.
 
 ## When you see a limited screen
 
-A signed-in person who cannot open the company yet sees only the next step:
+Before the app opens, the sign-in checks show the first step that applies.
 
 - **Confirm your email address.** Select **Email me a confirmation link**, then open the link and
   choose your password.
-- **Waiting for access.** Select **Ask for access** if you haven't, then wait for an Owner or Admin.
-- **Access refused.** An Owner or Admin declined or withdrew your access. Ask them if this is a
-  mistake.
-- **Join company.** You are approved but not yet a member, for example after the installer recorded
+- **Waiting for access.** If **Ask for access** is offered, select it and wait for an Owner or Admin.
+  Select **Check again** after their decision. The same heading appears with a refusal message if
+  your address is outside an allowed domain, you lack invitation evidence, or an Owner or Admin
+  declined or withdrew approval. Follow the message or ask an Owner or Admin about their decision.
+- **Join the company.** You are approved but not yet a member, for example after the installer recorded
   an invitation for an existing sign-in. Select **Join company** to join with the invited role, or
   as a Viewer when none was recorded.
 
-Approval, refusal and withdrawal take effect on your next request.
+Approval, refusal and withdrawal take effect on your next request. A suspended membership is
+retained. If you are still admitted, a company page can show **Ask an admin for an invite to join an
+existing company.** Ask an Owner or Admin to restore your membership.
 
 ## Passwords and sessions
 
@@ -52,9 +57,10 @@ You stay signed in until fourteen days pass without activity, or until you sign 
 password in **Account**, or resetting it, signs you out everywhere, including the
 browser you used. Sign in again with the new password.
 
-Select **Forgot password?** on the sign-in page to receive a reset link by email. Owners and Admins
-cannot reset another member's password or end their sessions from the product; the installer's
-operator commands cover a locked-out person.
+Select **Forgot password?** when it appears on the sign-in page. If the control is unavailable or
+the email does not arrive, contact the installer. The installer’s
+[stopped-server recovery command](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password)
+applies to an eligible sole Owner.
 
 Transferring ownership, importing company data and anonymising every person in the company ask for
 your password again for each action. Other administration needs only the right role.

@@ -35,6 +35,9 @@ The kind controls where an activity is offered; each booking records where the t
 One **All projects** activity can count towards Project Watchtower in one booking, Metropolis
 Rebrand in another and **No specific project** in a third.
 
+The form has no Phase picker. A name-only edit keeps an existing phase. Changing Project or
+switching away from Project-specific clears it, even if you switch back before saving.
+
 [Prepare clients and work](/admin/prepare-work) is the Admin's route through setting these up.
 
 Next: [Choose the project and activity](/using/schedule-work#choose-the-project-and-activity) —

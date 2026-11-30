@@ -10,20 +10,22 @@ As a company member, I want to see my role and its permissions so that I underst
 
 ## Acceptance criteria
 
-- **Your access** shows the member’s role and a summary of what it allows. It is the only place the app states the signed-in person’s role; the left menu does not show a company name or role label. **See all permissions** expands a list marking each capability Allowed or Not allowed (view the schedule, edit scheduling data, manage members and invites, see time-off notes, see private real names, transfer ownership); **Hide all permissions** collapses it.
-- Owners and Admins also see member management; other roles see that an Owner or Admin manages invitations and membership changes.
-- A signed-in person without company access sees the applicable limited-access screen instead of Team & access.
+- **Your access** shows the member’s role and a summary of what it allows. Owner and Admin can also see their role on their own **You** row in **Members**. The left menu has no company name or role label. **See all permissions** expands a list marking each capability with a check or cross and screen-reader text of **Allowed** or **Not allowed** (view the schedule, edit scheduling data, manage members and invites, see time-off notes, see private real names, transfer ownership); **Hide all permissions** collapses it.
+- Owners and Admins with management access can open member management. Other roles see who manages invitations and access. During **View as member**, the card shows the viewed role with the read-only grant and the management controls stay closed.
+- Email confirmation, admission and joining can stop entry before the app opens. If the app opens without an active company, Team & access stays behind the company-recovery screen.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-    Open["Open Team & access"] --> Role["See your role and access summary (the only place the role is stated)"]
+    Open["Open Team & access"] --> Role["See your role and access summary"]
     Role --> Expand["Select See all permissions"]
     Expand --> Review["Review what the role can do"]
     Review --> Hide["Select Hide all permissions"]
     Hide --> Role
-    Other["Limited access"] --> Note["Read the relevant note or next step"]
+    Role -->|Member management available| You["See your role on your You row"]
+    Limited["Pre-app access gate"] --> Step["Read the next access step"]
+    Missing["App opens without an active company"] --> Recovery["Read the company-recovery message"]
 ```
 
 ## Code flow
@@ -34,8 +36,8 @@ flowchart TD
   grant -->|Waiting| pending["Defer permission and management controls"]
   grant -->|Resolved| card["CurrentAccessCard renders effective role and summary"]
   card -->|View as member| projected["Use target role and read-only summary; management is unavailable"]
-  card -->|See all permissions| list["PermissionList uses listPermissions on the issued grant"]
+  card -->|See all permissions| list["PermissionList maps the grant to status icons and accessible text"]
   list -->|Hide all permissions| card
 ```
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L42) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L81) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L154) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L42) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L81) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L154) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L211) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L43) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)

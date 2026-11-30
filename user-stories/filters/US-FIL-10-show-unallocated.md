@@ -8,22 +8,22 @@ As a company member, I want to show unallocated resources while a client, projec
 
 **Entry:** Schedule (`/`), expanded filter row, after selecting a client, project or activity lens
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Filter and search](../../docs-src/using/read-the-schedule.md#filter-and-search)
 
 **Source:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx)
 
 ## Acceptance criteria
 
-- **Show unallocated** is an unchecked checkbox shown only when a client, project or activity lens is active.
-- Checking it restores resources without matching work as visible, dimmed rows; their capacity figures remain based on all work.
+- **Show unallocated** is a checkbox available only while a client, project or activity lens is active. It starts unchecked in a fresh company scope and retains its previous state across lens changes until filters are cleared.
+- Checking it reveals unmatched eligible resources as dimmed rows, with any other in-timeline work allowed by **Tentative**. Search, discipline and company visibility settings still apply. Booked load on retained rows is calculated independently of the work lens.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   N1["Choose a client, project or activity lens"]
-  N2["Show unallocated appears"]
-  N3["check it to show unmatched dimmed resources"]
+  N2["Show unallocated appears with its current state"]
+  N3["check it to show unmatched eligible resources and their other non-hidden work"]
   N4["uncheck it to hide them"]
   N1 --> N2
   N2 --> N3
@@ -47,6 +47,6 @@ flowchart TD
   RESET["clearFilters → buildEmptyFilters resets flag"] --> VIEW
 ```
 
-These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The resource predicate applies enabled kinds, search and any applicable discipline. Server capacity remains a separate row-builder input. Clearing the last lens hides the checkbox; a later lens can show it checked until Clear Filters resets it.
+These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The resource predicate applies enabled kinds, search and any applicable discipline. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity. Clearing the last lens hides the checkbox; a later lens can show it checked until Clear Filters resets it.
 
-**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L47) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L80) · [filters.ts](../../apps/frontend/src/store/filters.ts#L23) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L11) · [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L164) · [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L66) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L241) · [schedulerModel.filters.test.ts](../../apps/frontend/src/components/scheduler/schedulerModel.filters.test.ts#L186)
+**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [setToolbarFilters](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L41) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L80) · [filters.ts](../../apps/frontend/src/store/filters.ts#L23) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L11) · [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L164) · [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L66) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L183) · [schedulerModel.filters.test.ts](../../apps/frontend/src/components/scheduler/schedulerModel.filters.test.ts#L186)

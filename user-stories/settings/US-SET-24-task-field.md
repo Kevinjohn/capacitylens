@@ -3,16 +3,16 @@
 As a company Editor, I want to show the Task field so that a booking can carry a short task description.
 
 **Status:** Current
-**Access:** Owner, Admin, Editor
+**Access:** Owner, Admin and Editor can change the setting. Viewer can read it.
 **Entry:** Settings → Scheduling features → Show task field in schedule
 **Documentation:** [Settings](../../docs-src/using/settings.md)
 **Source:** [SettingsSchedulingSection.tsx](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx)
 
 ## Acceptance criteria
 
-| Field                       | Control | Required/default/conditions                                        |
-| --------------------------- | ------- | ------------------------------------------------------------------ |
-| Show task field in schedule | Switch  | Company-wide; Off by default; hiding preserves existing Task text. |
+| Field                       | Control | Required/default/conditions                                                                  |
+| --------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| Show task field in schedule | Switch  | Company-wide and read-only for Viewers. Off by default. Hiding preserves existing Task text. |
 
 ## User flow
 

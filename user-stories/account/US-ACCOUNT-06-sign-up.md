@@ -1,60 +1,61 @@
 # US-ACCOUNT-06 — Create my account from an invitation
 
-As an invited person, I want to create my sign-in from the emailed invitation so that I can begin joining the company.
+As an invited person, I want to create my sign-in from an invitation so that I can sign in and continue to the applicable access step.
 
 **Status:** Current
 **Access:** Person with a valid invitation for an address that does not already have an account.
-**Entry:** Emailed invitation link → Accept invitation
-**Documentation:** [Join your team](../../docs-src/using/join-your-team.md)
-**Source:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx); [en.json](../../apps/frontend/messages/en.json)
+**Entry:** [Invitation preview](../team/US-TEAM-04-accept-invitation.md) → Accept invitation
+**Documentation:** [Accept an invitation](../../docs-src/using/join-your-team.md#accept-an-invitation)
+**Source:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx); [invitation_acceptances_controller.ts](../../apps/backend/app/controllers/invitation_acceptances_controller.ts)
 
 ## Acceptance criteria
 
-| Field    | Control        | Required/default/conditions                                 |
-| -------- | -------------- | ----------------------------------------------------------- |
-| Name     | Text input     | Required; surrounding whitespace is trimmed when submitted. |
-| Password | Password input | Required; 15–128 characters.                                |
+| Field    | Control        | Required/default/conditions                                                           |
+| -------- | -------------- | ------------------------------------------------------------------------------------- |
+| Name     | Text input     | Required, initially blank and trimmed. Maximum 100 Unicode characters after trimming. |
+| Password | Password input | Required and initially blank. 15–128 Unicode code points.                             |
 
-- The invitation page shows the invited email, company and proposed role as context; the email is fixed by the invitation.
-- **Accept invitation** creates the account from those details. An already-registered email is directed to sign in; an invalid or expired invitation directs the person to ask for a new one. A company invitee continues to request access and await approval before seeing company data; the bootstrap invitation proceeds to first-company setup.
+- **Accept invitation** uses the fixed email from the invitation and is disabled during submission. An existing account keeps the form open with a message to sign in. Invalid or expired link and an unconfirmed submission each offer **Go to App**.
+- Acceptance confirms the email and records invitation evidence. An ordinary company invitation creates the scoped membership with the invited role. The person must still meet the live admission requirements before opening company data.
+- An invitation without a company creates no membership. On an empty installation, the eligible bootstrap identity continues to [company setup](../navigation/US-NAV-14-company-picker-setup.md), which grants Owner. If a company already exists, an unscoped operator invitation can display that company in the preview. For access the person still needs admission and [Join company](US-ACCOUNT-09-limited-access.md) if they have no membership.
+- An accepted response continues to the app's session check. If acceptance succeeded but sign-in did not, sign in with the new password.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  open["Open emailed invitation"] --> preview["Check invited email, company and role"]
-  preview --> form["Enter Name and Password → Accept invitation"]
-  form --> company["Company invite: request access and wait for approval"]
-  form --> bootstrap["Setup invitation: continue to first-company setup"]
-  open --> invalid["Invalid invitation: ask for a new invite"]
-  form --> existing["Address already registered: sign in"]
+  preview["Review the invitation"] --> form["Enter Name and Password and select Accept invitation"]
+  form -->|Ordinary refusal or invalid fields| correction["Read the form message"]
+  form -->|Email already registered| existing["Form stays open with a message to sign in"]
+  form -->|Invalid or expired link| invalid["Ask for a new link or Go to App"]
+  form -->|Result unclear| uncertain["Go to App and check whether the new sign-in works"]
+  form -->|Accepted| session["Continue to the app and sign in if prompted"]
+  session -->|Company invitation| access["Follow the admission steps"]
+  session -->|Bootstrap before company setup| setup["Set up your company when eligible"]
+  session -->|Unscoped invitation with existing company| join["Follow admission, then Join company if offered"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  page["InviteAccept loads readInvitationPreview for the URL token"] --> inspect["InvitationLinksController.show calls the Kit's non-consuming inspection"]
-  inspect -->|Invalid| invalid["Render invalid invitation"]
-  inspect -->|Valid| form["Render Name and Password with the invited context"]
-  page -->|Preview unavailable| retry["Show unavailable or network error with Go to App"]
-  form -->|Valid submit| endpoint["signUpWithInvitation calls InvitationAcceptancesController.store"]
-  form -->|Invalid draft| invalidDraft["Show client field error"]
-  endpoint --> kit["Validate submitted fields; Account Kit accepts token and creates confirmed identity and invitation evidence"]
-  kit -->|Expired or invalid| invalid
-  kit -->|E_EMAIL_IN_USE| signIn["Return to the form with the sign-in message"]
-  kit -->|Other known refusal| refusal["Show refusal in the form"]
-  kit -->|Company invitation| membership["Access Control creates membership; product callback records audit and revision in the transaction"]
-  membership --> session["Try signInWithPassword"]
-  kit -->|Bootstrap invitation| session
-  session -->|Session created| ok["HTTP 201"]
-  session -->|Sign-in failed| accepted["HTTP 202 with signInRequired"]
-  kit -->|Committed follow-up failure| accepted
-  ok --> browser["Client maps both to signed-up and navigates to the root for a session check"]
-  accepted --> browser
-  endpoint -->|5xx or no response| uncertain["Remain on the uncertainty screen with Go to App"]
+  form["InviteAccept renders the form after readInvitationPreview succeeds"] -->|Valid draft| api["signUpWithInvitation calls InvitationAcceptancesController.store"]
+  form -->|Invalid draft| field["Show form error"]
+  api --> controller["Validate token, name and password"]
+  controller --> kit["Account Kit accepts the bearer, creates a confirmed identity and calls withInvitationEvidence"]
+  controller -->|Ordinary refusal| field
+  kit -->|Expired or invalid| invalid["Show link error and Go to App"]
+  kit -->|E_EMAIL_IN_USE| existing["Keep form with sign-in message"]
+  kit -->|Other ordinary refusal| field
+  kit -->|Stored scope is a company| membership["Access Control grants membership; recordInvitationAccepted writes audit and advances planning revision in the transaction"]
+  kit -->|No stored company scope| session["Try signInWithPassword"]
+  membership --> session
+  session -->|Session created, HTTP 201| reload["Client navigates to root and checks session"]
+  session -->|Sign-in failed, HTTP 202| reload
+  kit -->|Committed follow-up failed, HTTP 202| reload
+  api -->|5xx or lost reply| uncertain["Clear password, show uncertain outcome and Go to App"]
 ```
 
-The automatic sign-in joins [Enter the persisted application](../navigation/US-NAV-10-sign-in-screen.md#code-flow) at `signInWithPassword`.
+See [Check my invitation link](../team/US-TEAM-04-accept-invitation.md#code-flow) for non-consuming preview and [Account admission](../REFERENCE.md#account-admission) for admission and membership handoffs.
 
-**Code references:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L55) · [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L97) · [invitation_links_controller.ts](../../apps/backend/app/controllers/invitation_links_controller.ts#L11) · [invitation_acceptances_controller.ts](../../apps/backend/app/controllers/invitation_acceptances_controller.ts#L31) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L67) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L34) · [membership_effect_service.ts](../../apps/backend/app/services/account_kit/membership_effect_service.ts#L26) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L321)
+**Code references:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L97) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L63) · [invitation_acceptances_controller.ts](../../apps/backend/app/controllers/invitation_acceptances_controller.ts#L29) · [invitation.ts](../../apps/backend/app/validators/invitation.ts#L30) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L53) · [membership_effect_service.ts](../../apps/backend/app/services/account_kit/membership_effect_service.ts#L26) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L182)

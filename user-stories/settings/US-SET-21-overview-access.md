@@ -14,6 +14,8 @@ As an Owner or Admin, I want to control Overview access so that the page is avai
 | --------------- | ----------------- | --------------------------------------------------------------------------------------- |
 | Overview access | Segmented control | Admins, Admins & Editors, Everyone. Defaults to Admins; only Owner/Admin can change it. |
 
+- The selection controls who sees and can open Overview. Each member still receives their authorised planning allocations and resource data through the ordinary planning read.
+
 ## User flow
 
 ```mermaid
@@ -34,9 +36,10 @@ flowchart TD
   control -->|no| off["Show selection without edit"]
   control -->|yes and changed| store["updateSetting calls updateCompany"]
   store -->|view-as or read-only| block["isBlockedByViewer shows notice before any send"]
-  store -->|writable| write["Shared company write path reaches updateSettings"]
-  write -->|server role not Owner or Admin| refuse["updateSettings refuses the change"]
+  store -->|writable| write["Shared company write path reaches SettingsIntentService.update"]
+  write -->|server role not Owner or Admin| refuse["SettingsIntentService.update refuses the change"]
   write -->|accepted state| routes["useVisibleRoutes and CapacityOverviewRoute reevaluate page access"]
+  routes -->|pending| pending["Defer route decision and show loading when opened"]
   routes -->|allowed| page["Show Overview link and render Overview through CompanyDateRoute"]
   routes -->|denied| fallback["Hide link; direct route replaces URL with Schedule"]
 ```

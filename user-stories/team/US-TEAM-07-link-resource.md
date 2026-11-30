@@ -3,53 +3,61 @@
 As an Owner or Admin, I want to link a member to a person Resource so that their sign-in is connected to the right schedule row.
 
 **Status:** Current
-**Access:** Owner, Admin
-**Entry:** Team & access → Members → Link to Resource
+**Access:** Owner or Admin with company member-management access.
+**Entry:** Team & access → Members → Link Resource for {member}
 **Documentation:** [Link a person to a member](../../docs-src/using/resources.md#link-a-person-to-a-member)
-**Source:** [MemberResourceLink.tsx](../../apps/frontend/src/components/team/MemberResourceLink.tsx)
+**Source:** [MemberResourceLink.tsx](../../apps/frontend/src/components/team/MemberResourceLink.tsx); [useMemberResourceLinkRequest.ts](../../apps/frontend/src/components/team/useMemberResourceLinkRequest.ts)
 
 ## Acceptance criteria
 
-| Field            | Control | Required/default/conditions                                                                                                 |
-| ---------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Link to Resource | Select  | Optional; shows the current link, otherwise **No Resource linked**. Choices are active people not linked to another member. |
+| Field            | Control                                                | Required/default/conditions                                                                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Link to Resource | Select, accessible as **Choose Resource for {member}** | Optional. Defaults to the current person or **No Resource linked**. Shows active people unlinked to another member, including the current person when available. Appears for an active member with eligible choices and no retained inactive link. |
 
-- Selecting a person links or changes the link immediately. **Remove link to resource** unlinks immediately.
-- After a change, the selector and **Remove link to resource** stay unavailable until a member list read requested after that change has loaded, so the next change starts from the current link. Closing and reopening the dialog, collapsing the inactive members group or a failed member list read keeps them unavailable. If that read fails, the member list is replaced by its load error and **Retry**, which reloads it.
-- An error or uncertain outcome stays in the dialog after closing and reopening it, until the next change. A success message is not shown again when the dialog is reopened.
-- A retained link to an archived or deleted person is shown as **{name} (inactive — unlink only)** and can only be removed. Linking a member does not change their access or create schedule data.
+- The link icon (**Link Resource for {member}**) opens **Link to Resource**. Selecting a person sets or changes the link immediately. Selecting **No Resource linked** clears it. **Remove link to resource** also clears an existing link, including for a suspended member or a retained inactive link. A retained inactive link shows **{name} (inactive — unlink only)**.
+- After dispatch, the controls stay disabled until a newer member-directory read is accepted. **Retry** is available if that read fails. Dismissing the dialog or collapsing the inactive group preserves the in-progress action.
+- The current link comes from the accepted read. Success is announced only when it matches the submitted choice. Refusal and uncertainty appear as errors which remain until the next change.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-    Open["Owner or Admin opens a member's Link to Resource dialog"] --> Choose{"Choose a person or No Resource linked"}
-    Choose -->|"Choose a person"| Link["Member is linked or changed to that person"]
-    Choose -->|"Choose No Resource linked for a linked member"| Unlink["Member's Resource link is removed"]
-    Link --> Refresh["Member row refreshes with the current link"]
-    Unlink --> Refresh
+  open["Select Link Resource for the member"] --> edit["Read the current link in Link to Resource"]
+  edit -->|Set eligible person| submit["Submit selected person"]
+  edit -->|Remove link or select No Resource linked| clear["Submit unlink"]
+  edit -->|Close| close["Dismiss dialog"]
+  submit --> read["Wait for newer member-list read"]
+  clear --> read
+  read -->|Failure| retry["Select Retry; changes stay disabled"]
+  retry --> read
+  read -->|Matches confirmed choice| done["Hear success and see current link"]
+  read -->|Refused or uncertain| error["Read the error and review the current link"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  row["MemberResourceDialog shows eligible choices and any retained link"] -->|Close| close["Dismiss dialog; a request or reread in progress continues"]
-  row -->|Select active person for active member| set["Send link PUT with userId and expected link revision"]
-  row -->|Remove retained link| remove["Send link DELETE with userId and expected link revision"]
-  set --> tx["MemberResourceLinkController runs operation in a company transaction"]
-  remove --> tx
-  tx --> checks["Require company authorization and check link revision; setting also checks member and Resource eligibility"]
-  checks -->|Changed| write["Write or delete the link, advance planning revision and record membership audit"]
-  checks -->|No-op| retain["Keep matching link's revision"]
-  checks -->|Refused or conflict| error["Preserve refusal for the editor"]
-  write --> reread["Request authoritative member directory refresh"]
-  retain --> reread
+  dialog["MemberResourceDialog shows eligible choices and retained link controls"] --> set["teamAccessApi sends PUT with userId, resourceId and current link revision or null"]
+  dialog -->|Clear existing link| remove["teamAccessApi sends DELETE with userId and existing link revision"]
+  dialog -->|Clear when already unlinked| local["Resolve locally"]
+  set --> put["MemberResourceLinkController checks current actor authority; set checks member and person, revision, retained link and occupancy"]
+  remove --> del["MemberResourceLinkController checks current actor authority; clear requires existing member and exact link revision"]
+  put -->|Eligible and unchanged| noop["Return current matching link"]
+  put -->|Eligible and changed| commit["Write association change, revision and audit"]
+  del -->|Exact revision found| commit
+  put -->|Refused| error["Keep returned error"]
+  del -->|Refused or stale| error
+  set -->|Unknown| unknown["Keep uncertainty message"]
+  remove -->|Unknown| unknown
+  commit --> reread["useMemberResourceLinkRequest requests newer directory read"]
+  noop --> reread
+  local --> reread
   error --> reread
-  tx -->|Unknown result| reread
-  reread -->|Successful newer directory read| unlock["Show canonical link and re-enable editing"]
-  reread -->|Read failed| retry["Keep editing blocked and offer Retry"]
+  unknown --> reread
+  reread -->|Accepted| unlock["Enable controls and use canonical link; announce success only for a confirmed match"]
+  reread -->|Failed| retry["Keep controls blocked and offer Retry"]
   retry --> reread
 ```
 
-**Code references:** [MemberResourceLink.tsx](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L27) · [MemberResourceLink.tsx](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L89) · [useMemberResourceLinkRequest.ts](../../apps/frontend/src/components/team/useMemberResourceLinkRequest.ts#L100) · [useTeamDirectory.ts](../../apps/frontend/src/components/team/useTeamDirectory.ts#L220) · [member_resource_links_controller.ts](../../apps/backend/app/controllers/member_resource_link_controller.ts#L24) · [member_resource_link_service.ts](../../apps/backend/app/services/member_resources/member_resource_link_service.ts#L57) · [admission_resource_links.spec.ts](../../apps/backend/tests/functional/auth/admission_resource_links.spec.ts#L175)
+**Code references:** [MemberResourceLink.tsx](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L30) · [Dialog actions](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L175) · [useMemberResourceLinkRequest.ts](../../apps/frontend/src/components/team/useMemberResourceLinkRequest.ts#L100) · [useTeamDirectory.ts](../../apps/frontend/src/components/team/useTeamDirectory.ts#L220) · [member_resource_link_controller.ts](../../apps/backend/app/controllers/member_resource_link_controller.ts#L24) · [member_resource_link_service.ts](../../apps/backend/app/services/member_resources/member_resource_link_service.ts#L61) · [admission_resource_links.spec.ts](../../apps/backend/tests/functional/auth/admission_resource_links.spec.ts#L168)

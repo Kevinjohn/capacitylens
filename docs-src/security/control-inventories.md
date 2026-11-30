@@ -5,8 +5,10 @@ description: Entry points, sensitive-data classes, cryptographic controls, servi
 
 # Security control inventories
 
-Version: 2026-10-26. These inventories support ASVS architecture requirements; they are not a
-substitute for deployment-specific data classification, key inventory or log-retention policy.
+Baseline review: 2026-10-26. The deployment and release entries distinguish the published archive
+from the current repository. These inventories support ASVS architecture requirements.
+Operators still need deployment-specific data classification, a key inventory and a log-retention
+policy.
 
 ## Entry points and untrusted input
 
@@ -61,7 +63,7 @@ retaining its URL path.
 | Record identifiers | CSPRNG UUIDs | Identifier, not a secret | Used for users, restoration groups and account operation and password-confirmation records |
 | Encryption configuration | AdonisJS AES-256-GCM encryptor declaration | `APP_KEY` | The application configures the key, but this inventory does not establish which stored application data uses the encryptor; the session cookie flags are configured separately |
 | Account Kit limiter | HMAC-keyed limiter with `APP_KEY` | `APP_KEY` | Keeps rate-limit keys scoped to the application secret |
-| Internal service TLS | OpenSSL P-256/SHA-256, Node HTTPS and nginx verification | Per-install root-only CA key; API-only leaf key; public CA/leaf | automatic in Compose; optional for same-host bare metal; configured identities never fall back silently; coordinated renewal/recreation |
+| Internal proxy-to-API transport | HTTP on a private hop in the current repository | Loopback for native nginx or the private network for Compose | Restrict the API listener to the trusted proxy. The archive-era per-install TLS identity is historical deployment evidence. |
 | Public TLS | TLS proxy and Node trust store | Public certificate and chain | Operator-managed certificate lifecycle |
 
 Runtime `node:crypto` importers are accounted for here: `apps/backend/app/models/user.ts` creates
@@ -118,8 +120,10 @@ access, retention, time synchronisation, alerting and any external log collectio
   Dependabot covers npm and Actions.
 - pnpm lifecycle-script policy is fail closed; `allowBuilds` permits only reviewed install scripts.
 - CI performs dependency review, production audit, secret scanning, CodeQL, source SBOM
-  generation, vulnerability scanning and DAST. A tagged release publishes the two container images;
-  no build, SBOM or provenance asset is attached to it. The blocking DAST baseline scans
+  generation, vulnerability scanning and DAST. The current tag workflow builds and publishes the
+  API and web images after validation and container checks. The published
+  [v0.75.0-alpha.1 archive](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1)
+  carried separate checksum, provenance and SPDX assets under its earlier workflow. The blocking DAST baseline scans
   the only supported posture, password sign-in, as the deployment guide configures it. The
   public-repository workflows run automatically on their documented events and remain manually
   runnable for deliberate reruns.

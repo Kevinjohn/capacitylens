@@ -8,7 +8,7 @@ As an Editor, I want a near-term utilisation warning so that I can see over-capa
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#spot-overwork)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
@@ -33,8 +33,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Read["buildCapacitySection computes over for tracked rows"] --> Fixed["overSoon samples company Today through Today plus 13"]
-  Read --> Window["applyVisibleUtilisation → resolveServerUtilisation reads visible server day figures"]
+  Read["buildPlanningCapacity → buildCapacitySection derives over flags for tracked rows"] --> Fixed["overSoon samples company Today through Today plus 13"]
+  Read --> Window["applyVisibleUtilisation → resolveServerUtilisation reads locally derived figures for visible dates"]
   Window --> Ratio["Sum allocated and available for positive-availability dates; zero when none"]
   Fixed --> Render["ResourceActions gates UtilisationCell by personal preference and tracked row"]
   Ratio --> Render
@@ -44,9 +44,9 @@ flowchart TD
 
 Zoom and pan can change the visible date sample. Blocks-mode absence conflict markers use their own flag.
 
-**Code references:**
+**Code references:** [Utilisation ratio](../../packages/shared/src/lib/capacity.ts#L138) ·
 
-- [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
+- [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
 - [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
 - [schedulerRowCapacity.ts](../../apps/frontend/src/components/scheduler/schedulerRowCapacity.ts#L60)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L98)

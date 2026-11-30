@@ -6,7 +6,7 @@ As an Editor, I want to update a company closure so that its name and dates refl
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Time off page, Company closures section
+**Entry:** Time off → Company closures → Edit on a visible closure
 
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 
@@ -14,29 +14,28 @@ As an Editor, I want to update a company closure so that its name and dates refl
 
 ## Acceptance criteria
 
-| Field | Control    | Required/default/conditions                                        |
-| ----- | ---------- | ------------------------------------------------------------------ |
-| Name  | Text input | Required; prefilled with the saved name.                           |
-| Start | Date input | Required; prefilled with the saved start date.                     |
-| End   | Date input | Required; prefilled with the saved end date; cannot precede Start. |
+| Field | Control    | Required/default/conditions                                                          |
+| ----- | ---------- | ------------------------------------------------------------------------------------ |
+| Name  | Text input | Required. Prefilled with the current name. Up to 100 characters after normalization. |
+| Start | Date input | Required. Prefilled with saved Start.                                                |
+| End   | Date input | Required. Prefilled with saved End. Cannot precede Start.                            |
 
-- Save updates the closure; Cancel leaves it unchanged.
+- A closure is one inclusive company-calendar span. The form has no Resource or Repeat fields.
+- The Schedule band and capacity change apply to people and placeholders, including dates with personal absences. The edited closure can leave the forward list.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open a company closure"]
-  N2["edit its name or dates"]
-  N3["Save"]
-  N4["closure band updates"]
-  B1["Invalid range or save error: show error; keep form open"]
-  B2["Cancel: original closure remains"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N3 -.-> B1
-  N3 -.-> B2
+  Entry["Open Edit closure in Time off → Company closures"] --> Form["Set a name and literal Start and End dates"]
+  Form -->|Footer Cancel| Closed["Dismiss the form; a dispatched save may finish"]
+  Form -->|Save| Check["Check the fields"]
+  Check -->|invalid| Error["Correct the marked fields"]
+  Check -->|stale| Stale["Reopen to edit the latest version"]
+  Check -->|unchanged| Closed
+  Check -->|accepted| Saved["Closure band and tracked capacity reflect the saved span"]
+  Check -->|refused| Refused["See the error and keep the draft"]
+  Check -->|unconfirmed| Unknown["Check whether the closure saved"]
 ```
 
 ## Code flow
@@ -44,20 +43,24 @@ flowchart TD
 ```mermaid
 flowchart TD
   Row["ClosureItems Edit for planning writers"] --> Form["ClosureForm prefills opening row"]
-  Form -->|Cancel| Close["Dismiss form"]
+  Form -->|Footer Cancel| Close["Dismiss form; a dispatched save may finish"]
   Form --> Check["useEditSubmit runs prepareSave before checking opening row"]
   Check -->|invalid| Field["Field error"]
   Check -->|stale row| Stale["Stale form error; close and reopen"]
   Check -->|valid and current| Diff["updateClosure → buildClosureUpdate"]
   Diff -->|no diff| Close
-  Diff -->|changes| Send["closure.update carries expectedUpdatedAt; disable pending controls"]
+  Diff -->|changes| Send["closure.update carries expectedUpdatedAt; disable Save while pending"]
   Send --> Commit["commit checks live write access and revision; writeEntity checks row timestamp and fields"]
-  Commit -->|committed and reconciled| List["Close; buildClosureList may omit changed span"]
+  Commit -->|accepted receipt| List["Close; buildClosureList may omit changed span"]
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show edited closure; no replay"]
 ```
 
+**Save** is disabled while pending. Footer **Cancel** stays enabled and dismisses the form. A dispatched write can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open. `closure.update` stores literal Start and End calendar values. Display follows the company date style. The edit timestamp is a version precondition. The list only shows a closure whose end overlaps the current company week or later. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write acknowledgement and recovery.
+
 **Code references:**
+
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L26)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
@@ -67,6 +70,3 @@ flowchart TD
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L292)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L80)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)

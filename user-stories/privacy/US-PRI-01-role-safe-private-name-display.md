@@ -3,48 +3,48 @@
 As a company Owner, I want private client and project names visible only to Owners so that confidential identities are protected.
 
 **Status:** Current
-
-**Access:** Owner sees real name and code name; Admin, Editor, Viewer receive only quoted code name
-
-**Entry:** Client and Project lists, selectors, schedule, search, forms, and archived views
-
+**Access:** Active planning readers see the projection for their effective role. Archived views use the separate permissions described below.
+**Entry:** Client and Project lists, selectors, schedule, search, forms and archived views
 **Documentation:** [Privacy](../../docs-src/security/privacy.md)
-
-**Source:** [state_projection.ts](../../apps/backend/app/services/planning/state_projection.ts); [native_authorization.spec.ts](../../apps/backend/tests/functional/auth/native_authorization.spec.ts)
+**Source:** [state_projection.ts](../../apps/backend/app/services/planning/state_projection.ts); [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx)
 
 ## Acceptance criteria
 
-- Non-Owners never receive the real private name or raw code name; all applicable surfaces show the same projected label.
+- An Owner's projected company data includes both real name and code name. Lists may prefer the code name. Admin, Editor and Viewer receive the quoted code name in place of the real name, with the raw code-name field withheld.
+- The browser offers the privileged archived view to Owner and Admin with the effective members:manage grant. The server checks the effective stored role’s capability and projects the rows for that role. An Editor's recovery view shows only recovery identities and applicable parent labels. Private labels use the same role rule. See [Archived records](../REFERENCE.md#archived-records) for archive access and recovery.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  human1["Owner opens a private client or project"]
-  human2["Owner sees real name and code name"]
-  human3["Admin, Editor, or Viewer reads the same row"]
-  human4["Each sees the quoted code name; real name stays hidden"]
-  human1 --> human2
-  human2 --> human3
-  human3 --> human4
+  open["Read a private client or project"] --> role{"Effective role?"}
+  role -->|Owner| owner["See both names where shown, with the code name used for lists"]
+  role -->|Other role| safe["See the quoted replacement name"]
+  open --> archived["Open the archived section if authorised"]
+  archived -->|Owner or Admin| full["See role-appropriate archived rows"]
+  archived -->|Editor| identity["See recovery labels and available parent labels"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  active["PlanningController.show resolves live effective reader through readPlanning"] --> project["projectStateForReader scopes and applies projectForReader"]
-  receipt["Accepted planning write builds role-safe receipt rows"] --> project
-  inactive["CompanyStateController.show receives includeInactive and resolves effective role"] -->|members:manage| project
-  inactive -->|unauthorized| refusedInactive["Refuse the inactive data read"]
-  project -->|Owner| owner["Preserve real name and codeName; displayName may select the codeName"]
-  project -->|Non-Owner| safe["Keep isPrivate and use quoted replacement; withhold real name and raw codeName"]
-  owner --> surface["Use projected fields in frontend displays"]
-  safe --> surface
-  archived["PlanningArchiveController.show calls readArchiveRecovery"] --> check{"Live planning write access outside View as member?"}
-  check -->|no| refused["Refuse archive recovery read"]
-  check -->|yes| labels["archiveRecovery builds identity-only rows and parent labels for the role"]
-  labels --> display["ArchiveRecoverySection displays labels; private client and project labels are redacted for non-Owners"]
+  active["PlanningController.show calls readPlanning with live effective access"] -->|Current revision| metadata["Return metadata without row data"]
+  active -->|Full snapshot| project["projectStateForReader scopes rows and applies projectForReader"]
+  receipt["PlanningService builds receipt changes from projected active before and after rows"] --> project
+  grant["ArchivedEntitySection checks effective members:manage grant"] --> inactive["useInactiveCompanyData requests includeInactive from CompanyStateController.show"]
+  inactive -->|Effective stored role passes mayReadInactive| project
+  inactive -->|Read refused| denied["Refuse privileged inactive read"]
+  project -->|Owner| owner["Preserve real name and codeName"]
+  project -->|Other role| safe["Keep isPrivate and substitute the quoted name; withhold raw codeName"]
+  owner --> display["Browser consumes planning rows or privileged archived rows"]
+  safe --> display
+  recovery["useArchiveRecovery requests the sensitive planning archive route"] --> access["PlanningArchiveController.show invokes readArchiveRecovery"]
+  access -->|Live planning:write| labels["archiveRecovery builds identity-only rows and role-safe parent labels"]
+  access -->|Refused| error["Return archive recovery error"]
+  labels --> identities["ArchiveRecoverySection shows the recovery labels"]
 ```
 
-**Code references:** [state_projection.ts](../../apps/backend/app/services/planning/state_projection.ts#L10) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L73) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L142) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L328) · [Inactive company data](../../apps/backend/app/controllers/company_state_controller.ts#L14) · [Archive recovery controller](../../apps/backend/app/controllers/planning_archive_controller.ts#L8) · [Archive recovery authorization](../../apps/backend/app/services/planning_service.ts#L181) · [Role-aware identity projection](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L24) · [Archive recovery UI](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L281) · [native_authorization.spec.ts](../../apps/backend/tests/functional/auth/native_authorization.spec.ts#L377) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L292) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L417)
+See [Review archived records](../settings/US-SET-12-archived-deleted.md#code-flow) for the resulting archive controls and error handling.
+
+**Code references:** [state_projection.ts](../../apps/backend/app/services/planning/state_projection.ts#L10) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L73) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137) · [Receipt projection](../../apps/backend/app/services/planning_service.ts#L323) · [company_state_controller.ts](../../apps/backend/app/controllers/company_state_controller.ts#L31) · [planning_archive_controller.ts](../../apps/backend/app/controllers/planning_archive_controller.ts#L8) · [archiveRecovery.ts](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L24) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L281) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L292)

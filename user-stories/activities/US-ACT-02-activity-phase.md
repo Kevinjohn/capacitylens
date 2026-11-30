@@ -20,7 +20,7 @@ The following is the retained intended field, unavailable in the current UI.
 
 ## User flow
 
-**Unavailable today:** The intended flow cannot be performed because the Activity form has no Phase picker. Existing project activity phase attribution can remain stored.
+**Unavailable today:** The intended flow cannot be performed because the Activity form has no Phase picker. A name-only edit preserves the existing phase. Changing Project or leaving Project-specific clears the phase even if you return to the original Project and Kind before saving.
 
 ```mermaid
 flowchart TD
@@ -34,11 +34,12 @@ flowchart TD
 flowchart TD
   LIST["ActivityList opens ActivityForm through Add or Edit"] --> FIELDS["ActivityFields renders Name, Kind and conditional Project. Phase has no control"]
   FIELDS --> CHANGE{"Existing project-specific activity is edited through the normal form?"}
-  CHANGE -->|Project and project kind kept| KEEP["useActivityFields retains the stored phaseId"]
+  CHANGE -->|No Project change or departure from Project-specific| KEEP["useActivityFields retains the stored phaseId"]
   CHANGE -->|Project changes or kind leaves Project-specific| CLEAR["changeProject or changeKind clears the local phase"]
-  KEEP --> SAVE["prepareSave and buildCatalogueUpdate carry the resulting attribution on a changed edit"]
+  KEEP --> SAVE["prepareSave and buildCatalogueUpdate compare the resulting attribution with the opening row"]
   CLEAR --> SAVE
-  SAVE --> CHECK{"writeEntity checks same-company, matching-project phase references"}
+  SAVE -->|no diff| NOOP["useEditSubmit closes without an intent"]
+  SAVE -->|changed edit| CHECK{"writeEntity checks same-company, matching-project phase references"}
   CHECK -->|Valid| ROW["Persist activity and return role-projected receipt"]
   CHECK -->|Refused| ERROR["useEditSubmit keeps the draft and shows the error"]
   CHANGE -->|Creating project-specific activity| NEW["prepareSave and buildCatalogueCreate submit phaseId as null"]
@@ -47,4 +48,4 @@ flowchart TD
 
 Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. Assigning a phase is unavailable in the list journey. Cancel discards local changes and a no-op edit sends no intent. The mutation API retains phase validation, including the stored-reference handling for an unchanged phase and project.
 
-**Code references:** [ActivityList.tsx](../../apps/frontend/src/components/activities/ActivityList.tsx#L167) · [ActivityForm.tsx](../../apps/frontend/src/components/activities/ActivityForm.tsx#L154) · [ActivityForm.tsx](../../apps/frontend/src/components/activities/ActivityForm.tsx#L34) · [ActivityForm.tsx](../../apps/frontend/src/components/activities/ActivityForm.tsx#L67) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L462) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L173) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L106) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)
+**Code references:** [ActivityList.tsx](../../apps/frontend/src/components/activities/ActivityList.tsx#L167) · [ActivityForm.tsx](../../apps/frontend/src/components/activities/ActivityForm.tsx#L154) · [ActivityForm.tsx](../../apps/frontend/src/components/activities/ActivityForm.tsx#L34) · [ActivityForm.tsx](../../apps/frontend/src/components/activities/ActivityForm.tsx#L67) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L462) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L173) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L116) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L16) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)

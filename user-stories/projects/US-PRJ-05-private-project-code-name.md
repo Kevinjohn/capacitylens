@@ -4,63 +4,77 @@ As an Owner, I want to set a project code name so that non-Owners see the safe n
 
 **Status:** Current
 **Access:** Editor and above for ordinary fields; Owner only for privacy and code-name fields
-**Entry:** Projects screen → project row → Edit (Owner only for private fields)
+**Entry:** Projects screen → Add project, or project row → Edit (Owner)
 **Documentation:** [Guide](../../docs-src/using/projects.md)
 **Source:** [ProjectList.tsx](../../apps/frontend/src/components/projects/ProjectList.tsx) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx)
 
 ## Acceptance criteria
 
-| Field         | Control         | Required/default/conditions                                          |
-| ------------- | --------------- | -------------------------------------------------------------------- |
-| Client        | Picker          | Required; Internal first, then active clients by name                |
-| Name          | Text field      | Required; read-only for non-Owners when the project uses a code name |
-| Use code name | Switch          | Owner only; current value prefilled                                  |
-| Code name     | Text field      | Owner only; shown and required when Use code name is on              |
-| Colour        | Preset swatches | Current colour preselected; hidden when the client is Internal       |
+| Field         | Control    | Required/default/conditions                                                                                                                                                        |
+| ------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name          | Text field | Required, up to 100 characters after normalization. Blank on Add and prefilled with the real name for the Owner on Edit. Non-Owners see a disabled quoted Name on private records. |
+| Use code name | Switch     | Owner only. Off on Add and prefilled on Edit.                                                                                                                                      |
+| Code name     | Text field | Owner only. Shown and required when the switch is on. Up to 100 characters after normalization, initially blank on Add and prefilled with the current code name on Edit.           |
 
-- **Save** updates the real name or code name. Non-Owners continue to see the code name. Missing code name keeps the form open with an error. **Cancel** closes without saving.
+- The other form fields follow [add project](US-PRJ-01-add-project.md) or [edit project](US-PRJ-02-edit-project.md).
+- Turning the switch off and saving an existing private project clears the code name. After an accepted save, the Owner sees the real name. Other roles see the quoted code name for a private project and its real name when public.
+- A change to an existing record’s privacy or code name can ask for restoration consent. A private create skips that prompt.
+- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- A 99- or 100-character code name can block the ordinary non-Owner form edit described in [edit project](US-PRJ-02-edit-project.md).
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Projects screen"] --> B["Owner edits project"] --> C["Turn on Use code name"] --> D["Enter Code name"]
-  B --> Z["Cancel closes without saving"]
-  D -->|Save valid| E["Owner sees real name; other roles see code name"]
-  D -->|blank or invalid| F["Form stays open with error"]
-  C --> G["Turn privacy off and Save"] --> H["Code name is removed"]
+  Entry["Owner opens Add or Edit project"] --> Form["Turn on Use code name and enter Code name, or turn it off to clear it"]
+  Form -->|Footer Cancel| Closed["Dismiss the form; a dispatched save may finish"]
+  Form -->|Save| Save["Check the fields"]
+  Save -->|invalid or stale| Field["Correct the field or reopen a stale edit"]
+  Save -->|accepted| Done["See the current real or projected name under each role"]
+  Save -->|counted confirmation| Consent["This change clears the shown number of restorable items"]
+  Consent -->|Cancel| Stay["Return to the open draft without saving"]
+  Consent -->|Save change| Recheck{"Can the confirmed change still be saved?"}
+  Recheck -->|no| Recover["See the refusal; reopen a stale edit"]
+  Recheck -->|accepted| Done
+  Recheck -->|unconfirmed response| Unknown
+  Save -->|refused| Error["See the error and keep the draft"]
+  Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  OPEN["ProjectList opens ProjectForm through Add or Edit"] --> AUTH{"usePrivateNameFields.canManagePrivacy?"}
-  AUTH -->|No| OMIT["Privacy controls omitted. A private name field is protected"]
-  AUTH -->|Owner| DRAFT["PrivateNameFields edits Use code name and conditional Code name"]
-  DRAFT --> ACTION{"Form action"}
-  ACTION -->|Cancel| CLOSE["Close with unsaved draft discarded"]
-  ACTION -->|Save| FORM{"useEditSubmit → prepareProjectSave and parsePrivacyPatch"}
-  FORM -->|Invalid or stale| ERROR["Keep draft with error. Reopen stale edit"]
-  FORM -->|Create| CREATE["addProject sends catalogue.create. No restoration trigger"]
-  FORM -->|Edit| DIFF{"updateProject → buildCatalogueUpdate emits a diff?"}
-  DIFF -->|No| CLOSE
-  DIFF -->|Yes| UPDATE["Send catalogue.update with opening updatedAt"]
-  CREATE --> SERVER{"mutatePlanning checks planning access, revision, restricted fields and row validity"}
-  UPDATE --> SERVER
-  SERVER -->|Refused| ERROR
-  SERVER -->|Valid| TRIGGER{"isRestorationInvalidated finds an actual privacy change on the existing row?"}
-  TRIGGER -->|No| COMMIT["Commit row changes, revision and audit. Return role-projected receipt"]
-  TRIGGER -->|Yes, no pending items| DISCARD["Discard pending groups. Commit without previous history"]
-  TRIGGER -->|Yes, pending items| PROMPT{"Rollback attempt. Planning cache asks for counted consent"}
-  PROMPT -->|Cancel| KEEP["Keep unsaved draft"]
-  PROMPT -->|Save change| RETRY{"Retry original attempt with confirmedRestorationCount"}
-  RETRY -->|Count or revision changed, or refused| ERROR
-  RETRY -->|Accepted| DISCARD
-  DISCARD --> COMMIT
-  COMMIT --> DONE["acceptReceipt refreshes planning and the form closes"]
+  Entry["ProjectList opens ProjectForm through Add or Edit"] --> Owner{"usePrivateNameFields allows privacy edits?"}
+  Owner -->|no| Protected["Omit controls and disable protected Name"]
+  Owner -->|yes| Form["PrivateNameFields supplies Use code name and Code name"]
+  Form -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
+  Form -->|Save| Check["useEditSubmit parses name, privacy patch and opening row"]
+  Check -->|invalid or stale| Error["Keep draft and report error"]
+  Check -->|create| Create["addProject sends catalogue.create"]
+  Check -->|edit, unchanged| Close
+  Check -->|edit, changed| Update["updateProject sends catalogue.update with opening updatedAt"]
+  Create --> Restricted["CatalogueIntentService.save checks server restricted-field authority"]
+  Update --> Restricted
+  Restricted -->|refused| Error
+  Restricted -->|actual change to existing privacy fields| Consent["PlanningService checks restoration consent before committing"]
+  Restricted -->|valid create or ordinary update| Receipt["Commit role-projected receipt"]
+  Consent -->|accepted| Receipt
+  Consent -->|declined or refused| Keep["Keep draft open"]
+  Receipt --> Saved["useEditSubmit closes form after accepted receipt"]
 ```
 
-Owner has the private-name controls. Editor and Admin retain ordinary edit access, and Viewer and view-as-member lack planning writes. The server independently checks both planning and private-name authority. Clearing Use code name sends a privacy reset for an existing private row. `projectStateForReader` exposes a quoted code name as the projected name to non-Owners for private rows, and the real name for public rows. A stale revision refreshes planning before the next attempt.
+[Restoration consent](../REFERENCE.md#restoration-consent) covers clearing recovery and prior history, and [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers transport, projection and refresh outcomes. Protected-field validation is owned by the server even when the browser hides the controls.
 
-**Code references:** [ProjectList.tsx](../../apps/frontend/src/components/projects/ProjectList.tsx#L53) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L151) · [Write controls](../../apps/frontend/src/components/common/crudButtons.tsx#L7) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [Row checks](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L182) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L462) · [usePrivateNameFields.ts](../../apps/frontend/src/components/common/usePrivateNameFields.ts#L27) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L21) · [mutation_changes.ts](../../apps/backend/app/services/planning/mutation_changes.ts#L74) · [Confirmation retry](../../apps/frontend/src/data/planning/planningCache.ts#L416) · [Role projection](../../apps/backend/app/services/planning/state_projection.ts#L10) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465) · [restoration_pending_groups.spec.ts](../../apps/backend/tests/functional/planning/restoration_pending_batches.spec.ts#L30)
+**Code references:**
+
+- [ProjectForm](../../apps/frontend/src/components/projects/ProjectForm.tsx#L170)
+- [usePrivateNameFields](../../apps/frontend/src/components/common/usePrivateNameFields.ts#L18)
+- [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
+- [typed planning actions](../../apps/frontend/src/store/typedPlanningActions.ts#L181)
+- [CatalogueIntentService.save](../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
+- [Restricted fields](../../apps/backend/app/services/planning/restricted_fields.ts#L21)
+- [Role projection](../../apps/backend/app/services/planning/state_projection.ts#L10)
+- [Restoration consent tests](../../apps/backend/tests/functional/planning/restoration_pending_batches.spec.ts#L30)
+- [Restoration consent](../REFERENCE.md#restoration-consent)
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

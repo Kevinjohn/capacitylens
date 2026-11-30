@@ -24,12 +24,14 @@ Session records include a browser user-agent label of up to 200 characters, crea
 last-seen time and expiry. The product has no screen for viewing or revoking another member's
 sessions.
 
-**Sign-in confirmation.** An Owner can record whether each member has successfully signed in. It
-is off by default. When on, CapacityLens stores one yes-or-no value per membership, not the time
-or any site activity. Turning it off removes every live confirmation. Changing a membership's
-access state clears theirs until they sign in again. Older backups may still hold earlier values.
+**Sign-in confirmation.** The server retains an optional sign-in tracking flag, off by default. The
+browser has no toggle or confirmation column. Where the flag has been enabled, CapacityLens records
+whether each active member has signed in during that tracking period. The confirmation contains no
+activity history. Disabling tracking clears the live confirmations. A membership access change
+clears its confirmation until the member signs in again. Older backups may still contain earlier values.
 
-**Invitations.** An unused invitation expires after seven days and can be revoked at any time.
+**Invitations.** An unused invitation expires after seven days. An Owner or Admin can revoke a visible, unexpired link
+from **Outstanding invites**.
 Invitation links are stored only as digests and never shown in the app.
 
 **Audit log.** Transactional audit rows record who changed which record and which fields, not the
@@ -41,9 +43,9 @@ success, failure and throttling outcomes are not recorded in the application aud
 **Code names.** Clients and projects can have a private code name alongside the real name. This is
 access control, not encryption: the real name stays in SQLite, in operator backups and in an
 Owner's export. Only the Owner can read and manage real names and the code-name setting through
-the API; Admins, Editors and Viewers see only the code name. An Admin who views the company as the
-Owner sees what the Owner sees, including real names. A non-Owner's edits preserve the real fields
-they were never shown.
+the API; Admins, Editors and Viewers see only the code name. With **View as member**, the viewed role determines which names appear. An Owner or Admin can
+choose only an active member whose role ranks at or below their own. Edits by non-Owners preserve
+the protected fields.
 
 ## What stays in the browser
 
@@ -67,7 +69,8 @@ browser fetch images from that image host.
 **Email.** CapacityLens sends invitations, address confirmations and password-reset links through
 the operator's SMTP service. Messages contain the recipient's address and a single-use bearer
 link. Invitation links expire after seven days; address-confirmation and reset links expire after
-one hour. Password-change and reset-completion notices contain no bearer link. The product does
+one hour. Password-change, reset-completion and account-deletion notices contain no bearer link.
+The product does
 not expose an email-change route. Unknown addresses get no reset email.
 The operator is responsible for the SMTP provider's processing and retention.
 

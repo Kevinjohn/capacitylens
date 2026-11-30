@@ -1,51 +1,52 @@
-# US-TBR-07 — Undo / Redo with ⌘Z / ⌘⇧Z
+# US-TBR-07 — Undo / Redo with keyboard shortcuts
 
 As an Editor, I want keyboard shortcuts for Undo and Redo so that I can reverse planning changes quickly while preserving text entry.
 
 **Status:** Current
 
-**Access:** Editor, Admin or Owner
+**Access:** Editor, Admin or Owner to perform a history step. Company-shell shortcut capture also applies to viewers.
 
-**Entry:** Schedule (`/`)
+**Entry:** Company-shell pages → ⌘Z or Ctrl+Z; ⌘⇧Z or Ctrl+Shift+Z
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
-**Source:** [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx)
+**Source:** [globalShortcuts.ts](../../apps/frontend/src/components/app-shell/globalShortcuts.ts)
 
 ## Acceptance criteria
 
-- ⌘Z / Ctrl+Z undo and ⌘⇧Z / Ctrl+Shift+Z redo planning changes.
-- The shortcuts work on every app screen. They do not run while text entry, IME composition or a dialog owns input, or while a form has unsaved changes.
+- ⌘Z (Mac) or Ctrl+Z (Windows/Linux) requests Undo. Add Shift to request Redo. The handler also matches with Alt held or on repeated keydown.
+- The handler follows pages mounted inside the company shell. Sign-in, limited access and the unmatched page are outside that shell. It yields to inputs, textareas, native selects, editable content, IME composition, an open explicit `aria-modal="true"` element or a dirty form.
+- When the chord is captured, the browser’s default is prevented before the store checks permission and history, including for a Viewer. An unavailable direction sends no request. See [Undo / Redo toolbar buttons](US-TBR-06-undo-redo-buttons.md) for history results.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Editor presses Undo or Redo shortcut"]
-  B["Outside text entry and dialog: planning history action runs"]
-  C["While typing, a dialog is open or a form has unsaved changes: shortcut is ignored"]
-  A --> B
-  A --> C
+  A["Press Undo or Redo on a company-shell page"] --> GUARD{"Does the current input need the chord?"}
+  GUARD -->|Text entry, native select, IME, marked dialog or dirty form| KEEP["Leave the chord to the current context"]
+  GUARD -->|No| READY{"Planning has this history step ready?"}
+  READY -->|No| NONE["No planning change"]
+  READY -->|Yes| ACTION["Request the same step as from the Schedule toolbar"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Shell["useAppShellViewModel installs useGlobalShortcuts for the signed-in shell"] --> Key["handleHistoryShortcut matches Ctrl or Meta and Z"]
-  Key -->|composition, text entry, aria-modal marker or dirty form| Yield["Return before preventDefault"]
-  Key -->|eligible chord| Dispatch["preventDefault; Shift chooses redoPlanning, otherwise undoPlanning"]
-  Dispatch -->|Viewer or suspended intents| None["Store returns false"]
-  Dispatch --> Cache["planningCache.step checks revision, context and ready server history"]
-  Cache -->|unready| None
-  Cache -->|Undo ready| Undo["api.planning_undo.store"]
-  Cache -->|Redo ready| Redo["api.planning_redo.store"]
-  Undo --> History["runPlanningHistoryStep executes the stored intent"]
-  Redo --> History
-  History -->|rejects outside existing planning notice| Error["Shortcut handler sets error notice"]
+  SHELL["useAppShellViewModel installs useGlobalShortcuts"] --> KEY["handleHistoryShortcut matches Meta or Ctrl and Z even with Alt or repeat"]
+  KEY --> GUARD{"Composition, native select, text entry, open aria-modal marker or dirty form?"}
+  GUARD -->|Yes| YIELD["Return before preventDefault"]
+  GUARD -->|No| DISPATCH["preventDefault; Shift selects redoPlanning, otherwise undoPlanning"]
+  DISPATCH --> STORE{"planningSessionSlice: Viewer or intents suspended?"}
+  STORE -->|Yes| NO["Return false without a request"]
+  STORE -->|No| CACHE{"planningCache.step: context, revision and server history ready?"}
+  CACHE -->|No| NO
+  CACHE -->|Yes| CALL["Send api.planning_undo.store or api.planning_redo.store"]
+  CALL -->|Stale revision, 409 or 403| SUPPRESS["isShownByPlanningState suppresses caller toast"]
+  CALL -->|Other rejection| ERROR["Shortcut handler sets a shell notice"]
 ```
 
-The dialog check matches an explicit `aria-modal="true"` marker. The shared confirmation wrapper supplies no such marker. [US-TBR-06](US-TBR-06-undo-redo-buttons.md) traces `runPlanningHistoryStep` through the committed receipt, refusal and unconfirmed recovery.
+FormDialog and PersonScheduleSheet have the `aria-modal` marker. The shared AlertDialog, mobile Sheet and command palette content omit it. The request hands off to the [history controllers and result paths](US-TBR-06-undo-redo-buttons.md#code-flow).
 
 **Code references:**
 
@@ -55,7 +56,7 @@ The dialog check matches an explicit `aria-modal="true"` marker. The shared conf
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L74)
 - [alert-dialog.tsx](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61)
 - [AppShell.keyboard.test.tsx](../../apps/frontend/src/components/AppShell.keyboard.test.tsx#L100)
-- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L199)
+- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L219)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L620)
 - [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L126)
 - [planning_history_step_service.ts](../../apps/backend/app/services/planning/planning_history_step_service.ts#L20)

@@ -20,8 +20,10 @@ Restart the single backend process after changing its environment.
 | `CAPACITYLENS_DB` | SQLite database path. Put it in persistent storage outside the release. |
 | `CAPACITYLENS_PUBLIC_URL` | Optional public-origin override shared by emailed links, cookies and transport security. Bare HTTP(S) origin only: no credentials, path, query or fragment. Production requires HTTPS; development/test allow HTTP only on `localhost`, `127.0.0.1` or `[::1]`. |
 
-Run `node ace.js app:upgrade` with the service stopped before the first start and after each
-release. The application uses one SQLite connection and one writer process per database file.
+With the service stopped, run the database upgrade from the build directory as the service user
+with its environment file. See [first start](/self-hosting/install-without-docker#_4-upgrade-the-database-and-start-the-service)
+and [upgrades](/self-hosting/upgrades#upgrade-to-a-new-tag) for the commands. The application uses
+one SQLite connection and one writer process per database file.
 
 ## Sign-in
 
@@ -32,16 +34,22 @@ sign-in. The first identity comes from a one-time setup link printed on the serv
 node ace.js admission:bootstrap owner@example.com --role=viewer
 ```
 
-Run it from `apps/backend/build` with the service environment. The person who opens the link chooses a
-password, creates the company and becomes its Owner. Everyone after that joins through an emailed
-invitation and an Owner or Admin approval.
+Run it as the service user from `apps/backend/build` with the service environment. See
+[the setup-link command](/self-hosting/install-without-docker#_5-open) for the complete invocation.
+The person who accepts the link chooses a password, creates the company and becomes its Owner.
+Everyone after that needs invitation evidence and approval from an Owner or Admin. Each
+installation serves one company.
 
 Set `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` to a comma-separated list, for example
 `example.com,example.org`, to also require one of those address domains. Unset, any invited address
 may join.
 
-Keep `CAPACITYLENS_ALLOW_OPEN_SIGN_UP` unset unless you intentionally allow open sign-up. An
-identity that signed up openly still needs an Owner or Admin approval before it sees company data.
+Keep `CAPACITYLENS_ALLOW_OPEN_SIGN_UP` unset unless you intentionally enable the sign-up API.
+The sign-in screen has no self-service sign-up control, and the server refuses open sign-up until
+the first company exists. A person who signs up through that API still needs a confirmed
+address, invitation evidence and approval before joining. Confirmation can accept a matching
+pending invitation and record its evidence. If evidence is still missing, the operator can
+record it after the address is confirmed.
 
 SQL audit records remain active for every installation; no setting disables them.
 
@@ -60,8 +68,10 @@ hours while it runs. Use a private local directory that does not contain the liv
 unset only when you have an explicitly managed backup process. The old
 `CAPACITYLENS_BACKUP_INTERVAL_MIN` setting is no longer used.
 
-`CAPACITYLENS_BACKUP_KEEP` retains the newest READY bundles, defaulting to 48. Supply a whole
-number from 1 to 10,000; any other value stops the server at start-up. Pre-upgrade
+`CAPACITYLENS_BACKUP_KEEP` retains the newest READY bundles. The native service defaults to 48.
+The Compose example file also sets 48. Compose supplies 7 if the value is unset or empty.
+Supply a whole number from 1 to 10,000 when setting it explicitly. An invalid value stops the
+server at startup. Pre-upgrade
 bundles in the separate `pre-migration/` directory and reset archives are excluded from scheduled retention. Manual create uses `db:backup create`; run `db:backup prune` explicitly for manual retention. Check backup logs and
 completed files separately from database readiness; see [Backups and restore](/self-hosting/backups-and-restore).
 

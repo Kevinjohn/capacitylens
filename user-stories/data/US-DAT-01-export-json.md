@@ -29,7 +29,7 @@ flowchart TD
 flowchart TD
   entry["Export JSON in ImportExport calls useExportOperation.exportData"] --> request["Request the active company's server export"]
   request --> scope["CompanyExportController.show uses withActor and resolvePlanningAccess"]
-  scope -->|Verified effective reader| read["Read scoped rows in the transaction; members:manage includes inactive rows"]
+  scope -->|Verified effective reader| read["Read scoped rows in the transaction; mayReadInactive checks members:manage capability of the effective stored role"]
   read --> exportDoc["projectStateForReader projects private fields; serialize version 2 as full for Owner or redacted for other roles"]
   exportDoc --> download["downloadTextFile saves capacitylens-data.json"]
   scope -->|Refusal| error["Show an export error notice"]
@@ -38,4 +38,4 @@ flowchart TD
   download -->|Download failure| error
 ```
 
-**Code references:** [useExportOperation.ts](../../apps/frontend/src/components/import-export/useExportOperation.ts#L16) · [company_exports_controller.ts](../../apps/backend/app/controllers/company_export_controller.ts#L35) · [export.ts](../../apps/backend/start/routes/export.ts#L12) · [state_repository_service.ts](../../apps/backend/app/services/state_repository_service.ts#L28) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L14) · [company_export.spec.ts](../../apps/backend/tests/functional/company_export.spec.ts#L37) · [planning_access_service.ts](../../apps/backend/app/services/planning/planning_access_service.ts#L34)
+**Code references:** [useExportOperation.ts](../../apps/frontend/src/components/import-export/useExportOperation.ts#L16) · [company_export_controller.ts](../../apps/backend/app/controllers/company_export_controller.ts#L35) · [export.ts](../../apps/backend/start/routes/export.ts#L12) · [state_repository_service.ts](../../apps/backend/app/services/state_repository_service.ts#L28) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L14) · [company_export.spec.ts](../../apps/backend/tests/functional/company_export.spec.ts#L37) · [planning_access_service.ts](../../apps/backend/app/services/planning/planning_access_service.ts#L34)

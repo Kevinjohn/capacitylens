@@ -19,26 +19,37 @@ As an Editor, I want to archive a client so that its work leaves active views wh
 
 ```mermaid
 flowchart TD
-  A["Clients screen"] --> B["Archive client row"] --> C["Archive client? confirmation"]
-  C -->|Cancel| A
-  C -->|Archive| D["Client leaves active list"] --> E["Client appears in Archived clients"]
-  C -->|Action refused| F["Notice explains the archive failed"]
+  A["Choose Archive on the client row"] --> C["Archive client? confirmation"]
+  C -->|Cancel| Close["Close confirmation and keep active row"]
+  C -->|Archive| Send["Close confirmation and request archive"]
+  Send -->|accepted| Done["Row leaves active list; see hidden projects, phases and allocations notice when applicable"]
+  Done --> Read["Find the archived client when the archive read is available"]
+  Send -->|refused| Error["See the refusal notice"]
+  Send -->|unconfirmed| Unknown["Check whether the row was archived"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ClientList archive button opens ConfirmDialog"] --> CHOICE{"Confirmation action"}
-  CHOICE -->|Cancel| CLOSE["Close dialog"]
-  CHOICE -->|Archive| SEND["useLifecycleOperations.archive for clients sends catalogue.archive and closes dialog immediately"]
-  SEND --> SERVER{"mutatePlanning checks planning authorization and revision. transitionLifecycle requires an active scoped row"}
-  SERVER -->|Refused| ERROR["Show error. Planning cache refreshes on conflict"]
-  SERVER -->|Accepted| WRITE["Set archivedAt on the target row. Commit revision and audit with projected receipt"]
-  WRITE --> NEXT["acceptReceipt refreshes active data. Active projection hides descendants and affected bookings."]
-  NEXT --> IMPACT["buildArchiveImpactNotice displays nonzero counts from receipt.archived"]
+  Entry["ClientList opens ConfirmRemoveDialog for archive"] --> Confirm{"Confirmation action"}
+  Confirm -->|Cancel| Close["Close without dispatch"]
+  Confirm -->|Archive| Send["useLifecycleOperations.archive queues catalogue.archive with endsHistory"]
+  Send --> Srv["transitionLifecycle requires an active scoped client and sets archivedAt"]
+  Srv -->|accepted receipt| Done["acceptReceipt applies the active projection; dependent projects, phases, activities, placeholders and bookings leave active views"]
+  Done --> Refresh["useLifecycleOperations calls invalidateInactiveReads; receipt can show newly hidden counts"]
+  Srv -->|refused or unconfirmed| Error["Shared planning flow reports the outcome"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. Archive data is read through the Editor recovery section or the Owner/Admin inactive section. The active projection determines descendant visibility from retained links. `useLifecycleOperations` skips dispatch after a company change. `endsHistory` omits the history id and `notifyInactiveDataChanged` refreshes the inactive list. The list offers Restore for reversal. The server also refuses archiving Internal. The transaction archives only the client row. Receipt counts cover newly hidden projects, phases and allocations, with no notice when all of those counts are zero.
+Only the client row gets `archivedAt`. Its active projection hides dependent projects, phases, activities, placeholders and bookings without removing the stored links. The queued callback checks that the active company still matches before dispatch. The confirmation closes immediately. Restore is available from the archive. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the acknowledged, refused and unconfirmed write outcomes. [Archived records](../REFERENCE.md#archived-records) traces the role-specific archive reads.
 
-**Code references:** [ClientList.tsx](../../apps/frontend/src/components/clients/ClientList.tsx#L49) · [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L51) · [planning_writer_service.ts](../../apps/backend/app/services/planning/planning_writer_service.ts#L73) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465) · [Archive access split](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L317) · [Editor recovery controls](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L282) · [Editor recovery read](../../apps/backend/app/services/planning_service.ts#L181) · [useInactiveCompanyData.ts](../../apps/frontend/src/hooks/useInactiveCompanyData.ts#L17) · [Inactive state authority](../../apps/backend/app/controllers/company_state_controller.ts#L32) · [Ancestor lookup](../../apps/frontend/src/components/common/archivedEntityRows.ts#L74) · [Editor recovery projection](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L25) · [impact.ts](../../packages/shared/src/domain/lifecycle/impact.ts#L45) · [ClientList.tsx](../../apps/frontend/src/components/clients/ClientList.tsx#L94) · [archiveImpactCopy.ts](../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
+**Code references:**
+
+- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L88)
+- [ConfirmRemoveDialog](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L44)
+- [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
+- [Archive projection](../../packages/shared/src/domain/lifecycle/projection.ts#L36)
+- [Impact notice](../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
+- [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
+- [Archived records](../REFERENCE.md#archived-records)
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

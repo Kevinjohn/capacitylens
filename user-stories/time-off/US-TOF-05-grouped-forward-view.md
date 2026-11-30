@@ -10,7 +10,7 @@ As a company member, I want current and future time off grouped by resource so t
 
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 
-**Source:** [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx)
+**Source:** [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx)
 
 ## Acceptance criteria
 
@@ -21,11 +21,9 @@ As a company member, I want current and future time off grouped by resource so t
 
 ```mermaid
 flowchart TD
-  N1["Open Time off page"]
-  N2["entries are grouped by resource and show current/future time off"]
-  N3["past entries are omitted from this view but retained"]
-  N1 --> N2
-  N2 --> N3
+  Page["Open Time off → Personal time off"] --> Eligible{"Any entries in the forward view?"}
+  Eligible -->|yes| List["Scan current and future entries grouped by resource"]
+  Eligible -->|no| Empty["See No time off booked"]
 ```
 
 ## Code flow

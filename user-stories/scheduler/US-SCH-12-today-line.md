@@ -8,48 +8,51 @@ As an Editor, I want today marked on the timeline so that I can orient myself wi
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#change-the-weeks-on-screen)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
 ## Acceptance criteria
 
-- When today, in the company time zone, falls within the loaded timeline range, a vertical line marks it on every resource row; when day columns are shown, the date header also highlights today. After navigating to a range that excludes today, neither appears.
-- After midnight in the company time zone, the marker moves to the new date when the schedule next reads the company's data: within a minute while the tab is visible, or when the tab becomes visible again.
+- When today, in the company time zone, falls within the loaded timeline range, a vertical line marks it on every resource row; when day columns are shown, the date header also highlights today. Both cues can remain on the materialised timeline while scrolled outside the viewport. They are absent when today is outside the materialised range.
+- After midnight in the company time zone, the marker moves on the next successful eligible planning read. For a visible tab with a selected company, the session check runs every minute and on qualifying focus or visibility changes. A successful eligible check can trigger the planning read.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Viewer opens Schedule"]
-  B["Today is inside the loaded timeline range"]
-  C["Today marker appears"]
-  D["Today is outside the loaded timeline range"]
-  E["No marker appears"]
-  A --> B
-  B --> C
-  B --> D
-  D --> E
+  A["Viewer opens or pans the Schedule"] --> B{"Company Today inside the loaded timeline?"}
+  B -->|yes| Marks["Render row line and day-header highlight where enabled"]
+  Marks -->|Pan the cues out of view| CLIP["The cues can remain on the loaded timeline off screen"]
+  B -->|no| None["Show no Today marker"]
+  A -->|next successful eligible read| New["Apply company Today and redraw markers for the loaded range"]
+  New --> B
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Auth["AuthProvider rechecks visible session on focus, visibility or interval"] -->|signed in with active company| Read["refreshPlanning → readPlanning resolves company Today"]
-  Auth -->|hidden, no company, or session check fails| NoRead["No refresh from this trigger"]
-  Read --> Cache["Accept fresh Today in full or unchanged-revision reply"]
+  Entry["PlanningRefreshLifecycle observes company entry"] --> Read["refreshPlanning → readPlanning resolves company Today"]
+  Auth["AuthProvider rechecks the visible session"] -->|successful recheck with company| Check["revalidatePlanning checks planning phase and 30-second throttle"]
+  Check -->|ready and eligible| Read
+  Check -->|read error| Read
+  Check -->|unsettled or throttled| Skip["Skip this revision check"]
+  Read -->|full or accepted unchanged reply| Cache["Apply Today; keep existing rows for unchanged revision"]
+  Read -->|failed| Failed["Expose planning read error"]
   Cache --> View["useSchedulerGridModel computes todayX for materialized range"]
-  View -->|in range| Line["ResourceLaneLayers draws Today line"]
+  View -->|in range| Line["ResourceLane draws Today line"]
   View -->|out of range| None["No row line"]
-  Cache --> Header["DateHeader highlights matching day where fine day tier renders"]
+  Cache --> Header["DateHeader highlights the matching day when the day tier renders"]
 ```
 
-On failed refresh the client has no new authoritative date to apply. The visible-tab interval is 60 seconds.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the read, scope and retry outcomes. The minute interval triggers a session check. A same-revision planning reply can advance Today without replacing rows.
 
 **Code references:**
 
-- [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L100)
+- [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L75)
+- [planningRefresh.ts](../../apps/frontend/src/store/planningRefresh.ts#L7)
+- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L183)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L239)
 - [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L191)

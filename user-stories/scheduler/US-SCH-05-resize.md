@@ -15,18 +15,24 @@ As an Editor, I want to resize an allocation by its edge so that I can change it
 ## Acceptance criteria
 
 - Dragging either edge changes the allocation date range by whole days. Unless Ignore working days is set, an edge dropped on a non-working day moves on to the next working day in the drag direction.
-- The allocation remains at least one day long.
-- While the save is in flight the bar shows at its new date range, faded and not draggable; a refusal returns it to its confirmed place.
+- The dragged edge clamps at the opposite edge, preserving at least one day. A resource with no effective working day can block the resize before date calculation unless the override applies. The server checks changed placement against personal availability on the scheduled dates.
+- While the write is pending, the proposed bar is faded, marked busy and has pointer interaction disabled. A refusal restores the confirmed placement. A stale revision or ordinary 409 can refresh the Schedule and restore write availability without a separate warning. A 403 generally uses the shell’s refusal alert. Other surfaced errors can produce a caller notice. An accepted change can still leave an error if the follow-up read fails.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Editor drags an allocation edge"]
-  B["The bar previews its snapped date range"]
-  C["Release saves the updated dates; a refusal leaves the booking unchanged"]
-  A --> B
-  B --> C
+  A["In Work mode an Editor drags an allocation edge"] --> Preview["The preview shows the proposed span"]
+  Preview -->|Cancel or unchanged placement| Idle["Clear the preview"]
+  Preview -->|Release below drag threshold| Edit["Open Edit allocation"]
+  Preview -->|release| Release["Check the final drop"]
+  Release -->|preflight refused| Blocked["An ineffective week without override can block the resize"]
+  Release -->|eligible change| Pending["Proposed dates and any changed hours are shown on the pending bar"]
+  Pending -->|accepted| Saved["See the resized booking, Allocation moved and any cap warning"]
+  Pending -->|403 or other surfaced refusal| Error["Confirmed placement returns. The shell or action can show the refusal"]
+  Pending -->|Stale revision or 409| Conflict["Canonical refresh can restore the confirmed bar silently"]
+  Pending -->|unconfirmed| Unknown["Check the Schedule to see whether the booking changed"]
+  Saved -->|follow-up read fails| Refresh["See read error until a successful refresh"]
 ```
 
 ## Code flow
@@ -39,19 +45,24 @@ flowchart TD
   Gesture -->|release| Guard["commitPointerGesture stops zero delta and checks effective days"]
   Guard -->|unchanged| Cancel
   Guard -->|no effective days without override| Notice["Show error; no request"]
-  Guard -->|valid| Dates["resolveGesture keeps range ordered and derives Days-mode load"]
+  Guard -->|valid| Dates["resolveGestureResult clamps the dragged edge and derives Days-mode load"]
   Dates --> Diff["savePointerCommit → updateAllocation"]
   Diff -->|no diff| Cancel
-  Diff -->|changes| Commit["commit checks live access and revision; allocation.update writes dates and any load change"]
-  Commit -->|committed and reconciled| Done["Show advisory and cap warning when work could not be preserved"]
-  Commit -->|refused| Error["Show refusal; stale revision refreshes"]
+  Diff -->|changes| Intent["sendPlanningIntent sends allocation.update"]
+  Intent --> Pending["applyPendingVisualOverlay draws the proposed range and load"]
+  Intent --> Commit["Check live access and revision. Validate scheduled dates against availability before writing changed dates or load"]
+  Commit -->|accepted receipt| Done["Show Allocation moved with any receipt advisory and cap warning"]
+  Commit -->|Refused| Error["Apply NAV-04 refusal handling. Conflict refresh can be silent"]
   Commit -->|lost or invalid reply| Unknown["Canonical read can show saved span"]
 ```
 
 The grip keeps the source row. Hours mode preserves daily load. A measured Days-mode resize can cap the derived load at 24 hours per day and show a warning after a usable receipt.
 
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) distinguishes a refusal, an unconfirmed write, a response discarded after a context switch and an accepted receipt whose follow-up read failed. An advisory or move notice can appear with that read error. See [planning error recovery](../navigation/US-NAV-04-persist-error-banner.md) for alert and caller-notice branches.
+
 **Code references:**
 
+- [AllocationBar busy state](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L369)
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L70)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts#L126)
@@ -61,8 +72,5 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 - [allocationDrag.ts](../../apps/frontend/src/components/scheduler/allocationDrag.ts#L24)
 - [gestureMath.ts](../../apps/frontend/src/lib/gestureMath.ts#L81)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L74)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [pendingVisualOverlay.ts](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
 - [AllocationBar.resize.interaction.test.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.resize.interaction.test.tsx#L155)

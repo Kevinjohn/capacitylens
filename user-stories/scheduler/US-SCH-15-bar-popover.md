@@ -8,24 +8,24 @@ As an Editor, I want allocation details available on hover or focus so that I ca
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#check-a-booking-s-details)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
 ## Acceptance criteria
 
-- Hovering over or focusing an allocation bar opens its detail popover.
-- The popover shows the activity name; **{project} · {client}** when attributed; the date range; hours per day (not in Blocks mode or for external resources); **Tentative** or **Completed** when applicable; **Series through {end}** for a repeating allocation; the Task when Show task field in schedule is on; and the Note when present.
+- In Work mode, hovering over or focusing an allocation bar opens its detail popover. Escape, blur, pointer leave or an editor’s pointer-down on the bar dismisses it, including a click below the drag threshold.
+- The popover shows the activity name; **{project} · {client}** when both are available, or just the available project or client; the date range; hours per day (not in Blocks mode or for external resources); **Tentative** or **Completed** when applicable; **Series through {end}** for a repeating allocation; the Task when Show task field in schedule is on; and the Note when present.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Point to or focus an allocation bar"]
-  B["Its detail popover appears"]
-  C["Pointer moves away or focus leaves: the popover closes"]
-  A --> B
-  B --> C
+  Mode["Viewer uses Work mode"] --> A["Point to or focus an allocation bar"]
+  A --> B["Inspect details without opening the edit form"]
+  B -->|pointer leaves, focus moves, or Escape| C["Close popover"]
+  B -->|Editor presses pointer down| C
+  B -->|eligible editor activates bar| Edit["Open edit form"]
 ```
 
 ## Code flow
@@ -38,10 +38,10 @@ flowchart TD
   Open --> View["AllocationBar gates TooltipRoot and BarPopover on open and idle"]
   View --> Details["Render safe projected attribution, dates and details"]
   View -->|blur, pointer leave or Escape| Close["Clear popoverOpen"]
-  View -->|editor gesture starts| Close
+  View -->|Editor pointer-down before threshold| Close
 ```
 
-Projected attribution may contain both client and project or just the one available value. The accessible name provides a separate spoken description.
+Projected attribution may contain both client and project or just the one available value. The spoken bar name gives note presence for writers and the note text for readers when present. See [Edit an allocation](../allocation/US-ALL-02-edit.md) for editor activation.
 
 **Code references:**
 

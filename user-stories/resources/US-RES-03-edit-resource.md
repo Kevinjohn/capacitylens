@@ -10,49 +10,54 @@ As an Editor, I want to edit a resource’s details so that the roster and sched
 
 ## Acceptance criteria
 
-| Field                 | Control          | Required/default/conditions                                                                         |
-| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------- |
-| Name                  | Text field       | Current value prefilled; required for people, optional for placeholders                             |
-| Role                  | Text field       | Current value prefilled; optional                                                                   |
-| Discipline            | Picker           | Current value prefilled; shown when disciplines are enabled and at least one exists                 |
-| Engagement            | Segmented choice | People only; current value prefilled, Studio or Supplementary                                       |
-| Bound project         | Picker           | Placeholders only; current project prefilled and required                                           |
-| Start date / End date | Date fields      | People only; current values prefilled; optional and inclusive; End date cannot be before Start date |
-| Working days          | Weekday picker   | People only; current values prefilled; at least one weekday Full day or Half day                    |
+| Field                  | Control          | Required/default/conditions                                                                                                                                                |
+| ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name / Name (optional) | Text field       | Prefilled. Required for a person and optional for a placeholder                                                                                                            |
+| Job title              | Text field       | Optional, prefilled                                                                                                                                                        |
+| Discipline             | Picker           | Prefilled or **— None —** when unassigned. Shown when disciplines are enabled and there is an active option. See [Discipline assignment](US-RES-08-discipline-grouping.md) |
+| Engagement             | Segmented choice | People only. Prefilled with Studio or Supplementary                                                                                                                        |
+| Bound project          | Picker           | Placeholders only. Required and prefilled. Active scoped options use projected Client / Project labels. An unavailable current project is retained as a disabled option    |
+| Start date / End date  | Date fields      | People only. Prefilled or blank. Optional and inclusive. End date cannot precede Start date                                                                                |
+| Working days           | Weekday radios   | People only. Prefilled. At least one day must be Full day or Half day                                                                                                      |
 
-- **Save** updates the resource with the selected kind-specific fields; invalid required values keep the form open with an error. **Cancel** closes without saving.
+- Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
+- **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish. An unchanged draft can close without a mutation. If the row changed while open, close and reopen to reapply the edits.
+- Clearing availability dates removes those bounds. The server can refuse a placeholder project change that conflicts with its existing bookings.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Resources screen"] --> B["Edit person or placeholder"] --> C["Change fields shown for its kind"] --> D["Save"]
-  D -->|valid| E["Updated resource appears in list and schedule"]
-  D -->|invalid| F["Form stays open with error"]
-  C --> G["Cancel"] --> H["Form closes without saving"]
-
-  D -->|server refuses save| X["Error stays visible in the form"]
+  OPEN["Choose Edit on a person or placeholder"] --> DRAFT["Change the fields shown for that kind"]
+  DRAFT -->|Cancel| CLOSE["Close form"]
+  DRAFT -->|Save| SAVE{"Save outcome"}
+  SAVE -->|Invalid fields| FIELD["Form stays open with an error"]
+  SAVE -->|Request refused or outcome unknown| ERROR["Open form reports a problem. Check planning status before retrying"]
+  SAVE -->|Acknowledged| DONE["Current row and Schedule can show the changes"]
+  SAVE -->|Cancel while saving| CLOSE
+  DONE -->|Planning refresh still outstanding| WAIT["Wait for the current planning read before another edit"]
+  SAVE -->|Row changed| STALE["Close and reopen before trying again"]
+  SAVE -->|Unchanged| CLOSE
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ResourceList → EditButton opens ResourceForm"] --> ACTION{"Form action"}
+  ENTRY["ResourceList EditButton opens ResourceForm with the opening row"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepareResourceSave via useResourceSubmit"}
-  FORM -->|Invalid draft| FIELD["Show field error and keep draft"]
-  FORM -->|Valid draft| STALE{"Opening row still current?"}
-  STALE -->|No| REOPEN["Show stale error. Reopen the form before applying edits"]
-  STALE -->|Yes| DIFF{"updateResource → buildResourceUpdate produces a change?"}
-  DIFF -->|No| CLOSE
-  DIFF -->|Yes| SEND["sendPlanningIntent sends resource.update with opening updatedAt"]
-  SEND --> SERVER{"PlanningMutationsController.store → mutatePlanning authorizes and checks revision, then executes intent"}
-  SERVER -->|Rejected| ERROR["Keep draft and show error"]
-  SERVER -->|Valid| COMMIT["Commit row, revision and audit. Return role-projected receipt"]
-  COMMIT --> DONE["acceptReceipt refreshes planning. Close form. ResourceList and Schedule use the projected row."]
+  ACTION -->|Save| FORM["useEditSubmit calls prepare: prepareResourceSave parses fields and builds the kind-specific patch"]
+  FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
+  FORM -->|Prepared| STALE{"useEditSubmit opening basis still current?"}
+  STALE -->|No| REOPEN["Show form error asking to reopen"]
+  STALE -->|Yes| DIFF{"updateResource prepares a changed intent?"}
+  DIFF -->|No intent or store blocked| CLOSE
+  DIFF -->|Changed| SEND["sendPlanningIntent sends resource.update with opening updatedAt"]
+  SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
+  SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The write goes through `POST /api/v1/companies/:companyId/planning/mutations` with admitted company access. The planning cache refreshes on a stale revision and reconciles an uncertain write before another attempt. Footer Cancel closes the form, including during a pending save. The dispatched save can still settle. A person edits Engagement and availability. An enabled placeholder edits its required Bound project and has no personal availability controls. The active list excludes hidden ancestry. The form can show a disabled fallback if supplied a row with an unavailable current project. The server refuses a kind conversion or a bound-project change incompatible with existing bookings. Hidden compatibility hours, employment and person avatar are carried forward. `useResourceSubmit` fences form callbacks by the mounted dialog and submitted company. A late completion cannot close or mark a different company’s form.
+The person edit preserves compatibility hours, existing employment and the avatar. Project and date wire behavior is defined in the intent. A late completion cannot close or mark a different company’s resource form. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
-**Code references:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L129) · [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L178) · [dependents.ts](../../packages/shared/src/domain/assertions/dependents.ts#L73) · [projectOptions.ts](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [Write controls](../../apps/frontend/src/components/common/crudButtons.tsx#L7) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [Row checks](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)
+**Code references:** [Text validation](../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L178) · [dependents.ts](../../packages/shared/src/domain/assertions/dependents.ts#L73) · [projectOptions.ts](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351)

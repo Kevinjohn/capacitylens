@@ -6,8 +6,8 @@ visible control names and current form fields. Keep implementation contracts in
 
 Copy only the story example when creating a story; replace its content with source-backed details.
 Keep the writing and maintenance guidance in this template, outside individual stories. The example
-shows a form excerpt; a completed story must cover every relevant field. Its guide, source and test
-paths are relative to the story's area folder. Omit the optional Coverage line when no useful test
+covers the fields on a create form. Its guide, source and test paths are relative to the story's
+area folder. Omit the optional Coverage line when no useful test
 link exists. For actions without input fields, use the controls/results alternative below and adapt
 both diagrams to the actual journey.
 
@@ -16,7 +16,7 @@ both diagrams to the actual journey.
 ````markdown
 # US-XXX-NN — Action title
 
-As an Editor, I want to create a project and assign it to a client so that I can schedule people to work on it.
+As an Editor, I want to create a project so that the team can schedule work against it.
 
 **Status:** Current
 **Access:** Editor and above.
@@ -27,38 +27,49 @@ As an Editor, I want to create a project and assign it to a client so that I can
 
 ## Acceptance criteria
 
-| Field  | Control       | Required/default/conditions                                              |
-| ------ | ------------- | ------------------------------------------------------------------------ |
-| Name   | Text input    | Required; initially blank.                                               |
-| Client | Client picker | Required; no default; Internal first, then other active clients by name. |
+| Field         | Control         | Required/default/conditions                                                                     |
+| ------------- | --------------- | ----------------------------------------------------------------------------------------------- |
+| Name          | Text input      | Required, initially blank, at most 100 characters after trimming.                               |
+| Client        | Client picker   | Required, initially unset. Internal first and other active clients by name.                     |
+| Colour        | Preset swatches | Starts at the project palette default. Hidden for Internal, which displays in neutral grey.     |
+| Use code name | Switch          | Owner only, off by default.                                                                     |
+| Code name     | Text input      | Required when Use code name is on. Initially blank, at most 100 characters after normalisation. |
+
+- **Save** submits valid details. The form closes on success and stays open on refusal.
+- **Cancel** closes the draft. During submission, **Save** and the form fields are disabled.
+  **Cancel** stays available and closes the form without cancelling a request already sent.
 
 ## User flow
 
 ```mermaid
 flowchart TD
     A["Open Projects and choose Add project"] --> B["Enter project details"]
-    B --> C{"Save or cancel?"}
-    C -->|cancel| D["Close without saving"]
-    C -->|save| E{"Details valid?"}
-    E -->|no| F["Correct the highlighted fields"]
-    F --> B
-    E -->|yes| G["Project appears in the list"]
+    B -->|Cancel| C["Close the draft"]
+    B -->|Save| I["Submit the change"]
+    I -->|Cancel while pending| H["Close the form while the request continues"]
+    I -->|Reply while open| D{"Save accepted?"}
+    D -->|Correctable refusal| E["Read the error and correct the form"]
+    E --> B
+    D -->|Outcome unknown| F["Check the project list before trying again"]
+    D -->|Accepted| G["Project appears in the list"]
 ```
 
 ## Code flow
 
-This example shows the form-to-store boundary.
+This example traces the form through the store handoff. See the
+[shared planning write](../REFERENCE.md#planning-reads-and-writes) for the server and receipt.
 
 ```mermaid
 flowchart TD
-    A["ProjectList: setCreating(true)"] --> B["ProjectForm: useProjectSubmit"]
-    B --> C{"parseName / validateProjectClient / validatePresetColor"}
-    C -->|invalid| D["useFieldError.fail: keep form open"]
-    C -->|valid| E["saveProject: addProject store action"]
-    E -->|created| F["onClose: hide ProjectForm"]
+    A["ProjectList opens ProjectForm"] --> B["prepareProjectSave validates the fields"]
+    B -->|Invalid| C["useFieldError keeps the form open"]
+    B -->|Valid| D["useEditSubmit runs the returned callback to call addProject"]
+    D --> E["Shared planning write"]
+    E -->|Accepted| F["useEditSubmit calls onSaved"]
+    E -->|Refused or unconfirmed| G["Report the error and keep the form available"]
 ```
 
-**Code references:** [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx), [ProjectForm](../../apps/frontend/src/components/projects/ProjectForm.tsx)
+**Code references:** [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx), [ProjectForm](../../apps/frontend/src/components/projects/ProjectForm.tsx), [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts)
 ````
 
 ## Actions without input fields
@@ -115,7 +126,8 @@ action. Keep both diagrams in these stories; navigation and read-only actions do
   server writes. The disposable demo uses the same server path.
 - Link the implementation files under **Code references**. A code label must name an existing
   symbol or clearly identify an absent or intended control. State the scope when a diagram
-  stops at a shared boundary.
+  stops at a shared boundary. Name the last verified call and link directly to the shared trace.
+  Keep materially different refusals, no-ops and outcomes after commit visible.
 - For hidden, removed or planned features, label the intended user journey as unavailable.
   The code diagram shows the actual missing entry point and any retained support; it must
   not imply an unavailable journey currently executes.

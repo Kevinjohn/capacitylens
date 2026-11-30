@@ -4,53 +4,56 @@ As an Editor, I want to add a person with a role, working pattern and optional t
 
 **Status:** Current
 **Access:** Editor and above (Editor, Admin, Owner)
-**Entry:** Resources screen → Add resource
+**Entry:** Resources screen → Add resource or Add your first resource
 **Documentation:** [Guide](../../docs-src/using/resources.md)
 **Source:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx)
 
 ## Acceptance criteria
 
-| Field        | Control          | Required/default/conditions                                                                                                |
-| ------------ | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Name         | Text field       | Required                                                                                                                   |
-| Role         | Text field       | Optional                                                                                                                   |
-| Discipline   | Picker           | Optional; "— None —" by default; shown when disciplines are enabled and at least one exists                                |
-| Engagement   | Segmented choice | Studio or Supplementary; defaults to Studio                                                                                |
-| Start date   | Date field       | Optional; unbounded when blank                                                                                             |
-| End date     | Date field       | Optional; unbounded when blank; cannot be before Start date                                                                |
-| Working days | Weekday picker   | Monday–Friday default Full day; Saturday and Sunday default Not working; at least one weekday must be Full day or Half day |
+| Field        | Control          | Required/default/conditions                                                                                                                                                  |
+| ------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name         | Text field       | Required, initially blank                                                                                                                                                    |
+| Job title    | Text field       | Optional, initially blank                                                                                                                                                    |
+| Discipline   | Picker           | Optional, initially blank with **— None —**. Shown when disciplines are enabled and there is an active option. See [Discipline assignment](US-RES-08-discipline-grouping.md) |
+| Engagement   | Segmented choice | Studio or Supplementary, initially Studio                                                                                                                                    |
+| Start date   | Date field       | Optional and inclusive, initially blank for no lower bound                                                                                                                   |
+| End date     | Date field       | Optional and inclusive, initially blank for no upper bound. Cannot precede Start date                                                                                        |
+| Working days | Weekday radios   | Monday–Friday Full day, Saturday and Sunday Not working. At least one day must be Full day or Half day                                                                       |
 
-- **Save** adds the person to the People list; valid values are retained.
+- Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
+- **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish. An acknowledged addition appears in People and on eligible Schedule rows.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Resources screen"] --> B["Add person"] --> C["Enter Name and optional details"] --> D["Set working pattern and optional dates"] --> E["Save"]
-  E -->|valid| F["Person appears in People"]
-  E -->|invalid| G["Form stays open with error"]
-  C --> H["Cancel"] --> I["Form closes without saving"]
-
-  E -->|server refuses save| X["Error stays visible in the form"]
+  OPEN["Choose Add resource or Add your first resource"] --> DRAFT["Enter Name, optional details and working pattern"]
+  DRAFT -->|Cancel| CLOSE["Close form"]
+  DRAFT -->|Save| SAVE{"Save outcome"}
+  SAVE -->|Invalid fields| FIELD["Form stays open with an error"]
+  SAVE -->|Request refused or outcome unknown| ERROR["Open form reports a problem. Check planning status before retrying"]
+  SAVE -->|Acknowledged| DONE["Person appears in People"]
+  SAVE -->|Cancel while saving| CLOSE
+  DONE -->|Planning refresh still outstanding| WAIT["Wait for the current planning read before another edit"]
+  SAVE -->|Create blocked| OPENFORM["Form stays open"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ResourceList Add resource or PeopleSections editable empty-state action opens ResourceForm for person"] --> ACTION{"Form action"}
+  ENTRY["ResourceList opens person ResourceForm"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepareResourceSave via useResourceSubmit"}
-  FORM -->|Invalid draft| FIELD["Show field error and keep draft"]
-  FORM -->|Valid draft| CREATE{"addResource → buildResourceCreate"}
-  CREATE -->|Blocked create| OPEN["Keep form open"]
+  ACTION -->|Save| FORM["useEditSubmit calls prepare: prepareResourceSave parses person fields and builds working-pattern and availability patch"]
+  FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
+  FORM -->|Prepared| CREATE{"addResource → buildResourceCreate"}
+  CREATE -->|Blocked| HOLD["Keep form open"]
   CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
-  SEND --> SERVER{"PlanningMutationsController.store → mutatePlanning authorizes and checks revision, then executes intent"}
-  SERVER -->|Rejected| ERROR["Keep draft and show error"]
-  SERVER -->|Valid| COMMIT["Commit row, revision and audit. Return role-projected receipt"]
-  COMMIT --> DONE["acceptReceipt refreshes planning. Close form. Person appears in the active roster and eligible Schedule rows."]
+  SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
+  SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The write goes through `POST /api/v1/companies/:companyId/planning/mutations` with admitted company access. The planning cache refreshes on a stale revision and reconciles an uncertain write before another attempt. Footer Cancel closes the form, including during a pending save. The dispatched save can still settle. The person form supplies Studio, permanent employment, fixed compatibility hours and the initial working pattern. It validates required Name, optional Job title, working days and date order. Discipline is conditional. `useResourceSubmit` fences form callbacks by the mounted dialog and submitted company. A late completion cannot close or mark a different company’s form.
+`useResourceSubmit` fences completion by the mounted dialog and submitted company. New people get permanent employment and the compatibility value of eight hours. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
-**Code references:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L129) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L52) · [ResourceAvailabilityFields.tsx](../../apps/frontend/src/components/resources/ResourceAvailabilityFields.tsx#L25) · [Write controls](../../apps/frontend/src/components/common/crudButtons.tsx#L7) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [Row checks](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)
+**Code references:** [Text validation](../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L52) · [ResourceAvailabilityFields.tsx](../../apps/frontend/src/components/resources/ResourceAvailabilityFields.tsx#L25) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315)

@@ -31,21 +31,18 @@ through [an ownership transfer](#hand-the-company-to-someone-else). An Admin can
 or change the role of any other member except the Owner. Nobody, not even the Owner, can suspend or
 change the role of the Owner or themselves.
 
-![Members table showing roles, Resource links and row actions](../screenshots/flows/team_access_members.png)
-
 **Team & access** lists members by role, Owner first. Suspended members move to the collapsed
 **No longer active** table beneath.
 [Change a member's role or schedule row](/admin/invite-teammates#managing-someone-who-already-joined)
 covers each action. If a company has no Owner at all, follow
-[A company has no Owner](/self-hosting/incidents#a-company-has-no-owner).
+[the guidance for a company with no Owner](/self-hosting/incidents#a-company-has-no-owner).
 
 ## Tell sign-ins, members and people apart
 
 Three separate things can look like a [person](/reference/glossary#person) in the interface:
 
 - A **sign-in identity**: the email and password someone uses to reach CapacityLens. A production
-  installation contains one company; the disposable demo has one fictional demo company and a development sign-in
-  identities.
+  installation contains one company; the disposable demo has one fictional company and a development sign-in.
 - A **member**: that identity's role in the installation's company, created by
   [inviting them](/admin/invite-teammates).
 - A **person** on the schedule: a row that can receive bookings and time off.

@@ -32,13 +32,13 @@ who is busy, who has room and who is about to be buried, and move work before it
 
 It is free and open source (GPL-3.0), with no paid tier and no hosted version. You run it on your
 own server, and the only cost is that server
-([server size](https://kevinjohn.github.io/capacitylens/self-hosting/install.html#server-size)).
+([host requirements](https://kevinjohn.github.io/capacitylens/self-hosting/install.html#host-requirements)).
 
 ## Get started
 
-**Manage the hosting?** Clone a release tag and build it on a host that runs Node 24, ending with
-opening the setup link. You manage HTTPS, backups and upgrades:
-[install CapacityLens](https://kevinjohn.github.io/capacitylens/self-hosting/index.html).
+**Manage the hosting?** Choose your release’s installation instructions. You manage HTTPS,
+backups and upgrades:
+[install CapacityLens](https://kevinjohn.github.io/capacitylens/self-hosting/install.html#choose-instructions-for-your-release).
 
 **Own the company?** Open the setup link, create the company, invite an Admin:
 [set up your company](https://kevinjohn.github.io/capacitylens/owner/index.html).
@@ -78,7 +78,9 @@ demo company's schedule opens automatically.
 - **Time off in the same picture:** each person's time off, company closures, and start and end dates sit
   beside the work.
 - **How full everyone is:** utilisation per person and across the weeks on screen.
-- **Server-owned scheduling:** a connection is required; failed requests show an error and retry controls.
+- **Server-owned scheduling:** a connection is required. Planning read failures appear in the
+  application. An initial company-directory failure can leave the entry screen on **Loading**
+  without a retry control.
 - **Your own server:** your data in one SQLite file you control, under GPL-3.0.
 
 ## What it deliberately isn't
@@ -99,6 +101,10 @@ run, with no licence fee. If you need budgets, timesheets, hour-level booking or
 one of them.
 
 ## Install it
+
+The current source uses the repository installation below. Use it with a release tag that
+documents that method. For the published alpha, follow the archive instructions in the
+[v0.75.0-alpha.1 release notes](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1).
 
 On a Linux host with systemd, Git, Node 24 installed system-wide, pnpm, the `python3`, `make` and
 `g++` build tools, Caddy (or another HTTPS proxy on the same machine) and your domain's DNS pointing
@@ -125,8 +131,7 @@ Whoever manages your hosting handles ongoing maintenance. The operator guides co
 [configuration](https://kevinjohn.github.io/capacitylens/self-hosting/configuration.html),
 [backups](https://kevinjohn.github.io/capacitylens/self-hosting/backups-and-restore.html),
 [upgrades](https://kevinjohn.github.io/capacitylens/self-hosting/upgrades.html) and
-[monitoring](https://kevinjohn.github.io/capacitylens/self-hosting/monitoring.html). Each tagged
-release also publishes Docker images; see
+[monitoring](https://kevinjohn.github.io/capacitylens/self-hosting/monitoring.html). For tags that publish API and web images, see
 [Install with Docker](https://kevinjohn.github.io/capacitylens/self-hosting/install-with-docker.html).
 For the native installation, proxies in separate containers or on separate machines are not yet
 supported; use the same-machine proxy setup. Sign-in is by password,

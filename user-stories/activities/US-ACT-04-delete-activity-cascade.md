@@ -19,26 +19,37 @@ As an Editor, I want to archive an activity so that its allocations leave active
 
 ```mermaid
 flowchart TD
-  A["Activities screen"] --> B["Archive activity row"] --> C["Archive activity? confirmation"]
-  C -->|Cancel| A
-  C -->|Archive| D["Activity leaves active section; allocations are hidden"] --> E["Activity appears in Archived activities"]
-  C -->|Action refused| F["Notice explains the archive failed"]
+  A["Choose Archive on the activity row"] --> C["Archive activity? confirmation"]
+  C -->|Cancel| Close["Close confirmation and keep active row"]
+  C -->|Archive| Send["Close confirmation and request archive"]
+  Send -->|accepted| Done["Row leaves active list; see hidden allocations notice when applicable"]
+  Done --> Read["Find the archived activity when the archive read is available"]
+  Send -->|refused| Error["See the refusal notice"]
+  Send -->|unconfirmed| Unknown["Check whether the row was archived"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  ENTRY["ActivityList archive button opens ConfirmDialog"] --> CHOICE{"Confirmation action"}
-  CHOICE -->|Cancel| CLOSE["Close dialog"]
-  CHOICE -->|Archive| SEND["deleteActivity sends catalogue.archive and closes dialog immediately"]
-  SEND --> SERVER{"mutatePlanning checks planning authorization and revision. transitionLifecycle requires an active scoped row"}
-  SERVER -->|Refused| ERROR["Show error. Planning cache refreshes on conflict"]
-  SERVER -->|Accepted| WRITE["Set archivedAt on the target row. Commit revision and audit with projected receipt"]
-  WRITE --> NEXT["acceptReceipt refreshes active data. Active activity and its linked bookings leave the views."]
-  NEXT --> IMPACT["buildArchiveImpactNotice displays nonzero counts from receipt.archived"]
+  Entry["ActivityList opens ConfirmRemoveDialog for archive"] --> Confirm{"Confirmation action"}
+  Confirm -->|Cancel| Close["Close without dispatch"]
+  Confirm -->|Archive| Send["ActivityList calls deleteActivity, which sends catalogue.archive for the current row"]
+  Send --> Srv["transitionLifecycle requires an active scoped activity and sets archivedAt"]
+  Srv -->|accepted receipt| Done["acceptReceipt applies the active projection; linked bookings leave active views"]
+  Done --> Refresh["Revision-keyed archive queries can reload; receipt can show hidden allocation count"]
+  Srv -->|refused or unconfirmed| Error["Shared planning flow reports the outcome"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. Archive data is read through the Editor recovery section or the Owner/Admin inactive section. The active projection determines descendant visibility from retained links. This action carries normal planning history. Its inverse can restore the activity through Schedule Undo while the corresponding history remains available. Archive reads refresh on planning revision. `ActivityList` starts the request with `deleteActivity`. A declined confirmation sends no intent. A missing local row causes no send. Only the activity is archived. `archiveImpact` measures newly hidden allocations for the receipt.
+Only the activity row gets `archivedAt`. Its active projection hides linked bookings without removing the stored links. Eligible Schedule Undo can restore the activity. The archive uses `deleteActivity`, keeps ordinary history and refreshes archive reads through the revision key. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the acknowledged, refused and unconfirmed write outcomes. [Archived records](../REFERENCE.md#archived-records) traces the role-specific archive reads.
 
-**Code references:** [ActivityList.tsx](../../apps/frontend/src/components/activities/ActivityList.tsx#L167) · [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L190) · [planning_writer_service.ts](../../apps/backend/app/services/planning/planning_writer_service.ts#L73) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465) · [Archive access split](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L317) · [Editor recovery controls](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L282) · [Editor recovery read](../../apps/backend/app/services/planning_service.ts#L181) · [useInactiveCompanyData.ts](../../apps/frontend/src/hooks/useInactiveCompanyData.ts#L17) · [Inactive state authority](../../apps/backend/app/controllers/company_state_controller.ts#L32) · [Ancestor lookup](../../apps/frontend/src/components/common/archivedEntityRows.ts#L74) · [Editor recovery projection](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L25) · [impact.ts](../../packages/shared/src/domain/lifecycle/impact.ts#L45) · [ActivityList.tsx](../../apps/frontend/src/components/activities/ActivityList.tsx#L208) · [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L78) · [archiveImpactCopy.ts](../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
+**Code references:**
+
+- [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L204)
+- [ConfirmRemoveDialog](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L44)
+- [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
+- [Archive projection](../../packages/shared/src/domain/lifecycle/projection.ts#L36)
+- [Impact notice](../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
+- [Activity archive](../../apps/frontend/src/store/typedPlanningActions.ts#L190)
+- [Archived records](../REFERENCE.md#archived-records)
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

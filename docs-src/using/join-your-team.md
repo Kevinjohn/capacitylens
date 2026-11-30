@@ -24,10 +24,17 @@ and your role.
 
 ## If the invitation doesn't work
 
-If the link has expired or was already used, ask an Owner or Admin to select **Resend**. If the page
-says your address already has a sign-in, sign in instead and ask them or the installer to record the
-invitation for your existing account. If your access was declined, ask them whether that was a
-mistake.
+- If the link expired before you accepted it, ask an Owner or Admin to select **Resend** if the
+  invitation still appears under **Outstanding invites**. If the row is gone and the address is
+  still unregistered, they can create a new invitation.
+- If you already accepted the link, sign in with the account you created. Use the
+  [password recovery steps](/sign-in/#passwords-and-sessions) if needed, then continue with the
+  access instructions.
+- If you already had an account and still need invitation evidence, sign in and ask the installer
+  to record evidence for that account. Complete the required
+  [access steps](/sign-in/#when-you-see-a-limited-screen), including **Join company** if offered.
+- If approval was declined or withdrawn, contact an Owner or Admin. If your membership was
+  suspended, ask them to restore it.
 
 ## Check your access after joining
 

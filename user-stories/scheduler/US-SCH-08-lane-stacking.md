@@ -8,7 +8,7 @@ As an Editor, I want overlapping allocations to appear in separate lanes so that
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#read-a-booking-bar)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
@@ -21,32 +21,36 @@ As an Editor, I want overlapping allocations to appear in separate lanes so that
 
 ```mermaid
 flowchart TD
-  A["Viewer opens a date range with overlapping bookings"]
-  B["Overlapping bars occupy separate lanes"]
-  C["Non-overlapping bars share a lane"]
-  A --> B
-  B --> C
+  A["Viewer opens a date range with bookings"] --> B{"Do two booking spans overlap?"}
+  B -->|yes| C["Place the bars in separate lanes"]
+  B -->|no| D["Bars can share a lane"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  View["useSchedulerGridModel derives visible dates from zoom and scroll"] --> Range["projectVisibleLanes filters materialized bars to visible inclusive window"]
+  Overlay["applyPendingVisualOverlay can supply a provisional or pending bar"] --> Range
+  View["useSchedulerGridModel derives visible dates from zoom and scroll"] --> Range["projectVisibleLanes selects the packing end first"]
   Range -->|partial next column| Extend["Include that day in packing range"]
-  Range -->|aligned| Pack["packLanes sorts and packs"]
-  Extend --> Pack
+  Range -->|aligned| Subset["Select bars overlapping the packing range"]
+  Extend --> Subset
+  Subset --> Pack["packLanes sorts and packs the subset"]
   Pack -->|overlap, including equal endpoint| Stack["Assign another lane"]
   Pack -->|no overlap| Reuse["Reuse lane"]
   Stack --> Height["resolveRowHeightForLanes and resolveLaneTop set layout"]
   Reuse --> Height
-  Height --> Render["SchedulerGridRow renders resulting height and bars"]
+  Height --> All["Map packed lane tops back onto all materialised bars"]
+  All --> Render["SchedulerGridRow renders the resulting height and bars"]
 ```
+
+The lane packer uses the drawn bars, including any pending visual overlay. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces which allocation intents change that layer. Capacity uses confirmed rows.
 
 **Code references:**
 
-- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L191)
+- [pendingVisualOverlay.ts](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts#L132)
+- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L199)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L62)
 - [lanePacking.ts](../../apps/frontend/src/lib/lanePacking.ts#L41)
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L245)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L183)
 - [schedulerModel.visibleLanes.test.ts](../../apps/frontend/src/components/scheduler/schedulerModel.visibleLanes.test.ts#L1)

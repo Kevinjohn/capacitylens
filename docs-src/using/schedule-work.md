@@ -20,9 +20,7 @@ and [Activities](/using/activities) cover setting those up.
 
 ![Schedule with the Add allocation plus button on Bruce Wayne's row focused](../screenshots/flows/using_schedule_work_1.png)
 
-1. Open **Schedule** and select **+** on the person's row. The form opens with the visible week
-   filled in. Or drag across empty days on their row to choose the dates; selecting one empty
-   cell opens the form for that day.
+1. Open **Schedule** in **Work** mode. Select **+** on the person's row to seed one date at the left edge of the view. Or drag across empty cells on their row to choose a range. **Hours** and external-party forms use the literal start and end dates. For tracked resources in **Days** or **Blocks**, the form sets **Days over** from the working days in the range, so the displayed end can come before a non-working day where you released.
 2. Choose **Project**, then **Activity**.
 3. Check the dates, amount and status, then select **Save**. The booking appears on the person's
    row.
@@ -40,22 +38,15 @@ and [Activities](/using/activities) cover setting those up.
 
 Drag the middle of the bar along the row to move it, or onto another person's row to reassign it.
 
-A reassigned booking keeps its start date and its number of working days, not its end date. Two
-days of work running Thursday to the following Tuesday, for someone who works neither Fridays nor
-Mondays, becomes Thursday and Friday for a Monday-to-Friday colleague. While you drag, the bar
-shows the length you will get.
+A drop straight onto another row proposes the original start date. Drag diagonally to change it. The gesture carries the measured working-day span to the destination’s calendar, so its end can change. Two working days from Thursday through the following Tuesday, for someone who works neither Fridays nor Mondays, become Thursday and Friday for a Monday-to-Friday colleague. The preview can stay on the original row if the destination fails the working-day check.
 
-The drop is refused, and the bar stays put, if the start date is outside the company's or the
-person's working pattern or the person's availability dates. With **Ignore working days** on, the
-bar may use non-working days but still can't cross availability dates.
+An in-place reassignment can be refused if the new assignee does not work that day. **Ignore working days** allows reassignment to a non-working start, but time off, closures and personal availability bounds still apply.
 
 ### Change the date span
 
-Drag the left or right edge of the bar. Resizing outside the person's availability dates is
-refused and leaves the booking unchanged.
+Drag the left or right edge of the bar. The dragged edge clamps at the other edge. If the new placement schedules work outside the assignee’s availability dates, the app refuses the resize.
 
-When you let go of a moved, reassigned or resized bar, it stays where you dropped it, slightly
-faded, until the change is saved. If the change is refused, the bar returns to where it was.
+After release, an eligible change is shown as a faded bar where it is visible in the grid. It can stay faded after the server accepts the change while the app checks the confirmed rows. A refusal restores the confirmed placement. If another edit changed the schedule first, reconciliation can happen without a separate warning. See [Recover from a planning error](/using/read-the-schedule#recover-from-a-planning-error).
 
 ### Edit, duplicate or delete a booking
 
@@ -71,11 +62,10 @@ your edits from overwriting the newer schedule.
 
 Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking.
 
-### If a project is archived or deleted
+### If a project is archived
 
-Archiving or deleting a project hides every booking made under it, including All-projects
-bookings that count towards it. Restoring an archived project brings them back.
-[Archive or delete a client or project](/using/projects#archive-or-delete-a-client-or-project)
+Archiving a project hides the bookings attributed to it, including All-projects work. Restoring the project brings back only bookings whose own status and related records allow them to appear.
+[Archive or restore a client or project](/using/projects#archive-or-restore-a-client-or-project)
 explains who can do each.
 
 ## Fill in the booking form
@@ -153,18 +143,13 @@ Leave **Ignore working days** cleared to book only the days in both the
 [company-wide working days](/using/settings#company-wide-working-days) and the person's own
 pattern. Select it to use every calendar day in the span, including non-working weekdays.
 
-Either way, a new booking must start on a working day that isn't covered by the person's time off
-or a company closure. To book across non-working days, start on a working day with **Ignore working
-days** selected, then drag or extend the bar.
+A new booking, including a duplicate, must start on a working day. Reassignments also check the new assignee’s working week unless **Ignore working days** is on. New work and reassignments for tracked resources must start clear of personal time off and company closures. Same-row edits and later occurrences in a repeat series skip those start checks.
 
-A booking must also stay within the person's
-[availability dates](/using/resources#set-availability-dates), and **Ignore working days** doesn't
-bypass them. A booking that falls outside those dates later stays visible, and you can still edit
-its details; only changes to its dates or assignee are blocked.
+When placing or moving work, each scheduled day must fall within the person's [availability dates](/using/resources#set-availability-dates), including when **Ignore working days** is on. Existing work stays visible if those bounds later change, and you can still edit details that leave the placement unchanged.
 
 ![The New allocation form showing a rejected non-working-day start date and the message that new allocations must begin on a company and personal working day](../screenshots/flows/allocation_non_working_day_rejected.png)
 
-External-party bookings always use literal calendar days, so they have no checkbox.
+External-party forms use literal **Start Date** and **End** fields. The company working week still applies to placement and gesture calculations where a working pattern is required.
 
 ### Repeat a booking
 

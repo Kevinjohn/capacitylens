@@ -14,7 +14,7 @@ As a company member, I want help and guidance suited to my role so that I can le
 
 ## Acceptance criteria
 
-- The sidebar **Help** link opens Help, which offers **Show tour**, a **How CapacityLens works** button and a **Browse the user guides** link. **Show tour** opens the Schedule and steps through guidance for the active role; it is disabled until the role is known. **How CapacityLens works** reopens the product orientation. Owners and Admins also see a **Diagnostics** link with a line saying what it is for; Editors and Viewers do not.
+- The sidebar **Help** link opens Help, which offers **Show tour**, a **How CapacityLens works** button and a **Browse the user guides** link. **Show tour** opens the Schedule and steps through guidance for the active role; the mounted launcher is disabled while its own tour operation is busy or its permission status is unresolved. It accepts resolved or not-applicable permission. If another launcher is available during an active tour, it reuses the running tour promise. **How CapacityLens works** reopens the product orientation. Owners and Admins with resolved Diagnostics access also see a **Diagnostics** link with a line saying what it is for.
 
 ## User flow
 
@@ -26,11 +26,14 @@ flowchart TD
   human4["Role-based schedule tour begins"]
   human5["Select How CapacityLens works"]
   human6["Product orientation reopens"]
-  human7["Owner or Admin selects Diagnostics"]
+  human7["Owner or Admin with resolved access selects Diagnostics"]
   human8["Diagnostics opens"]
   human1 --> human2
   human2 --> human3
   human3 --> human4
+  human3 -->|Launch fails| ERROR["Read the error and try again"]
+  human4 --> ACTION["Use Next, Back or Done"]
+  human2 --> GUIDES["Browse the user guides"]
   human2 --> human5
   human5 --> human6
   human2 --> human7
@@ -42,18 +45,20 @@ flowchart TD
 ```mermaid
 flowchart TD
   route["Help link opens HelpView"] --> tour["HelpView reads useTourOperation"]
-  tour --> availability{"Permission resolved or not applicable, and no tour in flight?"}
+  tour --> availability{"Permission resolved or not applicable, and this launcher idle?"}
   availability -->|no| disabled["Show tour control stays disabled"]
   availability -->|yes and selected| start["showTour marks busy and calls startTour with current role"]
   start --> run["Reuse an active tour or runTour navigates to Schedule before importing driver.js"]
-  run -->|launch| driver["driver renders steps from buildRoleTour"]
+  run -->|launch| driver["driver uses buildRoleTour, waits for specified anchors and shows Next, Back and Done"]
+  driver -->|Anchor absent| CENTER["Driver can show a centred popover without opening a form"]
+  CENTER --> destroyed
   driver --> destroyed["Tour closes and driver-active clears; startTour resolves"]
   run -->|rejection| notice["showTour sets an error notice"]
-  destroyed --> release["finally clears the in-flight flag and busy state"]
+  destroyed --> release["finally clears this launcher’s in-flight flag and busy state"]
   notice --> release
   route --> orientation["Orientation button calls Outlet context showOrientation"]
   route --> guides["User guides link opens the documentation"]
   route -->|diagnostics decision allowed| diag["HelpView renders Diagnostics link"]
 ```
 
-**Code references:** [HelpView.tsx:15](../../apps/frontend/src/components/HelpView.tsx#L15) · [useTourOperation.ts:8](../../apps/frontend/src/hooks/useTourOperation.ts#L8) · [tour.ts:70](../../apps/frontend/src/lib/tour.ts#L70) · [router.tsx:199](../../apps/frontend/src/router.tsx#L199)
+**Code references:** [tourSteps.ts:47](../../apps/frontend/src/lib/tourSteps.ts#L47) · [Tour anchor handling](../../apps/frontend/src/lib/tour.ts#L1) · [Diagnostics permission](../../apps/frontend/src/components/diagnostics/useDiagnosticsAccessDecision.ts#L9) · [HelpView.tsx:15](../../apps/frontend/src/components/HelpView.tsx#L15) · [useTourOperation.ts:8](../../apps/frontend/src/hooks/useTourOperation.ts#L8) · [tour.ts:70](../../apps/frontend/src/lib/tour.ts#L70) · [router.tsx:199](../../apps/frontend/src/router.tsx#L199)

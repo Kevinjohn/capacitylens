@@ -6,7 +6,7 @@ As an Editor, I want to change an allocation’s assignee so that work can move 
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → work bar → Edit allocation → Assignee
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -14,25 +14,23 @@ As an Editor, I want to change an allocation’s assignee so that work can move 
 
 ## Acceptance criteria
 
-| Field    | Control | Required/default/conditions                                                                                                 |
-| -------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Assignee | Select  | Required; prefilled with the current resource. The other edit fields remain as described in [US-ALL-02](US-ALL-02-edit.md). |
+| Field    | Control | Required/default/conditions                                                                                                                                                                                                                                                                    |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Assignee | Select  | Required; prefilled with the current resource. Offers active resources of enabled kinds plus the current assignee even when their kind is hidden. Choosing a bound placeholder fixes Project and clears Activity. The other edit fields remain as described in [US-ALL-02](US-ALL-02-edit.md). |
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open allocation"]
-  N2["choose another assignee"]
-  N3["Save"]
-  N4["booking moves to that resource"]
-  B1["Invalid placement or save error: form stays open with error"]
-  B2["Cancel: original assignee remains"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N3 -.-> B1
-  N3 -.-> B2
+  A["Open the allocation and choose another Assignee"] -->|Save| Check{"Draft current and start eligible?"}
+  A -->|Cancel| Keep["Discard the unsent change"]
+  Check -->|stale| Reopen["Reopen to edit current values"]
+  Check -->|invalid| Field["Correct placement or assignment"]
+  Check -->|eligible| Pending["Show proposed booking on the destination row while pending"]
+  Pending -->|accepted| Saved["Booking moves to the destination"]
+  Pending -->|refused| Error["Read the error and keep the draft"]
+  Pending -->|unconfirmed| Unknown["Check whether the assignee changed"]
+  Saved -->|follow-up read fails| Refresh["See read error until a successful refresh"]
 ```
 
 ## Code flow
@@ -47,24 +45,26 @@ flowchart TD
   Submit -->|stale or invalid| Field["Show form or field error"]
   Submit --> Update["updateAllocation → buildAllocationUpdate"]
   Update -->|unchanged| Closed
-  Update -->|changed| Commit["commit checks live write access and revision before allocation.update"]
+  Update -->|changed| Send["sendPlanningIntent sends allocation.update without expectedUpdatedAt"]
+  Send --> Pending["applyPendingVisualOverlay draws the proposed assignee and dates"]
+  Send --> Commit["commit checks live write access and revision before allocation.update"]
   Commit --> Write["writeEntity checks assignment; changed resource enforces availability and applicable working day"]
-  Write -->|committed and reconciled| Saved["Close after accepted receipt; show any advisory"]
+  Write -->|accepted receipt| Saved["Close after accepted receipt; show any advisory"]
   Commit -->|refused| Refusal["Form error; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may already show new assignee; no replay"]
 ```
 
-Ignore working days can bypass the working-day check for a reassignment. Availability dates, time off and applicable closures still constrain the new start. The pointer gesture uses [allocation.reassign](../scheduler/US-SCH-06-reassign-drag.md).
+The opening context and revision check is local, as traced in [US-ALL-02](US-ALL-02-edit.md). Ignore working days can bypass the working-day check for a reassignment. Availability dates, time off and applicable closures still constrain the new start. The pointer gesture uses [allocation.reassign](../scheduler/US-SCH-06-reassign-drag.md).
 
 **Code references:**
+
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [AllocationTargetFields.tsx](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
 - [allocationDialogSelection.ts](../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L204)
 - [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L232)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L124)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
-- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L131)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
+- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L141)
 - [allocation_start_availability.spec.ts](../../apps/backend/tests/functional/planning/allocation_start_availability.spec.ts#L95)

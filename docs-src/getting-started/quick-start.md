@@ -13,27 +13,19 @@ hosting maintenance still needs someone with the technical skills.
 
 ## Install it
 
-You need a server with Node 24, a hostname and an HTTPS proxy on the same machine. Managed hosts
-may provide controls for these steps; check that they support the required process and storage.
+Start with [Choose instructions for your release](/self-hosting/install#choose-instructions-for-your-release). The published release uses the installation instructions shipped with its archive. The repository-based guides below apply to current source and release tags that document that installation method.
 
 <div class="steps">
 
-1. **Clone** the repository at the tag of the
-   [latest release](https://github.com/Kevinjohn/capacitylens/releases/latest) into
-   `/opt/capacitylens`, then run `pnpm install --frozen-lockfile` and `pnpm run build`.
+1. **Install and build.** For a repository-based installation, clone the chosen source or tag into
+   `/opt/capacitylens`, install the locked dependencies and use the
+   [production build command](/self-hosting/install-without-docker#clone-install-and-build).
 
-2. **Configure and start it.** Write the environment file, run `node ace.js app:upgrade` and start
-   the service under systemd behind your HTTPS proxy. The
-   [installation guide](/self-hosting/install-without-docker) gives the exact commands.
+2. **Configure and start it.** Follow the [native installation guide](/self-hosting/install-without-docker) to configure the service and run it behind your HTTPS proxy.
 
-3. **Hand over the setup link.** Print a one-time setup link with the bootstrap command in the
-   guide. If you are the Owner, open it in your browser. Otherwise, send it privately to the Owner,
-   who opens it.
+3. **Hand over the setup link.** Print the one-time setup link using the instructions for your release. If you are the Owner, use it in your browser. Otherwise, send the unused link privately to the Owner.
 
 </div>
-
-[Install CapacityLens](/self-hosting/install) has the exact commands for a managed host and
-for your own Linux server.
 
 ## Access a company
 
@@ -44,7 +36,7 @@ for your own Linux server.
    **Sign in.** The setup link opens **Accept invite**. Enter your **Name** and a **Password** and
    select **Accept invitation**.
 
-2. **Create the company.** On **Set up your company**, enter **Company name** and select
+2. **Create the company.** On **Set up your company**, enter **Company name**, choose **Week starts on** and **Time zone**, and select
    **Create company**. Schedule opens with you as Owner; no server restart is needed.
 
 </div>
@@ -74,8 +66,7 @@ for your own Linux server.
 
 4. ![New allocation for Bruce Wayne dialog with Project Watchtower, Design, start date, days of work, Status and Save](../screenshots/steps/quick_start_new_allocation_dialog.png)
 
-   <span id="first-booking"></span>**Book the work.** Open **Schedule** and drag across some days
-   in the person's row. Choose the project and activity, then select **Save**.
+   <span id="first-booking"></span>**Book the work.** Open **Schedule** in **Work** mode and drag across some days in the person’s row. You can also select **+** on that row to start from one date at the left edge of the view. Choose the project and activity, then select **Save**.
 
 5. ![Bruce Wayne's schedule row with the saved booking bar and his utilisation](../screenshots/steps/quick_start_first_booking.png)
 
@@ -96,15 +87,12 @@ That's a working schedule.
 **Getting started** on Schedule ticks off these five steps as you go, in any order, and leaves
 when all five are done, or earlier when an Owner or Admin dismisses it. **Show me around** starts a short tour.
 
-Steps complete from the company's records, including imported ones. Internal work doesn't count
-towards the client or project steps. Editors can open and close the checklist; Viewers don't see
-it. An Owner or Admin can dismiss it for everyone, and is asked to confirm if steps remain.
+Steps complete from active company records, including imported ones. Add a real person, a client other than Internal, an active project for that client, an activity with valid links and a booking assigned to an active person. Editors can open and close the checklist. Owners and Admins can dismiss it for everyone and are asked to confirm. If checklist progress fails to load, use **Retry**. Until the initial read succeeds, it can show **0/5**.
 
 ## Bring in the team
 
 Open **Team & access**, select **Invite someone**, choose a role and enter their email. Most
 people need **Viewer**; give **Editor** to anyone who books work.
-[Get the schedule ready](/admin/) covers roles, settings and linking each invitation to the
-right row on the schedule.
+[Invite teammates](/admin/invite-teammates) covers invitations, approval and linking a membership to a scheduled person after they join.
 
 Before you rely on it, [check your backups](/self-hosting/backups-and-restore).

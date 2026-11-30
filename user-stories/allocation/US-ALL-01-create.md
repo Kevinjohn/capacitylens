@@ -4,83 +4,80 @@ As an Editor, I want to book an activity onto a resource for a date range so tha
 
 **Status:** Current
 **Access:** Editor, Admin or Owner
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → row **+**, or click/draw on an eligible lane
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 **Source:** [AllocationDialog.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.tsx), [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx)
 
 ## Acceptance criteria
 
-| Field               | Control           | Required/default/conditions                                                                                                                                                                                        |
-| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Assignee            | Resource context  | Required; fixed by the resource row or lane used to open create; create has no Assignee select                                                                                                                     |
-| Project             | Select            | Defaults to Internal, or to the bound project for a placeholder row; options: Internal, No specific project, then projects sorted by client and name; a placeholder limits the choice to its bound project         |
-| Activity            | Select            | Required; choices follow the selected Project                                                                                                                                                                      |
-| Task                | Text input        | Optional; up to 100 characters; shown only when the company enables Show task field in schedule                                                                                                                    |
-| Start Date          | Date input        | Required; defaults to the entry point’s date, otherwise today                                                                                                                                                      |
-| End                 | Date input        | Hours mode and external resources only; required; defaults to the entry point’s end date, otherwise today                                                                                                          |
-| Hours / day         | Select            | Hours mode, not for external resources; 1 h, 2 h - quarter day, 4 h - half day or 8 h - full day; defaults from the entry point’s scheduled hours, otherwise 8 h                                                   |
-| Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; defaults from the entry point’s span                                                                                                    |
-| Days over           | Number input      | Days and Blocks modes, not for external resources; whole number from 1 to the supported maximum; defaults from the entry point’s span (1 for a single day); disabled when the person has no effective working days |
-| Repeat              | Select            | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                                                                            |
-| Repeat until        | Date input        | Create only; required when repeating; suggested as the end of the second calendar month after Start; from the later of today and Start up to six calendar months after Start                                       |
-| Status              | Segmented control | Confirmed by default; Confirmed, Tentative or Completed                                                                                                                                                            |
-| Note                | Text input        | Optional                                                                                                                                                                                                           |
-| Ignore working days | Checkbox          | Unchecked by default; hidden for external resources; never bypasses time off                                                                                                                                       |
+| Field               | Control           | Required/default/conditions                                                                                                                                                                                                                                                                                  |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Assignee            | Resource context  | Required; fixed by the resource row or lane used to open create; create has no Assignee select                                                                                                                                                                                                               |
+| Project             | Select            | Defaults to Internal or the bound placeholder project. Offers Internal, No specific project and active projects sorted by client and name. A bound placeholder fixes the Project. Changing Project or choosing a bound placeholder clears Activity.                                                          |
+| Activity            | Select            | Required. Starts empty. Internal offers Internal activities. No specific project offers All projects activities. A named project offers its Project-specific activities and All projects activities. Only All projects can save a separate named-project attribution.                                        |
+| Task                | Text input        | Optional; up to 100 characters; shown only when the company enables Show task field in schedule                                                                                                                                                                                                              |
+| Start Date          | Date input        | Required. Seeded from the entry date, otherwise company Today.                                                                                                                                                                                                                                               |
+| End                 | Date input        | Required in Hours mode and for external resources. Defaults to the seeded end date, otherwise Today.                                                                                                                                                                                                         |
+| Hours / day         | Select            | Hours mode, not for external resources; 1 h, 2 h - quarter day, 4 h - half day or 8 h - full day; defaults from the entry point’s scheduled hours, otherwise 8 h                                                                                                                                             |
+| Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; defaults from the entry point’s span                                                                                                                                                                                              |
+| Days over           | Number input      | Days and Blocks modes, not for external resources; whole number from 1 to the supported maximum; defaults from the entry point’s span (1 for a single day); lower maximum near the end of the supported date domain; disabled when the resource has no effective working days and Ignore working days is off |
+| Repeat              | Select            | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                                                                                                                                                                      |
+| Repeat until        | Date input        | Create only; required when repeating; suggested as the end of the second calendar month after Start; from the later of Today and Start through at most six calendar months after Start, within the supported date range. Must allow at least one later occurrence.                                           |
+| Status              | Segmented control | Confirmed by default; Confirmed, Tentative or Completed                                                                                                                                                                                                                                                      |
+| Note                | Text input        | Optional, up to 1,000 characters. Starts blank.                                                                                                                                                                                                                                                              |
+| Ignore working days | Checkbox          | Unchecked by default; hidden for external resources; never bypasses time off                                                                                                                                                                                                                                 |
 
-- Save creates the allocation and closes the form.
+- Save checks the fields and requires the start to be available and on an effective working day. A row + seed can fail this check. A successful single save creates the allocation and closes the form after an accepted receipt. A provisional bar can appear while the request is pending.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open a resource row"]
-  N2["choose New allocation"]
-  N3["set activity and dates"]
-  N4["Save"]
-  N5["allocation appears on the Schedule"]
-  B1["Invalid fields; correct the marked field and retry"]
-  B2["Save fails; form shows the error and stays open"]
-  B3["Cancel or close; discard the draft"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N4 --> N5
-  N4 -.-> B1
-  N4 -.-> B2
-  N1 -.-> B3
+  Entry["Open New allocation from row + or an eligible lane gesture"] --> Form["Enter an activity, dates and booking details"]
+  Form -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|Save| Valid{"Fields and first placement pass?"}
+  Valid -->|no| Field["Correct the marked field and retry"]
+  Valid -->|yes| Wait["Wait for save; single booking can appear as a pending bar"]
+  Wait -->|write blocked locally| Blocked["The form stays open without a save advisory"]
+  Wait -->|accepted| Saved["Close form and show booking and any warning"]
+  Wait -->|refused| Error["See error and keep the draft"]
+  Wait -->|unconfirmed| Unknown["Check whether the booking saved before trying again"]
+  Saved -->|follow-up read fails| Refresh["See read error and wait for a successful refresh to resume editing"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  Row["ResourceActions with planning write access and Work mode"] --> Seed["SchedulerDialog seeds AllocationDialog"]
-  Draw["Work-mode draw through openDrawDialog"] -->|accepted start| Seed
+  Row["ResourceActions Work-mode row +"] --> Seed["SchedulerDialog seeds AllocationDialog"]
+  Draw["openDrawDialog receives Work-mode lane gesture"] -->|accepted start| Seed
   Draw -->|blocked| Closed["No dialog"]
-  Seed --> Form["createAllocationIntents runs Save exclusively"]
-  Form -->|Cancel before dispatch| Closed
-  Form --> Check["parseAllocationIntentDraft and isNewPlacementRejected"]
-  Check -->|invalid| Field["Field error, draft remains"]
-  Check -->|single allocation| Send["addAllocation sends allocation.create"]
-  Check -->|repeat selected| Repeat["addRepeatedAllocation sends allocation.createGroup"]
-  Send --> Commit["PlanningMutationsController.store → commit rechecks write access and revision"]
-  Commit --> Write["executePlanningIntent → writeEntity checks working day and availability before writing"]
-  Write -->|committed receipt| Receipt["planningCache.acceptReceipt applies eligible changes and refreshes"]
-  Receipt --> End["Close form, then showSaveAdvisory if supplied"]
-  Commit -->|refused, including placement| Refusal["Form error, draft stays open; stale revision refreshes"]
-  Commit -->|lost or invalid reply| Unknown["settleUnconfirmed clears history and refetches without replay"]
+  Seed -->|Cancel before dispatch| Closed
+  Seed --> Check["createAllocationIntents parses draft and checks first placement"]
+  Check -->|invalid| Field["Field error; keep draft"]
+  Check -->|repeat selected| Repeat["addRepeatedAllocation follows the repeat write flow"]
+  Check -->|single allocation| Prepare["addAllocation checks local read-only access"]
+  Prepare -->|read-only| Blocked["Keep form open without an advisory or request"]
+  Prepare -->|write access| Send["Send allocation.create"]
+  Send -->|local readiness error| LocalError["Form error, no request"]
+  Send --> Pending["applyPendingVisualOverlay supplies a provisional or marked create bar"]
+  Send --> Write["AllocationIntentService.create validates placement and writes the row in the shared transaction"]
+  Write -->|accepted receipt| End["Close form and show any advisory"]
+  Write -->|refused or unconfirmed| Refusal["Report form error; shared write flow owns recovery"]
 ```
 
-The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md). A blocked or stale context can stop dispatch or prevent a pending response from applying to this form.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) owns dispatch, accepted-receipt refresh, refusal and unconfirmed outcomes. Repeat cutoff errors are shown on the client before transport. A valid draft may still meet a server conflict or another refusal. The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md).
 
 **Code references:**
 
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L128)
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L91)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L124)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L161)
+- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L268)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L80)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L43)
-- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L124)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
+- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L134)

@@ -4,37 +4,35 @@ As an Editor, I want to edit one time-off entry so that its dates and type stay 
 
 **Status:** Current
 **Access:** Editor, Admin or Owner
-**Entry:** Time off page
+**Entry:** Time off → Personal time off → dated row Edit button
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 **Source:** [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx), [TimeOffRepeatFields.tsx](../../apps/frontend/src/components/time-off/TimeOffRepeatFields.tsx)
 
 ## Acceptance criteria
 
-| Field    | Control    | Required/default/conditions                                            |
-| -------- | ---------- | ---------------------------------------------------------------------- |
-| Resource | Select     | Required; prefilled with the saved resource; excludes external parties |
-| Start    | Date input | Required; prefilled with the saved start date                          |
-| End      | Date input | Required; prefilled with the saved end date; cannot precede Start      |
-| Type     | Select     | Prefilled with the saved type; options Holiday, Sick, Unpaid or Other  |
-| Note     | Text input | Optional; prefilled; shown only to Owners and Admins                   |
+| Field    | Control    | Required/default/conditions                                                                                                                                                                    |
+| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resource | Select     | Required. Prefilled with saved resource. Active people and enabled placeholders are available. A selected active placeholder is retained if its feature is off. External parties are excluded. |
+| Start    | Date input | Required; prefilled with the saved start date                                                                                                                                                  |
+| End      | Date input | Required; prefilled with the saved end date; cannot precede Start                                                                                                                              |
+| Type     | Select     | Prefilled with the saved type; options Holiday, Sick, Unpaid or Other                                                                                                                          |
+| Note     | Text input | Optional, up to 1,000 characters. Effective Owners and Admins receive the current value and can clear it. Editor saves preserve the stored note.                                               |
 
-- Save updates this entry only; repeating occurrences remain independent.
+- An accepted Save changes this entry only. Start and End are inclusive calendar dates. Working days, other time off and closures leave them as entered. An edit that ends before the current company week can leave the forward list.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open one time-off entry"]
-  N2["edit its resource, dates, type or permitted note"]
-  N3["Save"]
-  N4["only that entry changes"]
-  B1["Invalid values or save failure: error shown; form stays open"]
-  B2["Cancel: saved entry unchanged"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N3 -.-> B1
-  N3 -.-> B2
+  Row["Choose Edit on a personal time-off entry"] --> Form["Update the permitted fields"]
+  Form -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|Save| Check["Check the fields and the opening entry"]
+  Check -->|invalid| Field["Correct the marked field"]
+  Check -->|stale| Stale["Reopen to edit the latest version"]
+  Check -->|unchanged| Closed
+  Check -->|accepted| Saved["One entry changes; other occurrences remain"]
+  Check -->|refused| Error["See error and keep the draft"]
+  Check -->|unconfirmed| Unknown["Check whether the entry changed"]
 ```
 
 ## Code flow
@@ -51,14 +49,16 @@ flowchart TD
   Diff -->|no diff| Close
   Diff -->|changes| Send["timeOff.update with expectedUpdatedAt"]
   Send --> Commit["commit checks live write access and company revision; writeEntity checks row timestamp and fields"]
-  Commit -->|committed and reconciled| Close
+  Commit -->|accepted receipt| Close
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show edited row; reset history without replay"]
 ```
 
-An Editor patch omits the protected note, preserving the stored value. Owners and Admins can change or clear it. Repeat controls are absent on edit.
+An Editor patch omits the protected note. Owners and Admins can change or clear it. Repeat controls are absent on edit. The opening `updatedAt` is a version precondition. Start and End are stored as company calendar dates and display in company date style. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces shared write recovery.
 
 **Code references:**
+
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L85)
 - [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L66)
@@ -69,7 +69,4 @@ An Editor patch omits the protected note, preserving the stored value. Owners an
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L250)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L80)
 - [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L30)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L444)

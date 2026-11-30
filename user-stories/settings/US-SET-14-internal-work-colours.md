@@ -1,10 +1,10 @@
 # US-SET-14 — Use neutral internal-work colours
 
-As a company member, I want internal work to use neutral grey so that it stays distinct from client work.
+As a company member, I want internal work to use neutral grey so that it uses a consistent colour wherever it appears.
 
 **Status:** Current
 **Access:** Owner, Admin, Editor, Viewer
-**Entry:** Schedule and activity views
+**Entry:** Schedule, Projects and the Project form
 **Documentation:** [Schedule and change work](../../docs-src/using/schedule-work.md)
 **Source:** [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx), [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx)
 
@@ -17,7 +17,6 @@ As a company member, I want internal work to use neutral grey so that it stays d
 ```mermaid
 flowchart TD
 A["View internal work on the Schedule"] --> B["Read its neutral grey presentation"]
-B --> C["Distinguish internal work from client work"]
 ```
 
 ## Code flow

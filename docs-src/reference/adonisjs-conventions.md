@@ -226,8 +226,9 @@ Source: [Routing](https://docs.adonisjs.com/guides/basics/routing) and
   Planning edits use one mutation route instead (a product data-design choice in `DECISIONS.md`).
 - Use the verb for what the route does: `GET` reads, `POST` creates or acts, `PUT` replaces,
   `PATCH` changes part, `DELETE` removes. Paths are nouns: sign-in is `POST /auth/session` and
-  sign-out `DELETE /auth/session`. A secret link token is read with `POST …/preview` instead of
-  `GET` (departure 48).
+  sign-out `DELETE /auth/session`. Password reset and address confirmation read their token with
+  `POST …/preview` and spend it with `PUT`, sending it in the body (departure 48). The emailed
+  browser links and invitation API still have tokens in their paths. Keep those paths out of logs.
 - Constrain a route parameter with `.where()` or `router.matchers`.
 - An unmatched request raises `E_ROUTE_NOT_FOUND`, and the exception handler answers it.
 - Routes are split by area into plain route files, `start/routes/<area>.ts`, that
@@ -321,7 +322,10 @@ Source: [Exception handling](https://docs.adonisjs.com/guides/basics/exception-h
 - Every code is `E_UPPER_SNAKE`: the framework's, and every product code on the wire.
 - A product exception extends `ProductException` (`app/exceptions/product_exception.ts`) and
   answers for itself: its `handle` sends the API's one error body `{ errors: [{ code, message }] }`,
-  so no central table lists product exceptions. A domain validation refusal throws
+  so no central table lists product exceptions. The diagnostics route currently returns a
+  flat 503 report when server facts cannot be read. See the
+  [documented discrepancy](https://github.com/Kevinjohn/capacitylens/blob/main/user-stories/GAPS.md#differences-requiring-reconciliation).
+  A domain validation refusal throws
   `ValidationRefusalException`, which answers like a request validation failure: 422 with
   `{ errors: [{ code: 'E_VALIDATION_REFUSAL', message }] }`. One class
   serves every domain rule because the cause is the refused input (EXC-10): a shared `DomainError`
@@ -475,8 +479,9 @@ Source: [Authentication](https://docs.adonisjs.com/guides/auth/introduction),
 - In the framework, an action reads the user with `auth.getUserOrFail()` and the `User` model
   composes `withAuthFinder`. In CapacityLens, Account Kit owns sign-in, sessions and credential
   checks, and an action receives the verified actor (departure 24). Account Kit's
-  session guard sets `auth.user`; an action that writes still takes its actor from `withActor`,
-  which re-checks the session inside the product transaction.
+  session guard sets `auth.user`. Company handlers that enter a product transaction verify the
+  actor through `withActor`. Own-account routes such as changing the password and deleting the
+  account use the raw `web` guard and their own Account Kit operations.
 - Authorization in the framework is a Bouncer ability in `app/abilities/main.ts` or a policy in
   `app/policies`, called from the controller. CapacityLens authorizes a company permission inside
   the product transaction through the Access Control package (departure 11).
@@ -563,7 +568,7 @@ Source: [API client](https://docs.adonisjs.com/guides/frontend/api-client) and
 - With TanStack Query, a read is `useQuery(api.route.queryOptions(...))`, a write is
   `useMutation(api.route.mutationOptions(...))`, and cache keys come from the adapter.
 - TanStack Query owns server reads. The store owns the planning cache and the company directory
-  (`DECISIONS.md`, Browser data; #2447 moves the remaining hand-written reads).
+  (see [Browser data](https://github.com/Kevinjohn/capacitylens/blob/main/DECISIONS.md#browser-data)).
 
 ## Lint, format and tooling
 

@@ -14,50 +14,57 @@ As an initial admitted person, I want to initialise the empty installation’s c
 
 ## Acceptance criteria
 
-| Field          | Control    | Required/default/conditions                               |
-| -------------- | ---------- | --------------------------------------------------------- |
-| Company name   | Text input | Required; valid supported name; disabled while submitting |
-| Week starts on | Select     | Defaults to Monday; Monday or Sunday                      |
-| Timezone       | Select     | Defaults to `Etc/GMT`; supported time zones only          |
+| Field          | Control    | Required/default/conditions                                                   |
+| -------------- | ---------- | ----------------------------------------------------------------------------- |
+| Company name   | Text input | Required, initially blank. Normalized on submit, up to 100 Unicode characters |
+| Week starts on | Select     | Monday or Sunday, defaults to Monday                                          |
+| Time zone      | Select     | Supported time zones only. Defaults to GMT (`Etc/GMT`)                        |
 
-- Create company submits setup; Sign out ends setup without creating a company. Success opens the installation company; a failed request remains visible for retry.
+- **Create company** is disabled for a blank name and all fields and both actions are disabled while **Creating company…** is shown.
+- Successful creation creates the company and its first Owner. The session and company directory then determine the next screen. A successful creation can still require an inline page-refresh instruction when the session check returns no result or setup still appears required. A session error opens the outer **Try again** screen. For a concurrent setup conflict, another tab’s result is accepted only after verifying the caller owns the sole company and rechecking access. The calendar choices are fixed after ordinary setup.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  bootstrap["Operator issues Account Kit bootstrap invitation"] --> identity["First admitted person accepts invite and signs in"]
-  identity --> form["Empty installation shows company setup form"]
-  form --> submit["Submit company name and calendar choices"]
-  submit -->|accepted| company["Company and Owner membership created; schedule opens"]
-  submit -->|invalid, unavailable, or failed| error["Form shows error; draft remains for retry"]
-  form -->|Sign out| signedOut["Setup exits without creating company"]
+  INVITE["Accept the operator’s bootstrap invitation and sign in"] --> FORM["Set up your company"]
+  FORM -->|Sign out| OUT["Leave setup"]
+  FORM --> SUBMIT["Enter company name and calendar choices, then select Create company"]
+  SUBMIT -->|Invalid or refused| ERR["Read the setup error"]
+  SUBMIT -->|Created or another tab created your sole Owner company| CHECK{"Session recheck after setup"}
+  CHECK -->|Access allowed| COMPANY["Company entry loads; Schedule waits for the company date"]
+  CHECK -->|Signed out or limited access| GATE["Follow the screen shown"]
+  CHECK -->|Missing result or setup still required| RETRY["Follow the inline refresh message"]
+  CHECK -->|Session error| AUTHERROR["Session error screen offers Try again"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  bootstrap["First admitted confirmed identity signs in after accepting bootstrap invitation"] --> gate["AuthProvider renders CompanySetup from companySetupRequired"]
-  gate -->|Sign out| logout["Use the sign-out journey"]
-  gate -->|Submit| form["CompanySetup normalizes input and posts first-company setup"]
-  form --> access["The admitted web_effective route checks access before calling FirstCompanySetupController"]
-  access -->|Refused| refusal
-  access -->|Allowed| controller["FirstCompanySetupController validates request and normalizes optional defaults"]
-  controller -->|Invalid or unauthorized| refusal["Show setup failure"]
-  controller -->|Valid| guard["withActor rechecks the real sign-in before the controller checks for a sole identity and no company or memberships in the same transaction"]
-  guard -->|Eligible| create["Create company, Internal client, Owner membership, revision and company.initialized audit atomically"]
-  create -->|Created| reread["onCreated rechecks session"]
-  guard -->|Concurrent setup or ineligible| conflict["409 triggers onConflict ownership read"]
-  conflict -->|Caller owns the sole company| concurrent["Recheck session; require pass with setup cleared"]
-  conflict -->|No verified ownership| refusal
-  concurrent -->|Access verified| app
-  concurrent -->|Cannot verify| recover
-  reread -->|Access verified| app["Open company access"]
-  reread -->|Cannot verify| recover["Show session refresh failure and ask for reload"]
-  form -->|Request failed| refusal
+  AUTH["AuthProvider sees companySetupRequired and mounts CompanySetup"] --> FORM{"Form action"}
+  FORM -->|Sign out| LOGOUT["Run the sign-out journey"]
+  FORM -->|Submit| PREP["CompanySetup validates normalized name and posts first-company setup"]
+  PREP --> ACCESS["Admitted web_effective route checks access before controller"]
+  ACCESS --> CTRL["FirstCompanySetupController validates request before withActor"]
+  CTRL --> ELIGIBLE{"FirstCompanySetupService confirms eligible sole identity and empty installation?"}
+  ELIGIBLE -->|Yes| CREATE["InitialCompanyDefaultsService atomically creates company, Internal client, Owner membership, revision and audit"]
+  ELIGIBLE -->|No| CONFLICT["409: onConflict requires directory of exactly one company with caller as Owner"]
+  CONFLICT -->|Directory request fails| VERIFY["CompanySetup shows the safe verification refresh message"]
+  CONFLICT -->|No verified ownership| ERROR["CompanySetup shows the setup error"]
+  CONFLICT -->|Verified Owner| CHECK["checkAuth must pass with companySetupRequired cleared"]
+  CHECK -->|Otherwise or no result| RETRY["CompanySetup shows a refresh instruction"]
+  CHECK -->|Session error| AUTHERROR["AuthProvider renders AuthError with Try again"]
+  CHECK -->|Passed| GATE["AuthProvider renders the applicable next gate or company entry"]
+  CREATE --> CREATED["onCreated runs checkAuth in report-error mode"]
+  CREATED -->|No result or setup still required| RETRY
+  CREATED -->|Session error| AUTHERROR
+  CREATED -->|Passed, signed out or limited| GATE
+  ACCESS -->|Refused| ERROR
+  CTRL -->|Invalid| ERROR
+  PREP -->|Validation or transport failure| ERROR
 ```
 
-See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the two guards and the transaction check. See [Sign out of this browser](../account/US-ACCOUNT-04-sign-out.md#code-flow) for sign-out recovery.
+See [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for entry into the selected company, and [Sign out](../account/US-ACCOUNT-04-sign-out.md#code-flow) for leaving setup.
 
-**Code references:** [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L31) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L332) · [company.ts](../../apps/backend/start/routes/company.ts#L12) · [first_company_setup_controller.ts](../../apps/backend/app/controllers/first_company_setup_controller.ts#L14) · [first_company_setup_service.ts](../../apps/backend/app/services/first_company_setup_service.ts#L9) · [initial_company_defaults_service.ts](../../apps/backend/app/services/initial_company_defaults_service.ts#L24) · [initial_company_access_service.ts](../../apps/backend/app/services/initial_company_access_service.ts#L17) · [first_company_setup.spec.ts](../../apps/backend/tests/functional/auth/first_company_setup.spec.ts#L327)
+**Code references:** [useCompanySummaries.ts:99](../../apps/frontend/src/auth/useCompanySummaries.ts#L99) · [Calendar decisions](../../DECISIONS.md#data-and-company-separation) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L31) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L332) · [company.ts](../../apps/backend/start/routes/company.ts#L12) · [first_company_setup_controller.ts](../../apps/backend/app/controllers/first_company_setup_controller.ts#L14) · [first_company_setup_service.ts](../../apps/backend/app/services/first_company_setup_service.ts#L9) · [initial_company_defaults_service.ts](../../apps/backend/app/services/initial_company_defaults_service.ts#L24) · [initial_company_access_service.ts](../../apps/backend/app/services/initial_company_access_service.ts#L17) · [first_company_setup.spec.ts](../../apps/backend/tests/functional/auth/first_company_setup.spec.ts#L326)

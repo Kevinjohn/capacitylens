@@ -4,38 +4,39 @@ As an Editor, I want to create a finite batch of repeating time-off entries so t
 
 **Status:** Current
 **Access:** Editor, Admin or Owner
-**Entry:** Add time off form on the Time off page
+**Entry:** Time off → **Add time off**, or Schedule → Time off mode → eligible row **+** or an accepted lane gesture
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 **Source:** [TimeOffRepeatFields.tsx](../../apps/frontend/src/components/time-off/TimeOffRepeatFields.tsx), [timeOffFormSubmission.ts](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts)
 
 ## Acceptance criteria
 
-| Field        | Control    | Required/default/conditions                                                                                                                                     |
-| ------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repeat       | Select     | Defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks, Monthly on day {day} or Monthly on the last {weekday}                          |
-| Repeat until | Date input | Required when repeating; suggested and capped at the end of the eleventh calendar month after Start’s month; includes an occurrence starting on the cutoff date |
+| Field        | Control    | Required/default/conditions                                                                                                                                                                                                                                    |
+| ------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repeat       | Select     | Defaults to Doesn’t repeat. Options are Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks, Monthly on day {day} and Monthly on the last {weekday}. Without Start, the monthly labels read Monthly on the same date and Monthly on the last matching weekday. |
+| Repeat until | Date input | Required when repeating. Minimum Start. Defaults to and is capped at the end of the eleventh calendar month after Start’s month, subject to the supported date range. Includes any start on the cutoff and must produce at least one later occurrence.         |
 
-- Saving creates independent dated entries; each occurrence can be edited or deleted on its own.
+- Monthly on the last {weekday} requires Start to be that month's last matching weekday.
+- A valid preview shows **Creates {count} entries. Final entry: {range}.** **Show all dates** expands every generated range using the company date style. A final entry can end after the cutoff.
+- Saving creates independent literal dated entries with no series field. Each can be edited or deleted separately.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Open Add time off"]
-  N2["choose repeat and cutoff"]
-  N3["review generated dates"]
-  N4["Save"]
-  N5["separate entries are created"]
-  B1["Invalid cutoff/pattern; repeat field error"]
-  B2["Write error; form stays available with error"]
-  B3["Cancel; none created"]
-  N1 --> N2
-  N2 --> N3
-  N3 --> N4
-  N4 --> N5
-  N4 -.-> B1
-  N4 -.-> B2
-  N1 -.-> B3
+  Page["Add time off from the Time off page"] --> Form["Choose resource, dates and a repeat pattern"]
+  Schedule["Open from eligible Schedule row + or lane gesture in Time off mode"] --> Seed["Review the prefilled resource and date span"]
+  Seed --> Form
+  Form -->|Cancel| Closed["Dismiss the form; a dispatched save may finish"]
+  Form -->|invalid pattern or cutoff| Field["Correct date or repeat fields"]
+  Form -->|valid repeat| Preview["Review count and final entry"]
+  Preview -->|Show all dates| Dates["Inspect every generated range"]
+  Preview -->|Save| Send["Submit the batch"]
+  Dates -->|Save| Send
+  Send -->|local readiness error| LocalError["Form error, no request"]
+  Send -->|write blocked locally| Blocked["Keep the form open"]
+  Send -->|accepted| Done["Separate entries are created together"]
+  Send -->|refused| Error["See error; keep the draft"]
+  Send -->|unconfirmed| Unknown["Check whether the batch already exists"]
 ```
 
 ## Code flow
@@ -43,31 +44,35 @@ flowchart TD
 ```mermaid
 flowchart TD
   Entry["Writable TimeOffForm create from list, row + or accepted Time off draw"] --> Preview["useTimeOffRepeat projects counts and spans for TimeOffRepeatFields"]
-  Preview -->|Cancel| Discard["Close without dispatch"]
+  Preview -->|valid preview| Dates["TimeOffRepeatFields shows count, final entry and Show all dates"]
+  Preview -->|Cancel| Discard["Dismiss form; a dispatched save may finish"]
   Preview --> Submit["useEditSubmit → prepareTimeOffSave → acceptRepeat"]
   Submit -->|invalid| Field["Field error; correct and retry"]
-  Submit -->|valid| Send["addRepeatedTimeOff mints first and later IDs; sends timeOff.repeat"]
+  Submit -->|valid| Prepare["addRepeatedTimeOff checks local read-only access"]
+  Prepare -->|read-only| Keep["useEditSubmit keeps the draft open"]
+  Prepare -->|write access| Send["Mint first and later IDs; send timeOff.repeat"]
   Send --> Commit["commit checks live write access and revision"]
   Commit --> Batch["executePlanningIntent writes first row, regenerates dates, verifies ID count and writes later rows"]
-  Batch -->|committed receipt| Close["Reconcile rows and close; eligible history stores one step"]
+  Batch -->|accepted receipt| Close["Reconcile rows and close; eligible history stores one step"]
   Commit -->|known refusal| Error["Rollback and form error; submit guard releases; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show entries; reset history without replay"]
 ```
 
-The entries have independent IDs and no series field. Edit or Delete acts on one entry. The rule counts inclusive start dates and preserves each entry’s duration.
+The client supplies IDs and the server verifies the number of starts generated for the cutoff. Each occurrence keeps the original duration. The dates are independent of working patterns, other absences and closures. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers acknowledgement and recovery.
 
 **Code references:**
 
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+
 - [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L137)
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L128)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [useTimeOffRepeat.ts](../../apps/frontend/src/components/time-off/useTimeOffRepeat.ts#L26)
 - [TimeOffRepeatFields.tsx](../../apps/frontend/src/components/time-off/TimeOffRepeatFields.tsx#L28)
-- [timeOffFormSubmission.ts](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L76)
+- [Repeat persistence](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L76)
+- [acceptRepeat](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L101)
+- [prepareTimeOffSave](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L152)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L238)
 - [time_off_intent_service.ts](../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L51)
 - [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L45)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [TimeOffForm.repeat.test.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.repeat.test.tsx#L167)

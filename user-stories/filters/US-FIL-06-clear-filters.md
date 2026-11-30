@@ -6,16 +6,16 @@ As a company member, I want to clear all active filters at once so that I can re
 
 **Access:** Viewer, Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Show filters
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Filter and search](../../docs-src/using/read-the-schedule.md#filter-and-search)
 
 **Source:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx)
 
 ## Acceptance criteria
 
-- **Clear Filters** is enabled only when search, a discipline, client, project or activity filter is set, or Tentative is turned off.
-- Selecting it resets search, every selection filter, Tentative (back on) and Show unallocated (back off).
+- **Clear Filters** is enabled only when committed search, a discipline, client, project or activity filter is set, or Tentative is turned off.
+- Selecting it resets search, every selection filter, **Tentative** (back on) and **Show unallocated** (back off). A displayed overlong-paste error may remain until another accepted search edit or paste, or until the filter row closes.
 
 ## User flow
 
@@ -23,9 +23,10 @@ As a company member, I want to clear all active filters at once so that I can re
 flowchart TD
   N1["Choose Clear Filters"]
   N2["search, selection filters, Tentative and Show unallocated reset"]
-  N3["full schedule returns"]
+  N3["schedule recalculates with every filter reset"]
   N1 --> N2
   N2 --> N3
+  N2 -->|Paste error already visible| ERROR["The message remains until accepted search input or closing the filter row"]
 ```
 
 ## Code flow
@@ -41,4 +42,4 @@ flowchart TD
 
 These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. `hasActiveFilters` checks a nonblank committed search, discipline, work lens or hidden tentative work. Show unallocated alone leaves the button disabled, and `buildEmptyFilters` also resets that flag. The grid’s separate empty-state action calls `clearFilters` directly.
 
-**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [filters.ts](../../apps/frontend/src/store/filters.ts#L57) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L52) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L138) · [filters.ts](../../apps/frontend/src/store/filters.ts#L23) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L521)
+**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [filters.ts](../../apps/frontend/src/store/filters.ts#L57) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L46) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L138) · [filters.ts](../../apps/frontend/src/store/filters.ts#L23) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L521)

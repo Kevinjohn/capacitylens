@@ -8,9 +8,19 @@ next:
 
 # Install CapacityLens
 
-The current server is a single AdonisJS application. It serves the web app and API, stores data in
-one SQLite database, and runs as one process. The documented installation is a clone of the
-repository at a release tag, installed and built on the host.
+## Choose instructions for your release
+
+The published `v0.75.0-alpha.1` uses the release archive. Follow the [v0.75.0-alpha.1 release notes](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1)
+and the [installation guide as shipped with that tag](https://github.com/Kevinjohn/capacitylens/blob/v0.75.0-alpha.1/docs-src/self-hosting/install.md).
+
+The current source installs from a repository clone. Use the native and Compose guides on this
+site for release tags that document those methods. Check the chosen tag's release notes before
+installing or upgrading.
+
+## Host requirements
+
+The current server is one AdonisJS process. It serves the web app and API and stores its data
+in one SQLite database.
 
 You need a Linux host, Git, Node 24.19.0 or later within the 24.x line, a persistent data
 directory and a public HTTPS address. A background process runs as a dedicated site user; keep the
@@ -28,4 +38,4 @@ maintenance, backups and upgrades stay with that operator.
 Use a TLS proxy on the same machine, forwarding to the loopback listener; see
 [TLS and networking](/self-hosting/tls-and-networking). A proxy in a separate container or on a
 separate machine is not supported for this installation. [Docker Compose support](/self-hosting/install-with-docker)
-is the second installation page: each tagged release publishes images for it.
+covers releases that publish Compose images.

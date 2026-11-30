@@ -11,14 +11,14 @@ As an Owner or Admin, I want to copy diagnostics so that I can share useful trou
 ## Acceptance criteria
 
 - Diagnostics is not in the left menu. Owners and Admins open it from the **Diagnostics** link on Help or from the command palette; Editors and Viewers see neither, and `/diagnostics` redirects them to the schedule.
-- **Copy diagnostics** copies the displayed support report and shows confirmation or a clipboard error.
+- **Copy diagnostics** is available while server facts are still unknown and if the read fails. It copies the current displayed report and shows confirmation or a clipboard error. Reopening Diagnostics starts a fresh observation.
 
 ## User flow
 
 ```mermaid
 flowchart TD
 A["Open Help and select Diagnostics, or choose Diagnostics in the command palette"] --> A2["Diagnostics opens"]
-A2 --> B["Select Copy diagnostics"]
+A2 --> B["Copy diagnostics, even while server facts are unknown"]
 B --> C{"Clipboard copy succeeds?"}
 C -->|yes| D["Paste the support report where needed"]
 C -->|no| E["Read the clipboard error and retry when available"]
@@ -32,7 +32,8 @@ flowchart TD
   route -->|Pending| loading["Show loading"]
   route -->|Denied| redirect["Replace route with the root"]
   route -->|Allowed| page["DiagnosticsView calls useDiagnosticsViewModel"]
-  page --> request["Send authenticated diagnostics read"]
+  page --> initial["Format the initial report with unknown server facts and offer Copy diagnostics"]
+  page --> request["Run one diagnostics query scoped to signed-in identity, company and View as member generation"]
   request --> gate["Diagnostics routes require account admission and sensitive() blocks view-as reads"]
   gate -->|Allowed| authorize["DiagnosticsController checks live Owner or Admin via withActor(signIn)"]
   gate -->|Refused| fallback
@@ -40,10 +41,11 @@ flowchart TD
   authorize -->|Refused| fallback["Report server observations unavailable"]
   request -->|Unreachable| fallback
   response -->|Read succeeds| format["readDiagnostics and formatDiagnostics build the allowlisted report"]
-  response -->|Database read fails| partial["Use 503 report with reachable server and unavailable database"]
+  response -->|Database or migration-record check fails| partial["Use flat 503 server report with reachable server and unavailable database"]
   partial --> format
   fallback --> format
   format --> copy["Copy diagnostics calls navigator.clipboard.writeText"]
+  initial --> copy
   copy -->|Success| copied["Show copied status"]
   copy -->|Unavailable or failed| retry["Show copy failure and retain the control"]
 ```

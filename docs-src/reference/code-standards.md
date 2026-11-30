@@ -52,8 +52,8 @@ A function name starts with a verb, and the verb tells the caller what comes bac
 anything happens on the way. Read these two calls from `app/services/auth/authorization_service.ts`:
 
 ```ts
-const role = await getActiveCompanyRole(userId, companyId, trx); // Role | null: absence is a value
-await assertCompanyPermission(companyId, 'write', trx); // throws if refused
+const role = await authorization.getActiveCompanyRole(userId, companyId, trx)
+await authorization.assertCompanyPermission(companyId, 'planning:write', { actor, trx })
 ```
 
 | Verb               | Promise                                                                                              | Example in the tree                                                              |
@@ -62,9 +62,9 @@ await assertCompanyPermission(companyId, 'write', trx); // throws if refused
 | `assert`           | Throws when the condition fails. On success returns what it established, or nothing.                 | `assertCompanyPermission` in `apps/backend/app/services/auth/authorization_service.ts`        |
 | `require`          | Returns what the caller needs or throws. The throwing partner of `get`.                              | `requireCompanyScope` in `apps/backend/app/services/models/scoped_model.ts`                |
 | `prepare`           | Prepares a resource for use according to its stated prerequisites.                                         | `BackupArchive.prepareDirectory` from `@kevinjohn/adonisjs-sqlite-backup`  |
-| `get`              | Looks one thing up by key. Returns it, or `null` when absent. Never throws for absence.               | `getMasqueradeContextToken` in `apps/frontend/src/api/masqueradeContext.ts`         |
+| `get`              | Looks one thing up by key. Returns it, or `null` when absent. Never throws for absence.               | `getActiveCompanyRole` in `apps/backend/app/services/auth/authorization_service.ts`         |
 | `list`             | Returns an array of matches, empty when there are none.                                              | `listActiveCompanyIds` in `apps/backend/app/services/auth/authorization_service.ts`                |
-| `read`             | Reads from storage, the network or the environment.                                                  | `readApiError` in `apps/frontend/src/lib/readApiError.ts`                         |
+| `read`             | Reads from storage, the network or the environment.                                                  | `readApiErrorCode` in `apps/frontend/src/lib/readApiError.ts`                         |
 | `parse`            | Turns untrusted input into a typed value and never returns garbage: `null`, a typed error or a default. | `parseISOTimestamp` in `packages/shared/src/lib/isoDates.ts`                    |
 | `validate`         | Checks a value that is already typed. Returns a `ValidationResult` and never throws.                 | `validateProjectClient` in `packages/shared/src/lib/integrity.ts`                 |
 | `normalize`        | Returns a repaired copy of the same type.                                                            | `normalizeAccountEmail` in `packages/shared/src/account/validation.ts`            |
@@ -123,9 +123,9 @@ one is a swallow too.
 
 Validation returns a value; enforcement throws. Validators return a `ValidationResult` or a VineJS
 schema result and never throw on bad input. The write boundary converts a failed result into a
-typed error whose message is safe to show, such as `PlanningOperationException` in
-`apps/backend/app/services/planning/planning_writer_service.ts`, which carries its own status and code and answers
-for itself. The frontend catches at the form or gesture handler and relays the message
+typed exception whose message is safe to show. Planning exceptions extend
+`PlanningOperationException` in `apps/backend/app/exceptions/planning_operation_exception.ts`
+and define their own status and code. The frontend catches at the form or gesture handler and relays the message
 to the field or toast. Add to the typed error vocabulary rather than sniffing message strings; the
 one exception is a library's own wording, which a test pins.
 
@@ -187,12 +187,12 @@ export default class CompaniesController {
 /**
  * Authorizes one company permission from live membership inside the actor's verified transaction.
  *
- * @throws `IdentityAuthorizationException`, mapped to 403 by the handler; nothing was read or written.
+ * @throws `IdentityAuthorizationException` with HTTP 403 if the member lacks the permission.
  */
-export async function assertCompanyPermission(
+async assertCompanyPermission(
 
 /** A client row. `isPrivate` hides the name from non-owners; `builtin` marks the internal client. */
-export default class Client extends compose(ClientSchema, withSoftDeletes) {
+export default class Client extends compose(ClientSchema, withCompanyScope) {
 
 /**
  * Refuses a company route before its handler unless the route's user holds an active membership
@@ -201,8 +201,8 @@ export default class Client extends compose(ClientSchema, withSoftDeletes) {
 export default class CompanyScopeMiddleware {
 ```
 
-The second and fourth are in the tree today. The first and third are the shape to add when you
-touch those files; do not backfill the rest of the backend in an unrelated change.
+These examples follow the current code. The authorization method illustrates how to document a typed
+exception with `@throws`.
 
 ## Review checklist
 

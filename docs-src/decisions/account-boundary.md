@@ -1,19 +1,20 @@
 # Account boundary architecture
 
-> Status: implemented with Account Kit (`@kevinjohn/adonisjs-account-kit`), password sign-in only
+> Status: Account Kit, Account Admission and Access Control. CapacityLens uses password sign-in.
 
 ## Outcome
 
-Account Kit owns identities, password credentials, sessions, emailed links (address confirmation,
-password reset, email change and invitations) and admission. Access Control
-(`@kevinjohn/adonisjs-access-control`) owns company memberships, the role ranking, the
-membership-management rules and the Bouncer abilities for each permission key. CapacityLens owns
-companies, the permission declaration in `packages/shared/src/domain/access.ts` and every scheduling
-table. The integration uses the Kit's configuration in
-`apps/backend/config/account_kit.ts` and `apps/backend/config/admission.ts`, and the callbacks in
-`apps/backend/app/services/account_kit/`, registered by
-`apps/backend/providers/package_callbacks_provider.ts`, as well as ordinary calls to the Kit's public API from
-application controllers and services.
+Account Kit owns accounts, password credentials, sessions, email verification, password recovery
+and invitations. Account Admission owns the evidence and evaluation for domain, invitation and
+approval requirements. Access Control owns scoped membership operations and provides Bouncer
+abilities for the permission keys CapacityLens declares in `packages/shared/src/domain/access.ts`.
+CapacityLens owns companies, role definitions, member-to-resource links, scheduling and the
+screens that present these outcomes.
+
+The host configures the account and admission packages in `apps/backend/config/account_kit.ts`
+and `apps/backend/config/admission.ts`. The `PackageCallbacksProvider` registers the Account Kit
+adapter and the integration callbacks. CapacityLens controllers and services call the packages'
+public interfaces.
 
 Both sides share one process, one SQLite file and one migration ledger. There is no separate
 account service or database.
@@ -23,27 +24,42 @@ account service or database.
 - **Invitation permission.** An active, admitted Owner or Admin may invite, list and manage
   invitations. The role is re-read inside the Kit's insert transaction, so a demotion committed
   while an invitation waits for the write lock refuses the send. Invitations never carry Owner.
-- **Acceptance.** `onInvitationAccepted` creates the invited membership, writes the audit entry and
-  advances the planning revision in the Kit's acceptance transaction. Before the first company
-  exists the accepted identity is the Owner-to-be, and company setup grants Owner.
-- **Admission decisions.** Owners and Admins approve, reject or revoke, never for someone their
-  role cannot administer. Approval is required in addition to invitation evidence; the optional
-  domain allow-list is `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS`.
+- **Acceptance.** Within the Kit's acceptance transaction, Account Admission records evidence,
+  Access Control creates the membership for a company-scoped invitation, and CapacityLens writes
+  the audit and advances the planning revision. An unscoped invitation creates no membership.
+  Company setup separately grants Owner to the eligible first identity.
+- **Admission decisions.** CapacityLens supplies the live actor and target permission rules.
+  Account Admission evaluates those rules with the actor's admission. The **Waiting for approval**
+  panel offers **Approve** and **Decline**. The server decision endpoint also accepts revocation.
+  Admission needs both invitation evidence and approval, plus an allowed email domain if
+  `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` is set.
+- **Grant and join.** The operator command `admission:grant-invitation` finds an existing account by
+  email and can record evidence before address verification. A person without a membership can join
+  with the assignable role in that evidence, or Viewer, after verifying the address and meeting the
+  configured admission requirements. A suspended member needs a manager to restore their membership.
 - **Credential changes.** `onCredentialsChangedTransaction` records the change against every company
   the identity belongs to.
 
-## What the Kit decides
+## Package policies and host configuration {#what-the-kit-decides}
 
-Password policy bounds, link lifetimes (invitations last seven days), throttling, session idle
-expiry (fourteen days), ending every session on a credential change, and mail delivery. Every
-emailed flow needs `CAPACITYLENS_MAIL_HOST`; without it, sending an invitation refuses with
-`E_MAIL_UNAVAILABLE`. Production action links require an HTTPS public origin.
+Account Kit applies its password policy, token lifetimes, throttling, credential and session rules,
+and calls the configured delivery adapter. CapacityLens configures seven-day invitations,
+fourteen-day session idle expiry, and SMTP delivery. Credential changes end every session.
+Invitations, email verification and password reset links use that SMTP delivery. Password-change,
+reset-completion and account-deletion notices carry no bearer. Sending an invitation without a configured
+`CAPACITYLENS_MAIL_HOST` is refused with `E_MAIL_UNAVAILABLE`. Production links require an HTTPS
+public origin.
+
+Account Admission evaluates invitation evidence, approval and any allowed-domain restriction.
+CapacityLens configures those requirements and supplies the rules for who can make decisions.
 
 ## First identity
 
 The operator command `node ace.js admission:bootstrap <email> --role=viewer` prints a
-one-time link. The bootstrap role grants nothing on its own; the person who accepts the link creates
-the company and becomes its Owner.
+one-time link for an unscoped invitation. Account Admission stores approval waiting for that
+invitation in the same transaction as issuance. Acceptance attaches that approval to the new
+identity, and any configured domain restriction still applies. The Viewer role is invitation
+evidence. The eligible first identity becomes Owner when they create the company.
 
 ## Member-to-resource links
 

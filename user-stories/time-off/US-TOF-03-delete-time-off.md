@@ -6,28 +6,30 @@ As an Editor, I want to confirm before deleting time off so that an accidental r
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Time off page
+**Entry:** Time off → Personal time off → Delete on a visible entry
 
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 
-**Source:** [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx)
+**Source:** [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx)
 
 ## Acceptance criteria
 
 - **Delete {name} time off from {start} to {end}** opens **Delete time off?** (“Remove this time-off entry?”) with **Delete** and **Cancel**; Cancel preserves the entry.
-- Confirming Delete removes the entry from the list and Schedule.
+- An accepted Delete removes the entry from the list and Schedule. Eligible Undo can restore that entry.
+- On a refused or uncertain Delete, the confirmation stays mounted for retry. Its Cancel and Escape dismissal remain suppressed after confirmation.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  N1["Choose Delete on a time-off entry"]
-  N2["confirmation appears"]
-  B1["Cancel: keep entry"]
-  B2["Confirm Delete: remove entry from list and schedule"]
-  N1 --> N2
-  N1 -.-> B1
-  N1 -.-> B2
+  Row["Choose Delete on the time-off entry"] --> Confirm["Review Delete time off? confirmation"]
+  Confirm -->|Cancel| Closed["Dismiss and keep the saved row"]
+  Confirm -->|Delete| Send["Wait for the response"]
+  Send -->|accepted| Done["Entry leaves the list and Schedule; eligible Undo can restore it"]
+  Send -->|refused| Error["Read error; prompt stays open for retry"]
+  Send -->|unconfirmed| Unknown["Check whether removal took effect before retrying"]
+  Error -->|retry| Send
+  Unknown -->|retry if needed| Send
 ```
 
 ## Code flow
@@ -39,7 +41,7 @@ flowchart TD
   Prompt -->|confirm| Send["ConfirmRemoveDialog awaits deleteTimeOff"]
   Send -->|row already missing locally or viewer guard| Close
   Send --> Commit["timeOff.delete checks live write access and revision; deleteRows retains one restoration group"]
-  Commit -->|committed and reconciled| Close
+  Commit -->|accepted receipt| Close
   Commit -->|known refusal| Error["Error notice; prompt stays mounted"]
   Commit -->|lost or invalid reply| Uncertain["Canonical read can remove row; request still reports error"]
   Uncertain --> Error
@@ -51,12 +53,11 @@ An eligible Undo restores that individual row. The mounted prompt suppresses dis
 
 **Code references:**
 
+- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
+
 - [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L151)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202)
 - [ConfirmRemoveDialog.tsx](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L281)
 - [time_off_intent_service.ts](../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L66)
-- [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-- [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
-- [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)
 - [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L283)

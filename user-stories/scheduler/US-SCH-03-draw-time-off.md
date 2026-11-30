@@ -14,24 +14,18 @@ As an Editor, I want to draw a date range in Time off mode so that I can start a
 
 ## Acceptance criteria
 
-- In Time off mode, drawing on a resource lane opens a prefilled time-off form.
+- In Time off mode, clicking or drawing from an eligible date on a person or placeholder lane can open a prefilled time-off form. External rows cannot open this form.
 - The lane’s work bars do not intercept the time-off draw.
+
+- A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Editor selects Time off mode and draws across a resource lane"]
-  B["The Add time off form opens with that resource and date span"]
-  C["Editor chooses Save"]
-  D["Time-off entry appears on the Schedule"]
-  E["Editor chooses Cancel"]
-  F["Form closes without saving"]
-  A --> B
-  B --> C
-  C --> D
-  B --> E
-  E --> F
+  A["Editor clicks or draws on a resource lane in Time off mode"] --> B{"Can the selected gesture open the form?"}
+  B -->|blocked or cancelled| None["No form opens"]
+  B -->|eligible| Form["Open Add time off with that resource and the literal inclusive dates"]
 ```
 
 ## Code flow
@@ -53,7 +47,8 @@ A reverse draw can reach a closure at its sorted start if the original pointer-d
 
 **Code references:**
 
-- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L260)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L174)
+- [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L210)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34)
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)
 - [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L34)

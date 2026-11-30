@@ -14,7 +14,7 @@ As a company member, I want the current section identified in navigation so that
 
 ## Acceptance criteria
 
-- The current destination is marked as current; the root Schedule link matches only the root route. The **Help** row is current on `/diagnostics` as well as `/help`, because Diagnostics is reached from Help.
+- The current destination is marked as current; the root Schedule link matches only the root route. **Help** is visually highlighted on both `/diagnostics` and `/help`. Its link exposes `aria-current` on its own destination, so it has no `aria-current` on Diagnostics.
 
 ## User flow
 
@@ -27,6 +27,7 @@ flowchart TD
   human1 --> human2
   human2 --> human3
   human3 --> human4
+  human1 -->|Diagnostics| HELP["Help stays visually highlighted"]
 ```
 
 ## Code flow
@@ -40,7 +41,7 @@ flowchart TD
   other --> paint
   loc --> help["HelpMenuItem tests Help or Diagnostics"]
   help --> paint
-  help --> semantics["Help NavLink still points to /help and owns its link semantics"]
+  help --> semantics["Help NavLink targets /help, so Diagnostics has visual active state without Help aria-current"]
 ```
 
-**Code references:** [AppSidebar.tsx:36](../../apps/frontend/src/components/AppSidebar.tsx#L36) · [AppSidebar.tsx:156](../../apps/frontend/src/components/AppSidebar.tsx#L156) · [AppSidebar.tsx:189](../../apps/frontend/src/components/AppSidebar.tsx#L189) · [sidebar.tsx:641](../../apps/frontend/src/components/ui/sidebar.tsx#L641)
+**Code references:** [AppSidebar.tsx:36](../../apps/frontend/src/components/AppSidebar.tsx#L36) · [AppSidebar.tsx:156](../../apps/frontend/src/components/AppSidebar.tsx#L156) · [AppSidebar.tsx:189](../../apps/frontend/src/components/AppSidebar.tsx#L189) · [sidebar.tsx:521](../../apps/frontend/src/components/ui/sidebar.tsx#L521)

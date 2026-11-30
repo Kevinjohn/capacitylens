@@ -6,15 +6,15 @@ As a company member, I want to show or hide the filter row so that I can keep th
 
 **Access:** Viewer, Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Show filters
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Filter and search](../../docs-src/using/read-the-schedule.md#filter-and-search)
 
 **Source:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx)
 
 ## Acceptance criteria
 
-- **Show filters** opens the filter row and changes to **Hide filters**; hiding it removes those controls from view.
+- **Show filters** opens the filter row and changes to **Hide filters**; hiding it removes those controls from view and keeps the current filters. A search that was already pending can still take effect.
 - The expanded row contains **Search people…**, the discipline, client, project and activity filters that apply, **Tentative**, the Work / Time off draw mode for Editors and above, **Show unallocated** while a client, project or activity filter is set, and **Clear Filters**.
 
 ## User flow
@@ -34,13 +34,13 @@ flowchart TD
 flowchart TD
   CHROME["SchedulerToolbarChrome renders Show filters with aria-expanded"] --> TOGGLE["useToolbarSearch.setFiltersOpen toggles local state, initially closed"]
   TOGGLE --> OPEN{"SchedulerToolbar sees filtersOpen?"}
-  OPEN -->|No| HIDE["Unmount SchedulerToolbarFilters"]
+  OPEN -->|No| HIDE["Unmount SchedulerToolbarFilters and keep useToolbarSearch and its timer mounted"]
   OPEN -->|Yes| SHOW["Mount SchedulerToolbarFilters using existing ui.filters"]
   SHOW --> EDIT{"useCanEdit allows planning writes?"}
   EDIT -->|Yes| DRAW["ViewFilters includes Work / Time off draw mode"]
   EDIT -->|No| FILTERS["Filter controls remain available"]
 ```
 
-These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The row toggle changes component state only. Discipline and activity controls depend on settings or active options and retained selections. Show unallocated requires a work lens.
+These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The row toggle changes component state only. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity. Discipline and activity controls depend on settings or active options and retained selections. Show unallocated requires a work lens.
 
 **Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L100) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L23) · [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L80) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L111) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L127)

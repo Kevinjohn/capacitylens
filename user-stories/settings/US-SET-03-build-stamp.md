@@ -16,9 +16,10 @@ As an Owner or Admin, I want to read the build details so that I can identify wh
 
 ```mermaid
 flowchart TD
-A["Open Help and select Diagnostics, or choose Diagnostics in the command palette"] --> B{"Build details available?"}
-B -->|yes| C["Read the build identifier and mode"]
-B -->|no| D["Build details row is omitted"]
+A["Open Diagnostics from Help or the command palette"] --> B{"What is configured?"}
+B -->|Build identifier| C["Read the build identifier and mode"]
+B -->|Feedback only| link["Build details shows the feedback link"]
+B -->|Neither| D["Build details is omitted"]
 ```
 
 ## Code flow

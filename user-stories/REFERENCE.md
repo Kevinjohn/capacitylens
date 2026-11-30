@@ -1,8 +1,8 @@
 # Story reference
 
 Stories describe user intent and the fields or controls a person encounters. The
-[coverage matrix](COVERAGE.md) inventories current and retained capabilities
-[decision gaps](GAPS.md) distinguishes documentation omissions from differences against the
+[coverage matrix](COVERAGE.md) inventories current and retained capabilities.
+[Decision gaps](GAPS.md) distinguishes documentation omissions from differences against the
 agreed product. [DECISIONS.md](../DECISIONS.md) records the owner's product rules.
 
 ## Reading the catalogue
@@ -37,7 +37,7 @@ from missing controls. See [the template](TEMPLATE.md#diagram-conventions) for m
 - View as member is read-only. Device display preferences and navigation do not grant write access.
 - The product serves one company. The disposable demo uses the real server and sign-in; changes
   survive refresh and reset on command restart.
-- Feature switches can hide disciplines, placeholders, external parties, inline activity creation
+- Feature switches can hide disciplines, placeholders, external parties, inline activity creation,
   Task and Overview. An absence caused by a configured switch is not a removed feature.
 
 Source of role permissions: [shared permissions](../packages/shared/src/domain/access.ts)
@@ -59,11 +59,11 @@ handler. A story's role label is descriptive; the server owns enforcement.
 | Team & access | `/team`        | [Team](../apps/frontend/src/components/team/TeamAccessView.tsx)                        | [Team and access](../docs-src/using/team-access.md)         |
 | Settings      | `/settings`    | [Settings](../apps/frontend/src/components/settings/SettingsView.tsx)                  | [Settings](../docs-src/using/settings.md)                   |
 | Diagnostics   | `/diagnostics` | [Diagnostics](../apps/frontend/src/components/diagnostics/DiagnosticsView.tsx)         | [Diagnostics](../docs-src/admin/diagnostics.md)             |
-| Help          | `/help`        | [Help](../apps/frontend/src/components/HelpView.tsx)                                   | [User guide](../docs-src/using/index.md)                    |
+| Help          | `/help`        | [Help](../apps/frontend/src/components/HelpView.tsx)                                   | [Help guide](../docs-src/using/help.md)                     |
 | Account       | `/account`     | [Account](../apps/frontend/src/components/account/AccountView.tsx)                     | [Account](../docs-src/using/account.md)                     |
 
-The [entry gate](../apps/frontend/src/components/AppEntryGate.tsx) handles setup and limited
-identity states; the [sidebar](../apps/frontend/src/components/AppSidebar.tsx) owns ordinary
+The [auth provider](../apps/frontend/src/auth/AuthProvider.tsx) routes setup and limited identity states.
+The [app entry gate](../apps/frontend/src/components/AppEntryGate.tsx) handles loading and company selection; the [sidebar](../apps/frontend/src/components/AppSidebar.tsx) owns ordinary
 navigation. Use the source-linked story for a form's exact fields, rather than repeating those
 fields in this reference. English labels are in
 [messages](../apps/frontend/messages/en.json).
@@ -82,8 +82,9 @@ These apply across stories without repeating a technical checklist in every form
   page-local and is not a general undo for import or erasure.
 - Private client/project names are Owner-only; other members receive code names. Personal time-off
   notes are Owner/Admin-only. Editing unrelated fields must preserve hidden values.
-- Ordinary writes refuse invalid supplied input. Data errors stay visible and retryable; there
-  is no offline scheduling store, automatic replay or browser persistence fallback.
+- Ordinary writes refuse invalid supplied input. The planning cache supports a fresh read after a
+  failure. See [decision gaps](GAPS.md#differences-requiring-reconciliation) for the initial company
+  directory. Planning data stays in memory and the browser never automatically replays a write.
 - Import accepts only this product's own full export, with preview and action-specific password
   confirmation. Identity and membership data are outside scheduling exports.
 - Changes to privacy, code name or activity kind can clear saved deleted-item recovery data.
@@ -96,54 +97,146 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 
 ### Signed-in requests
 
-- The raw `web` guard uses Account Kit's `accountKitSessionGuard` with the application's user
-  provider. `web_effective` wraps that guard for member routes. It can supply the viewed-as member
-  and a request context while keeping the raw sign-in available for account operations.
-  [Guard configuration](../apps/backend/config/auth.ts#L8)
-- [`withActor(signIn, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L71) gets the registered
-  sign-in from `web.current()`, then reads `web_effective.context`, authenticating that guard if it
-  has yet to attempt authentication. It captures the view-as context before opening Account Kit's
-  `authentication.withCurrent` transaction. Inside that transaction it requires a sign-in ID,
-  checks confirmed admission for ordinary routes, and verifies that any view-as context belongs
-  to the same actor before running the action. Limited routes opt out of the confirmed admission
-  check. Each action still applies its company scope and permissions.
+- The [raw `web` guard](../apps/backend/config/auth.ts) uses Account Kit's session guard.
+  The effective guard can supply a viewed-as identity and context for member routes.
+  Raw account handlers use the real sign-in and their own Account Kit operations.
+- [`CurrentActorService.withActor`](../apps/backend/app/services/auth/current_actor_service.ts#L71)
+  gets the sign-in from `signIn.session.current()` and captures the effective context before opening
+  `accountKit.authentication.withCurrent`. The Kit checks the session under the account lock.
+  The product requires a session ID, checks confirmed admission for ordinary company access,
+  and verifies that any view-as context belongs to the same real actor. Calls from explicitly
+  limited paths skip the confirmed-admission check. The action still checks live permissions.
+- [`AuthProvider`](../apps/frontend/src/auth/AuthProvider.tsx) runs one session-status query.
+  The [status reader](../apps/frontend/src/auth/fetchAuthStatus.ts) checks view-as first and
+  verifies the ordinary session for inactive mode. Scope changes discard stale replies. An
+  automatic refresh can keep the last verified snapshot on failure. Explicit verification
+  reports failure and offers a retry. Sign-out or confirmed session loss clears scoped reads and
+  planning state.
 
-### Package callbacks
+### Account admission
 
-[`PackageCallbacksProvider.boot`](../apps/backend/providers/package_callbacks_provider.ts#L47)
-registers factories before the package providers need them. Account Kit receives the user adapter,
-registration mapping, Access Control invitation and membership callbacks, and the product's
-transactional effects. The provider also registers the Masquerade native adapter, and binds the
-product services that the admission approval authority, the Masquerade permissions and the
-password-confirmation authorisation callback in the package configuration files resolve when
-they run.
-[Provider order](../apps/backend/adonisrc.ts#L66) · [Account boundary](../docs-src/decisions/account-boundary.md)
+[The account boundary](../docs-src/decisions/account-boundary.md) describes ownership.
+[Package callbacks](../apps/backend/providers/package_callbacks_provider.ts#L47) register the
+Account Kit user adapter and registration fields. On invitation acceptance the Account Admission
+wrapper records evidence, the Access Control callback creates a membership for a scoped invitation,
+and CapacityLens records the resulting audit and planning revision. These effects share the Kit's
+acceptance transaction. The bootstrap command records an approval for the recipient with its
+unscoped invitation. Acceptance attaches that approval and creates no membership. Creating the
+first company assigns Owner after the admission and installation checks.
+
+- The [applicant request](../apps/backend/app/controllers/admission_requests_controller.ts) uses
+  the raw current session with Account Admission. The [limited access screen](../apps/frontend/src/auth/AccessScreens.tsx)
+  presents the applicable domain, evidence or approval state. A request updates approval state and
+  prompts a fresh session check.
+- The [manager list and decisions](../apps/backend/start/routes/admission.ts#L36) use the limited
+  effective guard. Listing is sensitive, and the package callback checks live invitation
+  authority and admission. A decision uses the validated target and decision, with the package's
+  own admission check and the host's live role and target restrictions.
+- An admitted identity without a membership in the existing company can
+  [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L32).
+  The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
+  needs restoration and the first company uses its own setup journey.
+- The hosting operator can [grant invitation evidence](../docs-src/sign-in/index.md) by looking up an
+  existing account by email. The command can record evidence before email confirmation. Confirmed
+  email and the configured admission requirements still apply before an active member can enter or
+  an admitted person can join.
+
+### Planning reads and writes
+
+1. [`planningTransport`](../apps/frontend/src/data/planning/planningTransport.ts) sends a typed
+   company read with the page history ID and, when available, the revision already held.
+   [`PlanningService.readPlanning`](../apps/backend/app/services/planning_service.ts#L134) checks
+   access and reads revision, company Today and history on one transaction handle. A matching
+   revision returns `content: 'unchanged'` with that metadata. It still reads the company time
+   zone to calculate Today. A full read returns role-projected rows. The browser calculates capacity from the confirmed rows and server Today.
+2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts) passes a
+   meaningful intent to the cache. A local no-op sends nothing. Create actions can return
+   `blocked` for read-only access and leave the form open. Separately, the sender or cache can
+   throw before transport if writes are suspended, a write is pending or the planning state
+   is unavailable for a new change. The cache supplies the captured
+   company revision, page history ID and a new mutation UUID. Supporting edit forms send the
+   opening row timestamp as `expectedUpdatedAt`. [The allocation edit gap](GAPS.md#differences-requiring-reconciliation)
+   records the exception. An eligible single-allocation create, update, reassign or delete
+   [draws a pending overlay](../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts).
+   It changes neither confirmed rows nor capacity.
+3. [`PlanningMutationsController.store`](../apps/backend/app/controllers/planning_mutations_controller.ts#L19)
+   validates and delegates in [the actor's transaction](#signed-in-requests). The
+   [commit path](../apps/backend/app/services/planning_service.ts#L233) checks the live grant,
+   mutation ID and base revision. It dispatches the intent and then writes the new revision,
+   commitment marker, audit and history. An accepted operation returns its projected changes
+   and operation-specific results. Refusals before commit leave the transaction unchanged.
+4. [`acceptReceipt`](../apps/frontend/src/data/planning/planningCache.ts#L468) applies returned
+   rows on the matching base and reads again for the page's history availability. This read can
+   return unchanged metadata. If it fails, the acknowledged write stays committed. The valid
+   receipt can still resolve to the form, which may close. The cache shows the read problem
+   and holds further writes until it reconciles.
+5. A stale revision or another ordinary 409 records refusal and refreshes. Reconciliation can
+   clear the refusal without a visible notice. A 401 drops planning scope and rechecks sign-in.
+   A 403 alone preserves cached rows and history. A
+   [complete company-directory read](../apps/frontend/src/auth/useCompanySummaries.ts#L163)
+   can separately drop the active company if access is gone. A duplicate commitment ID, invalid
+   receipt, timeout, network or server failure can leave the result unknown. The cache starts a
+   read with a new history ID and asks the person to check the change. The two attempts in
+   [restoration consent](#restoration-consent) start with a known refusal and require explicit
+   consent.
+
+See [the architecture state table](../docs-src/reference/architecture.md#browser-ownership) for
+the phase names. [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L29)
+maps read errors, permission refusals and unconfirmed writes to the shell. A read with HTTP 403
+currently takes the refusal message. The ready cache can revalidate quietly after a successful
+session check, limited to one planning read every 30 seconds. Changing the visible span or panning
+uses the current browser data.
+
+### Restoration consent
+
+A qualifying change to an existing client/project's privacy or code name, or to an activity kind,
+checks the number of restorable items in the same transaction. When consent is needed, the first
+attempt rolls back and the [cache opens the prompt](../apps/frontend/src/data/planning/planningCache.ts#L419).
+**Cancel** keeps the draft and recovery data. **Save change** resends the same mutation ID with the
+confirmed count. [The server](../apps/backend/app/services/planning_service.ts#L298) checks the
+current grant, revision and count. A stale count refuses. An accepted change clears the recovery
+groups and ends previous history in the commit.
+
+### Archived records
+
+- [The Editor recovery query](../apps/frontend/src/hooks/useArchiveRecovery.ts) calls the sensitive
+  company archive read. Inside the transaction,
+  [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L180) requires write
+  access and returns eligible identity and parent labels. A read failure is shown inline.
+- The archive UI uses the browser's effective `members:manage` grant for the privileged list.
+  Editors who can write use the separate recovery query. View as member supplies neither grant.
+  [The inactive-data query](../apps/frontend/src/hooks/useInactiveCompanyData.ts) requests
+  inactive rows from
+  [`CompanyStateController.show`](../apps/backend/app/controllers/company_state_controller.ts#L31).
+  This handler and the export handler use company access and `mayReadInactive` for the effective
+  stored role. The privileged archive query hides its section on 403 and reports other failures.
+- [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) shares
+  rendering, with a Restore action for an archived row and ancestor links where applicable.
+  [Lifecycle operations](../apps/frontend/src/hooks/useLifecycleOperations.ts) send a typed write
+  and then invalidate inactive reads. The ordinary Activities list sends its own undoable archive
+  intent. The changed revision refreshes its archive query.
 
 ### Company setting writes
 
-1. An editable Settings control calls
-   [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64).
-   It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L324)
-   for the active company. The store stops a read-only write with a notice and rejects invalid
-   working days. [`buildSettingsUpdate`](../apps/frontend/src/data/planning/planningIntents.ts#L506)
-   limits the patch to settings fields and returns no intent when the supplied values have not changed.
-2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts#L138)
-   checks the planning context and write readiness through the cache before
-   [the transport](../apps/frontend/src/data/planning/planningTransport.ts#L34) sends
-   `settings.update` with the base revision. [`PlanningMutationsController.store`](../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
-   validates the request, records the validated `intent.operation` in `requestLog`, then calls
-   `mutatePlanning` through [`withActor(signIn, …)`](#signed-in-requests). The
-   [request logging middleware](../apps/backend/app/middleware/request_logging_middleware.ts#L16)
-   creates that holder before routing and includes the operation in the completion record when
-   request logging is enabled and validation supplied an operation.
-   [The commit path](../apps/backend/app/services/planning_service.ts#L233) checks live write access, mutation
-   identity and base revision before [`executePlanningIntent`](../apps/backend/app/services/planning/planning_execution_service.ts#L130)
-   dispatches to [`SettingsIntentService.update`](../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L34).
-   The writer validates and updates the company row. It additionally requires Owner or Admin for
-   Overview access and refuses changes to established calendar fields. A changed commit advances
-   the revision and records audit and history before returning its projected receipt.
-3. [The planning cache](../apps/frontend/src/data/planning/planningCache.ts#L465) reconciles a
-   committed receipt and refreshes the company read. A stale revision triggers refresh after a
-   refusal. A lost or invalid reply triggers a canonical read without resending the write.
-   [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L29)
-   classifies the shell notice, and `updateSetting` catches thrown errors for its store notice.
+[`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts)
+passes a patch to `updateCompany` for the active company. The store stops read-only writes and
+rejects invalid working days. `buildSettingsUpdate` limits the patch and omits no-op intents.
+[`SettingsIntentService.update`](../apps/backend/app/services/planning/handlers/settings_intent_service.ts)
+owns the handler in the [shared write trace](#planning-reads-and-writes). It checks the extra
+permission for Overview access and refuses changing established calendar fields. A successful
+change reconciles the projected receipt as described above.
+
+### Operator actions
+
+[Install one agency](installation/US-INS-01-install-one-agency.md) covers installation and browser
+setup. These independent actions are covered by the operator guides.
+
+| Action                                           | Guide and implementation                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create, list, verify and prune a backup          | [Scheduled and manual bundles](../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles). CapacityLens registers SQLite Backup's `db:backup` command in [`adonisrc.ts`](../apps/backend/adonisrc.ts#L28).                                                                |
+| Stage, verify and adopt a restore                | [Restore a bundle](../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage into a new path, validate it and preserve the original database during recovery.                                                                                                                 |
+| Recover a sole Owner's access                    | [Recover a sole Owner's local password](../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owner-s-local-password) and [`OwnerRecoveryService`](../apps/backend/app/services/operator/owner_recovery_service.ts). Stop the service and deliver the audited reset link privately. |
+| Resolve a blocked first-company setup            | [The native install guide](../docs-src/self-hosting/install-without-docker.md) and [`company:initialize`](../apps/backend/commands/company_initialize.ts). This is an operator recovery path.                                                                                                |
+| Grant invitation evidence to an existing account | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). The command records evidence; the other active admission prerequisites still apply.                                                                           |
+| Replace a disposable non-production installation | [Replace an installation](../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) and [`app:reset`](../apps/backend/commands/app_reset.ts). The command requires an unused destination and explicit disposable confirmation.                                                |
+| Choose the tagged Compose installation path      | [Install with Docker](../docs-src/self-hosting/install-with-docker.md). Use the guide for the chosen release. The first company still starts from the browser setup journey.                                                                                                                 |

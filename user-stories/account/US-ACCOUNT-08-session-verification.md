@@ -6,47 +6,53 @@ As a person whose session could not be checked, I want to retry verification so 
 **Access:** Person whose session verification failed.
 **Entry:** Session verification error → Try again
 **Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md)
-**Source:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx); [en.json](../../apps/frontend/messages/en.json)
+**Source:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx); [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts)
 
 ## Acceptance criteria
 
-- The error screen says **Unable to verify your session**, shows the failure message and offers **Try again**.
-- **Try again** checks the session again. If verification still fails, the error remains visible; a successful check continues through the appropriate signed-in or sign-in screen.
+- **Unable to verify your session** shows the failure message and offers **Try again**. Retrying shows the checking screen. If the retry fails, the error and action return.
+- A signed-out result clears company data from the browser and opens sign-in. An accepted identity continues to the appropriate access or setup screen or opens the app.
+- Automatic rechecks that fail keep the previous accepted screen. A superseded result cannot change the current screen.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  error["Session verification error"] --> retry["Read message → Try again"]
-  retry --> accepted["Session accepted: continue into the app"]
-  retry --> rejected["Session rejected: go to sign in"]
-  retry --> unavailable["Service unavailable: error remains with Try again"]
+  error["Unable to verify your session"] --> retry["Try again"]
+  retry --> checking["Checking your session"]
+  checking -->|Accepted| accepted["Continue to the appropriate access screen, company setup or app"]
+  checking -->|Signed out| signIn["Go to sign in"]
+  checking -->|Unresolved| error
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  retry["AuthError Try again calls AuthProvider checkAuth"] --> status["fetchAuthStatus checks masqueradeApi.status first"]
-  status --> controller["MasqueradeController.show uses getSignedInSession to verify the real sign-in"]
-  controller -->|Session verified| mode["readCurrentMasquerade checks View as member status"]
-  mode -->|Active| projected["Validate the actor and adopt the read-only projection"]
-  mode -->|Inactive| me["Adopt inactive status and read the session"]
-  controller -->|No valid sign-in| me
-  status -->|Transport failure| fallback["Probe the session read while projection is unknown"]
-  status -->|Other failure| error["Render AuthError and retain Try again"]
-  fallback -->|401| signIn["Show the sign-in screen"]
-  fallback -->|Success or another failure| error
-  me --> session["SessionController.show rechecks the sign-in under limited withActor"]
-  session --> answers["readAuthResponse interprets the server response"]
-  answers -->|401| signIn
-  me -->|Request failed| error
-  answers -->|Failed or malformed| error
-  answers -->|Pass| gates["AuthProvider renders the applicable account or setup gate, or opens the router"]
-  projected -->|Adopted| gates
-  projected -->|Failed| error
+  retry["AuthError Try again sets CHECKING and calls checkAuth in report-error mode"] --> query["Refetch AUTH_STATUS_QUERY_KEY"]
+  auto["Automatic recheck uses keep-previous mode"] --> query
+  query --> status["fetchAuthStatus reads masqueradeApi.status"]
+  status -->|Active and still current| active["Validate real actor and adopt target projection"]
+  status -->|Inactive and still current| inactive["Adopt inactive status, then read the limited SessionController.show reply"]
+  status -->|Transport failure| fallback["Probe the session read with View as member status unknown"]
+  status -->|Other status failure| unresolved["Build unresolved result"]
+  active -->|Adopted| pass["Accepted identity"]
+  active -->|Unverifiable| unresolved
+  fallback -->|401| signedOut["Signed-out result"]
+  fallback -->|Any other result| unresolved
+  inactive -->|401| signedOut
+  inactive -->|Valid session| pass
+  inactive -->|Failed or invalid| unresolved
+  status -->|Superseded| drop["Discard stale result"]
+  pass --> publish["publishAuthCheck only publishes the current result"]
+  unresolved --> publish
+  signedOut --> publish
+  publish -->|Accepted| gates["Open access or setup gate, or app router"]
+  publish -->|Signed out| reset["Invalidate View as member, clear scoped queries and planning, then show sign-in"]
+  publish -->|Unresolved automatic recheck| keep["Keep previous snapshot"]
+  publish -->|Unresolved boot or explicit retry| error["Show AuthError with Try again"]
 ```
 
-See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard, effective guard and transaction checks.
+See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the guards and transaction checks and [Account admission](../REFERENCE.md#account-admission) for gate decisions.
 
-**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L227) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L293) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L11) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L68) · [current_actor_service.ts](../../apps/backend/app/services/auth/current_actor_service.ts#L111) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L37) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L39) · [useAuthStatus](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [Retry and routing](../../apps/frontend/src/auth/AuthProvider.tsx#L286) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L11) · [fetchAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L68) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121)

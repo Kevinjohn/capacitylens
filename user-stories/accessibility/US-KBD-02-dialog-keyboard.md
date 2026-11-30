@@ -6,7 +6,7 @@ As a keyboard user, I want focus managed within dialogs so that I can complete o
 
 **Access:** Owner, Admin, Editor, Viewer; actions remain role-gated
 
-**Entry:** Any dialog open, Tab, Escape, and close action
+**Entry:** Open a form, confirmation, schedule panel or other supported dialog. Then Tab, Escape or use its close controls
 
 **Documentation:** [Help](../../docs-src/using/help.md)
 
@@ -14,38 +14,42 @@ As a keyboard user, I want focus managed within dialogs so that I can complete o
 
 ## Acceptance criteria
 
-- Opening moves focus into the dialog, Tab stays within it, Escape closes where supported, and focus returns to the opener.
+- Open dialog primitives contain keyboard focus. Close behavior follows the owning dialog.
+- In a **FormDialog**, Escape or a regular outside click closes a clean form. A dirty form configured to warn stays open with an unsaved-changes notice. Explicit footer **Cancel** follows its own close action.
+- FormDialog restores the connected opener, or main content if it has gone. The person schedule panel calls its own focus-restoration handler. A trigger-backed primitive can return focus to a still-mounted trigger when the owner uses primitive close behavior. Externally controlled confirmations and sheets depend on their owner’s wiring.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  human1["Open a dialog"]
-  human2["Focus enters the dialog"]
-  human3["Tab stays within it"]
-  human4["Escape or close dismisses where supported"]
-  human5["Focus returns to the opener"]
-  human1 --> human2
-  human2 --> human3
-  human3 --> human4
-  human4 --> human5
+  OPEN["Open a dialog"] --> TAB["Focus enters the dialog and Tab stays inside"]
+  TAB --> EXIT{"How is it closed?"}
+  EXIT -->|Dirty form, Escape or outside| KEEP["Unsaved-changes notice keeps the form open"]
+  EXIT -->|Explicit Cancel or allowed close| CLOSE["Dialog closes"]
+  EXIT -->|Confirm, where available| ACTION["Dialog owner runs the selected action and controls closing"]
+  CLOSE --> RETURN["Focus returns where the dialog owner or its live trigger supports it"]
+  ACTION -->|Owner closes dialog| RETURN
+  ACTION -->|Refused deletion may leave confirmation open| KEEP_OPEN["Dialog stays open; dismissal may remain blocked"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  open["A dialog owner opens its Radix content"] --> type{"Which owner handles close?"}
-  type -->|trigger-backed Dialog| plain["DialogContent relies on the primitive focus scope and close behavior"]
-  plain --> restore["On close, the primitive can restore an available trigger"]
-  type -->|FormDialog Escape| policy["requestClose checks warnOnDirty and dirtyRef"]
-  type -->|FormDialog outside pointer| outside{"Nested overlay or right or Ctrl-click?"}
-  outside -->|yes| keep["Ignore the outside dismissal"]
-  outside -->|no| policy
-  policy -->|dirty and warned| warn["Publish unsaved-changes notice; keep the form open"]
-  policy -->|otherwise| close["Call onClose"]
-  close --> custom["FormDialog cancels default close autofocus; on unmount restoreFocus tries invoker then main"]
-  type -->|PersonScheduleSheet| sheet["Controlled Sheet onOpenChange; onCloseAutoFocus calls onRestoreFocus"]
+  OPEN["Owner opens a Radix Dialog, AlertDialog or Sheet"] --> OWNER{"Which dialog owns dismissal?"}
+  OWNER -->|Trigger-backed primitive| RADIX["Primitive focus scope contains focus and restores an available trigger on close"]
+  OWNER -->|FormDialog Escape or regular outside pointer| POLICY["requestClose checks warnOnDirty and live dirtyRef; ignore nested overlay and context clicks"]
+  POLICY -->|Dirty and warned| KEEP["Publish unsaved-changes notice"]
+  POLICY -->|Clean or warning disabled| CLOSE["Call onClose"]
+  OWNER -->|FormDialog footer Cancel| CLOSE
+  CLOSE --> RETURN["FormDialog prevents default close focus restoration; unmount calls restoreFocus on opener or main"]
+  OWNER -->|ConfirmDialog| ALERT["AlertDialog Cancel requests onCancel; confirmation calls onConfirm and delegates close to owner"]
+  OWNER -->|PersonScheduleSheet| SHEET["Controlled Sheet calls onOpenChange and onCloseAutoFocus invokes onRestoreFocus"]
+  OWNER -->|Mobile Sheet or command palette| EXTERNAL["Controlled owner sets open state; no shared custom focus restoration"]
 ```
 
-**Code references:** [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [dialogs.tsx:73](../../apps/frontend/src/components/common/dialogs.tsx#L66) · [dialogs.tsx:109](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [dialogs.tsx:152](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:32](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)
+FormDialog and PersonScheduleSheet provide an explicit `aria-modal` marker for the shell shortcut guard. AlertDialog, mobile Sheet and palette content can still contain focus and use their primitive’s close behavior. Some refused deletions leave the dialog open with dismissal blocked. See [Dismiss after a refused deletion](../GAPS.md#differences-requiring-reconciliation).
+
+See [desktop sidebar shortcut](../navigation/US-NAV-22-desktop-sidebar-toggle.md#code-flow) for the marker check.
+
+**Code references:** [AlertDialog content](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [ConfirmDialog](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [Mobile Sheet](../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette dialog](../../apps/frontend/src/components/CommandPalette.tsx#L168) · [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [FormDialog close autofocus](../../apps/frontend/src/components/common/dialogs.tsx#L88) · [useFormDialogViewModel](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [Opener restoration](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:32](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)

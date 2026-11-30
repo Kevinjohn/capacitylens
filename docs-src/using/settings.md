@@ -142,17 +142,18 @@ Resources, Clients, Projects or Activities page, not from Settings.
 ### Connection errors
 
 CapacityLens needs a server connection to read and save the company schedule. If a request fails,
-use the retry or recovery control offered after reconnecting. A visible edit is not proof that it
+follow any recovery instruction shown after reconnecting. A visible edit is not proof that it
 was saved. If the reply to a schedule change is lost, the schedule reloads what the server has and
 asks you to check that your change is there before trying again. Undo and Redo start again from
 that point. The app never replaces a failed read with a browser snapshot or queues changes for later.
 
 ### Example data
 
-Owners and Admins see **Example data** only while the company has no people, clients, projects or
-bookings, including archived or deleted ones. **Add example data** adds two people, a client, a
-project and a few bookings across this week and next. They are ordinary records that can be
-archived. The server refuses the request if the company already holds any of these.
+Owners and Admins can select **Add example data** when the active and archived reads show no
+resources, clients other than the built-in Internal client, projects or bookings. The server checks
+again before adding examples. The booking reads exclude soft-deleted bookings. The action adds two
+people, a client, a project and a few bookings across this week and next. The examples are ordinary
+records that can be archived.
 
 <!-- Compatibility anchor for existing links to import and export. -->
 
@@ -201,8 +202,8 @@ action with their password. The disposable demo requires the same password confi
 ### Company details {#calendar}
 
 A read-only summary of the company name, week start and time zone. Week start sets where each
-week begins. Time zone decides which date counts as "today". Both were chosen when the company was
-created and cannot be changed.
+week begins. Time zone decides which date counts as "today". You choose both at setup and view them here. A [full company
+import](#beta-import-contract) replaces both settings with the values in the file.
 
 Owners and Admins can copy build details and a support report from
 [Diagnostics](/admin/diagnostics).
@@ -218,5 +219,6 @@ Your signed-in identity, password controls and **Sign out** are on the
 
 ## If a company won't load
 
-If a selected company can't be loaded, a recovery screen hides the previous company's data.
-Select **Retry** to load it again. The server also reports an explicit error if the installation contains more than one company.
+An initial failure to read the company directory can leave the app on **Loading**. Reload the page to
+start a new directory read. An ambiguous directory shows an installation error. If the company is
+selected but its planning data fails to load, the app shows a planning error in the shell.
