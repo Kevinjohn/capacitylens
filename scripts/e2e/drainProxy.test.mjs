@@ -16,7 +16,12 @@ async function withApi(run) {
   const server = createServer(async (incoming, response) => {
     const chunks = []
     for await (const chunk of incoming) chunks.push(chunk)
-    seen.push({ headers: incoming.headers, body: Buffer.concat(chunks).toString('utf8') })
+    seen.push({
+      method: incoming.method,
+      path: incoming.url,
+      headers: incoming.headers,
+      body: Buffer.concat(chunks).toString('utf8'),
+    })
     if (incoming.url === '/partial') {
       response.writeHead(200, { 'content-type': 'text/plain' })
       response.write('first part')
@@ -37,7 +42,7 @@ async function withApi(run) {
       'set-cookie',
       'b=2',
     ])
-    response.end(JSON.stringify({ path: incoming.url }))
+    response.end('{"answered":true}')
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -62,7 +67,9 @@ test('requests, bodies, Origin, Host and every cookie pass through unchanged', a
       body: '{"name":"Wayne"}',
     })
     assert.equal(response.status, 201)
-    assert.deepEqual(await response.json(), { path: '/api/v1/thing' })
+    assert.deepEqual(await response.json(), { answered: true })
+    assert.equal(seen[0].method, 'POST')
+    assert.equal(seen[0].path, '/api/v1/thing')
     assert.deepEqual(response.headers.getSetCookie(), ['a=1', 'b=2'])
     assert.equal(seen[0].body, '{"name":"Wayne"}')
     assert.equal(seen[0].headers.origin, proxyOrigin)
