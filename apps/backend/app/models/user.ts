@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto'
 import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
 import { UserSchema } from '#database/schema'
 import { beforeCreate, beforeSave, column } from '@adonisjs/lucid/orm'
-import app from '@adonisjs/core/services/app'
-import { InstallationCompanyService } from '#services/installation_company_service'
+import Company from '#models/company'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 export default class User extends UserSchema {
@@ -30,8 +29,8 @@ export default class User extends UserSchema {
         'Identities are created only inside the Account Kit transaction.'
       )
     }
-    const installationCompany = await app.container.make(InstallationCompanyService)
-    if (!(await installationCompany.hasNoCompany(trx))) return
+    // Read in the creating transaction, so the check and the insert see the same companies.
+    if (await Company.query({ client: trx }).select('id').first()) return
     if (user.unverifiedEmail !== null || (await User.query({ client: trx }).select('id').first())) {
       throw new FirstCompanyPendingException()
     }
