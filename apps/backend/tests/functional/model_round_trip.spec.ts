@@ -129,20 +129,16 @@ test.group('model round trip', (group) => {
 
   test('a timestamp that is not the canonical UTC ISO string is refused on write', async ({
     assert,
+    db: dbAssert,
   }) => {
     const { data } = buildFixture()
     const row = data.clients[0]!
-    await storeWith(async (trx) => {
-      const company = data.companies.find((entry) => entry.id === row.companyId)!
-      await Company.create(rowAttributes(Company, company), { client: trx })
-      await assert.rejects(
-        () =>
-          Client.create(rowAttributes(Client, { ...row, updatedAt: '2026-11-24T10:11:12Z' }), {
-            client: trx,
-          }),
-        /Invalid persisted timestamp in clients\.updated_at/
-      )
-      assert.isNull(await trx.from('clients').where('id', String(row.id)).first())
-    })
+    // The column refuses the value while preparing the insert, before any statement reaches the
+    // database, so the write needs neither a transaction nor its company row.
+    await assert.rejects(
+      () => Client.create(rowAttributes(Client, { ...row, updatedAt: '2026-11-24T10:11:12Z' })),
+      /Invalid persisted timestamp in clients\.updated_at/
+    )
+    await dbAssert.assertMissing('clients', { id: String(row.id) })
   })
 })

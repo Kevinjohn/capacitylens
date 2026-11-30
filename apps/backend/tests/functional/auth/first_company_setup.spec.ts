@@ -238,6 +238,7 @@ test.group('authenticated first company setup', (group) => {
 
   test('admits one invited identity until the first company exists, only in a transaction', async ({
     assert,
+    db: dbAssert,
   }) => {
     const create = (address: string, unverifiedEmail: string | null) =>
       db.transaction((trx) =>
@@ -247,7 +248,7 @@ test.group('authenticated first company setup', (group) => {
       () => User.create({ email, password, unverifiedEmail: null }),
       InvariantViolationException
     )
-    assert.lengthOf(await db.from('users'), 0)
+    await dbAssert.assertCount('users', 0)
     await create(email, null)
     await assert.rejects(() => create('alfred@wayne.example', null), FirstCompanyPendingException)
     await CompanyFactory.create()

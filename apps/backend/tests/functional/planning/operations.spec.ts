@@ -1059,6 +1059,7 @@ test.group('authenticated planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -1102,8 +1103,7 @@ test.group('authenticated planning operations', (group) => {
       refused.assertStatus(409)
       assert.equal(replyBody(refused).code, 'E_STALE_REVISION')
     }
-    const unchanged = await storedRow()
-    assert.strictEqual(unchanged.updated_at, stored)
+    await dbAssert.assertHas('clients', { id: target.id, updated_at: stored }, 1)
 
     const accepted = await edit(stored, 'Wayne Enterprises')
     accepted.assertStatus(200)
