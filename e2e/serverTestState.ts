@@ -1,83 +1,38 @@
 import { expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
-import { resolvePortLane, workerPorts } from '../tooling/ports.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { existsSync, realpathSync, rmSync } from 'node:fs'
-import { randomUUID } from 'node:crypto'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { E2E_TAG_HEADER, E2E_TAG_PATH } from '../tooling/e2e_request_activity.ts'
 
-const backendDirectory = fileURLToPath(new URL('../apps/backend/', import.meta.url))
+const workerDatabaseDirectory = fileURLToPath(new URL('../apps/backend/tmp/', import.meta.url))
 
-/** All endpoints and files belonging to one stable browser-worker slot. */
+/** The API origin and disposable database files belonging to one Playwright worker. */
 export interface ServerTarget {
-  portLane: number
-  slot: number
   api: string
   databasePath: string
   templatePath: string
 }
 
-/** Resolve isolated browser-worker endpoints and disposable database paths. */
-export function serverTarget(portLane: number, slot: number): ServerTarget {
-  const endpoints = workerPorts(portLane, slot)
-  const databasePath = resolve(backendDirectory, `.e2e-l${portLane}-w${slot}.db`)
-  return Object.freeze({
-    portLane,
-    slot,
-    api: `http://localhost:${endpoints.api}`,
-    databasePath,
-    templatePath: `${databasePath}.template`,
-  })
-}
-
-let configuredTarget = serverTarget(resolvePortLane(), 0)
-let currentTag: string | undefined
+let configuredTarget: ServerTarget | undefined
 /** Current worker API origin; imports observe configuration before a test starts. */
-export let API = configuredTarget.api
+export let API = ''
 
-/** Bind this Playwright worker to its owned target. */
+/** Bind this Playwright worker to the server it started. */
 export function configureServerTarget(target: ServerTarget) {
   configuredTarget = target
   API = target.api
-  currentTag = undefined
 }
 
-/** The headers every request of the current test sends, so the worker API accepts it. */
-export function requireTestTagHeaders(): Record<string, string> {
-  if (!currentTag) throw new Error('No database reset has issued a request tag yet.')
-  return { [E2E_TAG_HEADER]: currentTag }
-}
-
-/**
- * Settles the worker API before a restore: the API makes `tag` current, refusing every request
- * that carries another, and answers once no handler is running. A new test passes a fresh tag; a
- * reset inside a test keeps the current one, so the test's own pages stay accepted.
- */
-async function withRequestsSettled<T>(
-  target: ServerTarget,
-  tag: string,
-  restore: () => T
-): Promise<T> {
-  if (target !== configuredTarget)
-    throw new Error('A reset must use this worker’s configured target.')
-  const response = await fetch(`${target.api}${E2E_TAG_PATH}?next=${encodeURIComponent(tag)}`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(15_000),
-  })
-  if (!response.ok)
-    throw new Error(
-      `The worker API did not settle (HTTP ${response.status}): ${await response.text()}`
-    )
-  currentTag = tag
-  return restore()
+function currentTarget(): ServerTarget {
+  if (!configuredTarget) throw new Error('This worker has not started its database server.')
+  return configuredTarget
 }
 
 function assertDisposableDatabase(target: ServerTarget) {
   if (
-    !/^\.e2e-l\d-w\d{1,2}\.db$/.test(basename(target.databasePath)) ||
-    resolve(target.databasePath, '..') !== resolve(backendDirectory) ||
+    !/^e2e-worker-\d+\.db$/.test(basename(target.databasePath)) ||
+    resolve(target.databasePath, '..') !== resolve(workerDatabaseDirectory) ||
     !existsSync(target.databasePath) ||
     realpathSync(target.databasePath) !== resolve(target.databasePath)
   )
@@ -85,7 +40,7 @@ function assertDisposableDatabase(target: ServerTarget) {
 }
 
 /** Verify the server bootstrapped its fixture identity; company resets never recreate credentials. */
-export function ensureDbTestAdmin(target: ServerTarget = configuredTarget) {
+export function ensureDbTestAdmin(target: ServerTarget = currentTarget()) {
   assertDisposableDatabase(target)
   const db = new DatabaseSync(target.databasePath, { readOnly: true })
   let found: boolean
@@ -156,88 +111,86 @@ function bindFixtureOwner(db: DatabaseSync) {
 }
 
 /** Snapshot the worker's initial company once; identities are never restored from this template. */
-export async function prepareServerTemplate(target: ServerTarget): Promise<void> {
-  await withRequestsSettled(target, randomUUID(), () => {
-    ensureDbTestAdmin(target)
-    const db = new DatabaseSync(target.databasePath)
+export function prepareServerTemplate(target: ServerTarget): void {
+  ensureDbTestAdmin(target)
+  const db = new DatabaseSync(target.databasePath)
+  try {
+    orderedCompanyTables(db)
+    db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; BEGIN IMMEDIATE')
     try {
-      orderedCompanyTables(db)
-      db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; BEGIN IMMEDIATE')
-      try {
-        db.exec(
-          "DELETE FROM audit_entries; DELETE FROM memberships; DELETE FROM companies WHERE id <> 'a-studio'"
-        )
-        bindFixtureOwner(db)
-        db.exec(
-          "INSERT OR IGNORE INTO company_planning_revisions (company_id, revision) VALUES ('a-studio', 0)"
-        )
-        db.exec('COMMIT')
-      } catch (error) {
-        db.exec('ROLLBACK')
-        throw error
-      }
-      rmSync(target.templatePath, { force: true })
-      db.prepare('VACUUM INTO ?').run(target.templatePath)
-    } finally {
-      db.close()
+      db.exec(
+        "DELETE FROM audit_entries; DELETE FROM memberships; DELETE FROM companies WHERE id <> 'a-studio'"
+      )
+      bindFixtureOwner(db)
+      db.exec(
+        "INSERT OR IGNORE INTO company_planning_revisions (company_id, revision) VALUES ('a-studio', 0)"
+      )
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
     }
-  })
+    rmSync(target.templatePath, { force: true })
+    db.prepare('VACUUM INTO ?').run(target.templatePath)
+  } finally {
+    db.close()
+  }
 }
 
 type ResetServerOptions = {
   withSeed?: boolean
   target?: ServerTarget
-  /** Start a new test: issue a fresh request tag, so requests from the previous test are refused. */
-  newTest?: boolean
 }
 
-/** Restore only company-owned tables through SQLite; users, sessions and Account Kit records survive. */
-export async function resetServer({
+/**
+ * Restore only company-owned tables through SQLite; users, sessions and Account Kit records survive.
+ *
+ * The caller owns request quiescence: no page or request context may still be talking to the
+ * worker's API. The per-test fixture in `dbFixtures.ts` holds that before every test; a spec that
+ * resets mid-test does so before it opens a page.
+ */
+export function resetServer({
   withSeed = true,
-  target = configuredTarget,
-  newTest = false,
-}: ResetServerOptions): Promise<void> {
-  const tag = newTest || !currentTag ? randomUUID() : currentTag
-  await withRequestsSettled(target, tag, () => {
-    ensureDbTestAdmin(target)
-    if (
-      !existsSync(target.templatePath) ||
-      realpathSync(target.templatePath) !== resolve(target.templatePath)
-    )
-      throw new Error('The disposable company template is unavailable.')
-    const db = new DatabaseSync(target.databasePath)
+  target = currentTarget(),
+}: ResetServerOptions): void {
+  ensureDbTestAdmin(target)
+  if (
+    !existsSync(target.templatePath) ||
+    realpathSync(target.templatePath) !== resolve(target.templatePath)
+  )
+    throw new Error('The disposable company template is unavailable.')
+  const db = new DatabaseSync(target.databasePath)
+  try {
+    db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000')
+    const tables = orderedCompanyTables(db)
+    db.prepare('ATTACH DATABASE ? AS fixture_template').run(target.templatePath)
     try {
-      db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000')
-      const tables = orderedCompanyTables(db)
-      db.prepare('ATTACH DATABASE ? AS fixture_template').run(target.templatePath)
+      db.exec('BEGIN IMMEDIATE')
       try {
-        db.exec('BEGIN IMMEDIATE')
-        try {
-          for (const table of tables.toReversed()) db.exec(`DELETE FROM "${table}"`)
-          if (withSeed) {
-            for (const table of tables) {
-              if (table === 'memberships') bindFixtureOwner(db)
-              else db.exec(`INSERT INTO "${table}" SELECT * FROM fixture_template."${table}"`)
-            }
+        for (const table of tables.toReversed()) db.exec(`DELETE FROM "${table}"`)
+        if (withSeed) {
+          for (const table of tables) {
+            if (table === 'memberships') bindFixtureOwner(db)
+            else db.exec(`INSERT INTO "${table}" SELECT * FROM fixture_template."${table}"`)
           }
-          db.exec('COMMIT')
-        } catch (error) {
-          db.exec('ROLLBACK')
-          throw error
         }
-      } finally {
-        db.exec('DETACH DATABASE fixture_template')
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
       }
     } finally {
-      db.close()
+      db.exec('DETACH DATABASE fixture_template')
     }
-  })
+  } finally {
+    db.close()
+  }
 }
 
 /** Read the real worker's company state for persistence assertions. */
 export async function serverState(
   request: APIRequestContext,
-  target: ServerTarget = configuredTarget
+  target: ServerTarget = currentTarget()
 ): Promise<
   Record<
     string,

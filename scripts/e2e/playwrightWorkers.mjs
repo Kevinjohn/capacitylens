@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { freemem } from 'node:os'
-import { testShare, WORKER_SLOTS_PER_PORT_LANE } from '../../tooling/ports.mjs'
+import { testShare } from '../../tooling/ports.mjs'
 import { resolvePlaywrightRunMode } from './playwrightRunMode.mjs'
 
 // Baseline RSS in KiB: API tree, warmed Vite tree and largest representative browser worker/tree
@@ -11,11 +11,7 @@ const API_TREE_KIB = 671568
 const VITE_TREE_KIB = 890832
 const BROWSER_TREE_KIB = 1537376
 export const AUTH_SERVER_MEMORY_BYTES = (API_TREE_KIB + VITE_TREE_KIB) * 1024
-// Measured E2E guardians were 59,436 and 59,348 KiB at API/Vite readiness, and at most 48,368 KiB
-// across full API-only WebKit and Firefox runs; reserve 64 MiB for runtime and platform variation.
-export const E2E_GUARDIAN_MEMORY_BYTES = 64 * 1024 ** 2
-export const WORKER_MEMORY_BYTES =
-  (API_TREE_KIB + BROWSER_TREE_KIB) * 1024 + E2E_GUARDIAN_MEMORY_BYTES
+export const WORKER_MEMORY_BYTES = (API_TREE_KIB + BROWSER_TREE_KIB) * 1024
 
 /**
  * Usable RAM from `vm_stat` output. macOS keeps most unused memory as inactive, speculative or
@@ -41,7 +37,7 @@ export function availableMemoryBytes() {
   return Number(available[1]) * 1024
 }
 
-/** Bound isolated full-stack browser workers by the run's CPU share, port slots and measured RAM. */
+/** Bound isolated full-stack browser workers by the run's CPU share and measured RAM. */
 export function browserWorkerCount(
   environment = process.env,
   {
@@ -70,7 +66,7 @@ export function browserWorkerCount(
       `insufficient memory for one worker: needs ${Math.ceil(workerBytes / 1024 ** 2)} MB, has ${Math.floor(usableBytes / 1024 ** 2)} MB`
     )
   }
-  return Math.min(testShare(environment), WORKER_SLOTS_PER_PORT_LANE, memorySlots)
+  return Math.min(testShare(environment), memorySlots)
 }
 
 const ADMITTED_WORKERS = 'CAPACITYLENS_E2E_ADMITTED_WORKERS'
@@ -79,7 +75,7 @@ const ADMITTED_WORKERS = 'CAPACITYLENS_E2E_ADMITTED_WORKERS'
 export function configurationWorkerCount(environment = process.env, memory) {
   if (environment.TEST_WORKER_INDEX !== undefined) {
     const admitted = environment[ADMITTED_WORKERS]
-    if (!admitted || !/^[1-9]\d*$/.test(admitted) || Number(admitted) > WORKER_SLOTS_PER_PORT_LANE)
+    if (!admitted || !/^[1-9]\d*$/.test(admitted))
       throw new Error('Playwright worker is missing a valid coordinator memory admission.')
     return Number(admitted)
   }

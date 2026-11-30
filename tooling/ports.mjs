@@ -33,22 +33,6 @@ const BASES = Object.freeze({
   docsPreview: 5910,
 })
 
-/** First API port in the isolated browser-worker range. */
-export const WORKER_BASE = 10000
-/** Number of worker API ports reserved per port lane. */
-export const WORKER_SLOTS_PER_PORT_LANE = 50
-
-/** Return the isolated API port for a port lane and stable parallel-worker slot. */
-export function workerPorts(portLane, slot) {
-  assertPortLane(portLane)
-  if (!Number.isInteger(slot) || slot < 0 || slot >= WORKER_SLOTS_PER_PORT_LANE) {
-    throw new RangeError(
-      `A worker slot must be an integer from 0 to ${WORKER_SLOTS_PER_PORT_LANE - 1}; received ${JSON.stringify(slot)}.`
-    )
-  }
-  return Object.freeze({ api: WORKER_BASE + portLane * WORKER_SLOTS_PER_PORT_LANE + slot })
-}
-
 /** Return an integer port lane from 0 to `PORT_LANE_CEILING - 1`, or throw `RangeError`. */
 export function assertPortLane(portLane) {
   if (!Number.isInteger(portLane) || portLane < 0 || portLane >= PORT_LANE_CEILING) {

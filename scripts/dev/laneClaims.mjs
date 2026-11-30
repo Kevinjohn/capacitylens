@@ -27,8 +27,6 @@ import {
   PORT_LANE_CLAIM_ENVIRONMENT_KEY,
   PORT_LANE_ENVIRONMENT_KEY,
   portsForPortLane,
-  WORKER_SLOTS_PER_PORT_LANE,
-  workerPorts,
   reservationCeiling,
   resolvePortLane,
   soloShare,
@@ -273,11 +271,7 @@ export async function assertPortLaneFree(
   portLane,
   { probe = portInUse, owner = listenerPid, directoryOf = listenerDirectory } = {}
 ) {
-  const endpoints = Object.entries(portsForPortLane(portLane))
-  for (let slot = 0; slot < WORKER_SLOTS_PER_PORT_LANE; slot += 1)
-    for (const [service, port] of Object.entries(workerPorts(portLane, slot)))
-      endpoints.push([`worker ${slot} ${service}`, port])
-  for (const [service, port] of endpoints) {
+  for (const [service, port] of Object.entries(portsForPortLane(portLane))) {
     if (!(await probe(port))) continue
     const pid = owner(port)
     if (pid === null)

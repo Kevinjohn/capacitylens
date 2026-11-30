@@ -473,11 +473,12 @@ removed entry retires its number.
   suppression ratchet. A mechanical check is added only for a rule the owner has set (the
   terminology check, #2435, is one) or when experience shows it protects a concrete invariant.
 - Local commands and CI validate the same behaviour. A test run passes only when its process exits.
-- The browser-test reset switch stays: it is the only switch that loads the browser-test worker
-  reset harness, and production refuses to start with it set. There is no HTTP reset route: the
-  harness's one control request, `POST /__e2e/epoch`, restores nothing. It sets the current
-  test's request tag and answers once no `/api/` handler is running; the harness then refuses any
-  `/api/` request carrying another tag. The test restores the database itself, through SQLite.
+- The browser-test reset switch stays: the browser-test launcher sets it, and production refuses
+  to start with it set. The server has no reset route and no request hook. Each Playwright worker
+  starts its own server and SQLite file behind a test-only proxy, and restores the company data
+  itself, through SQLite, after the previous test's browser contexts have closed and the proxy
+  has no request in flight, and before the next test's open. Each test's requests carry its
+  token, and from each reset on the proxy refuses any request carrying another.
 
 ## Module boundaries
 

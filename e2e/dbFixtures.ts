@@ -1,45 +1,74 @@
+import { randomUUID } from 'node:crypto'
+import { TEST_TOKEN_HEADER } from './drainProxy'
 import { test as base, expect } from './fixtures'
-import { ensureDbTestAdmin, requireTestTagHeaders, resetServer } from './serverTestState'
+import { ensureDbTestAdmin, resetServer } from './serverTestState'
 import { startWorkerServer } from './workerServer'
-import type { E2eWorkerServer } from './workerServer'
+import type { WorkerServer } from './workerServer'
 
+/** How long a reset waits for the previous test's requests; a request still running fails it. */
+const drainTimeoutMs = 5_000
 const admin = { email: 'admin@admin.admin', password: 'auth-e2e-password-2026' }
 
-type WorkerFixtures = { dbServer: E2eWorkerServer }
-type TestFixtures = { dbReset: void; dbAuthentication: void }
+type WorkerFixtures = { dbServer: WorkerServer }
+type TestFixtures = {
+  /** This test's token, which every request it sends to the worker's API carries. */
+  dbReset: string
+  dbAuthentication: void
+}
 
 /** Database-backed specs each receive an isolated real API serving the built SPA, and a SQLite file. */
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   dbServer: [
-    // This worker runtime is independent of Playwright's browser and request fixtures.
+    // This worker's server is independent of Playwright's browser and request fixtures.
     // eslint-disable-next-line no-empty-pattern
-    async ({}, use, workerInfo) => {
-      const runtime = await startWorkerServer(workerInfo.parallelIndex)
+    async ({}, use) => {
+      const server = await startWorkerServer()
       try {
-        await use(runtime)
+        await use(server)
       } finally {
-        await runtime.stop()
+        await server.stop()
       }
     },
     { scope: 'worker', timeout: 180_000 },
   ],
-  baseURL: [async ({ dbServer }, use) => use(dbServer.baseURL), { scope: 'test' }],
+  /**
+   * Restores the company data once nothing from the previous test can still reach the API, and
+   * before the test's browser context and request context exist.
+   *
+   * No request from the previous test can race the restore:
+   * - one worker runs its tests one after another, and Playwright finishes a test's teardown,
+   *   which closes its `context`, its pages and its `request` context, before the next test's
+   *   fixtures start; `newObservedContext` closes the secondary contexts it opened in that same
+   *   teardown, and any browser context still open here outlived its test and is closed first;
+   * - the worker's proxy then switches to this test's token, so from that moment it refuses any
+   *   request carrying the previous test's, including one whose bytes are still on their way;
+   * - closing a context ends its requests only on the browser side, so the restore then waits for
+   *   the proxy to drain: every request it admitted has been answered by the API, even one whose
+   *   browser had already gone, and a request still running fails the test by name;
+   * - the default `context`, the `request` fixture and `newObservedContext` read `baseURL` and
+   *   `extraHTTPHeaders`, which wait for this fixture, so the current test sends nothing before
+   *   the restore, and everything it sends afterwards carries its token.
+   */
   dbReset: [
-    async ({ dbServer }, use) => {
-      await resetServer({ target: dbServer.target, newTest: true })
-      await use()
+    async ({ browser, dbServer }, use) => {
+      await Promise.all(browser.contexts().map((context) => context.close()))
+      const token = randomUUID()
+      dbServer.proxy.setTestToken(token)
+      await dbServer.proxy.waitForDrain(drainTimeoutMs)
+      resetServer({ target: dbServer.target })
+      await use(token)
     },
     { auto: true },
   ],
-  // The page, `context.request` and the `request` fixture all send the tag of the reset that just
-  // ran; the worker API refuses an `/api/` request without it.
-  extraHTTPHeaders: async ({ dbReset, extraHTTPHeaders }, use) => {
+  baseURL: async ({ dbReset, dbServer }, use) => {
     void dbReset
-    await use({ ...extraHTTPHeaders, ...requireTestTagHeaders() })
+    await use(dbServer.baseURL)
+  },
+  extraHTTPHeaders: async ({ dbReset, extraHTTPHeaders }, use) => {
+    await use({ ...extraHTTPHeaders, [TEST_TOKEN_HEADER]: dbReset })
   },
   dbAuthentication: [
-    async ({ dbReset, dbServer, request, context }, use) => {
-      void dbReset
+    async ({ dbServer, request, context }, use) => {
       ensureDbTestAdmin(dbServer.target)
       const apiSignIn = await request.post(`${dbServer.target.api}/api/v1/auth/sign-in`, {
         data: admin,

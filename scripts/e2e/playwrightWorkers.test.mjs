@@ -3,18 +3,16 @@ import test from 'node:test'
 import {
   browserWorkerCount,
   configurationWorkerCount,
-  E2E_GUARDIAN_MEMORY_BYTES,
   macosAvailableMemoryBytes,
   WORKER_MEMORY_BYTES,
 } from './playwrightWorkers.mjs'
 
 const share = (value) => ({ CAPACITYLENS_TEST_SHARE: String(value) })
-test('worker admission includes memory reserved for the API guardian', () => {
-  assert.equal(E2E_GUARDIAN_MEMORY_BYTES, 64 * 1024 ** 2)
-  assert.equal(WORKER_MEMORY_BYTES, (671568 + 1537376) * 1024 + E2E_GUARDIAN_MEMORY_BYTES)
+test('worker admission reserves the measured API and browser memory', () => {
+  assert.equal(WORKER_MEMORY_BYTES, (671568 + 1537376) * 1024)
 })
 
-test('memory, CPU reservation and worker endpoints each bound the count', () => {
+test('memory and the CPU reservation each bound the count', () => {
   assert.equal(
     browserWorkerCount(share(8), { freeBytes: 9_000, workerBytes: 1_000, reservedBytes: 0 }),
     8
@@ -25,7 +23,7 @@ test('memory, CPU reservation and worker endpoints each bound the count', () => 
   )
   assert.equal(
     browserWorkerCount(share(80), { freeBytes: 99_000, workerBytes: 1_000, reservedBytes: 0 }),
-    50
+    80
   )
   assert.equal(
     browserWorkerCount(share(1), { freeBytes: 1_000, workerBytes: 1_000, reservedBytes: 0 }),
@@ -74,7 +72,7 @@ test('worker configuration reloads reuse coordinator admission after server memo
     () => configurationWorkerCount({ ...environment }, { ...memory, freeBytes: 0 }),
     /insufficient memory/
   )
-  for (const invalid of [undefined, '0', '-1', '1.5', '51', '1junk'])
+  for (const invalid of [undefined, '0', '-1', '1.5', '1junk'])
     assert.throws(
       () =>
         configurationWorkerCount({ ...worker, CAPACITYLENS_E2E_ADMITTED_WORKERS: invalid }, memory),

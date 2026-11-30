@@ -68,17 +68,6 @@ test('a port that merely shares digits with a guarded one is left alone', () => 
   assert.deepEqual(evaluatePortUsage([{ path: 'x.ts', content }]), [])
 })
 
-test('worker ports must come from the registry as well', () => {
-  const errors = evaluatePortUsage([
-    {
-      path: 'worker.ts',
-      content: 'import { workerPorts } from "./ports.mjs"; const port = 10999;',
-    },
-  ])
-  assert.equal(errors.length, 1)
-  assert.match(errors[0], /hardcodes port 10999/)
-})
-
 test('every port in the registry is guarded, not a copy of it', () => {
   for (const port of Object.values(portsForPortLane(0))) {
     const [error] = evaluatePortUsage([
