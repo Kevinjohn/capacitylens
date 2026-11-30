@@ -506,7 +506,7 @@ it('keeps Device data and Deleted items unavailable in Settings', () => {
 })
 
 describe('SettingsView — company options selected at creation', () => {
-  it('shows the three frozen values in a compact read-only table at the bottom', () => {
+  it('shows the editable company name and fixed calendar values in a compact table at the bottom', () => {
     render(<SettingsView />)
 
     const heading = screen.getByRole('heading', { name: 'Company details' })
@@ -514,7 +514,7 @@ describe('SettingsView — company options selected at creation', () => {
     expect(card).not.toBeNull()
     const table = within(card as HTMLElement).getByRole('table')
     expect(within(table).getAllByRole('row')).toHaveLength(3)
-    expect(within(table).getByRole('cell', { name: 'Test Co' })).toBeInTheDocument()
+    expect(within(table).getByRole('textbox', { name: 'Company name' })).toHaveValue('Test Co')
     expect(within(table).getByRole('cell', { name: 'Monday' })).toBeInTheDocument()
     expect(within(table).getByRole('cell', { name: 'GMT (UTC+00:00)' })).toBeInTheDocument()
     for (const cell of [
@@ -524,7 +524,6 @@ describe('SettingsView — company options selected at creation', () => {
       expect(cell).toHaveClass('py-1')
       expect(cell).not.toHaveClass('py-2')
     }
-    expect(screen.queryByLabelText('Company name')).not.toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Week starts on' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Time zone' })).not.toBeInTheDocument()
   })
