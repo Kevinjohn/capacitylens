@@ -4,14 +4,14 @@ import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import { setSecretSetting } from '#tests/helpers/secret_settings'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
-import { prepareDatabase } from '#start/database'
+import ConfigurationProvider from '#providers/configuration_provider'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import User from '#models/user'
 import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
 import { execCommand } from '#tests/helpers/auth/commands'
 
-test.group('database preparation at start', (group) => {
+test.group('development bootstrap provider recovery', (group) => {
   const bootstrapEmail = 'admin@admin.admin'
   const bootstrapPassword = 'batman-local-bootstrap-2026'
   const originalCreateAdmin = env.get('CAPACITYLENS_CREATE_ADMIN_ADMIN')
@@ -35,13 +35,14 @@ test.group('database preparation at start', (group) => {
   }) => {
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', bootstrapPassword)
-    await prepareDatabase(app)
+    const provider = new ConfigurationProvider(app)
+    await provider.start()
     const rows = await db.from('users').where('email', bootstrapEmail)
     assert.lengthOf(rows, 1)
     const passwordHash = rows[0]!.password
     assert.isTrue(await admission.isAdmitted(rows[0]!.id))
 
-    await prepareDatabase(app)
+    await provider.start()
     const restartedUsers = await db.from('users').where('email', bootstrapEmail)
     assert.equal(restartedUsers.length, 1)
     assert.equal(
@@ -68,7 +69,10 @@ test.group('database preparation at start', (group) => {
     const before = await db.from('users').where('id', identityId).first()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', 'different-local-password-2026')
-    await assert.rejects(() => prepareDatabase(app), /Verify this is the identity/)
+    await assert.rejects(
+      () => new ConfigurationProvider(app).start(),
+      /Verify this is the identity/
+    )
 
     const after = await db.from('users').where('id', identityId).first()
     assert.equal(after.id, before.id)
@@ -93,11 +97,12 @@ test.group('database preparation at start', (group) => {
 
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', bootstrapPassword)
-    await assert.rejects(() => prepareDatabase(app), /Verify this is the identity/)
+    const provider = new ConfigurationProvider(app)
+    await assert.rejects(() => provider.start(), /Verify this is the identity/)
     assert.isFalse(await admission.isAdmitted(identityId))
 
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', false)
-    await prepareDatabase(app)
+    await provider.start()
     const session = await signIn(client, bootstrapEmail, bootstrapPassword)
     const status = await withSessionCookie(
       client.visit('api.admission.show'),
@@ -115,7 +120,7 @@ test.group('database preparation at start', (group) => {
     const approvalCommand = await execCommand('admission:approve', [bootstrapEmail])
     approvalCommand.assertSucceeded()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
-    await prepareDatabase(app)
+    await provider.start()
     assert.isTrue(await admission.isAdmitted(identityId))
     const after = await db.from('users').where('id', identityId).first()
     assert.equal(after.password, before.password)
@@ -135,10 +140,11 @@ test.group('database preparation at start', (group) => {
     const before = await db.from('users').where('id', identityId).first()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', bootstrapPassword)
-    await assert.rejects(() => prepareDatabase(app), /Verify this is the identity/)
+    const provider = new ConfigurationProvider(app)
+    await assert.rejects(() => provider.start(), /Verify this is the identity/)
 
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', false)
-    await prepareDatabase(app)
+    await provider.start()
     await signIn(client, bootstrapEmail, bootstrapPassword)
     const status = await signedInAs(
       client.visit('api.admission.show'),
@@ -161,7 +167,7 @@ test.group('database preparation at start', (group) => {
     const approvalCommand = await execCommand('admission:approve', [bootstrapEmail])
     approvalCommand.assertSucceeded()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
-    await prepareDatabase(app)
+    await provider.start()
     const identityAdmitted = await admission.isAdmitted(identityId)
     assert.isTrue(identityAdmitted)
     const after = await db.from('users').where('id', identityId).first()
@@ -179,7 +185,7 @@ test.group('database preparation at start', (group) => {
     const before = await db.from('users').where('id', otherId).first()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', bootstrapPassword)
-    await prepareDatabase(app)
+    await new ConfigurationProvider(app).start()
     const usersAfterOtherAddress = await db.from('users')
     assert.equal(usersAfterOtherAddress.length, 1)
     assert.equal((await db.from('users').where('id', otherId).first())!.password, before.password)
@@ -192,7 +198,7 @@ test.group('database preparation at start', (group) => {
       admitted: false,
     })
     const secondBefore = await db.from('users').where('id', secondId).first()
-    await prepareDatabase(app)
+    await new ConfigurationProvider(app).start()
     const usersAfterPopulatedStart = await db.from('users')
     assert.equal(usersAfterPopulatedStart.length, 2)
     assert.equal(

@@ -37,9 +37,10 @@ apps/backend/
   app/middleware/         account gate, company scope, headers, logging
   app/exceptions/         global error-to-HTTP mapping
   start/                  routes, kernel middleware stacks, env schema and production refusals,
-                          start-up schema check, Node version gate
+                          Node version gate
   config/                 Account Kit, admission, masquerade, backup, session and mail config
-  providers/              package callbacks, hourly maintenance and the backup scheduler lifecycle
+  providers/              package callbacks, start-up schema check, hourly maintenance and the
+                          backup scheduler lifecycle
   commands/               app:upgrade, app:reset, company:initialize,
                           owner:reset-password
   database/               migrations, schema rules and seeders
