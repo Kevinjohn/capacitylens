@@ -7,7 +7,7 @@ import mail from '@adonisjs/mail/services/main'
 import env from '#start/env'
 import { DateTime } from 'luxon'
 import { UserFactory } from '#database/factories/user_factory'
-import type User from '#models/user'
+import User from '#models/user'
 
 export const fixturePassword = 'fixture-password-2026'
 const sessionCookieHeaders = new Map<string, string>()
@@ -64,8 +64,16 @@ export async function createIdentity(
   return id
 }
 
-/** Signs in through the public route and returns the session cookie and its raw header. */
-export async function signIn(client: ApiClient, email: string, password = fixturePassword) {
+/**
+ * Signs in through the public route and returns the session cookie and its raw header. Only for
+ * specs whose subject is the sign-in or the session it creates; every other spec signs a user in
+ * with `loginAs`.
+ */
+export async function signInThroughRoute(
+  client: ApiClient,
+  email: string,
+  password = fixturePassword
+) {
   const response = await client
     .visit('api.session.store')
     .header('sec-fetch-site', 'same-origin')
@@ -94,8 +102,11 @@ export async function clearIdentities() {
   await db.from('users').delete()
 }
 
-/** Creates a confirmed, admitted identity and returns the response of its first sign-in. */
-export async function signUpAndIn(
+/**
+ * Creates a confirmed, admitted identity and returns the response of its first sign-in through the
+ * public route. Only for specs whose subject is that sign-in or its session.
+ */
+export async function signUpAndInThroughRoute(
   client: ApiClient,
   details: { email: string; password: string; name: string }
 ) {
@@ -107,6 +118,13 @@ export async function signUpAndIn(
     .send()
   rememberSessionCookie(response)
   return response
+}
+
+/** Creates a confirmed, admitted identity and returns its user, to sign in with `loginAs`. */
+export async function createUser(details: { email: string; password: string; name: string }) {
+  return User.findOrFail(
+    await createIdentity(details.email, { name: details.name, password: details.password })
+  )
 }
 
 /** Records an Account Kit sign-in row for `userId`, creating that identity when it is absent. */

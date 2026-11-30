@@ -320,7 +320,7 @@ db.exec('COMMIT')`,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
-    const target = await signIn(client, 'editor')
+    const target = await loginAsMember('editor')
     const start = await withSessionCookie(
       client.visit('api.masquerade.store', { companyId }),
       owner.cookie
@@ -361,7 +361,7 @@ db.exec('COMMIT')`,
     }) => {
       configureAuth(cleanup)
       const owner = await signIn(client)
-      const target = await signIn(client, 'editor')
+      const target = await loginAsMember('editor')
       const started = await withSessionCookie(
         client.visit('api.masquerade.store', { companyId }),
         owner.cookie
@@ -420,7 +420,7 @@ db.exec('COMMIT')`,
     }) => {
       configureAuth(cleanup)
       const owner = await signIn(client)
-      const target = await signIn(client, 'editor')
+      const target = await loginAsMember('editor')
       const started = await withSessionCookie(
         client.visit('api.masquerade.store', { companyId }),
         owner.cookie

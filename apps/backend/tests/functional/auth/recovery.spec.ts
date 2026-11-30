@@ -12,7 +12,7 @@ import {
 import {
   captureMail,
   clearIdentities,
-  signIn,
+  signInThroughRoute,
   expectStatus,
   createIdentity,
 } from '#tests/helpers/identities'
@@ -102,7 +102,7 @@ test.group('password recovery', (group) => {
   }) => {
     using mail = captureMail()
     const { editorId } = await company()
-    const { cookie } = await signIn(client, editor)
+    const { cookie } = await signInThroughRoute(client, editor)
     await requestReset(client, editor)
     const token = mail.tokenFor(editor)
     assert.isTrue(await inspect(client, token))
@@ -116,7 +116,7 @@ test.group('password recovery', (group) => {
     assert.equal(reset.header('cache-control'), 'no-store')
     await expectStatus(withSessionCookie(client.visit('api.session.show'), cookie).send(), 401)
     assert.lengthOf(await db.from('account_sessions').where('user_id', editorId), 0)
-    await signIn(client, editor, newPassword)
+    await signInThroughRoute(client, editor, newPassword)
     assert.isFalse(await inspect(client, token))
     const reused = await post(client.visit('api.password_resets.update'), { token, newPassword })
     reused.assertStatus(400)
@@ -150,6 +150,6 @@ test.group('password recovery', (group) => {
       post(client.visit('api.password_resets.update'), { token, newPassword }),
       200
     )
-    await signIn(client, editor, newPassword)
+    await signInThroughRoute(client, editor, newPassword)
   })
 })

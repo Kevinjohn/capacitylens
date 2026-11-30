@@ -13,10 +13,10 @@ import {
   signedInAs,
   createFixtureCompanyForOwner,
   resetAuthenticatedData,
+  seedDataOwner,
 } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { signIn, fixturePassword } from '#tests/helpers/identities'
-import User from '#models/user'
+import { signInThroughRoute, fixturePassword } from '#tests/helpers/identities'
 import type { ApiClient } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { firstError } from '#tests/helpers/http_errors'
@@ -149,8 +149,7 @@ test.group('beta import apply', (group) => {
   })
 
   test('preview replies with the reason a document is refused', async ({ client, assert }) => {
-    const { userId } = await resetAuthenticatedData(client)
-    const user = await User.findOrFail(userId)
+    const user = await seedDataOwner()
     const full = await document()
     const redacted = buildCompanyExport(await readState(companyId, true), {
       companyId,
@@ -174,7 +173,7 @@ test.group('beta import apply', (group) => {
     client,
     assert,
   }) => {
-    const { cookie, userId } = await resetAuthenticatedData(client)
+    const user = await seedDataOwner()
     const before = await readState(companyId, true)
     const baseRevision = await revision()
     const changed = await document()
@@ -183,10 +182,7 @@ test.group('beta import apply', (group) => {
     // The same instant the models store as `2026-11-24T10:11:12.000Z`, spelt without milliseconds.
     row.updatedAt = '2026-11-24T10:11:12Z'
 
-    const preview = await signedInAs(
-      client.visit('api.import_previews.store'),
-      await User.findOrFail(userId)
-    )
+    const preview = await signedInAs(client.visit('api.import_previews.store'), user)
       .json({ companyId, document: changed })
       .send()
     preview.assertStatus(400)
@@ -200,7 +196,9 @@ test.group('beta import apply', (group) => {
       ],
     })
 
-    const applied = await apply(client, cookie, changed, baseRevision)
+    const applied = await signedInAs(client.visit('api.imports.store'), user)
+      .json({ companyId, document: changed, baseRevision })
+      .send()
     applied.assertStatus(400)
     assert.deepEqual(applied.body(), {
       errors: [{ code: 'E_INVALID_IMPORT', message: 'Invalid beta import request.' }],
@@ -493,7 +491,7 @@ test.group('beta import apply', (group) => {
     client,
     assert,
   }) => {
-    const { userId } = await resetAuthenticatedData(client)
+    const user = await seedDataOwner()
     const full = await document()
     const before = await readState(companyId, true)
     const revisionBefore = await revision()
@@ -511,10 +509,7 @@ test.group('beta import apply', (group) => {
     const documentWithPrototypeKey = JSON.parse(JSON.stringify(full)) as CompanyExport
     documentWithPrototypeKey.data.clients[0] = clientWithPrototypeKey
 
-    const preview = await signedInAs(
-      client.visit('api.import_previews.store'),
-      await User.findOrFail(userId)
-    )
+    const preview = await signedInAs(client.visit('api.import_previews.store'), user)
       .json({ companyId, document: documentWithPrototypeKey })
       .send()
 
@@ -717,7 +712,11 @@ test.group('beta import apply', (group) => {
       baseRevision,
       document: full,
     })
-    const { cookie: secondCookie } = await signIn(client, 'bruce.wayne@wayne.example', password)
+    const { cookie: secondCookie } = await signInThroughRoute(
+      client,
+      'bruce.wayne@wayne.example',
+      password
+    )
     const wrongSession = await apply(client, secondCookie, full, baseRevision, confirmationId)
     wrongSession.assertStatus(403)
     const unspent = await db.from('password_confirmations').where('id', confirmationId).first()

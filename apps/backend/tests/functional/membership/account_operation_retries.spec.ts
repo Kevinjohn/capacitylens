@@ -8,7 +8,12 @@ import {
   signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
-import { captureMail, clearIdentities, signUpAndIn } from '#tests/helpers/identities'
+import {
+  captureMail,
+  clearIdentities,
+  createUser,
+  signUpAndInThroughRoute,
+} from '#tests/helpers/identities'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
 import User from '#models/user'
@@ -32,9 +37,12 @@ test.group('account operation retries', (group) => {
   /** The refusal code of a typed response. */
   const codeOf = (response: { body(): unknown }) => firstError(response).code
 
-  /** Signs a person up and in; returns their id, sign-in cookie and model. */
+  /**
+   * Signs a person up and in through the route; returns their id, sign-in cookie and model. The
+   * cookie carries the session a password confirmation is bound to.
+   */
   async function signedUpPerson(client: ApiClient, email: string, name: string) {
-    const response = await signUpAndIn(client, { email, password, name })
+    const response = await signUpAndInThroughRoute(client, { email, password, name })
     response.assertStatus(200)
     const row = await db.from('users').where('email', email).firstOrFail()
     return {
@@ -48,7 +56,11 @@ test.group('account operation retries', (group) => {
   async function retryCompany(client: ApiClient) {
     const owner = await signedUpPerson(client, 'bruce.wayne@wayne.example', 'Bruce Wayne')
     await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', companyId)
-    const admin = await signedUpPerson(client, 'clark.kent@wayne.example', 'Clark Kent')
+    const admin = await createUser({
+      email: 'clark.kent@wayne.example',
+      password,
+      name: 'Clark Kent',
+    })
     await MembershipFactory.merge({ scopeId: companyId, userId: admin.id, role: 'admin' }).create()
     return { owner, admin }
   }

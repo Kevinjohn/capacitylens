@@ -7,7 +7,7 @@ import User from '#models/user'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
-import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
+import { clearIdentities, createIdentity, signInThroughRoute } from '#tests/helpers/identities'
 import { firstError } from '#tests/helpers/http_errors'
 
 test.group('account gate', (group) => {
@@ -226,7 +226,7 @@ test.group('account gate', (group) => {
   })
 
   test('a session that lost its registry handle is refused', async ({ client, assert }) => {
-    const { cookieHeader } = await signIn(client, owner)
+    const { cookieHeader } = await signInThroughRoute(client, owner)
     const allowed = await client.visit('api.companies.index').header('cookie', cookieHeader).send()
     allowed.assertStatus(200)
     const session = await db.from('adonis_sessions').firstOrFail()

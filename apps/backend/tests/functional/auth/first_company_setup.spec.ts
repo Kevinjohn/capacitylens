@@ -12,7 +12,6 @@ import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data
 import {
   bootstrapInvitation,
   createIdentity,
-  signIn,
   rememberSessionCookie,
 } from '#tests/helpers/identities'
 import type { ApiClient } from '@japa/api-client'
@@ -333,16 +332,22 @@ test.group('authenticated first company setup', (group) => {
     client,
     assert,
   }) => {
-    await createIdentity(email, { password, verified: false })
-    const unconfirmed = await signIn(client, email, password)
-    const limited = await setUp(client, unconfirmed.cookie)
+    const setUpAs = (user: User) =>
+      signedInAs(client.visit('api.first_company_setup.store'), user)
+        .json({ name: 'Wayne Enterprises', weekStartsOn: 1, timeZone: 'Etc/GMT' })
+        .send()
+    const unconfirmed = await User.findOrFail(
+      await createIdentity(email, { password, verified: false })
+    )
+    const limited = await setUpAs(unconfirmed)
     limited.assertStatus(403)
     await db.from('memberships').delete()
     await db.from('users').delete()
     await db.from('account_admissions').delete()
-    await createIdentity(email, { password, admitted: false })
-    const unadmitted = await signIn(client, email, password)
-    const pending = await setUp(client, unadmitted.cookie)
+    const unadmitted = await User.findOrFail(
+      await createIdentity(email, { password, admitted: false })
+    )
+    const pending = await setUpAs(unadmitted)
     pending.assertStatus(403)
     assert.equal(firstError(pending).code, 'E_ADMISSION_REQUIRED')
     assert.lengthOf(await db.from('companies'), 0)
