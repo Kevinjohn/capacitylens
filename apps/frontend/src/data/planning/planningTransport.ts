@@ -70,16 +70,6 @@ export function createPlanningTransport(apiClient?: PlanningClient): PlanningTra
           throw new PlanningCacheError("The server returned another company's planning data.")
         }
         const access = snapshot.access
-        if (
-          typeof access.actorId !== 'string' ||
-          typeof access.effectiveActorId !== 'string' ||
-          typeof access.role !== 'string' ||
-          typeof access.canWrite !== 'boolean' ||
-          typeof access.canSeePrivateNames !== 'boolean' ||
-          typeof access.canSeeTimeOffNote !== 'boolean'
-        ) {
-          throw new PlanningCacheError('The server returned an invalid planning access.')
-        }
         const base = {
           revision: snapshot.revision,
           access: {

@@ -278,25 +278,6 @@ describe('generated planning transport', () => {
     expect(requests[0]?.headers.get('X-Masquerade-Context')).toBe('captured-context')
   })
 
-  it('rejects a read whose access has no role', async () => {
-    const { transport } = harness({
-      companyId: 'wayne',
-      revision: 5,
-      access: {
-        actorId: 'bruce',
-        effectiveActorId: 'bruce',
-        canWrite: true,
-        canSeePrivateNames: true,
-        canSeeTimeOffNote: true,
-      },
-      data: createEmptyAppData(),
-    })
-
-    await expect(transport.read(context, signal)).rejects.toThrow(
-      'The server returned an invalid planning access.'
-    )
-  })
-
   it("names the page's history on a read and returns the availability the server reports", async () => {
     const historyId = '4c0b5e0e-8f53-4d5b-9a4c-2f7f1e9d6a10'
     const history = { canUndo: true, canRedo: false }
@@ -384,22 +365,6 @@ describe('generated planning transport', () => {
     })
     expect(requests[0]?.headers.get('X-Masquerade-Context')).toBe('captured-context')
     expect(fetcher).toHaveBeenCalledOnce()
-  })
-
-  it('refuses a canonical read without a verified write permission', async () => {
-    const { transport } = harness({
-      companyId: 'wayne',
-      revision: 5,
-      access: {
-        actorId: 'bruce',
-        effectiveActorId: 'bruce',
-        role: 'owner',
-        canSeePrivateNames: true,
-        canSeeTimeOffNote: true,
-      },
-      data: createEmptyAppData(),
-    })
-    await expect(transport.read(context, signal)).rejects.toThrow()
   })
 
   it('refuses a read naming another company', async () => {
