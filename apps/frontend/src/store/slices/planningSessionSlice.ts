@@ -1,6 +1,6 @@
 import { resetSchedulerView } from '@/store/storeConstants'
 import { readCurrentWeekAnchor } from './schedulerSlice'
-import { PlanningSaveCancelledError } from '@/data/planning/PlanningSaveCancelledError'
+import { PlanningSaveCancelledError } from '@/data/planning/planningErrors'
 import { requestRestorationCleanup } from '@/data/planning/restorationCleanupConfirmation'
 import type { StateCreator } from 'zustand'
 import { getMasqueradeToken } from '@/api/masqueradeToken'
