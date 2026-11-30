@@ -29,6 +29,9 @@ export const contentSecurityPolicy = Object.entries(contentSecurityPolicyDirecti
   )
   .join(';')
 
+/** The HSTS header value Shield sends, repeated by the security headers middleware outside the router. */
+export const strictTransportSecurity = 'max-age=31536000; includeSubDomains'
+
 const shieldConfig = defineConfig({
   csp: {
     enabled: true,

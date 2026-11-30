@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { publicOrigin } from '#config/public_origin'
-import { contentSecurityPolicy } from '#config/shield'
+import { contentSecurityPolicy, strictTransportSecurity } from '#config/shield'
 export default class SecurityHeadersMiddleware {
   async handle({ request, response }: HttpContext, next: NextFn) {
     response.header('Cross-Origin-Opener-Policy', 'same-origin')
@@ -17,7 +17,7 @@ export default class SecurityHeadersMiddleware {
     response.header('X-Content-Type-Options', 'nosniff')
     response.header('X-Frame-Options', 'DENY')
     response.header('Content-Security-Policy', contentSecurityPolicy)
-    if (publicOrigin.secure) response.header('Strict-Transport-Security', 'max-age=31536000')
+    if (publicOrigin.secure) response.header('Strict-Transport-Security', strictTransportSecurity)
     await next()
     const body = response.getBody()
     if (

@@ -20,11 +20,11 @@ advisory after a patched release is available. Reporters may request credit or a
 Once a report or a dependency advisory is validated, the maintainer aims to release a fix within
 these target times. They are best-effort goals for a small project, not a contractual SLA:
 
-| Severity | Target remediation |
-| --- | --- |
-| Critical | 7 days |
-| High | 14 days |
-| Moderate | 30 days |
+| Severity                            | Target remediation                    |
+| ----------------------------------- | ------------------------------------- |
+| Critical                            | 7 days                                |
+| High                                | 14 days                               |
+| Moderate                            | 30 days                               |
 | Low, and routine dependency updates | 90 days or the next scheduled release |
 
 Only the latest release and current `main` are supported. Older releases may not receive fixes.
