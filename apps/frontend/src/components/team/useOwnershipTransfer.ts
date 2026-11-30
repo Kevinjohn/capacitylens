@@ -133,7 +133,7 @@ async function settleTransfer({
     }
     return
   }
-  if (result === null || result.kind === 'unknown' || result.kind === 'invalid') {
+  if (result === null || result.kind === 'unknown') {
     setError(m.ownership_transfer_uncertain())
     await reconcileCallerAccess(queryClient, companyId, refreshAuth)
     return

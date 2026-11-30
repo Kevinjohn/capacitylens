@@ -1,8 +1,9 @@
+import type { Route } from '@capacitylens/backend/registry'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
-import { readApiData } from '@/api/readApiData'
-import { readApiError, readApiErrorCode } from '@/lib/readApiError'
-import type { InvitationSignUpBody } from './accountRequestTypes'
-import { invitationSignUpRequests } from './invitationSignUpRequests'
+import { requestApi } from '@/api/queryClient'
+
+/** The name and password an invitee chooses; the invitation fixes the address. */
+export type InvitationSignUpBody = Route.Body<'api.invitation_acceptances.store'>
 
 /** What an invitation link shows before sign-up. */
 export interface InvitationPreview {
@@ -44,12 +45,14 @@ function parsePreview(body: unknown): InvitationPreview | null {
  * @throws The fetch failure when the server cannot be reached.
  */
 export async function readInvitationPreview(token: string): Promise<InvitationPreviewResult> {
-  const response = await invitationSignUpRequests.previewInvitation(token)
-  if (response.status === 400 || response.status === 404) return { kind: 'invalid' }
-  if (!response.ok) return { kind: 'unavailable' }
-  // An unreadable body is an off-spec answer and is reported as unavailable.
-  const preview = parsePreview(await readApiData(response).catch(() => null))
-  return preview ? { kind: 'ok', preview } : { kind: 'unavailable' }
+  const result = await requestApi('api.invitation_links.show', { params: { token } })
+  if (result.ok) {
+    // An off-spec body is reported as unavailable.
+    const preview = parsePreview(result.data.data)
+    return preview ? { kind: 'ok', preview } : { kind: 'unavailable' }
+  }
+  const { status } = result.failure
+  return status === 400 || status === 404 ? { kind: 'invalid' } : { kind: 'unavailable' }
 }
 
 /**
@@ -61,11 +64,11 @@ export async function signUpWithInvitation(
   token: string,
   body: InvitationSignUpBody
 ): Promise<InvitationSignUpResult> {
-  const response = await invitationSignUpRequests.signUpWithInvitation(token, body)
-  if (response.ok) return { kind: 'signed-up' }
-  if (response.status >= 500) return { kind: 'uncertain' }
-  const code = await readApiErrorCode(response)
+  const result = await requestApi('api.invitation_acceptances.store', { params: { token }, body })
+  if (result.ok) return { kind: 'signed-up' }
+  const { status, code, message } = result.failure
+  if (status >= 500) return { kind: 'uncertain' }
   if (code === 'E_INVALID_TOKEN') return { kind: 'invalid-token' }
   if (code === 'E_EMAIL_IN_USE') return { kind: 'email-in-use' }
-  return { kind: 'refused', message: await readApiError(response) }
+  return { kind: 'refused', message }
 }

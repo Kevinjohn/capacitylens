@@ -27,7 +27,7 @@ flowchart TD
 flowchart TD
   start["AuthProvider calls fetchAuthStatus"] --> status["Read View as member status"]
   status -->|Active| actor["Adopt the target grant and use the real actor as user"]
-  status -->|Inactive| me["sessionRequests.me and readAuthResponse verify the ordinary identity"]
+  status -->|Inactive| me["The session read and readAuthResponse verify the ordinary identity"]
   status -->|Unverifiable| error["Auth checks keep Account closed"]
   actor --> context["useAuthContextValue supplies the verified user"]
   me -->|Pass| context

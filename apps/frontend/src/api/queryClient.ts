@@ -1,9 +1,16 @@
 import { createTuyau } from '@tuyau/core/client'
 import { createTuyauReactQueryClient } from '@tuyau/react-query'
 import { QueryClient } from '@tanstack/react-query'
-import type { RequestArgs } from '@tuyau/core/types'
+import type { RequestArgs, ResponseOf } from '@tuyau/core/types'
 import { registry } from '@capacitylens/backend/registry'
 import { fetchApi } from '@/api/fetchApi'
+import {
+  decodeBody,
+  readApiFailure,
+  unreadableFailure,
+  UnreadableResponseError,
+} from './productHttpError'
+import type { ApiFailure } from './productHttpError'
 
 /** Identifies the user and read projection that owns a cached API result. */
 export interface ApiQueryScope {
@@ -19,11 +26,12 @@ export const queryClient = new QueryClient()
 const API_CLIENT_BASE = typeof window === 'undefined' ? 'http://localhost' : window.location.origin
 
 /**
- * A request's own fetchApi deadline. Ky hands an option it does not know to the fetch function,
- * which is how this reaches the client's fetch hook.
+ * A request's own fetchApi deadline and response observer. Ky hands an option it does not know to
+ * the fetch function, which is how these reach the client's fetch hook.
  */
-interface ApiTimeoutInit extends RequestInit {
+interface ApiFetchInit extends RequestInit {
   apiTimeoutMs?: number | null
+  apiOnResponse?: (response: Response) => void
 }
 
 /** The typed product API transport. Keep session, timeout, and masquerade handling at the existing fetch boundary. */
@@ -33,10 +41,18 @@ export const client = createTuyau({
   credentials: 'include',
   retry: 0,
   timeout: false,
+  // An unreadable JSON body reads as null, so a refusal keeps its status and the caller's fallback.
+  parseJson: (text) => {
+    try {
+      return JSON.parse(text) as unknown
+    } catch {
+      return null
+    }
+  },
   // Tuyau carries cancellation on a Request; fetchApi composes its timeout from init.signal.
-  fetch: (input, init) => {
-    const { apiTimeoutMs, ...requestInit } = (init ?? {}) as ApiTimeoutInit
-    return fetchApi(
+  fetch: async (input, init) => {
+    const { apiTimeoutMs, apiOnResponse, ...requestInit } = (init ?? {}) as ApiFetchInit
+    const response = await fetchApi(
       input,
       {
         ...requestInit,
@@ -44,6 +60,8 @@ export const client = createTuyau({
       },
       apiTimeoutMs
     )
+    apiOnResponse?.(response)
+    return response
   },
 })
 
@@ -53,37 +71,51 @@ export const api = createTuyauReactQueryClient({ client })
 /** The generated backend route registry, keyed by route name. */
 export type ProductRoutes = typeof registry.routes
 
+/** A route's decoded success body with its status and headers, or the server's refusal. */
+export type ApiResult<T> =
+  { ok: true; status: number; data: T; headers: Headers } | { ok: false; failure: ApiFailure }
+
 /**
- * Make a named request through the client and return the raw response, so the caller keeps its
- * own status and body handling. `timeoutMs` replaces the interactive deadline; null disables it.
+ * Send a named request through the typed client. A refusal comes back as its status and error
+ * entry; `timeoutMs` replaces the interactive deadline, and null disables it.
  *
- * @throws The native fetch or abort failure when no response arrives.
+ * @throws The native fetch or abort failure when no response arrives, and an
+ *   `UnreadableResponseError` for a success whose body cannot be read or decoded.
  */
-export async function requestApiResponse<Name extends keyof ProductRoutes>(
+export async function requestApi<Name extends keyof ProductRoutes>(
   name: Name,
   args: RequestArgs<ProductRoutes[Name]>,
   timeoutMs?: number | null
-): Promise<Response> {
+): Promise<ApiResult<ResponseOf<ProductRoutes[Name]>>> {
   let received: Response | undefined
-  const [, error] = await client
+  const [data, error] = await client
     .request(name, {
       ...args,
-      hooks: {
-        afterResponse: [
-          (_request, _options, response) => {
-            // Keep a copy for the caller, and hand ky an empty stand-in so neither ky nor Tuyau
-            // decodes the real body: the caller reads it once, from this copy.
-            received = response.clone()
-            return new Response(null)
-          },
-        ],
-      },
       ...(timeoutMs === undefined ? {} : { apiTimeoutMs: timeoutMs }),
+      apiOnResponse: (response: Response) => {
+        received = response
+      },
     })
     .safe()
-  if (received) return received
-  if (error?.kind === 'network') throw error.cause
-  throw error ?? new Error(`No response for ${String(name)}`)
+  if (error === null) {
+    // Only an unreadable JSON body decodes to null.
+    if (data === null) throw new UnreadableResponseError(received?.status ?? 200)
+    return {
+      ok: true,
+      status: received?.status ?? 200,
+      // A caller that names a response type reads the body as it asked.
+      data: args.responseType === undefined ? decodeBody(data) : data,
+      headers: received?.headers ?? new Headers(),
+    }
+  }
+  const failure = readApiFailure(error)
+  if (failure) return { ok: false, failure }
+  // A response arrived, but its body failed to stream; it keeps its status.
+  if (received) {
+    if (!received.ok) return { ok: false, failure: unreadableFailure(received.status) }
+    throw new UnreadableResponseError(received.status)
+  }
+  throw error.kind === 'network' ? error.cause : error
 }
 
 /** Prefix a Tuyau route key with the identity scope that is allowed to observe its result. */

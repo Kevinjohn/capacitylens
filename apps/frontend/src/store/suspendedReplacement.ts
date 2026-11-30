@@ -1,4 +1,4 @@
-import { readApiError } from '@/lib/readApiError'
+import type { ApiResult } from '@/api/queryClient'
 import { useStore } from '@/store/useStore'
 
 /**
@@ -8,15 +8,15 @@ import { useStore } from '@/store/useStore'
 export type ReplacementRecovery = 'refresh' | 'reload'
 
 /** One whole-company replacement request and how the page recovers from it. */
-export interface SuspendedReplacementInput {
+export interface SuspendedReplacementInput<T> {
   /** Sends the replacement request once, after planning writes are suspended. */
-  send: () => Promise<Response>
+  send: () => Promise<ApiResult<T>>
   recovery: ReplacementRecovery
   /**
-   * Reads whether a committed response changed company data, without consuming its body. An
-   * unchanged replacement resumes writes without a fresh read. Omitted means changed.
+   * Reads whether a committed answer changed company data. An unchanged replacement resumes
+   * writes without a fresh read. Omitted means changed.
    */
-  isChanged?: (response: Response) => Promise<boolean>
+  isChanged?: (data: T) => boolean
 }
 
 /** Why a replacement's commit is unknown: a timeout or server failure status, or no response. */
@@ -28,11 +28,11 @@ export type UncertainReplacementFailure =
  * The result of {@link runSuspendedReplacement}. `reloadRequired` means planning writes stay
  * suspended and the page must reload before another change; otherwise writes have resumed.
  */
-export type SuspendedReplacementOutcome =
+export type SuspendedReplacementOutcome<T> =
   | { kind: 'blocked' }
   | { kind: 'departed' }
   | { kind: 'refused'; status: number; message: string | undefined }
-  | { kind: 'committed'; response: Response; reloadRequired: boolean }
+  | { kind: 'committed'; data: T; headers: Headers; reloadRequired: boolean }
   | { kind: 'uncertain'; failure: UncertainReplacementFailure; reloadRequired: boolean }
 
 // A timeout or intermediary failure cannot prove whether the dispatched write committed.
@@ -51,11 +51,11 @@ function isUncertainStatus(status: number): boolean {
  * planning context changed during the run and the result belongs to no visible page. With `reload`
  * recovery the page reload replaces every context, so the outcome is reported as it is.
  */
-export async function runSuspendedReplacement({
+export async function runSuspendedReplacement<T>({
   send,
   recovery,
   isChanged,
-}: SuspendedReplacementInput): Promise<SuspendedReplacementOutcome> {
+}: SuspendedReplacementInput<T>): Promise<SuspendedReplacementOutcome<T>> {
   if (!useStore.getState().planningReadyForReplacement()) return { kind: 'blocked' }
   const release = useStore.getState().suspendPlanningIntents()
   if (!release) return { kind: 'blocked' }
@@ -78,7 +78,7 @@ export async function runSuspendedReplacement({
   }
   const settleUncertain = async (
     failure: UncertainReplacementFailure
-  ): Promise<SuspendedReplacementOutcome> => {
+  ): Promise<SuspendedReplacementOutcome<T>> => {
     if (hasDeparted()) return { kind: 'departed' }
     if (recovery === 'reload') {
       held = true
@@ -90,32 +90,33 @@ export async function runSuspendedReplacement({
   }
 
   try {
-    let response: Response
+    let result: ApiResult<T>
     try {
-      response = await send()
+      result = await send()
     } catch (cause) {
       // A missing response does not prove refusal; reconcile before permitting another replacement.
       return await settleUncertain({ kind: 'no-response', cause })
     }
     if (hasDeparted()) return { kind: 'departed' }
-    if (response.ok) {
+    if (result.ok) {
+      const { data, headers } = result
       if (recovery === 'reload') {
         held = true
-        return { kind: 'committed', response, reloadRequired: true }
+        return { kind: 'committed', data, headers, reloadRequired: true }
       }
-      const changed = isChanged ? await isChanged(response) : true
+      const changed = isChanged ? isChanged(data) : true
       if (hasDeparted()) return { kind: 'departed' }
-      if (!changed) return { kind: 'committed', response, reloadRequired: false }
+      if (!changed) return { kind: 'committed', data, headers, reloadRequired: false }
       const refreshed = await refresh()
       if (hasDeparted()) return { kind: 'departed' }
-      return { kind: 'committed', response, reloadRequired: !refreshed }
+      return { kind: 'committed', data, headers, reloadRequired: !refreshed }
     }
-    const message = await readApiError(response)
-    if (isUncertainStatus(response.status)) {
-      return await settleUncertain({ kind: 'status', status: response.status, message })
+    const { status, message } = result.failure
+    if (isUncertainStatus(status)) {
+      return await settleUncertain({ kind: 'status', status, message })
     }
     if (hasDeparted()) return { kind: 'departed' }
-    return { kind: 'refused', status: response.status, message }
+    return { kind: 'refused', status, message }
   } finally {
     if (!held) release()
   }

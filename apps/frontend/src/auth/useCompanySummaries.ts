@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
-import { readApiData } from '@/api/readApiData'
+import { requestApi } from '@/api/queryClient'
 import { useStore } from '@/store/useStore'
 import type { CompanySummary } from '@/store/useStore'
 import { isRole } from '@capacitylens/shared/account/types'
 import { parseAccessGrant } from './accessGrant'
-import { sessionRequests } from '@/account/sessionRequests'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { hasDuplicateIdentity } from '@/lib/hasDuplicateIdentity'
 import { m } from '@/i18n'
@@ -98,13 +97,12 @@ function reportCompanySummaryFailure(error: unknown): null {
  * @throws An `Error` whose message is safe to show when the directory cannot be read.
  */
 export async function readSoleCompanyOwnership(): Promise<boolean> {
-  const response = await sessionRequests.listCompanies()
-  if (!response.ok) {
+  const result = await requestApi('api.companies.index', {})
+  if (!result.ok) {
     throw new Error('Could not verify company access. Refresh the page to try again.')
   }
-  const companies: unknown = await readApiData(response)
-  const company: unknown = Array.isArray(companies) && companies.length === 1 ? companies[0] : null
-  return isRecord(company) && company.role === 'owner' && typeof company.id === 'string'
+  const companies = result.data.data
+  return companies.length === 1 && companies[0]?.role === 'owner'
 }
 
 /** Reads the validated company directory. Null means the read failed; only a genuine empty array means no companies. Mixed responses retain valid rows and log rejected entries. */
@@ -116,16 +114,16 @@ export async function fetchCompanySummaries(requestOptions?: {
 }): Promise<CompanySummary[] | null> {
   const isCurrent = requestOptions?.isCurrent ?? (() => true)
   try {
-    const res = await sessionRequests.listCompanies(requestOptions?.signal)
-    if (!res.ok) {
-      if (res.status === 409 && isCurrent()) {
+    const signal = requestOptions?.signal
+    const result = await requestApi('api.companies.index', signal ? { signal } : {})
+    if (!result.ok) {
+      if (result.failure.status === 409 && isCurrent()) {
         useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
         useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
       }
       return null
     }
-    const body: unknown = await readApiData(res)
-    const parsed = parseCompanySummaryList(body)
+    const parsed = parseCompanySummaryList(result.data.data)
     reportCompanySummaryParse(parsed, isCurrent)
     if (parsed.kind === 'rejected') return null
     reportCompanySummaryCompleteness({

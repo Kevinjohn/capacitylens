@@ -148,9 +148,8 @@ describe('Settings example data', () => {
   })
 
   it('adds the data, reloads the company and confirms', async () => {
-    const add = vi
-      .spyOn(companyDataRequests, 'addExampleData')
-      .mockResolvedValue(jsonResponse({ added: 15 }, 201))
+    vi.mocked(fetchApi).mockResolvedValue(jsonResponse({ data: { added: 15 } }, 201))
+    const add = vi.spyOn(companyDataRequests, 'addExampleData')
     renderSection()
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Add example data' }))
     await waitFor(() => expect(useStore.getState().notice?.message).toBe('Example data added.'))
@@ -161,7 +160,7 @@ describe('Settings example data', () => {
   })
 
   it("surfaces the server's refusal and does not reload", async () => {
-    vi.spyOn(companyDataRequests, 'addExampleData').mockResolvedValue(
+    vi.mocked(fetchApi).mockResolvedValue(
       jsonResponse(
         { errors: [{ message: 'Example data can only be added to an empty company.' }] },
         409
@@ -189,7 +188,7 @@ describe('Settings example data', () => {
   })
 
   it('keeps the replacement lock after an unknown example-data outcome and failed fresh read', async () => {
-    vi.spyOn(companyDataRequests, 'addExampleData').mockResolvedValue(
+    vi.mocked(fetchApi).mockResolvedValue(
       jsonResponse({ errors: [{ message: 'Unavailable' }] }, 503)
     )
     useStore.setState({ refreshPlanning: async () => false })

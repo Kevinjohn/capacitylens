@@ -1,4 +1,4 @@
-import { readProductHttpFailure } from '@/api/productHttpError'
+import { readApiFailure } from '@/api/productHttpError'
 import type { PlanningExecution, PlanningMutationSuccess } from '@/api/planningContracts'
 import { client } from '@/api/queryClient'
 import { PlanningCacheError } from './planningErrors'
@@ -20,14 +20,14 @@ function requireReply<T>(reply: T | void): T {
 }
 
 function mapPlanningError(error: unknown): unknown {
-  const failure = readProductHttpFailure(error, 'The planning request was refused.')
+  const failure = readApiFailure(error)
   if (!failure) return error
   return new PlanningCacheError(
-    failure.body.message,
-    failure.body.code,
+    failure.message ?? 'The planning request was refused.',
+    failure.code,
     failure.status,
     false,
-    failure.body.restorableItemCount
+    failure.restorableItemCount
   )
 }
 

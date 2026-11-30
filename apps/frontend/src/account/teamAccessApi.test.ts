@@ -1,25 +1,51 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { admissionRequests } from './admissionRequests'
-import { invitationRequests } from './invitationRequests'
-import { memberRequests } from './memberRequests'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mocks = await vi.hoisted(async () => {
+  const { createRequestLog, readRequestTarget } = await import('@/test/fetchRequests')
+  return {
+    requests: createRequestLog(),
+    readRequestTarget,
+    reply: vi.fn<(target: { method: string; path: string }) => Response>(
+      () => new Response(null, { status: 204 })
+    ),
+  }
+})
+
+vi.mock('@/api/fetchApi', () => ({
+  fetchApi: (input: RequestInfo | URL, init?: RequestInit) => {
+    mocks.requests.record(input, init)
+    return Promise.resolve(mocks.reply(mocks.readRequestTarget(input, init)))
+  },
+  API_BULK_TIMEOUT_MS: 120_000,
+}))
+
 import { resolveRefusalMessage, teamAccessApi } from './teamAccessApi'
+import type { FetchRequest } from '@/test/fetchRequests'
 
-const json = (body: unknown) =>
-  new Response(JSON.stringify({ data: body }), {
-    status: 200,
-    headers: { 'content-type': 'application/json' },
-  })
+// A 2xx answer arrives inside the `{ data }` envelope; a refusal is flat.
+const json = (body: unknown, status = 200) =>
+  Response.json(status < 300 ? { data: body } : body, { status })
 
+const refusal = (status: number, code: string, message: string) =>
+  Response.json({ errors: [{ code, message }] }, { status })
+
+// The server mints the operation identity for a request that carries none, so the browser sends none.
+function expectPlainRequest(sent: FetchRequest | undefined, method: string): void {
+  expect(sent?.method).toBe(method)
+  expect(sent?.credentials).toBe('include')
+  expect(sent?.headers.has('idempotency-key')).toBe(false)
+  expect(sent?.headers.has('x-account-operation-id')).toBe(false)
+}
+
+beforeEach(() => {
+  mocks.requests.clear()
+  mocks.reply.mockReset().mockImplementation(() => new Response(null, { status: 204 }))
+})
 afterEach(() => vi.restoreAllMocks())
 
 describe('teamAccessApi operation outcomes', () => {
   it('classifies an in-progress operation as an unknown outcome', async () => {
-    vi.spyOn(invitationRequests, 'createInvitation').mockResolvedValue(
-      Response.json(
-        { errors: [{ code: 'E_COMMAND_IN_PROGRESS', message: 'Still running.' }] },
-        { status: 409 }
-      )
-    )
+    mocks.reply.mockReturnValue(refusal(409, 'E_COMMAND_IN_PROGRESS', 'Still running.'))
 
     await expect(
       teamAccessApi.createInvitation({
@@ -31,15 +57,8 @@ describe('teamAccessApi operation outcomes', () => {
   })
 
   it('reports a pending invitation for the address as already invited', async () => {
-    vi.spyOn(invitationRequests, 'createInvitation').mockResolvedValue(
-      Response.json(
-        {
-          errors: [
-            { code: 'E_ACCOUNT_KIT_INVITATION_PENDING', message: 'Account request rejected.' },
-          ],
-        },
-        { status: 409 }
-      )
+    mocks.reply.mockReturnValue(
+      refusal(409, 'E_ACCOUNT_KIT_INVITATION_PENDING', 'Account request rejected.')
     )
 
     await expect(
@@ -51,11 +70,8 @@ describe('teamAccessApi operation outcomes', () => {
     ).resolves.toEqual({ kind: 'alreadyInvited', status: 409 })
   })
 
-  it('decodes an equivalent successful status instead of reporting a rejected operation', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.spyOn(invitationRequests, 'createInvitation').mockResolvedValue(
-      new Response(JSON.stringify({ data: { emailed: true } }), { status: 200 })
-    )
+  it('reports a terminal refusal with the server sentence', async () => {
+    mocks.reply.mockReturnValue(refusal(503, 'E_MAIL_UNAVAILABLE', 'Mail is unavailable.'))
 
     await expect(
       teamAccessApi.createInvitation({
@@ -63,97 +79,13 @@ describe('teamAccessApi operation outcomes', () => {
         role: 'viewer',
         email: 'selina@wayne.test',
       })
-    ).resolves.toMatchObject({ kind: 'ok', status: 200, value: { emailed: true } })
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('equivalent success 200'))
+    ).resolves.toEqual({ kind: 'rejected', status: 503, message: 'Mail is unavailable.' })
   })
-})
-
-describe('teamAccessApi directory validation', () => {
-  it('defaults absent additive fields and contains unsupported rows', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.spyOn(memberRequests, 'listMembers').mockResolvedValue(
-      json({
-        members: [
-          {
-            userId: 'legacy-user',
-            role: 'viewer',
-            status: 'active',
-            createdAt: '2026-07-27T10:00:00.000Z',
-            name: 'Legacy',
-            email: null,
-            isSelf: false,
-            manage: false,
-          },
-          {
-            // A row without the server's management decision never grants controls.
-            userId: 'undecided-user',
-            role: 'viewer',
-            status: 'active',
-            createdAt: '2026-07-27T10:00:00.000Z',
-            name: 'Undecided',
-            email: null,
-            isSelf: false,
-          },
-          {
-            userId: 'future-user',
-            role: 'super-admin',
-            status: 'active',
-            createdAt: '2026-07-27T10:00:00.000Z',
-            name: 'Future',
-            email: null,
-            isSelf: false,
-          },
-        ],
-      })
-    )
-
-    await expect(teamAccessApi.listMembers('company-1')).resolves.toMatchObject({
-      kind: 'ok',
-      value: {
-        signInTrackingEnabled: false,
-        members: [
-          {
-            userId: 'legacy-user',
-            signInConfirmed: null,
-          },
-        ],
-      },
-    })
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('unsupported member-directory row'))
-  })
-
-  it.each(['false', null] as const)(
-    'rejects a member whose manage flag is %j instead of a boolean',
-    async (manage) => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {})
-      const member = {
-        userId: 'member-1',
-        role: 'viewer',
-        status: 'active',
-        createdAt: '2026-07-27T10:00:00.000Z',
-        name: 'Bruce Wayne',
-        email: null,
-        isSelf: false,
-        manage,
-      }
-      vi.spyOn(memberRequests, 'listMembers').mockResolvedValue(json({ members: [member] }))
-
-      await expect(teamAccessApi.listMembers('company-1')).resolves.toMatchObject({
-        kind: 'invalid',
-      })
-    }
-  )
 })
 
 describe('teamAccessApi member resource links', () => {
   it('keeps a link or unlink conflict uncertain despite a terminal-looking body', async () => {
-    const conflict = () =>
-      Response.json(
-        { errors: [{ code: 'E_CONFLICT', message: 'The member link changed.' }] },
-        { status: 409 }
-      )
-    vi.spyOn(memberRequests, 'setMemberResourceLink').mockResolvedValue(conflict())
-    vi.spyOn(memberRequests, 'clearMemberResourceLink').mockResolvedValue(conflict())
+    mocks.reply.mockImplementation(() => refusal(409, 'E_CONFLICT', 'The member link changed.'))
     await expect(
       teamAccessApi.setMemberResourceLink({
         companyId: 'a1',
@@ -175,9 +107,7 @@ describe('teamAccessApi member resource links', () => {
   ])(
     'decodes create/change success with expected revision %s',
     async (expectedRevision, revision) => {
-      vi.spyOn(memberRequests, 'setMemberResourceLink').mockResolvedValue(
-        json({ resourceId: 'r1', revision })
-      )
+      mocks.reply.mockReturnValue(json({ resourceId: 'r1', revision }))
       await expect(
         teamAccessApi.setMemberResourceLink({
           companyId: 'a1',
@@ -189,19 +119,12 @@ describe('teamAccessApi member resource links', () => {
     }
   )
 
-  it('preserves a structured refusal and contains an uncertain success body', async () => {
-    vi.spyOn(memberRequests, 'setMemberResourceLink')
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            errors: [{ code: 'E_FORBIDDEN', message: 'The member link changed.' }],
-          }),
-          {
-            status: 403,
-          }
-        )
+  it('preserves a structured refusal and throws on an unreadable success body', async () => {
+    mocks.reply
+      .mockReturnValueOnce(refusal(403, 'E_FORBIDDEN', 'The member link changed.'))
+      .mockReturnValueOnce(
+        new Response('{', { status: 200, headers: { 'content-type': 'application/json' } })
       )
-      .mockResolvedValueOnce(new Response('', { status: 200 }))
     const input = {
       companyId: 'a1',
       userId: 'u1',
@@ -213,34 +136,56 @@ describe('teamAccessApi member resource links', () => {
       status: 403,
       message: 'The member link changed.',
     })
-    await expect(teamAccessApi.setMemberResourceLink(input)).resolves.toMatchObject({
-      kind: 'invalid',
-      status: 200,
+    await expect(teamAccessApi.setMemberResourceLink(input)).rejects.toThrow(
+      'The server returned an invalid response.'
+    )
+  })
+
+  it('routes member-resource operations without operation headers', async () => {
+    mocks.reply.mockReturnValueOnce(json({ resourceId: 'resource / one', revision: 'revision-1' }))
+    await teamAccessApi.setMemberResourceLink({
+      companyId: 'company / one',
+      userId: 'person / one',
+      resourceId: 'resource / one',
+      expectedRevision: null,
     })
+    await teamAccessApi.clearMemberResourceLink('company / one', 'person / one', 'revision-1')
+
+    const [link, unlink] = await mocks.requests.read()
+    expect(link?.path).toBe(
+      '/api/v1/companies/company%20%2F%20one/members/person%20%2F%20one/resource-link'
+    )
+    expectPlainRequest(link, 'PUT')
+    expect(JSON.parse(String(link?.body))).toEqual({
+      resourceId: 'resource / one',
+      expectedRevision: null,
+    })
+
+    expect(unlink?.path).toBe(link?.path)
+    expectPlainRequest(unlink, 'DELETE')
+    expect(JSON.parse(String(unlink?.body))).toEqual({ expectedRevision: 'revision-1' })
   })
 })
 
 describe('teamAccessApi invitation rows', () => {
-  it('drops rows without an address or an invitable role and keeps valid peers', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  it('keeps only invitable roles with their dates and names each invitation by a string id', async () => {
     const row = { expiresAt: '2026-08-27T10:00:00.000Z', createdAt: '2026-07-27T10:00:00.000Z' }
-    vi.spyOn(invitationRequests, 'listInvitations').mockResolvedValue(
+    mocks.reply.mockReturnValue(
       json({
         invites: [
           { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
-          { ...row, id: 2, role: 'viewer' },
+          { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
           { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
+          { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
         ],
       })
     )
 
-    await expect(teamAccessApi.listInvitations('company-1')).resolves.toMatchObject({
+    await expect(teamAccessApi.listInvitations('company-1')).resolves.toEqual({
       kind: 'ok',
-      value: [{ id: '1', preauthEmail: 'selina@wayne.test' }],
+      status: 200,
+      value: [{ ...row, id: '1', role: 'viewer', preauthEmail: 'selina@wayne.test' }],
     })
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('unsupported invitation-directory row')
-    )
   })
 })
 
@@ -249,88 +194,92 @@ describe('teamAccessApi invitation creation', () => {
     [201, true],
     [202, false],
   ])('reports whether a %s invitation was emailed', async (status, emailed) => {
-    const create = vi
-      .spyOn(invitationRequests, 'createInvitation')
-      .mockResolvedValue(new Response(JSON.stringify({ data: { id: 1, emailed } }), { status }))
+    mocks.reply.mockReturnValue(json({ id: 1, emailed }, status))
     const input = { companyId: 'a1', role: 'editor' as const, email: 'selina@wayne.test' }
 
-    await expect(teamAccessApi.createInvitation(input)).resolves.toMatchObject({
+    await expect(teamAccessApi.createInvitation(input)).resolves.toEqual({
       kind: 'ok',
+      status,
       value: { emailed },
     })
-    expect(create).toHaveBeenCalledWith(input)
+    const [sent] = await mocks.requests.read()
+    expect(JSON.parse(String(sent?.body))).toEqual(input)
   })
-
-  it.each(['2026-02-30T10:00:00.000Z', '0', '2026-08-27', '2026-08-27T11:00:00.000+01:00'])(
-    'rejects a non-canonical invitation timestamp: %s',
-    async (expiresAt) => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {})
-      vi.spyOn(invitationRequests, 'listInvitations').mockResolvedValue(
-        json({
-          invites: [
-            {
-              id: 1,
-              role: 'viewer',
-              preauthEmail: 'selina@wayne.test',
-              expiresAt,
-              createdAt: '2026-07-27T10:00:00.000Z',
-            },
-          ],
-        })
-      )
-
-      await expect(teamAccessApi.listInvitations('company-1')).resolves.toMatchObject({
-        kind: 'invalid',
-      })
-    }
-  )
 })
 
-describe('teamAccessApi duplicate validation', () => {
-  it('rejects duplicate member identities', async () => {
-    const member = {
-      userId: 'user-1',
-      role: 'viewer',
-      status: 'active',
-      createdAt: '2026-07-27T10:00:00.000Z',
-      name: 'Ada',
-      email: 'ada@example.test',
-      isSelf: false,
-    }
-    vi.spyOn(memberRequests, 'listMembers').mockResolvedValue(
-      json({
-        members: [member, { ...member, role: 'admin' }],
-      })
+describe('teamAccessApi routes', () => {
+  it('reads the member and invitation directories of the encoded company', async () => {
+    mocks.reply.mockImplementation(({ path }) =>
+      json(path.endsWith('/members') ? { members: [] } : { invites: [] })
     )
+    await teamAccessApi.listMembers('company / one')
+    await teamAccessApi.listInvitations('company / one')
 
-    await expect(teamAccessApi.listMembers('company-1')).resolves.toMatchObject({
-      kind: 'invalid',
+    const sent = await mocks.requests.read()
+    expect(sent.map(({ path }) => path)).toEqual([
+      '/api/v1/companies/company%20%2F%20one/members',
+      '/api/v1/companies/company%20%2F%20one/invitations',
+    ])
+    sent.forEach((request) => expectPlainRequest(request, 'GET'))
+  })
+
+  it('sends the bound proof to the typed ownership route', async () => {
+    mocks.reply.mockReturnValue(json({ fromUserId: 'bruce', toUserId: 'selina' }))
+    await expect(
+      teamAccessApi.transferOwnership({
+        companyId: 'company / one',
+        targetUserId: 'person / one',
+        confirmationId: 'proof-1',
+      })
+    ).resolves.toEqual({
+      kind: 'ok',
+      status: 200,
+      value: { fromUserId: 'bruce', toUserId: 'selina' },
+    })
+
+    const [sent] = await mocks.requests.read()
+    expect(sent?.path).toBe('/api/v1/companies/company%20%2F%20one/ownership-transfer')
+    expectPlainRequest(sent, 'POST')
+    expect(sent?.headers.get('content-type')).toBe('application/json')
+    expect(JSON.parse(String(sent?.body))).toEqual({
+      toUserId: 'person / one',
+      confirmationId: 'proof-1',
     })
   })
 
-  it('rejects duplicate invitation identities', async () => {
-    const invitation = {
-      id: 1,
+  it('routes role, status, invitation and revocation writes with safe path encoding', async () => {
+    await teamAccessApi.changeMemberRole('company / one', 'person / one', 'editor')
+    await teamAccessApi.changeMemberStatus('company / one', 'person / one', 'suspended')
+    mocks.reply.mockReturnValueOnce(json({ emailed: true }, 201))
+    await teamAccessApi.createInvitation({
+      companyId: 'company / one',
       role: 'viewer',
-      preauthEmail: 'selina@wayne.test',
-      expiresAt: '2026-08-27T10:00:00.000Z',
-      createdAt: '2026-07-27T10:00:00.000Z',
-    }
-    vi.spyOn(invitationRequests, 'listInvitations').mockResolvedValue(
-      json({
-        invites: [invitation, { ...invitation, role: 'editor' }],
-      })
-    )
+      email: 'selina@wayne.test',
+    })
+    await teamAccessApi.revokeInvitation('company / one', 'invite / one')
 
-    await expect(teamAccessApi.listInvitations('company-1')).resolves.toMatchObject({
-      kind: 'invalid',
+    const sent = await mocks.requests.read()
+    expect(sent.map(({ path }) => path)).toEqual([
+      '/api/v1/companies/company%20%2F%20one/members/person%20%2F%20one',
+      '/api/v1/companies/company%20%2F%20one/members/person%20%2F%20one/status',
+      '/api/v1/invitations',
+      '/api/v1/companies/company%20%2F%20one/invitations/invite%20%2F%20one',
+    ])
+    const methods = ['PUT', 'PATCH', 'POST', 'DELETE']
+    methods.forEach((method, index) => expectPlainRequest(sent[index], method))
+    expect(sent[0]?.body).toBe(JSON.stringify({ role: 'editor' }))
+    expect(sent[1]?.body).toBe(JSON.stringify({ status: 'suspended' }))
+    expect(JSON.parse(String(sent[2]?.body))).toEqual({
+      companyId: 'company / one',
+      role: 'viewer',
+      email: 'selina@wayne.test',
     })
   })
 })
 
 describe('rejectionMessage', () => {
-  // Only a `rejected` outcome carries a sentence the server wrote about the user's request. The
-  // other non-ok kinds describe the client's own uncertainty, so the caller's operation-specific
+  // Only a `rejected` outcome carries a sentence the server wrote about the user's request. An
+  // unknown outcome describes the client's own uncertainty, so the caller's operation-specific
   // fallback stays the better thing to show.
   it("prefers the server's sentence on a rejection", () => {
     expect(
@@ -353,16 +302,10 @@ describe('rejectionMessage', () => {
     )
   })
 
-  it("keeps the caller's sentence for unknown and invalid outcomes", () => {
+  it("keeps the caller's sentence for an unknown outcome", () => {
     expect(
       resolveRefusalMessage(
         { kind: 'unknown', status: 502, message: 'Gateway timeout.' },
-        'fallback'
-      )
-    ).toBe('fallback')
-    expect(
-      resolveRefusalMessage(
-        { kind: 'invalid', status: 200, message: 'The server returned an invalid response.' },
         'fallback'
       )
     ).toBe('fallback')
@@ -376,107 +319,81 @@ describe('rejectionMessage', () => {
 })
 
 describe('teamAccessApi admission requests', () => {
-  it.each([
-    { userId: 'bruce', email: null, requestedAt: null },
-    { userId: 'bruce', email: 'bruce@wayne.test', requestedAt: 42 },
-  ])('rejects an admission page with a malformed required row', async (row) => {
-    const page = (data: unknown[], nextCursor: string | null) =>
-      Response.json({ data, metadata: { nextCursor } })
-    const list = vi
-      .spyOn(admissionRequests, 'listAdmissionRequests')
-      .mockImplementation(async () => page([row], null))
+  const page = (data: unknown[], nextCursor: string | null) =>
+    Response.json({ data, metadata: { nextCursor } })
+  const queried = async () => {
+    const requests = await mocks.requests.read()
+    return requests.map(({ url }) => [
+      url.searchParams.get('status'),
+      url.searchParams.get('cursor'),
+    ])
+  }
 
-    await expect(teamAccessApi.listAdmissionRequests()).resolves.toMatchObject({
-      kind: 'invalid',
-    })
-    expect(list).toHaveBeenCalledOnce()
-  })
-
-  it('accepts string requestedAt values from fresh response bodies', async () => {
-    const row = { userId: 'bruce', email: 'bruce@wayne.test', requestedAt: 'not-a-date' }
-    const list = vi
-      .spyOn(admissionRequests, 'listAdmissionRequests')
-      .mockImplementation(async (status) =>
-        Response.json(
-          status === 'pending'
-            ? { data: [row], metadata: { nextCursor: null } }
-            : { data: [], metadata: { nextCursor: null } }
-        )
-      )
+  it('maps each record to the screen and keeps its approval state', async () => {
+    const row = {
+      userId: 7,
+      email: 'bruce@wayne.test',
+      requestedAt: 'not-a-date',
+      invitation: { role: 'editor' },
+    }
+    mocks.reply.mockImplementation(({ path }) =>
+      path.includes('status=pending') ? page([row], null) : page([], null)
+    )
 
     await expect(teamAccessApi.listAdmissionRequests()).resolves.toEqual({
       kind: 'ok',
       status: 200,
-      value: [{ ...row, invitedRole: null, approval: 'pending' }],
+      value: [
+        {
+          userId: '7',
+          email: 'bruce@wayne.test',
+          requestedAt: 'not-a-date',
+          invitedRole: 'editor',
+          approval: 'pending',
+        },
+      ],
     })
-    expect(list).toHaveBeenCalledTimes(3)
+    expect(await queried()).toEqual([
+      ['pending', null],
+      ['rejected', null],
+      ['revoked', null],
+    ])
   })
 
-  it('rejects a mixed page instead of returning its valid subset or following its cursor', async () => {
-    const valid = { userId: 'bruce', email: 'bruce@wayne.test', requestedAt: null }
-    const malformed = { userId: 'jason', email: 'jason@wayne.test', requestedAt: 42 }
-    const list = vi
-      .spyOn(admissionRequests, 'listAdmissionRequests')
-      .mockImplementation(async (status, cursor) => {
-        if (status === 'pending' && cursor === null) {
-          return Response.json({ data: [valid, malformed], metadata: { nextCursor: 'next' } })
-        }
-        if (status === 'pending' && cursor === 'next') {
-          return Response.json({ data: [], metadata: { nextCursor: null } })
-        }
-        return Response.json({ data: [], metadata: { nextCursor: null } })
-      })
+  it('stops at a refused page without returning earlier rows', async () => {
+    const row = { userId: 'bruce', email: 'bruce@wayne.test', requestedAt: null, invitation: null }
+    mocks.reply.mockImplementation(({ path }) =>
+      path.includes('status=pending')
+        ? page([row], null)
+        : refusal(403, 'E_ACCESS_CONTROL_FORBIDDEN', 'Forbidden.')
+    )
 
-    await expect(teamAccessApi.listAdmissionRequests()).resolves.toEqual({
-      kind: 'invalid',
-      status: 200,
-      message: 'The server returned an invalid response.',
+    await expect(teamAccessApi.listAdmissionRequests()).resolves.toMatchObject({
+      kind: 'rejected',
+      status: 403,
     })
-    expect(list).toHaveBeenCalledOnce()
-    expect(list).toHaveBeenCalledWith('pending', null, undefined)
-  })
-
-  it('discards earlier status rows and stops at a malformed later page', async () => {
-    const valid = { userId: 'bruce', email: 'bruce@wayne.test', requestedAt: null }
-    const malformed = { userId: 'jason', email: 'jason@wayne.test', requestedAt: 42 }
-    const list = vi
-      .spyOn(admissionRequests, 'listAdmissionRequests')
-      .mockImplementation(async (status, cursor) => {
-        if (status === 'pending') {
-          return Response.json({ data: [valid], metadata: { nextCursor: null } })
-        }
-        if (status === 'rejected' && cursor === null) {
-          return Response.json({ data: [malformed], metadata: { nextCursor: 'next' } })
-        }
-        return Response.json({ data: [], metadata: { nextCursor: null } })
-      })
-
-    await expect(teamAccessApi.listAdmissionRequests()).resolves.toEqual({
-      kind: 'invalid',
-      status: 200,
-      message: 'The server returned an invalid response.',
-    })
-    expect(list.mock.calls).toEqual([
-      ['pending', null, undefined],
-      ['rejected', null, undefined],
+    expect(await queried()).toEqual([
+      ['pending', null],
+      ['rejected', null],
     ])
   })
 
   it('reads every page of pending, declined and revoked records', async () => {
-    const row = (userId: string) => ({ userId, email: `${userId}@wayne.test`, requestedAt: null })
-    const list = vi
-      .spyOn(admissionRequests, 'listAdmissionRequests')
-      .mockImplementation(async (status, cursor) => {
-        if (status === 'pending') {
-          return cursor
-            ? Response.json({ data: [row('dick')], metadata: { nextCursor: null } })
-            : Response.json({ data: [row('jason')], metadata: { nextCursor: 'next' } })
-        }
-        if (status === 'rejected') {
-          return Response.json({ data: [row('selina')], metadata: { nextCursor: null } })
-        }
-        return Response.json({ data: [], metadata: { nextCursor: null } })
-      })
+    const row = (userId: string) => ({
+      userId,
+      email: `${userId}@wayne.test`,
+      requestedAt: null,
+      invitation: null,
+    })
+    mocks.reply.mockImplementation(({ path }) => {
+      if (path.includes('status=pending')) {
+        return path.includes('cursor=')
+          ? page([row('dick')], null)
+          : page([row('jason')], 'next+/=&?')
+      }
+      if (path.includes('status=rejected')) return page([row('selina')], null)
+      return page([], null)
+    })
 
     await expect(teamAccessApi.listAdmissionRequests()).resolves.toMatchObject({
       kind: 'ok',
@@ -486,6 +403,39 @@ describe('teamAccessApi admission requests', () => {
         { userId: 'selina', approval: 'rejected' },
       ],
     })
-    expect(list).toHaveBeenCalledWith('pending', 'next', undefined)
+    // The opaque cursor is encoded once.
+    expect(await queried()).toEqual([
+      ['pending', null],
+      ['pending', 'next+/=&?'],
+      ['rejected', null],
+      ['revoked', null],
+    ])
   })
+
+  it('preserves credentials and cancellation, and starts no further page once cancelled', async () => {
+    const controller = new AbortController()
+    mocks.reply.mockImplementation(() => {
+      controller.abort()
+      return page([], 'next')
+    })
+
+    await expect(teamAccessApi.listAdmissionRequests(controller.signal)).rejects.toThrow()
+    const requests = await mocks.requests.read()
+    expect(requests).toHaveLength(1)
+    expect(requests[0]?.url.pathname).toBe('/api/v1/admission/requests')
+    expect(requests[0]?.credentials).toBe('include')
+    expect(requests[0]?.signal.aborted).toBe(true)
+  })
+
+  it.each(['approve', 'reject'] as const)(
+    'sends %s in the body of the one decisions route',
+    async (decision) => {
+      await teamAccessApi.decideAdmission('user 1', decision)
+      const [sent] = await mocks.requests.read()
+      expect(sent?.method).toBe('POST')
+      expect(sent?.path).toBe('/api/v1/admission/requests/user%201/decisions')
+      expect(JSON.parse(String(sent?.body))).toEqual({ decision })
+      expect(sent?.credentials).toBe('include')
+    }
+  )
 })

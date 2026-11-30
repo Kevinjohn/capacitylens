@@ -60,7 +60,7 @@ function createSubmitInvite({
           void reloadInvites()
           return
         }
-        if (result.kind === 'unknown' || result.kind === 'invalid') {
+        if (result.kind === 'unknown') {
           await reconcileUnknownMutation(m.settings_members_unknown_invite_creation())
           return
         }

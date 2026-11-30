@@ -125,19 +125,6 @@ describe('MembersSection — self-gate', () => {
     expect(within(section).queryByRole('list')).not.toBeInTheDocument()
   })
 
-  it('surfaces a malformed member response instead of trusting it', async () => {
-    // Deliberately malformed (missing required member fields), must not go through rawMember,
-    // which would paper over the very thing this test is pinning.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => jsonResponse({ data: { members: [{ userId: 'me', role: 'owner' }] } }))
-    )
-    renderSection()
-
-    expect(await screen.findByText(/invalid members response/i)).toBeInTheDocument()
-    expect(screen.queryByTestId('member-row')).not.toBeInTheDocument()
-  })
-
   it('keeps loaded members visible and names a failed invitations read', async () => {
     vi.stubGlobal(
       'fetch',

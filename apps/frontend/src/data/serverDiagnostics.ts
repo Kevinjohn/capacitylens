@@ -1,5 +1,4 @@
-import { requestApiResponse } from '@/api/queryClient'
-import { isRecord } from '@capacitylens/shared/lib/isRecord'
+import { requestApi } from '@/api/queryClient'
 
 /** One server diagnostics read: the decoded body, or null when it was unreadable, and when it ran. */
 export interface ServerDiagnosticsObservation {
@@ -16,12 +15,11 @@ export interface ServerDiagnosticsObservation {
 export async function readServerDiagnostics(
   signal?: AbortSignal
 ): Promise<ServerDiagnosticsObservation> {
-  const response = await requestApiResponse('api.diagnostics.show', signal ? { signal } : {})
-  // An unreadable body is represented as an unavailable server in the fixed projection.
-  const body: unknown = await response.json().catch(() => null)
-  // A 200 answer is wrapped in `data`; the 503 answer is flat.
+  const result = await requestApi('api.diagnostics.show', signal ? { signal } : {})
+  // A 200 answer is wrapped in `data`; the 503 answer is flat. An unreadable refusal body is null,
+  // which the fixed projection reports as an unavailable server.
   return {
-    response: response.ok && isRecord(body) ? body.data : body,
+    response: result.ok ? result.data.data : result.failure.body,
     observedAt: new Date().toISOString(),
   }
 }

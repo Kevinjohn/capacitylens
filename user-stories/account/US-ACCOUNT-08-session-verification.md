@@ -31,9 +31,9 @@ flowchart TD
   status --> controller["MasqueradeController.show uses getSignedInSession to verify the real sign-in"]
   controller -->|Session verified| mode["readCurrentMasquerade checks View as member status"]
   mode -->|Active| projected["Validate the actor and adopt the read-only projection"]
-  mode -->|Inactive| me["Adopt inactive status and read sessionRequests.me"]
+  mode -->|Inactive| me["Adopt inactive status and read the session"]
   controller -->|No valid sign-in| me
-  status -->|Transport failure| fallback["Probe sessionRequests.me while projection is unknown"]
+  status -->|Transport failure| fallback["Probe the session read while projection is unknown"]
   status -->|Other failure| error["Render AuthError and retain Try again"]
   fallback -->|401| signIn["Show the sign-in screen"]
   fallback -->|Success or another failure| error

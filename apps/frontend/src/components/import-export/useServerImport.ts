@@ -49,10 +49,7 @@ const runServerImport = async (input: ApplyImportInput, report: ImportReport): P
   const outcome = await runSuspendedReplacement({
     send: () => companyDataRequests.applyImport(input),
     recovery: 'refresh',
-    isChanged: async (response) => {
-      const summary = await readImportSummary(response.clone())
-      return summary.changed
-    },
+    isChanged: (reply) => readImportSummary(reply).changed,
   })
   switch (outcome.kind) {
     case 'blocked':
@@ -70,7 +67,7 @@ const runServerImport = async (input: ApplyImportInput, report: ImportReport): P
     case 'committed': {
       const noticeAfter = useStore.getState().notice
       const errorRaised = noticeAfter !== noticeBefore && noticeAfter?.tone === 'error'
-      const summary = await readImportSummary(outcome.response)
+      const summary = readImportSummary(outcome.data)
       reportCommittedImport(
         summary,
         { reloadRequired: outcome.reloadRequired, errorRaised },
