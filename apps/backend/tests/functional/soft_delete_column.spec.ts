@@ -3,7 +3,6 @@ import db from '@adonisjs/lucid/services/db'
 import Closure from '#models/closure'
 import { ClosureFactory } from '#database/factories/closure_factory'
 import { CompanyFactory } from '#database/factories/company_factory'
-import { transformRow } from '#transformers/row_transformer'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 
 const company = { id: 'a-daily-planet', name: 'Daily Planet', color: '#123456' }
@@ -34,7 +33,7 @@ test.group('soft-delete marker column', (group) => {
         .where('id', closure.id)
         .firstOrFail()
       assert.isTrue(trashed.deletedAt?.isValid)
-      assert.notProperty(transformRow(trashed), 'deletedAt')
+      assert.notProperty(trashed.serialize(), 'deletedAt')
 
       await trashed.restore()
       const restored = await trx.from('closures').where('id', closure.id).firstOrFail()

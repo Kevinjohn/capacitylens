@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { APP_DATA_KEYS, type AppData } from '@capacitylens/shared/types/entities'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { assertMayWriteRestrictedFields } from '#services/planning/entity_rules'
 import { RESTRICTED_FIELDS } from '#services/planning/restricted_fields'
 import PlanningOperationException from '#exceptions/planning_operation_exception'
@@ -16,7 +16,7 @@ test.group('restricted fields', () => {
     }) => {
       const data = Object.fromEntries(APP_DATA_KEYS.map((name) => [name, []])) as unknown as AppData
       ;(data[key] as unknown[]) = [secretRow(declared)]
-      const [row] = transformState(data, 'a-gotham', 'editor')[key] as unknown as Array<
+      const [row] = projectStateForReader(data, 'a-gotham', 'editor')[key] as unknown as Array<
         Record<string, unknown>
       >
       for (const field of declared) {

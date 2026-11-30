@@ -7,7 +7,7 @@ import {
   E_ACCOUNT_KIT_UNVERIFIED_EMAIL,
 } from '@kevinjohn/adonisjs-account-kit/errors'
 import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
-import { users } from '#services/account_kit/account_user_service'
+import { users } from '#services/account_kit/account_users'
 import User from '#models/user'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'

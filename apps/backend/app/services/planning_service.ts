@@ -10,7 +10,7 @@ import capacitylens from '#config/capacitylens'
 import { readCompanyToday } from '#services/company_today'
 import Company from '#models/company'
 import { StateRepositoryService } from '#services/state_repository_service'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import type { CurrentActor } from '#services/auth/current_actor_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import { PlanningExecutionService } from '#services/planning/planning_execution_service'
@@ -172,7 +172,7 @@ export class PlanningService {
       ? {
           ...base,
           content: 'full',
-          data: transformState(buildActiveData(data), companyId, planningAccess.role),
+          data: projectStateForReader(buildActiveData(data), companyId, planningAccess.role),
         }
       : { ...base, content: 'unchanged' }
   }
@@ -322,8 +322,8 @@ export class PlanningService {
     })
     // The receipt carries the rows this commit changed, as the writer's own read shows them.
     const changed = buildProjectionChanges(
-      transformState(buildActiveData(before), companyId, planningAccess.role),
-      transformState(buildActiveData(working), companyId, planningAccess.role)
+      projectStateForReader(buildActiveData(before), companyId, planningAccess.role),
+      projectStateForReader(buildActiveData(working), companyId, planningAccess.role)
     )
     await this.#audit.writeAudit(trx, {
       companyId,

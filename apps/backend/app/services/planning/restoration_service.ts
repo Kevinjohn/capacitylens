@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   assertAllocationRefs,
@@ -13,10 +12,13 @@ import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWee
 import type { Allocation, AppData } from '@capacitylens/shared/types/entities'
 import DeletedBatch from '#models/deleted_batch'
 import { parseAffectedRows } from '#services/models/affected_rows'
-import { RetainedRowService, type RetainedTable } from '#services/planning/retained_row_service'
+import {
+  buildRetainedQuery,
+  isRetainedTable,
+  type RetainedTable,
+} from '#services/planning/retained_rows'
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
-import { transformRow } from '#transformers/row_transformer'
 import { createServerRevision } from '#services/planning/server_timestamp'
 import { asRecord, requireExistingRow } from '#services/planning/writer'
 import type { PlanningChangeSet } from '#services/planning/planning_change_set'
@@ -61,14 +63,7 @@ function groupIdsByTable(entries: ReadonlyArray<{ entity: RetainedTable; id: str
 }
 
 /** Restoration groups, kept in the caller's transaction. */
-@inject()
 export class RestorationService {
-  #retainedRows: RetainedRowService
-
-  constructor(retainedRows: RetainedRowService) {
-    this.#retainedRows = retainedRows
-  }
-
   /** Saves expected row identities and surviving-child links, then retains the deleted rows. */
   async deleteRows(
     changes: PlanningChangeSet,
@@ -150,9 +145,7 @@ export class RestorationService {
     for (let start = 0; start < ids.length; start += 500) {
       const selected = ids.slice(start, start + 500)
       // Only live rows load, so a row already deleted or missing refuses the whole deletion.
-      const live = await this.#retainedRows
-        .buildRetainedQuery(trx, companyId, table)
-        .whereIn('id', selected)
+      const live = await buildRetainedQuery(trx, companyId, table).whereIn('id', selected)
       if (live.length !== selected.length) refuseRestorationConflict()
       // Marks each row deleted in its group in one statement; their entries are recorded below.
       for (const row of live) {
@@ -212,7 +205,7 @@ export class RestorationService {
       const payload = JSON.parse(String(item.payload_json)) as SavedRow | SavedLink
       if (payload.kind === 'row') {
         const entity = item.entity as RetainedTable
-        if (!this.#retainedRows.isRetainedTable(entity)) refuseRestorationConflict()
+        if (!isRetainedTable(entity)) refuseRestorationConflict()
         entries.push({ entity, id: String(item.row_id) })
       } else {
         links.push({
@@ -227,7 +220,7 @@ export class RestorationService {
       const stored = trashed.get(entity)?.get(id)
       if (!stored) refuseRestorationConflict()
       // A retained row serializes to the same fields the snapshot reads for its table.
-      return { entity, id, row: transformRow(stored) as AppData[RetainedTable][number], stored }
+      return { entity, id, row: stored.serialize() as AppData[RetainedTable][number], stored }
     })
     if (rows.length === 0) refuseRestorationConflict()
     // `data` is the whole company as read in this transaction: a restore is never a scoped read.
@@ -315,8 +308,7 @@ export class RestorationService {
     for (const [entity, ids] of groupIdsByTable(entries)) {
       const byId = new Map<string, RetainedRow>()
       for (let start = 0; start < ids.length; start += 500) {
-        const found = await this.#retainedRows
-          .buildRetainedQuery(trx, companyId, entity)
+        const found = await buildRetainedQuery(trx, companyId, entity)
           .onlyTrashed()
           .whereIn('id', ids.slice(start, start + 500))
           .where('deleted_batch_id', groupId)
@@ -348,8 +340,7 @@ export class RestorationService {
       throw new ValidationRefusalException('The record already exists.')
     }
     // Purges a row already deleted, which is not in the snapshot; the create that follows records it.
-    const purged = await this.#retainedRows
-      .buildRetainedQuery(trx, companyId, table)
+    const purged = await buildRetainedQuery(trx, companyId, table)
       .onlyTrashed()
       .where('id', id)
       .where('deleted_batch_id', String(prior.deleted_batch_id))
@@ -405,7 +396,7 @@ export class RestorationService {
       .whereRaw("json_extract(deleted_rows.payload_json, '$.kind') = ?", ['row'])
       .select('deleted_rows.entity', 'deleted_rows.row_id', 'deleted_rows.deleted_batch_id')
     const entries = markers
-      .filter((marker) => this.#retainedRows.isRetainedTable(marker.entity))
+      .filter((marker) => isRetainedTable(marker.entity))
       .map((marker) => ({
         entity: marker.entity as RetainedTable,
         id: String(marker.row_id),
@@ -415,8 +406,7 @@ export class RestorationService {
     for (const [entity, ids] of groupIdsByTable(entries)) {
       const pairs = new Set<string>()
       for (let start = 0; start < ids.length; start += 500) {
-        const found = await this.#retainedRows
-          .buildRetainedQuery(trx, companyId, entity)
+        const found = await buildRetainedQuery(trx, companyId, entity)
           .onlyTrashed()
           .whereIn('id', ids.slice(start, start + 500))
           .select('id', 'deleted_batch_id')

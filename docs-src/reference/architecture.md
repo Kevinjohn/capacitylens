@@ -22,7 +22,7 @@ apps/backend/
   app/validators/         Vine schemas; the only runtime schema for request bodies
   app/services/
     planning_service.ts   planning facade: read, archive read, mutate
-    planning/             planning internals: execute, writer, restoration, entity rules
+    planning/             planning internals: execute, writer, restoration, entity rules, reader projection
     planning_revision_service.ts  company planning revision (shared by every product writer)
     state_repository_service.ts   reads one company's rows on a given transaction
     auth/                 withActor, live company role, view-as, password confirmation, sign-in glue
@@ -33,7 +33,7 @@ apps/backend/
     operator/             stopped-server operator work: reset, owner recovery, initialisation
     health/               database readiness check
   app/models/             Lucid models; every scoped row carries its company id
-  app/transformers/       role-based projection of company state
+  app/transformers/       company summary and admission request response shapes
   app/middleware/         view-as context gate, trusted-local session gate, headers, logging
   app/exceptions/         global error-to-HTTP mapping
   start/                  routes, kernel middleware stacks, env schema, Node version gate
@@ -129,8 +129,8 @@ Then, in order:
     bulk lists of more than 500 ids read the whole company with `readStateWithClient`.
     Both reads, like every company state read, build no model instance: each table's model
     query keeps its company and soft-delete scopes, runs the model's own `before:fetch` hooks
-    (Lucid skips them for plain rows), reads plain rows with `pojo()`, and `transformStoredRows`
-    (`apps/backend/app/transformers/row_transformer.ts`) applies the model's column options as
+    (Lucid skips them for plain rows), reads plain rows with `pojo()`, and `serializeStoredRows`
+    (`apps/backend/app/services/models/stored_rows.ts`) applies the model's column options as
     `serialize()` would. A timestamp column declares its own stored-to-wire step in its options'
     `meta`, the check `consume` runs, so the stored string is sent without building a date-time.
     A model read on a transaction adds two listeners per row to it.
@@ -150,8 +150,8 @@ Then, in order:
 15. `advancePlanningRevision` moves the company revision forward once.
 16. The commitment marker is inserted into `planning_mutations`.
 17. `buildProjectionChanges` diffs the projected before and after rows for the audit fields, using
-    `transformState` (from `apps/backend/app/transformers/state_transformer.ts`) of the active rows
-    read in step 10.
+    `projectStateForReader` (from `apps/backend/app/services/planning/state_projection.ts`) of the
+    active rows read in step 10.
 18. `writeAudit` (`apps/backend/app/services/audit_service.ts`) records the operation with fields from the
     projected change. An audit failure rolls back rows, revision and marker together.
 19. The response is `{ status: 'committed', mutationId, revision, restoration, archived? }`.
@@ -285,7 +285,7 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 
 | Capability | Entry | Owning module | Transaction owner | Live authorization check | Projection point | Failure codes | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` is the current revision no planning entity table is read and no rows are sent, only access, revision, today and history; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `transformState` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/state_transformer.spec.ts` |
+| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` is the current revision no planning entity table is read and no rows are sent, only access, revision, today and history; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `projectStateForReader` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/planning/state_projection.spec.ts` |
 | Archive recovery read | `GET …/planning/archive`; archive screens | `app/services/planning_service.ts` `readArchiveRecovery` | Read-only `withActor` | `resolvePlanningAccess` plus `canWrite` (false under view-as) | `archiveRecovery` identity-only rows | `E_AUTHORIZATION_DENIED`, `E_MASQUERADE_ACTION_BLOCKED`, `E_ACCOUNT_MEMBERSHIP_LOST` | `tests/functional/planning/archive_recovery.spec.ts` |
 | Allocation intents | `POST …/planning/mutations`, `allocation.*`; scheduler | `app/services/planning/handlers/allocation_intent_service.ts`, `app/services/planning/planning_writer_service.ts` | `withActor` in `mutatePlanning` | `resolvePlanningAccess`, `planning:write` ability, access grant re-check, privacy gate | `buildProjectionChanges` | Planning failure table | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/availability.spec.ts`, `tests/functional/planning/company_bulk.spec.ts` |
 | Catalogue intents | `POST …/planning/mutations`, `catalogue.*`; catalogue editors | `app/services/planning/handlers/catalogue_intent_service.ts`, `app/services/planning/entity_rules.ts` | `withActor` in `mutatePlanning` | As allocation, plus owner-only privacy fields and the built-in client | `buildProjectionChanges` | Failure table, restoration confirmation, `E_PLANNING_CONFLICT` | `tests/functional/planning/operations.spec.ts`, `tests/functional/planning/independent_operations.spec.ts` |
@@ -303,7 +303,7 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 | First company | `POST /api/v1/installation/company`; setup screen | `app/services/first_company_setup_service.ts`, `app/services/initial_company_defaults_service.ts` | `withActor` plus `account_transaction_lock`; all rows in one transaction | Admitted sole user, no company or membership, checked under the lock | `companySetupRequired`; 201 `{ companyId }` | `E_COMPANY_SETUP_UNAVAILABLE`, `E_FIRST_COMPANY_PENDING`, `E_SIGN_UP_CLOSED` | `tests/functional/auth/first_company_setup.spec.ts` |
 | Ownership transfer | `POST …/ownership-transfer`; Team & access | `app/services/membership/ownership_transfer_service.ts` | One `withActor`: receipt, password confirmation, Access Control ownership transfer, revision, audit | Live single Owner, not viewing as; Admin target; single-use password confirmation | Receipt `{ fromUserId, toUserId }` | `E_TARGET_INELIGIBLE`, `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/membership/ownership_transfer.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | View-as | `/api/v1/masquerade`, `…/masquerade`; Team & access | `@kevinjohn/adonisjs-masquerade`; `app/services/auth/masquerade_control_service.ts`, `app/services/auth/masquerade_mode_service.ts` | Package control-store transaction, outside product transactions | Package policy; middleware refuses writes; target role re-checked in each product transaction | `readCurrentMasquerade` | `E_MASQUERADE_ACTION_BLOCKED`, `E_MASQUERADE_CONTEXT_CHANGED`, `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/auth/masquerade.spec.ts` |
-| Company state read | `GET /api/v1/state`; archived records | `app/controllers/company_state_controller.ts` `show` | Read-only `withActor` | Effective actor and live role; inactive rows need `members:manage` | `transformState` by role | 400, 401, 403 | `tests/functional/data_routes.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
+| Company state read | `GET /api/v1/state`; archived records | `app/controllers/company_state_controller.ts` `show` | Read-only `withActor` | Effective actor and live role; inactive rows need `members:manage` | `projectStateForReader` by role | 400, 401, 403 | `tests/functional/data_routes.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
 | Export | `GET /api/v1/companies/:companyId/export`; import/export screen | `app/controllers/company_export_controller.ts` `show` | Read-only `withActor` | Effective member through `resolvePlanningAccess`; inactive rows need `members:manage` | Serialised export document, `full` only for the Owner | 400 `E_INVALID_IMPORT`, 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 409 `E_MASQUERADE_CONTEXT_CHANGED`, 428 `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/company_export.spec.ts` |
 | Import preview and apply | `POST /api/v1/import/preview`, `POST /api/v1/import`; import screen | `app/services/company_import_service.ts` | Parse outside; preview read-only `withActor`; apply spends the password confirmation, replaces rows, audits in one `withActor` | Live Owner, not viewing as; password confirmation bound to company, session and document | `{ baseRevision, imported, changed, companyName, counts }` (preview); `{ imported, changed, revision }` (apply) | `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IMPORT_SNAPSHOT_STALE`, `E_IMPORT_ID_COLLISION` | `tests/functional/import_apply.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | Anonymise resource | `POST …/resources/:id/anonymisation` | `app/services/anonymisation_service.ts` | `withActor`: scrub, restoration purge, audit, revision | Not viewing as; `resources:anonymise` ability (Owner or Admin) | 204 | 403, 404 | `tests/functional/anonymise.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
@@ -334,7 +334,7 @@ Backend test paths are relative to `apps/backend/`.
   identities never commit again),
   `tests/functional/planning/restoration_sessions.spec.ts` (late duplicates never re-apply),
   `tests/functional/membership/member_administration.spec.ts` (command receipt replay).
-- **Projection and confidentiality.** `tests/unit/state_transformer.spec.ts`,
+- **Projection and confidentiality.** `tests/unit/planning/state_projection.spec.ts`,
   `tests/functional/planning/archive_recovery.spec.ts`,
   `tests/functional/planning/operations.spec.ts` (confidential values preserved for Editors),
   `tests/functional/auth/masquerade.spec.ts` (target role for reads, real actor for audit).

@@ -7,12 +7,11 @@ import type { AppData, AppDataKey } from '@capacitylens/shared/types/entities'
 import Company from '#models/company'
 import { productModels, companyRows } from '#services/models/product_models'
 import { StateRepositoryService } from '#services/state_repository_service'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { KEYS, type Row, buildFixture, findStored } from '#tests/helpers/state/model_round_trip'
 import { transactionalDatabase } from '#tests/helpers/transactional_database'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { rowAttributes } from '#services/models/row_attributes'
-import { transformRow } from '#transformers/row_transformer'
 import { insertProductRows } from '#tests/helpers/product_rows'
 
 const stateRepository = new StateRepositoryService()
@@ -57,7 +56,7 @@ test.group('state rows read without models', (group) => {
     })
   }
 
-  /** The same company slice read through hydrated models and the row transformer. */
+  /** The same company slice read through hydrated models and their serialisation. */
   async function readThroughModels(trx: TransactionClientContract, companyId: string) {
     const data: Partial<Record<AppDataKey, Row[]>> = {}
     for (const key of KEYS) {
@@ -65,7 +64,7 @@ test.group('state rows read without models', (group) => {
         key === 'companies'
           ? await Company.query({ client: trx }).where('id', companyId)
           : await companyRows(key, companyId, trx)
-      data[key] = rows.map(transformRow)
+      data[key] = rows.map((row) => row.serialize())
     }
     return data as unknown as AppData
   }
@@ -125,8 +124,8 @@ test.group('state rows read without models', (group) => {
         )
         for (const role of ROLES) {
           assert.deepEqual(
-            transformState(buildActiveData(read), companyId, role),
-            transformState(buildActiveData(modelled), companyId, role),
+            projectStateForReader(buildActiveData(read), companyId, role),
+            projectStateForReader(buildActiveData(modelled), companyId, role),
             `${companyId} ${role}`
           )
         }

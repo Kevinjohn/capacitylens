@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { PlanningAccessService } from '#services/planning/planning_access_service'
 import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
@@ -43,7 +43,7 @@ export default class CompanyExportController {
         this.#stateRepository.mayReadInactive(planningAccess.role)
       )
       return serializeCompanyExport(
-        buildCompanyExport(transformState(rows, companyId, planningAccess.role), {
+        buildCompanyExport(projectStateForReader(rows, companyId, planningAccess.role), {
           companyId,
           completeness: planningAccess.canSeePrivateNames ? 'full' : 'redacted',
         })

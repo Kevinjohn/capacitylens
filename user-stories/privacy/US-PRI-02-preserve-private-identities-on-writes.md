@@ -36,9 +36,9 @@ flowchart TD
   restricted -->|Allowed, including empty privacy defaults on create| prepare["prepareEntityWrite preserves the stored real name on a private row for a non-Owner, even if a name was supplied"]
   prepare -->|Invalid| validation["Reject invalid values without persisting"]
   prepare -->|Valid| persist["Persist allowed changes in the planning transaction"]
-  persist --> reply["transformState projects the role-safe receipt"]
+  persist --> reply["projectStateForReader projects the role-safe receipt"]
 ```
 
 For separate lifecycle operations, see [Archive and anonymise records](../settings/US-SET-12-archived-deleted.md#code-flow).
 
-**Code references:** [ClientForm.tsx](../../apps/frontend/src/components/clients/ClientForm.tsx#L108) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L191) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L91) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L21) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L54) · [Preserve hidden values](../../apps/backend/app/services/planning/entity_rules.ts#L342) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L305) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L328) · [operations.spec.ts](../../apps/backend/tests/functional/planning/operations.spec.ts#L291)
+**Code references:** [ClientForm.tsx](../../apps/frontend/src/components/clients/ClientForm.tsx#L108) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L191) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L21) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L54) · [Preserve hidden values](../../apps/backend/app/services/planning/entity_rules.ts#L342) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L305) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L328) · [operations.spec.ts](../../apps/backend/tests/functional/planning/operations.spec.ts#L291)

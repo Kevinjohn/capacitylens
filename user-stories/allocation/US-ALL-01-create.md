@@ -80,7 +80,7 @@ The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md). A bloc
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L80)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L43)
-- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L127)
+- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L124)
 - [planning_mutations_controller.ts](../../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L467)

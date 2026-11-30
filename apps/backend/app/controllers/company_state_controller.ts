@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { exportQueryValidator } from '#validators/export'
 import type { HttpContext } from '@adonisjs/core/http'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { MasqueradeModeService } from '#services/auth/masquerade_mode_service'
@@ -48,7 +48,7 @@ export default class CompanyStateController {
           companyId,
           includeInactive === '1'
         )
-        return transformState(state, companyId, role)
+        return projectStateForReader(state, companyId, role)
       })
     )
   }

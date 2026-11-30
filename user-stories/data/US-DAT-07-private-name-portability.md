@@ -30,7 +30,7 @@ flowchart TD
 flowchart TD
   fetch["useExportOperation requests the current company's export"] --> access["CompanyExportController.show resolves the live effective reader"]
   access -->|Refused| error["Report export error"]
-  access -->|Allowed| project["transformState uses projectForReader before portable serialization"]
+  access -->|Allowed| project["projectStateForReader uses projectForReader before portable serialization"]
   project -->|Owner| full["Full export keeps real name, isPrivate and codeName"]
   project -->|Other reader| redact["Redacted export quotes replacement name, keeps isPrivate and serializes codeName as null"]
   full --> file["Download server response"]

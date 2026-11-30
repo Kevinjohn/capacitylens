@@ -5,23 +5,17 @@ import { CurrentActorService } from '#services/auth/current_actor_service'
 import { isRole } from '@capacitylens/shared/account/types'
 import CompanySummaryTransformer from '#transformers/company_summary_transformer'
 import { InstallationCompanyService } from '#services/installation_company_service'
-import { AccessGrantService } from '#services/auth/access_grant_service'
+import { buildAccessGrant } from '#services/auth/access_grant'
 
 /** Returns the companies this user may enter, or 409 while the installation has more than one. */
 @inject()
 export default class CompaniesController {
   #currentActor: CurrentActorService
   #installationCompany: InstallationCompanyService
-  #accessGrant: AccessGrantService
 
-  constructor(
-    currentActor: CurrentActorService,
-    installationCompany: InstallationCompanyService,
-    accessGrant: AccessGrantService
-  ) {
+  constructor(currentActor: CurrentActorService, installationCompany: InstallationCompanyService) {
     this.#currentActor = currentActor
     this.#installationCompany = installationCompany
-    this.#accessGrant = accessGrant
   }
 
   async index({ signIn, response, serialize }: HttpContext) {
@@ -39,7 +33,7 @@ export default class CompaniesController {
           name: row.name,
           role: row.role,
           ...(isRole(row.role)
-            ? this.#accessGrant.buildAccessGrant(row.role, false)
+            ? buildAccessGrant(row.role, false)
             : { permissions: [], canSeePrivateNames: false, canSeeTimeOffNote: false }),
         }))
     })

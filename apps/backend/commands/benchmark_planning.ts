@@ -37,7 +37,7 @@ import { rowAttributes } from '#services/models/row_attributes'
 import { buildProjectionChanges } from '#services/planning/mutation_changes'
 import { PlanningService } from '#services/planning_service'
 import { StateRepositoryService } from '#services/state_repository_service'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 
 /** Time spent reading and copying the company rows a call works on, summed over the call. */
 interface Phases {
@@ -466,8 +466,8 @@ export default class BenchmarkPlanning extends OperatorCommand {
     const projection = await time(() => {
       const started = performance.now()
       buildProjectionChanges(
-        transformState(buildActiveData(state), companyId, 'owner'),
-        transformState(buildActiveData(working), companyId, 'owner')
+        projectStateForReader(buildActiveData(state), companyId, 'owner'),
+        projectStateForReader(buildActiveData(working), companyId, 'owner')
       )
       return performance.now() - started
     })
@@ -481,7 +481,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
         `| readStateWithClient | ${read} |`,
         `| the same rows as model instances, not serialised | ${models} |`,
         `| the same rows as plain SQL selects, no models | ${sql} |`,
-        `| commit projection: two transformState calls and buildProjectionChanges | ${projection} |`,
+        `| commit projection: two projectStateForReader calls and buildProjectionChanges | ${projection} |`,
       ].join('\n')
     )
   }

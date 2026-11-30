@@ -328,8 +328,8 @@ removed entry retires its number.
 3. Product models fail closed without an explicit company scope. Retained bulk services authorise
    the company and scope their queries inside a transaction because model hooks do not cover bulk
    updates and deletes.
-4. Columns are snake_case. The row transformer produces the camelCase wire format from each
-   model's column serialisation and the state transformer projects it for the reader's role.
+4. Columns are snake_case. Each model's column serialisation produces the camelCase wire format
+   and `projectStateForReader` projects it for the reader's role.
    Calendar dates are date-only strings and flags are boolean columns. Product instants are
    stored and sent as the canonical UTC ISO string with milliseconds, through one helper,
    `timestampColumn`, on Lucid's `prepare`/`consume`/`serialize` column options: Lucid's SQLite

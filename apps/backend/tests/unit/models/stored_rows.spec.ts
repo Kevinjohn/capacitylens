@@ -2,10 +2,10 @@ import { test } from '@japa/runner'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { FIXTURE_TIME_OFF } from '@capacitylens/shared/data/fixtures'
 import TimeOff from '#models/time_off'
-import { transformRow, transformStoredRows } from '#transformers/row_transformer'
+import { serializeStoredRows } from '#services/models/stored_rows'
 import { booleanColumn } from '#services/models/scalar_column'
 
-test.group('row transformer', () => {
+test.group('stored row serialisation', () => {
   /** A model with a renamed, a hidden and a converted column, which no product model has together. */
   class Booking extends BaseModel {
     @column({ isPrimary: true }) declare id: string
@@ -31,7 +31,7 @@ test.group('row transformer', () => {
       deleted_batch_id: 'group-1',
     })
     if (!stored) throw new Error('The stored row did not load')
-    const row = transformRow(stored)
+    const row = stored.serialize()
     assert.deepEqual(row, { ...FIXTURE_TIME_OFF })
     assert.deepEqual(Object.keys(row), [
       'companyId',
@@ -56,17 +56,17 @@ test.group('row transformer', () => {
       total: 3,
       start_date: '2026-11-30',
     }
-    const [row] = transformStoredRows(Booking, [stored])
+    const [row] = serializeStoredRows(Booking, [stored])
     assert.deepEqual(row, { isOpen: true, id: 'booking-1', from: '2026-11-30' })
     const model = Booking.$createFromAdapterResult(stored)
     if (!model) throw new Error('The stored row did not load')
-    assert.equal(JSON.stringify(row), JSON.stringify(transformRow(model)))
+    assert.equal(JSON.stringify(row), JSON.stringify(model.serialize()))
     assert.throws(
-      () => transformStoredRows(Booking, [{ ...stored, is_open: 2 }]),
+      () => serializeStoredRows(Booking, [{ ...stored, is_open: 2 }]),
       'Invalid persisted boolean in bookings.is_open'
     )
     assert.throws(
-      () => transformStoredRows(Booking, [stored, { ...stored, is_open: 2 }]),
+      () => serializeStoredRows(Booking, [stored, { ...stored, is_open: 2 }]),
       'Invalid persisted boolean in bookings.is_open'
     )
   })
@@ -78,7 +78,7 @@ test.group('row transformer', () => {
       { id: 'booking-2', is_open: 1 },
     ]) {
       assert.throws(
-        () => transformStoredRows(Booking, [stored, other]),
+        () => serializeStoredRows(Booking, [stored, other]),
         'Rows read from bookings hold different columns'
       )
     }
@@ -99,11 +99,11 @@ test.group('row transformer', () => {
       })
       declare code: string
     }
-    assert.deepEqual(transformStoredRows(Ticket, [{ id: 'ticket-1', code: 'GL-1' }]), [
+    assert.deepEqual(serializeStoredRows(Ticket, [{ id: 'ticket-1', code: 'GL-1' }]), [
       { id: 'ticket-1' },
     ])
     assert.throws(
-      () => transformStoredRows(Ticket, [{ id: 'ticket-1', code: 7 }]),
+      () => serializeStoredRows(Ticket, [{ id: 'ticket-1', code: 7 }]),
       'Invalid persisted code in tickets.code'
     )
   })
@@ -124,14 +124,14 @@ test.group('row transformer', () => {
       deleted_at: null,
       deleted_batch_id: null,
     }
-    const [row] = transformStoredRows(TimeOff, [stored])
+    const [row] = serializeStoredRows(TimeOff, [stored])
     const model = TimeOff.$createFromAdapterResult(stored)
     if (!model) throw new Error('The stored row did not load')
     assert.deepEqual(row, { ...FIXTURE_TIME_OFF })
-    assert.equal(JSON.stringify(row), JSON.stringify(transformRow(model)))
+    assert.equal(JSON.stringify(row), JSON.stringify(model.serialize()))
     for (const createdAt of ['2026-07-18T00:00:00Z', undefined]) {
       assert.throws(
-        () => transformStoredRows(TimeOff, [{ ...stored, created_at: createdAt }]),
+        () => serializeStoredRows(TimeOff, [{ ...stored, created_at: createdAt }]),
         'Invalid persisted timestamp in time_off.created_at'
       )
     }

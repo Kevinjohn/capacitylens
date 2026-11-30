@@ -356,8 +356,10 @@ Source: [Transformers](https://docs.adonisjs.com/guides/frontend/transformers).
 - Never return a Lucid model from an action. Return a plain object or a transformer result.
 - The framework's API response is `serialize(Transformer.transform(model))`, which wraps the
   result in `{ data }`, with `providers/api_provider.ts` supplying `serialize`.
-- Columns are `snake_case`; the row transformer produces the camelCase wire format and the state
-  transformer projects it for the reader's role (departure 4).
+- Columns are `snake_case`; each model's column serialisation produces the camelCase wire format
+  and `projectStateForReader` projects it for the reader's role (departure 4). A plain projection
+  of planning data is a function in `app/services/planning/`, not a transformer: a transformer
+  shapes one resource the framework serialises.
 
 ## Models and the database
 

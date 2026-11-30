@@ -110,7 +110,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 
 ### Package callbacks
 
-[`PackageCallbacksProvider.boot`](../apps/backend/providers/package_callbacks_provider.ts#L23)
+[`PackageCallbacksProvider.boot`](../apps/backend/providers/package_callbacks_provider.ts#L25)
 registers factories before the package providers need them. Account Kit receives the user adapter,
 registration mapping, Access Control invitation and membership callbacks, and the product's
 transactional effects. The provider also registers admission approval authority, the Masquerade

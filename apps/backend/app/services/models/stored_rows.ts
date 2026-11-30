@@ -1,18 +1,5 @@
-import { BaseTransformer } from '@adonisjs/core/transformers'
-import type { BaseModel } from '@adonisjs/lucid/orm'
 import type { LucidModel, ModelColumnOptions, ModelObject } from '@adonisjs/lucid/types/model'
 import { storedToWire, type StoredToWire } from '#services/models/scalar_column'
-
-/** Produces a stored row's camelCase wire shape from the model's column serialisation. */
-export default class RowTransformer extends BaseTransformer<InstanceType<typeof BaseModel>> {
-  toObject(): ModelObject {
-    return this.resource.serialize()
-  }
-}
-
-export function transformRow(row: InstanceType<typeof BaseModel>): ModelObject {
-  return new RowTransformer(row).toObject()
-}
 
 /**
  * Produces the wire shape of rows a model query read as plain objects, without building a model
@@ -26,7 +13,7 @@ export function transformRow(row: InstanceType<typeof BaseModel>): ModelObject {
  * columns in the same order, and a row that holds a different number fails the read.
  * The column options receive one blank row of the model; none of the product's options reads it.
  */
-export function transformStoredRows(
+export function serializeStoredRows(
   model: LucidModel,
   rows: readonly ModelObject[]
 ): ModelObject[] {
