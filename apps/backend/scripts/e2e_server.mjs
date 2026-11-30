@@ -105,7 +105,7 @@ if (flavour === 'db') runAce(['db:seed', '--files=database/seeders/main_seeder.t
 /** The operator's printed first-install invitation for the baseline Owner. */
 function bootstrapToken() {
   const output = runAce(
-    ['account-kit:admission:bootstrap', 'baseline-owner@capacitylens.dev', '--role=viewer'],
+    ['admission:bootstrap', 'baseline-owner@capacitylens.dev', '--role=viewer'],
     'pipe'
   )
   const url = /"url":"([^"]+)"/.exec(output)?.[1]

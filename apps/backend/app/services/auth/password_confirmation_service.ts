@@ -50,7 +50,7 @@ export class PasswordConfirmationService {
   /** The confirmation package's `authorize` callback, run under the Account Kit lock. */
   async authorizePasswordConfirmation(
     { account, trx }: KitContext,
-    { action, scope }: ConfirmationRequest
+    { operation: action, scope }: ConfirmationRequest
   ) {
     // Deleting one's own account needs no company permission, as the deletion route needs none.
     if (action === 'delete-account') return scope === String(account.id)

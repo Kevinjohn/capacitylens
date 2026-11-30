@@ -125,7 +125,7 @@ test.group('account deletion', (group) => {
     // The password was confirmed and the confirmation spent before Account Kit refused.
     const spent = await db
       .from('password_confirmations')
-      .where({ user_id: ownerId, action: 'delete-account' })
+      .where({ user_id: ownerId, operation: 'delete-account' })
       .whereNotNull('consumed_at')
     assert.lengthOf(spent, 1)
 

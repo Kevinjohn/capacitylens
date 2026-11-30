@@ -34,7 +34,7 @@ export default class CompanyAnonymisationsController {
       )
       await passwordConfirmations.consume(this.#currentActor.requireKitContext(trx), {
         confirmationId: body.confirmationId,
-        action: 'anonymise',
+        operation: 'anonymise',
         scope: companyId,
         intent: {},
       })

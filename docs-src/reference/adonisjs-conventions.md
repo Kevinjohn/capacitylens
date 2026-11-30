@@ -431,8 +431,8 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
   stays a module, in `app/services/errors/` or `app/services/models/` when it builds error answers
   or table helpers, otherwise beside the services that use it.
 - Two package services are resolved with `app.container.make` when they are used. The services
-  the Account Kit's admission callbacks build (`AdmissionRuleService`, `CurrentActorService`)
-  resolve `AccountAdmission` that way, because building `AccountAdmission` builds those
+  the admission callbacks in `config/admission.ts` build (`AdmissionRuleService`,
+  `CurrentActorService`) resolve `AccountAdmission` that way, because building `AccountAdmission` builds those
   callbacks, so constructor injection would make each wait on the other. The masquerade runtime is
   registered only under the name `masquerade.runtime`, so it cannot be injected by class.
 - Write a provider only for container bindings, framework extensions, or work that must start and

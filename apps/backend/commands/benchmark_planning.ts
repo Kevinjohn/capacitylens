@@ -5,9 +5,10 @@ import { inject } from '@adonisjs/core'
 import { flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 import db from '@adonisjs/lucid/services/db'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import type { AppData, AppDataKey, ISODate } from '@capacitylens/shared/types/entities'
@@ -201,7 +202,8 @@ export default class BenchmarkPlanning extends OperatorCommand {
     )
     await admission.operator.grantInvitation({ email, role: 'admin' })
     await admission.operator.approve({ email })
-    await db.transaction(async (trx) => {
+    // The Kit runner holds the writer lock the membership write relies on.
+    await new TransactionManager(db).run(async (trx) => {
       for (const key of Object.keys(productModels) as AppDataKey[]) {
         const model: LucidModel = productModels[key]
         const rows: readonly object[] = company.data[key]

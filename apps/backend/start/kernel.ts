@@ -50,8 +50,6 @@ export const middleware = router.named({
   accountGate: () => import('#middleware/account_gate_middleware'),
   auth: () => import('#middleware/auth_middleware'),
   companyScope: () => import('#middleware/company_scope_middleware'),
-  accountKitAccountBlocker: async () => {
-    const module = await import('@kevinjohn/adonisjs-masquerade/account-kit/middleware')
-    return { default: module.AccountKitAccountBlocker }
-  },
+  accountKitAccountBlocker: () =>
+    import('@kevinjohn/adonisjs-masquerade/account-kit/account_blocker_middleware'),
 })

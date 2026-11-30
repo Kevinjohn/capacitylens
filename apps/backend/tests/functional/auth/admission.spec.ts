@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto'
+import type { ApiResponse } from '@japa/api-client'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit/errors'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -237,6 +239,56 @@ test.group('admission and membership completion', (group) => {
         [{ field: 'params.userId', rule: 'regex' }]
       )
     }
+  })
+
+  test('decision and listing refusals keep their Account Kit status, code and sentence', async ({
+    client: api,
+    assert,
+  }) => {
+    const ownerUser = await company()
+    const userId = await invitedIdentity('viewer')
+    const editorId = await createIdentity('barry.allen@wayne.example', { password })
+    await MembershipFactory.merge({ scopeId: companyId, userId: editorId, role: 'editor' }).create()
+    const editorUser = await User.findOrFail(editorId)
+    const refusal = (response: ApiResponse) => ({
+      status: response.status(),
+      body: response.body() as unknown,
+    })
+    assert.deepEqual(
+      refusal(
+        await as(ownerUser).post(
+          api.visit('api.admission_approvals.store', { userId: randomUUID() })
+        )
+      ),
+      {
+        status: 404,
+        body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_USER_NOT_FOUND' },
+      }
+    )
+    await expectStatus(
+      as(ownerUser).post(api.visit('api.admission_approvals.store', { userId })),
+      200
+    )
+    assert.deepEqual(
+      refusal(await as(ownerUser).post(api.visit('api.admission_approvals.store', { userId }))),
+      {
+        status: 409,
+        body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_ADMISSION_DECISION' },
+      }
+    )
+    assert.deepEqual(
+      refusal(await as(editorUser).post(api.visit('api.admission_revocations.store', { userId }))),
+      { status: 403, body: { error: 'Access denied.', code: 'E_ACCOUNT_KIT_FORBIDDEN' } }
+    )
+    assert.deepEqual(
+      refusal(
+        await as(ownerUser).get(api.visit('api.admission_requests.index').qs({ cursor: '' }))
+      ),
+      {
+        status: 422,
+        body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_INVALID_INPUT' },
+      }
+    )
   })
 
   test('Editors and Viewers cannot list or decide admission', async ({ client: api }) => {

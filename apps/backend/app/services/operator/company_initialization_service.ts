@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import { parseUserName } from '@capacitylens/shared/lib/strings'
 import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
@@ -43,7 +43,7 @@ export class CompanyInitializationService {
     return operator.run(async () => {
       await this.#schemaIntegrity.assertSchemaIntegrity()
       // The Kit runner holds the writer lock its package writes rely on.
-      return transaction(db, async (trx) => {
+      return new TransactionManager(db).run(async (trx) => {
         if (
           !(await this.#installationCompany.hasNoCompany(trx)) ||
           (await trx.from(access.config.membershipsTable).first())

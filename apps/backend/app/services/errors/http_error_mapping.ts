@@ -8,7 +8,7 @@ import { errors as authErrors } from '@adonisjs/auth'
 import { errors as httpServerErrors } from '@adonisjs/core/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { CompanyExportError } from '@capacitylens/shared/data/companyExport'
-import { E_ACCOUNT_KIT_ADMISSION_REQUIRED } from '@kevinjohn/adonisjs-account-kit/admission'
+import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { E_ORIGIN_GUARD_REJECTED } from '@kevinjohn/adonisjs-origin-guard'
 import {
@@ -40,7 +40,7 @@ export interface HttpErrorResponse {
  * are produced in `company_scope_middleware.ts` and the planning access check, not here.
  */
 function buildAdmissionRequiredResponse(
-  error: InstanceType<typeof E_ACCOUNT_KIT_ADMISSION_REQUIRED>
+  error: InstanceType<typeof admissionErrors.E_ADMISSION_REQUIRED>
 ): HttpErrorResponse {
   return {
     status: 403,
@@ -51,6 +51,42 @@ function buildAdmissionRequiredResponse(
     } satisfies ProductHttpErrorBody,
   }
 }
+
+// Account Admission left Account Kit in 0.11; its refusals keep the answers the Kit gave them.
+const kitAnswerHeaders = { 'Vary': 'Accept', 'Cache-Control': 'no-store' }
+const admissionResponses: ReadonlyArray<
+  readonly [new (...args: never[]) => Error, HttpErrorResponse]
+> = [
+  [
+    admissionErrors.E_ADMISSION_FORBIDDEN,
+    {
+      status: 403,
+      headers: kitAnswerHeaders,
+      body: { error: 'Access denied.', code: 'E_ACCOUNT_KIT_FORBIDDEN' },
+    },
+  ],
+  [
+    admissionErrors.E_ADMISSION_CONFLICT,
+    {
+      status: 409,
+      headers: kitAnswerHeaders,
+      body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_ADMISSION_DECISION' },
+    },
+  ],
+  [
+    admissionErrors.E_ADMISSION_POST_COMMIT,
+    {
+      status: 500,
+      headers: kitAnswerHeaders,
+      body: {
+        error: 'Account operation failed.',
+        code: 'E_ACCOUNT_KIT_OPERATION_FAILED',
+        committed: true,
+      },
+      errorType: 'account_kit_failure',
+    },
+  ],
+]
 
 // The stop, prune and unknown-commit exceptions extend `E_MASQUERADE_UNAVAILABLE`.
 const masqueradeResponses: ReadonlyArray<
@@ -225,9 +261,11 @@ function buildFrameworkCodeResponse(error: unknown): HttpErrorResponse | undefin
 export function mapPackageError(error: unknown): HttpErrorResponse | undefined {
   const masquerade = buildMasqueradeResponse(error)
   if (masquerade) return masquerade
-  if (error instanceof E_ACCOUNT_KIT_ADMISSION_REQUIRED) {
+  if (error instanceof admissionErrors.E_ADMISSION_REQUIRED) {
     return buildAdmissionRequiredResponse(error)
   }
+  const admission = admissionResponses.find(([exception]) => error instanceof exception)?.[1]
+  if (admission) return admission
   const kitRefusal = buildKitRefusal(error)
   if (kitRefusal) {
     return {

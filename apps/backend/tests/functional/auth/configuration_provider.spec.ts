@@ -3,7 +3,7 @@ import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import env from '#start/env'
 import { setSecretSetting } from '#tests/helpers/secret_settings'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import ConfigurationProvider from '#providers/configuration_provider'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { withSessionCookie, signedInAs } from '#tests/helpers/authenticated_data_fixture'
@@ -120,7 +120,7 @@ test.group('development bootstrap provider recovery', (group) => {
     assert.isTrue(decision.requirements.invitation.met)
     assert.isFalse(decision.requirements.approval.met)
 
-    const approvalCommand = await execCommand('account-kit:admission:approve', [bootstrapEmail])
+    const approvalCommand = await execCommand('admission:approve', [bootstrapEmail])
     approvalCommand.assertSucceeded()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     await provider.start()
@@ -162,12 +162,12 @@ test.group('development bootstrap provider recovery', (group) => {
     assert.isFalse(decision.requirements.invitation.met)
     assert.isFalse(decision.requirements.approval.met)
 
-    const invitationCommand = await execCommand('account-kit:admission:grant-invitation', [
+    const invitationCommand = await execCommand('admission:grant-invitation', [
       bootstrapEmail,
       '--role=admin',
     ])
     invitationCommand.assertSucceeded()
-    const approvalCommand = await execCommand('account-kit:admission:approve', [bootstrapEmail])
+    const approvalCommand = await execCommand('admission:approve', [bootstrapEmail])
     approvalCommand.assertSucceeded()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     await provider.start()

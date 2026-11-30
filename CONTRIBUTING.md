@@ -68,8 +68,8 @@ interrupted bootstrap in this local database. Stop the development server before
 command for an unmet requirement from `apps/backend/`:
 
 ```bash
-node ace.js account-kit:admission:grant-invitation admin@admin.admin --role admin
-node ace.js account-kit:admission:approve admin@admin.admin
+node ace.js admission:grant-invitation admin@admin.admin --role admin
+node ace.js admission:approve admin@admin.admin
 ```
 
 These commands preserve the existing identity and password. If you cannot verify the identity's

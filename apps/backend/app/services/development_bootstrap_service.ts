@@ -6,7 +6,7 @@ import { inject } from '@adonisjs/core'
 import capacitylens from '#config/capacitylens'
 import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import User from '#models/user'
 import { DateTime } from 'luxon'
 import { getPasswordLengthFailure } from '@capacitylens/shared/domain/password'
@@ -27,8 +27,8 @@ export class DevelopmentBootstrapService {
       'Set CAPACITYLENS_CREATE_ADMIN_ADMIN=false, start the server, sign in, and inspect GET /api/v1/admission.',
       'Verify this is the identity created by the interrupted local bootstrap, then stop the server.',
       'Run only the command for each unmet requirement before restarting normally:',
-      'node ace.js account-kit:admission:grant-invitation admin@admin.admin --role admin',
-      'node ace.js account-kit:admission:approve admin@admin.admin',
+      'node ace.js admission:grant-invitation admin@admin.admin --role admin',
+      'node ace.js admission:approve admin@admin.admin',
       'Do not run operator commands while the server is running.',
       'The bootstrap never changes an existing password.',
     ].join(' ')

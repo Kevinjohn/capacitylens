@@ -1,18 +1,15 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import {
-  createMasqueradeSchema,
-  dropMasqueradeSchema,
-} from '@kevinjohn/adonisjs-masquerade/stores/lucid'
+import { createMasqueradeModesTableV1 } from '@kevinjohn/adonisjs-masquerade/stores/lucid'
 
-/** The masquerade package's tables: `masquerade_modes` and `masquerade_events`. */
+/** The masquerade package's view-as modes, one row per actor. */
 export default class extends BaseSchema {
   protected tableName = 'masquerade_modes'
 
   async up() {
-    createMasqueradeSchema(this.schema)
+    this.schema.createTable(this.tableName, createMasqueradeModesTableV1)
   }
 
   async down() {
-    dropMasqueradeSchema(this.schema)
+    this.schema.dropTable(this.tableName)
   }
 }

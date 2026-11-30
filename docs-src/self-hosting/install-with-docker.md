@@ -70,7 +70,7 @@ Print the one-time setup link for the first person, open it, choose a password a
 company:
 
 ```bash
-docker compose exec api node ace.js account-kit:admission:bootstrap owner@example.com --role=viewer
+docker compose exec api node ace.js admission:bootstrap owner@example.com --role=viewer
 ```
 
 Check `/health/ready` through the public address before handing the service over.

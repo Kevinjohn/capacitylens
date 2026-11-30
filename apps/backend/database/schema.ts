@@ -521,10 +521,10 @@ export class MembershipSchema extends BaseModel {
 }
 
 export class PasswordConfirmationSchema extends BaseModel {
-  static $columns = ['action', 'consumedAt', 'credentialRevision', 'expiresAt', 'id', 'intentHash', 'issuedAt', 'scope', 'signInId', 'userId', 'verifiedAt'] as const
+  static $columns = ['accountSessionId', 'consumedAt', 'credentialRevision', 'expiresAt', 'id', 'intentHash', 'issuedAt', 'operation', 'scope', 'userId', 'verifiedAt'] as const
   $columns = PasswordConfirmationSchema.$columns
   @column()
-  declare action: string
+  declare accountSessionId: number
   @column()
   declare consumedAt: bigint | number | null
   @column()
@@ -538,9 +538,9 @@ export class PasswordConfirmationSchema extends BaseModel {
   @column()
   declare issuedAt: bigint | number
   @column()
-  declare scope: string
+  declare operation: string
   @column()
-  declare signInId: number
+  declare scope: string
   @column()
   declare userId: string
   @column()

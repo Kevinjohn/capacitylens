@@ -122,7 +122,7 @@ sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
   -p WorkingDirectory=/opt/capacitylens/apps/backend/build \
   -p EnvironmentFile=/etc/capacitylens.env \
   -p Environment=NODE_ENV=production \
-  /usr/bin/env node ace.js account-kit:admission:bootstrap owner@example.com --role=viewer
+  /usr/bin/env node ace.js admission:bootstrap owner@example.com --role=viewer
 ```
 
 If you are the Owner, open the printed link in your browser. Otherwise, send it privately to the

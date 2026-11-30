@@ -424,9 +424,8 @@ removed entry retires its number.
     framework's health check runner gives a check no request, and a check's result is serialised
     into the public probe body, which must not name migrations.
 44. Retired. Each table has its own migration with its tableName (DB-6).
-45. **Aligning (Kevinjohn/oss-adonisjs-confirm-action-with-password#117).**
-    `password_confirmations.sign_in_id` keeps the name the confirm-action package reads and writes,
-    instead of `account_session_id` (MOD-5).
+45. Retired. `password_confirmations.account_session_id` names the `account_sessions` row it
+    references, as the confirm-action package reads and writes it (MOD-5).
 46. **Aligning (Kevinjohn/oss-adonisjs-masquerade#501).** Routes are marked for view-as mode with
     the masquerade package's `sensitive()` marker inside `.use(...)`, not a named middleware
     (RTE-5).

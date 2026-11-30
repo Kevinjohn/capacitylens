@@ -1,5 +1,5 @@
 import { BaseTransformer } from '@adonisjs/core/transformers'
-import type { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import type { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 
 export type AdmissionRequestItem = Awaited<ReturnType<AccountAdmission['list']>>['items'][number]
 

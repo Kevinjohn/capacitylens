@@ -58,7 +58,7 @@ test('operator setup creates the first Owner, one company and its default client
     // The operator prints the first-install link; the person who opens it becomes the Owner.
     const bootstrap = spawnSync(
       process.execPath,
-      ['ace.js', 'account-kit:admission:bootstrap', 'bruce@wayne.example', '--role=viewer'],
+      ['ace.js', 'admission:bootstrap', 'bruce@wayne.example', '--role=viewer'],
       { cwd: backend, env: environment, encoding: 'utf8', timeout: 30_000 }
     )
     expect(bootstrap.status, `${bootstrap.stdout}\n${bootstrap.stderr}`).toBe(0)

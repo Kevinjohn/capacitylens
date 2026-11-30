@@ -7,9 +7,9 @@ import {
   PasswordConfirmationDeniedException,
   PasswordConfirmationThrottledException,
   InvalidPasswordConfirmationRequestException,
-  InvalidPasswordConfirmationsConfigException,
   SessionRegistryRequiredException,
 } from '@kevinjohn/adonisjs-confirm-action-with-password'
+import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import HttpExceptionHandler from '#exceptions/handler'
 import { inProduction } from '#tests/helpers/unit/error_answers'
 import loggerConfig, { describeFailure } from '#config/logger'
@@ -41,7 +41,8 @@ test.group('password confirmation errors', () => {
       { error: 'Invalid password confirmation.' },
     ],
     [
-      new InvalidPasswordConfirmationsConfigException('PRIVATE_CONFIG'),
+      // The package refuses its own configuration with the framework's exception.
+      new InvalidArgumentsException('PRIVATE_CONFIG'),
       500,
       { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
     ],

@@ -29,7 +29,7 @@ Everyone signs in with an email address and password. Every persisted installati
 sign-in. The first identity comes from a one-time setup link printed on the server:
 
 ```bash
-node ace.js account-kit:admission:bootstrap owner@example.com --role=viewer
+node ace.js admission:bootstrap owner@example.com --role=viewer
 ```
 
 Run it from `apps/backend/build` with the service environment. The person who opens the link chooses a

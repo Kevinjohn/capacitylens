@@ -4,8 +4,8 @@ import type {
   CredentialChangeContext,
   Trx,
 } from '@kevinjohn/adonisjs-account-kit/types'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
-import type { AdmissionAuthorizeCallbacks } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import type { AdmissionAuthorizeCallbacks } from '@kevinjohn/adonisjs-account-admission/types'
 import type { Role } from '@capacitylens/shared/account/types'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'

@@ -83,7 +83,7 @@ place, whether or not it passes that check. Start a fresh database instead:
 1. Stop the service and keep the old database file where it is.
 2. Point `CAPACITYLENS_DB` at a new, unused path.
 3. Run `node ace.js app:upgrade` to initialise it, then start the service.
-4. Print a setup link with `node ace.js account-kit:admission:bootstrap <owner-email> --role=viewer`
+4. Print a setup link with `node ace.js admission:bootstrap <owner-email> --role=viewer`
    and send it to the Owner, who recreates the company and invites everyone again.
 
 ## Member-view state

@@ -1,5 +1,8 @@
 import type { ApplicationService } from '@adonisjs/core/types'
 import type { SqliteBackup } from '@kevinjohn/adonisjs-sqlite-backup'
+import { AccountKitCallbackConfiguration } from '@kevinjohn/adonisjs-account-kit'
+import { MasqueradeCallbackRegistration } from '@kevinjohn/adonisjs-masquerade'
+import { PasswordConfirmationAuthorization } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import BackupProvider from '#providers/backup_provider'
 import PackageCallbacksProvider from '#providers/package_callbacks_provider'
 import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
@@ -40,6 +43,13 @@ export class LoggedProvider extends BackupProvider {
 
 type Factory = () => unknown
 
+/** The package bindings the provider registers its callback factories with. */
+const registrations: unknown[] = [
+  AccountKitCallbackConfiguration,
+  MasqueradeCallbackRegistration,
+  PasswordConfirmationAuthorization,
+]
+
 /** Boots the provider against a recording container and returns the factories it registered. */
 export async function registerCallbacks(rules: unknown) {
   const factories: Record<string, Factory> = {}
@@ -52,8 +62,9 @@ export async function registerCallbacks(rules: unknown) {
   const container = {
     make: async (key: unknown) => {
       made.push(key)
-      if (typeof key === 'string') {
-        return { register: (factory: Factory) => (factories[key] = factory) }
+      if (registrations.includes(key)) {
+        const name = (key as { name: string }).name
+        return { register: (factory: Factory) => (factories[name] = factory) }
       }
       return key === AdmissionRuleService ? rules : services
     },

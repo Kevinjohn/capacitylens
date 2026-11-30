@@ -2,7 +2,8 @@ import { basename, dirname, resolve } from 'node:path'
 import { inject } from '@adonisjs/core'
 import type { ApplicationService } from '@adonisjs/core/types'
 import db from '@adonisjs/lucid/services/db'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 import { seedForCurrentWeek } from '@capacitylens/shared/data/seed'
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
@@ -34,9 +35,12 @@ export class DisposableDemoService {
     this.#installationCompany = installationCompany
   }
 
-  /** Insert the single disposable company graph and its first membership in one transaction. */
+  /**
+   * Insert the single disposable company graph and its first membership in one transaction. The
+   * Kit runner holds the writer lock the membership write relies on.
+   */
   async #insertDisposableDemoSeed(ownerId: string) {
-    await db.transaction(async (trx) => {
+    await new TransactionManager(db).run(async (trx) => {
       if (!(await this.#installationCompany.hasNoCompany(trx))) {
         throw new Error('Refusing demo seed: companies already exist')
       }

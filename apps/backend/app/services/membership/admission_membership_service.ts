@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 import access from '#config/access_control'
 import { AuditService } from '#services/audit_service'
@@ -50,7 +50,7 @@ export class AdmissionMembershipService {
     if (existing) {
       throw new MembershipSuspendedException()
     }
-    // The Account Kit's admission record keeps the invited role as evidence.
+    // The Account Admission record keeps the invited role as evidence.
     const evidence = await this.#admission.record(userId, trx)
     const invited = evidence?.invitation?.role
     const role = this.#admissionRules.isInvitableRole(invited) ? invited : 'viewer'
