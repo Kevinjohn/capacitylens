@@ -31,14 +31,14 @@ flowchart TD
 flowchart TD
   review["ImportExport Replace data opens PasswordConfirmationDialog with import intent"] -->|Cancel| back["Return to Replace data"]
   review -->|Submit password| issue["PasswordConfirmationsController.store normalizes the document and checks live Owner access outside View as member"]
-  issue --> kit["confirmPassword takes web guard account input and rechecks live authorization via authorizePasswordConfirmation"]
+  issue --> kit["Confirm Action with Password issues proof using signIn.session.current() and rechecks live authorization via authorizePasswordConfirmation"]
   kit -->|Issued| issued["Five-minute single-use proof binds credential, identity, session, company, action and exact intent"]
   kit -->|Authorization, password or throttle refusal| refusal["Show refusal in the password dialog"]
   issue -->|Authorization or document refused| refusal
   issued --> ready["useServerImport uses runSuspendedReplacement to check readiness and suspend writes"]
   ready -->|Planning unsettled| blocked["Surface notice without sending"]
   ready -->|Ready| send["Send document, baseRevision and proof"]
-  send --> tx["ImportsController.store reparses the document and calls applyConfirmedImport to check authority and spend matching proof in the transaction"]
+  send --> tx["ImportsController.store reparses the document and calls applyConfirmedImport to check authority and spend matching proof through Confirm Action with Password in the transaction"]
   tx -->|Expired, mismatched or stale| reject["Refuse; a rolled-back write leaves proof unspent"]
   tx -->|Accepted unchanged| same["Commit proof spend and keep existing revision/history"]
   tx -->|Accepted changed| changed["Commit proof spend and company replacement"]
@@ -49,4 +49,4 @@ flowchart TD
 
 See [Preview and replace company data](US-DAT-02-import-json.md#code-flow) for reconciliation after dispatch.
 
-**Code references:** [ImportExport.tsx](../../apps/frontend/src/components/ImportExport.tsx#L233) · [PasswordConfirmationDialog.tsx](../../apps/frontend/src/auth/PasswordConfirmationDialog.tsx#L1) · [password_confirmation_service.ts](../../apps/backend/app/services/auth/password_confirmation_service.ts#L53) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L79) · [password_confirmations_controller.ts](../../apps/backend/app/controllers/password_confirmations_controller.ts#L34) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L151) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L411) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L557) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L733)
+**Code references:** [ImportExport.tsx](../../apps/frontend/src/components/ImportExport.tsx#L233) · [PasswordConfirmationDialog.tsx](../../apps/frontend/src/auth/PasswordConfirmationDialog.tsx#L1) · [password_confirmation_service.ts](../../apps/backend/app/services/auth/password_confirmation_service.ts#L53) · [Password confirmation config](../../apps/backend/config/password_confirmations.ts#L10) · [Password confirmation rule binding](../../apps/backend/providers/package_callbacks_provider.ts#L40) · [password_confirmations_controller.ts](../../apps/backend/app/controllers/password_confirmations_controller.ts#L34) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L151) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L411) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L557) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L733)

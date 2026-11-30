@@ -7,9 +7,9 @@ description: An index of CapacityLens's security reviews, threat model, control 
 
 CapacityLens keeps a set of dated, evidence-based security documents alongside the code, instead
 of a one-off claim of "secure by design". They are written for security reviewers, auditors and
-technical evaluators, not for a first read of the product — start at the
-[Security and privacy](/security/) if that is what you need. Each artifact below is reproduced as-is
-on its own page; this page just explains what each one is and when to reach for it.
+technical evaluators. For an introduction, start at [Security and privacy](/security/).
+Each record states its review date and the limits of its evidence. Some records also explain how
+the current implementation differs from that baseline.
 
 ## [OWASP ASVS 5.0.0 ledger](/security/owasp-asvs-5.0.0)
 

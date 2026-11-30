@@ -8,7 +8,7 @@ As an Editor, I want a near-term utilisation warning so that I can see over-capa
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#spot-overwork)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
@@ -44,7 +44,7 @@ flowchart TD
 
 Zoom and pan can change the visible date sample. Blocks-mode absence conflict markers use their own flag.
 
-**Code references:**
+**Code references:** [Utilisation ratio](../../packages/shared/src/lib/capacity.ts#L138) ·
 
 - [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
 - [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)

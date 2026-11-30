@@ -47,13 +47,15 @@ the Owner or installation guides.
 5. ![Invite someone dialog with Role set to Editor, an email address and Create invite](../screenshots/steps/admin_invite_editor_dialog.png)
 
    **Invite the team.** Open **Team & access** and select **Invite someone**. Choose a role,
-   enter their email and select **Create invite**. Once they accept, approve them under **Waiting
-   for approval** and link them to their row. [Invite teammates](/admin/invite-teammates)
+   enter their email and select **Create invite**. Once they accept and select **Ask for access**, approve them
+   under **Waiting for approval**. Ask them to select **Check again**, then link them to their row. [Invite teammates](/admin/invite-teammates)
 
 </div>
 
 The **Getting started** checklist on Schedule ticks off steps 2 to 4 as you go, in any order, and leaves when all five steps are done or an Owner or Admin dismisses it.
-If the Owner kept the example data, those steps may already be done. The example records are
+Setup starts with company defaults and the built-in Internal client. An Owner or Admin can [add
+example data](/using/settings#example-data) separately. If someone has added it, those checklist
+steps may already be done. The example records are
 ordinary editable records: archive them from Resources, Clients and Projects when you no longer
 need them. Archived rows remain stored and can be restored from their archived section.
 

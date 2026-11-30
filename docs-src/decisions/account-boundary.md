@@ -33,25 +33,33 @@ account service or database.
   panel offers **Approve** and **Decline**. The server decision endpoint also accepts revocation.
   Admission needs both invitation evidence and approval, plus an allowed email domain if
   `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` is set.
-- **Grant and join.** An operator can record invitation evidence for a verified existing account
-  with `admission:grant-invitation`. After satisfying all admission requirements, a person without a
-  membership can join the existing company with an assignable evidence role or Viewer. An
-  existing suspended membership must be restored through member management.
+- **Grant and join.** The operator command `admission:grant-invitation` finds an existing account by
+  email and can record evidence before address verification. A person without a membership can join
+  with the assignable role in that evidence, or Viewer, after verifying the address and meeting the
+  configured admission requirements. A suspended member needs a manager to restore their membership.
 - **Credential changes.** `onCredentialsChangedTransaction` records the change against every company
   the identity belongs to.
 
-## What the Kit decides
+## Package policies and host configuration {#what-the-kit-decides}
 
-Password policy bounds, link lifetimes (invitations last seven days), throttling, session idle
-expiry (fourteen days), ending every session on a credential change, and mail delivery. Every
-emailed flow needs `CAPACITYLENS_MAIL_HOST`; without it, sending an invitation refuses with
-`E_MAIL_UNAVAILABLE`. Production action links require an HTTPS public origin.
+Account Kit applies its password policy, token lifetimes, throttling, credential and session rules,
+and calls the configured delivery adapter. CapacityLens configures seven-day invitations,
+fourteen-day session idle expiry, and SMTP delivery. Credential changes end every session.
+Invitations, email verification and password reset links use that SMTP delivery. Password-change,
+reset-completion and account-deletion notices carry no bearer. Sending an invitation without a configured
+`CAPACITYLENS_MAIL_HOST` is refused with `E_MAIL_UNAVAILABLE`. Production links require an HTTPS
+public origin.
+
+Account Admission evaluates invitation evidence, approval and any allowed-domain restriction.
+CapacityLens configures those requirements and supplies the rules for who can make decisions.
 
 ## First identity
 
 The operator command `node ace.js admission:bootstrap <email> --role=viewer` prints a
-one-time link. The bootstrap role grants nothing on its own; the person who accepts the link creates
-the company and becomes its Owner.
+one-time link for an unscoped invitation. Account Admission stores approval waiting for that
+invitation in the same transaction as issuance. Acceptance attaches that approval to the new
+identity, and any configured domain restriction still applies. The Viewer role is invitation
+evidence. The eligible first identity becomes Owner when they create the company.
 
 ## Member-to-resource links
 

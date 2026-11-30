@@ -17,20 +17,28 @@ curl -fsS https://capacity.example.com/health/live
 curl -fsS https://capacity.example.com/health/ready
 ```
 
-Liveness only proves that the process answers. Readiness checks the database and its schema
-integrity. Investigate a failing response before handover; verify backups separately.
+Liveness proves that the process answers. Readiness checks database connectivity and the
+migration-journal result recorded at boot. An empty database can pass. Investigate a failing
+response before handover and verify backups separately.
+
+## Set up the first Owner
+
+If you are the Owner, use the setup link yourself. If you manage hosting for someone else, give
+the Owner the public address, [browser setup instructions](/owner/create-your-company) and your
+contact details. Send them the unused setup link privately and let them accept it and create the
+company.
 
 ## Confirm persistence and backups
 
-Open the setup link, create the first Owner and company, and make a harmless test change.
-Restart the service, sign in again, and confirm the change remains. Check that a completed backup
-exists under `CAPACITYLENS_BACKUP_DIR` and copy a protected backup off-host. Follow
+Ask the signed-in Owner to read the schedule and make a harmless test change. Restart the service
+and ask them to sign in again if needed and confirm the change remains. Check that a completed
+backup exists under `CAPACITYLENS_BACKUP_DIR` and copy a protected backup off-host. Follow
 [Backups and restore](/self-hosting/backups-and-restore) to validate recovery on an isolated path.
 
-## Hand over access
+<span id="hand-over-access"></span>
 
-Give the Owner the public address, browser setup instructions and the hosting operator's contact.
-Send the setup link privately; it works once. Confirm that an invitation email arrives. Agree who
-manages upgrades, backups, readiness monitoring and mail delivery. These hosting duties need a technical operator; they do not become the
-company Owner's responsibility simply because that person owns the company.
-Do not send secrets through deployment logs or public support channels.
+## Agree who maintains hosting
+
+Confirm that an invitation email arrives before the team relies on mail. Agree who manages
+upgrades, backups, readiness monitoring and mail delivery. Keep credentials and links out of
+deployment logs and public support channels.

@@ -43,8 +43,8 @@ Check **Resources** for the person and their working pattern, and add them if th
 invitation doesn't add them. When your company uses disciplines, **Disciplines** holds their groups.
 
 Check **Clients**, **Projects** and **Activities** for the work. A project activity belongs to its
-project; an internal activity is booked under the **Internal** project; an All-projects activity can be booked against any
-project. Use existing records rather than making a second copy. If your company allows it, add an
+project. Choose **Internal** in the Project picker for an internal activity. For an **All
+projects** activity, choose a real project or **No specific project**. Use existing records rather than making a second copy. If your company allows it, add an
 activity from the booking form.
 
 [Resources](/using/resources), [Disciplines](/using/disciplines),
@@ -56,8 +56,8 @@ explains what happens to their bookings.
 ![Editor Resources view with a name-only archived Barbara Gordon row and Restore](../screenshots/flows/editor_archive_restore.jpg)
 
 Editors can restore eligible records from the inline archive, which shows only the identity details
-needed to choose a record. Admins have the fuller inactive-data view. Use the Restore action on the
-matching archived item; restored records keep their existing planning links.
+needed to choose a record. Owners and Admins have the full inactive-data view. Use **Restore** on the archived item. Linked
+work returns when the related records remain eligible.
 
 ## Book work
 
@@ -71,8 +71,8 @@ matching archived item; restored records keep their existing planning links.
 4. Select **Save**, then check the bar sits on the right row and dates, and look at utilisation. If
    the booking puts the person over capacity or overlaps time off, a notice says so after saving.
 
-Bookings use only the person's working days and the company's working week, within the person's
-start and end dates. A new booking must start on a working day inside those dates.
+Tracked bookings follow the effective working week and the person's availability dates. A new
+booking must start on an effective working day outside personal time off and company closures.
 [Book on non-working days](/using/schedule-work#book-on-non-working-days) explains the exceptions.
 
 An over-capacity warning is for you to resolve; CapacityLens never moves work for you.
@@ -81,14 +81,15 @@ An over-capacity warning is for you to resolve; CapacityLens never moves work fo
 ## Change the plan
 
 Select a bar to edit its amount, dates, status, note or assignee, or to duplicate or delete it.
-Drag a bar to move or reassign it, or drag an edge to change its dates; the same working-day rules
-apply.
+Drag a bar to move or reassign it, or drag an edge to change its dates. A reassignment checks the
+new assignee's start date. Edits that keep the assignee skip the working-day and absence start
+checks, but a changed placement must still satisfy their availability dates.
 
 **Undo** and **Redo** reverse changes still in your undo history. Check the schedule afterwards: a
 teammate's later edit is not undone.
 
-Record time off and company closures on **Time off**, then check the affected weeks. Time-off notes are
-visible only to Owners and Admins, even though you can create the entry.
+Record time off and company closures on **Time off**, then check the affected weeks. Only Owners
+and Admins can enter or see time-off notes.
 [Time off](/using/time-off) covers repeats, conflicts and closures.
 
 ## Set your display and sign-in
@@ -115,9 +116,10 @@ on an allowed working day.
 
 ### What if a save failed or someone changed the same record?
 
-Use the retry or recovery control offered. If CapacityLens replaces your edit with the current
-saved record, review it before editing again. A bar you can still see is not proof its last change
-was saved. [Day-to-day FAQ](/using/faq) covers connection messages.
+If the change is unconfirmed, check the saved record after the planning data refreshes before
+trying again. If a stale revision is refused, the refresh can replace the view without leaving a
+lasting refusal message. Reopen the latest record before editing again. If the planning read fails,
+use the recovery control shown. [Day-to-day FAQ](/using/faq) covers connection messages.
 
 <span id="i-can-see-a-code-name-but-not-a-clients-real-name"></span>
 

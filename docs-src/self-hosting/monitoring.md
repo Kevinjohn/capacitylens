@@ -11,9 +11,11 @@ health endpoints for process supervision:
 | Endpoint | Meaning |
 | --- | --- |
 | `GET /health/live` | The process can answer HTTP. It does not prove the database or backups are ready. |
-| `GET /health/ready` | Checks the database and its schema integrity; returns a failing status when those checks fail. |
+| `GET /health/ready` | Checks database connectivity and uses the migration-journal result recorded at boot. A connection failure or recorded drift returns a failing status. |
 
 Keep health checks free of credentials and do not expose diagnostic internals publicly.
+Readiness does not inspect the live table schema or rerun the migration check. An empty database
+can pass readiness. Complete setup and verify an actual read and write before handover.
 
 ## Database and backups
 
@@ -28,8 +30,9 @@ Readiness has no backup health latch; a healthy response does not prove recovery
 The Diagnostics support report names the last applied migration and the newest completed backup
 manifest creation time when a READY bundle is available. Confirm backup integrity separately before recovery.
 
-Run `node ace.js db:backup create` from `apps/backend/build` for an operator-requested backup. See
-[Backups and restore](/self-hosting/backups-and-restore).
+To create a manual backup, use
+[the service-user command in Backups and restore](/self-hosting/backups-and-restore#scheduled-and-manual-bundles)
+with the application's build directory and environment file.
 
 ## Logs and operational limits
 

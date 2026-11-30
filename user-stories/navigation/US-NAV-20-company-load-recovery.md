@@ -8,7 +8,7 @@ As a company member, I want to retry loading the active company so that I can co
 
 **Entry:** None.
 
-**Documentation:** [When something goes wrong](../../docs-src/self-hosting/incidents.md)
+**Documentation:** [Recover from a planning error](../../docs-src/using/read-the-schedule.md#recover-from-a-planning-error)
 
 **Source:** [router.tsx](../../apps/frontend/src/router.tsx); [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx); [planningNotices.ts](../../apps/frontend/src/data/planning/planningNotices.ts)
 

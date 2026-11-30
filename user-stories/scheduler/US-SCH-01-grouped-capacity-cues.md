@@ -8,13 +8,13 @@ As an Editor, I want resources grouped by discipline with capacity cues so that 
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#find-a-persons-row)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
 ## Acceptance criteria
 
-- With disciplines enabled, the Schedule groups resources by discipline, with people who have none under **Unassigned**; otherwise they appear under **Resources**. Either fallback splits into **Studio** and **Supplementary** when an active Supplementary person exists, and external parties appear under **External party**.
+- With disciplines enabled, the Schedule groups resources by discipline, with people who have none under **Unassigned**; otherwise they appear under **Resources**. Either fallback splits into **Studio** and **Supplementary** when an active Supplementary person exists, and external parties appear under **External party**. The Supplementary decision uses active data before Schedule filtering. Studio people precede Supplementary when grouped by engagement. Favourites lead within each set, then people by name. Placeholders come last, and empty bands are omitted.
 - With Show Personal Utilisation on, each tracked resource’s row shows its utilisation for the visible window.
 - Over-capacity and unavailable days are visibly marked.
 
@@ -23,10 +23,12 @@ As an Editor, I want resources grouped by discipline with capacity cues so that 
 ```mermaid
 flowchart TD
   A["Viewer opens Schedule"]
-  B["Resources appear under discipline headings"]
+  B["Show discipline headings when enabled, then fallback bands and External party"]
   C["Capacity cues show utilisation, availability and over-capacity"]
   A --> B
-  B --> C
+  B -->|Rows available| ORDER["Studio then Supplementary when split. Favourites lead within each group and placeholders follow people"]
+  ORDER --> C
+  B -->|No projected rows| EMPTY["Show Clear filters if a filter is active, or Go to Resources otherwise"]
 ```
 
 ## Code flow
@@ -43,7 +45,7 @@ flowchart TD
   View --> Row["SchedulerGridRow renders utilisation cues and ResourceLane day cues"]
 ```
 
-Supplementary people can introduce staffing subgroups. Placeholder and External visibility apply independently. An empty projected schedule can offer Clear filters or a Resources action depending on filter and edit state.
+Supplementary people can introduce staffing subgroups. Placeholder and External visibility apply independently. An empty projected schedule can offer Clear filters or a Resources action depending on committed filters, available to any Schedule reader.
 
 **Code references:**
 

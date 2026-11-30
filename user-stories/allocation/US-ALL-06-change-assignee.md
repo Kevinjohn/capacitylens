@@ -6,7 +6,7 @@ As an Editor, I want to change an allocation’s assignee so that work can move 
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → work bar → Edit allocation → Assignee
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 

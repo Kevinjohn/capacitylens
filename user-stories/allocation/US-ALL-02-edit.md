@@ -4,7 +4,7 @@ As an Editor, I want to change an allocation in place so that an updated plan ke
 
 **Status:** Current
 **Access:** Editor, Admin or Owner
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → select a work bar to open Edit allocation
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 **Source:** [AllocationDialog.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.tsx), [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx)
 
@@ -22,16 +22,16 @@ As an Editor, I want to change an allocation in place so that an updated plan ke
 | Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; prefilled                                                                                                                                                                                                       |
 | Days over           | Number input      | Days and Blocks modes, not for external resources; prefilled; whole number from 1 to the supported maximum; lower maximum near the end of the supported date domain; disabled when the resource has no effective working days and Ignore working days is off                               |
 | Status              | Segmented control | Prefilled with the saved status; Confirmed, Tentative or Completed                                                                                                                                                                                                                         |
-| Note                | Text input        | Optional, up to 1,000 characters. Prefilled with the saved note.                                                                                                                                                                                                                           |
+| Note                | Text input        | Optional, up to 1,000 characters. Prefilled with the saved note. Entering a replacement saves it. Clearing the field leaves the saved note unchanged.                                                                                                                                      |
 | Ignore working days | Checkbox          | Prefilled with the saved value; hidden for external resources                                                                                                                                                                                                                              |
 
-- Save checks the form’s opening context and revision. A stale draft must be reopened. A same-assignee edit can retain an existing placement exception. Cancel discards an unsent draft.
+- Save checks the form’s opening context and revision. A stale draft must be reopened. Edits keeping the same assignee skip the first-working-day and time-off/closure start checks. Changing dates or Ignore working days can still fail the server’s availability bounds check. Cancel discards an unsent draft.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  Bar["Open an allocation in Work mode"] --> Form["Change the booking"]
+  Bar["Select a work bar in Work mode to open Edit allocation"] --> Form["Change the booking"]
   Form -->|Cancel| Closed["Discard the unsent draft"]
   Form -->|Save| Check{"Draft current and field values valid?"}
   Check -->|stale| Reopen["Reopen to edit current values"]
@@ -63,7 +63,7 @@ flowchart TD
   Writer -->|refused or unconfirmed| Refusal["Report form error; shared write flow owns recovery"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers receipt reconciliation, including an accepted change whose canonical refresh fails. The wire update uses the company base revision and omits `expectedUpdatedAt`, including when Assignee changes. The [general edit decision](../../DECISIONS.md#data-and-company-separation) requires the opening row timestamp. See [Decision gaps](../GAPS.md).
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers receipt reconciliation, including an accepted change whose canonical refresh fails. The wire update uses the company base revision and omits `expectedUpdatedAt`, including when Assignee changes. The [general edit decision](../../DECISIONS.md#data-and-company-separation) requires the opening row timestamp. The update omits blank Note values, so the diff keeps the saved Note. See [Decision gaps](../GAPS.md).
 
 **Code references:**
 

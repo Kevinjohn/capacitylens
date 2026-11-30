@@ -66,39 +66,39 @@ The rest of `apps/backend/app/services` includes single-purpose modules: `anonym
 
 ## One planning write, end to end
 
-Diana Prince's booking on the Themyscira rebrand changes from 4 to 6 hours a day. The following
-typed request shows the wire contract with an opening row timestamp:
+Diana Prince changes a booking on the Themyscira rebrand from 4 to 8 hours a day. The allocation
+editor sends a request of this shape:
 
 ```http
 POST /api/v1/companies/:companyId/planning/mutations
-{ "mutationId": "<uuid>", "baseRevision": 41,
-  "expectedUpdatedAt": "2026-11-30T10:00:00.000Z",
-  "intent": { "operation": "allocation.update", "id": "<id>", "changes": { "hoursPerDay": 6 } } }
+{ "mutationId": "<uuid>", "baseRevision": 41, "historyId": "<page-history-uuid>",
+  "intent": { "operation": "allocation.update", "id": "<id>", "changes": { "hoursPerDay": 8 } } }
 ```
 
-The current allocation editor checks the captured company revision before Save and omits
-`expectedUpdatedAt`. The server checks that timestamp when a caller supplies it. See the
+The editor checks the captured company revision before Save. The wire contract also accepts an
+optional `expectedUpdatedAt`, such as `2026-11-30T10:00:00.000Z`, which the server compares with the
+stored row. The allocation editor omits it. See the
 [catalogue gaps](https://github.com/Kevinjohn/capacitylens/blob/main/user-stories/GAPS.md#differences-requiring-reconciliation).
 
 Three middleware gates run, in this order, before the controller and can refuse:
 
-- P1. The Masquerade package's context middleware (router stack, registered in
-  `apps/backend/start/kernel.ts`) runs on routes using the effective guard (`middleware.auth({ guards: ['web_effective'], access })` in `start/routes/*`). It
-  admits the view-as mode, requires the current context header on unsafe methods (428
-  `E_MASQUERADE_CONTEXT_REQUIRED`), refuses a stale header on any method (409
-  `E_MASQUERADE_CONTEXT_CHANGED`), and refuses every unsafe request, and reads marked
-  `sensitive()`, while viewing as another member (403 `E_MASQUERADE_ACTION_BLOCKED`).
-- P2. The named `auth` middleware runs the account gate
-  (`apps/backend/app/middleware/account_gate_middleware.ts`) before authenticating, with the check
-  that the route's group, or the route itself, names with the `access` option.
-  Account Admission's `AdmissionMiddleware` refuses an `admitted` route unless the session is valid, the
-  address is confirmed and the person is admitted; Account Kit's `ManagedAccountMiddleware` asks only for a
-  valid session on a `limited` route; a route without the gate is public. Without a valid session
-  the answer is 401 `{ errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }] }`.
-- P3. On a route with `:companyId` in its path, `apps/backend/app/middleware/company_scope_middleware.ts`
-  runs Access Control's `scope` middleware for the authenticated user (the viewed-as member under
-  view-as) and refuses one without an active membership: 403 `E_ACCOUNT_MEMBERSHIP_LOST` on planning
-  routes, 403 `E_IDENTITY_AUTHORIZATION_DENIED` elsewhere.
+1. The Masquerade package's context middleware (router stack, registered in
+   `apps/backend/start/kernel.ts`) runs on routes using the effective guard
+   (`middleware.auth({ guards: ['web_effective'], access })` in `start/routes/*`).
+   It admits the view-as mode and requires a current context header on unsafe methods (428
+   `E_MASQUERADE_CONTEXT_REQUIRED`). It refuses a stale header on any method (409
+   `E_MASQUERADE_CONTEXT_CHANGED`). View as member blocks unsafe requests and reads marked
+   `sensitive()` (403 `E_MASQUERADE_ACTION_BLOCKED`).
+2. The named `auth` middleware runs the account gate
+   (`apps/backend/app/middleware/account_gate_middleware.ts`) with the route's `access` option
+   before authenticating. Account Admission's `AdmissionMiddleware` requires a valid session,
+   confirmed address and admission on an `admitted` route. Account Kit's
+   `ManagedAccountMiddleware` requires a valid session on a `limited` route. Without a valid
+   session the answer is 401 `{ errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }] }`.
+3. On a route with `:companyId` in its path, `apps/backend/app/middleware/company_scope_middleware.ts`
+   runs Access Control's `scope` middleware for the authenticated user (the target under View as
+   member). A user without an active membership receives 403 `E_ACCOUNT_MEMBERSHIP_LOST` on
+   planning routes and 403 `E_IDENTITY_AUTHORIZATION_DENIED` elsewhere.
 
 Then, in order:
 
@@ -119,8 +119,8 @@ Then, in order:
 6. `resolvePlanningAccess` resolves the effective actor (view-as re-check in
    `apps/backend/app/services/auth/masquerade_mode_service.ts`), the live membership role
    (`getActiveMembership` in `apps/backend/app/services/auth/authorization_service.ts`), the Access Control
-   `planning:read` permission for that role and the company row. `canWrite` is the `planning:write`
-   permission, false under view-as.
+   `planning:read` permission for that role. `canWrite` is the `planning:write` permission, false
+   under View as member. The commit path reads company data when preparing the intent.
 7. The write is refused unless `canWrite` holds.
 8. Idempotency: a row in `planning_mutations` with this `mutationId` means `E_MUTATION_ID_REUSED`.
    The hourly maintenance pass (`StorageMaintenanceService`) deletes markers 30 days after their
@@ -263,11 +263,12 @@ An acknowledged, refused or unconfirmed result is recorded as the last write.
 | ready, failed | Ordinary read starts | `loading` |
 | loading, ready | Read succeeds | `ready` with reported Undo and Redo availability. An unchanged response refreshes metadata without replacing rows |
 | loading, ready | Read fails without ending scope | `failed`, keeping the last confirmed rows |
-| any | Session or membership loss ends scope | `idle`, with rows and history cleared and auth rechecked |
+| any | Planning returns 401 | `idle`. Clear rows and page history and recheck sign-in |
+| any | A complete company-directory read proves the active company is unavailable | Clear the active company and discard its planning scope |
 | ready | Write, Undo or Redo sent | `writing` with a fresh mutation ID |
 | writing | Valid receipt | Record the acknowledgement and apply rows if the base still matches. Read again for history. If the read fails, keep the commitment and the read error while waiting for reconciliation |
 | writing | Receipt read succeeds | `ready`, with the history availability reported by the read |
-| writing | Stale revision or another ordinary 409 | Record refusal and refetch |
+| writing | Stale revision or another ordinary 409 | Record refusal and refetch. Reconciliation can clear the recorded refusal before a notice is visible |
 | writing | Known refusal such as no change, 422 or a 403 that keeps scope | `ready` with refused last write. A refused history step also initiates a read |
 | writing | Restoration confirmation required | Show the count. Resend the same execution once with consent or keep the draft on cancel |
 | writing | Lost or invalid reply, 408, 5xx or reused commitment ID | `loading` with an unconfirmed outcome and a new history ID. The read settles to `ready` or `failed` |
@@ -296,7 +297,7 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 
 | Capability | Entry | Owning module | Transaction owner | Live authorization check | Projection point | Failure codes | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` is the current revision no planning entity table is read and no rows are sent, only access, revision, today and history; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `projectStateForReader` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/planning/state_projection.spec.ts` |
+| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` matches, no planning slice is read or sent. The company time zone is still read to calculate Today. Access, revision, Today and history are returned; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `projectStateForReader` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/planning/state_projection.spec.ts` |
 | Archive recovery read | `GET …/planning/archive`; archive screens | `app/services/planning_service.ts` `readArchiveRecovery` | Read-only `withActor` | `resolvePlanningAccess` plus `canWrite` (false under view-as) | `archiveRecovery` identity-only rows | `E_AUTHORIZATION_DENIED`, `E_MASQUERADE_ACTION_BLOCKED`, `E_ACCOUNT_MEMBERSHIP_LOST` | `tests/functional/planning/archive_recovery.spec.ts` |
 | Allocation intents | `POST …/planning/mutations`, `allocation.*`; scheduler | `app/services/planning/handlers/allocation_intent_service.ts`, `app/services/planning/planning_writer_service.ts` | `withActor` in `mutatePlanning` | `resolvePlanningAccess`, `planning:write` ability, access grant re-check, privacy gate | `buildProjectionChanges` | Planning failure table | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/availability.spec.ts`, `tests/functional/planning/company_bulk.spec.ts` |
 | Catalogue intents | `POST …/planning/mutations`, `catalogue.*`; catalogue editors | `app/services/planning/handlers/catalogue_intent_service.ts`, `app/services/planning/entity_rules.ts` | `withActor` in `mutatePlanning` | As allocation, plus owner-only privacy fields and the built-in client | `buildProjectionChanges` | Failure table, restoration confirmation, `E_PLANNING_CONFLICT` | `tests/functional/planning/operations.spec.ts`, `tests/functional/planning/independent_operations.spec.ts` |
@@ -314,13 +315,13 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 | First company | `POST /api/v1/installation/company`; setup screen | `app/services/first_company_setup_service.ts`, `app/services/initial_company_defaults_service.ts` | `withActor` plus `account_transaction_lock`; all rows in one transaction | Admitted sole user, no company or membership, checked under the lock | `companySetupRequired`; 201 `{ companyId }` | `E_COMPANY_SETUP_UNAVAILABLE`, `E_FIRST_COMPANY_PENDING`, `E_SIGN_UP_CLOSED` | `tests/functional/auth/first_company_setup.spec.ts` |
 | Ownership transfer | `POST …/ownership-transfer`; Team & access | `app/services/membership/ownership_transfer_service.ts` | One `withActor`: receipt, password confirmation, Access Control ownership transfer, revision, audit | Live single Owner, not viewing as; Admin target; single-use password confirmation | Receipt `{ fromUserId, toUserId }` | `E_TARGET_INELIGIBLE`, `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/membership/ownership_transfer.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | View-as | `/api/v1/masquerade`, `…/masquerade`; Team & access | `@kevinjohn/adonisjs-masquerade`; `app/services/auth/masquerade_control_service.ts`, `app/services/auth/masquerade_mode_service.ts` | Package control-store transaction, outside product transactions | Package policy; middleware refuses writes; target role re-checked in each product transaction | `readCurrentMasquerade` | `E_MASQUERADE_ACTION_BLOCKED`, `E_MASQUERADE_CONTEXT_CHANGED`, `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/auth/masquerade.spec.ts` |
-| Company state read | `GET /api/v1/state`; archived records | `app/controllers/company_state_controller.ts` `show` | Read-only `withActor` | Effective actor and live role; inactive rows need `members:manage` | `projectStateForReader` by role | 400, 401, 403 | `tests/functional/data_routes.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
-| Export | `GET /api/v1/companies/:companyId/export`; import/export screen | `app/controllers/company_export_controller.ts` `show` | Read-only `withActor` | Effective member through `resolvePlanningAccess`; inactive rows need `members:manage` | Serialised export document, `full` only for the Owner | 400 `E_INVALID_IMPORT`, 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 409 `E_MASQUERADE_CONTEXT_CHANGED`, 428 `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/company_export.spec.ts` |
+| Company state read | `GET /api/v1/state`; archived records | `app/controllers/company_state_controller.ts` `show` | Read-only `withActor` | Effective actor and live role; inactive rows require the capability of the effective stored role | `projectStateForReader` by role | 400, 401, 403 | `tests/functional/data_routes.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
+| Export | `GET /api/v1/companies/:companyId/export`; import/export screen | `app/controllers/company_export_controller.ts` `show` | Read-only `withActor` | Effective member through `resolvePlanningAccess`; inactive rows require the capability of the effective stored role | Serialised export document, `full` only for the Owner | 400 `E_INVALID_IMPORT`, 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 409 `E_MASQUERADE_CONTEXT_CHANGED`, 428 `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/company_export.spec.ts` |
 | Import preview and apply | `POST /api/v1/import/preview`, `POST /api/v1/import`; import screen | `app/services/company_import_service.ts` | Parse outside; preview read-only `withActor`; apply spends the password confirmation, replaces rows, audits in one `withActor` | Live Owner, not viewing as; password confirmation bound to company, session and document | `{ baseRevision, imported, changed, companyName, counts }` (preview); `{ imported, changed, revision }` (apply) | `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IMPORT_SNAPSHOT_STALE`, `E_IMPORT_ID_COLLISION` | `tests/functional/import_apply.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | Anonymise resource | `POST …/resources/:id/anonymisation` | `app/services/anonymisation_service.ts` | `withActor`: scrub, restoration purge, audit, revision | Not viewing as; `resources:anonymise` ability (Owner or Admin) | 204 | 403, 404 | `tests/functional/anonymise.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
 | Anonymise company | `POST …/anonymisation` | `app/services/anonymisation_service.ts` | `withActor`: password confirmation spend then scrub, audit, revision | Live Owner and a single-use password confirmation | 204 | `E_PASSWORD_CONFIRMATION_REQUIRED` | `tests/functional/anonymise.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | Backup, restore, upgrade | `db:backup create/list/verify/prune/restore-prepare`, daily scheduler, `app:upgrade`; [Backups and restore](../self-hosting/backups-and-restore.md) | `@kevinjohn/adonisjs-sqlite-backup`, `providers/backup_provider.ts`, `commands/app_upgrade.ts` | Package one-step online copy and verification; reset borrows the exclusive operator handle; upgrade uses Lucid per-migration transactions; restore stages a verified copy before upgrade | Operator shell access; private local root outside the live database; stop the service for recovery | READY bundles; maximum manifest creation time as `newestBackupAt` | Non-zero `db:backup`/upgrade exit, scheduled errors logged | `tests/unit/backup_provider.spec.ts`, `tests/unit/backup_config.spec.ts`, `tests/unit/upgrade_command.spec.ts`, `tests/unit/app_reset_command.spec.ts` |
-| Diagnostics | `GET /api/v1/diagnostics`, `/health/ready`; diagnostics screen | `start/routes/diagnostics.ts`, `app/services/health/database_readiness_check.ts` | Diagnostics reads in `withActor`. Readiness checks connection and recorded migrations | Owner or Admin in some company. Readiness is public | Server facts without paths. Diagnostics returns a flat report on 503 | 401, 403, 503 | `tests/functional/backup_diagnostics.spec.ts` |
+| Diagnostics | `GET /api/v1/diagnostics`, `/health/ready`; diagnostics screen | `start/routes/diagnostics.ts`, `app/services/health/database_readiness_check.ts` | Diagnostics reads in `withActor`. Readiness checks connectivity and uses the migration-journal result recorded at boot | Owner or Admin in some company. Readiness is public | Server facts without paths. Diagnostics returns a flat report on 503 | 401, 403, 503 | `tests/functional/backup_diagnostics.spec.ts` |
 
 ## Which tests establish which guarantee
 

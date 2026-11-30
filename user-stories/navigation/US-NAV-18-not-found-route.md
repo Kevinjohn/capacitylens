@@ -6,7 +6,7 @@ As a company member, I want an unmatched address to explain that the page was no
 
 **Access:** Owner, Admin, Editor, Viewer; sign-in wall still applies to protected routes.
 
-**Entry:** Unmatched extensionless URL → Page not found → Go to schedule.
+**Entry:** Unmatched application page address → Page not found → Go to schedule.
 
 **Documentation:** [FAQ](../../docs-src/using/faq.md)
 
@@ -14,7 +14,7 @@ As a company member, I want an unmatched address to explain that the page was no
 
 ## Acceptance criteria
 
-- An unmatched application route renders **Page not found** (“That page does not exist or may have moved.”) with a **Go to schedule** link. Missing assets and API paths use HTTP errors. Safe trailing-slash page requests redirect while preserving the original query. Valid invitation, address confirmation and password-reset paths have their own entry checks.
+- An unmatched application route renders **Page not found** (“That page does not exist or may have moved.”) with a **Go to schedule** link. Missing assets and API paths use HTTP errors. The SPA fallback also treats a dot in the final trimmed segment as asset-like. Safe trailing-slash page requests redirect while preserving the original query. Valid invitation, address confirmation and password-reset paths have their own entry checks.
 
 ## User flow
 
@@ -22,7 +22,7 @@ As a company member, I want an unmatched address to explain that the page was no
 flowchart TD
   URL["Open an unmatched application page address"] --> AUTH{"Session and access checks"}
   AUTH -->|Signed out or limited| GATE["Follow the sign-in or access screen"]
-  AUTH -->|Check failed| RETRY["Retry checking the session"]
+  AUTH -->|Check failed| RETRY["Select Try again to recheck the session"]
   RETRY --> AUTH
   AUTH -->|Allowed| MISS["Page not found appears"]
   MISS --> LINK["Select Go to schedule"]
@@ -34,15 +34,20 @@ flowchart TD
 ```mermaid
 flowchart TD
   REQUEST["Unmatched request reaches backend route fallback"] --> GET{"Matched GET /api/v1 catch-all?"}
-  GET -->|Yes| LIMITED["Limited web_effective and throttle precede NotFoundController JSON 404"]
+  GET -->|Yes| LIMITED{"Limited web_effective and throttle allow the request?"}
+  LIMITED -->|Yes| API404["NotFoundController returns JSON 404"]
+  LIMITED -->|No| SHORT["Return the access or throttle response"]
   GET -->|Unmatched GET reaches SPA fallback| PATH{"SpaFallbackController classifies path"}
   PATH -->|Other API path| JSON["Throw NotFoundException for JSON 404"]
-  PATH -->|Asset, dotted segment or unsafe slash trim| HTTP["Plain HTTP 404"]
+  PATH -->|Asset path, dotted final trimmed segment or unsafe slash trim| HTTP["Plain HTTP 404"]
   PATH -->|Safe trailing slash| REDIRECT["301 to trimmed page with original query"]
-  REDIRECT --> REQUEST
+  REDIRECT --> DISPATCH{"Route dispatch for trimmed URL"}
+  DISPATCH -->|Matches backend route| KNOWN["Normal backend route handling"]
+  DISPATCH -->|Still unmatched| REQUEST
   PATH -->|Page address| SPA["Serve index.html with no-store"]
   SPA --> AUTH{"AuthProvider Query session result"}
-  AUTH -->|Checking or unresolved| RETRY["AuthLoading or AuthError with retry"]
+  AUTH -->|Checking| WAIT["AuthLoading"]
+  AUTH -->|Session error| RETRY["AuthError offers Try again"]
   RETRY --> AUTH
   AUTH -->|Signed out on ordinary address| SIGN["SignInGate shows SignInScreen"]
   AUTH -->|Limited or setup required| GATE["Show applicable gate"]

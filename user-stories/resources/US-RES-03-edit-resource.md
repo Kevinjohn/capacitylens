@@ -46,10 +46,9 @@ flowchart TD
 flowchart TD
   ENTRY["ResourceList EditButton opens ResourceForm with the opening row"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepare function"}
+  ACTION -->|Save| FORM["useEditSubmit calls prepare: prepareResourceSave parses fields and builds the kind-specific patch"]
   FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
-  FORM -->|Prepared| PREP["useResourceSubmit prepares the kind-specific patch"]
-  PREP --> STALE{"useEditSubmit opening basis still current?"}
+  FORM -->|Prepared| STALE{"useEditSubmit opening basis still current?"}
   STALE -->|No| REOPEN["Show form error asking to reopen"]
   STALE -->|Yes| DIFF{"updateResource prepares a changed intent?"}
   DIFF -->|No intent or store blocked| CLOSE

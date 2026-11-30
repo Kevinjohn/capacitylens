@@ -37,7 +37,7 @@ from missing controls. See [the template](TEMPLATE.md#diagram-conventions) for m
 - View as member is read-only. Device display preferences and navigation do not grant write access.
 - The product serves one company. The disposable demo uses the real server and sign-in; changes
   survive refresh and reset on command restart.
-- Feature switches can hide disciplines, placeholders, external parties, inline activity creation
+- Feature switches can hide disciplines, placeholders, external parties, inline activity creation,
   Task and Overview. An absence caused by a configured switch is not a removed feature.
 
 Source of role permissions: [shared permissions](../packages/shared/src/domain/access.ts)
@@ -59,7 +59,7 @@ handler. A story's role label is descriptive; the server owns enforcement.
 | Team & access | `/team`        | [Team](../apps/frontend/src/components/team/TeamAccessView.tsx)                        | [Team and access](../docs-src/using/team-access.md)         |
 | Settings      | `/settings`    | [Settings](../apps/frontend/src/components/settings/SettingsView.tsx)                  | [Settings](../docs-src/using/settings.md)                   |
 | Diagnostics   | `/diagnostics` | [Diagnostics](../apps/frontend/src/components/diagnostics/DiagnosticsView.tsx)         | [Diagnostics](../docs-src/admin/diagnostics.md)             |
-| Help          | `/help`        | [Help](../apps/frontend/src/components/HelpView.tsx)                                   | [User guide](../docs-src/using/index.md)                    |
+| Help          | `/help`        | [Help](../apps/frontend/src/components/HelpView.tsx)                                   | [Help guide](../docs-src/using/help.md)                     |
 | Account       | `/account`     | [Account](../apps/frontend/src/components/account/AccountView.tsx)                     | [Account](../docs-src/using/account.md)                     |
 
 The [auth provider](../apps/frontend/src/auth/AuthProvider.tsx) routes setup and limited identity states.
@@ -119,8 +119,10 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 [Package callbacks](../apps/backend/providers/package_callbacks_provider.ts#L47) register the
 Account Kit user adapter and registration fields. On invitation acceptance the Account Admission
 wrapper records evidence, the Access Control callback creates a membership for a scoped invitation,
-and Capacity Lens records the resulting audit and planning revision. These effects share the Kit's
-acceptance transaction. A bootstrap or other unscoped invitation creates no membership.
+and CapacityLens records the resulting audit and planning revision. These effects share the Kit's
+acceptance transaction. The bootstrap command records an approval for the recipient with its
+unscoped invitation. Acceptance attaches that approval and creates no membership. Creating the
+first company assigns Owner after the admission and installation checks.
 
 - The [applicant request](../apps/backend/app/controllers/admission_requests_controller.ts) uses
   the raw current session with Account Admission. The [limited access screen](../apps/frontend/src/auth/AccessScreens.tsx)
@@ -134,8 +136,10 @@ acceptance transaction. A bootstrap or other unscoped invitation creates no memb
   [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L32).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
   needs restoration and the first company uses its own setup journey.
-- The hosting operator can grant invitation evidence for a verified existing account through
-  [the admission command](../docs-src/sign-in/index.md). Approval and membership remain separate.
+- The hosting operator can [grant invitation evidence](../docs-src/sign-in/index.md) by looking up an
+  existing account by email. The command can record evidence before email confirmation. Confirmed
+  email and the configured admission requirements still apply before an active member can enter or
+  an admitted person can join.
 
 ### Planning reads and writes
 
@@ -143,10 +147,13 @@ acceptance transaction. A bootstrap or other unscoped invitation creates no memb
    company read with the page history ID and, when available, the revision already held.
    [`PlanningService.readPlanning`](../apps/backend/app/services/planning_service.ts#L134) checks
    access and reads revision, company Today and history on one transaction handle. A matching
-   revision returns `content: 'unchanged'` with that metadata. A full read returns role-projected
-   rows. The browser calculates capacity from the confirmed rows and server Today.
+   revision returns `content: 'unchanged'` with that metadata. It still reads the company time
+   zone to calculate Today. A full read returns role-projected rows. The browser calculates capacity from the confirmed rows and server Today.
 2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts) passes a
-   meaningful intent to the cache. A local no-op sends nothing. The cache supplies the captured
+   meaningful intent to the cache. A local no-op sends nothing. Create actions can return
+   `blocked` for read-only access and leave the form open. Separately, the sender or cache can
+   throw before transport if writes are suspended, a write is pending or the planning state
+   is unavailable for a new change. The cache supplies the captured
    company revision, page history ID and a new mutation UUID. Supporting edit forms send the
    opening row timestamp as `expectedUpdatedAt`. [The allocation edit gap](GAPS.md#differences-requiring-reconciliation)
    records the exception. An eligible single-allocation create, update, reassign or delete
@@ -163,12 +170,15 @@ acceptance transaction. A bootstrap or other unscoped invitation creates no memb
    return unchanged metadata. If it fails, the acknowledged write stays committed. The valid
    receipt can still resolve to the form, which may close. The cache shows the read problem
    and holds further writes until it reconciles.
-5. A stale revision or another ordinary 409 records refusal and refreshes. A validation or
-   permission refusal is shown without replay. Confirmed auth or membership loss drops the cache
-   scope. A duplicate commitment ID, invalid receipt, timeout, network or server failure can
-   leave the result unknown. The cache starts a read with a new history ID and asks the person
-   to check the change. The two attempts in [restoration consent](#restoration-consent) start with
-   a known refusal and require explicit consent.
+5. A stale revision or another ordinary 409 records refusal and refreshes. Reconciliation can
+   clear the refusal without a visible notice. A 401 drops planning scope and rechecks sign-in.
+   A 403 alone preserves cached rows and history. A
+   [complete company-directory read](../apps/frontend/src/auth/useCompanySummaries.ts#L163)
+   can separately drop the active company if access is gone. A duplicate commitment ID, invalid
+   receipt, timeout, network or server failure can leave the result unknown. The cache starts a
+   read with a new history ID and asks the person to check the change. The two attempts in
+   [restoration consent](#restoration-consent) start with a known refusal and require explicit
+   consent.
 
 See [the architecture state table](../docs-src/reference/architecture.md#browser-ownership) for
 the phase names. [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L29)
@@ -193,11 +203,13 @@ groups and ends previous history in the commit.
   company archive read. Inside the transaction,
   [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L180) requires write
   access and returns eligible identity and parent labels. A read failure is shown inline.
-- [The Owner/Admin inactive-data query](../apps/frontend/src/hooks/useInactiveCompanyData.ts)
-  calls the company state reader with inactive rows requested.
-  [`CompanyStateController.show`](../apps/backend/app/controllers/company_state_controller.ts#L31)
-  checks company access and `members:manage` and projects the permitted data. A 403 hides the
-  section and other failures surface through the notice.
+- The archive UI uses the browser's effective `members:manage` grant for the privileged list.
+  Editors who can write use the separate recovery query. View as member supplies neither grant.
+  [The inactive-data query](../apps/frontend/src/hooks/useInactiveCompanyData.ts) requests
+  inactive rows from
+  [`CompanyStateController.show`](../apps/backend/app/controllers/company_state_controller.ts#L31).
+  This handler and the export handler use company access and `mayReadInactive` for the effective
+  stored role. The privileged archive query hides its section on 403 and reports other failures.
 - [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) shares
   rendering, with a Restore action for an archived row and ancestor links where applicable.
   [Lifecycle operations](../apps/frontend/src/hooks/useLifecycleOperations.ts) send a typed write
@@ -219,12 +231,12 @@ change reconciles the projected receipt as described above.
 [Install one agency](installation/US-INS-01-install-one-agency.md) covers installation and browser
 setup. These independent actions are covered by the operator guides.
 
-| Action                                                    | Guide and implementation                                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create, list, verify and prune a backup                   | [Scheduled and manual bundles](../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles). Capacity Lens registers SQLite Backup's `db:backup` command in [`adonisrc.ts`](../apps/backend/adonisrc.ts#L28).                                                               |
-| Stage, verify and adopt a restore                         | [Restore a bundle](../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage into a new path, validate it and preserve the original database during recovery.                                                                                                                 |
-| Recover a sole Owner's access                             | [Recover a sole Owner's local password](../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owner-s-local-password) and [`OwnerRecoveryService`](../apps/backend/app/services/operator/owner_recovery_service.ts). Stop the service and deliver the audited reset link privately. |
-| Resolve a blocked first-company setup                     | [The native install guide](../docs-src/self-hosting/install-without-docker.md) and [`company:initialize`](../apps/backend/commands/company_initialize.ts). This is an operator recovery path.                                                                                                |
-| Grant invitation evidence to a verified existing identity | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). The command records evidence; the other active admission prerequisites still apply.                                                                           |
-| Replace a disposable non-production installation          | [Replace an installation](../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) and [`app:reset`](../apps/backend/commands/app_reset.ts). The command requires an unused destination and explicit disposable confirmation.                                                |
-| Choose the tagged Compose installation path               | [Install with Docker](../docs-src/self-hosting/install-with-docker.md). Use the guide for the chosen release. The first company still starts from the browser setup journey.                                                                                                                 |
+| Action                                           | Guide and implementation                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create, list, verify and prune a backup          | [Scheduled and manual bundles](../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles). CapacityLens registers SQLite Backup's `db:backup` command in [`adonisrc.ts`](../apps/backend/adonisrc.ts#L28).                                                                |
+| Stage, verify and adopt a restore                | [Restore a bundle](../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage into a new path, validate it and preserve the original database during recovery.                                                                                                                 |
+| Recover a sole Owner's access                    | [Recover a sole Owner's local password](../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owner-s-local-password) and [`OwnerRecoveryService`](../apps/backend/app/services/operator/owner_recovery_service.ts). Stop the service and deliver the audited reset link privately. |
+| Resolve a blocked first-company setup            | [The native install guide](../docs-src/self-hosting/install-without-docker.md) and [`company:initialize`](../apps/backend/commands/company_initialize.ts). This is an operator recovery path.                                                                                                |
+| Grant invitation evidence to an existing account | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). The command records evidence; the other active admission prerequisites still apply.                                                                           |
+| Replace a disposable non-production installation | [Replace an installation](../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) and [`app:reset`](../apps/backend/commands/app_reset.ts). The command requires an unused destination and explicit disposable confirmation.                                                |
+| Choose the tagged Compose installation path      | [Install with Docker](../docs-src/self-hosting/install-with-docker.md). Use the guide for the chosen release. The first company still starts from the browser setup journey.                                                                                                                 |

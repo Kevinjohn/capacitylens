@@ -134,9 +134,10 @@ person who will be Owner; they continue from [Access your company](/owner/). The
 your company**, enter **Company name** and select **Create company**. Schedule opens with that
 identity as Owner.
 
-The company starts with Monday, Monday–Friday working days, day-based scheduling and the Internal
-client, without an example schedule. The server blocks additional open sign-up until the first company
-exists, even when open sign-up is enabled in configuration.
+The company starts with the first five days of the selected week as working days. The default is
+Monday–Friday. Choosing Sunday starts the working week on Sunday and selects Sunday–Thursday.
+Setup creates the Internal client and starts in Days mode, with no example schedule. The server
+blocks additional open sign-up until the first company exists, even when sign-up is enabled.
 
 Browser setup requires exactly one existing sign-in identity and no company or membership. If
 multiple identities were created before the company, browser setup refuses rather than choosing

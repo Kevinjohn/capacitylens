@@ -16,19 +16,19 @@ who else is busy. You don't need to install or set up anything.
 
 Before you start:
 
-- You choose a password when you accept the invitation, then an Owner or Admin approves you.
-- If the link has expired, ask whoever sent it for a new one.
+- You choose a password when you accept the invitation, then ask an Owner or Admin to approve you.
+- If the link has expired or you already have a sign-in, see [Join your team](/using/join-your-team).
 - CapacityLens is built for a computer screen. It opens on a phone, but isn't designed for
   scheduling there.
 - With the **Viewer** role you can look but not change.
 
 <div class="steps">
 
-1. ![Accept invite page showing the company, the Viewer role, the intended email hint, the expiry, and Sign in or Create account](../screenshots/steps/using_invitation_preview.png)
+1. ![Accept invite page showing the company, invited role, Name, Password and Accept invitation](../screenshots/flows/join_invitation_preview.jpg)
 
-   **Accept the invitation.** Open the link from your email and use the address it was sent to.
-   Sign in, then select **Accept invite**. New here? Select **Create account**, then **Create
-   account and accept**. [Join your team](/using/join-your-team)
+   **Accept the invitation.** Open the emailed link, enter your **Name** and choose a **Password**.
+   Select **Accept invitation**, then **Ask for access**. Once an Owner or Admin approves you,
+   select **Check again** to open Schedule. [Join your team](/using/join-your-team)
 
 2. ![Bruce Wayne's schedule drawer listing his bookings with dates and hours per day, and a holiday](../screenshots/steps/using_schedule_drawer.png)
 
@@ -51,11 +51,12 @@ Before you start:
 
    [Read the schedule](/using/read-the-schedule)
 
-4. ![Schedule toolbar with Prev, Today, Next, 4 weeks and Hide filters above the filter row and week columns](../screenshots/steps/using_schedule_toolbar_filters.png)
+4. ![Editor Schedule toolbar with date navigation, a four-week view, Undo, Redo, Hide filters and the Work and Time off switch](../screenshots/steps/using_schedule_toolbar_filters.png)
 
    **Look further ahead.** Use the weeks menu to show up to eight weeks, and **Today** and the
    arrows beside it to move. **Show filters** (**Hide filters** once open) narrows the view to one
-   client, project or activity.
+   client, project or activity. The image shows an Editor’s toolbar. **Undo**, **Redo** and the **Work** / **Time off** draw-mode switch are available to roles
+   that can edit.
 
 </div>
 

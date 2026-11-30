@@ -4,19 +4,19 @@ As an Editor, I want to create linked repeating allocations so that a repeating 
 
 **Status:** Current
 **Access:** Editor, Admin or Owner
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → New allocation → Repeat
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 **Source:** [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx), [allocationDialogDraft.ts](../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts)
 
 ## Acceptance criteria
 
-| Field        | Control    | Required/default/conditions                                                                                                                                |
-| ------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repeat       | Select     | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                    |
-| Repeat until | Date input | Required when repeating; suggested as the end of the second calendar month after Start; not before today or Start; at most six calendar months after Start |
+| Field        | Control    | Required/default/conditions                                                                                                                                                                                                                           |
+| ------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repeat       | Select     | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                                                                                                               |
+| Repeat until | Date input | Required when repeating; suggested as the end of the second calendar month after Start; from the later of Today and Start through at most six calendar months after Start, within the supported date range. Must allow at least one later occurrence. |
 
 - With a resource, activity, effective working week and valid compatible draft/span, the form previews **Creates {count} linked allocations through {repeatUntil}. Last start: {lastStart}.**
-- Save separately validates first placement. A returned advisory can report counts of written occurrences that exceed capacity, overlap time off or start on non-working days. Later starts can fall on non-working days.
+- Save separately validates first placement. A returned advisory can report counts of written occurrences that exceed capacity, overlap time off or start on non-working days. Later occurrences may start on non-working days or overlap time off or closures, including at their start. Ordinary span and reference validation still applies.
 - Save creates the previewed occurrences as one undoable action; each occurrence remains separately editable.
 
 ## User flow
@@ -29,6 +29,7 @@ flowchart TD
   Preview -->|Save| Placement{"First start eligible?"}
   Placement -->|no| Field
   Placement -->|yes| Write["Request all occurrences together"]
+  Write -->|write blocked locally| Blocked["The form stays open without a save advisory"]
   Write -->|accepted| Saved["See the linked bookings and any advisory"]
   Write -->|refused| Error["Read the error; keep the draft"]
   Write -->|unconfirmed| Unknown["Check whether the series was created"]
@@ -42,7 +43,10 @@ flowchart TD
   Form["buildRepeatExpansion previews a valid compatible create draft"] --> Save["createAllocationIntents validates cutoff and first placement"]
   Form -->|Cancel| Discard["Close without submitting"]
   Save -->|invalid| Field["Field error, draft remains"]
-  Save --> Send["addRepeatedAllocation sends first allocation and repeat in allocation.createGroup"]
+  Save -->|valid| Ready["addRepeatedAllocation checks local read-only access"]
+  Ready -->|read-only| Blocked["Keep form open without an advisory or request"]
+  Ready -->|write access| Send["Send first allocation and repeat in allocation.createGroup"]
+  Send -->|local readiness error| LocalError["Form error, no request"]
   Send --> Wait["No single-allocation visual overlay for createGroup"]
   Send --> Commit["commit checks live write access, identity and base revision"]
   Commit --> First["executePlanningIntent mints series ID and writes first row with create checks"]
@@ -53,7 +57,7 @@ flowchart TD
   Commit -->|lost or invalid reply| Unknown["Canonical read may contain batch; reset history without replay"]
 ```
 
-The client mints the first ID. The server assigns the series and later IDs. Eligible Undo deletes the recorded group and Redo restores it. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers accepted and unconfirmed outcomes, including a receipt followed by a failed read.
+Client validation reports an invalid cutoff before a request. The server can still refuse a valid client draft, for example when the company revision changed. The client mints the first ID. The server assigns the series and later IDs. Eligible Undo deletes the recorded group and Redo restores it. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers accepted and unconfirmed outcomes, including a receipt followed by a failed read.
 
 **Code references:**
 

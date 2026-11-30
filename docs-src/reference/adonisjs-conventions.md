@@ -227,8 +227,9 @@ Source: [Routing](https://docs.adonisjs.com/guides/basics/routing) and
   Planning edits use one mutation route instead (a product data-design choice in `DECISIONS.md`).
 - Use the verb for what the route does: `GET` reads, `POST` creates or acts, `PUT` replaces,
   `PATCH` changes part, `DELETE` removes. Paths are nouns: sign-in is `POST /auth/session` and
-  sign-out `DELETE /auth/session`. A secret link token is read with `POST …/preview` instead of
-  `GET` (departure 48).
+  sign-out `DELETE /auth/session`. Password reset and address confirmation read their token with
+  `POST …/preview` and spend it with `PUT`, sending it in the body (departure 48). The emailed
+  browser links and invitation API still have tokens in their paths. Keep those paths out of logs.
 - Constrain a route parameter with `.where()` or `router.matchers`.
 - An unmatched request raises `E_ROUTE_NOT_FOUND`, and the exception handler answers it.
 - Routes are split by area into plain route files, `start/routes/<area>.ts`, that
@@ -318,9 +319,8 @@ Source: [Exception handling](https://docs.adonisjs.com/guides/basics/exception-h
 - A custom exception extends `Exception` from `@adonisjs/core/exceptions`, lives in
   `app/exceptions/<name>_exception.ts`, and sets `static status` and `static code`.
 - There is one exception class per cause. No constructor takes a status or a code; it takes only
-  what the message or the response needs. Classes that still take them are being split in
-  [#2494](https://github.com/Kevinjohn/capacitylens/issues/2494); until that lands, match the
-  surrounding code.
+  what the message or the response needs. See
+  [#2494](https://github.com/Kevinjohn/capacitylens/issues/2494) for the completed split.
 - Every code is `E_UPPER_SNAKE`: the framework's, and every product code on the wire.
 - A product exception extends `ProductException` (`app/exceptions/product_exception.ts`) and
   answers for itself: its `handle` sends the API's one error body `{ errors: [{ code, message }] }`,
@@ -569,7 +569,7 @@ Source: [API client](https://docs.adonisjs.com/guides/frontend/api-client) and
 - With TanStack Query, a read is `useQuery(api.route.queryOptions(...))`, a write is
   `useMutation(api.route.mutationOptions(...))`, and cache keys come from the adapter.
 - TanStack Query owns server reads. The store owns the planning cache and the company directory
-  (`DECISIONS.md`, Browser data; #2447 moves the remaining hand-written reads).
+  (see [Browser data](https://github.com/Kevinjohn/capacitylens/blob/main/DECISIONS.md#browser-data)).
 
 ## Lint, format and tooling
 

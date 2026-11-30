@@ -15,7 +15,7 @@ As a company member viewing a narrow screen, I want compact navigation and a usa
 ## Acceptance criteria
 
 - At viewport widths up to 767 px, navigation opens as a labelled sheet from the top-bar sidebar toggle and closes after a destination is chosen. This journey supports inspection and navigation.
-- At up to 767 px in portrait, **Best in landscape** appears in the company shell or directory recovery. Rotate to landscape to hide it or choose **Got it** to dismiss it for this browser tab session.
+- At up to 767 px in portrait, **Best in landscape** appears in the company shell or directory recovery. Rotate to landscape to hide it or choose **Got it** to dismiss it for the current browser tab session when its storage is available, or until the current screen unmounts otherwise. Rotating back to portrait can show an undismissed hint again.
 
 ## User flow
 
@@ -30,7 +30,8 @@ flowchart TD
   human3 --> human4
   human1 -->|Portrait phone| HINT["Best in landscape appears"]
   HINT -->|Rotate to landscape| HIDE["Hint hides"]
-  HINT -->|Got it| DISMISS["Dismiss for the visit"]
+  HIDE -->|Rotate back without dismissing| HINT
+  HINT -->|Got it| DISMISS["Dismiss for this tab if storage is available, or until the screen unmounts"]
 ```
 
 ## Code flow

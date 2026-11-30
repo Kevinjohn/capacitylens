@@ -10,7 +10,7 @@ As a person who has forgotten my password, I want to know whether I can request 
 
 ## Acceptance criteria
 
-- **Forgot password?** appears when the sign-in response advertises reset-email availability. Selecting it reveals the **Email** field and **Email reset link**. See [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md) for the request, reset fields and outcomes.
+- **Forgot password?** appears when the session check returns a 401 advertising reset-email availability. Selecting it reveals the **Email** field and **Email reset link**. See [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md) for the request, reset fields and outcomes.
 
 ## User flow
 
@@ -25,11 +25,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  source["readAuthResponse parses the sign-in reply"] --> flag["SignInScreen reads the reset-email availability flag"]
+  source["SessionService.readSession returns reset-email availability in the signed-out 401; readAuthResponse parses it"] --> flag["SignInScreen reads the reset-email availability flag"]
   flag -->|Enabled| form["Render ForgotPassword and open the request form on activation"]
   flag -->|Unavailable| skip["Omit the control"]
 ```
 
 The form continues with [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md#code-flow).
 
-**Code references:** [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L83) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L41)
+**Code references:** [SessionService.readSession](../../apps/backend/app/services/auth/session_service.ts#L75) · [SignInGate](../../apps/frontend/src/auth/AuthProvider.tsx#L192) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L83) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L41)

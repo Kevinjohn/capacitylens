@@ -19,7 +19,45 @@ of every implementation guarantee.
 | Dismiss after a refused deletion                    | A user who receives a deletion refusal can recover from the open confirmation.                                           | A failed time-off, closure or discipline deletion leaves the [confirmation](../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L31) open with a notice. The [confirm dialog](../apps/frontend/src/components/common/dialogs.tsx#L202) keeps its confirmed state, so dismissal stays blocked.                                                                                                                                            |
 | Placeholder assignment copy                         | The form should describe the actual project choices.                                                                     | [Allocation target fields](../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx) can show **Placeholder — locked to its bound project** for an unbound placeholder. Without a bound project, the [project options](../apps/frontend/src/components/scheduler/allocationDialogSelection.ts) follow the ordinary choice rules.                                                                                                        |
 
-Additional boundaries to settle if behaviour changes:
+### Further behaviour to reconcile
+
+- **Planning conflicts can disappear.** The [planning cache](../apps/frontend/src/data/planning/planningCache.ts#L546)
+  records a 409 refusal and starts a fresh read. The [notice rules](../apps/frontend/src/data/planning/planningNotices.ts#L4)
+  suppress a separate toast for 409. Successful reconciliation can therefore clear a known
+  refusal without leaving visible feedback. [Browser data](../DECISIONS.md#browser-data) calls
+  for visible failures. See [Read the planning error](navigation/US-NAV-04-persist-error-banner.md).
+- **A scope change can focus orientation again.** [Product orientation](../DECISIONS.md#product)
+  allows initial and requested focus and says background changes do not repeatedly steal focus. A
+  change to another eligible scope without a saved dismissal can remount [the guidance](../apps/frontend/src/components/AppShell.tsx#L181)
+  and trigger its [heading focus](../apps/frontend/src/components/ProductOrientation.tsx#L17).
+  See [Understand the product at entry](navigation/US-NAV-12-product-orientation.md).
+- **Import help understates what is replaced.** The
+  [in-app text](../apps/frontend/messages/en.json#L153) says the import keeps setup settings.
+  The [import transaction](../apps/backend/app/services/company_import_service.ts#L250) replaces
+  the supported settings, including company name, week start and time zone. It keeps the
+  destination company ID, sign-ins and memberships. See [Import JSON](data/US-DAT-02-import-json.md).
+- **Clearing an allocation Note keeps the previous value.** The
+  [form submit](../apps/frontend/src/components/scheduler/allocationSubmit.ts#L95) omits an empty
+  Note and the [update builder](../apps/frontend/src/data/planning/planningIntents.ts#L96)
+  skips omitted properties. Replacing the text works. Decide whether clearing this optional
+  field should remove the note. See [Edit an allocation](allocation/US-ALL-02-edit.md).
+
+### Boundaries to settle if behaviour changes
+
+- **Reset and membership recovery.** The
+  [reset form](../apps/frontend/src/auth/ResetPassword.tsx#L121) keeps invalid or expired links on
+  the form with an inline error. Its sign-in link is only shown after success or an unknown
+  result. The [company entry screen](../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L20)
+  can tell a suspended member to ask for an invite. They need **Restore membership** instead.
+- **View as member stop reason.** The [browser](../apps/frontend/src/auth/masqueradeModel.ts#L263)
+  can send a reason for the retained company-transition path. The
+  [controller](../apps/backend/app/controllers/masquerade_controller.ts#L75) passes only the
+  checked context to the package stop call. Decide if the product needs a separate audit reason.
+- **Example-data eligibility.** The [eligibility read](../apps/backend/app/services/example_data_service.ts#L53)
+  includes archived rows but still uses the Allocation model's
+  [default deletion scope](../apps/backend/app/models/allocation.ts#L11). A retained deleted
+  allocation is excluded from the check. The UI copy and story must distinguish this from
+  the archived rows that block seeding. Decide if retained deletions should also block it.
 
 - Settings keeps time zone and week start fixed after setup. A full beta import replaces those
   supported settings as part of the [import transaction](../apps/backend/app/services/company_import_service.ts).
@@ -36,6 +74,15 @@ Additional boundaries to settle if behaviour changes:
 - The palette lists active Internal projects that the planning filter can select. The destination
   visibility rule remains in [DECISIONS.md](../DECISIONS.md#data-and-company-separation).
   See [Use the command palette](navigation/US-NAV-08-command-palette.md).
+- The [palette resource jump](../apps/frontend/src/store/slices/schedulerSlice.ts#L125) can
+  also miss a collapsed fallback band when the resource has a stored discipline and the
+  company has turned disciplines off. The [rendered band](../apps/frontend/src/components/scheduler/schedulerModel.ts#L130)
+  need not use that discipline ID.
+- Switching the draw mode alone does not invalidate the
+  [current lane gesture](../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L108).
+  [The form open handler](../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L128)
+  reads the mode at release. Decide whether a mode change should cancel a gesture already in
+  progress. See [Switch draw mode](toolbar/US-TBR-05-draw-mode.md).
 
 ## Deliberately retained features
 
@@ -63,18 +110,17 @@ The matrix keeps every historical story discoverable by status.
 
 ## Coverage omissions addressed
 
-The **Catalogue** column in [COVERAGE.md](COVERAGE.md) marks every added story **New**.
-It distinguishes newly documented functionality from changes to the product itself. Existing
-stories retain their filenames and identifiers, even when their title is corrected to match the
-current archive/restore vocabulary. [Operator actions](REFERENCE.md#operator-actions) explicitly
-maps backup, staged restore and recovery to their maintained runbooks.
+The **New** labels in [COVERAGE.md](COVERAGE.md) mark entries added in the catalogue's baseline
+expansion. This refresh keeps all story paths and identifiers. The
+[operator reference](REFERENCE.md#operator-actions) maps backup, staged restore and recovery to
+their runbooks.
 
 ## Evidence limits
 
 - The review covers user-facing capabilities and the agreed product rules relevant to their
   availability, roles and fields. It is not a fresh audit of every security or transaction invariant.
-- Readable source and existing tests are evidence for the catalogue; linked tests are not claims
-  of new runtime execution. Validation for this change checks document structure, links
-  identifiers and matrix/index consistency.
+- Source and existing tests are evidence for the catalogue. A test link points to that evidence.
+  Documentation validation checks links, identifiers, diagrams and agreement between the index
+  and matrix.
 - Operator installation remains a separate context. The catalogue does not expand product scope
   to include hosting controls in the application.

@@ -21,8 +21,8 @@ above it.
 ![Schedule showing the same personal time off beside planned work](../screenshots/flows/using_time_off_2.png)
 
 The same time off appears as a hatched block with no project colour, on the same row as your work.
-Time-off notes are visible only to Owners and Admins, including in the work list; everyone else
-sees only the dates.
+The Schedule block shows the type when there is room, and the work list shows the type and
+dates. Time-off notes in the work list are visible only to Owners and Admins.
 
 External parties have no capacity, so they can't have personal time off and closures don't cover
 them. [Resources](/using/resources) explains external parties and placeholders.
@@ -34,11 +34,11 @@ them. [Resources](/using/resources) explains external parties and placeholders.
 1. Open **Time off** and select **Add time off**.
 2. Choose **Resource**, **Start**, **End** and **Type**: holiday, sick, unpaid or other.
 3. Leave **Repeat** as **Doesn’t repeat**, or choose a pattern and set **Repeat until**. The
-   preview lists every entry it creates.
-4. Add a one-line **Note** if useful, such as "Conference" or a return date.
+   preview shows the count and final entry. Select **Show all dates** to inspect every range.
+4. Owners and Admins can enter an optional **Note**, such as "Conference" or a return date.
 5. Select **Save**.
 
-![Add time off form with Resource, Start, End, Type, Repeat, Note and Save](../screenshots/flows/using_record_time_off_2.png)
+![Owner or Admin Add time off form with Resource, Start, End, Type, Repeat, Note and Save](../screenshots/flows/using_record_time_off_2.png)
 
 The time off appears as a hatched block on the person's row, and those dates have no available
 capacity.
@@ -86,8 +86,7 @@ All the entries still appear on the person's single row on Schedule.
 The Time off page lists entries ending on or after the start of the current company week. Older
 entries are kept but not shown.
 
-Personal entries are grouped by person, alphabetically, then by date. Entries for a person who no
-longer exists fall into a final "unknown" group. Placeholder time off follows the company's
+Personal entries are grouped by person, alphabetically, then by date. Entries whose resource is missing from the loaded data fall into a final **(unknown)** group. Placeholder time off follows the company's
 **Show placeholders** setting.
 
 ![The Time off page with a Studio shutdown listed under Company closures above Bruce Wayne's personal time off](../screenshots/flows/timeoff_company_closures.jpg)
@@ -100,24 +99,27 @@ are inclusive and literal: a span through a weekend covers Saturday and Sunday.
 A closure applies to every person and placeholder, including people added later, with no personal
 exceptions. On Schedule it is one named band across their rows.
 
-Covered availability drops to zero, but bookings keep their dates and hours. Work already planned
-across the closure turns red instead of disappearing. Deleting or shortening the closure restores
-capacity.
+Covered availability drops to zero. Existing bookings keep their dates and hours, and conflicts
+appear in red. Deleting or shortening the closure makes capacity available again where working
+days, other closures and personal time off allow it.
 If you remove a closure by mistake, **Undo** restores that closure in the current page session.
 
 A closure is a dated, whole-day, one-off event. The company's non-working weekdays, set in
 [company-wide working days](/using/settings#company-wide-working-days), are different: bookings
-skip them. Bookings still place their time on closure days, as they do on personal time off.
-**Ignore working days** never bypasses either, and a new booking can't start on a closure date.
+skip them unless a permitted override applies. The start and overlap rules for closures and
+personal time off are below.
 
 ## Resolve time off that overlaps work
 
 <span id="time-off-and-allocations"></span>
 
-Time off doesn't remove or block overlapping bookings. When you save the booking, a notice tells
-you about the overlap, so you decide.
+Existing bookings stay in place when you add time off or a closure. For people and placeholders,
+new bookings, copies and reassignments must start outside personal time off and company closures.
+**Ignore working days** still respects those absences. The first occurrence of a work repeat
+follows the start rule. Later occurrences and later days in a booking can overlap those dates, and
+a successful booking save can show an advisory.
 
-Hours and Days bookings show the usual red over-capacity band. A Block carries no hours, so
-utilisation stays at 0%, but its overlap with time off is still marked red.
+Hours and Days show red on a date when booked hours exceed available hours. Blocks carry no
+hours and still show a red conflict when they overlap time off or a closure.
 
 ![The two-week schedule at 0% utilisation with an Internal block spanning Bruce Wayne's three-day holiday and the overlapping cells marked red](../screenshots/flows/schedule_block_timeoff_conflict.jpg)

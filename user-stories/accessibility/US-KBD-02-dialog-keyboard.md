@@ -28,7 +28,8 @@ flowchart TD
   EXIT -->|Explicit Cancel or allowed close| CLOSE["Dialog closes"]
   EXIT -->|Confirm, where available| ACTION["Dialog owner runs the selected action and controls closing"]
   CLOSE --> RETURN["Focus returns where the dialog owner or its live trigger supports it"]
-  ACTION --> RETURN
+  ACTION -->|Owner closes dialog| RETURN
+  ACTION -->|Refused deletion may leave confirmation open| KEEP_OPEN["Dialog stays open; dismissal may remain blocked"]
 ```
 
 ## Code flow
@@ -41,12 +42,14 @@ flowchart TD
   POLICY -->|Dirty and warned| KEEP["Publish unsaved-changes notice"]
   POLICY -->|Clean or warning disabled| CLOSE["Call onClose"]
   OWNER -->|FormDialog footer Cancel| CLOSE
-  CLOSE --> RETURN["FormDialog prevents default autofocus; unmount calls restoreFocus on opener or main"]
+  CLOSE --> RETURN["FormDialog prevents default close focus restoration; unmount calls restoreFocus on opener or main"]
   OWNER -->|ConfirmDialog| ALERT["AlertDialog Cancel requests onCancel; confirmation calls onConfirm and delegates close to owner"]
   OWNER -->|PersonScheduleSheet| SHEET["Controlled Sheet calls onOpenChange and onCloseAutoFocus invokes onRestoreFocus"]
   OWNER -->|Mobile Sheet or command palette| EXTERNAL["Controlled owner sets open state; no shared custom focus restoration"]
 ```
 
-FormDialog and PersonScheduleSheet provide an explicit `aria-modal` marker for the shell shortcut guard. AlertDialog, mobile Sheet and palette content can still contain focus and use their primitive’s close behavior. See [desktop sidebar shortcut](../navigation/US-NAV-22-desktop-sidebar-toggle.md#code-flow) for the marker check.
+FormDialog and PersonScheduleSheet provide an explicit `aria-modal` marker for the shell shortcut guard. AlertDialog, mobile Sheet and palette content can still contain focus and use their primitive’s close behavior. Some refused deletions leave the dialog open with dismissal blocked. See [Dismiss after a refused deletion](../GAPS.md#differences-requiring-reconciliation).
 
-**Code references:** [AlertDialog content](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [ConfirmDialog](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [Mobile Sheet](../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette dialog](../../apps/frontend/src/components/CommandPalette.tsx#L168) · [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [dialogs.tsx:73](../../apps/frontend/src/components/common/dialogs.tsx#L66) · [dialogs.tsx:109](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [dialogs.tsx:152](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:32](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)
+See [desktop sidebar shortcut](../navigation/US-NAV-22-desktop-sidebar-toggle.md#code-flow) for the marker check.
+
+**Code references:** [AlertDialog content](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [ConfirmDialog](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [Mobile Sheet](../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette dialog](../../apps/frontend/src/components/CommandPalette.tsx#L168) · [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [FormDialog close autofocus](../../apps/frontend/src/components/common/dialogs.tsx#L88) · [useFormDialogViewModel](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [Opener restoration](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:32](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)

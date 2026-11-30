@@ -3,7 +3,7 @@
 As a signed-in person, I want to check which account I am using so that I can recognise my own sign-in.
 
 **Status:** Current
-**Access:** Signed-in person who can open the app after the account and setup gates, including with no active company.
+**Access:** Signed-in person who can open the app after the account and setup gates, including with no active company when the company directory is unambiguous.
 **Entry:** Account
 **Documentation:** [Account](../../docs-src/using/account.md)
 **Source:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx)
@@ -12,15 +12,16 @@ As a signed-in person, I want to check which account I am using so that I can re
 
 - Account shows the real signed-in person's avatar, name and email. Hover or focus a shortened email to read it in full. On narrow screens the row can scroll sideways.
 - **View as member** changes the company view. Account still shows the signed-in person's identity and renders **Change password**, **Delete account** and **Sign out**. The server refuses password changes and deletions while viewing as someone else.
-- Email, admission and membership gates display the available email and **Sign out** on Account access. **Set up your company** offers **Sign out** without displaying the email.
+- The email confirmation, admission and join screens display the email if available and offer **Sign out**. **Set up your company** offers **Sign out** without displaying the email.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  gate{"Can I open the app?"} -->|Account access gate| limited["Read the access step and signed-in email if available"]
+  gate{"Can I open the app?"} -->|Email confirmation, admission or join gate| limited["Read the access step and signed-in email if available"]
   gate -->|Company setup required| setup["See Set up your company and Sign out"]
   gate -->|Yes, with or without an active company| open["Open Account"]
+  gate -->|Company directory ambiguous| recovery["Read the installation error instead of opening Account"]
   open --> details["Review my name, email and avatar, including while viewing as someone else"]
 ```
 
@@ -34,11 +35,13 @@ flowchart TD
   actor --> context["useAuthContextValue supplies the user"]
   session --> context
   context --> gates{"AuthProvider routing"}
-  gates -->|Email, admission or membership gate| limited["AccessScreen can show the email and Sign out"]
+  gates -->|Email confirmation, admission or join gate| limited["AccessScreen can show the email and Sign out"]
   gates -->|Setup required| setup["CompanySetup shows Sign out"]
-  gates -->|Router open| account["AppShell allows Account without an active company; AccountView renders the user's identity and actions"]
+  gates -->|Router open| shell["AppShell allows Account without an active company"]
+  shell -->|Directory ambiguous| recover["AppEntryGate shows CompanyAccessRecovery"]
+  shell -->|Directory unambiguous| account["AccountView renders the user's identity and actions"]
 ```
 
-See [Retry session verification](US-ACCOUNT-08-session-verification.md#code-flow) for how the session result is obtained.
+See [Retry session verification](US-ACCOUNT-08-session-verification.md#code-flow) for how the session result is obtained and [Wait for the requested page](../navigation/US-NAV-03-loading-gate.md#code-flow) for directory recovery.
 
-**Code references:** [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L30) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L284) · [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L213) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L72) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L131)
+**Code references:** [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L30) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L284) · [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L213) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L43) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L72) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L131)

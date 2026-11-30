@@ -12,8 +12,9 @@ it.
 
 ![Overview ledger showing each person's free days out of capacity for this week and the next three weeks](../screenshots/flows/using_overview_1.png)
 
-Open **Overview**, above **Schedule** in the left menu. It starts with the rest of this week
-and the next three weeks.
+Open **Overview**, above **Schedule** in the left menu. It opens in **Ledger** with the rest of
+this week and the next three weeks. If the company date is still loading, the table waits for it.
+If that read fails, the planning error appears above the page.
 
 If Overview is missing from your menu, your company restricts it; see
 [Control who opens Overview](#control-access). It shows no capacity figures in Blocks mode: switch
@@ -23,23 +24,24 @@ to Hours or Days in **Settings** to use it.
 
 ![Overview ledger with the Totals row on, showing each person's free days out of capacity for four weeks, a red overbooked figure and grey tentative hatches](../screenshots/flows/capacity_overview.png)
 
-People appear in the same order and groups as on Schedule. External parties and archived or
-deleted people are left out. Overview uses the same working patterns, time off and closures as
-Schedule.
+People are grouped by discipline, with **Unassigned** for people without one. With disciplines
+off, the fallback is **Overall**. Either fallback splits into **Studio** and **Supplementary**
+when an active Supplementary person exists. External parties and inactive people are excluded.
+Overview uses the same working patterns, time off and closures as Schedule.
 
 Each cell shows free days out of that week's capacity, such as **2d / 5d**. The bar beneath fills
-with the free share:
+with the displayed free days as a share of capacity:
 
 - green when at least 80% of the week is free;
 - amber when at least 40% is free;
 - red when less than 40% is free.
 
-Grey hatching after the free portion is tentative work. A muted dash means no free time, whether
-fully booked or unavailable. An overbooked week shows the overbooked days in red instead of the
-capacity figure; the bar only ever shows free time. Hover over a cell for the full breakdown.
+Grey hatching after the free portion is tentative work. A muted dash means the display rounds free time to zero. This includes weeks with less than
+a quarter-day free. An overbooked week shows the overbooked days in red instead of the
+capacity figure. The bar shows free time and tentative demand. Hover over a cell for the full breakdown.
 
-Free capacity rounds down to the nearest quarter-day and overbooking rounds up. Weekly totals use
-exact values.
+Free capacity rounds down to the nearest quarter-day and overbooking rounds up. Weekly totals
+combine unrounded hours before the result is formatted.
 
 With placeholders turned on, their bookings appear as **Unassigned demand**. It rounds up to the
 nearest quarter-day, doesn't count as people capacity and has no bar.
@@ -61,18 +63,19 @@ tentative hatching above it. Hover over a cell for its figures, or return to **L
 
 ## Filter the table
 
-**Tentative** starts on. Turn it off to count confirmed bookings only, for people and unassigned
-demand.
+**Tentative** starts on. Turn it off to count confirmed and completed bookings only, for people
+and unassigned demand.
 
 **Has availability** shows only people with at least 0.25 free days in a displayed week.
 Placeholders stay when they have demand in the displayed weeks.
 
 ## Show weekly totals
 
-Turn on **Totals** to add a row above the table. For the people shown, each week gives:
+Turn on **Totals** to add a row above the table. It includes people who pass the current filter,
+even in collapsed groups. Each week gives:
 
 - the percentage of their combined capacity committed to confirmed work;
-- their combined free days;
+- their combined free days, or the excess days in red when overbooked;
 - a bar with confirmed work in blue and tentative work as grey hatching.
 
 The percentage turns red once confirmed and tentative work together reach 90% of the week. Hover

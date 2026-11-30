@@ -8,14 +8,14 @@ As a company member, I want to search resources by name or job title so that I c
 
 **Entry:** Schedule (`/`) → Show filters
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Filter and search](../../docs-src/using/read-the-schedule.md#filter-and-search)
 
 **Source:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx)
 
 ## Acceptance criteria
 
 - **Search people…** matches resource display name, stored name or job title, ignoring case and accents. An unnamed placeholder can match its displayed name. The input limits search to 256 UTF-16 code units and reports an overlong paste.
-- Clearing the query removes search while keeping the other filters.
+- Deleting the query removes search while keeping the other filters. An accepted edit or paste clears the overlong-paste error. **Clear Filters** resets the query and other filters; a displayed paste error can remain until another accepted input or the filter row closes.
 
 ## User flow
 
@@ -41,10 +41,11 @@ flowchart TD
   DRAFT --> TIMER{"Pending search outcome"}
   TIMER -->|Timer fires with same filter object| COMMIT["setFilters commits search"]
   TIMER -->|Another toolbar filter changes| BOTH["setToolbarFilters cancels timer and commits patch with draft search"]
-  TIMER -->|Clear, external filter replacement or company change| CANCEL["Cancel pending search and reset draft from current filters"]
+  TIMER -->|Clear Filters, external filter replacement or company change| CANCEL["Cancel pending search and reset draft from current filters"]
   COMMIT --> MATCH["createAllocationFilters.resourceVisible folds and matches display name, stored name and job title"]
   BOTH --> MATCH
   MATCH --> ROWS["buildSchedulerModel retains matching eligible rows and drops empty groups"]
+  ERROR -->|Clear Filters| RESET["Reset query and filters. Keep the local field error until accepted input or unmount"]
 ```
 
 Closing the filter row leaves the toolbar and its pending timer mounted.
@@ -55,6 +56,6 @@ The in-memory filters apply to Schedule for every reader, including Viewer and V
 
 - [`createAllocationFilters`](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L66) checks enabled resource kinds, search and a still-valid discipline. Its allocation predicate checks the client/project or activity lens plus **Tentative**.
 - [`createRowBuilder`](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L155) matches bars across the materialised timeline. A row with a matching bar shows matching work. If a lens has no matching bar on a row, [`buildSchedulerModel`](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L206) hides it unless **Show unallocated** is enabled. Retained rows are dimmed and can show other in-timeline bars allowed by **Tentative**.
-- [`buildPlanningCapacity`](../../apps/frontend/src/store/planningCapacity.ts#L24) calculates capacity from confirmed planning rows and the company date, including hidden tentative work. [`useSchedulerModelProjection`](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L102) overlays pending allocation displays separately and uses `applyVisibleUtilisation` to calculate utilisation for the visible window.
+- [`buildPlanningCapacity`](../../apps/frontend/src/store/planningCapacity.ts#L24) calculates capacity from confirmed planning rows and the company date, including hidden tentative work. [`useSchedulerModelProjection`](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L102) overlays pending allocation displays separately and uses `applyVisibleUtilisation` to calculate utilisation for the visible window. The retained rows use confirmed load independent of the filter. The Schedule summary averages only tracked rows in the projected groups, including collapsed rows. Dates with zero availability are excluded from the utilisation ratio.
 
 **Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L221) · [localQueryInput.ts](../../apps/frontend/src/lib/localQueryInput.ts#L5) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L22) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L26) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L552)

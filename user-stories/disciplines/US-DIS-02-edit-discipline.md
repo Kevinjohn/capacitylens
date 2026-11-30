@@ -15,7 +15,7 @@ As an Editor, I want to edit a discipline name or colour so that schedule group 
 | Name   | Text field      | Required; current value prefilled; up to 100 characters after normalization |
 | Colour | Preset swatches | Current colour preselected                                                  |
 
-- **Save** and **Cancel** are disabled during a pending save. Before dispatch, **Cancel** discards the draft. Escape or clicking outside closes a clean form and warns if it has unsaved changes.
+- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - An accepted edit preserves the stored order.
 
 ## User flow
@@ -23,7 +23,7 @@ As an Editor, I want to edit a discipline name or colour so that schedule group 
 ```mermaid
 flowchart TD
   Open["Open Edit discipline"] --> Form["Change the permitted fields"]
-  Form -->|Cancel before sending| Close["Discard the draft"]
+  Form -->|Footer Cancel| Close["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Save["Check inputs and opening values"]
   Save -->|invalid| Field["Read the field error and keep the draft"]
   Save -->|stale| Reopen["Reopen the form to edit current values"]
@@ -38,7 +38,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   Open["DisciplineList opens DisciplineForm from Edit"] --> Action{"Form action"}
-  Action -->|Cancel before dispatch| Close["Discard unsent draft"]
+  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
   Action -->|Save| Prepare["useEditSubmit runs prepareSave and checks opening updatedAt"]
   Prepare -->|invalid| Field["Mark field; retain draft"]
   Prepare -->|stale| Stale["Ask member to reopen the form"]

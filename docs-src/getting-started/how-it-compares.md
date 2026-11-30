@@ -32,8 +32,8 @@ Compared with a paid, hosted tool:
 - No hosted version: you or someone you trust runs the server.
 - No importer from spreadsheets or other tools. You enter people, clients and projects in the app;
   the JSON import only moves data between CapacityLens installations.
-- No email notifications or alerts. Email is used only for invitations, password resets and
-  sign-in checks; over-capacity warnings appear in the app.
+- Scheduling alerts appear in the app. Email handles invitations, address confirmation,
+  password recovery and notices after a password change, password reset or account deletion.
 - No calendar sync and no integrations: there are no API keys, webhooks or documented public API.
 - One report: the [Overview](/using/overview), which shows each person's free capacity week by
   week.

@@ -6,7 +6,7 @@ As an Editor, I want invalid allocation fields to be identified so that I can co
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → New allocation or Edit allocation → Save, or Duplicate on an eligible edit
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -14,15 +14,15 @@ As an Editor, I want invalid allocation fields to be identified so that I can co
 
 ## Acceptance criteria
 
-| Field        | Control      | Required/default/conditions                                                                                                                                                                                      |
-| ------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Activity     | Select       | Required (“Choose (or add) an activity.”); for a bound placeholder, effective project must match its project                                                                                                     |
-| Start Date   | Date input   | Required; create and duplicate require an effective working day and availability. Changed assignee requires availability and a working day unless overridden. Same-assignee edits can retain existing exceptions |
-| End          | Date input   | Hours mode and external resources: required; not before Start; span up to 36,500 calendar days                                                                                                                   |
-| Hours / day  | Select       | Hours mode: supplied value must be more than 0 and at most 24. The picker offers presets, as in [US-ALL-01](US-ALL-01-create.md).                                                                                |
-| Days of work | Number input | Days mode: greater than 0; at most 24 hours per day over Days over                                                                                                                                               |
-| Days over    | Number input | Days and Blocks modes: positive whole number up to the supported maximum, which can decrease near the end of the supported date domain                                                                           |
-| Repeat until | Date input   | When repeating: required; not before today or Start; at most six calendar months after Start; must allow at least one repeat                                                                                     |
+| Field        | Control      | Required/default/conditions                                                                                                                                                                                                                                                                                          |
+| ------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity     | Select       | Required (“Choose (or add) an activity.”); for a bound placeholder, effective project must match its project                                                                                                                                                                                                         |
+| Start Date   | Date input   | Required; create and duplicate require an effective working day and availability. Changed assignee requires availability and a working day unless overridden. Same-assignee edits skip the first-working-day and time-off/closure start checks. Changing dates or override can still fail server availability bounds |
+| End          | Date input   | Hours mode and external resources: required; not before Start; span up to 36,500 calendar days                                                                                                                                                                                                                       |
+| Hours / day  | Select       | Hours mode: supplied value must be more than 0 and at most 24. The picker offers presets, as in [US-ALL-01](US-ALL-01-create.md).                                                                                                                                                                                    |
+| Days of work | Number input | Days mode: greater than 0; at most 24 hours per day over Days over                                                                                                                                                                                                                                                   |
+| Days over    | Number input | Days and Blocks modes: positive whole number up to the supported maximum, which can decrease near the end of the supported date domain                                                                                                                                                                               |
+| Repeat until | Date input   | When repeating: required; not before today or Start; at most six calendar months after Start within the supported date range; must allow at least one later occurrence                                                                                                                                               |
 
 ## User flow
 
@@ -51,7 +51,7 @@ flowchart TD
   Check --> Placement["isNewPlacementRejected classifies the operation"]
   Placement -->|create or duplicate| First["Require effective working day and available start"]
   Placement -->|changed assignee| Reassign["Require available start and working day unless overridden"]
-  Placement -->|same assignee| Diff["buildAllocationUpdate can return no diff"]
+  Placement -->|same assignee| Diff["Skip first-start checks; buildAllocationUpdate can return no diff"]
   First -->|blocked| Field
   Reassign -->|blocked| Field
   First -->|accepted| Commit["commit authorizes and checks revision before server validation and write"]
@@ -63,7 +63,7 @@ flowchart TD
   Commit -->|lost or invalid reply| Unknown["Read canonical state and reset history"]
 ```
 
-Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The server independently validates an accepted client draft. An unsent draft can also be canceled.
+Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The server independently validates a draft that passed client checks. It checks availability bounds on a changed placement even if the assignee stays the same. See [resource availability dates](../resources/US-RES-11-availability-dates.md). An unsent draft can also be canceled.
 
 **Code references:**
 

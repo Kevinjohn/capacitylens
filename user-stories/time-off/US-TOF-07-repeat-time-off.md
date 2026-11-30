@@ -26,12 +26,14 @@ flowchart TD
   Page["Add time off from the Time off page"] --> Form["Choose resource, dates and a repeat pattern"]
   Schedule["Open from eligible Schedule row + or lane gesture in Time off mode"] --> Seed["Review the prefilled resource and date span"]
   Seed --> Form
-  Form -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|Cancel| Closed["Dismiss the form; a dispatched save may finish"]
   Form -->|invalid pattern or cutoff| Field["Correct date or repeat fields"]
   Form -->|valid repeat| Preview["Review count and final entry"]
   Preview -->|Show all dates| Dates["Inspect every generated range"]
   Preview -->|Save| Send["Submit the batch"]
   Dates -->|Save| Send
+  Send -->|local readiness error| LocalError["Form error, no request"]
+  Send -->|write blocked locally| Blocked["Keep the form open"]
   Send -->|accepted| Done["Separate entries are created together"]
   Send -->|refused| Error["See error; keep the draft"]
   Send -->|unconfirmed| Unknown["Check whether the batch already exists"]
@@ -43,10 +45,12 @@ flowchart TD
 flowchart TD
   Entry["Writable TimeOffForm create from list, row + or accepted Time off draw"] --> Preview["useTimeOffRepeat projects counts and spans for TimeOffRepeatFields"]
   Preview -->|valid preview| Dates["TimeOffRepeatFields shows count, final entry and Show all dates"]
-  Preview -->|Cancel| Discard["Close without dispatch"]
+  Preview -->|Cancel| Discard["Dismiss form; a dispatched save may finish"]
   Preview --> Submit["useEditSubmit → prepareTimeOffSave → acceptRepeat"]
   Submit -->|invalid| Field["Field error; correct and retry"]
-  Submit -->|valid| Send["addRepeatedTimeOff mints first and later IDs; sends timeOff.repeat"]
+  Submit -->|valid| Prepare["addRepeatedTimeOff checks local read-only access"]
+  Prepare -->|read-only| Keep["useEditSubmit keeps the draft open"]
+  Prepare -->|write access| Send["Mint first and later IDs; send timeOff.repeat"]
   Send --> Commit["commit checks live write access and revision"]
   Commit --> Batch["executePlanningIntent writes first row, regenerates dates, verifies ID count and writes later rows"]
   Batch -->|accepted receipt| Close["Reconcile rows and close; eligible history stores one step"]
@@ -65,7 +69,9 @@ The client supplies IDs and the server verifies the number of starts generated f
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [useTimeOffRepeat.ts](../../apps/frontend/src/components/time-off/useTimeOffRepeat.ts#L26)
 - [TimeOffRepeatFields.tsx](../../apps/frontend/src/components/time-off/TimeOffRepeatFields.tsx#L28)
-- [timeOffFormSubmission.ts](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L76)
+- [Repeat persistence](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L76)
+- [acceptRepeat](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L101)
+- [prepareTimeOffSave](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L152)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L238)
 - [time_off_intent_service.ts](../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L51)
 - [inverse.ts](../../apps/backend/app/services/planning/inverse.ts#L45)

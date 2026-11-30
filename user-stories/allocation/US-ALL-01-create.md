@@ -22,7 +22,7 @@ As an Editor, I want to book an activity onto a resource for a date range so tha
 | Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; defaults from the entry point’s span                                                                                                                                                                                              |
 | Days over           | Number input      | Days and Blocks modes, not for external resources; whole number from 1 to the supported maximum; defaults from the entry point’s span (1 for a single day); lower maximum near the end of the supported date domain; disabled when the resource has no effective working days and Ignore working days is off |
 | Repeat              | Select            | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                                                                                                                                                                      |
-| Repeat until        | Date input        | Create only; required when repeating; suggested as the end of the second calendar month after Start; from the later of today and Start up to six calendar months after Start                                                                                                                                 |
+| Repeat until        | Date input        | Create only; required when repeating; suggested as the end of the second calendar month after Start; from the later of Today and Start through at most six calendar months after Start, within the supported date range. Must allow at least one later occurrence.                                           |
 | Status              | Segmented control | Confirmed by default; Confirmed, Tentative or Completed                                                                                                                                                                                                                                                      |
 | Note                | Text input        | Optional, up to 1,000 characters. Starts blank.                                                                                                                                                                                                                                                              |
 | Ignore working days | Checkbox          | Unchecked by default; hidden for external resources; never bypasses time off                                                                                                                                                                                                                                 |
@@ -38,6 +38,7 @@ flowchart TD
   Form -->|Save| Valid{"Fields and first placement pass?"}
   Valid -->|no| Field["Correct the marked field and retry"]
   Valid -->|yes| Wait["Wait for save; single booking can appear as a pending bar"]
+  Wait -->|write blocked locally| Blocked["The form stays open without a save advisory"]
   Wait -->|accepted| Saved["Close form and show booking and any warning"]
   Wait -->|refused| Error["See error and keep the draft"]
   Wait -->|unconfirmed| Unknown["Check whether the booking saved before trying again"]
@@ -54,15 +55,18 @@ flowchart TD
   Seed -->|Cancel before dispatch| Closed
   Seed --> Check["createAllocationIntents parses draft and checks first placement"]
   Check -->|invalid| Field["Field error; keep draft"]
-  Check -->|repeat selected| Repeat["addRepeatedAllocation sends allocation.createGroup"]
-  Check -->|single allocation| Send["addAllocation sends allocation.create"]
+  Check -->|repeat selected| Repeat["addRepeatedAllocation follows the repeat write flow"]
+  Check -->|single allocation| Prepare["addAllocation checks local read-only access"]
+  Prepare -->|read-only| Blocked["Keep form open without an advisory or request"]
+  Prepare -->|write access| Send["Send allocation.create"]
+  Send -->|local readiness error| LocalError["Form error, no request"]
   Send --> Pending["applyPendingVisualOverlay supplies a provisional or marked create bar"]
   Send --> Write["AllocationIntentService.create validates placement and writes the row in the shared transaction"]
   Write -->|accepted receipt| End["Close form and show any advisory"]
   Write -->|refused or unconfirmed| Refusal["Report form error; shared write flow owns recovery"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) owns dispatch, accepted-receipt refresh, refusal and unconfirmed outcomes. The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md).
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) owns dispatch, accepted-receipt refresh, refusal and unconfirmed outcomes. Repeat cutoff errors are shown on the client before transport. A valid draft may still meet a server conflict or another refusal. The repeat branch continues in [US-ALL-09](US-ALL-09-repeat-creation.md).
 
 **Code references:**
 

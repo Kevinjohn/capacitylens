@@ -18,7 +18,9 @@ to `/var/lib/capacitylens/backups` and create that folder for the service user. 
 later, a scheduled run fails without recreating it. Restore the storage/mount and permissions before
 retrying. Unset or empty configuration disables scheduling without preventing application startup.
 
-`CAPACITYLENS_BACKUP_KEEP` defaults to 48 completed READY bundles. A scheduled run skips overlapping
+`CAPACITYLENS_BACKUP_KEEP` defaults to 48 completed READY bundles on the native service. The
+Compose example environment also sets 48, while Compose falls back to 7 if the value is unset or
+empty. A scheduled run skips overlapping
 work, creates one bundle, then prunes after success. Failed creates do not prune. Prune failures are
 logged separately and do not invalidate a successful backup. Readiness checks the database, so inspect
 backup logs and completed bundles separately. Diagnostics reports the maximum manifest creation time,
@@ -95,8 +97,8 @@ Stage into a new path so the current database remains available for investigatio
    scheduling is disabled. The target must be new, outside the backup root and live database/sidecar
    paths, with no existing sidecars. `restore-prepare` checks the staged copy and never replaces the live file.
 3. Point `CAPACITYLENS_DB` at the staged copy in `/etc/capacitylens.env`, then run the upgrade as
-   the service user with the service environment. The command backs up existing data, runs pending
-   migrations and checks schema integrity:
+   the service user with the service environment. The command backs up an existing database,
+   runs pending migrations and checks their journal entries:
 
    ```bash
    sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \

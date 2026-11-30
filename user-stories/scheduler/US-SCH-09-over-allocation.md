@@ -8,15 +8,15 @@ As an Editor, I want over-capacity days marked on the Schedule so that I can see
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#spot-overwork)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
 ## Acceptance criteria
 
-- With Hours or Days scheduling input, a resource day gets the over-capacity marker (red top border and red fill) only when its allocated hours exceed its available hours; at or below availability, no marker appears.
+- With Hours or Days scheduling input, a resource day gets the over-capacity marker (red top border and red fill) only when its allocated hours exceed its available hours; the comparison allows for floating-point representation tolerance.
 - With Blocks, allocations carry no hours, so a day is marked only when an allocation overlaps personal time off or a company closure.
-- On a day with time off, the marker uses a stronger red fill. External resources are not capacity-tracked and show no marker.
+- On a day with personal time off or a company closure, the marker uses a stronger red fill. External resources are not capacity-tracked and show no marker.
 
 ## User flow
 
@@ -28,7 +28,7 @@ flowchart TD
   Kind -->|external| None["No capacity marker"]
   Load -->|no| None
   Conflict -->|no| None
-  Load -->|yes| Absence{"Day has time off?"}
+  Load -->|yes| Absence{"Day has personal time off or a closure?"}
   Conflict -->|yes| Absence
   Absence -->|yes| Strong["Marker has a stronger red fill"]
   Absence -->|no| Ordinary["Show red marker"]
@@ -39,11 +39,11 @@ flowchart TD
 ```mermaid
 flowchart TD
   Read["buildPlanningCapacity → buildCapacitySection derives capacity for tracked resources"] --> Day["Compute over and timeOffConflict independently"]
-  Day -->|measured modes| Measured["Strict excess sets over; absence with excess sets timeOffConflict"]
+  Day -->|measured modes| Measured["Measured excess beyond representation tolerance sets over; absence with excess sets timeOffConflict"]
   Day -->|Blocks| Blocks["Overlapping allocation plus closure or time off sets timeOffConflict"]
   Measured --> Model["schedulerRowCapacity and buildDayStates consume derived day flags"]
   Blocks --> Model
-  Model -->|flag present| Marker["ScheduleSignals draws marker; hasTimeOff selects stronger fill"]
+  Model -->|flag present| Marker["ScheduleSignals draws marker; hasTimeOff selects stronger fill for personal time off or closures"]
   Model -->|no flag, date outside capacity section or external row| None["No marker"]
 ```
 

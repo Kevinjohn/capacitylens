@@ -17,7 +17,7 @@ As an Owner or Admin, I want to email a teammate an invitation with a role so th
 
 - The **Invite someone** section is its heading, the **Invite someone** button and any outstanding invitations; it has no intro paragraph. The explanation of email delivery and approval is the description of the invitation dialog.
 - **Create invite** emails a link that expires after seven days. The ordinary invite sends the bearer by email. Missing mail configuration prevents creation. If delivery fails after the invitation was saved, the page explains that it was saved but not emailed and it can be resent.
-- An existing account is refused. If the address already has a pending invitation, no new invitation is saved or emailed. The form points to **Resend** and refreshes the list. An unconfirmed creation reconciles the directory before inviting again.
+- An existing account is refused. If the address already has a pending invitation, no new invitation is saved or emailed. The form points to **Resend** and refreshes the list. An unconfirmed creation shows a warning and reconciles the directory. Revoke any unexpected new invitation before creating another. A confirmed creation clears the email and leaves the dialog open. **Cancel** closes the dialog and retains the draft while the section is mounted.
 
 ## User flow
 
@@ -25,7 +25,7 @@ As an Owner or Admin, I want to email a teammate an invitation with a role so th
 flowchart TD
     Open["Owner or Admin opens Team & access"] --> Invite["Select Invite someone"]
     Invite --> Details["Read the dialog description, choose role and enter email"]
-    Details -->|"Cancel"| Back["Return to Team & access"]
+    Details -->|"Cancel"| Back["Return to Team & access with draft retained"]
     Details --> Submit["Select Create invite"]
     Submit --> Mail{"Can the invitation email be sent?"}
     Mail -->|"Mail is not configured"| Blocked["No invitation is created; read the mail setup message"]
@@ -33,6 +33,7 @@ flowchart TD
     Mail -->|"Already pending"| pending["Read the notice and use Resend"]
     Mail -->|"Email succeeds"| Sent["Invitation emailed notice appears"]
     Mail -->|"Delivery fails after saving"| Saved["Saved but not emailed notice appears"]
+    Submit -->|Outcome unclear| Uncertain["Read the warning, wait for the directory, then revoke any unexpected new invitation before trying again"]
     Saved --> Later["Resend the invitation later"]
 ```
 
@@ -56,7 +57,7 @@ flowchart TD
   kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email draft"]
   completed --> reload["Reload invitations"]
   warning --> reload
-  request -->|Unknown outcome| reconcile["Reconcile directory before inviting again"]
+  request -->|Unknown outcome| reconcile["Show warning and reconcile directory before inviting again"]
 ```
 
 **Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L35) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L31) · [invitations_controller.ts](../../apps/backend/app/controllers/invitations_controller.ts#L22) · [invitation_answer_service.ts](../../apps/backend/app/services/admission/invitation_answer_service.ts#L37) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L63) · [account_kit.ts](../../apps/backend/config/account_kit.ts#L35) · [invitation.ts](../../apps/backend/app/validators/invitation.ts#L20) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L415)

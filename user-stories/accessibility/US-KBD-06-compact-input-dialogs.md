@@ -10,7 +10,7 @@ As a company member, I want labelled form controls to remain clear on desktop an
 
 **Documentation:** [Help](../../docs-src/using/help.md)
 
-**Source:** [dialog-layout.spec.ts](../../e2e/dialog-layout.db.spec.ts)
+**Source:** [dialog-layout.db.spec.ts](../../e2e/dialog-layout.db.spec.ts)
 
 ## Acceptance criteria
 
@@ -25,7 +25,7 @@ flowchart TD
   human1["Open a supported management form"]
   human2["Labels and controls align at wider widths"]
   human3["Narrow viewport"]
-  human4["labels stack above controls"]
+  human4["Labels stack above controls"]
   human5["Conditional and required fields remain labelled"]
   human1 --> human2
   human2 --> human3

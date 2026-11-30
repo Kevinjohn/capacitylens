@@ -4,7 +4,7 @@ As an Editor, I want to record a company-wide closure so that people and placeho
 
 **Status:** Current
 **Access:** Editor, Admin or Owner
-**Entry:** Time off page
+**Entry:** Time off → Company closures → Add closure
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 **Source:** [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx)
 
@@ -24,7 +24,7 @@ As an Editor, I want to record a company-wide closure so that people and placeho
 ```mermaid
 flowchart TD
   Entry["Open Add closure in Time off → Company closures"] --> Form["Set a name and literal Start and End dates"]
-  Form -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|Cancel| Closed["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Check["Check the fields"]
   Check -->|invalid| Error["Correct the marked fields"]
   Check -->|blocked| Keep["Keep the form open"]
@@ -41,7 +41,10 @@ flowchart TD
   Form -->|Cancel| Close["Dismiss form"]
   Form --> Check["useEditSubmit calls prepareSave"]
   Check -->|invalid| Field["Form error, no request"]
-  Check -->|valid| Send["addClosure sends closure.create"]
+  Check -->|valid| Prepare["addClosure checks local read-only access"]
+  Prepare -->|read-only| Keep["useEditSubmit keeps draft open"]
+  Prepare -->|write access| Send["Prepare closure.create and pass it to sendPlanningIntent"]
+  Send -->|local readiness error| LocalError["Form error, no request"]
   Send --> Commit["commit checks live write access and revision; writeEntity persists one literal inclusive span"]
   Commit -->|accepted receipt| Project["Dismiss form; recompute closure band and capacity for people and placeholders"]
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]

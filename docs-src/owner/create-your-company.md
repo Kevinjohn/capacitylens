@@ -11,8 +11,8 @@ next: false
 
 # Access your company
 
-Your installer sends you a one-time setup link. Opening it creates your sign-in; naming the company
-then makes you its Owner.
+Your installer gives you a private, one-time setup link. Opening it previews the invitation.
+Accept it to create your sign-in, then create the company to become its Owner.
 
 ## Sign in for the first time
 
@@ -22,23 +22,25 @@ then makes you its Owner.
 2. Enter your **Name** and choose a **Password**. Your email is the address the installer used.
 3. Select **Accept invitation**.
 
-The link works once and expires after seven days. If it has expired or was already used, ask the
-installer for a new one.
+The link works once and expires after seven days. If you already accepted or the result is unclear,
+try signing in with the password you chose. If the link expired before you accepted, ask the installer
+for a new one.
 
 ## Set up your company
 
 ![Set up your company screen with Company name, Week starts on, Time zone and Create company](../screenshots/flows/company_first_run_setup.jpg)
 
 Enter **Company name**, choose whether the week starts on Monday or Sunday, and choose the company's
-time zone. Then select **Create company**. These calendar choices are stored with the company and
-cannot be changed later. The form starts with Monday and `Etc/GMT` selected. Your company opens on
+time zone. Then select **Create company**. These calendar choices have no ordinary edit controls after setup. A
+[full company import](/using/settings#beta-import-contract) replaces them with the values in the file. The form starts with Monday and `Etc/GMT` selected. Your company opens on
 Schedule, with you as Owner. The service keeps running throughout setup. If a save fails, the values
 stay in the form and the error explains what to do before trying again.
 
 The company name may contain up to 100 Unicode code points and must not include unsupported
 characters. Invalid input is rejected; the browser does not silently truncate the name.
 
-The company starts with Monday–Friday as working days and day-based scheduling. Company name and
+The company starts with day-based scheduling and the first five days of the selected week as working
+days. A Monday start gives Monday–Friday. A Sunday start gives Sunday–Thursday. Company name and
 calendar choices are submitted together with the Owner, defaults and built-in Internal client in one
 setup operation. No example scheduling records are added.
 Setup is available only when your identity is the only sign-in and no company or membership exists.

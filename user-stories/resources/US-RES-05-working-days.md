@@ -20,12 +20,15 @@ As an Editor, I want to set a person’s working days so that the schedule calcu
 
 ```mermaid
 flowchart TD
-  A["Resources screen"] --> B["Edit person"] --> C["Set each weekday Full day, Half day or Not working"] --> D["Save"]
-  B --> Z["Cancel closes the editor"]
-  D -->|at least one working day| E["Acknowledged pattern changes effective capacity; existing allocations remain"]
-  D -->|all days Not working| F["Form stays open with error"]
+  A["Resources screen"] --> B["Add resource or edit a person"] --> C["Set each weekday Full day, Half day or Not working"] --> D["Save"]
+  C -->|Cancel| Z["Close the form"]
+  D -->|acknowledged| E["Acknowledged pattern changes effective capacity; existing allocations remain"]
+  D -->|invalid fields, including all days Not working| F["Correct the marked fields"]
   D -->|Refused or unconfirmed| ERR["Open draft shows the error. Check planning status before retrying"]
   D -->|Cancel while saving| Z
+  D -->|stale opening row| Reopen["Reopen on the latest row"]
+  D -->|unchanged edit| Z
+  D -->|create blocked| Hold["Keep the form open"]
 ```
 
 ## Code flow
@@ -37,13 +40,16 @@ flowchart TD
   ACTION -->|Cancel| CLOSE["Close form"]
   ACTION -->|Save| LOCAL{"useResourceSubmit → useEditSubmit → prepareResourceSave"}
   LOCAL -->|Invalid draft| DRAFTERR["Show field error and keep draft"]
-  LOCAL -->|Stale opening row| STALE["Keep draft and ask to reopen"]
-  LOCAL -->|Prepared| PAYLOAD{"saveResource chooses add or update"}
-  PAYLOAD -->|New person| CREATE["addResource sends resource.create"]
+  LOCAL -->|Prepared| BASIS{"useEditSubmit checks opening row for edits"}
+  BASIS -->|stale| STALE["Keep draft and ask to reopen"]
+  BASIS -->|current edit or create| PAYLOAD{"saveResource chooses add or update"}
+  PAYLOAD -->|New person| CREATE["addResource checks local read-only access"]
   PAYLOAD -->|Changed existing person| UPDATE["updateResource sends resource.update with opening updatedAt"]
   PAYLOAD -->|Unchanged edit| CLOSE
-  CREATE --> SERVER{"sendPlanningIntent sends typed resource intent"}
+  CREATE -->|read-only| KEEP["Keep draft open"]
+  CREATE -->|write access| SERVER{"sendPlanningIntent checks readiness and sends the resource intent"}
   UPDATE --> SERVER
+  SERVER -->|Local readiness error| ERROR
   SERVER -->|Refused or unconfirmed| ERROR["Report the write problem if the form is still open"]
   SERVER -->|Valid current receipt| COMMIT["acceptReceipt may apply rows and attempts canonical read. Form can close"]
   COMMIT --> WEEK["buildCapacitySection → resolveEffectiveWorkingWeek intersects company and personal working days"]
@@ -52,4 +58,4 @@ flowchart TD
 
 Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. An unchanged edit yields no intent. Save and the editors are disabled while saving. Footer Cancel remains enabled and a dispatched save can still finish. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, form acknowledgement and subsequent write readiness. The person form seeds weekdays as full days on create and saved states on edit. `validateWorkingDays` requires a working day, and the server enforces a nonempty working pattern with half-days within it. No company-day overlap yields an effective week with no working days. The resource write leaves existing bookings in place.
 
-**Code references:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L129) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L15) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465) · [ResourceAvailabilityFields.tsx](../../apps/frontend/src/components/resources/ResourceAvailabilityFields.tsx#L25) · [WorkingDayPicker.tsx](../../apps/frontend/src/components/common/fields/WorkingDayPicker.tsx#L127) · [validation.ts](../../apps/frontend/src/lib/validation.ts#L77) · [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182) · [workingWeek.ts](../../packages/shared/src/lib/workingWeek.ts#L87) · [capacity.ts](../../packages/shared/src/lib/capacity.ts#L55) · [ResourceForm.test.tsx](../../apps/frontend/src/components/resources/ResourceForm.test.tsx#L691)
+**Code references:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [entity_rules.ts](../../apps/backend/app/services/planning/entity_rules.ts#L129) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning mutation route](../../apps/backend/start/routes/planning.ts#L16) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465) · [ResourceAvailabilityFields.tsx](../../apps/frontend/src/components/resources/ResourceAvailabilityFields.tsx#L25) · [WorkingDayPicker.tsx](../../apps/frontend/src/components/common/fields/WorkingDayPicker.tsx#L127) · [validation.ts](../../apps/frontend/src/lib/validation.ts#L77) · [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182) · [workingWeek.ts](../../packages/shared/src/lib/workingWeek.ts#L87) · [capacity.ts](../../packages/shared/src/lib/capacity.ts#L55) · [ResourceForm.test.tsx](../../apps/frontend/src/components/resources/ResourceForm.test.tsx#L691)

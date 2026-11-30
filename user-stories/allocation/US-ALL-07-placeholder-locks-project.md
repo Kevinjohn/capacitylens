@@ -6,7 +6,7 @@ As an Editor, I want a placeholder’s bound project and activities to stay sele
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → start New allocation on a placeholder lane, or select a work bar and change Assignee to a placeholder
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -14,24 +14,28 @@ As an Editor, I want a placeholder’s bound project and activities to stay sele
 
 ## Acceptance criteria
 
-| Field    | Control | Required/default/conditions                                                                                             |
-| -------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Project  | Select  | Locked for a bound placeholder. Unbound placeholders offer the ordinary Project picker, and can save unattributed work. |
-| Activity | Select  | Required. For a bound placeholder this lists activities for its project and All projects activities.                    |
+| Field    | Control | Required/default/conditions                                                                                                                                                              |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project  | Select  | Locked for a bound placeholder. Unbound placeholders offer the ordinary Project picker. A named Project can be selected, but Save rejects any effective named project for this assignee. |
+| Activity | Select  | Required. For a bound placeholder this lists activities for its project and All projects activities.                                                                                     |
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Start an allocation for a placeholder"] --> Kind{"Placeholder has a bound project?"}
+  A["Start on a placeholder lane or select one as Assignee in an edit"] --> Kind{"Placeholder has a bound project?"}
   Kind -->|yes| Locked["Project is fixed; choose a compatible activity"]
-  Kind -->|no| Ordinary["Use ordinary selectors for unattributed work"]
+  Kind -->|no| Ordinary["Use ordinary selectors; choose unattributed work to save"]
+  Ordinary -->|named project and compatible activity selected| Attributed["Save rejects the project assignment"]
   Locked -->|Save| Check{"Activity and placement valid?"}
   Ordinary -->|Save| Check
   Locked -->|Cancel| Close["Discard unsent draft"]
   Ordinary -->|Cancel| Close
   Check -->|no| Error["Correct the marked field"]
-  Check -->|yes| Save["Submit booking"]
+  Check -->|yes| Save["Follow New allocation or Edit allocation Save"]
+  Save -->|accepted| Saved["See the saved booking"]
+  Save -->|refused| Refused["See the error and keep the draft"]
+  Save -->|unconfirmed| Unknown["Check if the booking saved before retrying"]
 ```
 
 ## Code flow
@@ -41,8 +45,8 @@ flowchart TD
   Form["useAllocationDialogState derives options and effective project"] -->|bound placeholder| Lock["AllocationTargetFields limits Project to the bound project"]
   Form -->|unbound placeholder| Open["Project uses ordinary options"]
   Lock --> Match["Project-specific activity or attributed All projects activity"]
-  Open --> Unattributed["Choose unattributed Internal or All projects work"]
-  Unattributed --> Check
+  Open --> Choice["Choose unattributed Internal or All projects work, or pick a named project"]
+  Choice --> Check
   Match --> Check["parseAllocationIntentDraft → validateAllocationAssignment"]
   Check -->|project mismatch or unbound with attributed project| Field["Activity error; no request"]
   Check -->|valid changed draft| Commit["commit checks live write access and revision; writeEntity independently checks assertAllocationRefs"]
@@ -51,7 +55,7 @@ flowchart TD
   Commit -->|lost or invalid reply| Unknown["Fetch canonical state with fresh history context"]
 ```
 
-An unbound placeholder can save projectless work. The form still displays **Placeholder — locked to its bound project.** for it. This copy does not impose a project lock. Save requires an editable, current draft. Cancel and an unchanged edit close without dispatch.
+An unbound placeholder can save projectless work. The form still displays **Placeholder — locked to its bound project.** for it. This copy does not impose a project lock. See the [create](US-ALL-01-create.md) and [edit](US-ALL-02-edit.md) flows for Save and recovery. Save requires an editable draft, and edits require a current opening basis. Cancel and an unchanged edit close without dispatch.
 
 **Code references:**
 

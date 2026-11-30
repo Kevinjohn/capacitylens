@@ -40,10 +40,9 @@ flowchart TD
 flowchart TD
   ENTRY["ExternalResourceSection EditButton opens ExternalForm with opening row"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepare function"}
+  ACTION -->|Save| FORM["useEditSubmit calls prepare: ExternalForm prepareSave parses Company and Descriptor and builds the external patch"]
   FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
-  FORM -->|Prepared| PREP["ExternalForm prepares name, jobTitle and external capacity defaults"]
-  PREP --> STALE{"useEditSubmit opening basis still current?"}
+  FORM -->|Prepared| STALE{"useEditSubmit opening basis still current?"}
   STALE -->|No| REOPEN["Show form error asking to reopen"]
   STALE -->|Yes| DIFF{"updateResource prepares a changed intent?"}
   DIFF -->|No intent or store blocked| CLOSE

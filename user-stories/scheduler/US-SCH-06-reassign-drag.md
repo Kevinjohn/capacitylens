@@ -15,20 +15,22 @@ As an Editor, I want to drag an allocation onto another resource so that I can r
 ## Acceptance criteria
 
 - Dragging an allocation to another resource reassigns it when valid.
-- The bar appears on the destination resource row.
-- While the write is pending, the proposed bar is faded, marked busy and has pointer interaction disabled. A refusal returns it to the confirmed position. An accepted change can still leave an error if the follow-up read fails.
+- The gesture measures working days against the source and re-places that span using the destination calendar. A straight drop proposes the original start. A horizontal change can move or snap the start. A straight drop can be refused when the destination does not work that day. Pending and confirmed bars appear at the destination when its row and the relevant dates are visible.
+- While the write is pending, the proposed bar is faded, marked busy and has pointer interaction disabled. A refusal restores the confirmed placement. A stale revision or ordinary 409 can refresh the Schedule and restore write availability without a separate warning. A 403 generally uses the shell’s refusal alert. Other surfaced errors can produce a caller notice. An accepted change can still leave an error if the follow-up read fails.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["In Work mode an Editor drags a booking onto a different resource"] --> Preview["The preview shows the proposed row and dates"]
-  Preview -->|Cancel or release without another destination| Idle["Clear the preview; no reassignment"]
+  A["In Work mode an Editor drags a booking onto a different resource"] --> Preview["Show target row and dates when the calendar allows. Otherwise preview on the source row"]
+  Preview -->|Cancel| Idle["Clear the preview"]
+  Preview -->|No different resource at release| Same["Follow same-row move or click-to-edit"]
   Preview -->|release| Release["Check the final drop"]
   Release -->|preflight refused| Blocked["The proposed destination start can be refused before sending"]
-  Release -->|eligible change| Pending["Proposed row and dates are shown on the pending bar"]
-  Pending -->|accepted| Saved["See reassigned booking and any advisory"]
-  Pending -->|refused| Error["Show refusal; confirmed bar returns"]
+  Release -->|eligible change| Pending["Show a pending bar if its destination and dates are in view"]
+  Pending -->|accepted| Saved["See the reassigned booking if it is in view, and any advisory"]
+  Pending -->|403 or other surfaced refusal| Error["Confirmed placement returns. The shell or action can show the refusal"]
+  Pending -->|Stale revision or 409| Conflict["Canonical refresh can restore the confirmed bar silently"]
   Pending -->|unconfirmed| Unknown["Check the Schedule to see whether the booking changed"]
   Saved -->|follow-up read fails| Refresh["See read error until a successful refresh"]
 ```
@@ -37,23 +39,26 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Bar["Editable Work-mode AllocationBar starts a body move"] --> Preview["previewGesture tests destination lane and provides a visual preview"]
+  Bar["Editable Work-mode AllocationBar starts a body move"] --> Preview["previewGesture preflights the target calendar and falls back to a source preview when blocked"]
   Preview -->|cancel or lost capture| None["Clear gesture without write"]
   Preview -->|click or source-row drop| Other["Click-to-edit or same-row movement"]
-  Preview -->|different resource at final hit test| Dates["commitPointerGesture resolves proposed dates for target calendar"]
+  Preview -->|drag release| Hit["onCommit remeasures and passes the final target to commitPointerGesture"]
+  Hit -->|Different resource| Dates["Resolve target dates and preflight the effective working day"]
+  Hit -->|No different resource| Other
   Dates -->|calendar preflight fails| Notice["Show working-day drop error; no request"]
   Dates -->|accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
-  Send --> Pending["applyPendingVisualOverlay draws the proposed destination and dates"]
+  Send --> Pending["applyPendingVisualOverlay projects destination and dates. Model visibility still applies"]
   Send --> Commit["commit checks live access and revision; executePlanningIntent reconciles target load"]
-  Commit --> Verify["writeEntity checks target assignment, working day and availability"]
+  Commit --> Verify["writeEntity checks target project binding, working day, start absence and availability bounds"]
   Verify -->|accepted receipt| Done["Show reassignment notice and any advisory"]
-  Commit -->|known refusal| Error["Show refusal; no horizontal-only fallback"]
+  Verify -->|Validation refusal| Error["Refuse the whole move. Caller can display the reason"]
+  Commit -->|Access or revision refusal| Recover["NAV-04 refusal handling. A conflict can refresh silently"]
   Commit -->|lost or invalid reply| Unknown["Canonical read can show complete reassignment; no replay"]
 ```
 
-A zero-column drop can still reassign. It offers the original start and re-places the measured source duration against the target calendar before the drop check.
+The client preflight checks the effective working day. The server also checks whether the start conflicts with personal time off or a company closure, whether scheduled dates fall within availability bounds, and whether project binding permits the assignment. The change is one transaction.
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) distinguishes a refusal, an unconfirmed write, a response discarded after a context switch and an accepted receipt whose follow-up read failed. An advisory or move notice can appear with that read error.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) distinguishes a refusal, an unconfirmed write, a response discarded after a context switch and an accepted receipt whose follow-up read failed. An advisory or move notice can appear with that read error. See [planning error recovery](../navigation/US-NAV-04-persist-error-banner.md) for alert and caller-notice branches.
 
 **Code references:**
 

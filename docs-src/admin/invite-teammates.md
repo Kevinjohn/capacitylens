@@ -5,7 +5,6 @@ prev: false
 next: false
 ---
 
-<span id="invite-teammates"></span>
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
@@ -17,12 +16,12 @@ Admin can do this. An Editor or Viewer who opens **Team & access** sees their ow
 
 ## Send an invitation
 
-![Team & access: Invite someone](../screenshots/flows/admin_invite_editor_form.jpg)
+![Invite someone dialog with Editor selected, an Email field and Create invite](../screenshots/steps/admin_invite_editor_dialog.png)
 
 1. Open **Team & access** and select **Invite someone**.
-2. Choose the **Role**. The dialog spells out what the role can and can't do, and **See all
-   permissions** lists everything. [Roles and permissions](/getting-started/roles-and-permissions)
-   compares the roles.
+2. Choose the **Role**. The dialog summarises the selected role. To inspect your own permissions,
+   use **See all permissions** under **Your access**.
+   [Roles and permissions](/getting-started/roles-and-permissions) compares the roles.
 3. Enter the teammate's email. Only that address can accept the invitation.
 4. Select **Create invite**. CapacityLens emails the link.
 
@@ -43,15 +42,15 @@ join.
 ![Accept invite page showing the company, the invited role, Name, Password and Accept invitation](../screenshots/flows/join_invitation_preview.jpg)
 
 The link shows your company name and the invited role. The invitee enters their name, chooses a
-password and selects **Accept invitation**. An invitation creates a new sign-in, so an address that
-already has one is refused; the installer can record the invitation for that account instead.
+password and selects **Accept invitation**. An invitation creates a new sign-in. Creating, resending
+and accepting an invitation all refuse an address that already has an account. If an existing
+account needs invitation evidence, the installer can record it. The person still has to complete
+the access steps and select **Join company** if they have no membership.
 [Sign-in and access](/sign-in/#join-through-an-invitation) has their steps.
-
-<span id="approve-new-people"></span>
 
 ## Approve new people
 
-![Waiting for approval panel listing an invited address with its role, Approve and Decline](../screenshots/flows/admission_waiting.png)
+![Waiting for approval showing an invited Admin and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
 
 After accepting, the person selects **Ask for access** and appears under **Waiting for approval**
 in **Team & access**, with the role their invitation offered. Select **Approve** to let them in
@@ -66,16 +65,17 @@ you declined by mistake.
 <span id="outstanding-invites"></span>
 <span id="pending-invites"></span>
 
-Invitations not yet accepted are listed under **Outstanding invites**, above your members. Select
-**Revoke** to cancel an invitation that has not expired, or **Resend** to email a fresh link.
+A fresh **Outstanding invites** list shows unexpired invitations. Select **Revoke** to cancel one
+or **Resend** to email a fresh link. If a row expires while the list is open, **Resend** can still
+replace the link while that row is stored. If an unused expired row is gone, create a new
+invitation for the unregistered address. Acceptance removes the row. Someone who already
+accepted should sign in and [check their access](/sign-in/#when-you-see-a-limited-screen).
 
 <span id="change-a-members-role-or-schedule-row"></span>
 
 ## Change a member's role or schedule row
 
 <span id="managing-someone-who-already-joined"></span>
-
-![Members table with role, email, Resource link and row actions](../screenshots/flows/team_access_members.png)
 
 Send new members [See your work](/using/). Members are listed by role, Owner first. Each row offers
 the actions you may take on that member; nobody can change the Owner or their own membership:
@@ -87,9 +87,8 @@ the actions you may take on that member; nobody can change the Owner or their ow
 - **More actions** offers **Suspend**, or **Restore membership** for a suspended member.
 
 You cannot reset another member's password or end their sessions from CapacityLens. A member who
-is locked out selects **Forgot password?** on the sign-in page; the installer can help otherwise.
-
-![Resource link dialog for a linked member, with Remove link to resource available](../screenshots/flows/admin_resource_link_remove.jpg)
+is locked out can select **Forgot password?** when it appears. If the control is unavailable,
+they should contact the installer.
 
 ## Stop access
 
@@ -98,14 +97,13 @@ session, and keeps their role and history. They move to **No longer active** and
 their own; **Restore membership** brings them back with the same role. You cannot suspend yourself
 or the Owner.
 
-Invitations go only to addresses without an account, so a person who has signed in before comes
-back through **Restore membership**, never a new invitation.
+Use **Restore membership** for a suspended member. For an existing account without a membership,
+follow the [existing-account steps](/sign-in/#join-through-an-invitation).
 
 <span id="if-they-come-back-with-a-new-sign-in"></span>
 
 A new account for the same person needs a fresh invitation and an Owner or Admin's approval.
 
-A new installation allows one company. Ask your installer if you need more;
-[Configuration](/self-hosting/configuration) has the setting.
+Each installation serves one company.
 
 Next: [Admin FAQ](/admin/faq) — fix a stuck invitation.

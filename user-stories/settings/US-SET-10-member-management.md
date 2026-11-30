@@ -33,14 +33,16 @@ flowchart TD
 flowchart TD
   team["TeamAccessView resolves members:manage for current access"] -->|Unavailable| hidden["Keep member controls hidden"]
   team -->|Allowed| directory["MembersSection mounts the scoped useTeamDirectory read"]
+  team -->|Effective Owner or Admin outside View as member| approval["Waiting for approval mounts independently"]
   directory -->|Pending or 403 without prior data| hidden
   directory -->|Other failure or 403 after prior success| retry["MembersErrorCard offers Retry"]
   retry --> directory
   directory -->|Accepted| rows["Render directory and eligible row actions"]
   rows --> invites["Start independent listInvitations read after successful members read"]
-  rows -->|invitations:manage| panel["Render InviteMemberPanel"]
+  rows -->|Effective grant includes invitations:manage| panel["Render InviteMemberPanel"]
   invites -->|Read error| notice["Show invitation read error when applicable"]
-  invites -->|Accepted| panel
+  invites -->|Accepted| inviteRows["Supply rows when InviteMemberPanel is mounted"]
+  panel --> visible["Show Invite someone and any available invitation rows"]
 ```
 
 Continue to [Invite a teammate](../team/US-TEAM-02-invite-member.md#code-flow), [Resend or revoke an invitation](../team/US-TEAM-03-manage-invitation.md#code-flow), [Change a member's role or access](../team/US-TEAM-06-change-membership.md#code-flow), [Link a member to a Resource](../team/US-TEAM-07-link-resource.md#code-flow) or [View the company as a member](../team/US-TEAM-08-view-as-member.md#code-flow).

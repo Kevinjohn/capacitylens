@@ -3,7 +3,7 @@
 As a company Editor, I want to find archived records on their owning pages so that I can see what can be restored and what depends on a parent.
 
 **Status:** Current
-**Access:** Owner and Admin have privileged inactive data. Editors have recovery identities. Both require current company access. View as member and Viewer have neither archive view.
+**Access:** The browser offers the privileged section to readers with an effective members:manage grant and the recovery section to Editors with planning:write. Viewers and View as member have neither browser section. Both server reads require current company access.
 **Entry:** Archived sections on Resources, Clients, Projects and Activities
 **Documentation:** [Settings](../../docs-src/using/settings.md)
 **Source:** [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx); [useInactiveCompanyData.ts](../../apps/frontend/src/hooks/useInactiveCompanyData.ts)
@@ -34,10 +34,11 @@ flowchart TD
   entry["ArchivedEntitySection reads the resolved permissions"] -->|members:manage| full["PrivilegedArchivedEntitySection uses useInactiveCompanyData"]
   entry -->|planning:write without members:manage| recovery["ArchiveRecoverySection uses useArchiveRecovery"]
   entry -->|Neither| absent["Omit archived section"]
-  full -->|403| absent
-  full -->|Other read error| notice["Show notice"]
+  full --> state["CompanyStateController checks the effective stored role capability via mayReadInactive"]
+  state -->|403| absent
+  state -->|Other read error| notice["Show notice"]
   recovery -->|Read failed| inline["Show inline alert"]
-  full -->|Projected inactive rows| rows["ArchivedList renders rows for this entity"]
+  state -->|Projected inactive rows| rows["ArchivedList renders rows for this entity"]
   recovery -->|Recovery identities and parent labels| rows
   rows -->|Row archived directly| restore["Offer Restore and hand off to useLifecycleOperations"]
   rows -->|Active row hidden by parent| parent["Show parent reason and link where rendered"]

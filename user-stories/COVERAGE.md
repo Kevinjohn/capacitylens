@@ -1,11 +1,11 @@
 # Capability coverage matrix
 
 This matrix maps user actions to stories across the application, including capabilities that
-previously had no standalone story. Read the linked story for form fields, access conditions
-entry points and implementation sources. **New** means added to the catalogue in this refresh
-not newly implemented functionality.
+previously had no standalone story. Read the linked story for form fields, access conditions,
+entry points and implementation sources. **New** marks an entry added in the catalogue's
+baseline expansion. This refresh keeps those labels and introduces no story IDs.
 
-The inventory covers ordinary pages and their forms, lists and menus; schedule gestures
+The inventory covers ordinary pages and their forms, lists and menus; schedule gestures,
 details, navigation and filtering; public and limited account states; membership and security
 settings, data actions and recovery. Demo-only and operator actions are labelled separately.
 Hidden and removed entries preserve the reason for the feature without implying it is available.
@@ -237,9 +237,9 @@ inventory, not an assertion that every runtime, security or error-path test has 
 | [US-SET-19](settings/US-SET-19-company-admission.md)        | Approve or decline company admission     | Admitted Owner or Admin with live invitation-management authority, outside View as member.                                                                                 | Current | Existing  |
 | [US-SET-20](settings/US-SET-20-allocation-units.md)         | Choose scheduling units                  | Owner, Admin and Editor can change the setting. Viewer can read it.                                                                                                        | Current | New       |
 | [US-SET-21](settings/US-SET-21-overview-access.md)          | Control Overview access                  | Owner, Admin can change; all roles see configured access                                                                                                                   | Current | New       |
-| [US-SET-22](settings/US-SET-22-use-disciplines.md)          | Enable disciplines                       | Owner, Admin, Editor                                                                                                                                                       | Current | New       |
-| [US-SET-23](settings/US-SET-23-inline-activity-creation.md) | Create activities inline                 | Owner, Admin, Editor                                                                                                                                                       | Current | New       |
-| [US-SET-24](settings/US-SET-24-task-field.md)               | Show the Task field                      | Owner, Admin, Editor                                                                                                                                                       | Current | New       |
+| [US-SET-22](settings/US-SET-22-use-disciplines.md)          | Enable disciplines                       | Owner, Admin and Editor can change the setting. Viewer can read it.                                                                                                        | Current | New       |
+| [US-SET-23](settings/US-SET-23-inline-activity-creation.md) | Create activities inline                 | Owner, Admin and Editor can change the setting. Viewer can read it.                                                                                                        | Current | New       |
+| [US-SET-24](settings/US-SET-24-task-field.md)               | Show the Task field                      | Owner, Admin and Editor can change the setting. Viewer can read it.                                                                                                        | Current | New       |
 | [US-SET-25](settings/US-SET-25-example-data.md)             | Add example data                         | Owner, Admin                                                                                                                                                               | Current | New       |
 | [US-SET-26](settings/US-SET-26-anonymise-all-people.md)     | Anonymise all people                     | Owner with current company access, outside View as member.                                                                                                                 | Current | New       |
 | [US-SET-27](settings/US-SET-27-utilisation-visibility.md)   | Choose which utilisation figures to show | Viewer, Editor, Admin and Owner; this device only.                                                                                                                         | Current | New       |

@@ -21,7 +21,9 @@ TLS, disks, collectors, secret stores and external authentication policy cannot 
 an environment acknowledgement is set; those stay Partial where deployment evidence is required.
 Requirement descriptions are not reproduced here; use the [official ASVS 5.0.0 release](https://github.com/OWASP/ASVS/tree/v5.0.0_release) alongside these IDs.
 
-Original 2026-08-18 totals: **200 Pass, 48 Partial, 7 Gap and 90 N/A = 345**. Following the 2026-10-09 local MFA removal, the 2026-10-21 retirement of the automated cryptographic path check, the 2026-10-26 Account Kit update, the 2026-10-27 password hashing update and the 2026-10-27 authentication event update, the current rows total **154 Pass, 57 Partial, 15 Gap and 119 N/A = 345**. These are not a score or certification percentage.
+Original 2026-08-18 totals: **200 Pass, 48 Partial, 7 Gap and 90 N/A = 345**. The current
+rows, including the source-backed download assessment in V5.4, total
+**155 Pass, 57 Partial, 15 Gap and 118 N/A = 345**. These counts do not represent certification.
 
 ## V1 Encoding and sanitization
 
@@ -142,7 +144,12 @@ Original 2026-08-18 totals: **200 Pass, 48 Partial, 7 Gap and 90 N/A = 345**. Fo
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------- | ---------------- | ---------------- |
 | V12.1 TLS configuration | Public TLS/version/ciphers are proxy/operator evidence; no mTLS client; OCSP/ECH not supplied by app                                                                                                               | —       | V12.1.1, V12.1.2 | V12.1.4, V12.1.5 | V12.1.3          |
 | V12.2 Public services   | Documentation mandates public TLS/trusted certificates, but source review cannot verify a deployed endpoint                                                                                                        | —       | V12.2.1, V12.2.2 | —                | —                |
-| V12.3 Other connections | Outbound HTTPS validates certificates; packaged nginx verifies a per-install CA/service identity over TLS 1.2/1.3, while same-host bare-metal HTTP is permitted; public monitoring/operator protocols are external | V12.3.2 | V12.3.1, V12.3.3 | —                | V12.3.4, V12.3.5 |
+| V12.3 Other connections | Current native nginx uses HTTP over loopback and Compose nginx uses HTTP over the private network. The archive-era per-install TLS identity is historical. Configured SMTP verifies the server certificate. The deployed internal route and external monitoring/operator protocols still need deployment evidence. | V12.3.2 | V12.3.1, V12.3.3 | — | V12.3.4, V12.3.5 |
+
+The V12.3 classifications retain the recorded assessment. The current Compose hop uses neither
+internal TLS certificates nor a separately authenticated proxy identity. Its private network
+does not establish either guarantee. Reassess V12.3.1 and V12.3.3–V12.3.5 against the chosen
+deployment before making a new claim.
 
 ## V13 Configuration
 

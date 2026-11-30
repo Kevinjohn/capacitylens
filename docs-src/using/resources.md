@@ -71,19 +71,17 @@ Placeholders and external parties don't have these fields.
 
 Only an Owner or Admin can link a sign-in to a person.
 
-1. Open **Team & access** and select the link icon in the member's row.
-2. Choose an available person. The choice saves immediately.
+1. After the person joins and receives access, open **Team & access**.
+2. Select the link icon in their active member row to open **Link to Resource**.
+3. Choose an available person. The choice saves immediately.
 
 Choose another person to change it, or select **Remove link to resource**. Each member links to
 one person and each person to one member. A link doesn't grant access or create schedule data.
 
-![Resource link dialog for a linked member, with Remove link to resource available](../screenshots/flows/admin_resource_link_remove.jpg)
-
 Only active members and active people can be newly linked. A link to an inactive member or person
 can still be removed. To move a person's link to another member, remove the old link first.
 
-To invite someone and link them at once, use **Invite someone** and its **Link to Resource**
-selector. See [Invite teammates](/admin/invite-teammates).
+For invitations and approval, see [Invite teammates](/admin/invite-teammates).
 
 ## Find people quickly
 
@@ -135,9 +133,10 @@ without deleting anything. Turn the switch back on to restore them.
 Select the delete icon in the person's row and confirm **Archive resource?** Archiving hides them
 from Schedule and the assignee picker but keeps their past bookings.
 
-Admins see the full inactive-data view. Editors can restore an eligible archived resource from the
-inline archive, which exposes only the identity details needed to choose the record. Select
-**Restore** to bring someone back with its planning links. An Owner or Admin can select
+Owners and Admins see the full inactive-data view. Editors can restore an eligible archived
+resource from the inline archive, which shows the identity details needed to choose the record.
+Select **Restore** to make the resource active. It and its eligible bookings and time off appear
+where the resource kind and dependencies are visible. An Owner or Admin can select
 **Anonymise** on an archived resource to replace its name and role with anonymous labels, remove
 its avatar and clear notes from its bookings and time off. The resource and its planning links
 remain; anonymisation can't be undone.

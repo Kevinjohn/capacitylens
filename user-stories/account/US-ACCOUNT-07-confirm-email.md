@@ -3,14 +3,14 @@
 As a signed-in person with an unconfirmed address, I want to confirm my email so that I can continue toward company access.
 
 **Status:** Current
-**Access:** Signed-in person can request a link at the email-confirmation gate. Anyone with a valid confirmation bearer can check and complete it.
-**Entry:** Account access → Email me a confirmation link; emailed link
+**Access:** Signed-in person can request a link at the email-confirmation gate. The inspection and completion API is public with the bearer. The browser link is available while signed out and through the email-confirmation gate. Another limited gate or first-company setup takes precedence.
+**Entry:** Confirm your email address → Email me a confirmation link; emailed link
 **Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx); [en.json](../../apps/frontend/messages/en.json)
 
 ## Acceptance criteria
 
-- **Email me a confirmation link** sends the link and shows **Check your inbox for the confirmation link.** The screen asks the person to contact the administrator if mail is unconfigured or sending fails after link creation. Other request errors display their own messages.
+- **Email me a confirmation link** requests delivery. **Check your inbox for the confirmation link.** can also refer to a recently issued link. The screen asks the person to contact the administrator if mail is unconfigured or sending fails after link creation. Other request errors display their own messages.
 
 | Field        | Control        | Required/default/conditions                               |
 | ------------ | -------------- | --------------------------------------------------------- |
@@ -22,7 +22,7 @@ As a signed-in person with an unconfirmed address, I want to confirm my email so
 
 ```mermaid
 flowchart TD
-  gate["Account access"] --> send["Email me a confirmation link"]
+  gate["Confirm your email address"] --> send["Email me a confirmation link"]
   send -->|Accepted| inbox["Check inbox and open the link, including while signed out"]
   send -->|Mail unavailable or request fails| error["Read the request error"]
   inbox -->|Valid| password["Choose New password and select Confirm address"]
@@ -41,10 +41,10 @@ flowchart TD
 flowchart TD
   gate["AuthProvider renders AccessScreen with the confirmation gate"] --> send["authApi.sendEmailVerification calls EmailVerificationRequestsController.store"]
   send --> check["EmailVerificationRequestsController.store checks mail setup and reads the signed-in account through auth.use(web).getUserOrFail()"]
-  check -->|Mail configured and signed-in account available| kitMail["Account Kit issues and sends the verification link"]
+  check -->|Mail configured and signed-in account available| kitMail["Account Kit issues and sends a verification link when needed"]
   check -->|Mail unavailable| admin["Show contact-admin message"]
   check -->|Session refused| sendError
-  kitMail -->|Accepted| sent["Show delivery acknowledgement"]
+  kitMail -->|Accepted, including recent issue or already verified| sent["Show inbox acknowledgement"]
   kitMail -->|Committed delivery failure| admin
   send -->|Other error| sendError["Show request error"]
   link["VerifyEmail opens the bearer URL from sign-in or the confirmation gate"] --> inspect["authApi.inspectEmailVerification calls EmailVerificationsController.show for non-consuming inspection"]

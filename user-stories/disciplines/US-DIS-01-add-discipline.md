@@ -15,7 +15,7 @@ As an Editor, I want to add a named, coloured discipline so that resources can b
 | Name   | Text field      | Required; initially blank; up to 100 characters after normalization |
 | Colour | Preset swatches | Defaults to discipline colour #2d75da                               |
 
-- **Save** and **Cancel** are disabled during a pending save. Before dispatch, **Cancel** discards the draft. Escape or clicking outside closes a clean form and warns if it has unsaved changes.
+- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - An accepted add appears alphabetically in Disciplines. Its Schedule group appears when it has eligible rows.
 
 ## User flow
@@ -23,7 +23,7 @@ As an Editor, I want to add a named, coloured discipline so that resources can b
 ```mermaid
 flowchart TD
   Open["Open Add discipline"] --> Form["Fill in the required fields"]
-  Form -->|Cancel before sending| Close["Discard the draft"]
+  Form -->|Footer Cancel| Close["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Save["Check inputs and submit"]
   Save -->|invalid| Field["Correct the marked field"]
   Save -->|blocked| Remain["Keep the form open"]
@@ -37,7 +37,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   Open["DisciplineList opens DisciplineForm from Add discipline or the empty-state action"] --> Action{"Form action"}
-  Action -->|Cancel before dispatch| Close["useFormLifetimeClose discards form draft"]
+  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
   Action -->|Save| Prepare["useEditSubmit prepares and validates draft"]
   Prepare -->|invalid| Field["Show field error; keep draft"]
   Prepare -->|valid| Send["addDiscipline → buildCatalogueCreate → catalogue.create"]

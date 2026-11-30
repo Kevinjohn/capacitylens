@@ -8,23 +8,28 @@ As an Editor, I want overall and discipline utilisation summaries so that I can 
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#spot-overwork)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
 ## Acceptance criteria
 
-- With Show Total Utilisation on, the Schedule header shows **Utilisation · {span}**, the average across tracked resources over the visible window.
-- With Show Discipline Utilisation on, each group header other than External shows **{percent}% avg utilisation** for the visible window.
-- Panning or changing **Weeks visible** changes the sample for both figures. A collapsed group shows its hidden-row count in place of the percentage.
+- With Show Total Utilisation on, the Schedule header shows **Utilisation · {span}**, the mean of the per-resource ratios for tracked rows in currently projected groups over the selected window. Rows hidden by group collapse still count. With no tracked rows, the enabled total is 0%.
+- With Show Discipline Utilisation on, an expanded, non-external group with tracked rows shows **{percent}% avg utilisation** for the visible window.
+- Panning or changing **Weeks visible** changes the sample for both figures. Dates with zero availability are excluded from each resource’s ratio. A collapsed group shows its hidden-row count in place of the percentage. Settings offers **Show Discipline Utilisation** while disciplines are enabled; its stored choice can still govern eligible fallback bands.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-  A["Viewer pans or changes Weeks visible"] --> B["Overall and discipline utilisation update for the visible span"]
-  B -->|collapse a group| C["Hidden-row count replaces the group percentage"]
-  C -->|expand| B
+  A["Viewer pans or changes Weeks visible"] --> TOTAL{"Show Total Utilisation on?"}
+  TOTAL -->|Yes and tracked rows remain| B["Show projected tracked-row mean, including rows in collapsed groups"]
+  TOTAL -->|Yes and no tracked rows| ZERO["Show 0% total"]
+  TOTAL -->|No| OFF["Hide total"]
+  A --> GROUP{"Group summary state"}
+  GROUP -->|Collapsed| C["Show hidden-row count"]
+  GROUP -->|Expanded, enabled and with tracked rows| AVG["Show average"]
+  GROUP -->|Expanded external, disabled preference or no tracked rows| NONE["No group percentage"]
 ```
 
 ## Code flow
@@ -45,8 +50,7 @@ flowchart TD
 **Code references:**
 
 - [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
-
-- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L191)
+- [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L199)
 - [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L221)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L98)
 - [schedulerGridDialog.ts](../../apps/frontend/src/components/scheduler/schedulerGridDialog.ts#L6)

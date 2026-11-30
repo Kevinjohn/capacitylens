@@ -52,7 +52,8 @@ Supplementary only once someone is marked Supplementary.
 **My display** changes only the current browser. Each teammate chooses their own
 [display preferences](/using/settings).
 
-Week start and time zone are fixed when the company is created. They are shown under **Data and
-support → Company details**.
+Week start and time zone have no ordinary edit controls after setup. They are shown under **Data and
+support → Company details**. A [full company import](/using/settings#beta-import-contract) replaces
+them with the values in the file.
 
 Next: [Settings](/using/settings) — every setting in detail.

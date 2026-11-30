@@ -14,7 +14,7 @@ As an Owner, Admin, Editor, or Viewer, I want to open the sections available to 
 
 ## Acceptance criteria
 
-- Selecting a permitted destination renders its page and preserves valid deep links; a page address entered with a trailing slash still opens the page; unknown routes show the not-found page. A direct link to Overview or Diagnostics without access, or to Disciplines while disciplines are off, returns to the Schedule. The sidebar lists the working destinations, **Team & access** and **Settings**, then **Help** and **Account**; Diagnostics is reached from Help or the command palette, not the sidebar.
+- Selecting a permitted destination renders its page and preserves valid deep links; a safe trailing-slash page request redirects to the trimmed address with its query preserved. Unmatched page addresses follow [Recover from an unmatched address](US-NAV-18-not-found-route.md). A direct link to Overview or Diagnostics without access, or to Disciplines while disciplines are off, returns to the Schedule. The sidebar lists the working destinations, **Team & access** and **Settings**, then **Help** and **Account**; Diagnostics is reached from Help or the command palette, not the sidebar.
 
 - Tab to **Skip to content** and activate it to move to the main content. Schedule, Capacity Overview and Time off wait for the company date when loading a permitted destination.
 
@@ -23,14 +23,17 @@ As an Owner, Admin, Editor, or Viewer, I want to open the sections available to 
 ```mermaid
 flowchart TD
   human1["Start at any valid application URL"]
-  human2["Choose a permitted sidebar destination, or Diagnostics from Help"]
+  human2["Choose a permitted sidebar or command palette destination, or Diagnostics from Help"]
   human3["Destination page opens"]
   human4["Direct link or reload"]
   human5["requested page opens"]
   human1 --> human2
   human2 --> human3
   human1 --> human4
-  human4 --> human5
+  human4 -->|Known page address| human5
+  human4 -->|Safe trailing slash| TRIM["Redirect to the trimmed URL with its query"]
+  TRIM --> human5
+  human4 -->|Unmatched page address| UNKNOWN["See Page not found or the access screen"]
   human1 -->|Tab then activate Skip to content| SKIP["Move to the main page content"]
   human4 -->|Destination disallowed| SCHEDULE["Return to Schedule"]
 ```
@@ -44,7 +47,10 @@ flowchart TD
   facts["useVisibleRoutes reads role, permission status and company settings"] --> visible["listVisibleRoutes filters the route catalogue"]
   visible --> nav["GatedSidebar renders navigation links; CommandPalette receives the same visible routes"]
   nav --> match["Link selection matches a router route"]
-  direct["Direct URL or bookmark"] --> match
+  direct["Direct URL or bookmark"] --> SLASH{"Safe trailing-slash page request?"}
+  SLASH -->|Yes| REDIRECT["SpaFallbackController redirects and preserves query"]
+  REDIRECT --> match
+  SLASH -->|Ordinary page| match
   match -->|Ordinary child| child["AppShell Outlet renders the child"]
   match -->|Schedule or Time off| date["CompanyDateRoute waits for a company date, or leaves content absent after initial read failure"]
   match -->|Overview or Diagnostics| perm{"Route checks permission"}
@@ -61,4 +67,4 @@ flowchart TD
   nav -->|Skip to content| focus["GatedSidebar anchor targets focusable main"]
 ```
 
-**Code references:** [AppShell.tsx:132](../../apps/frontend/src/components/AppShell.tsx#L132) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [useVisibleRoutes.ts:37](../../apps/frontend/src/components/useVisibleRoutes.ts#L37) · [navLinks.ts:173](../../apps/frontend/src/lib/navLinks.ts#L173) · [AppShell.tsx:132](../../apps/frontend/src/components/AppShell.tsx#L132) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [router.tsx:113](../../apps/frontend/src/router.tsx#L113) · [router.tsx:238](../../apps/frontend/src/router.tsx#L238)
+**Code references:** [AppShell.tsx:132](../../apps/frontend/src/components/AppShell.tsx#L132) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [useVisibleRoutes.ts:37](../../apps/frontend/src/components/useVisibleRoutes.ts#L37) · [navLinks.ts:173](../../apps/frontend/src/lib/navLinks.ts#L173) · [SpaFallbackController](../../apps/backend/app/controllers/spa_fallback_controller.ts#L12) · [Palette page actions](../../apps/frontend/src/components/buildPaletteItems.ts#L88) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [router.tsx:113](../../apps/frontend/src/router.tsx#L113) · [router.tsx:238](../../apps/frontend/src/router.tsx#L238)

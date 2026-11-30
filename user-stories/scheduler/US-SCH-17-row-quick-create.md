@@ -14,8 +14,8 @@ As an Editor, I want to start an allocation from a resource row so that the corr
 
 ## Acceptance criteria
 
-- In Work draw mode, the row **+** (**Add allocation for {name}**) opens **New allocation for {name}** with that resource fixed and the visible left-edge date as the seed. Hours and external work show Start Date and End. Tracked Days and Blocks show a count and computed end.
-- In Time off draw mode the same control is **Add time off for {name}** and opens the time-off form instead; external resources have no **+** in Time off mode.
+- In Work draw mode, the row **+** (**Add allocation for {name}**) opens **New allocation for {name}** with that resource fixed and the visible left-edge date as a one-day seed. Hours and external work show **Start Date** and **End**. Tracked Days and Blocks show **Start Date**, a counted **Days over** and an **Ends {date}** hint. Days also shows **Days of work**.
+- In Time off draw mode the same control is **Add time off for {name}** and opens the time-off form with a preselected, changeable resource and equal literal start/end dates; external resources have no **+** in Time off mode.
 - The control appears only for Editors, Admins and Owners.
 
 ## User flow
@@ -23,8 +23,8 @@ As an Editor, I want to start an allocation from a resource row so that the corr
 ```mermaid
 flowchart TD
   A["Editor selects + on an eligible resource row"] --> Mode{"Current mode?"}
-  Mode -->|Work| Work["Open New allocation for that resource at the visible start"]
-  Mode -->|Time off on a person or placeholder| Off["Open Add time off with that resource and date"]
+  Mode -->|Work| Work["Open New allocation with one date seeded at the visible start"]
+  Mode -->|Time off on a person or placeholder| Off["Open Add time off with changeable resource and literal one-day range"]
 ```
 
 ## Code flow

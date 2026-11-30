@@ -8,21 +8,22 @@ As an Editor, I want today marked on the timeline so that I can orient myself wi
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#change-the-weeks-on-screen)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
 ## Acceptance criteria
 
-- When today, in the company time zone, falls within the loaded timeline range, a vertical line marks it on every resource row; when day columns are shown, the date header also highlights today. After navigating to a range that excludes today, neither appears.
-- After midnight in the company time zone, the marker moves on the next successful eligible planning read. The visible session check runs every minute and also rechecks on focus or visibility changes.
+- When today, in the company time zone, falls within the loaded timeline range, a vertical line marks it on every resource row; when day columns are shown, the date header also highlights today. Both cues can remain on the materialised timeline while scrolled outside the viewport. They are absent when today is outside the materialised range.
+- After midnight in the company time zone, the marker moves on the next successful eligible planning read. For a visible tab with a selected company, the session check runs every minute and on qualifying focus or visibility changes. A successful eligible check can trigger the planning read.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   A["Viewer opens or pans the Schedule"] --> B{"Company Today inside the loaded timeline?"}
-  B -->|yes| Marks["Show row line and highlight Today when day headers render"]
+  B -->|yes| Marks["Render row line and day-header highlight where enabled"]
+  Marks -->|Pan the cues out of view| CLIP["The cues can remain on the loaded timeline off screen"]
   B -->|no| None["Show no Today marker"]
   A -->|next successful eligible read| New["Apply company Today and redraw markers for the loaded range"]
   New --> B

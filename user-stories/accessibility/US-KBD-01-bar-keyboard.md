@@ -33,24 +33,18 @@ flowchart TD
 
 ## Code flow
 
-The allocation mutation and server checks are traced in [US-ALL-02](../allocation/US-ALL-02-edit.md#code-flow). The keyboard path uses the live store action after gesture checks. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for receipt and read recovery.
+The keyboard gesture joins [Edit an allocation](../allocation/US-ALL-02-edit.md#code-flow) at `updateAllocation`. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the shared receipt and read recovery.
 
 ```mermaid
 flowchart TD
-  lane["ResourceLane BarsLayer renders AllocationBar and makes the layer inert in Time off mode"] --> bar["Work mode: AllocationBar handles keydown"]
-  bar --> repeat{"Repeated keydown?"}
-  repeat -->|yes| ignore["Leave the bar unchanged"]
-  repeat -->|no| escape{"Escape with open popover and no drag?"}
-  escape -->|yes| hide["closePopoverOnEscape hides the popover"]
-  escape -->|no| edit{"useCanEdit allows editing?"}
-  edit -->|no| ignore
-  edit -->|Enter or Space| open["activateBarFromKeyboard calls onEdit with allocation ID when supplied"]
-  edit -->|Left or Right without Ctrl or Meta| nudge["nudgeBarFromKeyboard calls nudge with move, Alt start resize or Shift end resize"]
-  nudge --> calc{"nudgeAllocation finds a valid changed span?"}
-  calc -->|no| skip["Blocked or unchanged gesture sends no write"]
-  calc -->|yes| save["saveKeyboardGesture calls live updateAllocation; days-mode resize includes rescaled hours"]
-  save -->|changed| focus["Report cap if needed, schedule focus on mounted bar in same company, and announce capacity once planning is no longer writing"]
-  save -->|refused or unconfirmed| failure["Surface applicable error or planning recovery"]
+  lane["ResourceLane renders bars; the layer is inert in Time off mode"] --> key["Work mode: dispatchBarKeyboardAction ignores repeated keydown"]
+  key -->|Escape with open popover and no drag| hide["closePopoverOnEscape hides the popover, including for Viewers"]
+  key -->|Editing allowed, Enter or Space| open["activateBarFromKeyboard calls onEdit when supplied"]
+  key -->|Editing allowed, Left or Right without Ctrl or Meta| calc["nudgeAllocation resolves move, Alt start resize or Shift end resize"]
+  calc -->|Blocked or unchanged| skip["No write; show the applicable warning"]
+  calc -->|Changed and valid| save["saveKeyboardGesture calls updateAllocation with dates and rescaled hours for Days-mode resize"]
+  save -->|Changed| focus["Report a cap if needed; restore focus if still mounted in the same company; announce capacity once settled"]
+  save -->|Refused or unconfirmed| failure["Show the error or shared planning recovery"]
 ```
 
 **Code references:** [ResourceLane.tsx:34](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34) · [AllocationBar.tsx:28](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L28) · [AllocationBar.tsx:113](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L113) · [AllocationBar.tsx:153](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L153) · [useAllocationGesture.ts:451](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L451) · [useAllocationGesture.ts:362](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L362) · [useAllocationGesture.ts:398](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L398)

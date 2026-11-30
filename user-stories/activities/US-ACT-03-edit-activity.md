@@ -16,15 +16,15 @@ As an Editor, I want to edit an activity name, kind or project so that its catal
 | Kind    | Segmented choice | Current kind prefilled; options in order: Internal, All projects, Project-specific                                                                                                                                                    |
 | Project | Picker           | Shown and required for Project-specific. Offers active projects, labeled with the client where available. The supplied archived or missing current reference appears as a disabled fallback. Changing to another kind clears Project. |
 
-- **Save** and **Cancel** are disabled during a pending save. Before dispatch, **Cancel** discards the draft. Escape or clicking outside closes a clean form and warns if it has unsaved changes.
-- If the kind changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt leaves the form open and the draft unsaved.
+- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- If the kind changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt declines the confirmed resend and keeps the draft open.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   Open["Open Edit activity"] --> Form["Change the permitted fields"]
-  Form -->|Cancel before sending| Close["Discard the draft"]
+  Form -->|Footer Cancel| Close["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Save["Check inputs and opening values"]
   Save -->|invalid| Field["Read the field error and keep the draft"]
   Save -->|stale| Reopen["Reopen the form to edit current values"]
@@ -45,7 +45,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   Open["ActivityList opens ActivityForm from Edit"] --> Action{"Form action"}
-  Action -->|Cancel before dispatch| Close["Discard unsent draft"]
+  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
   Action -->|Save| Prepare["useEditSubmit runs prepareSave and checks opening updatedAt"]
   Prepare -->|invalid| Field["Mark field; retain draft"]
   Prepare -->|stale| Stale["Ask member to reopen the form"]
@@ -63,7 +63,7 @@ flowchart TD
   Consent -->|declined or refused| Keep["Keep the draft open"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. The active list excludes hidden ancestry. Changing the project clears the phase. [Restoration consent](../REFERENCE.md#restoration-consent) covers the counted prompt, rollback, recheck and clearing history on an actual kind change.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. The active list excludes hidden ancestry. Changing Project or leaving Project-specific clears the local phase immediately, even if you return to the original Project and Kind. A name-only edit preserves it. [Restoration consent](../REFERENCE.md#restoration-consent) covers the counted prompt, rollback, recheck and clearing history on an actual kind change.
 
 **Code references:**
 

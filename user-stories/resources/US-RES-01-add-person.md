@@ -44,10 +44,9 @@ flowchart TD
 flowchart TD
   ENTRY["ResourceList opens person ResourceForm"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepare function"}
+  ACTION -->|Save| FORM["useEditSubmit calls prepare: prepareResourceSave parses person fields and builds working-pattern and availability patch"]
   FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
-  FORM -->|Prepared| PREP["useResourceSubmit prepares person fields, availability and working pattern"]
-  PREP --> CREATE{"addResource → buildResourceCreate"}
+  FORM -->|Prepared| CREATE{"addResource → buildResourceCreate"}
   CREATE -->|Blocked| HOLD["Keep form open"]
   CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
   SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]

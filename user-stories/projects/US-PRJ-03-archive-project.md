@@ -11,7 +11,7 @@ As an Editor, I want to archive a project so that its work leaves active views w
 ## Acceptance criteria
 
 - Selecting **Archive {name}** opens **Archive project?** with **Archive** and **Cancel** controls.
-- The dialog explains that phases and allocations are hidden and restorable, and states no count. After **Archive**, a notice reports the hidden phases and allocations when there are any.
+- The confirmation says the project will be hidden from the Schedule and can be restored by an Owner, Admin or Editor. After an accepted archive, a separate notice shows how many phases or allocations were newly hidden when applicable.
 - **Cancel** closes the dialog without archiving. **Archive** archives the record.
 - The archived record appears in its archived section with a **Restore** control.
 
@@ -49,7 +49,8 @@ Only the project row gets `archivedAt`. Its active projection hides dependent ph
 - [ConfirmRemoveDialog](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L44)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
 - [Archive projection](../../packages/shared/src/domain/lifecycle/projection.ts#L36)
-- [Impact notice](../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
+- [Confirmation copy](../../apps/frontend/messages/en.json#L742)
+- [Impact notice](../../apps/frontend/src/lib/archiveImpactCopy.ts#L27)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Archived records](../REFERENCE.md#archived-records)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

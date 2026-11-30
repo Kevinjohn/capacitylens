@@ -1,6 +1,6 @@
 ---
 title: Install and run CapacityLens
-description: Clone CapacityLens at a release tag, build it, configure HTTPS and backups, and hand the service to its Owner.
+description: Choose instructions for your CapacityLens release, then configure HTTPS and backups and hand the service to its Owner.
 prev: false
 next: false
 ---
@@ -9,8 +9,10 @@ next: false
 
 CapacityLens runs as one Node process and stores company data in SQLite. These steps are for
 whoever manages your hosting. That person also handles backups, upgrades and service health.
-The expected installation is a clone of the repository at a release tag, with an HTTPS proxy on
-the same machine.
+Start at [Install CapacityLens](/self-hosting/install#choose-instructions-for-your-release) to
+choose instructions for your release. The published `v0.75.0-alpha.1` uses a release archive.
+The steps below describe the current source and apply to releases that support installation from
+a repository clone.
 
 1. **Clone** the repository at a release tag, then run `pnpm install --frozen-lockfile` and
    `pnpm run build`.
@@ -20,9 +22,9 @@ the same machine.
 
 [Install without Docker](/self-hosting/install-without-docker) gives the exact Linux commands;
 [Deploy on a managed host](/self-hosting/managed-vps/) explains the process-manager requirements.
-[Docker support](/self-hosting/install-with-docker) remains optional; each release publishes images,
-and the Compose stack includes its own proxy with optional built-in HTTPS. For the native
-installation, a proxy in a separate container or on another machine is not supported.
+[Docker support](/self-hosting/install-with-docker) is available for releases that publish both
+images. That Compose stack includes an optional HTTPS proxy. For a native installation, run the
+proxy on the same host and connect it to the application's loopback listener.
 
 Before handover, read [Configuration](/self-hosting/configuration),
 [TLS and networking](/self-hosting/tls-and-networking), [Backups and restore](/self-hosting/backups-and-restore),

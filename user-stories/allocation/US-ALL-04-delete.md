@@ -6,7 +6,7 @@ As an Editor, I want to delete an allocation that is no longer needed so that th
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → work bar → Edit allocation → Delete
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -25,6 +25,8 @@ flowchart TD
   A["Open an allocation and choose Delete"] --> Confirm["Review confirmation; repeating bookings offer one or future occurrences"]
   Confirm -->|Cancel| Keep["Keep the saved booking"]
   Confirm -->|confirm choice| Pending["Confirmation closes; affected bars can look pending"]
+  Pending -->|row disappeared| Missing["No deletion request is sent"]
+  Pending -->|future scope and series disappeared| Error
   Pending -->|accepted| Gone["Selected bookings leave the Schedule; Undo if available"]
   Pending -->|refused| Error["See the error in the edit form"]
   Pending -->|unconfirmed| Unknown["Check which bookings are still present before trying again"]
@@ -43,7 +45,8 @@ flowchart TD
   Series -->|This occurrence or future| Close
   Close --> Check["deleteAllocation or deleteAllocationSeriesFrom resolves current row"]
   Check -->|missing or viewer| Noop["No request"]
-  Check --> Send["allocation.delete, with scope future for the series tail"]
+  Check -->|future scope and current row has no seriesId| Local["Report local error in edit dialog; no request"]
+  Check -->|writable current row and requested scope exists| Send["allocation.delete, with scope future for the series tail"]
   Send --> Pending["applyPendingVisualOverlay marks the selected bars pending until confirmed rows change"]
   Send --> Commit["commit authorizes and checks revision; executePlanningIntent soft-deletes a restoration group"]
   Commit -->|committed receipt| Gone["Reconcile removals; useAllocationDialogInputs closes when row disappears"]
@@ -51,7 +54,7 @@ flowchart TD
   Commit -->|lost or invalid reply| Unknown["Canonical refetch can already omit the row; no replay"]
 ```
 
-For future scope, `resolveSeriesFrom` selects rows in the same series beginning at or after the selected start. The transaction records one recoverable deletion group. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers confirmed removals, refresh failures and uncertain responses.
+For future scope, `resolveSeriesFrom` selects rows in the same series beginning at or after the selected start. The transaction records one recoverable deletion group. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers eligible recovery. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers confirmed removals, refresh failures and uncertain responses.
 
 **Code references:**
 

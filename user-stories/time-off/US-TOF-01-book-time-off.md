@@ -32,9 +32,10 @@ flowchart TD
   Schedule -->|row + or accepted draw| Seed["Open with resource and date span prefilled"]
   Form --> Edit["Choose resource, dates and type"]
   Seed --> Edit
-  Edit -->|Cancel| Cancel["Discard the unsent draft"]
+  Edit -->|Footer Cancel| Cancel["Dismiss the form; a dispatched save may finish"]
   Edit -->|choose a repeat| Repeat["Review time-off repeat options"]
   Edit -->|Save one entry| Send["Validate fields and submit"]
+  Send -->|write blocked locally| Blocked["Keep the form open"]
   Send -->|accepted| Done["Close form; eligible entry appears in the forward list and Schedule"]
   Send -->|invalid or refused| Error["Review the error and keep the draft"]
   Send -->|unconfirmed| Unknown["Check whether the entry already exists"]
@@ -48,18 +49,19 @@ flowchart TD
   Row["ResourceActions + in Time off mode"] -->|non-external, visible left edge| Form
   Draw["Time off lane gesture → openDrawDialog"] -->|allowed start| Form
   Draw -->|blocked or cancelled| Noop["No form or request"]
-  Form -->|Cancel| Noop
+  Form -->|Footer Cancel| Dismiss["Dismiss form; a dispatched save may finish"]
   Form --> Check["useEditSubmit runs prepareTimeOffSave"]
   Check -->|invalid| Field["Field error, draft stays open"]
-  Check -->|one-off| Send["persistNewTimeOff → addTimeOff sends timeOff.create"]
-  Check -->|repeat| Repeat["addRepeatedTimeOff sends timeOff.repeat"]
-  Send --> Commit["commit checks live write access and revision; writeEntity validates resource, range and restricted note"]
+  Check -->|one-off| Persist["persistNewTimeOff calls addTimeOff"]
+  Check -->|repeat| Repeat["Follow US-TOF-07"]
+  Persist -->|blocked| Keep["useEditSubmit keeps draft open"]
+  Persist -->|ready to send timeOff.create| Commit["commit checks live write access and revision; writeEntity validates resource, range and restricted note"]
   Commit -->|accepted receipt| Close["Clear form; list can show entry when end overlaps the company week or later"]
   Commit -->|known refusal| Error["Form error and release submit guard; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show entry; reset history without replay"]
 ```
 
-The form disables controls during Save. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the shared transaction and refresh outcomes. [Lane drawing](../scheduler/US-SCH-03-draw-time-off.md) and [row quick-create](../scheduler/US-SCH-17-row-quick-create.md) trace the Schedule entry. The repeat path continues in [US-TOF-07](US-TOF-07-repeat-time-off.md).
+**Save** is disabled while pending. Footer **Cancel** stays enabled and dismisses the form. A dispatched write can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the shared transaction and refresh outcomes. [Lane drawing](../scheduler/US-SCH-03-draw-time-off.md) and [row quick-create](../scheduler/US-SCH-17-row-quick-create.md) trace the Schedule entry. The repeat path continues in [US-TOF-07](US-TOF-07-repeat-time-off.md).
 
 **Code references:**
 

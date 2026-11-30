@@ -13,7 +13,7 @@ As a hosting operator, I want to install and upgrade the release so that one age
 - In the native guide, the operator builds the tagged release, configures its private environment, SQLite path and HTTPS origin, and runs `app:upgrade` using the service environment. A fresh database is initialised. For an existing database, the command verifies a pre-migration backup before running pending migrations.
 - A backup, migration or migration-record failure stops the upgrade and the operator keeps the service stopped for recovery. The migration check confirms that the running build's migration names are recorded.
 - After startup, `/health/ready` returns 200 on a ready database or 503 on a failed readiness check. Check startup or scheduled backup outcomes separately. Scheduling requires a configured local backup directory.
-- To start a new installation, the registered Account Admission command `admission:bootstrap` takes the first identity's email, with the documented `--role=viewer`. The operator gives the printed link to the recipient privately. The recipient [opens the link](../team/US-TEAM-04-accept-invitation.md), [accepts it](../account/US-ACCOUNT-06-sign-up.md) and signs in if prompted, then follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
+- To start a new installation, the registered Account Admission command `admission:bootstrap` takes the first identity's email, with the documented `--role=viewer`. The command issues an unscoped invitation and records approval awaiting that recipient in the same transaction. The operator gives the printed link to the recipient privately. The recipient [opens the link](../team/US-TEAM-04-accept-invitation.md), [accepts it](../account/US-ACCOUNT-06-sign-up.md) and signs in if prompted. Acceptance attaches the stored approval to the new identity. The optional domain restriction still applies. The Viewer role is invitation evidence; only company setup grants Owner. The recipient then follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
 
 ## User flow
 
@@ -47,7 +47,9 @@ flowchart TD
   ready -->|Failed| fail["Return 503 if the service is reachable"]
   service -->|Local backup directory configured| scheduler["BackupProvider starts backup and daily scheduling separately"]
   okay -->|New installation| bootstrap["Ace runs the registered Account Admission admission:bootstrap command with the documented inputs"]
-  bootstrap --> handoff["Printed link hands off to invitation acceptance and first-company setup"]
+  bootstrap --> issued["Account Admission issues an unscoped invitation and saves its waiting approval atomically"]
+  issued --> handoff["Deliver the printed link privately; acceptance attaches approval to the new identity"]
+  handoff --> setup["Apply configured admission rules, then hand off to first-company setup for Owner grant"]
 ```
 
 The [tagged container guide](../../docs-src/self-hosting/install-with-docker.md) covers the container route. The [disposable demo](../data/US-DAT-06-seed-and-no-reseed.md) covers evaluation on temporary storage.
@@ -58,7 +60,7 @@ The [tagged container guide](../../docs-src/self-hosting/install-with-docker.md)
 - [Stage and validate a restore](../../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage to an unused path with no sidecars. Select it in the service configuration, upgrade and verify the company before resuming use. Keep the prior database during recovery.
 - [Recover the password of a locked-out sole Owner](../../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owner-s-local-password). `owner:reset-password` takes the Owner email and `--confirm-server-stopped`. The command issues a one-use link and records the recovery before printing it. If audit fails after issuance, the link remains undisclosed and expires.
 - [Recover first-company setup](../../docs-src/self-hosting/faq.md#who-creates-the-first-company) with `company:initialize` using an existing admitted identity's email, company name and `--confirm-server-stopped`. This is for an empty installation where browser setup is unavailable.
-- [Record evidence for an existing account](../../docs-src/sign-in/index.md#join-through-an-invitation) via `admission:grant-invitation`. This gives invitation evidence. The person still needs to meet admission requirements and [join the company](../account/US-ACCOUNT-09-limited-access.md) if no membership exists.
+- [Record evidence for an existing account](../../docs-src/sign-in/index.md#join-through-an-invitation) via `admission:grant-invitation`. The command finds the existing account by email and can record evidence before address verification. The person still needs a verified address and must meet admission requirements and [join the company](../account/US-ACCOUNT-09-limited-access.md) if no membership exists.
 - [Replace a disposable installation](../../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) via `app:reset`. Supply an unused destination with no sidecars, `--confirm-server-stopped` and `--disposable` in a non-production installation. Switch the service path only after success. On failure preserve the verified recovery files and partial destination.
 
 The stopped-server flag records the operator's confirmation. The product also checks its database ownership conditions. See [Operator actions](../REFERENCE.md#operator-actions) for command boundaries.

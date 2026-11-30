@@ -15,8 +15,8 @@ As an Editor, I want toolbar Undo and Redo controls so that I can reverse or rea
 ## Acceptance criteria
 
 - **Undo** and **Redo** reverse and reapply eligible acknowledged planning changes. They are shown only for writers. A direction is enabled when planning is ready and the server last reported an available step for this page’s history.
-- History belongs to the current page, signed-in session and company revision. Up to 50 entries are retained for the last writer. A same-revision re-read can keep them. Reloading, a different writer or lost acknowledgement can end the sequence. The server discards history for changes it cannot reverse, privacy, code-name or activity-kind changes that clear recovery, anonymisation and import.
-- Confirmed refusal is reported and a fresh read supplies the resulting history availability. Only eligible refused steps trigger server-side cleanup. A lost/invalid receipt or reused mutation identity can leave the result uncertain, so the application reads without replay and asks the user to check the current plan.
+- History belongs to the current page, signed-in session and company revision. Up to 50 entries are retained for the last writer. A same-revision re-read can keep them. Reloading, a different writer or lost acknowledgement can end the sequence. Client history availability can disappear while an obsolete server record remains. The server discards history for changes it cannot reverse, privacy, code-name or activity-kind changes that clear recovery, anonymisation and import.
+- A 401 drops planning scope and rechecks sign-in. Other definite refusals start a read to reconcile history availability. A stale revision, 409 or 403 can reconcile without a visible notice: the toolbar suppresses its toast and the refresh can clear the shell refusal. Other errors can have a caller notice. Only eligible refused steps trigger server-side cleanup. A lost/invalid receipt or reused mutation identity can leave the result uncertain, so the application reads without replay and asks the user to check the current plan.
 
 ## User flow
 
@@ -26,7 +26,9 @@ flowchart TD
   READY -->|No| DISABLED["Button stays disabled"]
   READY -->|Yes| SELECT["Select Undo or Redo"]
   SELECT -->|Acknowledged| RESULT["The reversed or reapplied change can appear"]
-  SELECT -->|Refused| REPORT["Notice explains the problem; updated history follows the server check"]
+  SELECT -->|Stale revision, 409 or 403| SILENT["The latest data and history availability can return silently"]
+  SELECT -->|Other surfaced refusal| REPORT["The shell or toolbar can show the error. Refreshed data supplies history availability"]
+  SELECT -->|Session lost| SIGNIN["App rechecks sign-in"]
   SELECT -->|Unconfirmed| CHECK["Check current planning data before trying again"]
   RESULT -->|Canonical read still pending or failed| DISABLED
 ```
@@ -42,31 +44,35 @@ flowchart TD
   UNDO --> ROUTE["Admitted effective guard and company membership precede controllers"]
   REDO --> ROUTE
   ROUTE -->|Allowed| CTRL["Undo or Redo controller validates params and body before calling runPlanningHistoryStep with signIn, companyId, step and input"]
-  ROUTE -->|Refused| REFUSE
-  CTRL -->|Request invalid| REFUSE["Return validation refusal"]
+  ROUTE -->|Refused| ACCESS["Return route access refusal"]
+  CTRL -->|Request invalid| INPUT["Return request validation refusal"]
   CTRL -->|Valid| SERVICE["runPlanningHistoryStep enters withActor. stepPlanningHistory checks access, mutation identity and revision"]
   SERVICE --> PICK["Find current company, actor, session, history ID and revision; apply stored inverse or forward"]
   PICK -->|Success| COMMIT["Commit rows, audit, revision and updated history; return projected receipt"]
-  PICK -->|Eligible domain or Vine refusal| CLEANUP["Roll back primary transaction, then re-authorize and abandon matching history in a separate transaction"]
-  PICK -->|Empty or other refusal| REFUSE
+  PICK -->|ValidationRefusalException or nonexcluded PlanningOperationException| CLEANUP["Roll back the actor transaction. Check live planning access and delete only exact matching ownership and revision in a new transaction"]
+  PICK -->|Empty or other refusal| REFUSE["Return step refusal"]
   SERVICE -->|Stale or reused identity, or other ineligible refusal| REFUSE
   CLEANUP --> REFUSE
   COMMIT --> ACK["acceptReceipt applies eligible rows then attempts canonical read for availability"]
-  REFUSE -->|Definite current refusal| CACHE["planningCache records refusal and reconciles history"]
+  ACCESS -->|401| AUTH["Drop planning scope and recheck sign-in"]
+  ACCESS -->|Other definite refusal| CACHE["Client reconciles history availability"]
+  INPUT --> CACHE
+  REFUSE -->|Definite current refusal| CACHE
+  CACHE -->|Stale revision, 409 or 403 and refresh succeeds| QUIET["History availability returns without caller toast"]
   REFUSE -->|Reused identity| UNKNOWN["settleUnconfirmed switches history ID and reads without replay"]
   COMMIT -->|Invalid receipt| UNKNOWN
   UNDO -->|No answer, timeout or server failure| UNKNOWN
   REDO -->|No answer, timeout or server failure| UNKNOWN
 ```
 
-A failed cleanup can itself return a failure after the primary step rolled back. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for scope loss, replay prevention, acknowledgement and readiness.
+A failed cleanup can itself return a failure after the primary step rolled back. Request validation precedes the service, and only eligible exceptions from inside the actor transaction can start cleanup. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for scope loss, replay prevention, acknowledgement and readiness.
 
-**Code references:** [planning_undo_controller.ts:15](../../apps/backend/app/controllers/planning_undo_controller.ts#L15) · [planning_redo_controller.ts:15](../../apps/backend/app/controllers/planning_redo_controller.ts#L15) · [planning_history_step_service.ts:23](../../apps/backend/app/services/planning/planning_history_step_service.ts#L23) · [planningCache.ts:622](../../apps/frontend/src/data/planning/planningCache.ts#L622) ·
+**Code references:** [planning_undo_controller.ts:15](../../apps/backend/app/controllers/planning_undo_controller.ts#L15) · [planning_redo_controller.ts:15](../../apps/backend/app/controllers/planning_redo_controller.ts#L15) · [planning_history_step_service.ts:23](../../apps/backend/app/services/planning/planning_history_step_service.ts#L23) · [planningCache.ts:622](../../apps/frontend/src/data/planning/planningCache.ts#L622)
 
 - [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L14)
 - [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L54)
 - [planningReadiness.ts](../../apps/frontend/src/data/planning/planningReadiness.ts#L14)
-- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L199)
+- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L219)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L620)
 - [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L126)
 - [planning_undo_controller.ts](../../apps/backend/app/controllers/planning_undo_controller.ts#L8)

@@ -14,7 +14,7 @@ Every story includes a plain-language user flowchart and a Mermaid diagram of th
 with links to its implementation sources.
 
 Status describes source-reviewed availability, not a browser test result. See the reference for
-status definitions. Guide and implementation links live with each story; tests remain in the test suite.
+status definitions. Each story links to its guide and implementation. Coverage links, where present, point to supporting tests.
 
 ## Accessibility
 

@@ -14,7 +14,7 @@ As an Editor, I want quick-create to use the date at the left edge of the visibl
 
 ## Acceptance criteria
 
-- The row **+** seeds the date at the left edge of the visible timeline. Hours and external work start with equal Start Date and End. Time off starts with equal Start and End. Tracked Days and Blocks use a count and computed end. Work quick-create can seed a date that the allocation form refuses on Save.
+- The row **+** seeds the date at the left edge of the visible timeline. Hours and external work start with equal **Start Date** and **End**. Time off starts with equal literal **Start** and **End** and a preselected, changeable resource. Tracked Days and Blocks show **Start Date**, a counted **Days over** and an **Ends {date}** hint. Days also shows **Days of work**. Work quick-create can seed a date that the allocation form refuses on Save.
 
 ## User flow
 
@@ -22,7 +22,7 @@ As an Editor, I want quick-create to use the date at the left edge of the visibl
 flowchart TD
   A["Editor pans to another date range"] --> B["Select + on an eligible resource row"]
   B --> Mode{"Current mode?"}
-  Mode -->|Work| Work["The new allocation starts at the visible left edge"]
+  Mode -->|Work| Work["One date seeds the new allocation at the visible left edge"]
   Mode -->|Time off| Off["The time-off form starts and ends on the visible left edge"]
 ```
 
@@ -35,10 +35,10 @@ flowchart TD
   Seed -->|Time off, tracked row| Off["SchedulerDialog opens TimeOffForm with literal dates"]
   Seed -->|Work| Work["SchedulerDialog opens AllocationDialog"]
   Work -->|external or Hours| Dates["AllocationScheduleFields shows Start Date and End"]
-  Work -->|tracked Days or Blocks| Counted["AllocationScheduleFields shows counted span"]
+  Work -->|tracked Days or Blocks| Counted["AllocationScheduleFields shows Start Date, Days over and the Ends date hint. Days also shows Days of work"]
 ```
 
-`useVisibleStartDate` falls back to a materialized date when the live geometry cannot supply one. Time off + is absent for external rows. This flow ends at form initialization. [US-ALL-01](../allocation/US-ALL-01-create.md) and [US-TOF-01](../time-off/US-TOF-01-book-time-off.md) trace persistence and dismissal.
+`useVisibleStartDate` falls back to a materialised date when the live geometry cannot supply one and then to `ui.originDate` if no materialised date exists. Time off + is absent for external rows. This flow ends at form initialization. [US-ALL-01](../allocation/US-ALL-01-create.md) and [US-TOF-01](../time-off/US-TOF-01-book-time-off.md) trace persistence and dismissal.
 
 **Code references:**
 

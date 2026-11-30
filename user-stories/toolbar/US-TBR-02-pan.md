@@ -8,7 +8,7 @@ As a company member, I want to pan one week backward or forward so that I can mo
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Change the weeks on screen](../../docs-src/using/read-the-schedule.md#change-the-weeks-on-screen)
 
 **Source:** [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx)
 
@@ -38,9 +38,9 @@ flowchart TD
   Window --> Cues["applyVisibleUtilisation sums existing confirmed planning capacity over those dates"]
 ```
 
-Prev and Next are available to Schedule readers. The action changes display state only; it sends no request.
+Prev and Next are available to Schedule readers. The action only changes the timeline origin. The planning refresh subscriber reacts to active-company changes, so panning sends no request.
 
-**Code references:** [resolveWeekStartSnapTarget.ts:59](../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L59) · [useSchedulerGridModel.ts:199](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L199) ·
+**Code references:** [resolveWeekStartSnapTarget.ts:59](../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L59) · [useSchedulerGridModel.ts:199](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L199)
 
 - [ToolbarDateNavigation.tsx](../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx#L35)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L195)

@@ -29,8 +29,8 @@ sudo env NODE_ENV=production HOST=127.0.0.1 PORT=0 LOG_LEVEL=error \
   APP_URL=https://127.0.0.1 CAPACITYLENS_PUBLIC_URL=https://127.0.0.1 pnpm run build
 ```
 
-Then upgrade the database from the build directory, with the same environment used by the service,
-and start the service:
+Run the upgrade from the new build directory as the service user and with the service's
+environment file. Keep the service stopped until this command exits successfully.
 
 ```bash
 cd /opt/capacitylens/apps/backend/build
@@ -39,7 +39,6 @@ sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
   -p EnvironmentFile=/etc/capacitylens.env \
   -p Environment=NODE_ENV=production \
   /usr/bin/env node ace.js app:upgrade
-sudo systemctl restart capacitylens
 ```
 
 If nginx serves the site from a copy of `packaging/release/capacitylens.nginx.conf`, compare that
@@ -48,13 +47,21 @@ service. Upgrades never replace it, and its `location` blocks keep secret-bearin
 password-reset paths out of the access log. Invitation paths are `/api/v1/invitations/<token>/...` and
 `/invitation/<token>`; an older copy logs the tokens in them.
 
-For an existing database, `app:upgrade` writes and verifies an online pre-upgrade backup before
-running `migration:run --force --no-schema-generate`. A fresh database is initialised without a
-pre-upgrade backup. The upgrade fails if a migration fails or if any migration this release ships
-is still unrecorded afterwards. Do not start the new service after a failed upgrade; retain the source database and recovery files and investigate the
-reported refusal.
+For a database that already has tables, `app:upgrade` delegates to SQLite Backup's
+`db:upgrade --no-schema-generate`. The package writes and verifies an online pre-upgrade backup and
+runs pending migrations through Lucid's migration runner. An empty database needs no pre-upgrade
+backup. After a successful package run, CapacityLens checks that the migration journal records
+every migration in the release. If any step fails, keep the service stopped, preserve the source
+database and recovery files, and investigate the refusal.
 
-After a successful upgrade, check `/health/ready`. Keep the backup until the
+If you changed the nginx configuration, run `sudo nginx -t` and reload nginx after the test succeeds.
+Once the upgrade and any proxy checks pass, start the service:
+
+```bash
+sudo systemctl start capacitylens
+```
+
+Check `/health/ready`. Keep the backup until the
 new release has passed sign-in, reads, writes and backup checks. Pre-upgrade backups are kept
 separately from daily/manual retention; copy them off-host and keep the needed recovery points.
 
@@ -86,9 +93,10 @@ place, whether or not it passes that check. Start a fresh database instead:
 
 1. Stop the service and keep the old database file where it is.
 2. Point `CAPACITYLENS_DB` at a new, unused path.
-3. Run `node ace.js app:upgrade` to initialise it, then start the service.
-4. Print a setup link with `node ace.js admission:bootstrap <owner-email> --role=viewer`
-   and send it to the Owner, who recreates the company and invites everyone again.
+3. Follow [the native upgrade and start steps](/self-hosting/install-without-docker#_4-upgrade-the-database-and-start-the-service)
+   to initialise the new database under the application's service user and environment.
+4. [Print a setup link](/self-hosting/install-without-docker#_5-open) and send it to the Owner, who
+   recreates the company and invites everyone again.
 
 ## Member-view state
 

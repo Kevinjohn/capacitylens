@@ -21,8 +21,8 @@ Yes. Once their row in **Team & access** shows **Admin**, send them
 
 ## Why is the Admin invitation still pending?
 
-They have not accepted it yet. Ask whether the email arrived; if not, select **Resend** under
-**Outstanding invites**. After accepting, they must select **Ask for access** before their request
+Ask whether the email arrived. If the invitation is still listed under **Outstanding invites**,
+select **Resend** to send a fresh link. After accepting, they must select **Ask for access** before their request
 appears under **Waiting for approval**. Once it appears, approve them.
 
 ## Does an Admin invitation transfer ownership?
@@ -47,8 +47,9 @@ them to accept.
 
 ## Can I change the week start, time zone or language?
 
-No. Week start and time zone are fixed when the company is created, and English is the only
-language.
+Week start and time zone have no ordinary edit controls after setup. A
+[full company import](/using/settings#beta-import-contract) replaces them with the values in the file.
+English is the only language.
 
 ## Why can't I find Delete company?
 

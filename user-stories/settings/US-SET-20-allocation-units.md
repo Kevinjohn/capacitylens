@@ -10,9 +10,9 @@ As a company Editor, I want to choose scheduling units so that bookings use the 
 
 ## Acceptance criteria
 
-| Field            | Control           | Required/default/conditions                                                                                                                                                                       |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Allocation units | Segmented control | Accessible name: Scheduling input. Company-wide **Hours**, **Days** or **Blocks**. New companies start with **Days**. Older missing or invalid settings display **Hours**. Read-only for Viewers. |
+| Field            | Control           | Required/default/conditions                                                                                                                                                                |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Allocation units | Segmented control | Accessible name: Scheduling input. Company-wide **Hours**, **Days** or **Blocks**. New companies start with **Days**. A missing or null setting displays **Hours**. Read-only for Viewers. |
 
 ## User flow
 
@@ -30,7 +30,7 @@ The [company setting write path](../REFERENCE.md#company-setting-writes) traces 
 
 ```mermaid
 flowchart TD
-  read["resolveSchedulingMode reads the stored mode, with Hours fallback"] --> control["SchedulingModeSection renders current setting and disables when canEdit is false"]
+  read["resolveSchedulingMode reads the stored mode, using Hours only if null or missing"] --> control["SchedulingModeSection renders current setting and disables when canEdit is false"]
   control -->|new editable selection| write["updateSetting sends schedulingMode through shared company write path"]
   write -->|accepted state| dialog["useAllocationDialogState and AllocationScheduleFields read the new mode"]
   dialog -->|external party| span["Start Date and End Date, no load control"]

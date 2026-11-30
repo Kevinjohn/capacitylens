@@ -11,7 +11,7 @@ As a company Owner, I want private client and project names visible only to Owne
 ## Acceptance criteria
 
 - An Owner's projected company data includes both real name and code name. Lists may prefer the code name. Admin, Editor and Viewer receive the quoted code name in place of the real name, with the raw code-name field withheld.
-- Owner and Admin can see the privileged archived view with their role's projection. An Editor's recovery view shows only recovery identities and applicable parent labels. Private labels use the same role rule. See [Archived records](../REFERENCE.md#archived-records) for archive access and recovery.
+- The browser offers the privileged archived view to Owner and Admin with the effective members:manage grant. The server checks the effective stored role’s capability and projects the rows for that role. An Editor's recovery view shows only recovery identities and applicable parent labels. Private labels use the same role rule. See [Archived records](../REFERENCE.md#archived-records) for archive access and recovery.
 
 ## User flow
 
@@ -32,7 +32,8 @@ flowchart TD
   active["PlanningController.show calls readPlanning with live effective access"] -->|Current revision| metadata["Return metadata without row data"]
   active -->|Full snapshot| project["projectStateForReader scopes rows and applies projectForReader"]
   receipt["PlanningService builds receipt changes from projected active before and after rows"] --> project
-  inactive["useInactiveCompanyData requests includeInactive from CompanyStateController.show"] -->|Live members:manage permission| project
+  grant["ArchivedEntitySection checks effective members:manage grant"] --> inactive["useInactiveCompanyData requests includeInactive from CompanyStateController.show"]
+  inactive -->|Effective stored role passes mayReadInactive| project
   inactive -->|Read refused| denied["Refuse privileged inactive read"]
   project -->|Owner| owner["Preserve real name and codeName"]
   project -->|Other role| safe["Keep isPrivate and substitute the quoted name; withhold raw codeName"]

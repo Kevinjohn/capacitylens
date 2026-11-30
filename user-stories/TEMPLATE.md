@@ -36,7 +36,8 @@ As an Editor, I want to create a project so that the team can schedule work agai
 | Code name     | Text input      | Required when Use code name is on. Initially blank, at most 100 characters after normalisation. |
 
 - **Save** submits valid details. The form closes on success and stays open on refusal.
-- **Cancel** closes the draft. The footer buttons are disabled during a submitted save.
+- **Cancel** closes the draft. During submission, **Save** and the form fields are disabled.
+  **Cancel** stays available and closes the form without cancelling a request already sent.
 
 ## User flow
 
@@ -44,7 +45,9 @@ As an Editor, I want to create a project so that the team can schedule work agai
 flowchart TD
     A["Open Projects and choose Add project"] --> B["Enter project details"]
     B -->|Cancel| C["Close the draft"]
-    B -->|Save| D{"Save accepted?"}
+    B -->|Save| I["Submit the change"]
+    I -->|Cancel while pending| H["Close the form while the request continues"]
+    I -->|Reply while open| D{"Save accepted?"}
     D -->|Correctable refusal| E["Read the error and correct the form"]
     E --> B
     D -->|Outcome unknown| F["Check the project list before trying again"]
@@ -58,9 +61,9 @@ This example traces the form through the store handoff. See the
 
 ```mermaid
 flowchart TD
-    A["ProjectList opens ProjectForm"] --> B["useEditSubmit prepares the project fields"]
+    A["ProjectList opens ProjectForm"] --> B["prepareProjectSave validates the fields"]
     B -->|Invalid| C["useFieldError keeps the form open"]
-    B -->|Valid| D["prepareProjectSave calls addProject"]
+    B -->|Valid| D["useEditSubmit runs the returned callback to call addProject"]
     D --> E["Shared planning write"]
     E -->|Accepted| F["useEditSubmit calls onSaved"]
     E -->|Refused or unconfirmed| G["Report the error and keep the form available"]

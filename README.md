@@ -38,7 +38,7 @@ own server, and the only cost is that server
 
 **Manage the hosting?** Choose your release’s installation instructions. You manage HTTPS,
 backups and upgrades:
-[install CapacityLens](https://kevinjohn.github.io/capacitylens/self-hosting/index.html).
+[install CapacityLens](https://kevinjohn.github.io/capacitylens/self-hosting/install.html#choose-instructions-for-your-release).
 
 **Own the company?** Open the setup link, create the company, invite an Admin:
 [set up your company](https://kevinjohn.github.io/capacitylens/owner/index.html).
@@ -78,7 +78,9 @@ demo company's schedule opens automatically.
 - **Time off in the same picture:** each person's time off, company closures, and start and end dates sit
   beside the work.
 - **How full everyone is:** utilisation per person and across the weeks on screen.
-- **Server-owned scheduling:** a connection is required; failed requests show an error and retry controls.
+- **Server-owned scheduling:** a connection is required. Planning read failures appear in the
+  application. An initial company-directory failure can leave the entry screen on **Loading**
+  without a retry control.
 - **Your own server:** your data in one SQLite file you control, under GPL-3.0.
 
 ## What it deliberately isn't

@@ -42,7 +42,7 @@ flowchart TD
   current -->|Verified| proof["Issue and spend delete-account proof scoped to this user ID before the Kit deletion transaction"]
   current -->|Refused| field
   proof -->|Password or throttle refusal| field["Show the current-password error"]
-  proof -->|Spent| kit["Account Kit rechecks password and starts the deletion transaction"]
+  proof -->|Spent| kit["Account Kit starts the deletion transaction and rechecks the password inside it before cleanup"]
   kit -->|Owner| owner["E_ACCESS_CONTROL_LAST_OWNER: show transfer-ownership requirement"]
   kit -->|Wrong current password| field
   kit -->|Eligible| cleanup["Delete identity, admission records, memberships and links; record revision and audit; retain planning rows and clear the invitation inviter"]

@@ -49,16 +49,18 @@ flowchart TD
   scope -->|Eligible| access["resolvePlanningAccess checks the effective member’s planning:read permission"]
   access -->|Refused| denied
   access -->|Allowed| view["Serve target's read projection"]
-  banner -->|End now| stop["MasqueradeController.destroy validates matching context and calls MasqueradeControlService.endMasquerade"]
-  transition["Retained company transition handler"] -->|company_switch| stop
-  stop -->|Stopped| real["Reload real or destination projection"]
+  banner -->|End now| stop["MasqueradeController.destroy validates matching context and passes only that context to endMasquerade"]
+  transition["Retained browser company transition sends reason company_switch"] --> stop
+  stop -->|Matching context| finish["MasqueradeControlService passes context to Masquerade; package records stopped, expired or control_noop"]
+  finish -->|Ended| real["Reload real or destination projection"]
   stop -->|Refusal or reply lost| status["Read authoritative View as member status before restoring"]
+  finish -->|Refusal or unconfirmed outcome| status
   banner -->|Expiry or context loss detected| status
   status -->|Inactive| real
   status -->|Active| recovery
   status -->|Read or projection cannot be reconciled| endError["Keep affected projection closed and show recovery error"]
 ```
 
-The retained internal company transition ends the projection with the company_switch reason before selecting its destination. See [signed-in requests](../REFERENCE.md#signed-in-requests) for how an admitted view-as context reaches the actor transaction.
+The retained internal company transition requests an end before selecting its destination. The stop controller validates the sent reason but forwards only the checked context. The package records `control_noop` when already idle. See [signed-in requests](../REFERENCE.md#signed-in-requests) for how an admitted view-as context reaches the actor transaction.
 
-**Code references:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L98) · [MasqueradeBanner.tsx](../../apps/frontend/src/components/MasqueradeBanner.tsx#L24) · [masqueradeModel.ts](../../apps/frontend/src/auth/masqueradeModel.ts#L171) · [masqueradeModel.ts](../../apps/frontend/src/auth/masqueradeModel.ts#L268) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L39) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L75) · [masquerade.ts](../../apps/backend/app/validators/masquerade.ts#L12) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L73) · [masquerade_authority_service.ts](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) · [routes.ts](../../apps/backend/start/routes.ts#L35) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L117) · [masquerade_mode_service.ts](../../apps/backend/app/services/auth/masquerade_mode_service.ts#L36) · [planning_access_service.ts](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [masquerade.spec.ts](../../apps/backend/tests/functional/auth/masquerade.spec.ts#L388)
+**Code references:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L98) · [MasqueradeBanner.tsx](../../apps/frontend/src/components/MasqueradeBanner.tsx#L24) · [masqueradeModel.ts](../../apps/frontend/src/auth/masqueradeModel.ts#L171) · [masqueradeModel.ts](../../apps/frontend/src/auth/masqueradeModel.ts#L268) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L39) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L75) · [masquerade.ts](../../apps/backend/app/validators/masquerade.ts#L12) · [Native callback registration](../../apps/backend/providers/package_callbacks_provider.ts#L85) · [15-minute lifetime](../../apps/backend/config/masquerade.ts#L36) · [masquerade_authority_service.ts](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) · [routes.ts](../../apps/backend/start/routes.ts#L35) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L117) · [masquerade_mode_service.ts](../../apps/backend/app/services/auth/masquerade_mode_service.ts#L36) · [planning_access_service.ts](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [masquerade.spec.ts](../../apps/backend/tests/functional/auth/masquerade.spec.ts#L388)

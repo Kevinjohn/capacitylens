@@ -22,7 +22,8 @@ that an unsubmitted level has been awarded.
 
 Branch references and protection evidence were updated on 2 November 2026 for the return to `main`.
 GitHub requires pull requests and the `Lint and type-check` status check, including for administrators.
-The remaining assessment retains its original review date.
+The remaining assessment retains its original review date and recorded answers. The publication
+and test notes below distinguish that assessment from the current repository.
 
 ## Project information
 
@@ -74,7 +75,7 @@ The remaining assessment retains its original review date.
 | `OSPS-BR-02.01` — Does every official release have a unique identifier? | Met | Releases use Semantic Versioning tags, including explicit prerelease identifiers. |
 | `OSPS-BR-04.01` — Does every release describe functional and security changes? | Met | [GitHub release notes](https://github.com/Kevinjohn/capacitylens/releases) provide human-readable changes and security entries. |
 | `OSPS-BR-05.01` — Does the build use standard tooling to obtain dependencies? | Met | pnpm reads the workspace manifests and exact lockfile. |
-| `OSPS-BR-06.01` — Are release assets signed or represented in a signed manifest containing hashes? | Unmet | A release is a source tag and two container images. Neither is signed or attested: the packaged build and its provenance workflow were removed (#2436). |
+| `OSPS-BR-06.01` — Are release assets signed or represented in a signed manifest containing hashes? | Unmet | The current tag workflow publishes two container images and has no signing or attestation step. The older [v0.75.0-alpha.1 archive](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1) carried its own checksum and provenance. |
 | `OSPS-DO-06.01` — Is dependency selection, retrieval and tracking documented? | Met | [`CONTRIBUTING.md`](https://github.com/Kevinjohn/capacitylens/blob/main/CONTRIBUTING.md) documents pnpm-based setup and validation; the root manifest, lockfile and Dependabot configuration track dependencies. |
 | `OSPS-DO-07.01` — Are build instructions and prerequisites documented? | Met | The README and `CONTRIBUTING.md` specify Node 24, pnpm, installation, development and complete validation commands. |
 | `OSPS-GV-01.01` — Are members with access to sensitive resources listed? | Met | [`GOVERNANCE.md`](https://github.com/Kevinjohn/capacitylens/blob/main/GOVERNANCE.md) records the maintainer-led model; the repository owner is publicly identified through GitHub and package metadata. |
@@ -82,7 +83,7 @@ The remaining assessment retains its original review date.
 | `OSPS-GV-03.02` — Does the contributor guide define acceptable contributions? | Met | `CONTRIBUTING.md` defines scope, coding, testing, security, submission and DCO requirements. |
 | `OSPS-LE-01.01` — Must contributors assert legal authority for every commit? | Met | Contributor commits require DCO sign-off, documented in `CONTRIBUTING.md` and checked by CI. |
 | `OSPS-QA-03.01` — Must automated status checks pass or be explicitly bypassed before `main` accepts a commit? | Met | Branch protection requires pull requests and the `Lint and type-check` status check; admins are subject to the rule. |
-| `OSPS-QA-06.01` — Does CI run an automated test suite before every commit is accepted? | Unmet | Contributors run the complete local gates and CodeQL analyses pull requests, but application and browser suites currently report after merge rather than blocking every merge. |
+| `OSPS-QA-06.01` — Does CI run an automated test suite before every commit is accepted? | Unmet | Pull requests now run selected tests and CodeQL checks for applicable code changes. The full application and browser suites are separate from the universally required merge check. [Test workflow policy](https://github.com/Kevinjohn/capacitylens/blob/main/CONTRIBUTING.md#before-opening-a-pull-request). |
 | `OSPS-SA-01.01` — Does design documentation describe system actors and actions? | Met | The [account-boundary design](https://github.com/Kevinjohn/capacitylens/blob/main/docs-src/decisions/account-boundary.md) and [threat model](threat-model.md) describe people, trust boundaries, components and operations. |
 | `OSPS-SA-02.01` — Are the released software's external interfaces documented? | Met | Self-hosting, password sign-in, SMTP configuration, account-boundary and test references describe browser, HTTP, configuration and persistence interfaces. |
 | `OSPS-SA-03.01` — Has the project performed a security assessment? | Met | The ASVS ledger, threat model and control inventories identify likely and high-impact risks. |
@@ -100,12 +101,12 @@ Level 2 is not currently claimable because `OSPS-QA-06.01` remains unmet.
 | `OSPS-BR-01.04` — Is trusted collaborator input sanitized before CI uses it? | Met | Manual release input is treated as an existing tag, passed as a quoted value and resolved by GitHub checkout rather than evaluated as shell code. |
 | `OSPS-BR-02.02` — Is every release asset associated with a unique release identifier? | Met | Source is identified by its release tag, and the published images carry the same version tag. |
 | `OSPS-BR-07.02` — Is there a policy for storing, accessing and rotating secrets? | Met | Security inventories, self-hosting configuration and incident guidance define storage boundaries, access expectations and rotation steps for `APP_KEY` and SMTP credentials. |
-| `OSPS-DO-03.01` — Are there user instructions for verifying release integrity and authenticity? | Unmet | Releases are not attested, and the public documentation gives consumers no verification command. |
+| `OSPS-DO-03.01` — Are there user instructions for verifying release integrity and authenticity? | Unmet | The current container release workflow does not attest images and the current guide has no image verification command. Use the instructions for a specific older archive to verify that archive. |
 | `OSPS-DO-03.02` — Do verification instructions identify the expected release author or process? | Unmet | Consumer-facing documentation does not name an expected release identity. |
 | `OSPS-DO-04.01` — Is each release's support scope and duration documented? | Met | `SECURITY.md` states that only the latest release and current `main` are supported; `SUPPORT.md` defines the available support routes. |
 | `OSPS-DO-05.01` — Does documentation say when releases stop receiving security updates? | Met | `SECURITY.md` states that older releases may not receive fixes once superseded. |
 | `OSPS-GV-04.01` — Must collaborators be reviewed before receiving escalated access? | Unmet | The governance document describes progression but does not define an enforceable vetting and approval policy for sensitive access. |
-| `OSPS-QA-02.02` — Are compiled release assets delivered with an SBOM? | Unmet | The container images are published without an SBOM. The security workflow generates a source SBOM on `main`. |
+| `OSPS-QA-02.02` — Are compiled release assets delivered with an SBOM? | Unmet | The current container workflow publishes images without an SBOM. The security workflow generates a source SBOM on `main`. The earlier v0.75.0-alpha.1 archive has a separate SPDX asset. |
 | `OSPS-QA-04.02` — Do all repositories in a multi-repository release enforce equivalent security requirements? | N/A | CapacityLens releases are built from one repository. |
 | `OSPS-QA-06.02` — Is it documented when and how tests run? | Met | `CONTRIBUTING.md` and the [test reference](../reference/how-it-is-tested.md) describe local commands, CI jobs, coverage expectations and affected-risk checks. |
 | `OSPS-QA-06.03` — Must major changes add or update automated tests? | Met | `CONTRIBUTING.md` requires tests that fail without a behaviour change and names extra threat-oriented suites for sensitive changes. |

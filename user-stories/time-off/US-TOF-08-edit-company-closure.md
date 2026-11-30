@@ -6,7 +6,7 @@ As an Editor, I want to update a company closure so that its name and dates refl
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Time off page, Company closures section
+**Entry:** Time off → Company closures → Edit on a visible closure
 
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 
@@ -28,7 +28,7 @@ As an Editor, I want to update a company closure so that its name and dates refl
 ```mermaid
 flowchart TD
   Entry["Open Edit closure in Time off → Company closures"] --> Form["Set a name and literal Start and End dates"]
-  Form -->|Cancel| Closed["Discard the unsent draft"]
+  Form -->|Footer Cancel| Closed["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Check["Check the fields"]
   Check -->|invalid| Error["Correct the marked fields"]
   Check -->|stale| Stale["Reopen to edit the latest version"]
@@ -43,20 +43,20 @@ flowchart TD
 ```mermaid
 flowchart TD
   Row["ClosureItems Edit for planning writers"] --> Form["ClosureForm prefills opening row"]
-  Form -->|Cancel| Close["Dismiss form"]
+  Form -->|Footer Cancel| Close["Dismiss form; a dispatched save may finish"]
   Form --> Check["useEditSubmit runs prepareSave before checking opening row"]
   Check -->|invalid| Field["Field error"]
   Check -->|stale row| Stale["Stale form error; close and reopen"]
   Check -->|valid and current| Diff["updateClosure → buildClosureUpdate"]
   Diff -->|no diff| Close
-  Diff -->|changes| Send["closure.update carries expectedUpdatedAt; disable pending controls"]
+  Diff -->|changes| Send["closure.update carries expectedUpdatedAt; disable Save while pending"]
   Send --> Commit["commit checks live write access and revision; writeEntity checks row timestamp and fields"]
   Commit -->|accepted receipt| List["Close; buildClosureList may omit changed span"]
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show edited closure; no replay"]
 ```
 
-`closure.update` stores literal Start and End calendar values. Display follows the company date style. The edit timestamp is a version precondition. The list only shows a closure whose end overlaps the current company week or later. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write acknowledgement and recovery.
+**Save** is disabled while pending. Footer **Cancel** stays enabled and dismisses the form. A dispatched write can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open. `closure.update` stores literal Start and End calendar values. Display follows the company date style. The edit timestamp is a version precondition. The list only shows a closure whose end overlaps the current company week or later. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write acknowledgement and recovery.
 
 **Code references:**
 

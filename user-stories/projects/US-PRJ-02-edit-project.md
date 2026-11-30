@@ -18,17 +18,17 @@ As an Editor, I want to edit a project’s name, client and colour so that its u
 | Code name     | Text field      | Owner only; shown and required when Use code name is on; prefilled with the current code name when present; up to 100 characters after normalization           |
 | Colour        | Preset swatches | Current colour preselected; hidden when the client is Internal                                                                                                 |
 
-- **Save** and **Cancel** are disabled during a pending save. Before dispatch, **Cancel** discards the draft. Escape or clicking outside closes a clean form and warns if it has unsaved changes.
+- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - Projects for Internal display neutral grey. The stored preset swatch is retained.
 - Members with ordinary edit access see a disabled quoted Name on a private project. A 99- or 100-character code name makes the quoted Name exceed the form limit and blocks ordinary edits before dispatch. See [Decision gaps](../GAPS.md).
-- If privacy or code name changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt leaves the form open and the draft unsaved.
+- If privacy or code name changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt declines the confirmed resend and keeps the draft open.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   Open["Open Edit project"] --> Form["Change the permitted fields"]
-  Form -->|Cancel before sending| Close["Discard the draft"]
+  Form -->|Footer Cancel| Close["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Save["Check inputs and opening values"]
   Save -->|invalid| Field["Read the field error and keep the draft"]
   Save -->|quoted private name exceeds limit| Protected["See error on the disabled Name field"]
@@ -50,7 +50,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   Open["ProjectList opens ProjectForm from Edit"] --> Action{"Form action"}
-  Action -->|Cancel before dispatch| Close["Discard unsent draft"]
+  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
   Action -->|Save| Prepare["useEditSubmit runs prepareProjectSave and checks opening updatedAt"]
   Prepare -->|invalid, including an overlong projected Name| Field["Mark field; retain draft"]
   Prepare -->|stale| Stale["Ask member to reopen the form"]

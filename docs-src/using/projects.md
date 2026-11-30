@@ -7,8 +7,8 @@ next: false
 
 # Clients and projects
 
-Set up the clients and projects your bookings are made against. A client owns projects, and each
-booking is made against a project and an [activity](/using/activities). Only an Editor, Admin or
+Set up the clients and projects your bookings are made against. A client owns projects. A booking always uses an [activity](/using/activities) and may count
+towards a project. Only an Editor, Admin or
 Owner can add or change them.
 
 ## Browse clients
@@ -17,9 +17,10 @@ Owner can add or change them.
 
 ![Clients showing LexCorp and Queen Consolidated](../screenshots/flows/using_clients_1.png)
 
-Open **Clients** to see them alphabetically. Every company has a built-in **Internal** client for
-non-billable work. It can't be renamed or deleted, and its projects and activities always show in
-neutral grey, so the project form hides the colour picker for it.
+Open **Clients** to see them alphabetically. The built-in **Internal** client appears in the
+project form and Schedule's **Filter by client**. The filter matches Internal projects and
+projectless bookings with a known activity, including unattributed All projects work. The project
+form hides the colour picker for Internal projects, which use neutral grey.
 
 ## Browse projects
 
@@ -49,14 +50,16 @@ alphabetical position. See [Roles and permissions](/getting-started/roles-and-pe
 
 ## Archive or restore a client or project
 
-Select the delete icon in the row and confirm **Archive client?** or **Archive project?** Archiving
-a client hides its projects and their bookings from Schedule. Archiving a project hides every
-booking made under it, including All-projects bookings that count towards it. Nothing is lost.
+Select the archive control on the row and confirm **Archive client?** or **Archive project?**
+Archiving a client hides its projects and their bookings. Archiving a project hides its bookings,
+including All projects bookings attributed to it. A notice after archiving a project shows how
+many phases or bookings were newly hidden, when there are any.
 
-Admins see the full inactive-data view. Editors can restore eligible archived clients and projects
-from the inline archive, which exposes only the identity details needed to choose the record.
-Select **Restore** to bring the item and its bookings back. Archiving keeps the records and their
-links; clients and projects have no anonymise action.
+Owners and Admins see the full inactive-data view. Editors can restore eligible archived clients
+and projects from the inline archive, which shows the identity details needed to choose the record.
+Select **Restore** on the archived item. Descendants and bookings return when their own status and
+other dependencies allow it. Records independently archived or deleted stay inactive, and any
+previous anonymisation remains in effect.
 
 Next: [Schedule and change work](/using/schedule-work) — book against a project.
 

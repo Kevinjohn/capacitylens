@@ -40,10 +40,9 @@ flowchart TD
 flowchart TD
   ENTRY["ExternalResourceSection AddButton or empty action opens ExternalForm"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM{"useEditSubmit runs prepare function"}
+  ACTION -->|Save| FORM["useEditSubmit calls prepare: ExternalForm prepareSave parses Company and Descriptor and builds the external patch"]
   FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
-  FORM -->|Prepared| PREP["ExternalForm prepares name, jobTitle and external capacity defaults"]
-  PREP --> CREATE{"addResource → buildResourceCreate"}
+  FORM -->|Prepared| CREATE{"addResource → buildResourceCreate"}
   CREATE -->|Blocked| HOLD["Keep form open"]
   CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
   SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]

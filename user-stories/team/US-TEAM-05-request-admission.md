@@ -4,7 +4,7 @@ As an eligible signed-in person, I want to request admission and check the decis
 
 **Status:** Current
 **Access:** Signed-in person with a confirmed, allowed address and invitation evidence, eligible to request or waiting for approval.
-**Entry:** Account access → Ask for access or Check again
+**Entry:** Waiting for access → Ask for access or Check again
 **Documentation:** [Join your team](../../docs-src/using/join-your-team.md); [Sign-in and access](../../docs-src/sign-in/index.md#when-you-see-a-limited-screen)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts)
 
@@ -18,7 +18,7 @@ As an eligible signed-in person, I want to request admission and check the decis
 
 ```mermaid
 flowchart TD
-  screen["Read current status on Account access"] -->|Domain refused, invitation missing, declined or withdrawn| reason["Read the relevant instruction"]
+  screen["Read current status on Waiting for access"] -->|Domain refused, invitation missing, declined or withdrawn| reason["Read the relevant instruction"]
   screen -->|Eligible to ask| request["Ask for access"]
   screen -->|Eligible or waiting| check["Check again"]
   request -->|Accepted| recheck["Refresh status"]

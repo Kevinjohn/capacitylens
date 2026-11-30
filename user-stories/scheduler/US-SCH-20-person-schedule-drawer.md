@@ -8,24 +8,25 @@ As a company member, I want to open a resource’s read-only schedule so that I 
 
 **Entry:** Schedule avatar for any visible eligible resource or Overview avatar for an eligible person or enabled placeholder, where the member has Overview access
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#see-your-own-work)
 
 **Source:** [PersonScheduleTrigger.tsx](../../apps/frontend/src/components/person-schedule/PersonScheduleTrigger.tsx), [PersonScheduleSheet.tsx](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx), [PersonScheduleEntry.tsx](../../apps/frontend/src/components/person-schedule/PersonScheduleEntry.tsx)
 
 ## Acceptance criteria
 
 - The avatar opens a read-only side sheet listing dated allocations and, for tracked resources, personal time off overlapping the 28 days from the start of the current company week. Schedule can open enabled placeholders and external parties. Overview can open enabled placeholders and people.
-- If the resource becomes ineligible, the sheet closes. Dismissal returns focus to the connected avatar or the owning view’s fallback.
+- The heading is **{name}’s schedule**, followed by the date range. Entries sort by start, then end, with an allocation before time off if both dates tie. Work entries show activity, dates and available project/client labels, plus daily hours for Hours or Days on tracked resources. **Task** appears when present and enabled; **Note** appears when present. Time off shows type, dates and a note if permitted. Status, series and company closures do not appear.
+- An empty range shows **Nothing scheduled in these four weeks.** Use **Close**, Escape or the backdrop to dismiss. Loss of the relevant feature, resource visibility in the scoped data or permission closes the sheet. A Schedule filter may remove just the opener. Dismissal returns focus to the connected avatar or the owning view’s fallback.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   A["Select an eligible avatar in Schedule or Overview"] --> B{"Dated work or personal time off in the company window?"}
-  B -->|yes| Rows["Review entries in the read-only drawer"]
-  B -->|no| Empty["See the empty state"]
-  Rows -->|dismiss or lose access| Close["Drawer closes and restores focus to the avatar or view fallback"]
-  Empty -->|dismiss or lose access| Close
+  B -->|yes| Rows["Read dated work and personal time off, with available attribution, hours and notes"]
+  B -->|no| Empty["Nothing scheduled in these four weeks"]
+  Rows -->|Close, Escape, backdrop or loss of eligibility| Close["Drawer closes and restores focus to the avatar or view fallback"]
+  Empty -->|Close, Escape, backdrop or loss of eligibility| Close
 ```
 
 ## Code flow
@@ -35,13 +36,14 @@ flowchart TD
   Schedule["SchedulerGridRow visible person, enabled placeholder or enabled external avatar"] --> Open["usePersonScheduleDrawer captures company, resource and opener"]
   Overview["CapacityOverviewTableGrid person or enabled placeholder avatar on permitted Overview page"] --> Open
   Open --> Access["usePersonSchedule checks live permission, company and resource visibility"]
-  Access -->|available| Build["buildPersonSchedule projects company-week-based 28-day overlaps"]
+  Access -->|available| Build["buildPersonSchedule projects overlaps by date, with work first on a full tie"]
   Access -->|unavailable or access lost| Unavailable["PersonScheduleSheet stays closed or closes on access loss"]
   Build -->|none in window| Empty["PersonScheduleSheet shows empty state"]
-  Build -->|entries| Rows["Show allocations and permitted time-off details"]
+  Build -->|entries| Rows["Show dated work and personal time-off details with permitted fields"]
   Rows --> Close["Dismiss sheet and restore focus to connected opener or fallback"]
   Empty --> Close
   Unavailable --> Close
+  Rows -->|Filters remove the opener| OPEN["Keep drawer open. Close returns focus to view fallback"]
 ```
 
 The projection is independent of Schedule zoom or filters and Overview horizon. Tracked resources can have personal time off. Personal time-off note visibility follows the effective grant checked in `usePersonSchedule`.

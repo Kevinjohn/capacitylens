@@ -8,7 +8,7 @@ As a company member, I want to show or hide the filter row so that I can keep th
 
 **Entry:** Schedule (`/`) → Show filters
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Filter and search](../../docs-src/using/read-the-schedule.md#filter-and-search)
 
 **Source:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx)
 

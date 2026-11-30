@@ -16,7 +16,7 @@ As an Owner, I want to anonymise all people so that identifying details and depe
 
 - **Anonymise all people** opens the warning. Cancel the warning to close it, or select **Anonymise all people** again to open the password dialog. Cancel the password dialog to return to the warning, or select **Continue** to confirm.
 - The scrub covers every resource kind, including inactive rows, and their allocation and time-off notes. Resources, company, catalogue, memberships and links remain. Existing archive restoration state and Undo/Redo history are cleared.
-- Success reloads the whole page. If a dispatched request is unconfirmed while the same company is open, the retained dialog shows **Reload** while planning stays suspended. The app shows an error until the person reloads.
+- Success reloads the whole page. If a dispatched request is unconfirmed while the same company is open, the retained dialog shows **Reload** while planning stays suspended. The reload dialog and write suspension remain until reload. The separate error notification can be dismissed.
 
 ## User flow
 
@@ -51,11 +51,11 @@ flowchart TD
   scrub --> commit["Clear restoration and history, then record audit and revision"]
   commit -->|HTTP 204| reload["Reload the entire page"]
   send -->|HTTP 408, 5xx or lost reply| unknown["Keep planning suspended"]
-  unknown -->|Current company and operation| recover["Retain dialog, show error and offer Reload"]
+  unknown -->|Current company and operation| recover["Retain dialog with Reload; post a dismissible error notification"]
   unknown -->|Context departed| reload
   recover -->|Reload selected| reload
 ```
 
 See [password proof issuance](../data/US-DAT-08-preview-exact-import.md#code-flow) for the shared authorization callback and [Anonymise an archived resource](../resources/US-RES-16-anonymise-resource.md) for the individual action.
 
-**Code references:** [CompanyAnonymiseSection.tsx](../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L41) · [Warning and password controls](../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L96) · [company_anonymisations_controller.ts](../../apps/backend/app/controllers/company_anonymisations_controller.ts#L26) · [anonymisation_service.ts](../../apps/backend/app/services/anonymisation_service.ts#L40) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L79) · [anonymise.spec.ts](../../apps/backend/tests/functional/anonymise.spec.ts#L329)
+**Code references:** [CompanyAnonymiseSection.tsx](../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L41) · [Warning and password controls](../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L96) · [Shell error notifications](../../apps/frontend/src/components/app-shell/shellNotices.ts#L19) · [company_anonymisations_controller.ts](../../apps/backend/app/controllers/company_anonymisations_controller.ts#L26) · [anonymisation_service.ts](../../apps/backend/app/services/anonymisation_service.ts#L40) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L79) · [anonymise.spec.ts](../../apps/backend/tests/functional/anonymise.spec.ts#L329)

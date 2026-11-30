@@ -14,10 +14,10 @@ As a person with an existing password, I want to sign in so that I can reach the
 
 ## Acceptance criteria
 
-| Field    | Control        | Required/default/conditions                                                                                                                   |
-| -------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Email    | Email input    | Initially blank with email autofill and initial focus when enabled. Required valid normalized address up to 254 UTF-8 bytes                   |
-| Password | Password input | Initially blank with current-password autofill. Nonempty on the server, up to 256 UTF-16 code units. Overlong input shows an associated error |
+| Field    | Control        | Required/default/conditions                                                                                                                                                                            |
+| -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Email    | Email input    | Initially blank with email autofill and initial focus when enabled. Required valid normalized address up to 254 UTF-8 bytes                                                                            |
+| Password | Password input | Initially blank with current-password autofill. Required. The browser rejects submission above 256 UTF-16 code units and shows feedback. The server verifies the password against the sign-in identity |
 
 - **Sign in** is disabled while busy. Validation, sign-in refusal, rate limit and server or network failures can leave an error on the form and allow another attempt.
 - Successful credential submission reloads the page for a new session check. An unconfirmed email address, missing admission or membership, or required first-company setup opens the corresponding step before company content.
@@ -28,10 +28,11 @@ As a person with an existing password, I want to sign in so that I can reach the
 ```mermaid
 flowchart TD
   ENTER["Enter Email and Password on the sign-in screen"] --> SUBMIT["Select Sign in"]
-  SUBMIT -->|Invalid or refused, rate-limited, or failed| ERROR["Read the error and try again"]
+  SUBMIT -->|Invalid input, credential refusal, rate limit or request failure| ERROR["Read the form error and try again"]
+  SUBMIT -->|Follow-up failed after session creation| POSTERROR["A form error can still appear after sign-in was registered"]
   ERROR --> ENTER
   SUBMIT -->|Accepted| RELOAD["Page reloads and checks session"]
-  RELOAD -->|Could not check session| RETRY["Retry the session check"]
+  RELOAD -->|Could not check session| RETRY["Select Try again to check the session"]
   RETRY --> RELOAD
   RELOAD -->|No valid session| ENTER
   RELOAD -->|Email, admission or membership step pending| ACCESS["Follow the access screen"]
@@ -47,16 +48,16 @@ flowchart TD
   VALID -->|Invalid| ERROR["Show associated sign-in error"]
   VALID -->|Allowed| API["authApi.signIn.email posts credentials"]
   API -->|Transport failure| ERROR
-  API --> SERVER["SessionController.store validates body then calls signInWithPassword"]
+  API --> SERVER["SessionController.store validates input and calls SessionService.signIn"]
   SERVER -->|Invalid or refused| ERROR
-  SERVER --> KIT["PasswordSignInService calls Account Kit with the raw web guard"]
+  SERVER --> KIT["SessionService.signIn delegates to PasswordSignInService.signInWithPassword, which calls Account Kit with the raw web guard"]
   KIT -->|Credential refusal or rate limit| ERROR
   KIT -->|Sign-in registered| ACTOR["Limited withActor verifies actor, optionally observes member sign-in and builds user response"]
   ACTOR -->|Follow-up failed after creating session| ERROR
   ACTOR -->|Accepted| RELOAD["SignInGate onSignedIn reloads document"]
   RELOAD --> BOOT{"AuthProvider boot query calls fetchAuthStatus"}
   BOOT -->|Signed out| FORM
-  BOOT -->|Read could not be resolved| RETRY["AuthError offers Retry"]
+  BOOT -->|Read could not be resolved| RETRY["AuthError offers Try again"]
   RETRY --> BOOT
   BOOT -->|Limited gate| LIMITED["Render AccessScreen"]
   BOOT -->|Setup required| SETUP["Render CompanySetup"]

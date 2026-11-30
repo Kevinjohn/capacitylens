@@ -378,9 +378,10 @@ removed entry retires its number.
 23. Operator commands are tested by starting the CLI in its own process, with its own database
     file, environment and exit code, because their lock and exit-code contract is a process
     boundary. They are not tested in process with `ace.create`.
-24. **Aligning (#2352, waiting on package releases).** Account Kit checks credentials. The
-    `User` model does not compose `withAuthFinder`, and no product code calls
-    `verifyCredentials`: sign-in, sessions and password checks are the kit's.
+24. Account Kit checks credentials. The `User` model does not compose `withAuthFinder`, and no
+    product code calls `verifyCredentials`. Sign-in, sessions and password checks belong to Account
+    Kit. #2352 completed the package and callback alignment. The Account Kit credential boundary
+    remains.
 25. Retired. Every controller action destructures the HTTP context (CTL-4); the view-as control
     actions delegate to the request-scoped `MasqueradeControlService`, which receives `HttpContext`
     from the container to pass to the Masquerade package.
@@ -442,10 +443,10 @@ removed entry retires its number.
     (RTE-5).
 47. Retired (#2615). `config/logger.ts` owns its error-sanitising helpers and matches unexpected
     exceptions by symbol without importing application code (CFG-4).
-48. A password reset or address confirmation link is read with `POST …/preview` and spent with
-    `PUT` on its singular resource, with the token in the body, rather than `GET` with the token in
-    the URL (RTE-7). The token is a secret and stays out of URLs, logs and history, as in 22
-    (#2644).
+48. The password reset and address confirmation APIs preview with `POST …/preview` and consume
+    with `PUT` on the singular resource, with the token in the request body (RTE-7, #2644). Emailed
+    browser links and the invitation API still carry tokens in their paths. Keep those paths out
+    of logs. API request validators refuse credential and token input from query strings as in 22.
 
 ## Installation
 

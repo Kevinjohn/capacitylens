@@ -20,8 +20,9 @@ Invite one person as Admin to run the company day to day. You stay the Owner.
 4. After accepting, they select **Ask for access**. Their address then appears under **Waiting for
    approval**; select **Approve**.
 
-An invitation gives sign-in access; it does not put anyone on the schedule. If the email does not
-arrive, select **Resend** under **Outstanding invites**.
+An invitation starts the sign-in and admission process. To put the person on the schedule,
+[add a resource](/using/resources). If the email does not arrive and the invitation is still listed
+under **Outstanding invites**, select **Resend**.
 
 ## Hand over
 

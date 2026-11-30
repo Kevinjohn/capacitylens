@@ -6,7 +6,7 @@ As an Editor, I want to duplicate an allocation so that I can reuse its resource
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → work bar → Edit allocation → Duplicate on a non-series booking
 
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 
@@ -15,7 +15,7 @@ As an Editor, I want to duplicate an allocation so that I can reuse its resource
 ## Acceptance criteria
 
 - The Edit allocation dialog shows **Duplicate** only for an allocation that is not part of a repeating series.
-- **Duplicate** immediately creates a separate allocation from the form’s current values and closes the dialog; the original allocation keeps its saved values.
+- **Duplicate** submits a separate allocation from the form’s current values. An accepted copy closes the dialog and the original keeps its saved values.
 - Duplicate validates the current form values, then resolves the current source. It fails if that source is missing. Invalid input or definite refusal creates no copy. If the response is uncertain, check the Schedule before trying again. Eligible Undo removes a created copy.
 
 ## User flow
@@ -26,6 +26,7 @@ flowchart TD
   A -->|Cancel| Closed["Close without asking for a copy"]
   B -->|no| Field["Correct the marked fields"]
   B -->|yes| Send["Request a separate booking"]
+  Send -->|write blocked locally| Blocked["The form stays open without a save advisory"]
   Send -->|accepted| Done["Dialog closes and the copy appears"]
   Send -->|missing source or refusal| Error["Read the error; no copy was made"]
   Send -->|unconfirmed| Unknown["Check whether the copy exists before trying again"]
@@ -38,11 +39,15 @@ flowchart TD
 flowchart TD
   Edit["AllocationFooter offers Duplicate for a writable non-series allocation"] --> Check["createAllocationIntents validates duplicate draft and new placement"]
   Check -->|invalid| Field["Field error; keep draft"]
-  Check -->|valid| Resolve["duplicateAllocation resolves current owned source"]
+  Check -->|valid| Prepare["duplicateAllocation checks local read-only access"]
+  Prepare -->|read-only| Blocked["Keep form open without an advisory or request"]
+  Prepare -->|write access| Resolve["Resolve current owned source"]
   Resolve -->|missing| Error["Form error; no request"]
   Resolve -->|found| Dup["buildAllocationDuplicate compares captured draft to current copy fields"]
-  Dup -->|copy fields match| Copy["AllocationIntentService.duplicate copies the source with proposed dates and clears seriesId"]
-  Dup -->|copy fields changed| Create["Send allocation.create; pending overlay can draw a new bar"]
+  Dup --> Send["sendPlanningIntent checks readiness"]
+  Send -->|local readiness error| Error
+  Send -->|copy fields match| Copy["AllocationIntentService.duplicate copies the source with proposed dates and clears seriesId"]
+  Send -->|copy fields changed| Create["Send allocation.create; pending overlay can draw a new bar"]
   Copy --> Write["Server validates create placement in the shared write"]
   Create --> Write
   Write -->|accepted receipt| Close["Close and show any save advisory"]

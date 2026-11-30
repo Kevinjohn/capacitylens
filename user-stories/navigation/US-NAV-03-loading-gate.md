@@ -8,13 +8,13 @@ As a company member, I want to see when the requested page is still loading so t
 
 **Entry:** Opening or reloading a company page, or starting or ending View as member
 
-**Documentation:** [Read The Schedule](../../docs-src/using/read-the-schedule.md)
+**Documentation:** [Open the company workspace](../../docs-src/using/read-the-schedule.md#open-the-company-workspace)
 
 **Source:** [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx)
 
 ## Acceptance criteria
 
-- The session check runs before the router and can offer **Retry** if the result is unknown. Once company access passes, a separate loading screen covers initial shell hydration and company-directory selection. An ambiguous directory or a complete directory with no company has its own message. An unresolved initial directory read can leave **Loading…** on screen with no action there.
+- The session check runs before the router and can offer **Try again** if the result is unknown. Once company access passes, a separate loading screen covers initial shell hydration and company-directory selection. An ambiguous directory or a complete directory with no company has its own message. Eligible Account access can proceed without a selected company. An unresolved initial directory read can leave **Loading…** on screen with no action there.
 - The company shell shows a loader while View as member is starting or ending and while a lazy page loads. Route-specific permission or feature checks still apply.
 - Schedule, Capacity Overview and Time off wait for the authoritative company date. An initial failed planning read leaves that content absent and the shell displays the [planning alert](US-NAV-04-persist-error-banner.md). Ordinary lazy pages follow their own guards.
 
@@ -24,11 +24,12 @@ As a company member, I want to see when the requested page is still loading so t
 flowchart TD
   OPEN["Open or reload a protected page"] --> AUTH{"Session check"}
   AUTH -->|No or limited access| ACCESS["Sign in or complete the access step shown"]
-  AUTH -->|Could not check| RETRY["Retry the session check"]
+  AUTH -->|Could not check| RETRY["Select Try again to recheck the session"]
   RETRY --> AUTH
   AUTH -->|Access passes| DIR{"Company entry"}
   DIR -->|Incomplete or still waiting| LOAD["Loading remains visible"]
   DIR -->|Ambiguous or confirmed none| RECOVERY["Read the company-directory message"]
+  DIR -->|Eligible Account without a company| ACCOUNT["Open Account"]
   DIR -->|Company selected| SHELL["Requested page may wait for permissions, projection or page code"]
   SHELL --> DATE{"Does the destination need the company date?"}
   DATE -->|Date available or unnecessary| PAGE["Display the requested page"]
@@ -41,11 +42,15 @@ flowchart TD
 ```mermaid
 flowchart TD
   ROOT["main mounts AuthProvider and starts planning refresh subscription"] --> AUTH{"useAuthStatus query verdict"}
-  AUTH -->|Checking or boot error| RETRY["AuthLoading or AuthError with retry"]
+  AUTH -->|Checking| AUTHLOAD["AuthLoading"]
+  AUTH -->|Boot error| RETRY["AuthError offers Try again"]
+  RETRY --> AUTH
   AUTH -->|Signed out, limited or setup| ACCESS["AuthProvider renders applicable gate"]
-  AUTH -->|Company access passes| ROUTE["Router renders AppShell. useCompanyAccessReady calls startData to mark hydration"]
-  ROUTE --> DIRECTORY["useCompanySummaries validates and publishes directory in store. Query holds a read marker"]
-  DIRECTORY -->|Incomplete, ordinary failure, ambiguity or no membership| RECOVERY["AppEntryGate renders CompanyAccessRecovery where company required"]
+  AUTH -->|Company access passes| READY["AuthProvider useCompanyAccessReady effect calls startData"]
+  AUTH -->|Company access passes| ROUTE["Router mounts AppShell"]
+  ROUTE --> DIRECTORY["AppShell starts useCompanySummaries. It validates and publishes the directory in store"]
+  DIRECTORY -->|Incomplete, ordinary failure, ambiguity or no membership| RECOVERY["AppEntryGate renders CompanyAccessRecovery on company-required paths"]
+  DIRECTORY -->|Eligible Account without active company| MAIN
   DIRECTORY -->|Complete sole membership or valid joined-company handoff| SELECT["useSingleCompanyReload or useJoinedCompanyHandoff enters company"]
   SELECT --> PERM["PermissionProvider checks directory and role; planningRefresh starts company read on selection"]
   ROUTE -->|While hydration pending| HYDRATE["AppEntryGate renders LoadingGate"]
@@ -55,7 +60,7 @@ flowchart TD
   OUTLET -->|Schedule, allowed Overview or Time off| DATE{"CompanyDateRoute reads date and planning phase"}
   OUTLET -->|Other allowed child| PAGE["Render lazy route content"]
   DATE -->|Date present| PAGE
-  DATE -->|Date missing and read pending| LOADER
+  DATE -->|Date missing and read pending| DATEWAIT["CompanyDateRoute renders its Loading status paragraph"]
   DATE -->|Date missing and read failed| NONE["No child content; GatedMain shows planning alert"]
 ```
 

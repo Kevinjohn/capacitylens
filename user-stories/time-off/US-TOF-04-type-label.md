@@ -6,11 +6,11 @@ As a company member, I want the time-off list to show who is away and for how lo
 
 **Access:** Viewer, Editor, Admin or Owner
 
-**Entry:** Time off page
+**Entry:** Time off → Personal time off → resource group; Schedule → the resource’s time-off block
 
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 
-**Source:** [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx)
+**Source:** [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx) · [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx)
 
 ## Acceptance criteria
 
@@ -21,11 +21,8 @@ As a company member, I want the time-off list to show who is away and for how lo
 
 ```mermaid
 flowchart TD
-  N1["Open Time off page"]
-  N2["scan resource, start date and duration in the list"]
-  N3["read the type on its schedule block"]
-  N1 --> N2
-  N2 --> N3
+  List["Open Personal time off"] --> Scan["Scan resource, start date and duration"]
+  Schedule["Open Schedule separately and find the resource’s time-off block"] --> Inspect["Read or hear its type"]
 ```
 
 ## Code flow
@@ -33,10 +30,10 @@ flowchart TD
 ```mermaid
 flowchart TD
   Read["Authorized planning data contains projected personal time off"] --> List["TimeOffList → buildTimeOffGroups"]
-  List --> Row["TimeOffItem displays start and inclusive duration"]
+  List --> Row["TimeOffRows → EntityRows shows start date and inclusive duration"]
   Read --> Model["schedulerRowModel builds visible time-off block"]
   Model -->|block absent from materialized range| Hidden["No block"]
-  Model --> Render["ResourceLane → ScheduleSignals supplies type to accessible label"]
+  Model -->|visible block| Render["ResourceLane → ScheduleSignals supplies type to accessible text"]
   Render -->|width over 44 px| Label["Show visible type"]
   Render -->|width at most 44 px| Compact["Keep accessible label"]
 ```

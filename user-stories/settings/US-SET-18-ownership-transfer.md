@@ -10,12 +10,12 @@ As an Owner, I want to transfer company ownership so that another active Admin c
 
 ## Acceptance criteria
 
-| Field      | Control        | Required/default/conditions                                                                                                                 |
-| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next Owner | Member picker  | Initially no selection, with **Choose an active Admin**. Requires selecting another active Admin from the current company member directory. |
-| Password   | Password input | Initially blank. Current Owner's password, required in the confirmation dialog.                                                             |
+| Field      | Control        | Required/default/conditions                                                                                                                      |
+| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Next Owner | Member picker  | Initially blank on a fresh card mount, with **Choose an active Admin**. Requires another active Admin from the current company member directory. |
+| Password   | Password input | Initially blank. Current Owner's password, required in the confirmation dialog.                                                                  |
 
-- **Manage ownership** reads the available nominees. It shows **Try again** if the list cannot be read and explains when there is no eligible Admin. **Transfer ownership** becomes available with an eligible selection. **Cancel** in the password dialog returns to the chooser. **Close** in the chooser dismisses it.
+- **Manage ownership** refreshes the shared member directory. The picker retains its selection when reopened while the card stays mounted. It shows **Try again** if the list cannot be read and explains when there is no eligible Admin. **Transfer ownership** becomes available with an eligible selection. **Cancel** in the password dialog returns to the chooser. **Close** in the chooser dismisses it.
 - **Continue** submits the transfer. The new Owner and former Owner's Admin role take effect together. A stale or ineligible nominee shows a refusal. When the outcome is unknown, the app shows an error and reconciles access. If refreshing access fails, it closes the company and asks the person to reopen it.
 
 ## User flow
@@ -45,10 +45,10 @@ flowchart TD
   card -->|Chooses another active Admin| dialog["PasswordConfirmationDialog requests transfer-ownership proof for toUserId"]
   dialog -->|Cancel| card
   dialog -->|Refused| inline["Show password confirmation error"]
-  dialog -->|Confirmed| request["teamAccessApi.transferOwnership sends target and proof without an operation key"]
+  dialog -->|Confirmed| request["teamAccessApi.transferOwnership sends target and proof without operation headers; the server mints both"]
   request --> guard["OwnershipTransfersController validates and uses withActor; OwnershipTransferService.transfer requires current active company access"]
-  api["Direct API request may carry an operation key"] --> guard
-  guard -->|Existing exact keyed operation| replay["Return stored receipt when actor, target and operation match"]
+  api["Direct API request may carry X-Account-Operation-Id and Idempotency-Key together"] --> guard
+  guard -->|Exact match for the paired operation identity| replay["Return stored receipt when actor, target and operation match"]
   guard -->|New operation| checks["Check live Owner, eligible active Admin and one-Owner rule before consuming proof"]
   guard -->|Access or operation refused| refusal["Show transfer refusal"]
   checks -->|Refused| refusal

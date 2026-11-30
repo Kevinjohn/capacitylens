@@ -8,22 +8,22 @@ As an Editor, I want status and notes to look distinct on allocation bars so tha
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#read-a-booking-bar)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
 ## Acceptance criteria
 
-- Tentative, completed and confirmed allocations have distinct visual treatments.
-- A note marker appears only on allocations that have a note.
+- Tentative allocations use hatching and a dashed border. Confirmed uses the standard bar. Completed adds a checkmark that can be truncated with the label.
+- A note appends a bullet to its visible bar label when it fits. In Work mode, hover or focus for status and note details.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   A["Viewer looks at allocation bars"]
-  B["Tentative, completed and confirmed states look distinct"]
-  C["A note marker appears only when a note exists"]
+  B["Look for tentative hatching or the completed checkmark if it fits"]
+  C["Look for the note bullet if it fits, or hover or focus for details"]
   A --> B
   B --> C
 ```
@@ -34,9 +34,9 @@ flowchart TD
 flowchart TD
   Model["schedulerRowModel builds BarLayout from projected allocation"] --> Status["BarTrigger in AllocationBar sets data-status"]
   Status -->|Tentative| Tentative["Render hatching and dashed inline border"]
-  Status -->|Completed| Completed["Render check glyph"]
+  Status -->|Completed| Completed["Put check glyph in truncatable label"]
   Status -->|Confirmed| Standard["Render standard bar"]
-  Model --> Note["AllocationBar renders bullet when a Note exists"]
+  Model --> Note["AllocationBar includes a bullet in the truncatable label when a note exists"]
   Model --> Name["AllocationBar builds role-specific accessible name"]
   Name -->|editable| Presence["Announce Note presence"]
   Name -->|read-only| Text["Include Note text"]

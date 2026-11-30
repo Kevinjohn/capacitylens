@@ -21,7 +21,7 @@ As a person with an account, I want to reset a forgotten password so that I can 
 | New password     | Password input | Required and initially blank; 15–128 Unicode code points. |
 | Confirm password | Password input | Required and initially blank; must match New password.    |
 
-- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; invalid or expired links leave the form open with a link error and **Go to sign in**. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
+- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; invalid or expired links leave the form open with an inline link error. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
 
 ## User flow
 
@@ -34,7 +34,7 @@ flowchart TD
   confirmation --> link["Open emailed link → Enter matching new passwords"]
   link --> set["Set new password"]
   set --> done["Success: go to sign in"]
-  set --> invalid["Invalid or expired link: read the error and Go to sign in"]
+  set --> invalid["Read the invalid or expired link error on the same form"]
   set --> unknown["Outcome unclear: try the new password before asking for another link"]
 ```
 

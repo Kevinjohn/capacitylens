@@ -16,14 +16,14 @@ As an Editor, I want to add an activity as Project-specific, Internal or All pro
 | Kind    | Segmented choice | Defaults to Project-specific; options in order: Internal, All projects, Project-specific                                                           |
 | Project | Picker           | Shown and required for Project-specific. Offers active projects, labeled with the client where available. Changing to another kind clears Project. |
 
-- **Save** and **Cancel** are disabled during a pending save. Before dispatch, **Cancel** discards the draft. Escape or clicking outside closes a clean form and warns if it has unsaved changes.
+- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   Open["Open Add activity"] --> Form["Fill in the required fields"]
-  Form -->|Cancel before sending| Close["Discard the draft"]
+  Form -->|Footer Cancel| Close["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Save["Check inputs and submit"]
   Save -->|invalid| Field["Correct the marked field"]
   Save -->|blocked| Remain["Keep the form open"]
@@ -37,7 +37,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   Open["ActivityList opens ActivityForm from Add activity"] --> Action{"Form action"}
-  Action -->|Cancel before dispatch| Close["useFormLifetimeClose discards form draft"]
+  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
   Action -->|Save| Prepare["useEditSubmit prepares and validates draft"]
   Prepare -->|invalid| Field["Show field error; keep draft"]
   Prepare -->|valid| Send["addActivity → buildCatalogueCreate → catalogue.create"]

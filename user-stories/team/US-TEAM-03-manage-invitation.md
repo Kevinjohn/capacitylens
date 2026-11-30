@@ -10,15 +10,17 @@ As an Owner or Admin, I want to resend or revoke an outstanding invitation so th
 
 ## Acceptance criteria
 
-- Each invitation shows its email, offered role and expiry date or expired status.
-- **Resend** is available even for an expired row. It requires configured mail and replaces the previous link. A confirmed resend refreshes the list, including when the server says the new link was saved but delivery failed. A refusal or lost reply shows an error without an automatic reread.
+- A fresh **Outstanding invites** list includes unexpired invitations. A row that expires while the list is open can still display its email, offered role and expired status. Acceptance consumes the invitation row.
+- **Resend** can replace the link on a still-visible expired row if it remains stored and the address remains unregistered. It requires configured mail. If an unaccepted expired row is absent, create a new invitation for the unregistered address. If the link was accepted, the recipient signs in with the account they created and checks their access. A confirmed resend refreshes the list, including when the server says the new link was saved but delivery failed. A refusal or lost reply shows an error without an automatic reread.
 - **Revoke** cancels an unexpired invitation and refreshes the list. If its outcome is unknown, the app reconciles the directory before another attempt.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-    Open["Open Outstanding invites"] --> Row["Choose an invitation"]
+    Open["Open Outstanding invites"] -->|Unexpired or still-visible expired row| Row["Choose an invitation"]
+    Open -->|Expired unused invitation absent| Create["Create an invitation for the unregistered address"]
+    Open -->|Already accepted| Accepted["Recipient signs in and checks access"]
     Row --> Action{"Choose an available action"}
     Action -->|"Resend"| Resend["Request a fresh link"]
     Resend -->|"Saved and emailed"| Notice["Read sent notice and see the refreshed list"]
@@ -34,10 +36,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  row["InviteMemberPanel renders outstanding invitations"] -->|Resend, including expired row| resend["useMemberInvites calls InvitationDeliveriesController.store"]
+  read["A fresh Account Kit list only returns unexpired rows"] --> row["InviteMemberPanel can keep a row mounted after expiry"]
+  row -->|Resend, including a retained expired row| resend["useMemberInvites calls InvitationDeliveriesController.store"]
   resend --> check["requireInvitationManager checks live invitations:manage and mail must be configured"]
   check -->|Refused| error["Show action error"]
-  check -->|Allowed| replace["Account Kit resend uses registered authorization, replaces the token, then attempts delivery"]
+  check -->|Allowed| replace["Account Kit resend uses registered authorization, checks the address is unregistered, replaces the token, then attempts delivery"]
   replace -->|Emailed| sent["Show resend notice"]
   replace -->|Saved with failed delivery| warned["Show saved-but-not-emailed warning"]
   sent --> list["Reload invitations"]
@@ -52,4 +55,4 @@ flowchart TD
 
 See [Account admission](../REFERENCE.md#account-admission) for shared account package boundaries and [Invite a teammate](US-TEAM-02-invite-member.md#code-flow) for invitation creation.
 
-**Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L141) · [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L178) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L95) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L137) · [invitation_deliveries_controller.ts](../../apps/backend/app/controllers/invitation_deliveries_controller.ts#L18) · [invitations_controller.ts](../../apps/backend/app/controllers/invitations_controller.ts#L45) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L362)
+**Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L141) · [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L178) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L95) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L137) · [invitation_deliveries_controller.ts](../../apps/backend/app/controllers/invitation_deliveries_controller.ts#L18) · [invitations_controller.ts](../../apps/backend/app/controllers/invitations_controller.ts#L45) · [InvitationService.list](../../apps/backend/app/services/admission/invitation_service.ts#L27) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L362)

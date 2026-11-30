@@ -6,7 +6,7 @@ As an Editor, I want to confirm before deleting time off so that an accidental r
 
 **Access:** Editor, Admin or Owner
 
-**Entry:** Time off page
+**Entry:** Time off → Personal time off → Delete on a visible entry
 
 **Documentation:** [time-off.md](../../docs-src/using/time-off.md)
 

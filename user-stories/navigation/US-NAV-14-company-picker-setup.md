@@ -20,8 +20,8 @@ As an initial admitted person, I want to initialise the empty installation’s c
 | Week starts on | Select     | Monday or Sunday, defaults to Monday                                          |
 | Time zone      | Select     | Supported time zones only. Defaults to GMT (`Etc/GMT`)                        |
 
-- **Create company** is disabled for a blank name and all fields, **Create company** and **Sign out** are disabled while setup is busy.
-- Successful creation creates the company and its first Owner. The session and company directory then determine the next screen. A failed setup is reported, and a successful creation can still require a page refresh if the session check fails. The calendar choices are fixed after ordinary setup.
+- **Create company** is disabled for a blank name and all fields and both actions are disabled while **Creating company…** is shown.
+- Successful creation creates the company and its first Owner. The session and company directory then determine the next screen. A successful creation can still require an inline page-refresh instruction when the session check returns no result or setup still appears required. A session error opens the outer **Try again** screen. For a concurrent setup conflict, another tab’s result is accepted only after verifying the caller owns the sole company and rechecking access. The calendar choices are fixed after ordinary setup.
 
 ## User flow
 
@@ -34,7 +34,8 @@ flowchart TD
   SUBMIT -->|Created or another tab created your sole Owner company| CHECK{"Session recheck after setup"}
   CHECK -->|Access allowed| COMPANY["Company entry loads; Schedule waits for the company date"]
   CHECK -->|Signed out or limited access| GATE["Follow the screen shown"]
-  CHECK -->|Missing, failed or setup still required| RETRY["Follow the refresh message"]
+  CHECK -->|Missing result or setup still required| RETRY["Follow the inline refresh message"]
+  CHECK -->|Session error| AUTHERROR["Session error screen offers Try again"]
 ```
 
 ## Code flow
@@ -49,12 +50,15 @@ flowchart TD
   CTRL --> ELIGIBLE{"FirstCompanySetupService confirms eligible sole identity and empty installation?"}
   ELIGIBLE -->|Yes| CREATE["InitialCompanyDefaultsService atomically creates company, Internal client, Owner membership, revision and audit"]
   ELIGIBLE -->|No| CONFLICT["409: onConflict requires directory of exactly one company with caller as Owner"]
-  CONFLICT -->|No verified ownership| ERROR["CompanySetup shows error"]
+  CONFLICT -->|Directory request fails| VERIFY["CompanySetup shows the safe verification refresh message"]
+  CONFLICT -->|No verified ownership| ERROR["CompanySetup shows the setup error"]
   CONFLICT -->|Verified Owner| CHECK["checkAuth must pass with companySetupRequired cleared"]
-  CHECK -->|Otherwise or unknown| ERROR
+  CHECK -->|Otherwise or no result| RETRY["CompanySetup shows a refresh instruction"]
+  CHECK -->|Session error| AUTHERROR["AuthProvider renders AuthError with Try again"]
   CHECK -->|Passed| GATE["AuthProvider renders the applicable next gate or company entry"]
   CREATE --> CREATED["onCreated runs checkAuth in report-error mode"]
-  CREATED -->|Null, error, or setup still required| ERROR
+  CREATED -->|No result or setup still required| RETRY
+  CREATED -->|Session error| AUTHERROR
   CREATED -->|Passed, signed out or limited| GATE
   ACCESS -->|Refused| ERROR
   CTRL -->|Invalid| ERROR

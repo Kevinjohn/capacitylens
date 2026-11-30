@@ -34,14 +34,15 @@ flowchart TD
 flowchart TD
   Bar["Editable Work-mode allocation moves toward a placeholder row"] --> Preview["previewGesture checks target calendar for placement preview"]
   Preview -->|cancel| None["Clear gesture"]
-  Preview --> Release["commitPointerGesture repeats lane hit test and placement preflight"]
+  Preview --> Release["onCommit refreshes lane hit and calls commitPointerGesture for calendar preflight"]
   Release -->|different row, calendar rejected| Notice["Show drop error; no request"]
   Release -->|different row, calendar accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
   Release -->|no different target| Other["Same-row branch"]
   Send --> Pending["applyPendingVisualOverlay draws the proposed destination while pending"]
-  Send --> Commit["commit checks live write access and revision; writeEntity runs assertAllocationRefs"]
-  Commit -->|effective project mismatch| Refuse["Refuse reassignment; preserve original dates and resource"]
-  Commit -->|valid and committed| Done["Apply projected row using the shared receipt path"]
+  Send --> Commit["commit checks live write access and revision. The reassignment handler resolves target and load, then calls writeEntity"]
+  Commit -->|Prepare the candidate and validate entity rules| REFS["assertAllocationRefs checks the placeholder against the effective project"]
+  REFS -->|effective project mismatch| Refuse["Refuse reassignment; preserve original dates and resource"]
+  REFS -->|Binding allowed| FURTHER["Check placement bounds, then start-day and absence rules before writing, as in SCH-06"]
   Commit -->|lost or invalid reply| Unknown["Canonical read; no fallback date write"]
 ```
 

@@ -17,7 +17,7 @@ As an Owner, I want to preview and replace company data so that I can restore a 
 
 - An unreadable file or invalid JSON shows an error notice. A readable JSON file opens **Import data?**. If the server refuses the preview, the dialog displays its error and offers no **Continue**.
 - An accepted preview shows the planning record count and the company named in the file. **Continue** opens a second **Import data?** dialog with the filename and replacement counts. **Replace data** opens **Confirm it’s you**. A password refusal stays there. **Cancel** returns to the replacement dialog, which can be closed to discard the selection.
-- The destination keeps its company ID, accounts, memberships, admission and sessions. Import preserves the document's planning IDs and portable settings, including its name, the name, time zone and week start. Existing member-to-resource links must still point to imported person rows with those IDs.
+- The destination keeps its company ID, accounts, memberships, admission and sessions. Import preserves the document's planning IDs and portable settings, including company name, time zone and week start. Existing member-to-resource links must still point to imported person rows with those IDs.
 - While replacement and reconciliation are in progress, the progress dialog stays open and another import cannot start. A stale apply requires a new preview. A confirmed changed import rereads planning, while an unchanged import retains the existing revision and history. A timeout, server failure or lost reply may have committed, so the app rereads and asks the Owner to check. If rereading fails, writes stay suspended and the dialog offers **Reload**.
 
 ## User flow

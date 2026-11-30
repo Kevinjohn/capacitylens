@@ -123,9 +123,9 @@ one is a swallow too.
 
 Validation returns a value; enforcement throws. Validators return a `ValidationResult` or a VineJS
 schema result and never throw on bad input. The write boundary converts a failed result into a
-typed error whose message is safe to show, such as `PlanningOperationException` in
-`apps/backend/app/services/planning/planning_writer_service.ts`, which carries its own status and code and answers
-for itself. The frontend catches at the form or gesture handler and relays the message
+typed exception whose message is safe to show. Planning exceptions extend
+`PlanningOperationException` in `apps/backend/app/exceptions/planning_operation_exception.ts`
+and define their own status and code. The frontend catches at the form or gesture handler and relays the message
 to the field or toast. Add to the typed error vocabulary rather than sniffing message strings; the
 one exception is a library's own wording, which a test pins.
 
@@ -187,12 +187,12 @@ export default class CompaniesController {
 /**
  * Authorizes one company permission from live membership inside the actor's verified transaction.
  *
- * @throws `IdentityAuthorizationException`, mapped to 403 by the handler; nothing was read or written.
+ * @throws `IdentityAuthorizationException` with HTTP 403 if the member lacks the permission.
  */
-export async function assertCompanyPermission(
+async assertCompanyPermission(
 
 /** A client row. `isPrivate` hides the name from non-owners; `builtin` marks the internal client. */
-export default class Client extends compose(ClientSchema, withSoftDeletes) {
+export default class Client extends compose(ClientSchema, withCompanyScope) {
 
 /**
  * Refuses a company route before its handler unless the route's user holds an active membership
@@ -201,8 +201,8 @@ export default class Client extends compose(ClientSchema, withSoftDeletes) {
 export default class CompanyScopeMiddleware {
 ```
 
-The second and fourth are in the tree today. The first and third are the shape to add when you
-touch those files; do not backfill the rest of the backend in an unrelated change.
+These examples follow the current code. The authorization method illustrates how to document a typed
+exception with `@throws`.
 
 ## Review checklist
 

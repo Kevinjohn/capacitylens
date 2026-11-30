@@ -4,7 +4,7 @@ As an Editor, I want to add a short task description so that an allocation can c
 
 **Status:** Current
 **Access:** Editor, Admin or Owner
-**Entry:** Schedule (`/`)
+**Entry:** Schedule (`/`) → Work mode → New allocation or Edit allocation → Task when the company setting is on
 **Documentation:** [schedule-work.md](../../docs-src/using/schedule-work.md)
 **Source:** [AllocationScheduleFields.tsx](../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx), [AllocationTargetFields.tsx](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx)
 

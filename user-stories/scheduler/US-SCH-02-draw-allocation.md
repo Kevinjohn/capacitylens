@@ -15,7 +15,7 @@ As an Editor, I want to draw a date range on an empty resource lane so that I ca
 ## Acceptance criteria
 
 - In Work mode, clicking or drawing from an eligible empty resource lane can open a prefilled allocation form.
-- The form uses that resource and the drawn date range.
+- The form uses that resource. Hours and external-party forms retain the literal **Start Date** and **End**. For tracked resources in Days or Blocks, **Days over** counts working days in the drawn span and the form computes the end. That can shorten a span drawn through a trailing non-working day.
 
 - A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
 
@@ -25,7 +25,7 @@ As an Editor, I want to draw a date range on an empty resource lane so that I ca
 flowchart TD
   A["Editor clicks or draws on a resource lane in Work mode"] --> B{"Can the selected gesture open the form?"}
   B -->|blocked or cancelled| None["No form opens"]
-  B -->|eligible| Form["Open New allocation with that resource and the selected date or span"]
+  B -->|eligible| Form["Open New allocation for that resource. Hours and external work show the drawn dates. Tracked Days and Blocks calculate the end from the working-day count"]
 ```
 
 ## Code flow
@@ -40,7 +40,9 @@ flowchart TD
   Up -->|blocked| None
   Up --> Open["openDrawDialog checks the proposed first Work date"]
   Open -->|blocked or missing resource| None
-  Open -->|allowed| Dialog["SchedulerDialog seeds AllocationDialog"]
+  Open -->|allowed| Dialog["SchedulerDialog seeds AllocationDialog with sorted dates"]
+  Dialog -->|Hours or external| LITERAL["Keep literal Start Date and End"]
+  Dialog -->|Tracked Days or Blocks| COUNT["buildAllocationDialogSeed counts working days. Form computes End from Days over"]
 ```
 
 This flow ends at the seeded `AllocationDialog`. [US-ALL-01](../allocation/US-ALL-01-create.md) traces Save, field and server refusal, and dismissal.

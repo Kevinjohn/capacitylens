@@ -12,19 +12,19 @@ account, membership, audit or migration records.
 ## The service is not ready
 
 Check `/health/live` and `/health/ready` separately. If liveness fails, inspect the service manager
-for startup errors and restart loops. If readiness fails, verify database path and permissions,
-schema integrity, available disk space and backup-directory access. Do not expose
-diagnostic details publicly.
+for startup errors and restart loops. If readiness fails, verify the database path and permissions,
+available disk space and the migration-journal result logged at boot. The probe does not compare
+table schemas or check backups. Keep diagnostic details private.
 
 ## A backup failed or the disk is full
 
 Keep the service available only if its database remains safe to write. Check free space and
 permissions for `CAPACITYLENS_BACKUP_DIR`. Do not delete the only known-good backup to clear
 space. Copy a verified backup off-host, resolve the capacity issue, then run
-`node ace.js db:backup create` from `apps/backend/build`. Confirm it exits successfully, names a READY bundle,
-and that the backup can be restored; `/health/ready` does not track backup success. For
-restoration, follow
-[Backups and restore](/self-hosting/backups-and-restore).
+[the manual backup command](/self-hosting/backups-and-restore#scheduled-and-manual-bundles) as the
+service user from the build directory with the service environment. Confirm it exits successfully,
+names a READY bundle and can be staged and verified. The readiness endpoint does not track backup
+success.
 
 ## An upgrade failed
 
@@ -35,12 +35,10 @@ Use [Upgrades](/self-hosting/upgrades) for rollback and recovery.
 
 ## Sole Owner password recovery
 
-Confirm the target is the sole active Owner, stop the service
-and run the audited command from `apps/backend/build`:
-
-```bash
-node ace.js owner:reset-password owner@example.com --confirm-server-stopped
-```
+Confirm the target is the sole active Owner. Stop the service, then follow
+[Recover a sole Owner's local password](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password)
+to run the audited command from the build directory as the service user with the service
+environment.
 
 The result contains a single-use recovery link. Deliver it privately, do not paste it into logs or
 support reports, and never set a password with direct database edits. The command refuses if the
