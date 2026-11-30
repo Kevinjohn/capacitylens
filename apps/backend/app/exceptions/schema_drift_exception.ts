@@ -5,6 +5,8 @@ import { Exception } from '@adonisjs/core/exceptions'
  * and fails readiness; its message names only migration files, never a database path.
  */
 export default class SchemaDriftException extends Exception {
+  static status = 500
+
   constructor(detail: string) {
     super(`Database schema drift: ${detail}`)
   }
