@@ -397,6 +397,7 @@ export const replies: Record<string, Exposure> = {
   'api.members.index': { none: IDENTITY },
   'api.members.update': { none: IDENTITY },
   'api.member_status.update': { none: IDENTITY },
+  'api.member_sessions.destroy': { none: IDENTITY },
   'api.member_sign_in_tracking.update': { none: IDENTITY },
   'api.not_found': { none: IDENTITY },
   'api.ownership_transfers.store': { none: IDENTITY },

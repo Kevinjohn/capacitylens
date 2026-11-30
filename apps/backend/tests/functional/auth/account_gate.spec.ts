@@ -77,6 +77,7 @@ test.group('account gate', (group) => {
       'PUT,PATCH /api/v1/companies/:companyId/members/:userId': 'admitted',
       'DELETE /api/v1/companies/:companyId/members/:userId/resource-link': 'admitted',
       'PUT /api/v1/companies/:companyId/members/:userId/resource-link': 'admitted',
+      'DELETE /api/v1/companies/:companyId/members/:userId/sessions': 'admitted',
       'PATCH /api/v1/companies/:companyId/members/:userId/status': 'admitted',
       'POST /api/v1/companies/:companyId/ownership-transfer': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/planning': 'admitted',
