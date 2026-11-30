@@ -8,8 +8,8 @@ export default defineConfig({
   store: async () => new LucidControlStore(db.connection()),
   // Transitions and diagnostics go to the application log; the logger service resolves at boot.
   logger: {
-    info: (event) => logger.info(event),
-    error: (event) => logger.error(event),
+    info: (event) => logger.info(event, 'Masquerade transition'),
+    error: (event) => logger.error(event, 'Masquerade diagnostic'),
   },
   durationSeconds: 900,
   maxDurationSeconds: 900,
