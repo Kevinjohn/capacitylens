@@ -46,6 +46,7 @@ function buildInitialState(token: string | undefined): State {
 
 function useInvitePreview(token: string | undefined) {
   const [state, setState] = useState<State>(() => buildInitialState(token))
+  // One request per mounted invitation, kept across the development double effect.
   const preview = useRef<ReturnType<typeof readInvitationPreview> | null>(null)
   useEffect(() => {
     if (!token) return
@@ -76,6 +77,11 @@ function useInvitePreview(token: string | undefined) {
 
 /** Accepts an emailed invitation by creating a password identity for its address, then signs in. */
 export function InviteAccept({ token }: { token: string | undefined }) {
+  // Never carry a preview, draft or pending request from one invitation to another.
+  return <InviteAcceptForToken key={token ?? ''} token={token} />
+}
+
+function InviteAcceptForToken({ token }: { token: string | undefined }) {
   const [state, setState] = useInvitePreview(token)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')

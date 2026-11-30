@@ -52,7 +52,9 @@ export async function readInvitationPreview(token: string): Promise<InvitationPr
     return preview ? { kind: 'ok', preview } : { kind: 'unavailable' }
   }
   const { status } = result.failure
-  return status === 400 || status === 404 ? { kind: 'invalid' } : { kind: 'unavailable' }
+  return status === 400 || status === 404 || status === 422
+    ? { kind: 'invalid' }
+    : { kind: 'unavailable' }
 }
 
 /**

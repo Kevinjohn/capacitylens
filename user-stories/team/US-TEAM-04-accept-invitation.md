@@ -35,8 +35,8 @@ flowchart TD
   page["Read and remove the invitation fragment"] --> endpoint["POST preview with the bearer in the body; validate and call Account Kit inspect"]
   endpoint -->|Valid| company["Read the installation company and serialize email, company and role context"]
   company --> form["InviteAccept renders the form and preview"]
-  endpoint -->|HTTP 400 or 404| invalid["Render invalid invitation"]
-  endpoint -->|Other refusal, including 422, or bad response| unavailable["Render preview unavailable"]
+  endpoint -->|HTTP 400, 404 or 422| invalid["Render invalid invitation"]
+  endpoint -->|Other refusal or bad response| unavailable["Render preview unavailable"]
   page -->|Transport failed| network["Render network error"]
   invalid --> app["Offer Go to App"]
   unavailable --> app

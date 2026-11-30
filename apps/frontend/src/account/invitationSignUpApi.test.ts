@@ -22,6 +22,7 @@ describe('invitation sign-up client', () => {
     [Response.json(null), 'unavailable'],
     [new Response(null, { status: 400 }), 'invalid'],
     [new Response(null, { status: 404 }), 'invalid'],
+    [new Response(null, { status: 422 }), 'invalid'],
     [new Response(null, { status: 503 }), 'unavailable'],
   ])('reads a preview answer as a typed result', async (response, kind) => {
     answer(response)
