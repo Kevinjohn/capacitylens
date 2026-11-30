@@ -22,7 +22,7 @@ export default class MaintenanceProvider {
   constructor(protected app: ApplicationService) {}
 
   async ready() {
-    if (this.app.getEnvironment() !== 'web' || this.app.inTest) return
+    if (this.app.inTest) return
     const storageMaintenance = await this.app.container.make(StorageMaintenanceService)
     // Shutdown can begin while an earlier provider is still getting ready; a pass started after
     // that would reopen the database once it has been closed.
