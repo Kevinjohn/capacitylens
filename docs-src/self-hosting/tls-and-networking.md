@@ -26,8 +26,9 @@ forwarded headers.
 
 Add the block from `packaging/release/Caddyfile.example` to `/etc/caddy/Caddyfile` with your
 hostname, then reload Caddy. Caddy obtains and renews public
-certificates and proxies the whole site to the loopback application listener. Caddy adds no HSTS
-header; the application sends its own for the HTTPS public URL. If you add access
+certificates and proxies the whole site to the loopback application listener. Caddy sends the
+one-year HSTS header on every HTTPS response, its own errors included, and drops the copy the
+application sends, so each response carries exactly one. If you add access
 logging, exclude request paths that contain single-use invitation and password-reset secrets.
 
 ## nginx
@@ -35,7 +36,9 @@ logging, exclude request paths that contain single-use invitation and password-r
 Use `packaging/release/capacitylens.nginx.conf` as a complete site file. Replace the hostname and
 certificate paths, run `nginx -t`, then reload nginx. The file serves static assets from the
 built `apps/backend/build/public` directory and proxies API and `/health/` requests to the local backend.
-It sends the application's HSTS header for the files it serves itself. On plain HTTP it redirects
+It sends the application's HSTS header for every HTTPS response and drops the application's own
+copy from proxied responses, so each response carries exactly one, and declares UTF-8 for the
+text it serves. On plain HTTP it redirects
 page requests to HTTPS and refuses `/api/` and `/health/` requests with `421` rather than
 redirecting them, so a client misconfigured for HTTP fails instead of sending data in the clear.
 Keep its secret-bearing sign-in and invitation paths out of access logs. Do not add a second proxy
