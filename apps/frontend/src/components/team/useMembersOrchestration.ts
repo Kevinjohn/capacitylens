@@ -17,12 +17,12 @@ import { useMemberInvites } from './useMemberInvites'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
 import { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
 import { createMemberMutations } from './createMemberMutations'
+import type { MemberMutationDependencies } from './createMemberMutations'
 import { startMasquerade } from '@/auth/companyTransition'
 import { STATUS_FOR_ACTION } from './memberConfirmationCopy'
 import type { MemberConfirmation, MemberConfirmationAction } from './memberConfirmationCopy'
 import { buildMemberDirectoryPresentation } from './buildMemberDirectoryPresentation'
 import { useResourceListModel } from '@/components/resources/useResourceListModel'
-import type { Route } from '@capacitylens/backend/registry'
 
 const NO_INVITES: readonly TeamInvitation[] = Object.freeze([])
 
@@ -176,7 +176,7 @@ interface MemberMutationStateInput {
   viewState: ReturnType<typeof useMemberViewState>
   createInviteActions: ReturnType<typeof useMemberInvites>['createActions']
   directoryState: ReturnType<typeof useMemberDirectoryState>
-  revokeMemberSessions: (request: Route.Request<'api.member_sessions.destroy'>) => Promise<unknown>
+  revokeMemberSessions: MemberMutationDependencies['revokeMemberSessions']
 }
 
 function createMemberMutationState(input: MemberMutationStateInput) {
