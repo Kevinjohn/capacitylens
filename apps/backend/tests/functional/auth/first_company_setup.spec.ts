@@ -6,6 +6,7 @@ import User from '#models/user'
 import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
 import { CompanyFactory } from '#database/factories/company_factory'
+import { UserFactory } from '#database/factories/user_factory'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import {
@@ -242,8 +243,9 @@ test.group('authenticated first company setup', (group) => {
   }) => {
     const create = (address: string, unverifiedEmail: string | null) =>
       db.transaction((trx) =>
-        User.create({ email: address, password, unverifiedEmail }, { client: trx })
+        UserFactory.client(trx).merge({ email: address, password, unverifiedEmail }).create()
       )
+    // A factory always creates in a transaction; the refusal outside one needs the model itself.
     await assert.rejects(
       () => User.create({ email, password, unverifiedEmail: null }),
       InvariantViolationException
