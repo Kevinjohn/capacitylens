@@ -117,6 +117,13 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   // Team & access remains available so a Viewer can understand the role without being shown the
   // company context, directory or management controls.
   await expect(page.getByTestId('getting-started')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  const companyDetails = page
+    .getByRole('heading', { name: 'Company details', exact: true })
+    .locator('xpath=ancestor::*[@data-slot="settings-row"]')
+  await expect(companyDetails.getByRole('textbox', { name: 'Company name' })).toHaveCount(0)
+  await expect(companyDetails.getByRole('cell', { name: 'Viewer Studio ' + STAMP })).toBeVisible()
+
   await page.getByRole('link', { name: 'Team & access' }).click()
   const currentAccess = page.getByTestId('current-access')
   await expect(currentAccess).toContainText('Viewer')
@@ -178,6 +185,10 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   await signInAndOpen(page, EDITOR)
 
   await expect(page.getByTestId('getting-started')).toBeVisible()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('textbox', { name: 'Company name' })).toBeEnabled()
+  await page.getByRole('link', { name: 'Schedule' }).click()
+
   await expect(page.getByRole('link', { name: 'Invite your team' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Team & access' }).click()
   await expect(page.getByTestId('current-access')).toContainText('Editor')

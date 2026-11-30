@@ -159,6 +159,26 @@ test.group('planning request field rules', () => {
       { operation: 'settings.update', changes: { dateStyle: 'roman' } },
       ['The selected dateStyle is invalid'],
     ],
+    [
+      'a supported company name',
+      { operation: 'settings.update', changes: { name: 'Wayne Group' } },
+      [],
+    ],
+    [
+      'a blank company name',
+      { operation: 'settings.update', changes: { name: '   ' } },
+      ['Text is required.'],
+    ],
+    [
+      'a company name with a control character',
+      { operation: 'settings.update', changes: { name: 'Wayne\u0007' } },
+      ['Text contains unsupported characters.'],
+    ],
+    [
+      'a company name over the length limit',
+      { operation: 'settings.update', changes: { name: 'a'.repeat(MAX_NAME_LENGTH + 1) } },
+      ['Text is too long.'],
+    ],
   ]
 
   for (const [name, intent, expected] of cases) {

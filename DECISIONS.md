@@ -150,9 +150,9 @@ and the tests, not here.
   disciplines, colour mode, feature visibility). Identity, membership, privacy,
   lifecycle, import and erasure keep their Owner/Admin gates.
 - Time zone and week start are chosen when the company is created and cannot be changed
-  afterwards; a field that was never stored accepts its first value. The company name is set at
-  setup and shown in Settings, which has no rename control; the settings update on the server
-  still accepts a name (#2461, deferred).
+  afterwards; a field that was never stored accepts its first value. Editors and higher can rename
+  the company in Settings through the ordinary settings update; Viewers see it read-only. The name
+  follows the same validation and canonicalization rules as first-company setup (#2461).
 - Colours come from the preset palette. Ordinary writes reject anything else.
 - Client/project privacy is opt-in and Owner-managed. Real names remain stored; only Owners receive
   them. Every other role receives the quoted code name, and non-Owner writes preserve the protected
