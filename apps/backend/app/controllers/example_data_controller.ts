@@ -32,7 +32,6 @@ export default class ExampleDataController {
       )
       return this.#exampleData.addExampleData(context.trx, companyId, actor.actorId, logger)
     })
-    logger.info({ companyId, added }, 'Example data committed')
     return response.created(await serialize({ added }))
   }
 }
