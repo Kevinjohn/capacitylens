@@ -20,6 +20,7 @@ import {
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('planning snapshot and commit boundaries', (group) => {
   group.setup(() => freshDatabase())
@@ -261,7 +262,7 @@ db.exec('COMMIT')`,
     )
     assert.deepEqual(replies.map((reply) => reply.status()).sort(), [200, 409])
     assert.equal(
-      (replies.find((reply) => reply.status() === 409)!.body() as unknown as { code: string }).code,
+      firstError(replies.find((reply) => reply.status() === 409)!).code,
       'E_STALE_REVISION'
     )
     assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 1)
@@ -302,7 +303,7 @@ db.exec('COMMIT')`,
     )
     assert.deepEqual(replies.map((reply) => reply.status()).sort(), [200, 409])
     assert.equal(
-      (replies.find((reply) => reply.status() === 409)!.body() as unknown as { code: string }).code,
+      firstError(replies.find((reply) => reply.status() === 409)!).code,
       'E_MUTATION_ID_REUSED'
     )
     assert.lengthOf(
@@ -385,7 +386,7 @@ db.exec('COMMIT')`,
         return {
           status: response.status,
           body: (await response.json()) as {
-            code?: string
+            errors?: Array<{ code: string }>
             data?: { access?: { effectiveActorId?: string } }
           },
         }
@@ -402,7 +403,7 @@ db.exec('COMMIT')`,
         .update(invalidation === 'actor permission' ? { role: 'editor' } : { status: 'suspended' })
       const lost = await capturedPlanningRead()
       assert.equal(lost.status, 409)
-      assert.equal(lost.body.code, 'E_MASQUERADE_CONTEXT_CHANGED')
+      assert.equal(lost.body.errors?.[0]?.code, 'E_MASQUERADE_CONTEXT_CHANGED')
       assert.isUndefined(lost.body.data)
       assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
     })
@@ -473,7 +474,7 @@ db.exec('COMMIT')`,
         const refused = await pending
         assert.equal(refused.status, 403)
         const body = (await refused.json()) as Record<string, unknown>
-        assert.equal(body.code, 'E_ACCOUNT_MEMBERSHIP_LOST')
+        assert.equal((body.errors as Array<{ code: string }>)[0]!.code, 'E_ACCOUNT_MEMBERSHIP_LOST')
         assert.isUndefined(body.data)
         assert.isUndefined(body.access)
         assert.deepEqual(await readState(companyId, true), before)

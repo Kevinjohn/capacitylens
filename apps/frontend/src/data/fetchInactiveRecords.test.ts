@@ -48,10 +48,12 @@ describe('fetchInactiveRecords', () => {
     expect(data).toEqual(body)
   })
 
-  it('throws InactiveRecordsHttpError carrying the status and the server `{ error }` sentence', async () => {
+  it('throws InactiveRecordsHttpError carrying the status and the server error sentence', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: 'Down for backup.' }, { status: 503 }))
+      vi.fn(async () =>
+        Response.json({ errors: [{ message: 'Down for backup.' }] }, { status: 503 })
+      )
     )
     const err = await fetchInactiveRecords('a1').then(
       () => null,

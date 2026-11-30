@@ -70,13 +70,13 @@ test.group('company scope middleware', (group) => {
       const { company, planning } = await refusals(client, user)
       company.assertStatus(403)
       assert.deepEqual(company.body(), {
-        error: 'Forbidden.',
-        code: 'E_IDENTITY_AUTHORIZATION_DENIED',
+        errors: [{ code: 'E_IDENTITY_AUTHORIZATION_DENIED', message: 'Forbidden.' }],
       })
       planning.assertStatus(403)
       assert.deepEqual(planning.body(), {
-        error: 'Company membership is unavailable.',
-        code: 'E_ACCOUNT_MEMBERSHIP_LOST',
+        errors: [
+          { code: 'E_ACCOUNT_MEMBERSHIP_LOST', message: 'Company membership is unavailable.' },
+        ],
       })
     }
     await expectRefused()

@@ -23,6 +23,7 @@ import { seed } from '@capacitylens/shared/data/seed'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
+import { firstError } from '#tests/helpers/http_errors'
 
 const planningRevisions = new PlanningRevisionService()
 
@@ -697,10 +698,7 @@ test.group('company anonymisation', (group) => {
       })
       .send()
     wrongCompany.assertStatus(403)
-    assert.equal(
-      (wrongCompany.body() as unknown as { code: string }).code,
-      'E_AUTHORIZATION_DENIED'
-    )
+    assert.equal(firstError(wrongCompany).code, 'E_AUTHORIZATION_DENIED')
 
     const otherActorId = await createIdentity('diana.prince@wayne.example', {
       password,
@@ -720,6 +718,6 @@ test.group('company anonymisation', (group) => {
       })
       .send()
     otherActor.assertStatus(403)
-    assert.equal((otherActor.body() as unknown as { code: string }).code, 'E_AUTHORIZATION_DENIED')
+    assert.equal(firstError(otherActor).code, 'E_AUTHORIZATION_DENIED')
   })
 })

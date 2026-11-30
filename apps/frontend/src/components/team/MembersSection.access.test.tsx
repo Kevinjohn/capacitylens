@@ -259,7 +259,7 @@ describe('MembersSection — directory error retention', () => {
                   members: members.map((member) => makeRawMember(member)),
                 },
               })
-            : jsonResponse({ error: 'Forbidden' }, 403)
+            : jsonResponse({ errors: [{ message: 'Forbidden' }] }, 403)
         },
       })
     )
@@ -309,7 +309,7 @@ describe('MembersSection — transient directory state', () => {
                   members: members.map((member) => makeRawMember(member)),
                 },
               })
-            : jsonResponse({ error: 'Unavailable' }, 503)
+            : jsonResponse({ errors: [{ message: 'Unavailable' }] }, 503)
         },
       })
     )

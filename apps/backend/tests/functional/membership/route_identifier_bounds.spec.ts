@@ -115,7 +115,12 @@ test.group('company route identifier bounds', (group) => {
       .send()
     response.assertStatus(422)
     assert.deepEqual((response.body() as unknown as { errors: unknown }).errors, [
-      { message: 'Unsupported field.', rule: 'unknownField', field: 'params' },
+      {
+        code: 'E_VALIDATION_ERROR',
+        message: 'Unsupported field.',
+        rule: 'unknownField',
+        field: 'params',
+      },
     ])
   })
 
@@ -132,7 +137,12 @@ test.group('company route identifier bounds', (group) => {
         .send()
       response.assertStatus(422)
       assert.deepEqual((response.body() as unknown as { errors: unknown }).errors, [
-        { message: 'Unsupported field.', rule: 'unknownField', field: '' },
+        {
+          code: 'E_VALIDATION_ERROR',
+          message: 'Unsupported field.',
+          rule: 'unknownField',
+          field: '',
+        },
       ])
     }
   })

@@ -56,16 +56,14 @@ test.group('password confirmation bindings', (group) => {
       .send()
     anonymise.assertStatus(403)
     assert.deepEqual(anonymise.body(), {
-      error: 'Confirm this action again.',
-      code: 'E_PASSWORD_CONFIRMATION_REQUIRED',
+      errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
     const imported = await withSessionCookie(client.visit('api.imports.store'), successorCookie)
       .json({ companyId, document, baseRevision, confirmationId: importProof })
       .send()
     imported.assertStatus(403)
     assert.deepEqual(imported.body(), {
-      error: 'Confirm this action again.',
-      code: 'E_PASSWORD_CONFIRMATION_REQUIRED',
+      errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
 
     assert.deepEqual(await readState(companyId, true), before)
@@ -112,8 +110,7 @@ test.group('password confirmation bindings', (group) => {
       .send()
     anonymise.assertStatus(403)
     assert.deepEqual(anonymise.body(), {
-      error: 'Confirm this action again.',
-      code: 'E_PASSWORD_CONFIRMATION_REQUIRED',
+      errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await readPlanningRevision(), baseRevision)

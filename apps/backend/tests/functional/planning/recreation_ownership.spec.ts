@@ -66,7 +66,9 @@ test.group('retained id recreation ownership', (suite) => {
         intent: { operation: 'allocation.create', allocation: { ...allocation, hoursPerDay: 6 } },
       })
       refused.assertStatus(422)
-      assert.deepEqual(refused.body(), { errors: [{ message: 'The record already exists.' }] })
+      assert.deepEqual(refused.body(), {
+        errors: [{ code: 'E_VALIDATION_REFUSAL', message: 'The record already exists.' }],
+      })
       assert.deepEqual(await readPlanningStorage(), before)
       const restored = await sendPlanning({
         client,

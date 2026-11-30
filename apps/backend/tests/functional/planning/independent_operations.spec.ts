@@ -18,6 +18,7 @@ import {
 } from '#tests/helpers/planning/functional_helpers'
 import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
 import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('independent typed planning operations', (group) => {
   group.setup(() => freshDatabase())
@@ -237,7 +238,7 @@ test.group('independent typed planning operations', (group) => {
     )
   })
 
-  test('missing targets and same-state lifecycle transitions keep their flat refusal codes', async ({
+  test('missing targets and same-state lifecycle transitions keep their refusal codes', async ({
     client,
     assert,
     cleanup,
@@ -261,7 +262,7 @@ test.group('independent typed planning operations', (group) => {
       .send()
     alreadyActive.assertStatus(400)
     assert.equal(replyBody(alreadyActive).code, 'E_NO_CHANGE')
-    assert.deepEqual(Object.keys(alreadyActive.body() as object).sort(), ['code', 'error'])
+    assert.deepEqual(Object.keys(firstError(alreadyActive)).sort(), ['code', 'message'])
 
     const missing = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
@@ -303,7 +304,7 @@ test.group('independent typed planning operations', (group) => {
       .send()
     repeated.assertStatus(400)
     assert.equal(replyBody(repeated).code, 'E_NO_CHANGE')
-    assert.deepEqual(Object.keys(repeated.body() as object).sort(), ['code', 'error'])
+    assert.deepEqual(Object.keys(firstError(repeated)).sort(), ['code', 'message'])
 
     const snapshot = await signedInAs(
       client.visit('api.planning.show', { companyId }),
@@ -610,7 +611,9 @@ test.group('independent typed planning operations', (group) => {
       })
       .send()
     write.assertStatus(401)
-    assert.deepEqual(write.body(), { error: 'Sign-in required.', code: 'E_SIGN_IN_REQUIRED' })
+    assert.deepEqual(write.body(), {
+      errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+    })
     assert.deepEqual(await readState(companyId, true), before)
     assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
     assert.lengthOf(

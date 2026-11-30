@@ -85,8 +85,12 @@ describe('InviteAccept outcomes', () => {
 
   it('keeps the form and shows existing-account guidance for E_EMAIL_IN_USE', async () => {
     const registered = {
-      error: 'An account already uses this email. Sign in or reset your password.',
-      code: 'E_EMAIL_IN_USE',
+      errors: [
+        {
+          code: 'E_EMAIL_IN_USE',
+          message: 'An account already uses this email. Sign in or reset your password.',
+        },
+      ],
     } satisfies ProductHttpErrorBody
     vi.spyOn(invitationSignUpRequests, 'previewInvitation').mockResolvedValue(
       Response.json({ data: preview })

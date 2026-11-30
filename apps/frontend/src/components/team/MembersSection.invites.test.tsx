@@ -16,14 +16,14 @@ import {
 
 interface InviteFailureCaseInput {
   status: number
-  body: { error: string }
+  body: { errors: Array<{ message: string }> }
   expected: RegExp
   fieldError: boolean
 }
 
 interface InviteReconciliationCaseInput {
   status: number
-  body: { error: string }
+  body: { errors: Array<{ message: string }> }
   expected: RegExp
   reconciles: boolean
 }
@@ -168,7 +168,7 @@ describe('MembersSection — invite mint', () => {
         invitationReads += 1
         return invitationReads === 1
           ? jsonResponse({ data: { invites: [existingInvite] } })
-          : jsonResponse({ error: 'Invite reload failed.' }, 503)
+          : jsonResponse({ errors: [{ message: 'Invite reload failed.' }] }, 503)
       },
       'POST /api/v1/invitations': () => jsonResponse({ data: { id: 3, emailed: true } }, 201),
     })
@@ -225,7 +225,9 @@ describe('MembersSection — invite mint', () => {
     expect(await screen.findByText('second@example.test')).toBeInTheDocument()
 
     await act(async () => {
-      resolveCreate?.(jsonResponse({ error: 'The first account outcome is unknown.' }, 503))
+      resolveCreate?.(
+        jsonResponse({ errors: [{ message: 'The first account outcome is unknown.' }] }, 503)
+      )
     })
 
     expect(screen.getByText('second@example.test')).toBeInTheDocument()
@@ -292,7 +294,7 @@ describe('MembersSection — invite mint', () => {
     closeInviteDialog()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     await act(async () => {
-      resolveCreate?.(jsonResponse({ error: 'Invite forbidden.' }, 403))
+      resolveCreate?.(jsonResponse({ errors: [{ message: 'Invite forbidden.' }] }, 403))
     })
 
     const alert = await screen.findByRole('alert')
@@ -325,13 +327,13 @@ describe('MembersSection — invite mint', () => {
   it.each([
     {
       status: 503,
-      body: { error: 'Invite uncertain.' },
+      body: { errors: [{ message: 'Invite uncertain.' }] },
       expected: /unknown outcome.*reloaded/i,
       fieldError: false,
     },
     {
       status: 403,
-      body: { error: 'Invite forbidden.' },
+      body: { errors: [{ message: 'Invite forbidden.' }] },
       expected: /Invite forbidden\./,
       fieldError: true,
     },
@@ -378,13 +380,13 @@ describe('MembersSection — invite mint', () => {
   it.each([
     {
       status: 503,
-      body: { error: 'Revoke uncertain.' },
+      body: { errors: [{ message: 'Revoke uncertain.' }] },
       expected: /unknown outcome.*reloaded/i,
       reconciles: true,
     },
     {
       status: 403,
-      body: { error: 'Revoke forbidden.' },
+      body: { errors: [{ message: 'Revoke forbidden.' }] },
       expected: /Revoke forbidden\./,
       reconciles: false,
     },

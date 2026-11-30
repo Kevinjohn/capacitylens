@@ -125,7 +125,7 @@ test.group('account deletion', (group) => {
 
     const refused = await deleteAccount(client, cookie, owner.password)
     refused.assertStatus(409)
-    refused.assertBodyContains({ code: 'E_LAST_OWNER' })
+    refused.assertBodyContains({ errors: [{ code: 'E_ACCESS_CONTROL_LAST_OWNER' }] })
     // The password was confirmed and the confirmation spent before Account Kit refused.
     const confirmation = { user_id: ownerId, operation: 'delete-account' }
     await dbAssert.assertHas('password_confirmations', confirmation, 1)
@@ -145,7 +145,7 @@ test.group('account deletion', (group) => {
 
     const wrong = await deleteAccount(client, cookie, 'not-the-password-2026')
     wrong.assertStatus(403)
-    wrong.assertBodyContains({ code: 'E_PASSWORD_CONFIRMATION_DENIED' })
+    wrong.assertBodyContains({ errors: [{ code: 'E_PASSWORD_CONFIRMATION_DENIED' }] })
     const malformed = await signedInAs(
       client.visit('api.account.destroy'),
       await User.findOrFail(userId)

@@ -93,7 +93,7 @@ describe('PasswordConfirmationDialog', () => {
 
   it('allows retry after a rejected confirmation', async () => {
     request
-      .mockResolvedValueOnce(Response.json({ error: 'Rejected.' }, { status: 403 }))
+      .mockResolvedValueOnce(Response.json({ errors: [{ message: 'Rejected.' }] }, { status: 403 }))
       .mockResolvedValueOnce(Response.json({ data: { confirmationId: 'confirmation-retry' } }))
     const onConfirmed = renderDialog()
     fireEvent.change(screen.getByLabelText(m.sign_in_password()), {

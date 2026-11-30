@@ -61,7 +61,7 @@ it('adopts a same-user company created in another browser only after confirming 
     if (readRequestTarget(url, options).method === 'POST') {
       createdElsewhere = true
       return makeMeResponse(409, {
-        error: 'First company setup is unavailable for this installation.',
+        errors: [{ message: 'First company setup is unavailable for this installation.' }],
       })
     }
     if (readRequestTarget(url, options).path.endsWith('/api/v1/companies')) {
@@ -96,7 +96,7 @@ it('keeps a conflicting setup refusal visible when the user has no company acces
   const fetch = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
     if (readRequestTarget(url, options).method === 'POST') {
       return makeMeResponse(409, {
-        error: 'First company setup is unavailable for this installation.',
+        errors: [{ message: 'First company setup is unavailable for this installation.' }],
       })
     }
     if (readRequestTarget(url, options).path.endsWith('/api/v1/companies')) {

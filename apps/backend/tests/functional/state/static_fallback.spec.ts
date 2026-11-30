@@ -46,7 +46,7 @@ test.group('static fallback', (group) => {
     const owner = await seedDataOwner(true)
     const api = await signedInAs(client.get('/api/v1/does-not-exist'), owner)
     assert.equal(api.status(), 404)
-    assert.deepEqual(api.body(), { error: 'Not found' })
+    assert.deepEqual(api.body(), { errors: [{ code: 'E_NOT_FOUND', message: 'Not found' }] })
   })
 
   test('opens a page whose address has a trailing slash at the address without it', async ({

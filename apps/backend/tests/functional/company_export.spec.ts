@@ -6,6 +6,7 @@ import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
 import { transformState } from '#transformers/state_transformer'
 import { readState } from '#tests/helpers/state_fixture'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('company export download', (group) => {
   group.setup(() => freshDatabase())
@@ -79,7 +80,7 @@ test.group('company export download', (group) => {
       signedIn
     ).send()
     response.assertStatus(403)
-    assert.equal((response.body() as unknown as { code: string }).code, 'E_ACCOUNT_MEMBERSHIP_LOST')
+    assert.equal(firstError(response).code, 'E_ACCOUNT_MEMBERSHIP_LOST')
   })
 
   test('refuses an export that fails validation with its message', async ({ client, assert }) => {
@@ -98,9 +99,6 @@ test.group('company export download', (group) => {
       signedIn
     ).send()
     response.assertStatus(400)
-    assert.match(
-      (response.body() as unknown as { error: string }).error,
-      /avatarUrl: only a person may have an avatar URL$/
-    )
+    assert.match(firstError(response).message, /avatarUrl: only a person may have an avatar URL$/)
   })
 })

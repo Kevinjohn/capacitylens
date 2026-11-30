@@ -412,7 +412,11 @@ it('keeps an Owner signed in and explains the ownership transfer', async () => {
   vi.stubGlobal('location', { ...window.location, assign })
   deleteAccount.mockResolvedValue({
     data: null,
-    error: { code: 'E_LAST_OWNER', message: 'Transfer ownership first.', status: 409 },
+    error: {
+      code: 'E_ACCESS_CONTROL_LAST_OWNER',
+      message: 'Transfer ownership first.',
+      status: 409,
+    },
   })
   renderSecurity({ deleteOpen: true })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {

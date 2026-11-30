@@ -80,7 +80,7 @@ test.describe('Scheduler pending write overlay', () => {
 
     await gate.release({
       status: 409,
-      body: { error: 'The planning revision changed.', code: 'E_STALE_REVISION' },
+      body: { errors: [{ code: 'E_STALE_REVISION', message: 'The planning revision changed.' }] },
     })
 
     await expect(bar).not.toHaveAttribute('data-pending')

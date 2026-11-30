@@ -16,7 +16,7 @@ test.group('HTTP parser regressions', (group) => {
       .json({ report: 'ignored' })
       .send()
     assert.equal(response.status(), 404)
-    assert.deepEqual(response.body(), { error: 'Not found.', code: 'E_NOT_FOUND' })
+    assert.deepEqual(response.body(), { errors: [{ code: 'E_NOT_FOUND', message: 'Not found.' }] })
   })
 
   test('maps actual oversized form and unsupported encoding parser failures safely', async ({
@@ -39,8 +39,7 @@ test.group('HTTP parser regressions', (group) => {
     )
     assert.equal(oversized.statusCode, 413)
     assert.deepEqual(JSON.parse(oversized.body), {
-      error: 'Request body is too large.',
-      code: 'E_PAYLOAD_TOO_LARGE',
+      errors: [{ code: 'E_PAYLOAD_TOO_LARGE', message: 'Request body is too large.' }],
     })
 
     const unsupported = await postRaw(
@@ -52,8 +51,7 @@ test.group('HTTP parser regressions', (group) => {
     )
     assert.equal(unsupported.statusCode, 415)
     assert.deepEqual(JSON.parse(unsupported.body), {
-      error: 'Unsupported media type.',
-      code: 'E_UNSUPPORTED_MEDIA_TYPE',
+      errors: [{ code: 'E_UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported media type.' }],
     })
   })
 })

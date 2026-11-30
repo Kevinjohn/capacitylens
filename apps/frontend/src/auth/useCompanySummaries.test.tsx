@@ -44,7 +44,9 @@ function createBasicResponseClassificationTests() {
     })
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(409, { error: 'This installation has more than one company.' }))
+      vi.fn(async () =>
+        json(409, { errors: [{ message: 'This installation has more than one company.' }] })
+      )
     )
     await expect(fetchCompanySummaries()).resolves.toBeNull()
     expect(useStore.getState().companySummaries).toEqual([])
@@ -159,7 +161,7 @@ function createMalformedResponseClassificationTests() {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(200, { error: 'proxy said what' }))
+      vi.fn(async () => json(200, { errors: [{ message: 'proxy said what' }] }))
     )
     await expect(fetchCompanySummaries()).resolves.toBeNull()
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('non-array'))
@@ -168,7 +170,7 @@ function createMalformedResponseClassificationTests() {
   it('a non-OK response -> null (unchanged keep-what-you-have stance)', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(503, { error: 'down' }))
+      vi.fn(async () => json(503, { errors: [{ message: 'down' }] }))
     )
     await expect(fetchCompanySummaries()).resolves.toBeNull()
   })

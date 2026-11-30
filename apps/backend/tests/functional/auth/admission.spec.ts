@@ -28,6 +28,7 @@ import {
   company,
   invitedIdentity,
 } from '#tests/helpers/auth/admission'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('admission and membership completion', (group) => {
   group.setup(() => freshDatabase())
@@ -43,19 +44,19 @@ test.group('admission and membership completion', (group) => {
     cleanup,
   }) => {
     captureMail(cleanup)
-    const body = {
-      error: 'Sign-in required.',
+    const entry = {
       code: 'E_SIGN_IN_REQUIRED',
+      message: 'Sign-in required.',
       passwordResetEmail: true,
     }
     const first = await client.visit('api.session.show').send()
     first.assertStatus(401)
-    assert.deepEqual(first.body(), { ...body, needsSetup: true })
+    assert.deepEqual(first.body(), { errors: [{ ...entry, needsSetup: true }] })
 
     await createIdentity(person)
     const existing = await client.visit('api.session.show').send()
     existing.assertStatus(401)
-    assert.deepEqual(existing.body(), body)
+    assert.deepEqual(existing.body(), { errors: [entry] })
   })
 
   test('a pending person requests admission, an Owner approves, and completion grants the invited role once', async ({
@@ -189,7 +190,7 @@ test.group('admission and membership completion', (group) => {
     const user = await User.findOrFail(userId)
     const refused = await as(user).post(api.visit('api.memberships.store'))
     refused.assertStatus(409)
-    assert.equal(refused.body().code, 'E_MEMBERSHIP_SUSPENDED')
+    assert.equal(firstError(refused).code, 'E_MEMBERSHIP_SUSPENDED')
     const membership = await db.from('memberships').where('user_id', userId).first()
     assert.equal(membership?.status, 'suspended')
   })
@@ -239,7 +240,7 @@ test.group('admission and membership completion', (group) => {
     }
   })
 
-  test('decision and listing refusals keep their Account Kit status, code and sentence', async ({
+  test('decision and listing refusals keep their status, with a product or package code', async ({
     client: api,
     assert,
   }) => {
@@ -260,7 +261,9 @@ test.group('admission and membership completion', (group) => {
       ),
       {
         status: 404,
-        body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_USER_NOT_FOUND' },
+        body: {
+          errors: [{ code: 'E_NOT_FOUND', message: 'Account request rejected.' }],
+        },
       }
     )
     await expectStatus(
@@ -271,12 +274,22 @@ test.group('admission and membership completion', (group) => {
       refusal(await as(ownerUser).post(api.visit('api.admission_approvals.store', { userId }))),
       {
         status: 409,
-        body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_ADMISSION_DECISION' },
+        body: {
+          errors: [
+            {
+              code: 'E_ADMISSION_CONFLICT',
+              message: 'Cannot approve an account whose approval is approved',
+            },
+          ],
+        },
       }
     )
     assert.deepEqual(
       refusal(await as(editorUser).post(api.visit('api.admission_revocations.store', { userId }))),
-      { status: 403, body: { error: 'Access denied.', code: 'E_ACCOUNT_KIT_FORBIDDEN' } }
+      {
+        status: 403,
+        body: { errors: [{ code: 'E_ADMISSION_FORBIDDEN', message: 'Access denied' }] },
+      }
     )
     assert.deepEqual(
       refusal(
@@ -284,7 +297,9 @@ test.group('admission and membership completion', (group) => {
       ),
       {
         status: 422,
-        body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_INVALID_INPUT' },
+        body: {
+          errors: [{ code: 'E_VALIDATION_REFUSAL', message: 'Account request rejected.' }],
+        },
       }
     )
   })
@@ -375,7 +390,7 @@ test.group('address confirmation', (group) => {
       })
       .send()
     confirmed.assertStatus(503)
-    assert.equal((confirmed.body() as { code?: string }).code, 'E_VERIFICATION_COMMITTED')
+    assert.equal(firstError(confirmed).code, 'E_VERIFICATION_COMMITTED')
   })
 
   test('a database holding two companies refuses membership completion and the company list', async ({
@@ -387,13 +402,17 @@ test.group('address confirmation', (group) => {
     const user = await User.findOrFail(userId)
     const completed = await as(user).post(api.visit('api.memberships.store'))
     completed.assertStatus(409)
-    assert.equal(completed.body().code, 'E_MULTIPLE_COMPANIES')
+    assert.equal(firstError(completed).code, 'E_MULTIPLE_COMPANIES')
     const companies = await as(user).get(api.visit('api.companies.index'))
     companies.assertStatus(409)
     assert.deepEqual(companies.body(), {
-      error:
-        'This installation has more than one company. Contact the administrator to resolve it.',
-      code: 'E_MULTIPLE_COMPANIES',
+      errors: [
+        {
+          code: 'E_MULTIPLE_COMPANIES',
+          message:
+            'This installation has more than one company. Contact the administrator to resolve it.',
+        },
+      ],
     })
   })
 })

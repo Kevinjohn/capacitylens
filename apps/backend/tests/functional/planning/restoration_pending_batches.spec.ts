@@ -21,6 +21,7 @@ import {
   restorationBatch,
 } from '#tests/helpers/planning/restoration_helpers'
 import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('typed catalogue and time-off restoration', (suite) => {
   suite.setup(() => freshDatabase())
@@ -95,8 +96,8 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       randomUUID()
     )
     changed.assertStatus(409)
-    assert.equal(changed.body().code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
-    assert.equal(changed.body().restorableItemCount, 1)
+    assert.equal(firstError(changed).code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
+    assert.equal(firstError(changed).restorableItemCount, 1)
     assert.isNotNull(await restorationBatch(groupId))
     const confirmed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
@@ -164,8 +165,8 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       randomUUID()
     )
     changed.assertStatus(409)
-    assert.equal(changed.body().code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
-    assert.equal(changed.body().restorableItemCount, 1)
+    assert.equal(firstError(changed).code, 'E_RESTORATION_CONFIRMATION_REQUIRED')
+    assert.equal(firstError(changed).restorableItemCount, 1)
     assert.isNotNull(await restorationBatch(groupId))
     const confirmed = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
@@ -279,10 +280,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
         .send()
     const refused = await request()
     refused.assertStatus(409)
-    assert.equal(
-      (refused.body() as unknown as { restorableItemCount?: number }).restorableItemCount,
-      3
-    )
+    assert.equal(firstError(refused).restorableItemCount, 3)
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await currentRevision(client, cookie), 2)
     assert.isNull(await db.from('planning_mutations').where('mutation_id', mutationId).first())
@@ -295,30 +293,20 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       .update({ expires_at: '2000-01-01T00:00:00.000Z' })
     const stale = await request(3)
     stale.assertStatus(409)
-    assert.equal(
-      (stale.body() as unknown as { code: string }).code,
-      'E_RESTORATION_CONFIRMATION_STALE'
-    )
-    assert.equal(
-      (stale.body() as unknown as { restorableItemCount?: number }).restorableItemCount,
-      1
-    )
+    assert.equal(firstError(stale).code, 'E_RESTORATION_CONFIRMATION_STALE')
+    assert.equal(firstError(stale).restorableItemCount, 1)
     assert.deepEqual(await readState(companyId, true), before)
     const staleRevision = await request(1, 1)
     staleRevision.assertStatus(409)
-    assert.equal((staleRevision.body() as unknown as { code: string }).code, 'E_STALE_REVISION')
-    assert.isUndefined(
-      (staleRevision.body() as unknown as { restorableItemCount?: number }).restorableItemCount
-    )
+    assert.equal(firstError(staleRevision).code, 'E_STALE_REVISION')
+    assert.isUndefined(firstError(staleRevision).restorableItemCount)
     await db
       .from('memberships')
       .where({ scope_id: companyId, user_id: userId })
       .update({ role: 'viewer' })
     const forbidden = await request(1)
     forbidden.assertStatus(403)
-    assert.isUndefined(
-      (forbidden.body() as unknown as { restorableItemCount?: number }).restorableItemCount
-    )
+    assert.isUndefined(firstError(forbidden).restorableItemCount)
     await db
       .from('memberships')
       .where({ scope_id: companyId, user_id: userId })

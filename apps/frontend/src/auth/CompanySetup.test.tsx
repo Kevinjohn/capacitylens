@@ -27,7 +27,10 @@ async function sentBodies(requests: ReturnType<typeof createRequestLog>): Promis
 it('asks for company name and calendar convention and preserves it after a retryable failure', async () => {
   const complete = vi.fn()
   const { requests } = stubFetch(
-    () => new Response(JSON.stringify({ error: 'Setup unavailable. Try again.' }), { status: 503 }),
+    () =>
+      new Response(JSON.stringify({ errors: [{ message: 'Setup unavailable. Try again.' }] }), {
+        status: 503,
+      }),
     () => new Response(JSON.stringify({ companyId: 'wayne' }), { status: 201 })
   )
   render(<CompanySetup onCreated={complete} onConflict={async () => false} onSignOut={vi.fn()} />)
@@ -52,7 +55,9 @@ it('reconciles a concurrent winner once and leaves an unconfirmed refusal visibl
   const fetch = vi.fn(
     async () =>
       new Response(
-        JSON.stringify({ error: 'First company setup is unavailable for this installation.' }),
+        JSON.stringify({
+          errors: [{ message: 'First company setup is unavailable for this installation.' }],
+        }),
         {
           status: 409,
         }

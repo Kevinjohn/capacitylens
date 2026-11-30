@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { readApiErrorCode, readApiError } from './readApiError'
+import { extractApiErrorMessage, readApiErrorCode, readApiError } from './readApiError'
 
 const responseWith = (value: unknown): Response => Response.json(value)
 
 describe('readApiError', () => {
   it('returns only a non-empty string error from an object body', async () => {
-    const denied = responseWith({ error: 'Denied.' })
+    const denied = responseWith({ errors: [{ message: 'Denied.' }] })
     await expect(readApiError(denied)).resolves.toBe('Denied.')
     await expect(readApiError(denied)).resolves.toBe('Denied.')
-    await expect(denied.json()).resolves.toEqual({ error: 'Denied.' })
-    await expect(readApiError(responseWith({ error: '' }))).resolves.toBeUndefined()
-    await expect(readApiError(responseWith({ error: ' \n\t ' }))).resolves.toBeUndefined()
-    await expect(readApiError(responseWith({ error: '  Denied.  ' }))).resolves.toBe('Denied.')
+    await expect(denied.json()).resolves.toEqual({ errors: [{ message: 'Denied.' }] })
+    await expect(readApiError(responseWith({ errors: [{ message: '' }] }))).resolves.toBeUndefined()
+    await expect(
+      readApiError(responseWith({ errors: [{ message: ' \n\t ' }] }))
+    ).resolves.toBeUndefined()
+    await expect(
+      readApiError(responseWith({ errors: [{ message: '  Denied.  ' }] }))
+    ).resolves.toBe('Denied.')
     await expect(readApiError(responseWith({ error: 403 }))).resolves.toBeUndefined()
     await expect(readApiError(responseWith({}))).resolves.toBeUndefined()
   })
@@ -29,6 +33,25 @@ describe('readApiError', () => {
     await expect(readApiError(responseWith(body))).resolves.toBeUndefined()
   })
 
+  it('shows the sentence a package refusal has always shown, and the server sentence otherwise', () => {
+    const body = (code: string, message: string) => ({ errors: [{ code, message }] })
+    expect(
+      extractApiErrorMessage(
+        body('E_ACCESS_CONTROL_RANK_TOO_LOW', 'You cannot manage someone with a higher role.')
+      )
+    ).toBe('Forbidden.')
+    expect(
+      extractApiErrorMessage(body('E_ADMISSION_CONFLICT', 'Cannot approve an approved account'))
+    ).toBe('Account request rejected.')
+    expect(
+      extractApiErrorMessage(
+        body('E_PASSWORD_CONFIRMATION_THROTTLED', 'Too many attempts. Try again in 2 minutes.')
+      )
+    ).toBe('Too many attempts. Try again in 2 minutes.')
+    expect(extractApiErrorMessage(body('E_STALE_REVISION', 'Reload first.'))).toBe('Reload first.')
+    expect(extractApiErrorMessage(body('constructor', 'Kept as sent.'))).toBe('Kept as sent.')
+  })
+
   it('falls back cleanly when JSON parsing fails', async () => {
     const response = new Response('invalid JSON', {
       headers: { 'content-type': 'application/json' },
@@ -37,7 +60,7 @@ describe('readApiError', () => {
   })
 
   it('falls back cleanly when the response body was already consumed', async () => {
-    const response = responseWith({ error: 'Denied.' })
+    const response = responseWith({ errors: [{ message: 'Denied.' }] })
     await response.json()
     await expect(readApiError(response)).resolves.toBeUndefined()
   })
@@ -45,17 +68,21 @@ describe('readApiError', () => {
 
 describe('peekApiErrorCode', () => {
   it('reads a string code without consuming the response body', async () => {
-    const response = responseWith({ code: 'E_STALE_REVISION' })
+    const response = responseWith({ errors: [{ code: 'E_STALE_REVISION', message: 'Refused.' }] })
 
     await expect(readApiErrorCode(response)).resolves.toBe('E_STALE_REVISION')
-    await expect(response.json()).resolves.toEqual({ code: 'E_STALE_REVISION' })
+    await expect(response.json()).resolves.toEqual({
+      errors: [{ code: 'E_STALE_REVISION', message: 'Refused.' }],
+    })
   })
 
   it('returns null for an unreadable or consumed response', async () => {
-    await expect(readApiErrorCode(responseWith({ error: 'Denied.' }))).resolves.toBeNull()
+    await expect(
+      readApiErrorCode(responseWith({ errors: [{ message: 'Denied.' }] }))
+    ).resolves.toBeNull()
     await expect(readApiErrorCode(new Response('invalid JSON'))).resolves.toBeNull()
 
-    const consumed = responseWith({ code: 'E_STALE_REVISION' })
+    const consumed = responseWith({ errors: [{ code: 'E_STALE_REVISION', message: 'Refused.' }] })
     await consumed.json()
     await expect(readApiErrorCode(consumed)).resolves.toBeNull()
   })

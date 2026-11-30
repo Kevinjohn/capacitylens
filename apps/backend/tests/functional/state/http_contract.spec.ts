@@ -161,7 +161,9 @@ test.group('HTTP contract', (group) => {
       .header('sec-fetch-site', 'cross-site')
       .json(write)
     assert.equal(disallowedWrite.status(), 403)
-    assert.deepEqual(disallowedWrite.body(), { error: 'Cross-site request rejected.' })
+    assert.deepEqual(disallowedWrite.body(), {
+      errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+    })
     assert.equal(disallowedWrite.header('x-content-type-options'), 'nosniff')
     assert.equal(disallowedWrite.header('x-frame-options'), 'DENY')
 
@@ -181,7 +183,9 @@ test.group('HTTP contract', (group) => {
       .header('origin', 'https://other.example.com')
       .json(write)
     assert.equal(tlsTerminatedOtherHost.status(), 403)
-    assert.deepEqual(tlsTerminatedOtherHost.body(), { error: 'Cross-site request rejected.' })
+    assert.deepEqual(tlsTerminatedOtherHost.body(), {
+      errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+    })
   })
 
   test('diagnostics preserves the unavailable database projection', async ({ client, assert }) => {

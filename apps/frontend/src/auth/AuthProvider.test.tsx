@@ -67,7 +67,11 @@ describe('AuthProvider — server mode', () => {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
-      .mockResolvedValue(makeMeResponse(401, {}))
+      .mockResolvedValue(
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+        })
+      )
     vi.stubGlobal('fetch', fetchSpy)
     const { AuthProvider, useStore } = await renderFreshProvider()
     const { queryClient } = await import('@/api/queryClient')
@@ -98,7 +102,11 @@ describe('AuthProvider — server mode', () => {
   it('does not signal company-data access for a signed-out boot', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(401, {}))
+      vi.fn(async () =>
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+        })
+      )
     )
     const onCompanyAccessReady = vi.fn()
     const { AuthProvider } = await renderFreshProvider()

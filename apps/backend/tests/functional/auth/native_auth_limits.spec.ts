@@ -76,7 +76,9 @@ test.group('native auth and API rate limits', (group) => {
     }
     const limited = await requestSignedOutSession(client)
     assert.equal(limited.status(), 429)
-    assert.deepEqual(limited.body(), { error: 'Rate limit exceeded.' })
+    assert.deepEqual(limited.body(), {
+      errors: [{ code: 'E_TOO_MANY_REQUESTS', message: 'Rate limit exceeded.' }],
+    })
     assert.equal(limited.header('x-ratelimit-limit'), '2')
     assert.equal(limited.header('x-ratelimit-remaining'), '0')
     assert.match(String(limited.header('retry-after')), /^[1-9]\d*$/)

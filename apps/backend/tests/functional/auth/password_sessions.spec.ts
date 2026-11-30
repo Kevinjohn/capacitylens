@@ -13,6 +13,7 @@ import { clearIdentities, signIn, expectStatus, createIdentity } from '#tests/he
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { masqueradeAdmission } from '#tests/helpers/masquerade_admission'
 import type { ApiClient } from '@japa/api-client'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('password sign-in and sessions', (group) => {
   const email = 'bruce.wayne@wayne.example'
@@ -167,7 +168,7 @@ test.group('password sign-in and sessions', (group) => {
       .json({ currentPassword: 'not-the-password-2026', newPassword: 'another-batman-2026' })
       .send()
     wrong.assertStatus(403)
-    assert.equal((wrong.body() as { code?: string }).code, 'E_CURRENT_PASSWORD_INCORRECT')
+    assert.equal(firstError(wrong).code, 'E_CURRENT_PASSWORD_INCORRECT')
     await expectStatus(companies(client, phone.cookie), 200)
     const changed = await withSessionCookie(client.visit('api.password.update'), laptop.cookie)
       .json({ currentPassword: password, newPassword: 'another-batman-2026' })

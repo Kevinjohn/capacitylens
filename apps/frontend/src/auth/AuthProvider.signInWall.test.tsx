@@ -27,7 +27,11 @@ describe('AuthProvider — server mode', () => {
   it('a 401 replaces the app with the sign-in screen (password form)', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(401, {}))
+      vi.fn(async () =>
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+        })
+      )
     )
     const { AuthProvider } = await renderFreshProvider()
     render(
@@ -47,7 +51,11 @@ describe('AuthProvider — server mode', () => {
     // A 401 always offers a way in, never a terminal 'invalid configuration' screen.
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(401, {}))
+      vi.fn(async () =>
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+        })
+      )
     )
     const { AuthProvider } = await renderFreshProvider()
     render(
@@ -88,7 +96,11 @@ describe('AuthProvider — server mode', () => {
     try {
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () => makeMeResponse(401, {}))
+        vi.fn(async () =>
+          makeMeResponse(401, {
+            errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+          })
+        )
       )
       const { AuthProvider } = await renderFreshProvider()
       render(
@@ -107,7 +119,11 @@ describe('AuthProvider — server mode', () => {
     try {
       vi.stubGlobal(
         'fetch',
-        vi.fn(async () => makeMeResponse(401, {}))
+        vi.fn(async () =>
+          makeMeResponse(401, {
+            errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+          })
+        )
       )
       const { AuthProvider } = await renderFreshProvider()
       render(
@@ -124,7 +140,11 @@ describe('AuthProvider — server mode', () => {
   it('a 401 with needsSetup:true explains the setup link above the sign-in form', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(401, { needsSetup: true }))
+      vi.fn(async () =>
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.', needsSetup: true }],
+        })
+      )
     )
     const { AuthProvider } = await renderFreshProvider()
     render(
@@ -141,7 +161,11 @@ describe('AuthProvider — server mode', () => {
     // instance: only a literal `true` counts.
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(401, { needsSetup: 'yes' }))
+      vi.fn(async () =>
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.', needsSetup: 'yes' }],
+        })
+      )
     )
     const { AuthProvider } = await renderFreshProvider()
     render(

@@ -24,6 +24,7 @@ import { captureMail, clearIdentities, expectStatus } from '#tests/helpers/ident
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('company invitations', (group) => {
   const companyId = 'a-studio'
@@ -216,7 +217,7 @@ test.group('company invitations', (group) => {
     const editorUser = await User.findOrFail(await member('barry.allen@wayne.example', 'editor'))
     const unavailable = await invite(client, ownerUser, invitee)
     unavailable.assertStatus(503)
-    assert.equal((unavailable.body() as { code?: string }).code, 'E_MAIL_UNAVAILABLE')
+    assert.equal(firstError(unavailable).code, 'E_MAIL_UNAVAILABLE')
     captureMail(cleanup)
     await expectStatus(invite(client, ownerUser, invitee, 'owner'), 422)
     await expectStatus(invite(client, editorUser, invitee), 403)
@@ -286,8 +287,12 @@ test.group('company invitations', (group) => {
 
     response.assertStatus(409)
     assert.deepEqual(response.body(), {
-      error: 'An account already uses this email. Sign in or reset your password.',
-      code: 'E_EMAIL_IN_USE',
+      errors: [
+        {
+          code: 'E_EMAIL_IN_USE',
+          message: 'An account already uses this email. Sign in or reset your password.',
+        },
+      ],
     })
     assert.equal(response.header('cache-control'), 'no-store')
     assert.equal(response.header('referrer-policy'), 'no-referrer')
@@ -339,7 +344,7 @@ test.group('company invitations', (group) => {
       ownerUser
     ).send()
     unavailable.assertStatus(503)
-    assert.equal((unavailable.body() as { code?: string }).code, 'E_MAIL_UNAVAILABLE')
+    assert.equal(firstError(unavailable).code, 'E_MAIL_UNAVAILABLE')
     env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
     await expectStatus(client.visit('api.invitation_links.show', { token: second }).send(), 200)
     const revoked = await signedInAs(

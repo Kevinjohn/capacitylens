@@ -13,6 +13,7 @@ import {
   rememberSessionCookie,
 } from '#tests/helpers/identities'
 import type { ApiClient } from '@japa/api-client'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('authenticated first company setup', (group) => {
   const email = 'bruce.wayne@wayne.example'
@@ -64,7 +65,7 @@ test.group('authenticated first company setup', (group) => {
   }) => {
     const anonymous = await client.visit('api.session.show').send()
     anonymous.assertStatus(401)
-    assert.isTrue((anonymous.body() as { needsSetup?: boolean }).needsSetup)
+    assert.isTrue(firstError(anonymous).needsSetup)
     const { token, cookie, accepted, user } = await acceptBootstrap(client)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
     const before = await signedInAs(client.visit('api.session.show'), user).send()
@@ -207,7 +208,7 @@ test.group('authenticated first company setup', (group) => {
       .json({ email: 'joker@wayne.example', password, name: 'Jack Napier' })
       .send()
     route.assertStatus(403)
-    assert.equal((route.body() as { code?: string }).code, 'E_SIGN_UP_CLOSED')
+    assert.equal(firstError(route).code, 'E_SIGN_UP_CLOSED')
     // Every creation path saves through the model inside the Kit transaction; a sign-up
     // leaves the address unconfirmed, which the model refuses before the company exists.
     const signUp = (address: string) =>
@@ -314,7 +315,7 @@ test.group('authenticated first company setup', (group) => {
     const unadmitted = await signIn(client, email, password)
     const pending = await setUp(client, unadmitted.cookie)
     pending.assertStatus(403)
-    assert.equal((pending.body() as { code?: string }).code, 'E_ADMISSION_REQUIRED')
+    assert.equal(firstError(pending).code, 'E_ADMISSION_REQUIRED')
     assert.lengthOf(await db.from('companies'), 0)
   })
 

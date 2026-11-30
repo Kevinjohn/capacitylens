@@ -63,16 +63,21 @@ describe('requestSignal tiers', () => {
 
 describe('fetchApi', () => {
   it('recognizes only shared masquerade codes without consuming the response body', async () => {
-    const response = new Response(JSON.stringify({ code: MASQUERADE_ERROR_CODES.readOnly }), {
-      status: 403,
-      headers: { 'Content-Type': 'application/json' },
-    })
+    const response = new Response(
+      JSON.stringify({ errors: [{ code: MASQUERADE_ERROR_CODES.readOnly, message: 'Blocked.' }] }),
+      {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    )
 
     await expect(readMasqueradeErrorCode(response)).resolves.toBe(MASQUERADE_ERROR_CODES.readOnly)
-    await expect(response.json()).resolves.toEqual({ code: MASQUERADE_ERROR_CODES.readOnly })
+    await expect(response.json()).resolves.toEqual({
+      errors: [{ code: MASQUERADE_ERROR_CODES.readOnly, message: 'Blocked.' }],
+    })
     await expect(
       readMasqueradeErrorCode(
-        new Response(JSON.stringify({ code: 'UNKNOWN' }), {
+        new Response(JSON.stringify({ errors: [{ code: 'UNKNOWN', message: 'Refused.' }] }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' },
         })
@@ -144,12 +149,17 @@ describe('fetchApi', () => {
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            code: MASQUERADE_ERROR_CODES[
-              label === 'ended'
-                ? 'ended'
-                : label === 'context changed'
-                  ? 'contextChanged'
-                  : 'contextRequired'
+            errors: [
+              {
+                code: MASQUERADE_ERROR_CODES[
+                  label === 'ended'
+                    ? 'ended'
+                    : label === 'context changed'
+                      ? 'contextChanged'
+                      : 'contextRequired'
+                ],
+                message: 'Masquerade changed.',
+              },
             ],
           }),
           {

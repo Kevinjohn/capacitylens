@@ -33,10 +33,19 @@ describe('invitation sign-up client', () => {
   it.each([
     [new Response(null, { status: 202 }), { kind: 'signed-up' }],
     [new Response(null, { status: 502 }), { kind: 'uncertain' }],
-    [Response.json({ code: 'E_INVALID_TOKEN' }, { status: 400 }), { kind: 'invalid-token' }],
-    [Response.json({ code: 'E_EMAIL_IN_USE' }, { status: 409 }), { kind: 'email-in-use' }],
     [
-      Response.json({ error: 'Name is too long.' }, { status: 422 }),
+      Response.json(
+        { errors: [{ code: 'E_INVALID_TOKEN', message: 'Refused.' }] },
+        { status: 400 }
+      ),
+      { kind: 'invalid-token' },
+    ],
+    [
+      Response.json({ errors: [{ code: 'E_EMAIL_IN_USE', message: 'Refused.' }] }, { status: 409 }),
+      { kind: 'email-in-use' },
+    ],
+    [
+      Response.json({ errors: [{ message: 'Name is too long.' }] }, { status: 422 }),
       { kind: 'refused', message: 'Name is too long.' },
     ],
   ])('reads a sign-up answer as a typed result', async (response, result) => {

@@ -113,8 +113,7 @@ describe('ResetPassword — terminal request outcomes', () => {
       vi.fn().mockResolvedValue(
         new Response(
           JSON.stringify({
-            error: 'private reset proof detail',
-            code: 'E_INVALID_TOKEN',
+            errors: [{ code: 'E_INVALID_TOKEN', message: 'private reset proof detail' }],
           }),
           { status: 400 }
         )

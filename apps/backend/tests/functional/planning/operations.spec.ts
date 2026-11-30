@@ -273,7 +273,9 @@ test.group('authenticated planning operations', (group) => {
         .send()
       refused.assertStatus(422)
       assert.deepEqual(refused.body(), {
-        errors: [{ message: `${field} is not used by external resources.` }],
+        errors: [
+          { code: 'E_VALIDATION_REFUSAL', message: `${field} is not used by external resources.` },
+        ],
       })
     }
   })
