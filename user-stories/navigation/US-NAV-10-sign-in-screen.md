@@ -21,6 +21,7 @@ As a person with an existing password, I want to sign in so that I can reach the
 
 - **Sign in** is disabled while busy. Validation, sign-in refusal, rate limit and server or network failures can leave an error on the form and allow another attempt.
 - Successful credential submission reloads the page for a new session check. An unconfirmed email address, missing admission or membership, or required first-company setup opens the corresponding step before company content.
+- A session ends after 14 days without use or 90 days after sign-in. Signing in still accepts an existing password; the common-password and account-context screening applies when setting a new one.
 - Password recovery is available when the sign-in state enables it. See [Reset a forgotten password](../account/US-ACCOUNT-03-password-reset.md) and [Sign out](../account/US-ACCOUNT-04-sign-out.md) for their own actions.
 
 ## User flow

@@ -24,7 +24,7 @@ As an Editor, I want toolbar Undo and Redo controls so that I can reverse or rea
 ```mermaid
 flowchart TD
   OPEN["Inspect Undo and Redo on Schedule"] --> READY{"Is that direction available?"}
-  READY -->|No| DISABLED["Button stays disabled"]
+  READY -->|No, including expired history| DISABLED["Button stays disabled"]
   READY -->|Yes| SELECT["Select Undo or Redo"]
   SELECT -->|Acknowledged| RESULT["The reversed or reapplied change can appear"]
   SELECT -->|Stale revision, 409 or 403| SILENT["The latest data and history availability can return silently"]
@@ -48,8 +48,8 @@ flowchart TD
   ROUTE -->|Refused| ACCESS["Return route access refusal"]
   CTRL -->|Request invalid| INPUT["Return request validation refusal"]
   CTRL -->|Valid| SERVICE["runPlanningHistoryStep enters withActor. stepPlanningHistory checks access, mutation identity and revision"]
-  SERVICE --> PICK["Find current company, actor, session, history ID and revision; apply stored inverse or forward"]
-  PICK -->|Success| COMMIT["Commit rows, audit, revision and updated history; return projected receipt"]
+  SERVICE --> PICK["PlanningHistoryService.readHistory checks ownership and revision and filters unusable entries; PlanningService selects the stored intent"]
+  PICK -->|Success| COMMIT["Commit rows, audit and revision; writeHistory timestamps the new entry; return projected receipt"]
   PICK -->|ValidationRefusalException or nonexcluded PlanningOperationException| CLEANUP["Roll back the actor transaction. Check live planning access and delete only exact matching ownership and revision in a new transaction"]
   PICK -->|Empty or other refusal| REFUSE["Return step refusal"]
   SERVICE -->|Stale or reused identity, or other ineligible refusal| REFUSE
@@ -68,7 +68,7 @@ flowchart TD
 
 A failed cleanup can itself return a failure after the primary step rolled back. Request validation precedes the service, and only eligible exceptions from inside the actor transaction can start cleanup. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for scope loss, replay prevention, acknowledgement and readiness.
 
-**Code references:** [planning_undo_controller.ts:15](../../apps/backend/app/controllers/planning_undo_controller.ts#L15) · [planning_redo_controller.ts:15](../../apps/backend/app/controllers/planning_redo_controller.ts#L15) · [planning_history_step_service.ts:23](../../apps/backend/app/services/planning/planning_history_step_service.ts#L23) · [planningCache.ts:622](../../apps/frontend/src/data/planning/planningCache.ts#L622)
+**Code references:** [planning_undo_controller.ts:15](../../apps/backend/app/controllers/planning_undo_controller.ts#L15) · [planning_redo_controller.ts:15](../../apps/backend/app/controllers/planning_redo_controller.ts#L15) · [planning_history_step_service.ts:23](../../apps/backend/app/services/planning/planning_history_step_service.ts#L23) · [planning_history_service.ts:62](../../apps/backend/app/services/planning/planning_history_service.ts#L62) · [planning_history_service.ts:107](../../apps/backend/app/services/planning/planning_history_service.ts#L107) · [planningCache.ts:622](../../apps/frontend/src/data/planning/planningCache.ts#L622)
 
 - [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L14)
 - [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L54)

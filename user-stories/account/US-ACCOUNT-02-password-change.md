@@ -16,7 +16,7 @@ As a signed-in person, I want to change my password so that I can keep my accoun
 | New password         | Password input | Required and initially blank; 15–128 Unicode code points.    |
 | Confirm new password | Password input | Required and initially blank; must match New password.       |
 
-- **Change password** is disabled until all three fields are nonempty and while a request is pending. Local validation associates errors with the affected field. A new password the server screens out, because it is too common or contains the person's email address or the product name, is refused on **New password**; any other server refusal appears on **Current password**.
+- **Change password** is disabled until all three fields are nonempty and while a request is pending. Local validation associates errors with the affected field. A new password the server screens out, because it is too common or contains the person's full email address, an email local part of at least four Unicode characters or the product name, is refused on **New password**; any other server refusal appears on **Current password**.
 
 - **Cancel** clears the draft and suppresses feedback from a late reply to that dialog. Confirmed changes end all sessions and the browser returns to sign-in even if the dialog has closed. If the reply is lost, the current dialog asks the person to check which password works.
 
@@ -42,9 +42,10 @@ flowchart TD
   validate -->|Valid| request["authApi.changePassword"]
   request --> guard["Auth route refuses own-account writes in View as member"]
   guard -->|Allowed| current["PasswordController.update validates the request and reads the signed-in account through auth.use(web).getUserOrFail()"]
-  current -->|Verified| kit["Account Kit checks the current password, sets the new password and revokes all registered sign-ins"]
+  current -->|Verified| kit["AccountRequestService calls Account Kit to check the current password, set the new password and revoke all registered sign-ins"]
   current -->|Refused| refused["Show refusal on Current password if the dialog still owns the request"]
   guard -->|Refused| refused
+  kit -->|Common or account-context password refusal| newRefusal["Show refusal on New password if the dialog still owns the request"]
   kit -->|Wrong current password or other refusal| refused
   kit -->|Changed or committed with a follow-up warning| terminate["PasswordController terminates the browser session through the raw web guard"]
   terminate --> response["Ordinary success or E_CREDENTIAL_UPDATE_COMMITTED"]
@@ -54,4 +55,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check. See [Check my signed-in identity](US-ACCOUNT-01-identity.md) for Account visibility.
 
-**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L75) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L37) · [password_controller.ts](../../apps/backend/app/controllers/password_controller.ts#L14) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L178)
+**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L75) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L37) · [password_controller.ts](../../apps/backend/app/controllers/password_controller.ts#L14) · [AccountRequestService.changePassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L27) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L178)

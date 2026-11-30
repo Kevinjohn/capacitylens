@@ -254,7 +254,7 @@ and the tests, not here.
   with no company permission and spent just before the deletion.
 - Password hashing uses the framework's default hasher through the kit. A new password is
   screened offline only: Account Kit rejects its bundled common-password list, the account's email
-  address or local part, and the product name. There is no breached-password lookup and no custom
+  address or local part of at least four characters, and the product name. There is no breached-password lookup and no custom
   hashing queue.
 - Production requires an HTTPS public URL; plain HTTP is accepted only for loopback development.
 - The first identity comes from the operator's bootstrap invitation. On an empty installation

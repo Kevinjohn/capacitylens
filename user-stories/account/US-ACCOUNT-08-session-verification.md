@@ -12,6 +12,7 @@ As a person whose session could not be checked, I want to retry verification so 
 
 - **Unable to verify your session** shows the failure message and offers **Try again**. Retrying shows the checking screen. If the retry fails, the error and action return.
 - A signed-out result clears company data from the browser and opens sign-in. An accepted identity continues to the appropriate access or setup screen or opens the app.
+- A session expires after 14 days without use or 90 days after sign-in, even if used continuously. After expiry, verification returns the person to sign-in.
 - Automatic rechecks that fail keep the previous accepted screen. A superseded result cannot change the current screen.
 
 ## User flow
@@ -40,7 +41,7 @@ flowchart TD
   active -->|Unverifiable| unresolved
   fallback -->|401| signedOut["Signed-out result"]
   fallback -->|Any other result| unresolved
-  inactive -->|401| signedOut
+  inactive -->|401, including an expired session| signedOut
   inactive -->|Valid session| pass
   inactive -->|Failed or invalid| unresolved
   status -->|Superseded| drop["Discard stale result"]
@@ -55,4 +56,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the guards and transaction checks and [Account admission](../REFERENCE.md#account-admission) for gate decisions.
 
-**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L39) · [useAuthStatus](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [Retry and routing](../../apps/frontend/src/auth/AuthProvider.tsx#L286) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L11) · [fetchAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L68) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L39) · [useAuthStatus](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [Retry and routing](../../apps/frontend/src/auth/AuthProvider.tsx#L286) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L11) · [fetchAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [Session lifetime](../../apps/backend/config/session.ts#L13) · [Account Kit session registry](../../apps/backend/config/account_kit.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121)

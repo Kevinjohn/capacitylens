@@ -15,7 +15,7 @@ As an invited person, I want to create my sign-in from an invitation so that I c
 | Name     | Text input     | Required, initially blank and trimmed. Maximum 100 Unicode characters after trimming. |
 | Password | Password input | Required and initially blank. 15–128 Unicode code points.                             |
 
-- **Accept invitation** uses the fixed email from the invitation and is disabled during submission. An existing account keeps the form open with a message to sign in. A password that is too common, or contains the invited email address or the product name, keeps the form open with the server's reason. Invalid or expired link and an unconfirmed submission each offer **Go to App**.
+- **Accept invitation** uses the fixed email from the invitation and is disabled during submission. An existing account keeps the form open with a message to sign in. A password that is too common, or contains the full invited email address, an email local part of at least four Unicode characters or the product name, keeps the form open with the server's reason. Invalid or expired link and an unconfirmed submission each offer **Go to App**.
 - Acceptance confirms the email and records invitation evidence. An ordinary company invitation creates the scoped membership with the invited role. The person must still meet the live admission requirements before opening company data.
 - An invitation without a company creates no membership. On an empty installation, the eligible bootstrap identity continues to [company setup](../navigation/US-NAV-14-company-picker-setup.md), which grants Owner. If a company already exists, an unscoped operator invitation can display that company in the preview. For access the person still needs admission and [Join company](US-ACCOUNT-09-limited-access.md) if they have no membership.
 - An accepted response continues to the app's session check. If acceptance succeeded but sign-in did not, sign in with the new password.
@@ -42,7 +42,7 @@ flowchart TD
   form["InviteAccept renders the form after readInvitationPreview succeeds"] -->|Valid draft| api["signUpWithInvitation calls InvitationAcceptancesController.store"]
   form -->|Invalid draft| field["Show form error"]
   api --> controller["Validate bearer, name and password from the body"]
-  controller --> kit["Account Kit accepts the bearer, creates a confirmed identity and calls withInvitationEvidence"]
+  controller --> kit["InvitationAcceptancesController calls AccountRequestService; Account Kit accepts the bearer and creates a confirmed identity, then withInvitationEvidence runs"]
   controller -->|Ordinary refusal| field
   kit -->|Expired or invalid| invalid["Show link error and Go to App"]
   kit -->|E_EMAIL_IN_USE| existing["Keep form with sign-in message"]
@@ -58,4 +58,4 @@ flowchart TD
 
 See [Check my invitation link](../team/US-TEAM-04-accept-invitation.md#code-flow) for non-consuming preview and [Account admission](../REFERENCE.md#account-admission) for admission and membership handoffs.
 
-**Code references:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L97) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L63) · [invitation_acceptances_controller.ts](../../apps/backend/app/controllers/invitation_acceptances_controller.ts#L29) · [invitation.ts](../../apps/backend/app/validators/invitation.ts#L30) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L53) · [membership_effect_service.ts](../../apps/backend/app/services/account_kit/membership_effect_service.ts#L26) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L182)
+**Code references:** [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L97) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L63) · [invitation_acceptances_controller.ts](../../apps/backend/app/controllers/invitation_acceptances_controller.ts#L29) · [AccountRequestService.acceptInvitation](../../apps/backend/app/services/account_kit/account_request_service.ts#L69) · [invitation.ts](../../apps/backend/app/validators/invitation.ts#L30) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L53) · [membership_effect_service.ts](../../apps/backend/app/services/account_kit/membership_effect_service.ts#L26) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L182)

@@ -63,8 +63,7 @@ of every implementation guarantee.
   supported settings as part of the [import transaction](../apps/backend/app/services/company_import_service.ts).
   The import story identifies this separate operation. The import request rejects unknown outer
   fields and the [document parser](../packages/shared/src/data/companyExport.ts) selects supported
-  nested keys. The company-name control remains deferred in
-  [#2461](https://github.com/Kevinjohn/capacitylens/issues/2461).
+  nested keys. Company name is editable through the ordinary settings path, as recorded below.
 - Resource forms can assign or replace a discipline. The blank placeholder is the unset starting
   state and the existing picker has no ordinary clear action. See
   [Choose a discipline](resources/US-RES-08-discipline-grouping.md).
@@ -83,6 +82,21 @@ of every implementation guarantee.
   [The form open handler](../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L128)
   reads the mode at release. Decide whether a mode change should cancel a gesture already in
   progress. See [Switch draw mode](toolbar/US-TBR-05-draw-mode.md).
+
+## Resolved catalogue gaps
+
+- **Password-context wording — clarified.** The
+  [account decision](../DECISIONS.md#accounts-admission-and-security) now specifies a local part
+  of at least four characters, matching the
+  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.12.0/src/password_screening.ts#L31)
+  and the password stories. Product behaviour is unchanged.
+
+- **Company rename — fixed by [#2675](https://github.com/Kevinjohn/capacitylens/pull/2675).**
+  Editors and higher can rename the company in Settings; Viewers see read-only text. The
+  [Company details story](settings/US-SET-01-calendar-settings.md) follows the implemented
+  validation, save and Undo path. Time zone and week start remain fixed for ordinary settings
+  edits; the full-import operation above is separate. This closes the deferred control in
+  [#2461](https://github.com/Kevinjohn/capacitylens/issues/2461).
 
 ## Deliberately retained features
 
@@ -111,7 +125,9 @@ The matrix keeps every historical story discoverable by status.
 ## Coverage omissions addressed
 
 The **New** labels in [COVERAGE.md](COVERAGE.md) mark entries added in the catalogue's baseline
-expansion. This refresh keeps all story paths and identifiers. The
+expansion or documented subsequently. This refresh preserves all existing story paths and
+identifiers and adds [Sign out a member everywhere](team/US-TEAM-12-sign-out-member-sessions.md)
+as a separate outcome from changing membership access. The
 [operator reference](REFERENCE.md#operator-actions) maps backup, staged restore and recovery to
 their runbooks.
 
