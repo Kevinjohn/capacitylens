@@ -29,6 +29,42 @@ describe('SettingsCompanyOptions', () => {
     expect(updateSetting).toHaveBeenCalledWith({ name: 'Wayne Group' })
   })
 
+  it('saves the canonical name for decomposed accents and collapsed whitespace', async () => {
+    const user = userEvent.setup()
+    const updateSetting = renderOptions(true)
+
+    await user.clear(screen.getByRole('textbox', { name: 'Company name' }))
+    await user.type(screen.getByRole('textbox', { name: 'Company name' }), '  Jose\u0301   Wayne  ')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(updateSetting).toHaveBeenCalledWith({ name: 'José Wayne' })
+  })
+
+  it('accepts setup-valid supplementary letters beyond the native input UTF-16 limit', async () => {
+    const user = userEvent.setup()
+    const updateSetting = renderOptions(true)
+    const name = '𐐀'.repeat(51)
+    const input = screen.getByRole('textbox', { name: 'Company name' })
+
+    expect(input).not.toHaveAttribute('maxlength')
+
+    await user.clear(input)
+    await user.type(input, name)
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(updateSetting).toHaveBeenCalledWith({ name })
+  })
+
+  it('does not offer a save action for whitespace that canonicalizes to the current name', async () => {
+    const user = userEvent.setup()
+    renderOptions(true)
+
+    await user.clear(screen.getByRole('textbox', { name: 'Company name' }))
+    await user.type(screen.getByRole('textbox', { name: 'Company name' }), ' Wayne   Enterprises ')
+
+    expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
+  })
+
   it('shows the company name as read-only text for viewers', () => {
     renderOptions(false)
 

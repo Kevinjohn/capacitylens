@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { m } from '@/i18n'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { SettingsSection } from './SettingsSection'
 import type { Company } from '@capacitylens/shared/types/entities'
 import type { StoreState } from '@/store/useStore'
@@ -15,7 +18,7 @@ type SettingsCompanyOptionsProps = {
   updateSetting: UpdateSetting
 }
 
-/** Displays the company name and fixed calendar week/timezone convention. */
+/** Lets Editors and higher rename the company and shows its fixed calendar conventions. */
 export function SettingsCompanyOptions({
   companyName,
   weekStartsOn,
@@ -25,12 +28,14 @@ export function SettingsCompanyOptions({
 }: SettingsCompanyOptionsProps) {
   const [name, setName] = useState(companyName)
   const [saving, setSaving] = useState(false)
+  const canonicalName = parseUserName(name)
+  const hasNameChange = canonicalName !== null && canonicalName !== companyName
 
   const saveName = async () => {
-    if (name === companyName || saving) return
+    if (!hasNameChange || saving) return
     setSaving(true)
     try {
-      await updateSetting({ name })
+      await updateSetting({ name: canonicalName })
     } finally {
       setSaving(false)
     }
@@ -38,11 +43,6 @@ export function SettingsCompanyOptions({
 
   const weekStartLabel =
     weekStartsOn === 0 ? m.settings_week_start_sunday() : m.settings_week_start_monday()
-  const rows = [
-    [m.settings_company_name_label(), companyName],
-    [m.settings_week_start_label(), weekStartLabel],
-    [m.settings_timezone_label(), resolveTimeZoneOptionLabel(timezone)],
-  ]
   return (
     <SettingsSection
       title={m.settings_company_options_heading()}
@@ -57,42 +57,46 @@ export function SettingsCompanyOptions({
     >
       <table className="w-full table-fixed text-sm">
         <tbody className="divide-y divide-line">
-          {rows.map(([label, value], index) => (
+          <tr>
+            <th scope="row" className="py-1 pr-4 text-left font-medium text-muted-foreground">
+              {m.settings_company_name_label()}
+            </th>
+            <td className="py-1 text-right text-ink">
+              {canEdit ? (
+                <form
+                  className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void saveName()
+                  }}
+                >
+                  <Input
+                    aria-label={m.settings_company_name_label()}
+                    className="text-left sm:max-w-xs"
+                    value={name}
+                    disabled={saving}
+                    onChange={(event) => setName(event.currentTarget.value)}
+                  />
+                  {hasNameChange && (
+                    <Button type="submit" disabled={saving}>
+                      {saving ? m.settings_company_name_saving() : m.settings_company_name_save()}
+                    </Button>
+                  )}
+                </form>
+              ) : (
+                companyName
+              )}
+            </td>
+          </tr>
+          {[
+            [m.settings_week_start_label(), weekStartLabel],
+            [m.settings_timezone_label(), resolveTimeZoneOptionLabel(timezone)],
+          ].map(([label, value]) => (
             <tr key={label}>
               <th scope="row" className="py-1 pr-4 text-left font-medium text-muted-foreground">
                 {label}
               </th>
-              <td className="py-1 text-right text-ink">
-                {index === 0 && canEdit ? (
-                  <form
-                    className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      void saveName()
-                    }}
-                  >
-                    <input
-                      aria-label={m.settings_company_name_label()}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-left text-ink sm:max-w-xs"
-                      maxLength={100}
-                      value={name}
-                      disabled={saving}
-                      onChange={(event) => setName(event.currentTarget.value)}
-                    />
-                    {name !== companyName && (
-                      <button
-                        type="submit"
-                        className="h-9 rounded-md bg-primary px-3 text-primary-foreground disabled:opacity-50"
-                        disabled={saving || name.trim().length === 0}
-                      >
-                        {saving ? m.settings_company_name_saving() : m.settings_company_name_save()}
-                      </button>
-                    )}
-                  </form>
-                ) : (
-                  value
-                )}
-              </td>
+              <td className="py-1 text-right text-ink">{value}</td>
             </tr>
           ))}
         </tbody>

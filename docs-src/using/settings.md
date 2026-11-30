@@ -201,9 +201,10 @@ action with their password. The disposable demo requires the same password confi
 
 ### Company details {#calendar}
 
-A read-only summary of the company name, week start and time zone. Week start sets where each
-week begins. Time zone decides which date counts as "today". You choose both at setup and view them here. A [full company
-import](#beta-import-contract) replaces both settings with the values in the file.
+Editors and higher can rename the company here; Viewers see its name read-only. Week start sets
+where each week begins. Time zone decides which date counts as "today". You choose both at setup
+and view them here. A [full company import](#beta-import-contract) replaces both settings with the
+values in the file.
 
 Owners and Admins can copy build details and a support report from
 [Diagnostics](/admin/diagnostics).

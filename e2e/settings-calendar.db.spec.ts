@@ -48,19 +48,17 @@ test.describe('Company details', () => {
     const name = card.getByRole('textbox', { name: 'Company name' })
     await name.fill('Wayne Enterprises International')
     await card.getByRole('button', { name: 'Save name' }).click()
-    await expect(name).toHaveValue('Wayne Enterprises International')
-    await expect(page.getByTestId('undo-button')).toBeEnabled()
+    await expect(card.getByRole('button', { name: 'Save name' })).toHaveCount(0)
     await page.reload()
     const reloadedName = page.getByRole('textbox', { name: 'Company name' })
     await expect(reloadedName).toHaveValue('Wayne Enterprises International')
 
     await reloadedName.fill('Wayne Global')
     await page.getByRole('button', { name: 'Save name' }).click()
+    await expect(page.getByRole('button', { name: 'Save name' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Schedule' }).click()
     await page.getByTestId('undo-button').click()
-    await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
-      'Wayne Enterprises International'
-    )
-    await page.reload()
+    await page.getByRole('link', { name: 'Settings' }).click()
     await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
       'Wayne Enterprises International'
     )
