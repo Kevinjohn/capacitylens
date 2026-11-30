@@ -97,8 +97,9 @@ CapacityLens its own hostname, such as `capacity.example.com`, rather than a dom
 subdomains still serve plain HTTP. The supplied nginx file sends the same HSTS header for the files
 it serves itself and does not configure CSP reporting. Writes are accepted only from the `CAPACITYLENS_PUBLIC_URL`
 origin and the origins listed in `CAPACITYLENS_CORS_ORIGIN`. List every other browser address
-people use, such as an extra hostname, a LAN IP or a direct port. Listing an origin also allows
-credentialed cross-origin requests from it.
+people use, such as an extra hostname, a LAN IP or a direct port. In production each listed origin
+must use HTTPS, or neither the server nor a `node ace` command that boots the application starts. Listing an origin also allows credentialed
+cross-origin requests from it.
 
 `CAPACITYLENS_LOG=1` enables routine request-completion and structured password sign-in outcome
 logs. Sign-in records identify success, credential failure or throttling and share the request's

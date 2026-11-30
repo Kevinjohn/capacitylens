@@ -360,8 +360,8 @@ Backend test paths are relative to `apps/backend/`.
 
 ## Lucid soft-delete integration
 
-The backend pins `@kevinjohn/adonisjs-lucid-soft-delete` version `0.5.0` by the asset URL of its
-[tagged GitHub release](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/tag/v0.5.0).
+The backend pins `@kevinjohn/adonisjs-lucid-soft-delete` version `0.6.0` by the asset URL of its
+[tagged GitHub release](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/tag/v0.6.0).
 The backend consumes each `@kevinjohn/*` runtime dependency from its own release asset and
 the lockfile records its integrity. The conventions development tool is pinned to a Git commit.
 Change a runtime package URL and its lockfile together.

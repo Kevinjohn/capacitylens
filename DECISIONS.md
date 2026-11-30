@@ -286,8 +286,8 @@ and the tests, not here.
   group cannot list the two apart or in the wrong order.
 - View-as control state and events stay in database backups, outside scheduling exports. Events
   are pruned on a schedule.
-- Unsafe requests are accepted only from the public URL's origin or a configured extra origin;
-  outside production with none configured, the local development origins are trusted. A refusal
+- Unsafe requests are accepted only from the public URL's origin or a configured extra origin,
+  which must be HTTPS in production; outside production with none configured, the local development origins are trusted. A refusal
   still carries the security headers. HSTS is sent only when the public URL is HTTPS. There is no
   CSP report route.
 - The audit table is written inside the mutation's transaction. Post-commit logging is diagnostic.

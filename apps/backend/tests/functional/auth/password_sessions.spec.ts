@@ -210,6 +210,9 @@ test.group('password sign-in and sessions', (group) => {
         .send()
     for (const [newPassword, code] of [
       ['1qaz2wsx3edc4rfv', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
+      // Listed from Account Kit 0.13, whose offline list holds over 3,000 entries of 15 or more.
+      ['thisismypassword', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
+      ['qazwsxedcrfvtgbyhn', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
       ['Bruce.Wayne@Wayne.example!', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],
       ['bruce.wayne-gotham-2026', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],
       ['my-CapacityLens-2026', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],

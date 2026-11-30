@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { publicOrigin } from '#config/public_origin'
 import { freshDatabase } from '#tests/helpers/fresh_database'
+import { defineConfig } from '@kevinjohn/adonisjs-origin-guard'
 import { resolveCorsOrigins, appendDevelopmentWebOrigins } from '#config/cors'
 
 test.group('CORS origin defaults', () => {
@@ -14,6 +15,14 @@ test.group('CORS origin defaults', () => {
     ])
     for (const invalid of ['*', 'https://wayne.example/path', 'https://user@wayne.example'])
       assert.throws(() => resolveCorsOrigins(invalid, 'production'))
+  })
+
+  test('production trusts only HTTPS for each extra write origin', ({ assert }) => {
+    const guard = (allowedOrigins: string[], environment: 'production' | 'development') =>
+      defineConfig({ publicOrigin: 'https://capacity.wayne.example', allowedOrigins, environment })
+    assert.throws(() => guard(['http://192.168.1.20:3333'], 'production'))
+    assert.doesNotThrow(() => guard(['https://lan.wayne.example'], 'production'))
+    assert.doesNotThrow(() => guard(['http://192.168.1.20:3333'], 'development'))
   })
 
   test('only a development server appends the dev launcher web origins', ({ assert }) => {

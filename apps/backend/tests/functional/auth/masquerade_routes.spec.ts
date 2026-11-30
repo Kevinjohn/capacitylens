@@ -106,4 +106,17 @@ test.group('view-as route classification', () => {
       .filter((route) => route !== 'DELETE /api/v1/auth/session')
     assert.sameMembers(blocked, ownAccount)
   })
+
+  test('only the reviewed public and signed-in-person routes run outside the view-as guard', async () => {
+    // `--verify` names a route by domain, methods and pattern, as `root GET,HEAD /health/live`.
+    const reviewed = [...reviewedUnclassified, ...signedInPersonRoutes].map(
+      (line) => `root ${line.split(' ').slice(0, 2).join(' ')}`
+    )
+    ace.ui.switchMode('raw')
+    const command = await execCommand('masquerade:routes', [
+      '--verify',
+      ...reviewed.flatMap((route) => ['--allow-outside-effective', route]),
+    ])
+    command.assertSucceeded()
+  })
 })

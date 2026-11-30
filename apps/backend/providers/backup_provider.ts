@@ -85,7 +85,7 @@ export default class BackupProvider {
       try {
         const result = await backup.prune()
         for (const failure of result.failed) {
-          this.log(`backup retention could not remove ${failure.name}: ${failure.reason}`, 'error')
+          this.log(`backup retention left ${failure.name} in place: ${failure.reason}`, 'error')
         }
       } catch (error) {
         this.log(`backup retention failed: ${String(error)}`, 'error', error)

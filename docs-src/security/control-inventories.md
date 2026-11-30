@@ -16,7 +16,7 @@ policy.
 | --- | --- | --- | --- |
 | Company API route, body, query and path | JSON requests up to the configured 5 MB limit; compiled Vine schemas | AdonisJS and shared domain | Authenticated operation; server membership/action checks, validated fields and relational checks; unknown Vine object properties are stripped |
 | Whole-company import | JSON request, subject to the configured 5 MB limit | Owner-only API and SQLite | Schema validation, reference checks, import preparation and atomic replacement |
-| Password creation, change and reset | 15–128 Unicode code points | Account Kit with application auth routes | Password length validation; offline screening against Account Kit's bundled common-password list, the account's email address and local part, and the product name; no breached-password lookup |
+| Password creation, change and reset | 15–128 Unicode code points | Account Kit with application auth routes | Password length validation; offline screening against Account Kit's bundled common-password list (3,010 entries of 15 or more code points), the account's email address and local part, and the product name; no breached-password lookup |
 | Sign-in credentials | Email and password in bounded JSON | Account Kit with application auth routes | Generic invalid-credential response and authentication throttling |
 | Registration, invitation, address-confirmation and reset links | Bounded JSON/path/header values; invitation 7 days, other emailed links 1 hour | Account Kit plus application routes and admission rules | One-time links are stored as SHA-256 digests; address confirmation and admission are checked before product access |
 | Password confirmation request | Password plus bounded action/intent payload | `@kevinjohn/adonisjs-confirm-action-with-password` and host `authorizePasswordConfirmation` in `app/services/auth/password_confirmation_service.ts`, which `config/password_confirmations.ts` hands to the package | Owner authorization is checked in the current Kit transaction; the five-minute confirmation binds user, session, credential revision, company, action and intent and is consumed with the mutation |
@@ -55,12 +55,12 @@ retaining its URL path.
 | Password verifier comparison | AdonisJS scrypt hasher | Stored and derived verifier | Uses framework verification; test coverage is in Account Kit password-flow tests |
 | Invitation and reset lookup | Account Kit SHA-256 token digest | Random one-time token shown to the recipient | Expiring, single-use rows are removed or invalidated by the Kit flow |
 | Session registry handle | Account Kit random token and SHA-256 digest | Raw token remains in the server session; registry stores the digest | Database-backed session with sliding idle expiry; no maximum simultaneous-session count is configured |
-| Password confirmation intent | SHA-256 over canonical action, company and intent; UUID confirmation id | No raw import document is stored in the confirmation | Five-minute, single-use, session- and company-bound confirmation; mutation and consume share a transaction |
+| Password confirmation intent | SHA-256 over canonical action, company and intent; 128-bit random confirmation id | No raw import document is stored in the confirmation | Five-minute, single-use, session- and company-bound confirmation; mutation and consume share a transaction |
 | API rate-limit key | SHA-256 of request client IP | Address-derived limiter key | Used as the limiter key; application configuration controls the API request limit |
 | View as member context | Package-owned revision and random nonce | Identity-wide context checked on covered mutations, including idle-mode writes | Idle control rows remain to reject stale contexts; active modes expire after 15 minutes |
 | Account-operation payload | Package-owned SHA-256 over plain-JSON company and payload; command/idempotency UUIDs scoped per operation and actor | Payload hash and operation context | Replay/identity handles only; raw credentials are not stored as operation results |
 | Import impact fingerprint | SHA-256 of canonical full export rows | Current company data fingerprint | Compares previewed content with current rows; stale-preview rejection separately compares the planning revision and requires a new preview |
-| Record identifiers | CSPRNG UUIDs | Identifier, not a secret | Used for users, restoration groups and account operation and password-confirmation records |
+| Record identifiers | CSPRNG UUIDs | Identifier, not a secret | Used for users, restoration groups and account operation records |
 | Encryption configuration | AdonisJS AES-256-GCM encryptor declaration | `APP_KEY` | The application configures the key, but this inventory does not establish which stored application data uses the encryptor; the session cookie flags are configured separately |
 | Account Kit limiter | HMAC-keyed limiter with `APP_KEY` | `APP_KEY` | Keeps rate-limit keys scoped to the application secret |
 | Internal proxy-to-API transport | HTTP on a private hop in the current repository | Loopback for native nginx or the private network for Compose | Restrict the API listener to the trusted proxy. The archive-era per-install TLS identity is historical deployment evidence. |
@@ -68,7 +68,7 @@ retaining its URL path.
 
 Runtime `node:crypto` importers are accounted for here: `apps/backend/app/models/user.ts` creates
 UUID identifiers; `account_operation_service.ts` creates command ids; `@kevinjohn/adonisjs-request-deduplication` owns payload hashes and receipts;
-`@kevinjohn/adonisjs-confirm-action-with-password` creates confirmation UUIDs and intent hashes; `auth/request_limit.ts` hashes client
+`@kevinjohn/adonisjs-confirm-action-with-password` creates 128-bit random confirmation ids and intent hashes; `auth/request_limit.ts` hashes client
 IP keys; `company_import_service.ts` hashes import snapshots; and
 `planning/restoration_service.ts` creates restoration-group UUIDs. The browser uses Web Crypto
 for UUIDs and a command digest. Build scripts use SHA-256 for file integrity; end-to-end test

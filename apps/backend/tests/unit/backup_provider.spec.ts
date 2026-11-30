@@ -280,7 +280,7 @@ test.group('backup provider', () => {
         provider.messages,
         pruneFails
           ? 'backup retention failed: Error: retention unavailable'
-          : 'backup retention could not remove old: permission refused'
+          : 'backup retention left old in place: permission refused'
       )
     }
     assert.lengthOf(
@@ -293,7 +293,7 @@ test.group('backup provider', () => {
       'backup temp cleanup failed: Error: cleanup unavailable': 'error',
       'backup warning: journal warning': 'warn',
       [`backup written ${created.path}`]: 'info',
-      'backup retention could not remove old: permission refused': 'error',
+      'backup retention left old in place: permission refused': 'error',
       'backup retention failed: Error: retention unavailable': 'error',
     })
     assert.deepEqual(events, [

@@ -52,9 +52,8 @@ export class AdmissionRuleService {
   }
 
   /**
-   * Whether the person holds the authorization to see and decide admission: an admitted Owner or
-   * Admin. The decision route checks it before the account lookup, so a refused caller cannot tell
-   * which account ids exist.
+   * Whether the person holds the authorization to see admission requests: an admitted Owner or
+   * Admin.
    */
   async canDecideAdmission(userId: string, trx?: Trx) {
     const role = await this.#getCompanyRole(userId, trx)
@@ -65,12 +64,12 @@ export class AdmissionRuleService {
 
   /** Owners and Admins decide admission, never for someone their role cannot administer. */
   readonly admissionAuthorize: AdmissionAuthorizeCallbacks = {
-    decide: async (actor, subject, context) => {
+    decide: async (actor, userId, context) => {
       const trx = context?.trx
       const actorRole = await this.#getCompanyRole(String(actor.id), trx)
       if (!actorRole || !access.can(actorRole, 'invitations:manage')) return false
-      const subjectRole = await this.#getCompanyRole(String(subject.id), trx)
-      const isSelf = String(actor.id) === String(subject.id)
+      const subjectRole = await this.#getCompanyRole(String(userId), trx)
+      const isSelf = String(actor.id) === String(userId)
       return (
         !subjectRole || access.canManage({ actorRole, targetRole: subjectRole, isSelf }).allowed
       )
