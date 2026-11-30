@@ -4,7 +4,10 @@ import { once } from 'node:events'
 import test from 'node:test'
 import { startDrainProxy } from '../../e2e/drainProxy.ts'
 
-/** A loopback API whose handler for `/slow` runs until the test releases it. */
+/**
+ * A loopback API whose handler for `/slow` runs until the test releases it, and whose `/partial`
+ * handler sends part of its body, then waits for the same release before ending it.
+ */
 async function withApi(run) {
   let releaseSlow = () => {}
   let enteredSlow = () => {}
@@ -14,6 +17,14 @@ async function withApi(run) {
     const chunks = []
     for await (const chunk of incoming) chunks.push(chunk)
     seen.push({ headers: incoming.headers, body: Buffer.concat(chunks).toString('utf8') })
+    if (incoming.url === '/partial') {
+      response.writeHead(200, { 'content-type': 'text/plain' })
+      response.write('first part')
+      enteredSlow()
+      await new Promise((resolve) => (releaseSlow = resolve))
+      response.end('last part')
+      return
+    }
     if (incoming.url === '/slow') {
       enteredSlow()
       await new Promise((resolve) => (releaseSlow = resolve))
@@ -93,5 +104,23 @@ test('a held request is forwarded after its client left, and the drain waits for
     await proxy.waitForDrain(2_000)
     assert.equal(await hold.answered, 201)
     assert.equal(seen[0].body, 'kept')
+  })
+})
+
+test('a browser leaving in the middle of a response body does not hold the drain', async () => {
+  await withApi(async ({ proxy, entered, release }) => {
+    const client = request(`http://127.0.0.1:${proxy.port}/partial`)
+    client.on('error', () => {})
+    const answer = new Promise((resolve) => client.once('response', resolve))
+    client.end()
+    const response = await answer
+    await new Promise((resolve) => response.once('data', resolve))
+    await entered
+    const closed = new Promise((resolve) => client.once('close', resolve))
+    client.destroy()
+    await closed
+    await assert.rejects(proxy.waitForDrain(100), /GET \/partial/)
+    release()
+    await proxy.waitForDrain(2_000)
   })
 })

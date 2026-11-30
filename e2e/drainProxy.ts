@@ -65,7 +65,9 @@ export async function startDrainProxy(): Promise<DrainProxy> {
     }
     response.once('close', () => {
       browserDone = true
-      // Keep reading a response nobody receives, so the count ends when the server's does.
+      // Keep reading a response nobody receives, so the count ends when the server's does. The
+      // unpipe comes first: unpiping pauses the source, which would undo the resume.
+      upstream?.unpipe(response)
       upstream?.resume()
       settle()
     })
