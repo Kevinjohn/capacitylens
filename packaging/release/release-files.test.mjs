@@ -35,6 +35,8 @@ test("the nginx site's headers and log suppression stay in step with the web ima
     "'self'"
   )
   expected['Cache-Control'] = '$capacitylens_cache_control'
+  // nginx serves the web app itself, so the TLS site sends the backend's HSTS value.
+  expected['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
   assert.deepEqual(headerValues(site), expected)
 
   const silenced = (conf) =>
@@ -43,12 +45,18 @@ test("the nginx site's headers and log suppression stay in step with the web ima
   assert.deepEqual(silenced(site), silenced(edge))
   assert.match(site, /client_max_body_size 6m;/)
   assert.match(site, /root \/opt\/capacitylens\/apps\/backend\/build\/public;/)
-  const health = site.match(/location \^~ \/health\/ \{([^}]*)\}/)?.[1]
+  const tls = site.slice(site.indexOf('listen 443 ssl;'))
+  const health = tls.match(/location \^~ \/health\/ \{([^}]*)\}/)?.[1]
   assert.ok(health, 'Health routes must be proxied to the backend.')
   assert.match(health, /proxy_pass http:\/\/127\.0\.0\.1:8787;/)
   assert.doesNotMatch(health, /try_files|add_header/)
   assert.match(site, /proxy_read_timeout 130s;/)
-  assert.match(site, /return 301 https:\/\/\$host\$request_uri;/)
+  const plain = site.match(/server \{\s*listen 80;([\s\S]*?)\n\}/)?.[1]
+  assert.ok(plain, 'The plain-HTTP server must exist.')
+  assert.match(plain, /location \/ \{\s*return 301 https:\/\/\$host\$request_uri;\s*\}/)
+  // API and health clients are refused over plain HTTP rather than redirected.
+  assert.match(plain, /location \^~ \/api\/ \{\s*return 421;\s*\}/)
+  assert.match(plain, /location \^~ \/health\/ \{\s*return 421;\s*\}/)
 })
 
 test('every shipped nginx config keeps browser bearer routes out of the access log', async () => {

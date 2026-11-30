@@ -52,10 +52,10 @@ const shieldConfig = defineConfig({
   },
 
   hsts: {
-    // Sent host-only, and only when the public URL is HTTPS.
+    // Sent only when the public URL is HTTPS, with the value the supplied nginx site sends.
     enabled: publicOrigin.secure,
     maxAge: '365 days',
-    includeSubDomains: false,
+    includeSubDomains: true,
   },
 
   contentTypeSniffing: {
