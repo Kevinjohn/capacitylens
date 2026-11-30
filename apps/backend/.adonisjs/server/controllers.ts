@@ -5,11 +5,9 @@
 
 export const controllers = {
   Account: () => import('#controllers/account_controller'),
-  AdmissionApprovals: () => import('#controllers/admission_approvals_controller'),
   Admission: () => import('#controllers/admission_controller'),
-  AdmissionRejections: () => import('#controllers/admission_rejections_controller'),
+  AdmissionDecisions: () => import('#controllers/admission_decisions_controller'),
   AdmissionRequests: () => import('#controllers/admission_requests_controller'),
-  AdmissionRevocations: () => import('#controllers/admission_revocations_controller'),
   Companies: () => import('#controllers/companies_controller'),
   CompanyAnonymisations: () => import('#controllers/company_anonymisations_controller'),
   CompanyExport: () => import('#controllers/company_export_controller'),

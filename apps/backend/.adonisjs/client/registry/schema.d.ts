@@ -580,43 +580,17 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
     }
   }
-  'api.admission_approvals.store': {
+  'api.admission_decisions.store': {
     methods: ["POST"]
-    pattern: '/api/v1/admission/:userId/approve'
+    pattern: '/api/v1/admission/requests/:userId/decisions'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
       paramsTuple: [ParamValue]
       params: { userId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_approvals_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_approvals_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_approvals_controller').default['store']>>>
-    }
-  }
-  'api.admission_rejections.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/admission/:userId/reject'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      paramsTuple: [ParamValue]
-      params: { userId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_rejections_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_rejections_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_rejections_controller').default['store']>>>
-    }
-  }
-  'api.admission_revocations.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/admission/:userId/revoke'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      paramsTuple: [ParamValue]
-      params: { userId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_revocations_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_revocations_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_revocations_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
     }
   }
   'api.memberships.store': {

@@ -43,13 +43,7 @@ router
             router.get('/', [controllers.Admission, 'show']).use(sensitive())
             router.get('/requests', [controllers.AdmissionRequests, 'index']).use(sensitive())
             router.post('/requests', [controllers.AdmissionRequests, 'store'])
-            router
-              .group(() => {
-                router.post('/approve', [controllers.AdmissionApprovals, 'store'])
-                router.post('/reject', [controllers.AdmissionRejections, 'store'])
-                router.post('/revoke', [controllers.AdmissionRevocations, 'store'])
-              })
-              .prefix('/:userId')
+            router.post('/requests/:userId/decisions', [controllers.AdmissionDecisions, 'store'])
           })
           .use([
             middleware.accountGate({ access: 'limited' }),

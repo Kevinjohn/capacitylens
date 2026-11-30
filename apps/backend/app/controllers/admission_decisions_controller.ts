@@ -4,11 +4,11 @@ import { AdmissionDecisionService } from '#services/admission/admission_decision
 import { decideAdmissionValidator } from '#validators/admission'
 
 /**
- * An Owner or Admin revokes a person's admission. The Account Kit authorises every decision; it
- * sends no notification.
+ * An Owner or Admin approves, rejects or revokes a person's admission. The Account Kit authorises
+ * every decision; it sends no notification.
  */
 @inject()
-export default class AdmissionRevocationsController {
+export default class AdmissionDecisionsController {
   #decisions: AdmissionDecisionService
 
   constructor(decisions: AdmissionDecisionService) {
@@ -16,11 +16,10 @@ export default class AdmissionRevocationsController {
   }
 
   async store({ auth, request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(decideAdmissionValidator)
-    const { userId } = params
+    const { decision, params } = await request.validateUsing(decideAdmissionValidator)
     const actor = auth.getUserOrFail()
     return serialize(
-      await this.#decisions.decide({ actorId: actor.id, userId, decision: 'revoke' })
+      await this.#decisions.decide({ actorId: actor.id, userId: params.userId, decision })
     )
   }
 }

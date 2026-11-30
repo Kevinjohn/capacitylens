@@ -48,9 +48,7 @@ export type ScannedRoutes = {
     'api.admission.show': { paramsTuple?: []; params?: {} }
     'api.admission_requests.index': { paramsTuple?: []; params?: {} }
     'api.admission_requests.store': { paramsTuple?: []; params?: {} }
-    'api.admission_approvals.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
-    'api.admission_rejections.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
-    'api.admission_revocations.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
+    'api.admission_decisions.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
     'api.memberships.store': { paramsTuple?: []; params?: {} }
     'api.member_resource_link.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
     'api.member_resource_link.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
@@ -123,9 +121,7 @@ export type ScannedRoutes = {
     'api.invitation_deliveries.store': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'id': ParamValue} }
     'api.invitation_acceptances.store': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'api.admission_requests.store': { paramsTuple?: []; params?: {} }
-    'api.admission_approvals.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
-    'api.admission_rejections.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
-    'api.admission_revocations.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
+    'api.admission_decisions.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
     'api.memberships.store': { paramsTuple?: []; params?: {} }
     'api.masquerade.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.ownership_transfers.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }

@@ -16,7 +16,8 @@ export const admissionQueryValidator = vine.create({
     .optional(),
 })
 
-/** An Owner or Admin's admission decision names the account in its route. */
+/** An admission decision names the account in its route and the decision in its body. */
 export const decideAdmissionValidator = vine.create({
+  decision: vine.enum(['approve', 'reject', 'revoke']),
   params: vine.object({ userId: userIdParam() }),
 })
