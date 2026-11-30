@@ -185,10 +185,9 @@ function InvitationRoute() {
 
     const onHashChange = () => {
       const link = takeInvitationLink()
-      if (link) {
-        // Dismiss the old form before any of its pending requests can act on the new link.
-        flushSync(() => replaceInvitation(link))
-      }
+      if (!link) return
+      // Dismiss the old form before any of its pending requests can act on the new link.
+      flushSync(() => replaceInvitation(link))
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
