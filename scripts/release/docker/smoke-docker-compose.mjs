@@ -23,7 +23,7 @@ function cookiesOf(response) {
 }
 
 async function signIn() {
-  const response = await fetch(`${baseUrl}/api/v1/auth/sign-in`, {
+  const response = await fetch(`${baseUrl}/api/v1/auth/session`, {
     method: 'POST',
     headers: json,
     body: JSON.stringify(credentials),
@@ -48,7 +48,7 @@ const setupLink = /"url":"([^"]+)"/.exec(bootstrap.output)?.[1]
 assert.ok(setupLink, 'The bootstrap command printed no setup link.')
 const setupToken = new URL(setupLink).pathname.split('/').filter(Boolean).at(-1)
 
-const signUp = await fetch(`${baseUrl}/api/v1/invitations/${setupToken}/sign-up`, {
+const signUp = await fetch(`${baseUrl}/api/v1/invitations/${setupToken}/acceptance`, {
   method: 'POST',
   headers: json,
   body: JSON.stringify({ name: 'Bruce Wayne', password: credentials.password }),
@@ -90,7 +90,7 @@ assert.ok(
 )
 // Each forwarded client keeps its own sign-in budget behind the packaged nginx.
 const failedSignIn = (client, email) =>
-  fetch(`${baseUrl}/api/v1/auth/sign-in`, {
+  fetch(`${baseUrl}/api/v1/auth/session`, {
     method: 'POST',
     headers: { ...json, 'x-forwarded-for': client },
     body: JSON.stringify({ email, password: 'wrong-docker-smoke-password' }),
