@@ -38,7 +38,7 @@ import UnknownInvitationLinkException from '#exceptions/unknown_invitation_link_
 import PasswordRecoveryUnavailableException from '#exceptions/password_recovery_unavailable_exception'
 import CompanySetupUnavailableException from '#exceptions/company_setup_unavailable_exception'
 import InvalidPasswordConfirmationException from '#exceptions/invalid_password_confirmation_exception'
-import SessionRequiredException from '#exceptions/session_required_exception'
+import SignInRequiredException from '#exceptions/sign_in_required_exception'
 import {
   answered,
   answerOnPlanning,
@@ -186,7 +186,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         'E_PASSWORD_CONFIRMATION_INVALID_REQUEST',
         'Invalid password confirmation.',
       ],
-      [new SessionRequiredException(), 401, 'E_SIGN_IN_REQUIRED', 'Sign-in required.'],
+      [new SignInRequiredException(), 401, 'E_SIGN_IN_REQUIRED', 'Sign-in required.'],
     ] as const
   ).map(
     ([error, status, code, message]): [string, () => unknown, number, Record<string, unknown>] => [

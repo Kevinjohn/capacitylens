@@ -5,7 +5,7 @@ import AdmissionMiddleware from '@kevinjohn/adonisjs-account-admission/middlewar
 import { E_ACCOUNT_KIT_INVALID_SESSION } from '@kevinjohn/adonisjs-account-kit/errors'
 import ManagedAccountMiddleware from '@kevinjohn/adonisjs-account-kit/middleware/managed_account'
 import { managedGuard } from '#services/auth/managed_guard'
-import SessionRequiredException from '#exceptions/session_required_exception'
+import SignInRequiredException from '#exceptions/sign_in_required_exception'
 
 const checks = {
   limited: new ManagedAccountMiddleware({
@@ -34,7 +34,7 @@ export default class AccountGateMiddleware {
     } catch (error) {
       // Keeps `E_SIGN_IN_REQUIRED`, which the browser reads, where the handler would send the Kit's
       // own code; every other refusal reaches the handler as it is.
-      if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) throw new SessionRequiredException()
+      if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) throw new SignInRequiredException()
       throw error
     }
     return next()
