@@ -27,7 +27,11 @@ export default class ImportsController {
     const body = await request.validateUsing(applyImportValidator)
     const { companyId, baseRevision, confirmationId = '' } = body
     const document = this.#companyImports.parseRequestDocument(body.document)
-    if (!document) return response.badRequest({ error: 'Invalid beta import request.' })
+    if (!document) {
+      return response.badRequest({
+        errors: [{ code: 'E_INVALID_IMPORT', message: 'Invalid beta import request.' }],
+      })
+    }
     const result = await this.#currentActor.withActor(auth, async (_actor, trx) => {
       const actor = await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
         companyId,

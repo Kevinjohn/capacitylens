@@ -91,5 +91,5 @@ export const planningMutationErrorCodes = [
 ] as const satisfies readonly ProductErrorCode[]
 export type PlanningMutationErrorCode = (typeof planningMutationErrorCodes)[number]
 
-/** Flat mutation failure body; conflicts use HTTP 409. */
+/** A planning mutation failure body; conflicts use HTTP 409. */
 export type PlanningMutationFailure = HttpErrorBody

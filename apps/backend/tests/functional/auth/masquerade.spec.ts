@@ -19,6 +19,7 @@ import User from '#models/user'
 import { StorageMaintenanceService } from '#services/storage_maintenance_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { DateTime } from 'luxon'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('native read-only masquerade', (group) => {
   const storageMaintenance = new StorageMaintenanceService()
@@ -167,10 +168,7 @@ test.group('native read-only masquerade', (group) => {
       .json({ targetUserId: targetId })
       .send()
     missing.assertStatus(428)
-    assert.equal(
-      (missing.body() as unknown as { code: string }).code,
-      'E_MASQUERADE_CONTEXT_REQUIRED'
-    )
+    assert.equal(firstError(missing).code, 'E_MASQUERADE_CONTEXT_REQUIRED')
 
     const idleToken = await masqueradeToken(client, cookie)
     const stale = await asUser(
@@ -183,7 +181,7 @@ test.group('native read-only masquerade', (group) => {
       .json({ targetUserId: targetId })
       .send()
     stale.assertStatus(409)
-    assert.equal((stale.body() as unknown as { code: string }).code, 'E_MASQUERADE_CONTEXT_CHANGED')
+    assert.equal(firstError(stale).code, 'E_MASQUERADE_CONTEXT_CHANGED')
 
     const started = await asUser(
       client
@@ -206,10 +204,7 @@ test.group('native read-only masquerade', (group) => {
       .json({ targetUserId: targetId })
       .send()
     capturedIdleStart.assertStatus(409)
-    assert.equal(
-      (capturedIdleStart.body() as unknown as { code: string }).code,
-      'E_MASQUERADE_CONTEXT_CHANGED'
-    )
+    assert.equal(firstError(capturedIdleStart).code, 'E_MASQUERADE_CONTEXT_CHANGED')
     const write = await asUser(
       client
         .visit('api.getting_started.update', { companyId: 'a-studio' })
@@ -220,7 +215,7 @@ test.group('native read-only masquerade', (group) => {
       .json({} as never)
       .send()
     write.assertStatus(403)
-    assert.equal((write.body() as unknown as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
+    assert.equal(firstError(write).code, 'E_MASQUERADE_ACTION_BLOCKED')
   })
 
   for (const { label, role, canSeeTimeOffNote } of [
@@ -283,8 +278,7 @@ test.group('native read-only masquerade', (group) => {
     ).send()
     staleIdleRead.assertStatus(409)
     assert.deepEqual(staleIdleRead.body(), {
-      error: 'Masquerade context changed.',
-      code: 'E_MASQUERADE_CONTEXT_CHANGED',
+      errors: [{ code: 'E_MASQUERADE_CONTEXT_CHANGED', message: 'Masquerade context changed' }],
     })
 
     const stopped = await asSession(
@@ -303,8 +297,7 @@ test.group('native read-only masquerade', (group) => {
     ).send()
     staleActiveRead.assertStatus(409)
     assert.deepEqual(staleActiveRead.body(), {
-      error: 'Masquerade context changed.',
-      code: 'E_MASQUERADE_CONTEXT_CHANGED',
+      errors: [{ code: 'E_MASQUERADE_CONTEXT_CHANGED', message: 'Masquerade context changed' }],
     })
   })
 
@@ -329,8 +322,7 @@ test.group('native read-only masquerade', (group) => {
       ).send()
       response.assertStatus(503)
       assert.deepEqual(response.body(), {
-        error: 'Masquerade is unavailable.',
-        code: 'E_MASQUERADE_UNAVAILABLE',
+        errors: [{ code: 'E_MASQUERADE_UNAVAILABLE', message: 'Masquerade is unavailable' }],
       })
     } finally {
       serviceWithTestFailure.resolve = originalResolve
@@ -382,7 +374,7 @@ test.group('native read-only masquerade', (group) => {
       gate.release()
       const refused = await pendingWrite
       refused.assertStatus(403)
-      assert.equal((refused.body() as unknown as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
+      assert.equal(firstError(refused).code, 'E_MASQUERADE_ACTION_BLOCKED')
       assert.isNull(
         await db.from('company_getting_started_dismissals').where('company_id', 'a-studio').first()
       )
@@ -503,7 +495,7 @@ test.group('native read-only masquerade', (group) => {
     foreign.assertStatus(403)
     const directory = await asUser(client.visit('api.companies.index'), owner).send()
     directory.assertStatus(403)
-    assert.equal((directory.body() as unknown as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
+    assert.equal(firstError(directory).code, 'E_MASQUERADE_ACTION_BLOCKED')
     const audit = await db
       .from('masquerade_events')
       .where({ kind: 'started', actor_id: ownerId })
@@ -529,10 +521,7 @@ test.group('native read-only masquerade', (group) => {
       .json({ targetUserId: targetId })
       .send()
     capturedActiveStart.assertStatus(409)
-    assert.equal(
-      (capturedActiveStart.body() as unknown as { code: string }).code,
-      'E_MASQUERADE_CONTEXT_CHANGED'
-    )
+    assert.equal(firstError(capturedActiveStart).code, 'E_MASQUERADE_CONTEXT_CHANGED')
     const after = await asUser(client.visit('api.companies.index'), owner).send()
     after.assertStatus(200)
     const endAudit = await db
@@ -598,7 +587,7 @@ test.group('native read-only masquerade', (group) => {
       const response = await request.send()
       response.assertStatus(expectedStatuses[index]!)
       if (expectedStatuses[index] === 403)
-        assert.equal((response.body() as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
+        assert.equal(firstError(response).code, 'E_MASQUERADE_ACTION_BLOCKED')
     }
     const malformed = await asUser(
       client
@@ -671,7 +660,9 @@ test.group('native read-only masquerade', (group) => {
     const { cookie, ownerId, targetId } = await fixture(client)
     const self = await startView(client, cookie, ownerId)
     self.assertStatus(422)
-    assert.deepEqual(self.body(), { errors: [{ message: 'Invalid masquerade request.' }] })
+    assert.deepEqual(self.body(), {
+      errors: [{ code: 'E_MASQUERADE_INVALID_INPUT', message: 'Invalid masquerade input' }],
+    })
     await db
       .from('memberships')
       .where({ scope_id: 'a-studio', user_id: targetId })
@@ -819,8 +810,7 @@ test.group('native read-only masquerade', (group) => {
       .send()
     anonymousStart.assertStatus(401)
     assert.deepEqual(anonymousStart.body(), {
-      error: 'Sign-in required.',
-      code: 'E_SIGN_IN_REQUIRED',
+      errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
     })
   })
 
@@ -836,8 +826,7 @@ test.group('native read-only masquerade', (group) => {
     const outsider = await startView(client, cookie, outsiderId)
     outsider.assertStatus(403)
     assert.deepEqual(outsider.body(), {
-      error: 'This action is not allowed.',
-      code: 'E_AUTHORIZATION_DENIED',
+      errors: [{ code: 'E_MASQUERADE_NOT_ALLOWED', message: 'Masquerade is not allowed' }],
     })
 
     const started = await startView(client, cookie, targetId)
@@ -845,8 +834,7 @@ test.group('native read-only masquerade', (group) => {
     const again = await startView(client, cookie, targetId)
     again.assertStatus(409)
     assert.deepEqual(again.body(), {
-      error: 'Masquerade is already active.',
-      code: 'E_MASQUERADE_ACTIVE',
+      errors: [{ code: 'E_MASQUERADE_ALREADY_ACTIVE', message: 'Masquerade is already active' }],
     })
     const activeToken = await masqueradeToken(client, cookie)
     const ended = await asUser(
@@ -866,12 +854,16 @@ test.group('native read-only masquerade', (group) => {
         [
           'E_MASQUERADE_UNAUTHENTICATED',
           401,
-          { error: 'Sign-in required.', code: 'E_SIGN_IN_REQUIRED' },
+          {
+            errors: [
+              { code: 'E_MASQUERADE_UNAUTHENTICATED', message: 'Actor authentication required' },
+            ],
+          },
         ],
         [
           'E_MASQUERADE_UNAVAILABLE',
           503,
-          { error: 'Masquerade is unavailable.', code: 'E_MASQUERADE_UNAVAILABLE' },
+          { errors: [{ code: 'E_MASQUERADE_UNAVAILABLE', message: 'Masquerade is unavailable' }] },
         ],
       ] as const) {
         service.start = async () => {
@@ -993,7 +985,7 @@ test.group('native read-only masquerade', (group) => {
       gate.release()
       const read = await pendingRead
       read.assertStatus(403)
-      assert.equal((read.body() as unknown as { code: string }).code, 'E_ACCOUNT_MEMBERSHIP_LOST')
+      assert.equal(firstError(read).code, 'E_ACCOUNT_MEMBERSHIP_LOST')
       assert.notInclude(read.text(), privateClientName)
     } finally {
       gate.release()
@@ -1020,10 +1012,7 @@ test.group('native read-only masquerade', (group) => {
     ).send()
     read.assertStatus(403)
     // Only a planning read answers E_ACCOUNT_MEMBERSHIP_LOST; the state read keeps its own code.
-    assert.equal(
-      (read.body() as unknown as { code: string }).code,
-      'E_IDENTITY_AUTHORIZATION_DENIED'
-    )
+    assert.equal(firstError(read).code, 'E_IDENTITY_AUTHORIZATION_DENIED')
     assert.notInclude(read.text(), privateClientName)
   })
 

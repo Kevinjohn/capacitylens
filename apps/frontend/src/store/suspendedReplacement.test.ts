@@ -45,7 +45,8 @@ describe('runSuspendedReplacement', () => {
 
   it('reports a refusal with the server message and resumes writes for a retry', async () => {
     const outcome = await runSuspendedReplacement({
-      send: async () => Response.json({ error: 'Not allowed here.' }, { status: 403 }),
+      send: async () =>
+        Response.json({ errors: [{ message: 'Not allowed here.' }] }, { status: 403 }),
       recovery: 'refresh',
     })
     expect(outcome).toEqual({ kind: 'refused', status: 403, message: 'Not allowed here.' })

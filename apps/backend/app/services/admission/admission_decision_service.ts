@@ -1,18 +1,16 @@
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import type { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
-import {
-  E_ACCOUNT_KIT_INVALID_INPUT,
-  E_ACCOUNT_KIT_USER_NOT_FOUND,
-} from '@kevinjohn/adonisjs-account-kit/errors'
+import NotFoundException from '#exceptions/not_found_exception'
+import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 
 /**
- * The `InvalidArgumentsException` messages Account Admission 0.2 raises for a request it refuses:
- * an unknown subject or actor, or a malformed listing query. Any other argument error comes from a
- * fault (an `authorize` callback, the admission config, a missing transaction) and stays a server
- * fault, so the handler reports it.
+ * Besides `User not found`, the `InvalidArgumentsException` messages Account Admission 0.2 raises
+ * for a request it refuses: an unknown actor, or a listing query it cannot read. Any other argument
+ * error comes from a fault (an `authorize` callback, the admission config, a missing transaction)
+ * and stays a server fault, so the handler reports it.
  */
-const REFUSAL_MESSAGES = new Set([
+const INVALID_REQUEST_MESSAGES = new Set([
   'Unknown actor',
   'Invalid admission page limit',
   'Invalid admission status',
@@ -20,12 +18,15 @@ const REFUSAL_MESSAGES = new Set([
 ])
 
 /**
- * Keeps the 404 and 422 answers the Kit gave before admission left it, for the refusals above only.
+ * Answers the refusals above with the product's own exceptions, 404 for an account that does not
+ * exist and 422 for the rest, and the sentence the screens have always shown for them.
  */
-function asKitRefusal(error: unknown) {
+function asProductRefusal(error: unknown) {
   if (!(error instanceof InvalidArgumentsException)) return error
-  if (error.message === 'User not found') return new E_ACCOUNT_KIT_USER_NOT_FOUND()
-  if (REFUSAL_MESSAGES.has(error.message)) return new E_ACCOUNT_KIT_INVALID_INPUT(error.message)
+  if (error.message === 'User not found') return new NotFoundException('Account request rejected.')
+  if (INVALID_REQUEST_MESSAGES.has(error.message)) {
+    return new ValidationRefusalException('Account request rejected.')
+  }
   return error
 }
 
@@ -44,7 +45,7 @@ export class AdmissionDecisionService {
       })
       return { userId: String(record.userId), approval: record.approval }
     } catch (error) {
-      throw asKitRefusal(error)
+      throw asProductRefusal(error)
     }
   }
 
@@ -53,7 +54,7 @@ export class AdmissionDecisionService {
     try {
       return await admission.list(input)
     } catch (error) {
-      throw asKitRefusal(error)
+      throw asProductRefusal(error)
     }
   }
 }

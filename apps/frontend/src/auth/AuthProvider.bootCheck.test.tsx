@@ -78,7 +78,7 @@ describe('AuthProvider — server mode', () => {
     // The lenient 401 handling is scoped to 401 only. A genuinely unexpected status stays fail-closed.
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(500, { error: 'boom' }))
+      vi.fn(async () => makeMeResponse(500, { errors: [{ message: 'boom' }] }))
     )
     const { AuthProvider } = await renderFreshProvider()
     render(
@@ -96,7 +96,9 @@ describe('AuthProvider — server mode', () => {
   it("surfaces the authentication service's temporary-unavailability message", async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(503, { error: 'Sign-in is temporarily unavailable.' }))
+      vi.fn(async () =>
+        makeMeResponse(503, { errors: [{ message: 'Sign-in is temporarily unavailable.' }] })
+      )
     )
     const { AuthProvider } = await renderFreshProvider()
     render(

@@ -19,6 +19,7 @@ import { signIn, fixturePassword } from '#tests/helpers/identities'
 import User from '#models/user'
 import type { ApiClient } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
+import { firstError } from '#tests/helpers/http_errors'
 
 const companyId = 'a-studio'
 const password = 'fixture-password-2026'
@@ -165,7 +166,7 @@ test.group('beta import apply', (group) => {
         .json({ companyId, document: value })
         .send()
       response.assertStatus(400)
-      assert.deepEqual(response.body(), { error })
+      assert.deepEqual(response.body(), { errors: [{ code: 'E_INVALID_IMPORT', message: error }] })
     }
   })
 
@@ -190,12 +191,20 @@ test.group('beta import apply', (group) => {
       .send()
     preview.assertStatus(400)
     assert.deepEqual(preview.body(), {
-      error: 'data.clients[0].updatedAt: updatedAt must be a UTC timestamp with milliseconds.',
+      errors: [
+        {
+          code: 'E_INVALID_IMPORT',
+          message:
+            'data.clients[0].updatedAt: updatedAt must be a UTC timestamp with milliseconds.',
+        },
+      ],
     })
 
     const applied = await apply(client, cookie, changed, baseRevision)
     applied.assertStatus(400)
-    assert.deepEqual(applied.body(), { error: 'Invalid beta import request.' })
+    assert.deepEqual(applied.body(), {
+      errors: [{ code: 'E_INVALID_IMPORT', message: 'Invalid beta import request.' }],
+    })
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await revision(), baseRevision)
   })
@@ -213,14 +222,14 @@ test.group('beta import apply', (group) => {
       .json({ companyId, document: foreign })
       .send()
     preview.assertStatus(409)
-    assert.deepInclude(preview.body(), { code: 'E_IMPORT_ID_COLLISION' })
+    assert.equal(firstError(preview).code, 'E_IMPORT_ID_COLLISION')
     const confirmationId = await proof(client, cookie, {
       baseRevision,
       document: foreign,
     })
     const result = await apply(client, cookie, foreign, baseRevision, confirmationId)
     result.assertStatus(409)
-    assert.deepInclude(result.body(), { code: 'E_IMPORT_ID_COLLISION' })
+    assert.equal(firstError(result).code, 'E_IMPORT_ID_COLLISION')
     assert.deepEqual(await readState(companyId, true), before)
     assert.deepEqual(await readState('a-loft', true), otherBefore)
     assert.equal(await revision(), baseRevision)
@@ -741,8 +750,7 @@ test.group('beta import apply', (group) => {
     const expired = await apply(client, cookie, full, baseRevision, confirmationId)
     expired.assertStatus(403)
     assert.deepEqual(expired.body(), {
-      error: 'Confirm this action again.',
-      code: 'E_PASSWORD_CONFIRMATION_REQUIRED',
+      errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
     const refused = await confirmation(confirmationId).firstOrFail()
     assert.equal(refused.verified_at, issued.verified_at)

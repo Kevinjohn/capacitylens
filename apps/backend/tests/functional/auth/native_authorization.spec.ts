@@ -11,6 +11,7 @@ import type { ApiClient } from '@japa/api-client'
 import env from '#start/env'
 import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
 import User from '#models/user'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('native authorization and role projections', (group) => {
   const companyId = 'a-studio'
@@ -329,7 +330,7 @@ test.group('native authorization and role projections', (group) => {
         .json(await seedImport())
         .send()
       imported.assertStatus(403)
-      assert.equal((imported.body() as { code?: string }).code, 'E_PASSWORD_CONFIRMATION_REQUIRED')
+      assert.equal(firstError(imported).code, 'E_PASSWORD_CONFIRMATION_REQUIRED')
       await expectStatus(stateOnSession(), 200)
       await expectStatus(dismissOnSession(), 200)
     }

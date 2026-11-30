@@ -17,8 +17,12 @@ export default class EmailVerificationRequestsController {
   async store({ auth, response, logger, serialize }: HttpContext) {
     if (!this.#mailDelivery.isMailConfigured()) {
       return response.serviceUnavailable({
-        error: 'Email delivery is not configured. Ask your administrator.',
-        code: 'E_MAIL_UNAVAILABLE',
+        errors: [
+          {
+            code: 'E_MAIL_UNAVAILABLE',
+            message: 'Email delivery is not configured. Ask your administrator.',
+          },
+        ],
       })
     }
     const account = auth.use('web').getUserOrFail()

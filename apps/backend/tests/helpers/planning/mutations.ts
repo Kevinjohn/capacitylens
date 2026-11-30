@@ -25,12 +25,13 @@ export function mutate(client: ApiClient, cookie: User, revision: number, intent
 export const validationErrors = (response: { body(): unknown }) =>
   (response.body() as { errors?: Array<{ message: string }> }).errors
 
-/** Reads a success answer inside its `data` envelope and a refusal as it stands. */
+/** Reads a success answer inside its `data` envelope and a refusal's first error entry. */
 export const replyBody = (response: { body(): unknown; status(): number }) =>
-  (response.status() < 300 ? (response.body() as { data: unknown }).data : response.body()) as {
+  (response.status() < 300
+    ? (response.body() as { data: unknown }).data
+    : (response.body() as { errors: unknown[] }).errors[0]) as {
     code: string
     revision: number
-    error?: string
     status?: string
     mutationId?: string
     message?: string

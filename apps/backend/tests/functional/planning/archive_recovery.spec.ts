@@ -17,6 +17,7 @@ import type { AppData } from '@capacitylens/shared/types/entities'
 import type { ArchiveRecovery, ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
 import { readState } from '#tests/helpers/state_fixture'
 import type User from '#models/user'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('identity-only archive recovery', (suite) => {
   const stamp = '2026-10-01T00:00:00.000Z'
@@ -334,7 +335,7 @@ test.group('identity-only archive recovery', (suite) => {
       activeToken
     ).send()
     masqueradedRead.assertStatus(403)
-    assert.equal((masqueradedRead.body() as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
+    assert.equal(firstError(masqueradedRead).code, 'E_MASQUERADE_ACTION_BLOCKED')
   })
 
   test('Editor discovers and restores four entity types through typed writes without exposing inactive rows', async ({
@@ -576,7 +577,7 @@ test.group('identity-only archive recovery', (suite) => {
 
     const stale = await restore(client, editor.cookie, 'clients', clientId, 0)
     stale.assertStatus(409)
-    assert.equal((stale.body() as { code: string }).code, 'E_STALE_REVISION')
+    assert.equal(firstError(stale).code, 'E_STALE_REVISION')
 
     const foreignTarget = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
@@ -598,6 +599,6 @@ test.group('identity-only archive recovery', (suite) => {
     // Membership changes after the read are checked when the write is actually submitted.
     const demotedWrite = await restore(client, editor.cookie, 'clients', clientId, 1)
     demotedWrite.assertStatus(403)
-    assert.equal((demotedWrite.body() as { code: string }).code, 'E_AUTHORIZATION_DENIED')
+    assert.equal(firstError(demotedWrite).code, 'E_AUTHORIZATION_DENIED')
   })
 })

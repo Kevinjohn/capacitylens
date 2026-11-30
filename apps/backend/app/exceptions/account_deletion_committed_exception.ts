@@ -6,8 +6,8 @@ export default class AccountDeletionCommittedException extends ProductException 
   static code = 'E_ACCOUNT_DELETION_COMMITTED'
   static message = 'Your account was deleted, but a follow-up step failed. You are signed out.'
 
-  override body(): Record<string, unknown> {
-    return { ...super.body(), committed: true }
+  protected override details() {
+    return { committed: true }
   }
 
   /** Not reported: the 503 is an expected outcome, and the controller logs its cause where it has one. */

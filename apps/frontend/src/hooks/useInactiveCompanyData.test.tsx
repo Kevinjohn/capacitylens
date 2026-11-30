@@ -164,7 +164,7 @@ describe('useInactiveCompanyData read failure notices', () => {
   }
 
   it('stays silent on a 403, which only means inactive rows are not offered', async () => {
-    await renderFailedRead(Response.json({ error: 'Forbidden.' }, { status: 403 }))
+    await renderFailedRead(Response.json({ errors: [{ message: 'Forbidden.' }] }, { status: 403 }))
     expect(useStore.getState().notice).toBeNull()
   })
 
@@ -177,7 +177,9 @@ describe('useInactiveCompanyData read failure notices', () => {
   })
 
   it('prefers the server sentence for an HTTP failure that carries one', async () => {
-    await renderFailedRead(Response.json({ error: 'The archive is resting.' }, { status: 503 }))
+    await renderFailedRead(
+      Response.json({ errors: [{ message: 'The archive is resting.' }] }, { status: 503 })
+    )
     expect(useStore.getState().notice).toEqual({
       message: 'The archive is resting.',
       tone: 'error',

@@ -53,7 +53,11 @@ describe('AuthProvider — server mode', () => {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
-      .mockResolvedValue(makeMeResponse(401, {}))
+      .mockResolvedValue(
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+        })
+      )
     vi.stubGlobal('fetch', fetchSpy)
     const { AuthProvider, useStore } = await renderFreshProvider()
     render(
@@ -78,7 +82,11 @@ describe('AuthProvider — server mode', () => {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
-      .mockResolvedValue(makeMeResponse(401, {}))
+      .mockResolvedValue(
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+        })
+      )
     vi.stubGlobal('fetch', fetchSpy)
     const { AuthProvider, useStore, resetStoreWithCompany } = await renderFreshProvider()
     render(
@@ -151,7 +159,11 @@ describe('AuthProvider — server mode', () => {
         })
       )
       .mockImplementationOnce(() => slow.promise)
-      .mockResolvedValue(makeMeResponse(401, {}))
+      .mockResolvedValue(
+        makeMeResponse(401, {
+          errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+        })
+      )
     vi.stubGlobal('fetch', fetchSpy)
     const { AuthProvider, useStore, useAuth } = await renderFreshProvider()
     render(

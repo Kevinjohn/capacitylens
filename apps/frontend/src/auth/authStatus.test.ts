@@ -14,9 +14,16 @@ it.each([true, false, undefined, 'true'])(
       .spyOn(masqueradeApi, 'status')
       .mockResolvedValue({ active: false, masqueradeToken: 'idle-context' })
     const request = vi.spyOn(sessionRequests, 'me').mockResolvedValue(
-      new Response(JSON.stringify({ passwordResetEmail }), {
-        status: 401,
-      })
+      new Response(
+        JSON.stringify({
+          errors: [
+            { code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.', passwordResetEmail },
+          ],
+        }),
+        {
+          status: 401,
+        }
+      )
     )
     try {
       expect(await fetchAuthStatus(() => true)).toMatchObject({

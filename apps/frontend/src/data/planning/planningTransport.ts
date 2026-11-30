@@ -46,7 +46,7 @@ function mapPlanningError(error: unknown): unknown {
   const failure = readProductHttpFailure(error, 'The planning request was refused.')
   if (!failure) return error
   return new PlanningCacheError(
-    failure.body.error,
+    failure.body.message,
     failure.body.code,
     failure.status,
     false,

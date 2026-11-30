@@ -18,7 +18,7 @@ import {
 
 interface RoleFailureCaseInput {
   status: number
-  body: { error: string }
+  body: { errors: Array<{ message: string }> }
   expected: RegExp
   reconciles: boolean
 }
@@ -49,11 +49,11 @@ describe('MembersSection — mutation failure reconciliation', () => {
       mockApi(ownerAndEditor, {
         'PUT /members/ed': () => {
           mutationSent = true
-          return jsonResponse({ error: 'Unknown.' }, 503)
+          return jsonResponse({ errors: [{ message: 'Unknown.' }] }, 503)
         },
         'GET /members': () =>
           mutationSent
-            ? jsonResponse({ error: 'Reload failed.' }, 500)
+            ? jsonResponse({ errors: [{ message: 'Reload failed.' }] }, 500)
             : jsonResponse({
                 data: { members: ownerAndEditor.map((member) => makeRawMember(member)) },
               }),
@@ -112,10 +112,15 @@ describe('MembersSection — mutation failure reconciliation', () => {
     expect(useStore.getState().notice).toBeNull()
   })
   it.each([
-    { status: 503, body: { error: 'Uncertain.' }, expected: /unknown outcome/i, reconciles: true },
+    {
+      status: 503,
+      body: { errors: [{ message: 'Uncertain.' }] },
+      expected: /unknown outcome/i,
+      reconciles: true,
+    },
     {
       status: 403,
-      body: { error: 'Role forbidden.' },
+      body: { errors: [{ message: 'Role forbidden.' }] },
       expected: /Role forbidden\./,
       reconciles: false,
     },
@@ -149,7 +154,8 @@ describe('MembersSection — mutation failure reconciliation', () => {
     vi.stubGlobal(
       'fetch',
       mockApi(ownerAndEditor, {
-        'PATCH /members/ed/status': () => jsonResponse({ error: 'Uncertain.' }, 503),
+        'PATCH /members/ed/status': () =>
+          jsonResponse({ errors: [{ message: 'Uncertain.' }] }, 503),
       })
     )
     renderSection()

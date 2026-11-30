@@ -1,4 +1,5 @@
-import { readValidationMessage } from '@capacitylens/shared/api/httpErrors'
+import { readErrorCode, readErrorMessage } from '@capacitylens/shared/api/httpErrors'
+import { resolveServerErrorMessage } from '@/lib/errorMessage'
 
 /**
  * Read the server's user-facing error from a failed response.
@@ -31,20 +32,15 @@ export async function readApiErrorCode(res: Response): Promise<string | null> {
   }
   // Unreadable JSON loses only the optional classification.
   const body: unknown = await readable.json().catch(() => null)
-  if (typeof body !== 'object' || body === null) return null
-  const code = (body as { code?: unknown }).code
-  return typeof code === 'string' ? code : null
+  return readErrorCode(body) ?? null
 }
 
 /**
- * Validate an already-decoded API error body without reading a response: the product's `error`, or
- * the first message of the framework's validation answer.
+ * Validate an already-decoded API error body without reading a response: the first error entry's
+ * sentence, in the product's words for a package code.
  */
 export function extractApiErrorMessage(body: unknown): string | undefined {
-  if (typeof body !== 'object' || body === null) return undefined
-  const error = (body as { error?: unknown }).error
-  const message = typeof error === 'string' ? error : readValidationMessage(body)
-  if (message === undefined) return undefined
-  const trimmed = message.trim()
-  return trimmed.length > 0 ? trimmed : undefined
+  const message = readErrorMessage(body)?.trim()
+  if (!message) return undefined
+  return resolveServerErrorMessage(readErrorCode(body), message)
 }

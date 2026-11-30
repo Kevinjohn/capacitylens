@@ -37,7 +37,15 @@ export class MemberMutationService {
     return member
   }
 
-  /** Changes an active non-Owner role; the package refuses self, Owner and higher-rank targets. */
+  /**
+   * Access Control answers a change to yourself or to the Owner 409; the product refuses both 403,
+   * as it refuses every other change the actor may not make.
+   */
+  #refuseSelfOrOwner(input: { actorId: string; userId: string }, member: { role: string }) {
+    if (input.userId === input.actorId || member.role === 'owner') throw new ForbiddenException()
+  }
+
+  /** Changes an active non-Owner role of another member; the package refuses higher-rank targets. */
   async changeRole(
     trx: TransactionClientContract,
     input: { companyId: string; actorId: string; userId: string; role: Role }
@@ -48,6 +56,7 @@ export class MemberMutationService {
     if (input.role === 'owner') {
       throw new OwnerTransferRequiredException()
     }
+    this.#refuseSelfOrOwner(input, member)
     await access.memberships.changeRole({
       actor: { id: input.actorId },
       scopeId: input.companyId,
@@ -69,12 +78,13 @@ export class MemberMutationService {
     return { userId: input.userId, role: input.role }
   }
 
-  /** Suspends or restores a member; the package refuses self, Owner and higher-rank targets. */
+  /** Suspends or restores another non-Owner member; the package refuses higher-rank targets. */
   async changeStatus(
     trx: TransactionClientContract,
     input: { companyId: string; actorId: string; userId: string; status: MembershipStatus }
   ) {
     const member = await this.#requireTargetMember(trx, input.companyId, input.userId)
+    this.#refuseSelfOrOwner(input, member)
     await access.memberships.setStatus({
       actor: { id: input.actorId },
       scopeId: input.companyId,

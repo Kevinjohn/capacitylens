@@ -238,7 +238,11 @@ describe('generated planning transport', () => {
 
   it('surfaces context changes without replaying a stale write', async () => {
     const { transport, fetcher } = harness(
-      { error: 'The masquerade context changed.', code: 'E_MASQUERADE_CONTEXT_CHANGED' },
+      {
+        errors: [
+          { code: 'E_MASQUERADE_CONTEXT_CHANGED', message: 'The masquerade context changed.' },
+        ],
+      },
       409
     )
 
@@ -357,7 +361,7 @@ describe('generated planning transport', () => {
   )
 
   it('surfaces a refused undo as a planning refusal', async () => {
-    const { transport } = harness({ error: 'There is nothing to undo.' }, 409)
+    const { transport } = harness({ errors: [{ message: 'There is nothing to undo.' }] }, 409)
 
     await expect(
       transport.undo(context, { mutationId, baseRevision: 5, historyId: id }, signal)
@@ -366,7 +370,11 @@ describe('generated planning transport', () => {
 
   it('surfaces a stale proof on a canonical read without replaying it', async () => {
     const { transport, fetcher, requests } = harness(
-      { error: 'The masquerade context changed.', code: 'E_MASQUERADE_CONTEXT_CHANGED' },
+      {
+        errors: [
+          { code: 'E_MASQUERADE_CONTEXT_CHANGED', message: 'The masquerade context changed.' },
+        ],
+      },
       409
     )
 
@@ -405,10 +413,10 @@ describe('generated planning transport', () => {
   })
 
   it.each(['read', 'execute'] as const)(
-    'preserves flat HTTP loss/refusal semantics for %s',
+    'preserves HTTP loss/refusal semantics for %s',
     async (stage) => {
       const { transport } = harness(
-        { error: 'Membership ended', code: 'E_ACCOUNT_MEMBERSHIP_LOST' },
+        { errors: [{ code: 'E_ACCOUNT_MEMBERSHIP_LOST', message: 'Membership ended' }] },
         403
       )
       const request =
@@ -428,13 +436,13 @@ describe('generated planning transport', () => {
   )
 
   it('preserves code-less 401 session loss and does not retry', async () => {
-    const { transport, fetcher } = harness({ error: 'Sign in' }, 401)
+    const { transport, fetcher } = harness({ errors: [{ message: 'Sign in' }] }, 401)
     await expect(transport.read(context, signal)).rejects.toMatchObject({ status: 401 })
     expect(fetcher).toHaveBeenCalledOnce()
   })
 
   it('preserves an upstream HTTP 408 without retrying the write', async () => {
-    const { transport, fetcher } = harness({ error: 'Request timed out' }, 408)
+    const { transport, fetcher } = harness({ errors: [{ message: 'Request timed out' }] }, 408)
     await expect(
       transport.execute(context, execution({ operation: 'allocation.create', allocation }), signal)
     ).rejects.toMatchObject({ status: 408, message: 'Request timed out' })
@@ -460,9 +468,13 @@ describe('generated planning transport', () => {
   it('narrows restoration metadata from generated HTTP errors', async () => {
     const { transport } = harness(
       {
-        error: 'Confirm restoration',
-        code: 'E_RESTORATION_CONFIRMATION_REQUIRED',
-        restorableItemCount: 3,
+        errors: [
+          {
+            code: 'E_RESTORATION_CONFIRMATION_REQUIRED',
+            message: 'Confirm restoration',
+            restorableItemCount: 3,
+          },
+        ],
       },
       409
     )
@@ -476,7 +488,7 @@ describe('generated planning transport', () => {
   })
   it('keeps unknown HTTP codes without granting them known product semantics', async () => {
     const { transport } = harness(
-      { error: 'New refusal', code: 'FUTURE_CODE', restorableItemCount: '3' },
+      { errors: [{ code: 'FUTURE_CODE', message: 'New refusal', restorableItemCount: '3' }] },
       403
     )
     await expect(transport.read(context, signal)).rejects.toMatchObject({

@@ -162,7 +162,10 @@ describe('Settings example data', () => {
 
   it("surfaces the server's refusal and does not reload", async () => {
     vi.spyOn(companyDataRequests, 'addExampleData').mockResolvedValue(
-      jsonResponse({ error: 'Example data can only be added to an empty company.' }, 409)
+      jsonResponse(
+        { errors: [{ message: 'Example data can only be added to an empty company.' }] },
+        409
+      )
     )
     renderSection()
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Add example data' }))
@@ -187,7 +190,7 @@ describe('Settings example data', () => {
 
   it('keeps the replacement lock after an unknown example-data outcome and failed fresh read', async () => {
     vi.spyOn(companyDataRequests, 'addExampleData').mockResolvedValue(
-      jsonResponse({ error: 'Unavailable' }, 503)
+      jsonResponse({ errors: [{ message: 'Unavailable' }] }, 503)
     )
     useStore.setState({ refreshPlanning: async () => false })
     renderSection()
@@ -316,7 +319,7 @@ describe('Company-wide people anonymisation', () => {
 
   it('releases suspended planning intents after a definitive refusal', async () => {
     vi.mocked(fetchApi).mockResolvedValue(
-      new Response(JSON.stringify({ error: 'Forbidden.' }), { status: 403 })
+      new Response(JSON.stringify({ errors: [{ message: 'Forbidden.' }] }), { status: 403 })
     )
     renderSection({ role: 'owner' })
     const user = userEvent.setup()

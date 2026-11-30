@@ -280,8 +280,10 @@ and the tests, not here.
 - The audit table is written inside the mutation's transaction. Post-commit logging is diagnostic.
   Audit entries are pruned 365 days after they are written, the same window as view-as events.
 - Every request gets a server-generated id for log correlation; no client text becomes the id.
-- Domain errors use one flat error contract, and the browser presents them by code. Validation
-  failures, request or domain, take the framework's 422 answer `{ errors }` (#2457, #2490).
+- Every API error answers one body, `{ errors: [{ code, message }] }`, and the browser presents it
+  by code. A package refusal keeps its package's code. Validation failures, request or domain,
+  answer 422 in the same body, each Vine entry keeping its `field` and `rule` (#2457, #2490,
+  #2644).
 - Authentication and the API are rate limited.
 - CapacityLens ships no analytics. Mail delivers addressed invitations, address confirmations and
   password resets only.

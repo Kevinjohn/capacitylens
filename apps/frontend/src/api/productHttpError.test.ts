@@ -11,7 +11,7 @@ it('adapts real generated-client 400 failures without a phantom validation statu
       .fn<typeof fetch>()
       .mockResolvedValue(
         Response.json(
-          { error: 'Request body must be valid JSON.', code: 'E_INVALID_JSON' },
+          { errors: [{ code: 'E_INVALID_JSON', message: 'Request body must be valid JSON.' }] },
           { status: 400 }
         )
       )
@@ -22,7 +22,7 @@ it('adapts real generated-client 400 failures without a phantom validation statu
   const failure = readProductHttpFailure(error, 'Fallback')
   expect(failure).toEqual({
     status: 400,
-    body: { error: 'Request body must be valid JSON.', code: 'E_INVALID_JSON' },
+    body: { code: 'E_INVALID_JSON', message: 'Request body must be valid JSON.' },
   })
   if (!failure) throw new Error('Expected HTTP failure')
   // @ts-expect-error The HTTP adapter cannot claim a 422 validation response.

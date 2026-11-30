@@ -84,12 +84,12 @@ describe('requestApiResponse', () => {
   it('returns a refused response with its status and unread body', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: 'Not allowed.' }, { status: 403 }))
+      vi.fn(async () => Response.json({ errors: [{ message: 'Not allowed.' }] }, { status: 403 }))
     )
     try {
       const response = await requestApiResponse('api.session.show', {})
       expect(response.status).toBe(403)
-      expect(await response.json()).toEqual({ error: 'Not allowed.' })
+      expect(await response.json()).toEqual({ errors: [{ message: 'Not allowed.' }] })
     } finally {
       vi.unstubAllGlobals()
     }

@@ -13,7 +13,7 @@ test.describe('database-backed resilience', () => {
       /\/api\/v1\/companies\/[^/]+\/planning(\?|$)/,
       {
         status: 503,
-        body: { error: 'Temporary test outage' },
+        body: { errors: [{ code: 'E_TEST_OUTAGE', message: 'Temporary test outage' }] },
       }
     )
 
@@ -58,7 +58,10 @@ test.describe('database-backed resilience', () => {
     const clientFailure = await failRequestsUntilReleased(
       page,
       '**/api/v1/companies/*/planning/mutations',
-      { status: 503, body: { error: 'Temporary test outage' } },
+      {
+        status: 503,
+        body: { errors: [{ code: 'E_TEST_OUTAGE', message: 'Temporary test outage' }] },
+      },
       (request) => isPlanningMutation(request, 'catalogue.create', 'clients')
     )
 

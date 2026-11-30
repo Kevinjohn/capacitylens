@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import type { HttpContext } from '@adonisjs/core/http'
 import env from '#start/env'
 import HttpExceptionHandler from '#exceptions/handler'
+import { errorBody } from '#tests/helpers/http_errors'
 import NotFoundException from '#exceptions/not_found_exception'
 import RefusalException from '#exceptions/refusal_exception'
 import MembershipSuspendedException from '#exceptions/membership_suspended_exception'
@@ -25,20 +26,20 @@ test.group('request helpers', () => {
     [
       new NotFoundException('Not a member of this company.'),
       404,
-      { error: 'Not a member of this company.', code: 'E_NOT_FOUND' },
+      errorBody('E_NOT_FOUND', 'Not a member of this company.'),
     ],
     [
       new TargetIneligibleException('Choose another Admin.'),
       409,
-      { error: 'Choose another Admin.', code: 'E_TARGET_INELIGIBLE' },
+      errorBody('E_TARGET_INELIGIBLE', 'Choose another Admin.'),
     ],
     [
       new MembershipSuspendedException(),
       409,
-      {
-        error: 'Your membership in this company is suspended. Ask an Owner or Admin to restore it.',
-        code: 'E_MEMBERSHIP_SUSPENDED',
-      },
+      errorBody(
+        'E_MEMBERSHIP_SUSPENDED',
+        'Your membership in this company is suspended. Ask an Owner or Admin to restore it.'
+      ),
     ],
   ] as const) {
     test(`the handler renders ${error.constructor.name} from its own status and code`, async ({

@@ -63,9 +63,9 @@ describe('masqueradeApi', () => {
   })
 
   it('surfaces server-authored errors for start, status, and end', async () => {
-    mocks.start.mockResolvedValue(json({ error: 'Start denied.' }, 403))
-    mocks.status.mockResolvedValue(json({ error: 'Status unavailable.' }, 503))
-    mocks.end.mockResolvedValue(json({ error: 'End denied.' }, 403))
+    mocks.start.mockResolvedValue(json({ errors: [{ message: 'Start denied.' }] }, 403))
+    mocks.status.mockResolvedValue(json({ errors: [{ message: 'Status unavailable.' }] }, 503))
+    mocks.end.mockResolvedValue(json({ errors: [{ message: 'End denied.' }] }, 403))
 
     await expect(masqueradeApi.start('a-studio', 'u-viewer')).rejects.toThrow('Start denied.')
     await expect(masqueradeApi.status()).rejects.toThrow('Status unavailable.')
@@ -81,8 +81,8 @@ describe('masqueradeApi', () => {
   })
 
   it('surfaces a decoded error when a successful response has no valid masquerade state', async () => {
-    mocks.start.mockResolvedValue(json({ error: 'Start state unavailable.' }))
-    mocks.status.mockResolvedValue(json({ error: 'Status state unavailable.' }))
+    mocks.start.mockResolvedValue(json({ errors: [{ message: 'Start state unavailable.' }] }))
+    mocks.status.mockResolvedValue(json({ errors: [{ message: 'Status state unavailable.' }] }))
 
     await expect(masqueradeApi.start('a-studio', 'u-viewer')).rejects.toThrow(
       'Start state unavailable.'

@@ -139,14 +139,17 @@ describe('product auth api', () => {
     }
   )
 
-  it('reads a flat JSON refusal independently of the response content type', async () => {
+  it('reads a JSON refusal independently of the response content type', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>().mockResolvedValue(
-        new Response(JSON.stringify({ error: 'Sign-in refused.', code: 'REFUSED' }), {
-          status: 403,
-          headers: { 'content-type': 'text/plain' },
-        })
+        new Response(
+          JSON.stringify({ errors: [{ code: 'REFUSED', message: 'Sign-in refused.' }] }),
+          {
+            status: 403,
+            headers: { 'content-type': 'text/plain' },
+          }
+        )
       )
     )
 
@@ -158,14 +161,14 @@ describe('product auth api', () => {
     })
   })
 
-  it('maps flat API errors without losing status or code', async () => {
+  it('maps API errors without losing status or code', async () => {
     vi.stubGlobal(
       'fetch',
       vi
         .fn<typeof fetch>()
         .mockResolvedValue(
           Response.json(
-            { error: 'Invalid email or password.', code: 'INVALID_CREDENTIALS' },
+            { errors: [{ code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' }] },
             { status: 401 }
           )
         )
@@ -228,14 +231,21 @@ it('retains unknown HTTP codes and safe operation metadata', async () => {
   const decision = { admitted: false, requirements: { invitation: { met: false } } }
   vi.stubGlobal(
     'fetch',
-    vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        Response.json(
-          { error: 'Follow-up failed', code: 'DEPENDENCY_FUTURE_CODE', committed: true, decision },
-          { status: 503 }
-        )
+    vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json(
+        {
+          errors: [
+            {
+              code: 'DEPENDENCY_FUTURE_CODE',
+              message: 'Follow-up failed',
+              committed: true,
+              decision,
+            },
+          ],
+        },
+        { status: 503 }
       )
+    )
   )
   await expect(
     authApi.signIn.email({ email: 'bruce@wayne.example', password: 'secret' })

@@ -321,15 +321,20 @@ Source: [Exception handling](https://docs.adonisjs.com/guides/basics/exception-h
   surrounding code.
 - Every code is `E_UPPER_SNAKE`: the framework's, and every product code on the wire.
 - A product exception extends `ProductException` (`app/exceptions/product_exception.ts`) and
-  answers for itself: its `handle` sends the product's flat body `{ error, code? }`, so no central
-  table lists product exceptions. A domain validation refusal throws `ValidationRefusalException`,
-  which answers like a request validation failure: 422 with `{ errors: [{ message }] }`. One class
+  answers for itself: its `handle` sends the API's one error body `{ errors: [{ code, message }] }`,
+  so no central table lists product exceptions. A domain validation refusal throws
+  `ValidationRefusalException`, which answers like a request validation failure: 422 with
+  `{ errors: [{ code: 'E_VALIDATION_REFUSAL', message }] }`. One class
   serves every domain rule because the cause is the refused input (EXC-10): a shared `DomainError`
   from a planning write propagates unwrapped to the planning execution service, which answers it
   with this class. Its code names the rule only inside the shared package and the browser, never on
   the wire.
-- The handler's `handle` answers only the errors that are not ours to describe (package and body
-  parser errors) in the same flat body, then calls `super.handle`. Anything else, a database
+- The Access Control, Masquerade and Account Kit exceptions render that body themselves through
+  their own `handle`. The handler's `handle` answers only the remaining errors that are not ours to
+  describe (Account Admission, origin guard, password confirmation, rate limit and body parser
+  errors) in the same body with the package's own status and code, and its
+  `renderValidationErrorAsJSON` gives each Vine message the `E_VALIDATION_ERROR` code; everything
+  else goes to `super.handle`. Anything else, a database
   constraint failure included, is answered as a 500 with a fixed sentence. Outside production the handler's debug
   output carries the error's message and stack (`protected debug = !app.inProduction`).
 - The handler's `report` calls `super.report`. Every status below 500 is in `ignoreStatuses`, and

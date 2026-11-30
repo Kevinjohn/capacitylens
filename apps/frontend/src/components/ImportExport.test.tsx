@@ -130,7 +130,7 @@ describe('beta import and export', () => {
       second = result.current.confirm(document(), 1, 'proof-1')
     })
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
-    finish(Response.json({ error: 'Import refused.' }, { status: 403 }))
+    finish(Response.json({ errors: [{ message: 'Import refused.' }] }, { status: 403 }))
     await Promise.all([first, second])
   })
 
@@ -187,7 +187,7 @@ describe('beta import and export', () => {
       const refresh = vi.fn(async () => true)
       useStore.setState({ refreshPlanning: refresh })
 
-      finish(Response.json({ error: 'Outcome unavailable' }, { status: 503 }))
+      finish(Response.json({ errors: [{ message: 'Outcome unavailable' }] }, { status: 503 }))
       await oldOperation
       expect(refresh).not.toHaveBeenCalled()
       expect(useStore.getState().notice).toBe(successorNotice)
@@ -230,7 +230,9 @@ describe('beta import and export', () => {
   it('reports a refused export and saves nothing', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ error: 'Export refused.' }, { status: 403 }))
+      vi.fn(async () =>
+        Response.json({ errors: [{ message: 'Export refused.' }] }, { status: 403 })
+      )
     )
     const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     renderTools()
@@ -260,7 +262,7 @@ describe('beta import and export', () => {
       'fetch',
       vi.fn(async () =>
         Response.json(
-          { error: 'format: is not a beta-native CapacityLens export' },
+          { errors: [{ message: 'format: is not a beta-native CapacityLens export' }] },
           { status: 400 }
         )
       )
@@ -326,13 +328,17 @@ describe('beta import and export', () => {
   })
 
   it.each([403, 409])('releases planning intents after a refused %i import', async (status) => {
-    await submitServerImport(Response.json({ error: 'Import refused.' }, { status }))
+    await submitServerImport(
+      Response.json({ errors: [{ message: 'Import refused.' }] }, { status })
+    )
     await waitFor(() => expect(planningProbe.releases).toBe(1))
     expect(useStore.getState().notice).toMatchObject({ tone: 'error', message: 'Import refused.' })
   })
 
   it('reloads the authoritative set after an uncertain import response', async () => {
-    await submitServerImport(Response.json({ error: 'Unknown outcome.' }, { status: 503 }))
+    await submitServerImport(
+      Response.json({ errors: [{ message: 'Unknown outcome.' }] }, { status: 503 })
+    )
     await waitFor(() => expect(planningProbe.releases).toBe(1))
     expect(useStore.getState().notice?.tone).toBe('warning')
   })

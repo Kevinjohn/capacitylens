@@ -42,7 +42,7 @@ flowchart TD
   current -->|Refused| field
   proof -->|Password or throttle refusal| field["Show the current-password error"]
   proof -->|Spent| kit["Account Kit rechecks password and starts the deletion transaction"]
-  kit -->|Owner| owner["E_LAST_OWNER: show transfer-ownership requirement"]
+  kit -->|Owner| owner["E_ACCESS_CONTROL_LAST_OWNER: show transfer-ownership requirement"]
   kit -->|Wrong current password| field
   kit -->|Eligible| cleanup["Delete identity and memberships/links; record revision and audit; retain resources, history and invitations with inviter cleared"]
   cleanup --> terminate["Terminate the browser session through the raw web guard"]

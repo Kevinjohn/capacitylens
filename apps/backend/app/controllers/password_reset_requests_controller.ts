@@ -19,7 +19,11 @@ export default class PasswordResetRequestsController {
       data: request.body(),
     })
     if (!this.#mailDelivery.isMailConfigured()) {
-      return response.notFound({ error: 'Password recovery is unavailable.' })
+      return response.notFound({
+        errors: [
+          { code: 'E_PASSWORD_RECOVERY_UNAVAILABLE', message: 'Password recovery is unavailable.' },
+        ],
+      })
     }
     try {
       await accountKit.passwordReset.request({ email, clientKey: request.ip() })

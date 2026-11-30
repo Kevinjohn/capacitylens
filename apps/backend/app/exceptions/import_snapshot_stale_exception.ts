@@ -10,7 +10,7 @@ export default class ImportSnapshotStaleException extends EntityWriteException {
     super()
   }
 
-  override body() {
-    return { ...super.body(), revision: this.revision }
+  protected override details() {
+    return { revision: this.revision }
   }
 }

@@ -12,45 +12,50 @@ import {
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import HttpExceptionHandler from '#exceptions/handler'
 import { inProduction } from '#tests/helpers/unit/error_answers'
+import { errorBody } from '#tests/helpers/http_errors'
 import loggerConfig, { describeFailure } from '#config/logger'
 
-const required = { error: 'Confirm this action again.', code: 'E_PASSWORD_CONFIRMATION_REQUIRED' }
+const internal = errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.')
 test.group('password confirmation errors', () => {
   for (const [error, status, expected] of [
-    [new PasswordConfirmationRequiredException(), 403, required],
-    [new PasswordConfirmationStaleException(), 403, required],
-    [new PasswordConfirmationForbiddenException(), 403, required],
+    [
+      new PasswordConfirmationRequiredException(),
+      403,
+      errorBody('E_PASSWORD_CONFIRMATION_REQUIRED', 'Confirm this action again.'),
+    ],
+    [
+      new PasswordConfirmationStaleException(),
+      403,
+      errorBody('E_PASSWORD_CONFIRMATION_STALE', 'Confirm this action again.'),
+    ],
+    [
+      new PasswordConfirmationForbiddenException(),
+      403,
+      errorBody('E_PASSWORD_CONFIRMATION_FORBIDDEN', 'This action is not allowed.'),
+    ],
     [
       new PasswordConfirmationDeniedException(),
       403,
-      { error: 'Incorrect password.', code: 'E_PASSWORD_CONFIRMATION_DENIED' },
+      errorBody('E_PASSWORD_CONFIRMATION_DENIED', 'Incorrect password.'),
     ],
     [
       new PasswordConfirmationThrottledException(1200),
       429,
-      { error: 'Too many attempts. Try again in 20 minutes.' },
+      errorBody('E_PASSWORD_CONFIRMATION_THROTTLED', 'Too many attempts. Try again in 20 minutes.'),
     ],
     [
       new PasswordConfirmationThrottledException(0.4),
       429,
-      { error: 'Too many attempts. Try again in 1 minute.' },
+      errorBody('E_PASSWORD_CONFIRMATION_THROTTLED', 'Too many attempts. Try again in 1 minute.'),
     ],
     [
       new InvalidPasswordConfirmationRequestException('PRIVATE_INPUT'),
       400,
-      { error: 'Invalid password confirmation.' },
+      errorBody('E_PASSWORD_CONFIRMATION_INVALID_REQUEST', 'Invalid password confirmation.'),
     ],
-    [
-      // The package refuses its own configuration with the framework's exception.
-      new InvalidArgumentsException('PRIVATE_CONFIG'),
-      500,
-      { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
-    ],
-    [
-      new SessionRegistryRequiredException(),
-      500,
-      { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
-    ],
+    // The package refuses its own configuration with the framework's exception.
+    [new InvalidArgumentsException('PRIVATE_CONFIG'), 500, internal],
+    [new SessionRegistryRequiredException(), 500, internal],
   ] as const) {
     test(`proof error ${error.code} preserves its complete response and reporting classification`, async ({
       assert,

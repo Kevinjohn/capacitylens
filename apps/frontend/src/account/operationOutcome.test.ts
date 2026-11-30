@@ -28,12 +28,12 @@ describe('browser account api', () => {
   })
   it('classifies server and in-progress responses as unknown without consuming the body', async () => {
     const inProgress = Response.json(
-      { code: 'E_COMMAND_IN_PROGRESS', error: 'Still running.' },
+      { errors: [{ code: 'E_COMMAND_IN_PROGRESS', message: 'Still running.' }] },
       { status: 409 }
     )
     await expect(readUnknownAccountOperationOutcome(inProgress)).resolves.toBe(true)
     await expect(inProgress.json()).resolves.toMatchObject({
-      error: 'Still running.',
+      errors: [{ message: 'Still running.' }],
     })
     await expect(
       readUnknownAccountOperationOutcome(new Response(null, { status: 408 }))
@@ -43,28 +43,43 @@ describe('browser account api', () => {
     ).resolves.toBe(true)
     await expect(
       readUnknownAccountOperationOutcome(
-        Response.json({ code: 'E_DEPENDENCY_UNAVAILABLE' }, { status: 503 })
+        Response.json(
+          { errors: [{ code: 'E_DEPENDENCY_UNAVAILABLE', message: 'Refused.' }] },
+          { status: 503 }
+        )
       )
     ).resolves.toBe(true)
     await expect(
       readUnknownAccountOperationOutcome(
-        Response.json({ code: 'E_MAIL_UNAVAILABLE' }, { status: 503 })
+        Response.json(
+          { errors: [{ code: 'E_MAIL_UNAVAILABLE', message: 'Refused.' }] },
+          { status: 503 }
+        )
       )
     ).resolves.toBe(false)
     await expect(
       readUnknownAccountOperationOutcome(
-        Response.json({ code: 'E_IDEMPOTENCY_CONFLICT' }, { status: 409 })
+        Response.json(
+          { errors: [{ code: 'E_IDEMPOTENCY_CONFLICT', message: 'Refused.' }] },
+          { status: 409 }
+        )
       )
     ).resolves.toBe(false)
   })
-  it.each(['E_INVITATION_USED', 'E_CONFLICT', 'E_AUTHORIZATION_CHANGED', 'E_IDEMPOTENCY_CONFLICT'])(
-    'classifies the known terminal 409 code %s as final',
-    async (code) => {
-      await expect(
-        readUnknownAccountOperationOutcome(Response.json({ code }, { status: 409 }))
-      ).resolves.toBe(false)
-    }
-  )
+  it.each([
+    'E_INVITATION_USED',
+    'E_CONFLICT',
+    'E_AUTHORIZATION_CHANGED',
+    'E_IDEMPOTENCY_CONFLICT',
+    'E_ACCESS_CONTROL_ALREADY_MEMBER',
+    'E_ACCESS_CONTROL_CONFLICT',
+  ])('classifies the known terminal 409 code %s as final', async (code) => {
+    await expect(
+      readUnknownAccountOperationOutcome(
+        Response.json({ errors: [{ code, message: 'Refused.' }] }, { status: 409 })
+      )
+    ).resolves.toBe(false)
+  })
 
   it('classifies unreadable and unrecognised 409 responses as unknown', async () => {
     const unreadable = {
@@ -80,7 +95,10 @@ describe('browser account api', () => {
     await expect(readUnknownAccountOperationOutcome(unreadable)).resolves.toBe(true)
     await expect(
       readUnknownAccountOperationOutcome(
-        Response.json({ code: 'FUTURE_CONFLICT_CODE' }, { status: 409 })
+        Response.json(
+          { errors: [{ code: 'FUTURE_CONFLICT_CODE', message: 'Refused.' }] },
+          { status: 409 }
+        )
       )
     ).resolves.toBe(true)
   })

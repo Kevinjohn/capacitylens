@@ -28,6 +28,10 @@ export function context(error: unknown, routeName?: string) {
       result.headers[name] = value
       return this
     },
+    vary(value: string | string[]) {
+      result.headers.Vary = [value].flat().join(', ')
+      return this
+    },
     status(status: number) {
       result.status = status
       return this
@@ -45,6 +49,9 @@ export function context(error: unknown, routeName?: string) {
       result.body = body
     },
     send(body: unknown) {
+      result.body = body
+    },
+    json(body: unknown) {
       result.body = body
     },
   }
@@ -106,11 +113,11 @@ export async function answeredThrown(call: () => unknown) {
 }
 
 /**
- * The framework's answer to a route validator's failure, kept to the status and the first error's
+ * The answer to a route validator's failure, kept to the status and the first error's code and
  * message: the sentence the validator fixes.
  */
 export async function routeValidationAnswer(call: () => unknown) {
   const { status, body } = await answeredThrown(call)
-  const [first] = (body as { errors: Array<{ message: string }> }).errors
-  return { status, body: { errors: [{ message: first?.message }] } }
+  const [first] = (body as { errors: Array<{ code: string; message: string }> }).errors
+  return { status, body: { errors: [{ code: first?.code, message: first?.message }] } }
 }

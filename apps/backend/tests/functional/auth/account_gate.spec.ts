@@ -8,6 +8,7 @@ import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { clearIdentities, createIdentity, signIn } from '#tests/helpers/identities'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('account gate', (group) => {
   const companyId = 'a-studio'
@@ -105,11 +106,15 @@ test.group('account gate', (group) => {
     ]) {
       const refused = await request.send()
       refused.assertStatus(401)
-      assert.deepEqual(refused.body(), { error: 'Sign-in required.', code: 'E_SIGN_IN_REQUIRED' })
+      assert.deepEqual(refused.body(), {
+        errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+      })
     }
     const unmatched = await client.get('/api/v1/no-such-route').send()
     unmatched.assertStatus(401)
-    assert.deepEqual(unmatched.body(), { error: 'Sign-in required.', code: 'E_SIGN_IN_REQUIRED' })
+    assert.deepEqual(unmatched.body(), {
+      errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+    })
   })
 
   test('a signed-in person without admission is refused product routes before the handler and reaches the limited ones', async ({
@@ -121,7 +126,7 @@ test.group('account gate', (group) => {
     )
     const get = (request: ApiRequest) => request.loginAs(user).send()
 
-    const refusal = 'Your access to this company is waiting on admission.'
+    const refusal = 'Admission is required'
     for (const request of [
       client.visit('api.planning.show', { companyId }),
       client.visit('api.companies.index'),
@@ -129,9 +134,9 @@ test.group('account gate', (group) => {
     ]) {
       const refused = await get(request)
       refused.assertStatus(403)
-      const body = refused.body() as { code?: string; error?: string; decision?: unknown }
+      const body = firstError(refused)
       assert.equal(body.code, 'E_ADMISSION_REQUIRED')
-      assert.equal(body.error, refusal)
+      assert.equal(body.message, refusal)
       assert.isObject(body.decision)
     }
     // The body is invalid; the gate answers before the handler reads it.
@@ -142,8 +147,8 @@ test.group('account gate', (group) => {
       .json({ unknown: true } as never)
       .send()
     write.assertStatus(403)
-    assert.equal((write.body() as { code?: string }).code, 'E_ADMISSION_REQUIRED')
-    assert.equal((write.body() as { error?: string }).error, refusal)
+    assert.equal(firstError(write).code, 'E_ADMISSION_REQUIRED')
+    assert.equal(firstError(write).message, refusal)
 
     for (const [request, status] of [
       [client.visit('api.admission.show'), 200],
@@ -178,7 +183,7 @@ test.group('account gate', (group) => {
     )
     for (const response of limited) {
       assert.notEqual(response.status(), 401)
-      assert.notEqual((response.body() as { code?: string }).code, 'E_ADMISSION_REQUIRED')
+      assert.notEqual(firstError(response).code, 'E_ADMISSION_REQUIRED')
     }
   })
 
@@ -199,7 +204,9 @@ test.group('account gate', (group) => {
     ]) {
       const refused = await request.header('cookie', cookieHeader).send()
       refused.assertStatus(401)
-      assert.deepEqual(refused.body(), { error: 'Sign-in required.', code: 'E_SIGN_IN_REQUIRED' })
+      assert.deepEqual(refused.body(), {
+        errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
+      })
     }
   })
 })

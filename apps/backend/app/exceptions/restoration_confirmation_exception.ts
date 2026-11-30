@@ -9,7 +9,7 @@ export default abstract class RestorationConfirmationException extends PlanningO
     super(message)
   }
 
-  override body() {
-    return { ...super.body(), restorableItemCount: this.restorableItemCount }
+  protected override details() {
+    return { restorableItemCount: this.restorableItemCount }
   }
 }

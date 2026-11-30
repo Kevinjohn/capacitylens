@@ -15,9 +15,8 @@ export default class SignInRequiredException extends ProductException {
     this.#needsSetup = options.needsSetup
   }
 
-  override body(): Record<string, unknown> {
+  protected override details() {
     return {
-      ...super.body(),
       passwordResetEmail: this.#passwordResetEmail,
       ...(this.#needsSetup ? { needsSetup: true } : {}),
     }

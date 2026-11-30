@@ -45,7 +45,9 @@ test.group('unsafe-request origin guard', (group) => {
       .post('/api/v1/no-such-route')
       .headers({ origin: 'http://evil.example' })
     refused.assertStatus(403)
-    assert.deepEqual(refused.body(), { error: 'Cross-site request rejected.' })
+    assert.deepEqual(refused.body(), {
+      errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+    })
     assert.equal(refused.header('cache-control'), 'no-store')
   })
 })

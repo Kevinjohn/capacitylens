@@ -56,7 +56,11 @@ test.group('server-held undo and redo', (suite) => {
         })
         .send()
       const answer: unknown = response.body()
-      const reply = (response.status() === 200 ? (answer as { data: Reply }).data : answer) as Reply
+      const reply = (
+        response.status() === 200
+          ? (answer as { data: Reply }).data
+          : (answer as { errors: Reply[] }).errors[0]
+      ) as Reply
       if (response.status() === 200) this.revision = reply.revision
       return { ...reply, status: response.status() }
     }

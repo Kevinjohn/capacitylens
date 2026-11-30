@@ -38,7 +38,9 @@ test.group('package proof adoption boundaries', (group) => {
       .json(anonymiseProofRequest)
       .send()
     response.assertStatus(403)
-    assert.deepEqual(response.body(), { error: 'Cross-site request rejected.' })
+    assert.deepEqual(response.body(), {
+      errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+    })
     assert.lengthOf(await db.from('password_confirmations'), 0)
   })
 
@@ -56,19 +58,24 @@ test.group('package proof adoption boundaries', (group) => {
           unverified_email: 'bruce.wayne@wayne.example',
         })
         expected = {
-          error: 'Email verification is required.',
-          code: 'E_ACCOUNT_KIT_UNVERIFIED_EMAIL',
+          errors: [
+            { code: 'E_ACCOUNT_KIT_UNVERIFIED_EMAIL', message: 'Email verification is required.' },
+          ],
         }
       } else {
         const admission = await app.container.make(AccountAdmission)
         await admission.operator.revoke({ email: 'bruce.wayne@wayne.example' })
         const currentActor = await app.container.make(CurrentActorService)
         expected = {
-          error: 'Your access to this company is waiting on admission.',
-          code: 'E_ADMISSION_REQUIRED',
-          decision: await db.transaction((trx) =>
-            currentActor.requireAdmissionDecision(userId, trx)
-          ),
+          errors: [
+            {
+              code: 'E_ADMISSION_REQUIRED',
+              message: 'Admission is required',
+              decision: await db.transaction((trx) =>
+                currentActor.requireAdmissionDecision(userId, trx)
+              ),
+            },
+          ],
         }
       }
       const prove = proofs.confirmPassword
@@ -110,8 +117,7 @@ test.group('package proof adoption boundaries', (group) => {
       })
       response.assertStatus(403)
       assert.deepEqual(response.body(), {
-        error: 'Incorrect password.',
-        code: 'E_PASSWORD_CONFIRMATION_DENIED',
+        errors: [{ code: 'E_PASSWORD_CONFIRMATION_DENIED', message: 'Incorrect password.' }],
       })
     }
     const success = await issueProof(client, browser.cookie, {
@@ -121,7 +127,14 @@ test.group('package proof adoption boundaries', (group) => {
     success.assertStatus(200)
     const blocked = await issueProof(client, second.cookie)
     blocked.assertStatus(429)
-    assert.deepEqual(blocked.body(), { error: 'Too many attempts. Try again in 20 minutes.' })
+    assert.deepEqual(blocked.body(), {
+      errors: [
+        {
+          code: 'E_PASSWORD_CONFIRMATION_THROTTLED',
+          message: 'Too many attempts. Try again in 20 minutes.',
+        },
+      ],
+    })
     const retryAfter = Number(blocked.header('retry-after'))
     assert.isAbove(retryAfter, 1140)
     assert.isAtMost(retryAfter, 1200)
@@ -186,9 +199,7 @@ test.group('package proof adoption boundaries', (group) => {
     const response = await request
     response.assertStatus(403)
     assert.deepEqual(response.body(), {
-      error: 'Your access to this company is waiting on admission.',
-      code: 'E_ADMISSION_REQUIRED',
-      decision,
+      errors: [{ code: 'E_ADMISSION_REQUIRED', message: 'Admission is required', decision }],
     })
     assert.lengthOf(await db.from('password_confirmations').where('user_id', userId), 0)
   })

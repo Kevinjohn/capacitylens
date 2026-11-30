@@ -11,6 +11,7 @@ import HttpExceptionHandler from '#exceptions/handler'
 import ProductException from '#exceptions/product_exception'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
+import { E_ORIGIN_GUARD_REJECTED } from '@kevinjohn/adonisjs-origin-guard'
 import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-control'
 import { errors as limiterErrors, LimiterResponse } from '@adonisjs/limiter'
 import {
@@ -39,6 +40,7 @@ import {
   routeValidationAnswer,
   serializeErr,
 } from '#tests/helpers/unit/error_answers'
+import { errorBody } from '#tests/helpers/http_errors'
 
 const signUp = {
   email: 'diana.prince@themyscira.example',
@@ -51,118 +53,121 @@ const signUp = {
 const invitationRequest = { params: { token: 'invitation-token' }, headers: {} }
 
 /**
- * One row per package or framework error the handler maps, and per route validator sentence, with
- * the status and body it is sent with. A product exception answers for itself; the product
+ * One row per package or framework error the handler answers, and per route validator sentence,
+ * with the status and body it is sent with. A package that renders the one error body answers with
+ * its own code, status and sentence; a product exception answers for itself, and the product
  * exception contract below pins how.
  */
 const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> = [
   ...(
     [
-      [
-        'E_MASQUERADE_CONTEXT_REQUIRED',
-        428,
-        'Masquerade context is required.',
-        'E_MASQUERADE_CONTEXT_REQUIRED',
-      ],
-      [
-        'E_MASQUERADE_CONTEXT_CHANGED',
-        409,
-        'Masquerade context changed.',
-        'E_MASQUERADE_CONTEXT_CHANGED',
-      ],
-      ['E_MASQUERADE_ACTION_BLOCKED', 403, 'Masquerade is read-only.', 'E_MASQUERADE_READ_ONLY'],
-      ['E_MASQUERADE_NOT_ALLOWED', 403, 'This action is not allowed.', 'E_AUTHORIZATION_DENIED'],
-      ['E_MASQUERADE_ALREADY_ACTIVE', 409, 'Masquerade is already active.', 'E_MASQUERADE_ACTIVE'],
-      ['E_MASQUERADE_UNAUTHENTICATED', 401, 'Sign-in required.', 'E_SIGN_IN_REQUIRED'],
-      ['E_MASQUERADE_UNAVAILABLE', 503, 'Masquerade is unavailable.', 'E_MASQUERADE_UNAVAILABLE'],
+      ['E_MASQUERADE_CONTEXT_REQUIRED', 428],
+      ['E_MASQUERADE_CONTEXT_CHANGED', 409],
+      ['E_MASQUERADE_ACTION_BLOCKED', 403],
+      ['E_MASQUERADE_NOT_ALLOWED', 403],
+      ['E_MASQUERADE_ALREADY_ACTIVE', 409],
+      ['E_MASQUERADE_UNAUTHENTICATED', 401],
+      ['E_MASQUERADE_INVALID_INPUT', 422],
+      ['E_MASQUERADE_UNAVAILABLE', 503],
     ] as const
-  ).map(([code, status, error, wire]): [string, () => unknown, number, Record<string, unknown>] => [
-    code,
-    () =>
-      answered(
-        code === 'E_MASQUERADE_ACTION_BLOCKED'
-          ? new masqueradeErrors.E_MASQUERADE_ACTION_BLOCKED('view_only')
-          : new masqueradeErrors[code]()
+  ).map(([code, status]): [string, () => unknown, number, Record<string, unknown>] => {
+    const error =
+      code === 'E_MASQUERADE_ACTION_BLOCKED'
+        ? new masqueradeErrors.E_MASQUERADE_ACTION_BLOCKED('view_only')
+        : new masqueradeErrors[code]()
+    return [
+      code,
+      () => answered(error),
+      status,
+      errorBody(
+        code,
+        error.message,
+        code === 'E_MASQUERADE_ACTION_BLOCKED' ? { blockedBy: 'view_only' } : {}
       ),
-    status,
-    { error, code: wire },
-  ]),
-  [
-    'E_MASQUERADE_INVALID_INPUT',
-    () => answered(new masqueradeErrors.E_MASQUERADE_INVALID_INPUT()),
-    422,
-    { errors: [{ message: 'Invalid masquerade request.' }] },
-  ],
+    ]
+  }),
   ...(
     [
-      ['E_ACCESS_CONTROL_FORBIDDEN', 403, 'Forbidden.', 'E_FORBIDDEN'],
-      ['E_ACCESS_CONTROL_SELF_MANAGEMENT', 403, 'Forbidden.', 'E_FORBIDDEN'],
-      ['E_ACCESS_CONTROL_OWNER_PROTECTED', 403, 'Forbidden.', 'E_FORBIDDEN'],
-      ['E_ACCESS_CONTROL_RANK_TOO_LOW', 403, 'Forbidden.', 'E_FORBIDDEN'],
-      ['E_ACCESS_CONTROL_NOT_A_MEMBER', 404, 'Not a member of this company.', 'E_NOT_FOUND'],
-      ['E_ACCESS_CONTROL_USER_NOT_FOUND', 404, 'Not found.', 'E_NOT_FOUND'],
-      ['E_ACCESS_CONTROL_SCOPE_NOT_FOUND', 404, 'Company not found.', 'E_NOT_FOUND'],
-      ['E_ACCESS_CONTROL_ALREADY_MEMBER', 409, 'Already a member of this company.', 'E_CONFLICT'],
-      ['E_ACCESS_CONTROL_LAST_OWNER', 409, 'Transfer ownership first.', 'E_LAST_OWNER'],
-      ['E_ACCESS_CONTROL_CONFLICT', 409, 'The company changed. Try again.', 'E_CONFLICT'],
+      ['E_ACCESS_CONTROL_FORBIDDEN', 403],
+      ['E_ACCESS_CONTROL_SELF_MANAGEMENT', 409],
+      ['E_ACCESS_CONTROL_OWNER_PROTECTED', 409],
+      ['E_ACCESS_CONTROL_RANK_TOO_LOW', 403],
+      ['E_ACCESS_CONTROL_NOT_A_MEMBER', 404],
+      ['E_ACCESS_CONTROL_USER_NOT_FOUND', 404],
+      ['E_ACCESS_CONTROL_SCOPE_NOT_FOUND', 404],
+      ['E_ACCESS_CONTROL_ALREADY_MEMBER', 409],
+      ['E_ACCESS_CONTROL_LAST_OWNER', 409],
+      ['E_ACCESS_CONTROL_CONFLICT', 409],
     ] as const
-  ).map(([code, status, error, wire]): [string, () => unknown, number, Record<string, unknown>] => [
+  ).map(([code, status]): [string, () => unknown, number, Record<string, unknown>] => {
+    const error = new accessControlErrors[code]()
+    return [code, () => answered(error), status, errorBody(code, error.message)]
+  }),
+  // Product callers check their input first, so these report a programming fault.
+  ...(
+    [
+      'E_ACCESS_CONTROL_UNKNOWN_ROLE',
+      'E_ACCESS_CONTROL_INVALID_INPUT',
+      'E_ACCESS_CONTROL_INVALID_CONFIG',
+      'E_ACCESS_CONTROL_OWNER_DISABLED',
+      'E_ACCESS_CONTROL_SCOPE_NOT_EMPTY',
+    ] as const
+  ).map((code): [string, () => unknown, number, Record<string, unknown>] => [
     code,
-    () => answered(new accessControlErrors[code]()),
-    status,
-    { error, code: wire },
+    () => inProduction(() => answered(new accessControlErrors[code]('SENTINEL_DETAIL'))),
+    500,
+    errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
   ]),
   ...[
     PasswordConfirmationRequiredException,
     PasswordConfirmationStaleException,
     PasswordConfirmationForbiddenException,
-  ].map((Refusal): [string, () => unknown, number, Record<string, unknown>] => [
-    Refusal.name,
-    () => answered(new Refusal()),
-    403,
-    { error: 'Confirm this action again.', code: 'E_PASSWORD_CONFIRMATION_REQUIRED' },
-  ]),
-  [
-    'PasswordConfirmationDeniedException',
-    () => answered(new PasswordConfirmationDeniedException()),
-    403,
-    { error: 'Incorrect password.', code: 'E_PASSWORD_CONFIRMATION_DENIED' },
-  ],
+    PasswordConfirmationDeniedException,
+  ].map((Refusal): [string, () => unknown, number, Record<string, unknown>] => {
+    const error = new Refusal()
+    return [Refusal.name, () => answered(error), 403, errorBody(error.code!, error.message)]
+  }),
   [
     'PasswordConfirmationThrottledException',
     () => answered(new PasswordConfirmationThrottledException(90)),
     429,
-    { error: 'Too many attempts. Try again in 2 minutes.' },
+    errorBody('E_PASSWORD_CONFIRMATION_THROTTLED', 'Too many attempts. Try again in 2 minutes.'),
   ],
   [
     'InvalidPasswordConfirmationRequestException',
     () => answered(new InvalidPasswordConfirmationRequestException('SENTINEL_REASON')),
     400,
-    { error: 'Invalid password confirmation.' },
+    errorBody('E_PASSWORD_CONFIRMATION_INVALID_REQUEST', 'Invalid password confirmation.'),
+  ],
+  [
+    'E_ORIGIN_GUARD_REJECTED',
+    () => answered(new E_ORIGIN_GUARD_REJECTED()),
+    403,
+    errorBody('E_ORIGIN_GUARD_REJECTED', 'Cross-site request rejected.'),
   ],
   [
     'unsupported field',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, role: 'owner' })),
     422,
-    { errors: [{ message: 'Unsupported field.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Unsupported field.'),
   ],
   [
     'invalid email',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, email: 'diana' })),
     422,
-    { errors: [{ message: 'Invalid email.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Invalid email.'),
   ],
   [
     'invalid name',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, name: ' ' })),
     422,
-    { errors: [{ message: 'Invalid name.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Invalid name.'),
   ],
   [
     'invalid password',
     () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, password: 'short' })),
     422,
-    { errors: [{ message: 'Invalid password.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Invalid password.'),
   ],
   // Invitation sign-up and invitation creation read the same sentences as sign-up.
   [
@@ -176,7 +181,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         })
       ),
     422,
-    { errors: [{ message: 'Invalid password.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Invalid password.'),
   ],
   [
     'invitation sign-up with an unsupported field',
@@ -190,7 +195,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         })
       ),
     422,
-    { errors: [{ message: 'Unsupported field.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Unsupported field.'),
   ],
   [
     'invitation with an invalid email',
@@ -199,25 +204,25 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         createInvitationValidator.validate({ companyId: 'c', role: 'editor', email: 'diana' })
       ),
     422,
-    { errors: [{ message: 'Invalid email.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Invalid email.'),
   ],
   [
     'invalid token',
     () => routeValidationAnswer(() => inspectResetValidator.validate({ token: 'x'.repeat(513) })),
     422,
-    { errors: [{ message: 'Invalid token.' }] },
+    errorBody('E_VALIDATION_ERROR', 'Invalid token.'),
   ],
   [
     'unsupported content encoding',
     () => answered(Object.assign(new Error('Unsupported Content-Encoding: br'), { status: 415 })),
     415,
-    { error: 'Unsupported media type.', code: 'E_UNSUPPORTED_MEDIA_TYPE' },
+    errorBody('E_UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type.'),
   ],
   [
     'invalid JSON',
     () => answered(Object.assign(new SyntaxError('Unexpected end'), { status: 400, body: '{' })),
     400,
-    { error: 'Request body must be valid JSON.', code: 'E_INVALID_JSON' },
+    errorBody('E_INVALID_JSON', 'Request body must be valid JSON.'),
   ],
   [
     'JSON that is not an object or array',
@@ -226,25 +231,25 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         Object.assign(new Error('Invalid JSON, only supports object and array'), { status: 422 })
       ),
     400,
-    { error: 'Request JSON must be an object or array.', code: 'E_INVALID_JSON_SHAPE' },
+    errorBody('E_INVALID_JSON_SHAPE', 'Request JSON must be an object or array.'),
   ],
   [
     'E_ROUTE_NOT_FOUND',
     () => answered(new httpServerErrors.E_ROUTE_NOT_FOUND(['GET', '/missing'])),
     404,
-    { error: 'Not found.', code: 'E_NOT_FOUND' },
+    errorBody('E_NOT_FOUND', 'Not found.'),
   ],
   [
     'E_REQUEST_ENTITY_TOO_LARGE',
     () => answered(Object.assign(new Error('too large'), { code: 'E_REQUEST_ENTITY_TOO_LARGE' })),
     413,
-    { error: 'Request body is too large.', code: 'E_PAYLOAD_TOO_LARGE' },
+    errorBody('E_PAYLOAD_TOO_LARGE', 'Request body is too large.'),
   ],
   [
     'E_ENCODING_UNSUPPORTED',
     () => answered(Object.assign(new Error('encoding'), { code: 'E_ENCODING_UNSUPPORTED' })),
     415,
-    { error: 'Unsupported media type.', code: 'E_UNSUPPORTED_MEDIA_TYPE' },
+    errorBody('E_UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type.'),
   ],
   [
     'database constraint',
@@ -253,35 +258,34 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         answered(Object.assign(new Error('constraint'), { code: 'SQLITE_CONSTRAINT_UNIQUE' }))
       ),
     500,
-    { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
+    errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
   ],
   [
     'InvariantViolationException',
     () => inProduction(() => answered(new InvariantViolationException('SENTINEL_INVARIANT'))),
     500,
-    { error: 'Internal server error.', code: 'E_INTERNAL_SERVER_ERROR' },
+    errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'),
   ],
   // The browser branches on these two codes and `committed` to tell a person the change happened.
   [
     'CredentialUpdateCommittedException',
     () => inProduction(() => answered(new CredentialUpdateCommittedException())),
     503,
-    {
-      error:
-        'Your password was changed, but a follow-up step failed. Sign in with the new password.',
-      code: 'E_CREDENTIAL_UPDATE_COMMITTED',
-      committed: true,
-    },
+    errorBody(
+      'E_CREDENTIAL_UPDATE_COMMITTED',
+      'Your password was changed, but a follow-up step failed. Sign in with the new password.',
+      { committed: true }
+    ),
   ],
   [
     'AccountDeletionCommittedException',
     () => inProduction(() => answered(new AccountDeletionCommittedException())),
     503,
-    {
-      error: 'Your account was deleted, but a follow-up step failed. You are signed out.',
-      code: 'E_ACCOUNT_DELETION_COMMITTED',
-      committed: true,
-    },
+    errorBody(
+      'E_ACCOUNT_DELETION_COMMITTED',
+      'Your account was deleted, but a follow-up step failed. You are signed out.',
+      { committed: true }
+    ),
   ],
   [
     'E_TOO_MANY_REQUESTS',
@@ -292,7 +296,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         )
       ),
     429,
-    { error: 'Rate limit exceeded.' },
+    errorBody('E_TOO_MANY_REQUESTS', 'Too many requests'),
   ],
 ]
 
@@ -304,21 +308,15 @@ test.group('product error adapters', () => {
     static message = 'The sample was refused.'
   }
 
-  /** A refusal whose body carries one more field, as the revision- and count-bearing ones do. */
+  /** A refusal whose entry carries one more field, as the revision- and count-bearing ones do. */
   class SampleRevisionRefusal extends SampleRefusal {
     constructor(readonly revision: number) {
       super()
     }
 
-    override body() {
-      return { ...super.body(), revision: this.revision }
+    protected override details() {
+      return { revision: this.revision }
     }
-  }
-
-  /** A refusal that states no code. */
-  class SampleUncodedRefusal extends ProductException {
-    static status = 400
-    static message = 'The sample has no code.'
   }
 
   /** A server fault the product names, as a committed change whose follow-up failed is. */
@@ -327,13 +325,35 @@ test.group('product error adapters', () => {
     static code = 'E_SAMPLE_COMMITTED'
     static message = 'The sample committed, then a follow-up step failed.'
 
-    override body() {
-      return { ...super.body(), committed: true }
+    protected override details() {
+      return { committed: true }
     }
   }
 
+  test('a product, a package and a validation error each answer exactly one code and message', async ({
+    assert,
+  }) => {
+    for (const [error, status, code, message] of [
+      [new SampleRefusal(), 409, 'E_SAMPLE_REFUSAL', 'The sample was refused.'],
+      [
+        new accessControlErrors.E_ACCESS_CONTROL_RANK_TOO_LOW(),
+        403,
+        'E_ACCESS_CONTROL_RANK_TOO_LOW',
+        'You cannot manage someone with a higher role.',
+      ],
+      [
+        new vineErrors.E_VALIDATION_ERROR([{ message: 'Invalid email.' }]),
+        422,
+        'E_VALIDATION_ERROR',
+        'Invalid email.',
+      ],
+    ] as const) {
+      assert.deepEqual(await answered(error), { status, body: { errors: [{ code, message }] } })
+    }
+  })
+
   for (const adapter of ['global', 'planning'] as const) {
-    test(`${adapter} preserves kit codes, status, headers and committed metadata`, async ({
+    test(`${adapter} lets Account Kit answer with its codes, status, headers and committed metadata`, async ({
       assert,
     }) => {
       for (const error of [new E_ACCOUNT_KIT_THROTTLED(37), new E_ACCOUNT_KIT_POST_COMMIT()]) {
@@ -341,14 +361,12 @@ test.group('product error adapters', () => {
         if (adapter === 'global') await new HttpExceptionHandler().handle(error, ctx)
         else Object.assign(result, await answerOnPlanning(error))
         const expected = accountErrorResponse(error)!
-        const [kitError] = expected.body.errors
         assert.equal(result.status, expected.status)
-        assert.deepEqual(result.headers, expected.headers)
-        assert.deepEqual(result.body, {
-          error: kitError!.message,
-          code: kitError!.code,
-          ...(kitError!.committed ? { committed: true } : {}),
+        assert.deepEqual(result.headers, {
+          ...expected.headers,
+          'Content-Type': expected.contentType,
         })
+        assert.deepEqual(result.body, expected.body)
       }
     })
     test(`${adapter} preserves admission decisions`, async ({ assert }) => {
@@ -358,9 +376,7 @@ test.group('product error adapters', () => {
       if (adapter === 'global') await new HttpExceptionHandler().handle(error, ctx)
       else Object.assign(result, await answerOnPlanning(error))
       assert.equal(result.status, 403)
-      assert.properties(result.body as object, ['error', 'code', 'decision'])
-      assert.deepEqual((result.body as { decision: unknown }).decision, decision)
-      assert.equal((result.body as { code: string }).code, 'E_ADMISSION_REQUIRED')
+      assert.deepEqual(result.body, errorBody('E_ADMISSION_REQUIRED', error.message, { decision }))
     })
   }
   const routeNames = [
@@ -386,25 +402,18 @@ test.group('product error adapters', () => {
     const cases: Array<[() => ProductException, { status: number; body: unknown }]> = [
       [
         () => new SampleRefusal(),
-        { status: 409, body: { error: 'The sample was refused.', code: 'E_SAMPLE_REFUSAL' } },
+        { status: 409, body: errorBody('E_SAMPLE_REFUSAL', 'The sample was refused.') },
       ],
       [
         () => new SampleRefusal('A sentence the call site passes.'),
-        {
-          status: 409,
-          body: { error: 'A sentence the call site passes.', code: 'E_SAMPLE_REFUSAL' },
-        },
+        { status: 409, body: errorBody('E_SAMPLE_REFUSAL', 'A sentence the call site passes.') },
       ],
       [
         () => new SampleRevisionRefusal(7),
         {
           status: 409,
-          body: { error: 'The sample was refused.', code: 'E_SAMPLE_REFUSAL', revision: 7 },
+          body: errorBody('E_SAMPLE_REFUSAL', 'The sample was refused.', { revision: 7 }),
         },
-      ],
-      [
-        () => new SampleUncodedRefusal(),
-        { status: 400, body: { error: 'The sample has no code.' } },
       ],
     ]
     for (const [error, expected] of cases) {
@@ -424,11 +433,9 @@ test.group('product error adapters', () => {
     })
     assert.deepEqual(result, {
       status: 503,
-      body: {
-        error: 'The sample committed, then a follow-up step failed.',
-        code: 'E_SAMPLE_COMMITTED',
+      body: errorBody('E_SAMPLE_COMMITTED', 'The sample committed, then a follow-up step failed.', {
         committed: true,
-      },
+      }),
       headers: {},
     })
     assert.lengthOf(diagnostics, 1)
@@ -441,35 +448,32 @@ test.group('product error adapters', () => {
     )) {
       assert.deepEqual(answer, {
         status: 403,
-        body: { error: 'Invalid membership role.', code: 'E_IDENTITY_AUTHORIZATION_DENIED' },
+        body: errorBody('E_IDENTITY_AUTHORIZATION_DENIED', 'Invalid membership role.'),
       })
     }
   })
-  test('Account Admission refusals keep the answers Account Kit gave them before the split', async ({
+  test('Account Admission refusals answer with their own status and code and the Kit headers', async ({
     assert,
   }) => {
     const kitHeaders = { 'Vary': 'Accept', 'Cache-Control': 'no-store' }
     for (const [error, expected] of [
       [
         new admissionErrors.E_ADMISSION_FORBIDDEN(),
-        { status: 403, body: { error: 'Access denied.', code: 'E_ACCOUNT_KIT_FORBIDDEN' } },
+        { status: 403, body: errorBody('E_ADMISSION_FORBIDDEN', 'Access denied') },
       ],
       [
         new admissionErrors.E_ADMISSION_CONFLICT('invalid_transition', 'Cannot approve.'),
-        {
-          status: 409,
-          body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_ADMISSION_DECISION' },
-        },
+        { status: 409, body: errorBody('E_ADMISSION_CONFLICT', 'Cannot approve.') },
       ],
       [
         new admissionErrors.E_ADMISSION_POST_COMMIT(),
         {
           status: 500,
-          body: {
-            error: 'Account operation failed.',
-            code: 'E_ACCOUNT_KIT_OPERATION_FAILED',
-            committed: true,
-          },
+          body: errorBody(
+            'E_ADMISSION_POST_COMMIT',
+            'Admission change committed but a follow-up failed',
+            { committed: true }
+          ),
         },
       ],
     ] as const) {
@@ -482,7 +486,7 @@ test.group('product error adapters', () => {
       )
     }
   })
-  test('E_ADMISSION_REQUIRED answers 403 with one sentence and the decision on every route', async ({
+  test('E_ADMISSION_REQUIRED answers 403 with its sentence and the decision on every route', async ({
     assert,
   }) => {
     const decision = { admitted: false, requirements: { invitation: { met: false } } }
@@ -491,31 +495,29 @@ test.group('product error adapters', () => {
     )) {
       assert.deepEqual(answer, {
         status: 403,
-        body: {
-          error: 'Your access to this company is waiting on admission.',
-          code: 'E_ADMISSION_REQUIRED',
-          decision,
-        },
+        body: errorBody('E_ADMISSION_REQUIRED', 'Admission is required', { decision }),
       })
     }
   })
-  test('a Vine failure without a message takes the framework answer on every route', async ({
+  test('a Vine failure without a message answers an empty errors list on every route', async ({
     assert,
   }) => {
     for (const answer of await answerOnEveryRoute(() => new vineErrors.E_VALIDATION_ERROR([]))) {
       assert.deepEqual(answer, { status: 422, body: { errors: [] } })
     }
   })
-  test('reporting skips every refusal the handler maps below 500', async ({ assert }) => {
+  test('reporting skips every refusal the handler answers below 500', async ({ assert }) => {
     for (const error of [
       new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED(),
       new masqueradeErrors.E_MASQUERADE_NOT_ALLOWED(),
+      new accessControlErrors.E_ACCESS_CONTROL_RANK_TOO_LOW(),
       new admissionErrors.E_ADMISSION_REQUIRED({
         admitted: false,
         requirements: { invitation: { met: false } },
       }),
       new admissionErrors.E_ADMISSION_FORBIDDEN(),
       new admissionErrors.E_ADMISSION_CONFLICT('invalid_transition', 'Cannot approve.'),
+      new E_ORIGIN_GUARD_REJECTED(),
       new IdentityAuthorizationException('Invalid membership role.'),
       new SampleRefusal(),
       new httpServerErrors.E_ROUTE_NOT_FOUND(['GET', '/missing']),
@@ -568,6 +570,10 @@ test.group('product error adapters', () => {
         { errorType: 'account_kit_failure', status: 500 },
       ],
       [new masqueradeErrors.E_MASQUERADE_UNAVAILABLE(), { errorType: 'unexpected', status: 503 }],
+      [
+        new accessControlErrors.E_ACCESS_CONTROL_INVALID_INPUT('SENTINEL_DETAIL'),
+        { errorType: 'unexpected', status: 500 },
+      ],
     ] as const) {
       const { ctx, diagnostics } = context(error)
       await new HttpExceptionHandler().report(error, ctx)
@@ -587,10 +593,7 @@ test.group('product error adapters', () => {
       await new HttpExceptionHandler().report(error, ctx)
     })
     assert.equal(result.status, 500)
-    assert.deepEqual(result.body, {
-      error: 'Internal server error.',
-      code: 'E_INTERNAL_SERVER_ERROR',
-    })
+    assert.deepEqual(result.body, errorBody('E_INTERNAL_SERVER_ERROR', 'Internal server error.'))
     assert.lengthOf(diagnostics, 1)
     const { err, ...fields } = diagnostics[0]!.fields
     assert.deepEqual(fields, {
@@ -604,27 +607,28 @@ test.group('product error adapters', () => {
     assert.notInclude(serialized, 'SENTINEL_PAYLOAD')
     assert.notInclude(serialized, error.message)
   })
-  test('Vine validation takes the framework answer: 422 with its errors', async ({ assert }) => {
+  test('Vine validation answers 422 with each message as an entry that keeps its field and rule', async ({
+    assert,
+  }) => {
     const messages = [{ message: 'Email is required.', field: 'email', rule: 'required' }]
     const error = new vineErrors.E_VALIDATION_ERROR(messages)
     const { ctx, result } = context(error)
     await new HttpExceptionHandler().handle(error, ctx)
     assert.equal(result.status, 422)
-    assert.deepEqual(result.body, { errors: messages })
+    assert.deepEqual(result.body, {
+      errors: [{ code: 'E_VALIDATION_ERROR', ...messages[0] }],
+    })
   })
   test('planning operation refusals send the status and code their class states', async ({
     assert,
   }) => {
     const conflict = await answerOnPlanning(new PlanningConflictException('The record is in use.'))
     assert.equal(conflict.status, 409)
-    assert.deepEqual(conflict.body, {
-      error: 'The record is in use.',
-      code: 'E_PLANNING_CONFLICT',
-    })
+    assert.deepEqual(conflict.body, errorBody('E_PLANNING_CONFLICT', 'The record is in use.'))
 
     const stale = await answerOnPlanning(new RecordChangedException('Reload first.'))
     assert.equal(stale.status, 409)
-    assert.deepEqual(stale.body, { error: 'Reload first.', code: 'E_STALE_REVISION' })
+    assert.deepEqual(stale.body, errorBody('E_STALE_REVISION', 'Reload first.'))
   })
   test('planning restoration failures retain both typed count-bearing variants', async ({
     assert,
@@ -635,11 +639,14 @@ test.group('product error adapters', () => {
         : new RestorationConfirmationRequiredException(3)
       const result = await answerOnPlanning(error)
       assert.equal(result.status, 409)
-      assert.deepEqual(result.body, {
-        error: error.message,
-        code: stale ? 'E_RESTORATION_CONFIRMATION_STALE' : 'E_RESTORATION_CONFIRMATION_REQUIRED',
-        restorableItemCount: 3,
-      })
+      assert.deepEqual(
+        result.body,
+        errorBody(
+          stale ? 'E_RESTORATION_CONFIRMATION_STALE' : 'E_RESTORATION_CONFIRMATION_REQUIRED',
+          error.message,
+          { restorableItemCount: 3 }
+        )
+      )
     }
   })
   test('each fixed refusal sentence is sent with one status and code', async ({ assert }) => {

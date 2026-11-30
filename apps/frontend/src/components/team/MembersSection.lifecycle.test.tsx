@@ -208,7 +208,8 @@ describe('MembersSection — member lifecycle', () => {
     vi.stubGlobal(
       'fetch',
       mockApi(lifecycleMembers, {
-        'PATCH /members/ed/status': () => jsonResponse({ error: 'Forbidden.' }, 403),
+        'PATCH /members/ed/status': () =>
+          jsonResponse({ errors: [{ message: 'Forbidden.' }] }, 403),
       })
     )
     renderSection()

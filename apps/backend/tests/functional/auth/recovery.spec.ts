@@ -18,6 +18,7 @@ import {
 } from '#tests/helpers/identities'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('password recovery', (group) => {
   const companyId = 'a-studio'
@@ -116,7 +117,7 @@ test.group('password recovery', (group) => {
     assert.isFalse(await inspect(client, token))
     const reused = await post(client.visit('api.password_resets.update'), { token, newPassword })
     reused.assertStatus(400)
-    assert.equal((reused.body() as { code?: string }).code, 'E_INVALID_TOKEN')
+    assert.equal(firstError(reused).code, 'E_INVALID_TOKEN')
     assert.isNotNull(
       await db
         .from('audit_entries')

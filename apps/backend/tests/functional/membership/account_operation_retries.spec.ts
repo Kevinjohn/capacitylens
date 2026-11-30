@@ -13,6 +13,7 @@ import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
 import User from '#models/user'
 import { password } from '#tests/helpers/membership/members'
+import { firstError } from '#tests/helpers/http_errors'
 
 /**
  * What the server does when the browser repeats an account operation after an unknown outcome,
@@ -29,7 +30,7 @@ test.group('account operation retries', (group) => {
   })
 
   /** The refusal code of a typed response. */
-  const codeOf = (response: { body(): unknown }) => (response.body() as { code?: string }).code
+  const codeOf = (response: { body(): unknown }) => firstError(response).code
 
   /** Signs a person up and in; returns their id, sign-in cookie and model. */
   async function signedUpPerson(client: ApiClient, email: string, name: string) {

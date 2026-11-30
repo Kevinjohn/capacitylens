@@ -106,7 +106,9 @@ test.group('ordinary authentication request contracts', (group) => {
       .json({ email: 'clark@wayne.example', password: '' })
       .send()
     response.assertStatus(401)
-    assert.deepEqual(response.body(), { error: 'Invalid email or password.' })
+    assert.deepEqual(response.body(), {
+      errors: [{ code: 'E_INVALID_CREDENTIALS', message: 'Invalid email or password.' }],
+    })
   })
 
   test('sign-in normalizes email before authentication', async ({ client, assert }) => {
@@ -178,7 +180,9 @@ test.group('ordinary authentication request contracts', (group) => {
         })
         .send()
       response.assertStatus(403)
-      assert.deepEqual(response.body(), { error: 'Sign-up is closed.', code: 'E_SIGN_UP_CLOSED' })
+      assert.deepEqual(response.body(), {
+        errors: [{ code: 'E_SIGN_UP_CLOSED', message: 'Sign-up is closed.' }],
+      })
     }
   })
 
@@ -212,8 +216,12 @@ test.group('ordinary authentication request contracts', (group) => {
 
     response.assertStatus(409)
     assert.deepEqual(response.body(), {
-      error: 'An account already uses this email. Sign in or reset your password.',
-      code: 'E_EMAIL_IN_USE',
+      errors: [
+        {
+          code: 'E_EMAIL_IN_USE',
+          message: 'An account already uses this email. Sign in or reset your password.',
+        },
+      ],
     })
   })
 

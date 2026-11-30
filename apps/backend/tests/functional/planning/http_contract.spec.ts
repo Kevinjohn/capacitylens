@@ -29,6 +29,7 @@ import {
   StorageMaintenanceService,
 } from '#services/storage_maintenance_service'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import { firstError } from '#tests/helpers/http_errors'
 
 const planningRevisions = new PlanningRevisionService()
 const settings = await app.container.make(SettingsIntentService)
@@ -77,7 +78,7 @@ test.group('authenticated typed planning transactions', (group) => {
       cookie
     ).send()
     foreign.assertStatus(403)
-    assert.equal((foreign.body() as unknown as { code: string }).code, 'E_ACCOUNT_MEMBERSHIP_LOST')
+    assert.equal(firstError(foreign).code, 'E_ACCOUNT_MEMBERSHIP_LOST')
     const anonymous = await trusted(client.visit('api.planning.show', { companyId })).send()
     anonymous.assertStatus(401)
   })
@@ -380,7 +381,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .json(input as never)
       .send()
     duplicate.assertStatus(409)
-    assert.equal((duplicate.body() as unknown as { code: string }).code, 'E_MUTATION_ID_REUSED')
+    assert.equal(firstError(duplicate).code, 'E_MUTATION_ID_REUSED')
     // Pruning keeps a marker inside the retention window, so the identity stays refused.
     await new StorageMaintenanceService().prunePlanningMutations(
       new Date(Date.now() + PLANNING_MUTATION_RETENTION_MS - 60_000)
@@ -392,7 +393,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .json(input as never)
       .send()
     retained.assertStatus(409)
-    assert.equal((retained.body() as unknown as { code: string }).code, 'E_MUTATION_ID_REUSED')
+    assert.equal(firstError(retained).code, 'E_MUTATION_ID_REUSED')
     const stale = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
@@ -408,7 +409,7 @@ test.group('authenticated typed planning transactions', (group) => {
       })
       .send()
     stale.assertStatus(409)
-    assert.equal((stale.body() as unknown as { code: string }).code, 'E_STALE_REVISION')
+    assert.equal(firstError(stale).code, 'E_STALE_REVISION')
     const moved = await signedInAs(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
@@ -684,7 +685,7 @@ test.group('authenticated typed planning transactions', (group) => {
       .json(input as never)
       .send()
     replay.assertStatus(409)
-    assert.equal((replay.body() as unknown as { code: string }).code, 'E_MUTATION_ID_REUSED')
+    assert.equal(firstError(replay).code, 'E_MUTATION_ID_REUSED')
     assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 1)
     assert.lengthOf(
       await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
@@ -841,7 +842,7 @@ test.group('authenticated typed planning transactions', (group) => {
       })
       .send()
     response.assertStatus(400)
-    assert.equal((response.body() as unknown as { code: string }).code, 'E_NO_CHANGE')
+    assert.equal(firstError(response).code, 'E_NO_CHANGE')
     assert.deepEqual(await readState(companyId, true), before)
     assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
     assert.lengthOf(

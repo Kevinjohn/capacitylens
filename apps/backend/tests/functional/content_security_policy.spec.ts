@@ -29,7 +29,9 @@ test.group('Shield content security policy', (group) => {
       .header('sec-fetch-site', 'cross-site')
       .json({ email: 'bruce.wayne@wayne.example', password: 'not-checked' })
     assert.equal(response.status(), 403)
-    assert.deepEqual(response.body(), { error: 'Cross-site request rejected.' })
+    assert.deepEqual(response.body(), {
+      errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+    })
     assert.equal(response.header('content-security-policy'), policy)
   })
 
@@ -39,7 +41,9 @@ test.group('Shield content security policy', (group) => {
     await client.visit('api.session.show')
     const response = await client.visit('api.session.show')
     assert.equal(response.status(), 429)
-    assert.deepEqual(response.body(), { error: 'Rate limit exceeded.' })
+    assert.deepEqual(response.body(), {
+      errors: [{ code: 'E_TOO_MANY_REQUESTS', message: 'Rate limit exceeded.' }],
+    })
     assert.equal(response.header('content-security-policy'), policy)
   })
 })

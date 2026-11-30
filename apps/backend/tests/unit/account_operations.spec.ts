@@ -12,11 +12,15 @@ test('package refusals for an account operation retain the exact HTTP status and
   assert,
 }) => {
   for (const [error, status, body] of [
-    [new E_INVALID_COMMAND_VALUE(), 422, { errors: [{ message: 'Invalid operation payload.' }] }],
+    [
+      new E_INVALID_COMMAND_VALUE(),
+      422,
+      { errors: [{ code: 'E_VALIDATION_REFUSAL', message: 'Invalid operation payload.' }] },
+    ],
     [
       new E_DUPLICATE_REQUEST_CONFLICT(),
       409,
-      { error: 'Operation id already used.', code: 'E_IDEMPOTENCY_CONFLICT' },
+      { errors: [{ code: 'E_IDEMPOTENCY_CONFLICT', message: 'Operation id already used.' }] },
     ],
   ] as const) {
     const mapped = accountOperations.mapAccountOperationError(error)

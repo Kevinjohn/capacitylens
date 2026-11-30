@@ -1,8 +1,9 @@
 import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
+import type { HttpError } from '@adonisjs/core/types/http'
 import { errors as vineErrors } from '@vinejs/vine'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
-import { mapPackageError } from '#services/errors/http_error_mapping'
+import { mapPackageError, selfRenderedStatus } from '#services/errors/http_error_mapping'
 import ProductException from '#exceptions/product_exception'
 import UnexpectedException from '#exceptions/unexpected_exception'
 import AccountKitFailureException from '#exceptions/account_kit_failure_exception'
@@ -17,11 +18,16 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected ignoreStatuses = Array.from({ length: 100 }, (_, offset) => 400 + offset)
 
   /**
-   * A product exception answers for itself and a Vine failure takes the framework's answer. A
-   * package error is answered here in the product's flat body; anything else is an unexpected 500.
+   * Every answer is `{ errors: [{ code, message }] }`. A product exception, a Vine failure and a
+   * package exception that renders that body answer for themselves; another package error is
+   * answered here with its own code, and anything else is an unexpected 500.
    */
   async handle(error: unknown, ctx: HttpContext) {
-    if (error instanceof ProductException || error instanceof vineErrors.E_VALIDATION_ERROR) {
+    if (
+      error instanceof ProductException ||
+      error instanceof vineErrors.E_VALIDATION_ERROR ||
+      selfRenderedStatus(error) !== undefined
+    ) {
       return super.handle(error, ctx)
     }
     const answer = mapPackageError(error)
@@ -29,12 +35,22 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       for (const [name, value] of Object.entries(answer.headers ?? {})) {
         ctx.response.header(name, value)
       }
-      return ctx.response.status(answer.status).send(answer.body)
+      return ctx.response.status(answer.status).send({ errors: [answer.entry] })
     }
     if (this.debug && error instanceof Error) {
-      return ctx.response.internalServerError({ error: error.message, stack: error.stack })
+      return ctx.response.internalServerError({
+        errors: [{ code: UnexpectedException.code, message: error.message, stack: error.stack }],
+      })
     }
     return super.handle(new UnexpectedException(error), ctx)
+  }
+
+  /** Each Vine message is an error entry under the validation code; its field and rule stay. */
+  async renderValidationErrorAsJSON(error: HttpError, ctx: HttpContext) {
+    const messages: Array<Record<string, unknown>> = error.messages
+    ctx.response.status(error.status).send({
+      errors: messages.map((message) => ({ code: error.code, ...message })),
+    })
   }
 
   /**
@@ -75,12 +91,13 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     if (error instanceof ProductException || error instanceof vineErrors.E_VALIDATION_ERROR) {
       return error
     }
-    const answer = mapPackageError(error)
-    if (answer && answer.status < 500) return undefined
-    if (answer?.errorType) return new AccountKitFailureException(error)
+    const status = selfRenderedStatus(error) ?? mapPackageError(error)?.status
+    if (status === undefined) return new UnexpectedException(error)
+    if (status < 500) return undefined
     if (error instanceof masqueradeErrors.E_MASQUERADE_UNAVAILABLE) {
       return new MasqueradeUnavailableException(error)
     }
-    return new UnexpectedException(error)
+    // The remaining package server faults are Account Kit's and Account Admission's.
+    return new AccountKitFailureException(error)
   }
 }

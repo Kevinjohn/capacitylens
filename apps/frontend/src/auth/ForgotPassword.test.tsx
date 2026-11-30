@@ -51,7 +51,9 @@ describe('ForgotPassword', () => {
   it('shows recovery-specific feedback when the reset request is rejected', async () => {
     const fetch = vi
       .fn()
-      .mockResolvedValue(Response.json({ error: 'Private server detail.' }, { status: 503 }))
+      .mockResolvedValue(
+        Response.json({ errors: [{ message: 'Private server detail.' }] }, { status: 503 })
+      )
     vi.stubGlobal('fetch', fetch)
     render(<ForgotPassword />)
 

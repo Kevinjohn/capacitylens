@@ -11,6 +11,7 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { signUpAndIn } from '#tests/helpers/identities'
 import User from '#models/user'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('company member administration', (group) => {
   group.setup(() => freshDatabase())
@@ -98,8 +99,7 @@ test.group('company member administration', (group) => {
     const mismatch = await requestRole('viewer')
     mismatch.assertStatus(409)
     assert.deepEqual(mismatch.body(), {
-      error: 'Operation id already used.',
-      code: 'E_IDEMPOTENCY_CONFLICT',
+      errors: [{ code: 'E_IDEMPOTENCY_CONFLICT', message: 'Operation id already used.' }],
     })
     const audits = await db
       .from('audit_entries')
@@ -380,10 +380,7 @@ test.group('company member administration', (group) => {
       .json({ role: 'owner' })
       .send()
     invalidPromotion.assertStatus(400)
-    assert.equal(
-      (invalidPromotion.body() as unknown as { code: string }).code,
-      'E_OWNER_TRANSFER_REQUIRED'
-    )
+    assert.equal(firstError(invalidPromotion).code, 'E_OWNER_TRANSFER_REQUIRED')
     const ownerDemotion = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: ownerId }),
       adminUser
@@ -452,7 +449,7 @@ test.group('company member administration', (group) => {
         .json({ name: 'Stark Industries' })
         .send()
       second.assertStatus(409)
-      second.assertBodyContains({ code: 'E_COMPANY_SETUP_UNAVAILABLE' })
+      second.assertBodyContains({ errors: [{ code: 'E_COMPANY_SETUP_UNAVAILABLE' }] })
       assert.deepEqual(await db.from('companies').select('id'), [{ id: 'a-studio' }])
     } finally {
       Date.now = realNow

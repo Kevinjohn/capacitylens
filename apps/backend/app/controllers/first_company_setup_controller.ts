@@ -49,8 +49,12 @@ export default class FirstCompanySetupController {
     })
     if (!result) {
       return response.conflict({
-        error: 'First company setup is unavailable for this installation.',
-        code: 'E_COMPANY_SETUP_UNAVAILABLE',
+        errors: [
+          {
+            code: 'E_COMPANY_SETUP_UNAVAILABLE',
+            message: 'First company setup is unavailable for this installation.',
+          },
+        ],
       })
     }
     return response.created(await serialize({ companyId: result.companyId }))

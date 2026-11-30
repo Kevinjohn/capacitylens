@@ -15,6 +15,7 @@ import { createIdentity, signUpAndIn } from '#tests/helpers/identities'
 import User from '#models/user'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import type { ApiClient } from '@japa/api-client'
+import { firstError } from '#tests/helpers/http_errors'
 
 test.group('atomic ownership transfer', (group) => {
   /** The field each error of a framework validation failure names. */
@@ -86,8 +87,7 @@ test.group('atomic ownership transfer', (group) => {
       .send()
     response.assertStatus(403)
     assert.deepEqual(response.body(), {
-      error: 'Confirm this action again.',
-      code: 'E_PASSWORD_CONFIRMATION_REQUIRED',
+      errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
     const owner = await db
       .from('memberships')
@@ -187,10 +187,7 @@ test.group('atomic ownership transfer', (group) => {
         .send()
     const missingProof = await post(ownerCookie, 'a-studio', adminId)
     missingProof.assertStatus(403)
-    assert.equal(
-      (missingProof.body() as unknown as { code: string }).code,
-      'E_PASSWORD_CONFIRMATION_REQUIRED'
-    )
+    assert.equal(firstError(missingProof).code, 'E_PASSWORD_CONFIRMATION_REQUIRED')
     const nonOwner = await post(adminCookie, 'a-studio', ownerId)
     nonOwner.assertStatus(403)
     const self = await post(ownerCookie, 'a-studio', ownerId)
@@ -273,7 +270,7 @@ test.group('atomic ownership transfer', (group) => {
     started.assertStatus(200)
     const refused = await ownerRequest()
     refused.assertStatus(403)
-    assert.equal((refused.body() as unknown as { code: string }).code, 'E_MASQUERADE_READ_ONLY')
+    assert.equal(firstError(refused).code, 'E_MASQUERADE_ACTION_BLOCKED')
     const token = ((started.body() as { data: unknown }).data as { token: string }).token
     const ended = await withSessionCookie(client.visit('api.masquerade.destroy'), ownerCookie)
       .json({ token, reason: 'explicit' })
@@ -290,8 +287,7 @@ test.group('atomic ownership transfer', (group) => {
       .send()
     otherActor.assertStatus(403)
     assert.deepEqual(otherActor.body(), {
-      error: 'Confirm this action again.',
-      code: 'E_PASSWORD_CONFIRMATION_REQUIRED',
+      errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
     assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 1)
     const reverseProof = await transferProof(client, adminCookie, ownerId)
