@@ -1,7 +1,24 @@
 import { test } from '@japa/runner'
-import { envSchema } from '#start/env'
+import { assertProductionPosture, envSchema } from '#start/env'
 
-test.group('environment schema', () => {
+test.group('environment', () => {
+  test('production refuses bootstrap, invalid limiter, and reset settings', ({ assert }) => {
+    const safe = { allowReset: false, rateLimit: 300 }
+    assert.doesNotThrow(() => assertProductionPosture(safe))
+    assert.throws(() => assertProductionPosture({ ...safe, createAdmin: true }), /bootstrap/)
+    assert.throws(
+      () => assertProductionPosture({ ...safe, bootstrapPassword: 'secret' }),
+      /bootstrap/
+    )
+    for (const rateLimit of [0, -1, 12.5, Number.NaN, 2_000_000])
+      assert.throws(() => assertProductionPosture({ ...safe, rateLimit }), /RATE_LIMIT/)
+    assert.throws(() => assertProductionPosture({ ...safe, allowReset: true }), /ALLOW_RESET/)
+    assert.throws(
+      () => assertProductionPosture({ ...safe, fixedToday: '2026-06-03' }),
+      /FIXED_TODAY/
+    )
+  })
+
   test('operator numeric settings reject malformed and out-of-range input', ({ assert }) => {
     for (const key of ['CAPACITYLENS_MAIL_PORT', 'CAPACITYLENS_TEST_HTTP_PORT'] as const) {
       const validate = envSchema[key]
