@@ -1,5 +1,7 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { api } from '@/api/queryClient'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { TeamInvitation, TeamMember as Member } from '@/account/teamAccessApi'
@@ -173,6 +175,9 @@ interface MemberMutationStateInput {
   viewState: ReturnType<typeof useMemberViewState>
   createInviteActions: ReturnType<typeof useMemberInvites>['createActions']
   directoryState: ReturnType<typeof useMemberDirectoryState>
+  revokeMemberSessions: (request: {
+    params: { companyId: string; userId: string }
+  }) => Promise<unknown>
 }
 
 function createMemberMutationState(input: MemberMutationStateInput) {
@@ -184,6 +189,7 @@ function createMemberMutationState(input: MemberMutationStateInput) {
     ...input.directoryState.actionDependencies,
     ...reconciliation,
     reload: input.directoryState.reload,
+    revokeMemberSessions: input.revokeMemberSessions,
   })
   const inviteActions = input.createInviteActions({
     clear: input.clear,
@@ -230,12 +236,14 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       (resourceOrder.get(left.resourceId) ?? Number.POSITIVE_INFINITY) -
       (resourceOrder.get(right.resourceId) ?? Number.POSITIVE_INFINITY)
   )
+  const sessionRevocation = useMutation(api.api.memberSessions.destroy.mutationOptions())
   const mutationState = createMemberMutationState({
     activeCompanyId,
     clear,
     viewState,
     createInviteActions,
     directoryState,
+    revokeMemberSessions: sessionRevocation.mutateAsync,
   })
   const getResourceLinkRequest = useMemberResourceLinkRequests({
     companyId: activeCompanyId,

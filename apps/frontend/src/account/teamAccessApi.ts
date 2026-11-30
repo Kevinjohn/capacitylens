@@ -5,6 +5,7 @@ import type { Role } from '@capacitylens/shared/domain/access'
 import type { Route } from '@capacitylens/backend/registry'
 import { requestApi } from '@/api/queryClient'
 import type { ApiResult } from '@/api/queryClient'
+import { readApiFailure } from '@/api/productHttpError'
 import { readOperationResult, readResult } from './accessResult'
 import type { TeamAccessResult } from './accessResult'
 import type { TeamDirectory, TeamInvitation, AdmissionRequest } from './teamAccessTypes'
@@ -98,12 +99,19 @@ export const teamAccessApi = {
     return readOperationResult(result, acceptNoContent)
   },
 
-  /** Ends every sign-in of another member; they sign in again with their password. */
-  async revokeMemberSessions(companyId: string, userId: string): Promise<TeamAccessResult<true>> {
-    const result = await requestApi('api.member_sessions.destroy', {
-      params: { companyId, userId },
-    })
-    return readOperationResult(result, acceptNoContent)
+  /**
+   * Reads the outcome of the generated sign-out-everywhere mutation. A refusal keeps its status and
+   * error entry; a failure without a response is rethrown.
+   */
+  async readSessionRevocation(sent: Promise<unknown>): Promise<TeamAccessResult<true>> {
+    try {
+      await sent
+      return { kind: 'ok', status: 200, value: true }
+    } catch (error) {
+      const failure = readApiFailure(error)
+      if (!failure) throw error
+      return readOperationResult({ ok: false, failure }, acceptNoContent)
+    }
   },
 
   async setMemberResourceLink(input: {

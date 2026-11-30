@@ -1,8 +1,6 @@
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
-import app from '@adonisjs/core/services/app'
-import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
 import {
@@ -20,78 +18,74 @@ import { firstError } from '#tests/helpers/http_errors'
 import type User from '#models/user'
 import { AuditService } from '#services/audit_service'
 
-type Role = 'owner' | 'admin' | 'editor' | 'viewer'
-
-/** Wayne Enterprises with one member of each role, a second Admin and a member of another company. */
-async function company() {
-  const people = {
-    owner: await createUser({
-      email: 'bruce.wayne@wayne.example',
-      password: fixturePassword,
-      name: 'Bruce Wayne',
-    }),
-    admin: await createUser({
-      email: 'diana.prince@wayne.example',
-      password: fixturePassword,
-      name: 'Diana Prince',
-    }),
-    secondAdmin: await createUser({
-      email: 'hal.jordan@wayne.example',
-      password: fixturePassword,
-      name: 'Hal Jordan',
-    }),
-    editor: await createUser({
-      email: 'clark.kent@wayne.example',
-      password: fixturePassword,
-      name: 'Clark Kent',
-    }),
-    viewer: await createUser({
-      email: 'barry.allen@wayne.example',
-      password: fixturePassword,
-      name: 'Barry Allen',
-    }),
-    outsider: await createUser({
-      email: 'tony.stark@stark.example',
-      password: fixturePassword,
-      name: 'Tony Stark',
-    }),
-  }
-  await createFixtureCompanyForOwner(people.owner.id, 'Wayne Enterprises', 'a-studio')
-  await createFixtureCompanyForOwner(people.outsider.id, 'Stark Industries', 'b-studio')
-  const roles: [User, Role][] = [
-    [people.admin, 'admin'],
-    [people.secondAdmin, 'admin'],
-    [people.editor, 'editor'],
-    [people.viewer, 'viewer'],
-  ]
-  for (const [user, role] of roles) {
-    await MembershipFactory.merge({ scopeId: 'a-studio', userId: user.id, role }).create()
-  }
-  return people
-}
-
-function revoke(client: ApiClient, actor: User, userId: string, companyId = 'a-studio') {
-  return signedInAs(client.visit('api.member_sessions.destroy', { companyId, userId }), actor)
-}
-
-/** Reads the session the cookie names without any write context, as the next page load would. */
-function asCookie<T extends ApiRequest>(request: T, cookie: string): T {
-  return request.withCookie('adonis-session', cookie).header('sec-fetch-site', 'same-origin') as T
-}
-
-/** Asserts the status of the session read the cookie's sign-in answers. */
-async function assertSession(client: ApiClient, cookie: string, status: number) {
-  const response = await asCookie(client.visit('api.session.show'), cookie).send()
-  response.assertStatus(status)
-}
-
-async function revocationAudits(userId: string) {
-  return db
-    .from('audit_entries')
-    .where({ company_id: 'a-studio', operation: 'member.sessions.revoke', entity_id: userId })
-}
+const revocation = { company_id: 'a-studio', operation: 'member.sessions.revoke', entity: 'member' }
 
 test.group('member session revocation', (group) => {
+  type Role = 'owner' | 'admin' | 'editor' | 'viewer'
+
+  /** Wayne Enterprises with one member of each role, a second Admin and a member of another company. */
+  async function company() {
+    const people = {
+      owner: await createUser({
+        email: 'bruce.wayne@wayne.example',
+        password: fixturePassword,
+        name: 'Bruce Wayne',
+      }),
+      admin: await createUser({
+        email: 'diana.prince@wayne.example',
+        password: fixturePassword,
+        name: 'Diana Prince',
+      }),
+      secondAdmin: await createUser({
+        email: 'hal.jordan@wayne.example',
+        password: fixturePassword,
+        name: 'Hal Jordan',
+      }),
+      editor: await createUser({
+        email: 'clark.kent@wayne.example',
+        password: fixturePassword,
+        name: 'Clark Kent',
+      }),
+      viewer: await createUser({
+        email: 'barry.allen@wayne.example',
+        password: fixturePassword,
+        name: 'Barry Allen',
+      }),
+      outsider: await createUser({
+        email: 'tony.stark@stark.example',
+        password: fixturePassword,
+        name: 'Tony Stark',
+      }),
+    }
+    await createFixtureCompanyForOwner(people.owner.id, 'Wayne Enterprises', 'a-studio')
+    await createFixtureCompanyForOwner(people.outsider.id, 'Stark Industries', 'b-studio')
+    const roles: [User, Role][] = [
+      [people.admin, 'admin'],
+      [people.secondAdmin, 'admin'],
+      [people.editor, 'editor'],
+      [people.viewer, 'viewer'],
+    ]
+    for (const [user, role] of roles) {
+      await MembershipFactory.merge({ scopeId: 'a-studio', userId: user.id, role }).create()
+    }
+    return people
+  }
+
+  function revoke(client: ApiClient, actor: User, userId: string, companyId = 'a-studio') {
+    return signedInAs(client.visit('api.member_sessions.destroy', { companyId, userId }), actor)
+  }
+
+  /** Reads the session the cookie names without any write context, as the next page load would. */
+  function asCookie<T extends ApiRequest>(request: T, cookie: string): T {
+    return request.withCookie('adonis-session', cookie).header('sec-fetch-site', 'same-origin') as T
+  }
+
+  /** Asserts the status of the session read the cookie's sign-in answers. */
+  async function assertSession(client: ApiClient, cookie: string, status: number) {
+    const response = await asCookie(client.visit('api.session.show'), cookie).send()
+    response.assertStatus(status)
+  }
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
@@ -101,6 +95,7 @@ test.group('member session revocation', (group) => {
   test('an Owner or Admin ends the sessions of a member they manage, and no one else may', async ({
     client,
     assert,
+    db,
   }) => {
     const people = await company()
     const cases: [caller: keyof typeof people, target: keyof typeof people, status: number][] = [
@@ -126,21 +121,11 @@ test.group('member session revocation', (group) => {
         assert.deepInclude(response.body().data, { userId: people[target].id }, caller)
       }
     }
-    const audited = await db
-      .from('audit_entries')
-      .where({ company_id: 'a-studio', operation: 'member.sessions.revoke' })
-      .orderBy('created_at')
-      .select('actor_id', 'entity', 'entity_id')
-    assert.sameDeepMembers(
-      audited,
-      cases
-        .filter(([, , status]) => status === 200)
-        .map(([caller, target]) => ({
-          actor_id: people[caller].id,
-          entity: 'member',
-          entity_id: people[target].id,
-        }))
-    )
+    for (const [caller, target, status] of cases) {
+      const entry = { ...revocation, actor_id: people[caller].id, entity_id: people[target].id }
+      if (status === 200) await db.assertHas('audit_entries', entry, 1)
+      else await db.assertMissing('audit_entries', entry)
+    }
     // A member of another company is unknown here, and that company's Owner keeps their sessions.
     const foreign = await revoke(client, people.owner, people.outsider.id, 'b-studio').send()
     foreign.assertStatus(403)
@@ -149,6 +134,7 @@ test.group('member session revocation', (group) => {
   test("the target's next request is refused 401 while the caller stays signed in", async ({
     client,
     assert,
+    db,
   }) => {
     const people = await company()
     const first = await signInThroughRoute(client, 'clark.kent@wayne.example')
@@ -177,12 +163,11 @@ test.group('member session revocation', (group) => {
       planning.assertStatus(401)
     }
     await assertSession(client, caller.cookie, 200)
-    const [entry] = await revocationAudits(people.editor.id)
-    assert.include(entry, {
-      actor_id: people.admin.id,
-      entity: 'member',
-      entity_id: people.editor.id,
-    })
+    await db.assertHas(
+      'audit_entries',
+      { ...revocation, actor_id: people.admin.id, entity_id: people.editor.id },
+      1
+    )
     // The target signs in again with their password.
     await signInThroughRoute(client, 'clark.kent@wayne.example')
   })
@@ -190,6 +175,7 @@ test.group('member session revocation', (group) => {
   test('a repeated request replays its result once, and a reused key for another member conflicts', async ({
     client,
     assert,
+    db,
   }) => {
     const people = await company()
     const identity = {
@@ -207,15 +193,15 @@ test.group('member session revocation', (group) => {
     replay.assertStatus(200)
     assert.deepEqual(replay.body().data, revoked.body().data)
     await assertSession(client, later.cookie, 200)
-    assert.lengthOf(await revocationAudits(people.editor.id), 1)
+    await db.assertHas('audit_entries', { ...revocation, entity_id: people.editor.id }, 1)
 
     const reused = await revoke(client, people.owner, people.viewer.id).headers(identity).send()
     reused.assertStatus(409)
     assert.equal(firstError(reused).code, 'E_IDEMPOTENCY_CONFLICT')
-    assert.lengthOf(await revocationAudits(people.viewer.id), 0)
+    await db.assertMissing('audit_entries', { ...revocation, entity_id: people.viewer.id })
   })
 
-  test('the revocation rolls back with its audit entry', async ({ client, assert, cleanup }) => {
+  test('the revocation rolls back with its audit entry', async ({ client, db, swap }) => {
     const people = await company()
     const target = await signInThroughRoute(client, 'clark.kent@wayne.example')
     // Only the product's own entry fails, after the Account Kit has deleted the sign-ins.
@@ -225,20 +211,18 @@ test.group('member session revocation', (group) => {
         return super.writeAudit(...args)
       }
     }
-    app.container.swap(AuditService, () => new FailingAudit())
-    cleanup(() => app.container.restore(AuditService))
+    swap(AuditService, new FailingAudit())
 
     const failed = await revoke(client, people.owner, people.editor.id).send()
     failed.assertStatus(500)
-    app.container.restore(AuditService)
     await assertSession(client, target.cookie, 200)
-    assert.lengthOf(await revocationAudits(people.editor.id), 0)
-    assert.lengthOf(await db.from('audit_entries').where('entity_id', people.editor.id), 0)
+    await db.assertMissing('audit_entries', { entity_id: people.editor.id })
   })
 
   test('view-as mode refuses the revocation and leaves the sessions', async ({
     client,
     assert,
+    db,
   }) => {
     const people = await company()
     const target = await signInThroughRoute(client, 'clark.kent@wayne.example')
@@ -261,12 +245,12 @@ test.group('member session revocation', (group) => {
     refused.assertStatus(403)
     assert.equal(firstError(refused).code, 'E_MASQUERADE_ACTION_BLOCKED')
     await assertSession(client, target.cookie, 200)
-    assert.lengthOf(await revocationAudits(people.editor.id), 0)
+    await db.assertMissing('audit_entries', { ...revocation, entity_id: people.editor.id })
   })
 
   test('the route refuses a body and malformed identifiers without side effects', async ({
     client,
-    assert,
+    db,
   }) => {
     const people = await company()
     const withBody = await revoke(client, people.owner, people.editor.id)
@@ -275,9 +259,6 @@ test.group('member session revocation', (group) => {
     withBody.assertStatus(422)
     const malformed = await revoke(client, people.owner, 'bad.id').send()
     malformed.assertStatus(422)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ operation: 'member.sessions.revoke' }),
-      0
-    )
+    await db.assertMissing('audit_entries', { operation: revocation.operation })
   })
 })

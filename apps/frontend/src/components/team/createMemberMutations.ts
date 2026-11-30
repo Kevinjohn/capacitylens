@@ -16,6 +16,10 @@ export interface MemberMutationDependencies extends Pick<
     typeof createMemberAccessReconciliation
   >['reconcileUnknownMutation']
   reload: () => void
+  /** The generated sign-out-everywhere mutation, run through TanStack Query. */
+  revokeMemberSessions: (request: {
+    params: { companyId: string; userId: string }
+  }) => Promise<unknown>
 }
 
 function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
@@ -128,7 +132,9 @@ function createSessionRevocation(dependencies: MemberMutationDependencies) {
   return async (member: Member) => {
     await dependencies.withMemberAction(async (companyId) => {
       try {
-        const result = await teamAccessApi.revokeMemberSessions(companyId, member.userId)
+        const result = await teamAccessApi.readSessionRevocation(
+          dependencies.revokeMemberSessions({ params: { companyId, userId: member.userId } })
+        )
         if (!dependencies.isActiveCompany(companyId)) return
         if (result.kind !== 'ok') {
           if (result.kind === 'unknown') {
