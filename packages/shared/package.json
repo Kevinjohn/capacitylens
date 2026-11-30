@@ -93,6 +93,11 @@
       "types": "./src/domain/resourceAvatarUrl.ts",
       "default": "./dist/domain/resourceAvatarUrl.js"
     },
+    "./domain/resourceKind": {
+      "development": "./src/domain/resourceKind.ts",
+      "types": "./src/domain/resourceKind.ts",
+      "default": "./dist/domain/resourceKind.js"
+    },
     "./domain/resourceWorkingPattern": {
       "development": "./src/domain/resourceWorkingPattern.ts",
       "types": "./src/domain/resourceWorkingPattern.ts",

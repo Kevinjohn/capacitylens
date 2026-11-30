@@ -47,14 +47,15 @@ export function getOwned<K extends ScopedEntityKey>({
   return row as AppData[K][number]
 }
 
-type ScopedRefsArgs = [
-  data: AppData,
-  companyId: ID,
-  key: ScopedEntityKey,
-  record: Record<string, unknown>,
-  existing?: ScopedEntity | Record<string, unknown>,
-  options?: { fullRow?: boolean },
-]
+interface AssertScopedRefsOptions {
+  data: AppData
+  companyId: ID
+  key: ScopedEntityKey
+  record: Record<string, unknown>
+  existing?: ScopedEntity | Record<string, unknown> | undefined
+  /** The record is a complete row, so an absent required parent is refused even on an update. */
+  fullRow?: boolean
+}
 
 type ScopedRefsContext = {
   data: AppData
@@ -255,9 +256,14 @@ function assertResourceKindImmutable(
  * Creates and full project/phase rows require their parent; partial updates may omit the parent but cannot clear it.
  * Ordinary resource updates cannot change kind.
  * @throws DomainError on a violation; callers must not persist the write. */
-export function assertScopedRefs(
-  ...[data, companyId, key, record, existing, options = {}]: ScopedRefsArgs
-): void {
+export function assertScopedRefs({
+  data,
+  companyId,
+  key,
+  record,
+  existing,
+  fullRow,
+}: AssertScopedRefsOptions): void {
   const context = createScopedRefsContext({ data, companyId, record, existing })
   if (key === 'resources') assertResourceKindImmutable(context.previous, record)
   switch (key) {
@@ -267,7 +273,7 @@ export function assertScopedRefs(
         table: 'clients',
         message: 'Project must reference a client in this company.',
         existing,
-        fullRow: options.fullRow,
+        fullRow,
       })
       break
     case 'phases':
@@ -276,7 +282,7 @@ export function assertScopedRefs(
         table: 'projects',
         message: 'Phase must reference a project in this company.',
         existing,
-        fullRow: options.fullRow,
+        fullRow,
       })
       break
     case 'activities':
@@ -305,15 +311,17 @@ export function assertScopedRefs(
 // all-projects attribution may reference only a live project, and placeholder allocations must
 // remain effective under their bound project. External resources have no capacity and may carry
 // only zero load. Requiring `hoursPerDay` makes every allocation write check that rule.
-type AllocationRefsArgs = [
-  data: AppData,
-  companyId: ID,
-  resourceId: ID,
-  activityId: ID,
-  hoursPerDay: number,
-  projectId?: ID | null,
-  existing?: Pick<Allocation, 'resourceId' | 'activityId'> & Partial<Pick<Allocation, 'projectId'>>,
-]
+interface AssertAllocationRefsOptions {
+  data: AppData
+  companyId: ID
+  resourceId: ID
+  activityId: ID
+  hoursPerDay: number
+  projectId?: ID | null | undefined
+  existing?:
+    | (Pick<Allocation, 'resourceId' | 'activityId'> & Partial<Pick<Allocation, 'projectId'>>)
+    | undefined
+}
 
 type AllocationRefsContext = {
   data: AppData
@@ -363,9 +371,15 @@ function assertAllocationProject(
 }
 
 /** Assert an allocation's resource, activity, project and hours are valid for `companyId`. Throws a `DomainError` on a violation. */
-export function assertAllocationRefs(
-  ...[data, companyId, resourceId, activityId, hoursPerDay, projectId, existing]: AllocationRefsArgs
-): void {
+export function assertAllocationRefs({
+  data,
+  companyId,
+  resourceId,
+  activityId,
+  hoursPerDay,
+  projectId,
+  existing,
+}: AssertAllocationRefsOptions): void {
   const resource = resolveOwnedRow<Resource>({
     data,
     table: 'resources',

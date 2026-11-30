@@ -1,36 +1,13 @@
 import vine from '@vinejs/vine'
-import {
-  CAPACITY_OVERVIEW_ACCESS_VALUES,
-  DATE_STYLES,
-  SCHEDULING_MODES,
-} from '@capacitylens/shared/types/entities'
-import { isSupportedTimeZone } from '@capacitylens/shared/types/entityFieldRules'
-import {
-  boolean,
-  nameText,
-  presetColor,
-  requireChanges,
-  weekdays,
-} from '#validators/planning/fields'
+import { entityField, requireChanges, weekdays } from '#validators/planning/fields'
 
 export const settingsChanges = {
-  name: nameText().optional(),
-  color: presetColor().optional(),
-  weekStartsOn: vine
-    .enum([0, 1] as const)
-    .nullable()
-    .optional(),
-  timezone: vine
-    .string()
-    .use(
-      vine.createRule((value, _options, field) => {
-        if (isSupportedTimeZone(value)) return
-        field.report('The timezone must be supported.', 'timezone', field)
-      })()
-    )
-    .nullable()
-    .optional(),
-  schedulingMode: vine.enum(SCHEDULING_MODES).nullable().optional(),
+  name: entityField('companies', 'name').optional(),
+  color: entityField('companies', 'color').optional(),
+  weekStartsOn: entityField('companies', 'weekStartsOn').optional(),
+  timezone: entityField('companies', 'timezone').optional(),
+  schedulingMode: entityField('companies', 'schedulingMode').optional(),
+  // A company keeps at least one working day, and says so in its own words.
   workingDays: weekdays()
     .use(
       vine.createRule((value, _options, field) => {
@@ -40,13 +17,13 @@ export const settingsChanges = {
     )
     .nullable()
     .optional(),
-  disciplinesEnabled: boolean().nullable().optional(),
-  placeholdersEnabled: boolean().nullable().optional(),
-  externalEnabled: boolean().nullable().optional(),
-  inlineActivityCreateEnabled: boolean().nullable().optional(),
-  showTaskFieldInSchedule: boolean().nullable().optional(),
-  capacityOverviewAccess: vine.enum(CAPACITY_OVERVIEW_ACCESS_VALUES).nullable().optional(),
-  dateStyle: vine.enum(DATE_STYLES).nullable().optional(),
+  disciplinesEnabled: entityField('companies', 'disciplinesEnabled').optional(),
+  placeholdersEnabled: entityField('companies', 'placeholdersEnabled').optional(),
+  externalEnabled: entityField('companies', 'externalEnabled').optional(),
+  inlineActivityCreateEnabled: entityField('companies', 'inlineActivityCreateEnabled').optional(),
+  showTaskFieldInSchedule: entityField('companies', 'showTaskFieldInSchedule').optional(),
+  capacityOverviewAccess: entityField('companies', 'capacityOverviewAccess').optional(),
+  dateStyle: entityField('companies', 'dateStyle').optional(),
 }
 
 export const settingsIntent = vine.object({

@@ -242,22 +242,24 @@ export class RestorationService {
           // The entry's table is allocations, so its row is an allocation.
           const allocation = row as Allocation
           const activity = data.activities.find((item) => item.id === allocation.activityId)
-          if (activity) assertScopedRefs(data, companyId, 'activities', { ...activity })
-          assertAllocationRefs(
+          if (activity) {
+            assertScopedRefs({ data, companyId, key: 'activities', record: { ...activity } })
+          }
+          assertAllocationRefs({
             data,
             companyId,
-            allocation.resourceId,
-            allocation.activityId,
-            allocation.hoursPerDay,
-            allocation.projectId
-          )
+            resourceId: allocation.resourceId,
+            activityId: allocation.activityId,
+            hoursPerDay: allocation.hoursPerDay,
+            projectId: allocation.projectId,
+          })
           assertDateRange(allocation.startDate, allocation.endDate)
           const resource = data.resources.find((item) => item.id === allocation.resourceId)
           // `assertAllocationRefs` above refused an allocation whose resource is missing.
           if (resource) assertAllocationPlacement({ allocation, resource, companyWorkingDays })
         }
         if (entity === 'phases') {
-          assertScopedRefs(data, companyId, 'phases', asRecord(row))
+          assertScopedRefs({ data, companyId, key: 'phases', record: asRecord(row) })
         }
         if (entity === 'timeOff') {
           assertResourceExists({
@@ -288,7 +290,7 @@ export class RestorationService {
       }
       const candidate = { ...child, [field]: parentId }
       assertRestorationCandidate(() => {
-        assertScopedRefs(data, companyId, entity, candidate, child)
+        assertScopedRefs({ data, companyId, key: entity, record: candidate, existing: child })
       })
       const updatedAt = createServerRevision(child.updatedAt)
       // The snapshot, read in this transaction, holds the child live and unlinked.

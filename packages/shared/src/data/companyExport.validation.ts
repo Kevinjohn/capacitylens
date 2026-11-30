@@ -3,14 +3,11 @@ import { ENTITY_FIELDS } from '../types/entityFields.js'
 import type { FieldSpec } from '../types/entityFields.js'
 import { findFieldProblem } from '../types/entityFieldRules.js'
 import type { RowRuleContext } from '../types/entityFieldRules.js'
-import { NEUTRAL_COLOR } from '../lib/color.js'
 import { validateDateRange } from '../lib/integrity.js'
 import { parseResourceAvatarUrl } from '../domain/resourceAvatarUrl.js'
-import { areHalfDaysWithinWorkingDays, isSameWeekdays } from '../domain/resourceWorkingPattern.js'
-import {
-  buildExternalCapacityDefaults,
-  buildPlaceholderCapacityDefaults,
-} from '../types/entities.js'
+import { areHalfDaysWithinWorkingDays } from '../domain/resourceWorkingPattern.js'
+import { getResourceKindRule, holdsFixedValue, listFixedFields } from '../domain/resourceKind.js'
+import type { KindUnusedField } from '../domain/resourceKind.js'
 import type { Weekday } from '../types/entities.js'
 import { isRecord } from '../lib/isRecord.js'
 import { assert, fail, hasOwn } from './companyExport.errors.js'
@@ -20,6 +17,15 @@ import type { Row } from './companyExport.fields.js'
 // only the rules that join fields of one row: kind-dependent resource fields, the Internal client's
 // privacy, activity references and date ranges.
 
+/** The import's refusal for each field a resource kind leaves unused, in the order it checks them. */
+const UNUSED_FIELD_REFUSALS: ReadonlyArray<[KindUnusedField, string]> = [
+  ['projectId', 'only a placeholder may be bound to a project'],
+  ['avatarUrl', 'only a person may have an avatar URL'],
+  ['firstAvailableDate', 'only a person may have availability dates'],
+  ['lastAvailableDate', 'only a person may have availability dates'],
+  ['disciplineId', 'is not used by external resources'],
+]
+
 function assertResourceRow(row: Row, path: string): void {
   const workingDays = row.workingDays as Weekday[]
   const halfDays = row.halfDays as Weekday[]
@@ -28,19 +34,12 @@ function assertResourceRow(row: Row, path: string): void {
     `${path}.halfDays`,
     'must be a subset of workingDays'
   )
-  if (row.kind !== 'placeholder') {
-    assert(row.name !== null, `${path}.name`, 'is required')
-    assert(
-      row.projectId === null,
-      `${path}.projectId`,
-      'only a placeholder may be bound to a project'
-    )
-  }
-  if (row.kind !== 'person') {
-    assert(row.avatarUrl === null, `${path}.avatarUrl`, 'only a person may have an avatar URL')
-    for (const field of ['firstAvailableDate', 'lastAvailableDate']) {
-      assert(row[field] === null, `${path}.${field}`, 'only a person may have availability dates')
-    }
+  const rule = getResourceKindRule(row.kind)
+  // The field check above accepted the kind, so every row has a rule.
+  if (!rule) return
+  if (rule.requiresName) assert(row.name !== null, `${path}.name`, 'is required')
+  for (const [field, refusal] of UNUSED_FIELD_REFUSALS) {
+    if (rule.unused.includes(field)) assert(row[field] === null, `${path}.${field}`, refusal)
   }
   if (row.kind === 'person' && row.avatarUrl !== null) {
     assert(
@@ -49,26 +48,24 @@ function assertResourceRow(row: Row, path: string): void {
       'must be a canonical credential-free HTTPS URL'
     )
   }
+  const mismatched = listFixedFields(rule).filter(
+    (field) => !holdsFixedValue(rule, field, row[field])
+  )
   if (row.kind === 'placeholder') {
-    assert(row.engagement === 'studio', `${path}.engagement`, 'must be studio for a placeholder')
-    const defaults = buildPlaceholderCapacityDefaults()
     assert(
-      isSameWeekdays(workingDays, defaults.workingDays) &&
-        isSameWeekdays(halfDays, defaults.halfDays),
+      !mismatched.includes('engagement'),
+      `${path}.engagement`,
+      'must be studio for a placeholder'
+    )
+    assert(
+      mismatched.length === 0,
       path,
       'placeholder working pattern must use its canonical default'
     )
   }
   if (row.kind === 'external') {
-    assert(row.disciplineId === null, `${path}.disciplineId`, 'is not used by external resources')
-    const defaults = buildExternalCapacityDefaults()
     assert(
-      row.color === NEUTRAL_COLOR &&
-        row.employmentType === defaults.employmentType &&
-        row.engagement === defaults.engagement &&
-        row.workingHoursPerDay === defaults.workingHoursPerDay &&
-        isSameWeekdays(workingDays, defaults.workingDays) &&
-        isSameWeekdays(halfDays, defaults.halfDays),
+      mismatched.length === 0,
       path,
       'external resource must use its canonical capacity defaults'
     )

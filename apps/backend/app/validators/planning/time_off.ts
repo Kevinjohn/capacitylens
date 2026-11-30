@@ -1,12 +1,10 @@
 import vine from '@vinejs/vine'
 import { writableFields } from '@capacitylens/shared/types/entityFields'
-import { TIME_OFF_TYPES } from '@capacitylens/shared/types/entities'
 import { TIME_OFF_REPEAT_RULES } from '@capacitylens/shared/lib/repeatingDates'
 import {
-  calendarDate,
   dateRange,
+  entityField,
   entityId,
-  nullableUserText,
   occurrenceIdsExcludeFirst,
   hasOperation,
   repeatRange,
@@ -18,21 +16,21 @@ import {
 const timeOffCreate = vine
   .object({
     id: uuid(),
-    resourceId: entityId(),
-    startDate: calendarDate(),
-    endDate: calendarDate(),
-    type: vine.enum(TIME_OFF_TYPES),
-    note: nullableUserText(true).optional(),
+    resourceId: entityField('timeOff', 'resourceId'),
+    startDate: entityField('timeOff', 'startDate'),
+    endDate: entityField('timeOff', 'endDate'),
+    type: entityField('timeOff', 'type'),
+    note: entityField('timeOff', 'note').optional(),
   })
   .use(dateRange())
 
 export const timeOffChanges = vine
   .object({
-    resourceId: entityId().optional(),
-    startDate: calendarDate().optional(),
-    endDate: calendarDate().optional(),
-    type: vine.enum(TIME_OFF_TYPES).optional(),
-    note: nullableUserText(true).optional(),
+    resourceId: entityField('timeOff', 'resourceId').optional(),
+    startDate: entityField('timeOff', 'startDate').optional(),
+    endDate: entityField('timeOff', 'endDate').optional(),
+    type: entityField('timeOff', 'type').optional(),
+    note: entityField('timeOff', 'note').optional(),
   })
   .use(requireChanges(writableFields('timeOff')))
   .use(dateRange())
