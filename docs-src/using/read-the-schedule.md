@@ -161,7 +161,7 @@ When you open a protected page, the app checks your session first. Use **Try aga
 
 ## Jump to a page with the command palette
 
-Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux from a page in the company workspace, including **Account** when available there. The shortcut works from a text field. Active text composition, unsaved form changes or an open dialog explicitly marked modal can block it. With no query, **Pages** lists the pages available to you. Type a page name, person, client, project or date to find a result. Choosing a client or project clears the previous Schedule filters and applies that choice. If a person’s row is hidden in a collapsed group, expand the relevant discipline or fallback group to complete the jump. Press **Escape** or select outside the palette to close it.
+Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux from a page in the company workspace, including **Account** when available there. The shortcut works from a text field. Active text composition, unsaved form changes or an open dialog with the required accessibility marker can block it. With no query, **Pages** lists the pages available to you. Type a page name, person, client, project or date to find a result. Choosing a client or project clears the previous Schedule filters and applies that choice. If a person’s row is hidden in a collapsed group, expand the relevant discipline or fallback group to complete the jump. Press **Escape** or select outside the palette to close it.
 
 ## Recover from a planning error
 
