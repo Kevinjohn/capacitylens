@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { mock } from 'node:test'
-import { HISTORY_LIMIT } from '#services/planning/planning_history_service'
+import { HISTORY_LIMIT, PlanningHistoryService } from '#services/planning/planning_history_service'
 import { readState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import {
@@ -305,6 +305,40 @@ test.group('server-held undo and redo', (suite) => {
     assert.equal(emptyRedo.status, 409)
     assert.equal(emptyRedo.code, 'E_EMPTY_HISTORY')
     assert.isDefined(await stored(id))
+  })
+
+  test('history reads the clock after its row', async ({ client, assert, cleanup }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    await createAllocation(page)
+    const [row] = await histories()
+    const committedAt: number = JSON.parse(row.entries_json).past.at(-1).committedAt
+    const owner = {
+      companyId,
+      sessionId: row.account_session_id,
+      actorId: row.actor_id,
+      historyId: row.history_id,
+    }
+    let now = committedAt + twoHours - 1
+    let clockReads = 0
+
+    const entries = await db.transaction(async (trx) => {
+      const pending = new PlanningHistoryService().readHistory({
+        trx,
+        owner,
+        revision: row.revision,
+        readNow: () => {
+          clockReads += 1
+          return now
+        },
+      })
+      assert.equal(clockReads, 0)
+      now = committedAt + twoHours
+      return pending
+    })
+
+    assert.deepEqual(entries, { past: [], future: [] })
+    assert.equal(clockReads, 1)
   })
 
   test('an unusable entry hides every entry beneath it', async ({ client, assert, cleanup }) => {
