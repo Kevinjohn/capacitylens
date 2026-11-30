@@ -9,7 +9,5 @@ export function resolveResetPasswordFailureMessage(
   if (status === 404) return m.reset_err_unavailable()
   if (body === null) return m.reset_err_generic()
   if (body.code === 'E_INVALID_TOKEN') return m.reset_err_invalid()
-  const screened = resolvePasswordScreeningMessage(body.code)
-  if (screened) return screened
-  return m.reset_err_generic()
+  return resolvePasswordScreeningMessage(body.code) ?? m.reset_err_generic()
 }
