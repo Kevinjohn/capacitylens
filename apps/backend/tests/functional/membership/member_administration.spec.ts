@@ -411,17 +411,12 @@ test.group('company member administration', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndInThroughRoute(client, {
+    const owner = await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
-    await createFixtureCompanyForOwner(
-      await userIdByEmail('bruce.wayne@wayne.example'),
-      'Wayne Enterprises',
-      'a-studio'
-    )
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', 'a-studio')
     const admin = await signUpAndInThroughRoute(client, {
       email: 'diana.prince@wayne.example',
       password,
