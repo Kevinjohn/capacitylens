@@ -1,27 +1,76 @@
+import { useId, useRef, useState } from 'react'
 import { m } from '@/i18n'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
+import {
+  MAX_NAME_LENGTH,
+  countUnicodeCharacters,
+  normalizeUserText,
+  parseUserName,
+} from '@capacitylens/shared/lib/strings'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { SettingsSection } from './SettingsSection'
 import type { Company } from '@capacitylens/shared/types/entities'
+import type { StoreState } from '@/store/useStore'
+
+type UpdateSetting = (patch: Parameters<StoreState['updateCompany']>[1]) => Promise<void>
 
 type SettingsCompanyOptionsProps = {
   companyName: Company['name']
   weekStartsOn: NonNullable<Company['weekStartsOn']>
   timezone: NonNullable<Company['timezone']>
+  canEdit: boolean
+  updateSetting: UpdateSetting
 }
 
-/** Displays the company name and fixed calendar week/timezone convention. */
+/** Lets Editors and higher rename the company and shows its fixed calendar conventions. */
 export function SettingsCompanyOptions({
   companyName,
   weekStartsOn,
   timezone,
+  canEdit,
+  updateSetting,
 }: SettingsCompanyOptionsProps) {
+  const nameErrorId = useId()
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const [name, setName] = useState(companyName)
+  const [shownName, setShownName] = useState(companyName)
+  const [saving, setSaving] = useState(false)
+  // A saved rename, Undo or another person's rename replaces the draft without remounting the
+  // field, so keyboard focus stays where it was.
+  if (shownName !== companyName) {
+    setShownName(companyName)
+    setName(companyName)
+  }
+  const canonicalName = parseUserName(name)
+  const hasNameChange = canonicalName !== null && canonicalName !== companyName
+  const nameError =
+    canonicalName === null && name !== companyName
+      ? !name.trim()
+        ? m.validation_name_required()
+        : countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH
+          ? m.validation_text_too_long()
+          : m.validation_text_invalid()
+      : null
+
+  const saveName = async () => {
+    if (!hasNameChange || saving) return
+    setSaving(true)
+    try {
+      await updateSetting({ name: canonicalName })
+    } finally {
+      setSaving(false)
+      // Saving disables, then removes, the Save button; return focus to the field it came from.
+      const input = nameInputRef.current
+      const focused = document.activeElement
+      if (input && (!focused || focused === document.body || input.form?.contains(focused))) {
+        input.focus()
+      }
+    }
+  }
+
   const weekStartLabel =
     weekStartsOn === 0 ? m.settings_week_start_sunday() : m.settings_week_start_monday()
-  const rows = [
-    [m.settings_company_name_label(), companyName],
-    [m.settings_week_start_label(), weekStartLabel],
-    [m.settings_timezone_label(), resolveTimeZoneOptionLabel(timezone)],
-  ]
   return (
     <SettingsSection
       title={m.settings_company_options_heading()}
@@ -36,7 +85,49 @@ export function SettingsCompanyOptions({
     >
       <table className="w-full table-fixed text-sm">
         <tbody className="divide-y divide-line">
-          {rows.map(([label, value]) => (
+          <tr>
+            <th scope="row" className="py-1 pr-4 text-left font-medium text-muted-foreground">
+              {m.settings_company_name_label()}
+            </th>
+            <td className="py-1 text-right text-ink">
+              {canEdit ? (
+                <form
+                  className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void saveName()
+                  }}
+                >
+                  <Input
+                    ref={nameInputRef}
+                    aria-label={m.settings_company_name_label()}
+                    className="text-left sm:max-w-xs"
+                    value={name}
+                    readOnly={saving}
+                    aria-invalid={nameError !== null || undefined}
+                    aria-describedby={nameError ? nameErrorId : undefined}
+                    onChange={(event) => setName(event.currentTarget.value)}
+                  />
+                  {hasNameChange && (
+                    <Button type="submit" disabled={saving}>
+                      {saving ? m.settings_company_name_saving() : m.settings_company_name_save()}
+                    </Button>
+                  )}
+                  {nameError && (
+                    <p id={nameErrorId} role="alert" className="text-sm text-destructive">
+                      {nameError}
+                    </p>
+                  )}
+                </form>
+              ) : (
+                companyName
+              )}
+            </td>
+          </tr>
+          {[
+            [m.settings_week_start_label(), weekStartLabel],
+            [m.settings_timezone_label(), resolveTimeZoneOptionLabel(timezone)],
+          ].map(([label, value]) => (
             <tr key={label}>
               <th scope="row" className="py-1 pr-4 text-left font-medium text-muted-foreground">
                 {label}

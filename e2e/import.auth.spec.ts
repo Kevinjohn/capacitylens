@@ -77,5 +77,5 @@ test('an Owner previews, cancels, then confirms one password-bound company impor
     .poll(async () => (await companyState(request, owner.cookie, companyId)).companies[0]?.name)
     .toBe(company.name)
   await page.reload()
-  await expect(page.getByText(company.name).first()).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(company.name)
 })

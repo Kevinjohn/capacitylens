@@ -4,8 +4,8 @@ import { openApp } from './browserTestKit'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-// These company values are captured at company creation and frozen thereafter. Settings presents
-// them as a compact read-only summary; the server's 409 backstop remains in frozen-company-settings.db.spec.ts.
+// Calendar conventions are captured at company creation and frozen thereafter. Company name is
+// editable through the ordinary settings mutation.
 test.describe('Company details', () => {
   test(
     'vertically centres every section title with its help action',
@@ -38,16 +38,41 @@ test.describe('Company details', () => {
     }
   )
 
-  test('renders the frozen values without disabled form controls', async ({ page }) => {
+  test('renames the company, keeps the saved name after reload, and undoes a later rename', async ({
+    page,
+  }) => {
     await openApp(page, '/settings')
 
     const heading = page.getByRole('heading', { name: 'Company details', exact: true })
     const card = heading.locator('xpath=ancestor::*[@data-slot="settings-row"]')
-    await expect(card.getByRole('row', { name: 'Company name Wayne Enterprises' })).toBeVisible()
+    const name = card.getByRole('textbox', { name: 'Company name' })
+    await name.fill('Wayne Enterprises International')
+    await card.getByRole('button', { name: 'Save name' }).click()
+    await expect(card.getByRole('button', { name: 'Save name' })).toHaveCount(0)
+    await page.reload()
+    const reloadedName = page.getByRole('textbox', { name: 'Company name' })
+    await expect(reloadedName).toHaveValue('Wayne Enterprises International')
+
+    await reloadedName.fill('Wayne Global')
+    await page.getByRole('button', { name: 'Save name' }).click()
+    await expect(page.getByRole('button', { name: 'Save name' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Schedule' }).click()
+    await page.getByTestId('undo-button').click()
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
+      'Wayne Enterprises International'
+    )
+  })
+
+  test('keeps calendar conventions fixed and shows the company name field', async ({ page }) => {
+    await openApp(page, '/settings')
+
+    const heading = page.getByRole('heading', { name: 'Company details', exact: true })
+    const card = heading.locator('xpath=ancestor::*[@data-slot="settings-row"]')
     await expect(card.getByRole('row', { name: 'Week starts on Monday' })).toBeVisible()
     await expect(card.getByRole('row', { name: 'Time zone GMT (UTC+00:00)' })).toBeVisible()
     await expect(card.getByRole('row', { name: /^Language/ })).toHaveCount(0)
-    await expect(page.getByLabel('Company name')).toHaveCount(0)
+    await expect(card.getByRole('textbox', { name: 'Company name' })).toBeVisible()
     await expect(page.getByRole('radiogroup', { name: 'Week starts on' })).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: 'Time zone' })).toHaveCount(0)
   })

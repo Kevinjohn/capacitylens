@@ -36,4 +36,4 @@ flowchart TD
   weekends --> storage
 ```
 
-**Code references:** [SettingsView.tsx:86](../../apps/frontend/src/components/settings/SettingsView.tsx#L86) · [runtimeSlice.ts:151](../../apps/frontend/src/store/slices/runtimeSlice.ts#L151) · [displayPrefs.ts:37](../../apps/frontend/src/lib/displayPrefs.ts#L37) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [DECISIONS.md](../../DECISIONS.md#data-and-company-separation)
+**Code references:** [SettingsView.tsx:89](../../apps/frontend/src/components/settings/SettingsView.tsx#L89) · [runtimeSlice.ts:151](../../apps/frontend/src/store/slices/runtimeSlice.ts#L151) · [displayPrefs.ts:37](../../apps/frontend/src/lib/displayPrefs.ts#L37) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [DECISIONS.md](../../DECISIONS.md#data-and-company-separation)

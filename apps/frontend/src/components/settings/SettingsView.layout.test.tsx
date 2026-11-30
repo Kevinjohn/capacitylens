@@ -77,7 +77,7 @@ describe('SettingsView — grouped information architecture', () => {
     expect(within(support).queryByTestId('settings-build-details')).not.toBeInTheDocument()
     expect(screen.queryByTestId('build-stamp')).not.toBeInTheDocument()
     expect(screen.queryByTestId('send-feedback')).not.toBeInTheDocument()
-    expect(within(support).getByText(/Read-only company details/)).toBeVisible()
+    expect(within(support).getByText(/Editors and higher can rename the company/)).toBeVisible()
     expect(within(support).queryByRole('heading', { name: 'Diagnostics' })).not.toBeInTheDocument()
   })
 
@@ -93,6 +93,7 @@ describe('SettingsView — grouped information architecture', () => {
     // The Viewer guide sends people here for their company's name, which no menu shows.
     const support = screen.getByRole('region', { name: 'Data and support' })
     expect(within(support).getByRole('row', { name: 'Company name Test Co' })).toBeVisible()
+    expect(within(support).queryByRole('textbox', { name: 'Company name' })).not.toBeInTheDocument()
     const display = screen.getByRole('region', { name: 'My display' })
     const minimise = within(display).getByRole('switch', { name: 'Minimise weekends' })
     const before = useStore.getState().minimiseWeekends
