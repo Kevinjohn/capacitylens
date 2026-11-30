@@ -30,6 +30,7 @@ type RuntimeSliceKeys =
   | 'weekSnapEnabled'
   | 'membershipRevision'
   | 'masquerade'
+  | 'restorationCleanupCount'
   | 'setHydrated'
   | 'setNotice'
   | 'announceCapacity'
@@ -42,6 +43,9 @@ type RuntimeSliceKeys =
   | 'setMinimiseWeekends'
   | 'invalidateMemberships'
   | 'setMasquerade'
+  | 'requestRestorationCleanup'
+  | 'completeRestorationCleanup'
+  | 'attachRestorationCleanupHost'
 
 type RuntimeSlice = Pick<StoreState, RuntimeSliceKeys>
 
@@ -74,6 +78,7 @@ function readRuntimeInitialState() {
     weekSnapEnabled: readStoredWeekSnapOverride(),
     membershipRevision: 0,
     masquerade: { kind: 'inactive' as const },
+    restorationCleanupCount: null,
   }
 }
 
@@ -85,12 +90,52 @@ function applyDirtyFormSource({ state, source, dirty }: ApplyDirtyFormSourceOpti
   return { dirtyFormSources, dirtyForm: dirtyFormSources.size > 0 }
 }
 
+type SetRuntime = Parameters<StateCreator<StoreState, [], [], RuntimeSlice>>[0]
+type RestorationCleanupActions = Pick<
+  RuntimeSlice,
+  'requestRestorationCleanup' | 'completeRestorationCleanup' | 'attachRestorationCleanupHost'
+>
+
+// The open decision's resolver stays beside the store; only its count is published state.
+function createRestorationCleanupActions(set: SetRuntime): RestorationCleanupActions {
+  let pending: { resolve: (confirmed: boolean) => void; detach: () => void } | null = null
+  let hosts = 0
+  const completeRestorationCleanup = (confirmed: boolean) => {
+    const request = pending
+    if (!request) return
+    pending = null
+    request.detach()
+    set({ restorationCleanupCount: null })
+    request.resolve(confirmed)
+  }
+  return {
+    requestRestorationCleanup: (count, signal) => {
+      if (signal.aborted || pending || hosts === 0) return Promise.resolve(false)
+      return new Promise((resolve) => {
+        const abort = () => completeRestorationCleanup(false)
+        pending = { resolve, detach: () => signal.removeEventListener('abort', abort) }
+        signal.addEventListener('abort', abort, { once: true })
+        set({ restorationCleanupCount: count })
+      })
+    },
+    completeRestorationCleanup,
+    attachRestorationCleanupHost: () => {
+      hosts += 1
+      return () => {
+        hosts -= 1
+        completeRestorationCleanup(false)
+      }
+    },
+  }
+}
+
 /** Device preferences and transient application/session state. */
 export const createRuntimeSlice: StateCreator<StoreState, [], [], RuntimeSlice> = (set) => {
   // Share device-preference setter wiring so persistence and reactive publication stay paired.
   // Theme also repaints the document.
   return {
     ...readRuntimeInitialState(),
+    ...createRestorationCleanupActions(set),
 
     setHydrated: (value) => set({ hydrated: value }),
     setNotice: (message, tone = 'info') => set({ notice: message ? { message, tone } : null }),

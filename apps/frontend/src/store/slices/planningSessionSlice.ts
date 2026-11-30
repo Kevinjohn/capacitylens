@@ -1,7 +1,6 @@
 import { resetSchedulerView } from '@/store/storeConstants'
 import { readCurrentWeekAnchor } from './schedulerSlice'
 import { PlanningSaveCancelledError } from '@/data/planning/planningErrors'
-import { requestRestorationCleanup } from '@/data/planning/restorationCleanupConfirmation'
 import type { StateCreator } from 'zustand'
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
@@ -91,7 +90,7 @@ export function createPlanningSessionSlice(
         ),
       transport,
       onAuthLoss: () => clearPrivatePlanning(true),
-      confirmRestorationCleanup: requestRestorationCleanup,
+      confirmRestorationCleanup: (count, signal) => get().requestRestorationCleanup(count, signal),
       readMasqueradeToken: getMasqueradeToken,
     })
     let tokenEpoch = 0
