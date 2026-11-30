@@ -179,10 +179,6 @@ function useReadFailureNotices(
       if (hadMembers) fail(null, m.settings_members_err_access_changed())
       return
     }
-    if (error instanceof TeamReadError && error.result.kind === 'invalid') {
-      fail(null, 'The server returned an invalid members response.')
-      return
-    }
     fail(
       null,
       resolveFailureMessage(error, (status) => m.settings_members_err_load({ status }))
@@ -193,10 +189,6 @@ function useReadFailureNotices(
   useEffect(() => {
     const error = invitationsQuery.error
     if (!error || !membersOk) return
-    if (error instanceof TeamReadError && error.result.kind === 'invalid') {
-      fail(null, 'The server returned an invalid invites response.')
-      return
-    }
     fail(
       null,
       resolveFailureMessage(error, (status) => m.settings_invites_err_load({ status }))

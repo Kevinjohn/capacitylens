@@ -60,12 +60,12 @@ An Editor patch omits the protected note, preserving the stored value. Owners an
 
 **Code references:**
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L84)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L85)
 - [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L66)
 - [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L98)
 - [timeOffFormSubmission.ts](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L151)
 - [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L267)
+- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L264)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L250)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L80)
 - [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L30)

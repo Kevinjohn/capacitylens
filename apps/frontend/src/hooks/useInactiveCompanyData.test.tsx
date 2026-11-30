@@ -139,7 +139,8 @@ describe('useInactiveCompanyData', () => {
       vi
         .fn()
         .mockResolvedValueOnce(Response.json({ data: payload('a1', 'Owner secret') }))
-        .mockReturnValue(next.promise)
+        // Each later read receives its own copy of the one answer, as separate fetches would.
+        .mockImplementation(() => next.promise.then((response) => response.clone()))
     )
     const rendered = render(view('owner'))
     expect(await screen.findByText(/Owner secret/)).toBeInTheDocument()

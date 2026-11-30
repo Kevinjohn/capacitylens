@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 import { m } from '@/i18n'
 import { formatDayMonthRange } from '@/lib/dateDisplay'
+import { useDateStyle } from '@/store/useDateStyle'
 import {
   Sheet,
   SheetContent,
@@ -21,6 +22,7 @@ export function PersonScheduleSheet({
   onRestoreFocus,
 }: PersonScheduleSheetProps) {
   const available = schedule.kind === 'available'
+  const dateStyle = useDateStyle()
 
   useEffect(() => {
     if (!open || available) return
@@ -51,7 +53,8 @@ export function PersonScheduleSheet({
               {m.scheduler_person_schedule_description({
                 range: formatDayMonthRange(
                   schedule.model.window.startDate,
-                  schedule.model.window.endDate
+                  schedule.model.window.endDate,
+                  dateStyle
                 ),
               })}
             </SheetDescription>

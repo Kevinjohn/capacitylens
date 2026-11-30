@@ -60,7 +60,7 @@ Ignore working days can bypass the working-day check for a reassignment. Availab
 
 - [AllocationTargetFields.tsx](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
 - [allocationDialogSelection.ts](../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L204)
-- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L229)
+- [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L232)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L131)

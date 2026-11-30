@@ -5,7 +5,7 @@ import {
 } from '@capacitylens/shared/lib/repeatingDates'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
 import { MAX_HOURS_PER_DAY } from '@capacitylens/shared/types/entities'
-import type { Allocation, ISODate } from '@capacitylens/shared/types/entities'
+import type { Allocation, DateStyle, ISODate } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { formatShortDate } from '@/lib/dateDisplay'
@@ -38,6 +38,8 @@ export interface AllocationDraftValidationInput {
   maximumDaysOver: number
   daysOfWork: number
   hoursPerDay: number
+  /** The company date style the repeat-limit message is written in. */
+  dateStyle: DateStyle
   /** The load that would actually be persisted, after the mode's own derivation. */
   effHoursPerDay: number
   /** Repeats are a create-time option only; `null` for an edit or a one-off. */
@@ -163,7 +165,9 @@ function validateRepeat(input: AllocationDraftValidationInput, fail: Fail): bool
   if (repeat.until > repeat.maximum) {
     fail(
       'repeatUntil',
-      m.form_allocation_err_repeat_until_after_max({ max: formatShortDate(repeat.maximum) })
+      m.form_allocation_err_repeat_until_after_max({
+        max: formatShortDate(repeat.maximum, input.dateStyle),
+      })
     )
     return false
   }

@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 import { m } from '@/i18n'
 import {
   AlertDialog,
@@ -10,16 +10,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  completeRestorationCleanup,
-  readRestorationCleanupCount,
-  subscribeRestorationCleanup,
-} from '@/data/planning/restorationCleanupConfirmation'
+import { useStore } from '@/store/useStore'
 
 /** Keeps a pending save in its original editor until the company-wide Restore loss is accepted. */
 export function RestorationCleanupDialog() {
-  const count = useSyncExternalStore(subscribeRestorationCleanup, readRestorationCleanupCount)
-  useEffect(() => () => completeRestorationCleanup(false), [])
+  const count = useStore((state) => state.restorationCleanupCount)
+  const completeRestorationCleanup = useStore((state) => state.completeRestorationCleanup)
+  const attachHost = useStore((state) => state.attachRestorationCleanupHost)
+  useEffect(() => attachHost(), [attachHost])
   if (count === null) return null
   return (
     <AlertDialog

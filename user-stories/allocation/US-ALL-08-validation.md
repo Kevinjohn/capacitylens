@@ -68,7 +68,7 @@ Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The ser
 **Code references:**
 
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L80)
-- [allocationDraft.ts](../../apps/frontend/src/components/scheduler/allocationDraft.ts#L66)
+- [allocationDraft.ts](../../apps/frontend/src/components/scheduler/allocationDraft.ts#L68)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L233)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L91)

@@ -4,6 +4,7 @@ import { parseDate } from '@capacitylens/shared/lib/dateMath'
 import type { ISODate, TimeOff } from '@capacitylens/shared/types/entities'
 import { readActiveDateLocale, m } from '@/i18n'
 import { formatScheduleDateRange } from '@/lib/dateDisplay'
+import { useDateStyle } from '@/store/useDateStyle'
 import type { TimeOffRepeatChoice } from './useTimeOffRepeat'
 import type { Draft } from '@/store/useStore'
 import { DateField, SelectField } from '@/components/common/ui'
@@ -52,6 +53,7 @@ function buildRepeatOptions(startDate: ISODate | ''): Option[] {
 }
 
 function TimeOffRepeatPreview({ expansion }: { expansion: RepeatExpansion }) {
+  const dateStyle = useDateStyle()
   const finalDraft = expansion.drafts.at(-1) as (typeof expansion.drafts)[number]
   return (
     <div
@@ -61,14 +63,16 @@ function TimeOffRepeatPreview({ expansion }: { expansion: RepeatExpansion }) {
       <p>
         {m.form_time_off_repeat_preview({
           count: expansion.drafts.length,
-          range: formatScheduleDateRange(finalDraft.startDate, finalDraft.endDate),
+          range: formatScheduleDateRange(finalDraft.startDate, finalDraft.endDate, dateStyle),
         })}
       </p>
       <details data-testid="timeoff-repeat-ranges">
         <summary className="cursor-pointer">{m.form_time_off_repeat_show_dates()}</summary>
         <ol className="mt-1 list-decimal pl-5">
           {expansion.drafts.map((draft) => (
-            <li key={draft.startDate}>{formatScheduleDateRange(draft.startDate, draft.endDate)}</li>
+            <li key={draft.startDate}>
+              {formatScheduleDateRange(draft.startDate, draft.endDate, dateStyle)}
+            </li>
           ))}
         </ol>
       </details>

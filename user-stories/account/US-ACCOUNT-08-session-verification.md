@@ -31,9 +31,9 @@ flowchart TD
   status --> controller["MasqueradeController.show uses getSignedInSession to verify the real sign-in"]
   controller -->|Session verified| mode["readCurrentMasquerade checks View as member status"]
   mode -->|Active| projected["Validate the actor and adopt the read-only projection"]
-  mode -->|Inactive| me["Adopt inactive status and read sessionRequests.me"]
+  mode -->|Inactive| me["Adopt inactive status and read the session"]
   controller -->|No valid sign-in| me
-  status -->|Transport failure| fallback["Probe sessionRequests.me while projection is unknown"]
+  status -->|Transport failure| fallback["Probe the session read while projection is unknown"]
   status -->|Other failure| error["Render AuthError and retain Try again"]
   fallback -->|401| signIn["Show the sign-in screen"]
   fallback -->|Success or another failure| error
@@ -49,4 +49,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard, effective guard and transaction checks.
 
-**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L172) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L238) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L11) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L67) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L68) · [current_actor_service.ts](../../apps/backend/app/services/auth/current_actor_service.ts#L111) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L37) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L122)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L227) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L293) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L11) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [masquerade_controller.ts](../../apps/backend/app/controllers/masquerade_controller.ts#L68) · [current_actor_service.ts](../../apps/backend/app/services/auth/current_actor_service.ts#L111) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L37) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L121)

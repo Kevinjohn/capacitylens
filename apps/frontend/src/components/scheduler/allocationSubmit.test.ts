@@ -53,6 +53,7 @@ function validInput(overrides: Partial<FlatIntentInput> = {}): IntentInput {
     repeatToday: '2027-01-01',
     repeatUntilMaximum: '2027-12-31',
     isBlocks: false,
+    dateStyle: 'day-month',
     isDays: false,
     isExternal: false,
     usesTypedDateRange: true,

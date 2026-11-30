@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react'
 import { useStore } from '@/store/useStore'
-import { requestApiResponse } from '@/api/queryClient'
-import { API_BULK_TIMEOUT_MS } from '@/data/requestTimeout'
+import { requestApi } from '@/api/queryClient'
+import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
 import { downloadTextFile } from '@/lib/download'
 import { resolveErrorMessage } from '@/lib/errorMessage'
-import { readApiError } from '@/lib/readApiError'
 import { m } from '@/i18n'
 
 /** Saves the export document the server builds for the active company, reporting a refusal as an error. */
@@ -20,19 +19,21 @@ export function useExportOperation() {
     setBusy(true)
     try {
       if (!activeCompanyId) throw new Error('An active company is required before exporting.')
-      const response = await requestApiResponse(
+      // The document is saved exactly as the server wrote it.
+      const result = await requestApi(
         'api.company_export.show',
-        { params: { companyId: activeCompanyId } },
+        { params: { companyId: activeCompanyId }, responseType: 'text' },
         API_BULK_TIMEOUT_MS
       )
-      if (!response.ok) {
-        setNotice(
-          (await readApiError(response)) ?? m.data_export_failed({ status: response.status }),
-          'error'
-        )
+      if (!result.ok) {
+        const { message, status } = result.failure
+        setNotice(message ?? m.data_export_failed({ status }), 'error')
         return
       }
-      downloadTextFile('capacitylens-data.json', await response.text())
+      // The route answers with a download, which the client reads as text.
+      const document: unknown = result.data
+      if (typeof document !== 'string') throw new Error('The server returned an invalid response.')
+      downloadTextFile('capacitylens-data.json', document)
     } catch (error) {
       // Report the export failure instead of suggesting that an unavailable backup was saved.
       setNotice(m.data_export_error({ error: resolveErrorMessage(error) }), 'error')

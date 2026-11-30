@@ -58,11 +58,11 @@ The pending form disables its fields and buttons during Save. Resource and Repea
 
 **Code references:**
 
-- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L51)
+- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L53)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L289)
+- [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L286)
 - [closure_intent_service.ts](../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L21)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
 - [availability.ts](../../packages/shared/src/lib/capacity/availability.ts#L83)

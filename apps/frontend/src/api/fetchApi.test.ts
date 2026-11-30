@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AUDIT_WARNING_EVENT } from '@/lib/auditWarning'
+import { m } from '@/i18n'
+import { useStore } from '@/store/useStore'
 import {
   fetchApi,
   isTransportFailure,
@@ -8,7 +9,7 @@ import {
   API_REQUEST_TIMEOUT_MS,
   API_BULK_TIMEOUT_MS,
   setMasqueradeEndedHandler,
-} from './requestTimeout'
+} from '@/api/fetchApi'
 import { MASQUERADE_ERROR_CODES } from '@capacitylens/shared/domain/masquerade'
 import { getMasqueradeToken, setMasqueradeToken } from '@/api/masqueradeToken'
 
@@ -94,14 +95,15 @@ describe('fetchApi', () => {
           new Response('{}', { status: 200, headers: { 'x-capacitylens-audit-warning': 'true' } })
         )
     )
-    const listener = vi.fn()
-    globalThis.addEventListener(AUDIT_WARNING_EVENT, listener)
     try {
       await fetchApi('/api/direct-action')
       await new Promise((resolve) => setTimeout(resolve, 0))
-      expect(listener).toHaveBeenCalledOnce()
+      expect(useStore.getState().notice).toEqual({
+        message: m.app_audit_log_warning(),
+        tone: 'warning',
+      })
     } finally {
-      globalThis.removeEventListener(AUDIT_WARNING_EVENT, listener)
+      useStore.getState().setNotice(null)
     }
   })
 

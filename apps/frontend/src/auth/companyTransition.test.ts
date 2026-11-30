@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  modelLoaded: vi.fn(),
   transitionCompany: vi.fn(),
   start: vi.fn(),
   adoptStatus: vi.fn(),
@@ -25,22 +24,19 @@ vi.mock('./masqueradeApi', () => ({
 }))
 
 vi.mock('./masqueradeModelInstance', () => ({
-  masqueradeModel:
-    (mocks.modelLoaded(),
-    {
-      transitionCompany: mocks.transitionCompany,
-      start: mocks.start,
-      adoptStatus: mocks.adoptStatus,
-      captureStatusReconciliation: mocks.captureStatusReconciliation,
-      retryProjection: mocks.retryProjection,
-      end: mocks.end,
-    }),
+  masqueradeModel: {
+    transitionCompany: mocks.transitionCompany,
+    start: mocks.start,
+    adoptStatus: mocks.adoptStatus,
+    captureStatusReconciliation: mocks.captureStatusReconciliation,
+    retryProjection: mocks.retryProjection,
+    end: mocks.end,
+  },
 }))
 
 describe('company transition boundary', () => {
   beforeEach(() => {
     vi.resetModules()
-    mocks.modelLoaded.mockReset()
     mocks.transitionCompany.mockReset()
     mocks.start.mockReset()
     mocks.adoptStatus.mockReset()
@@ -51,14 +47,13 @@ describe('company transition boundary', () => {
     mocks.activeCompanyId = 'a-studio'
   })
 
-  it('rechecks refresh ownership after the model finishes loading', async () => {
-    const isCurrent = vi.fn(() => mocks.modelLoaded.mock.calls.length === 0)
+  it('skips adoption when its refresh is no longer current', async () => {
+    const isCurrent = vi.fn(() => false)
     const boundary = await import('./companyTransition')
 
     await expect(
       boundary.adoptMasqueradeStatus({ active: false, masqueradeToken: 'idle-context' }, isCurrent)
     ).resolves.toBe(false)
-    expect(mocks.modelLoaded).toHaveBeenCalledOnce()
     expect(isCurrent).toHaveBeenCalledOnce()
     expect(mocks.adoptStatus).not.toHaveBeenCalled()
   })
@@ -79,7 +74,7 @@ describe('company transition boundary', () => {
     expect(mocks.transitionCompany).toHaveBeenCalledWith(null)
   })
 
-  it('starts masquerade through the same lazy model boundary', async () => {
+  it('starts masquerade through the same model boundary', async () => {
     mocks.start.mockResolvedValue(true)
     const boundary = await import('./companyTransition')
 
@@ -87,7 +82,7 @@ describe('company transition boundary', () => {
     expect(mocks.start).toHaveBeenCalledWith('a-studio', 'u-viewer')
   })
 
-  it('adopts server status through the lazy model boundary', async () => {
+  it('adopts server status through the model boundary', async () => {
     const status = { active: false as const, masqueradeToken: 'idle-context' }
     const boundary = await import('./companyTransition')
 
@@ -116,7 +111,7 @@ describe('company transition boundary', () => {
     expect(mocks.adoptStatus).not.toHaveBeenCalled()
   })
 
-  it('retries projection through the lazy model boundary', async () => {
+  it('retries projection through the model boundary', async () => {
     mocks.retryProjection.mockResolvedValue(true)
     const boundary = await import('./companyTransition')
 
@@ -124,7 +119,7 @@ describe('company transition boundary', () => {
     expect(mocks.retryProjection).toHaveBeenCalledOnce()
   })
 
-  it('ends masquerade through the lazy model boundary', async () => {
+  it('ends masquerade through the model boundary', async () => {
     mocks.end.mockResolvedValue(true)
     const navigate = vi.fn()
     const boundary = await import('./companyTransition')

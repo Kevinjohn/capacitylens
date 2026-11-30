@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
-import { sessionRequests } from '@/account/sessionRequests'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getMasqueradeToken, setMasqueradeToken } from '@/api/masqueradeToken'
 import { useStore } from '@/store/useStore'
 import { fetchAuthStatus } from './fetchAuthStatus'
@@ -7,13 +6,22 @@ import { masqueradeApi } from './masqueradeApi'
 import { masqueradeModel } from './masqueradeModelInstance'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 
+// The identity read is the only request these tests let reach the network.
+function stubIdentityRead() {
+  const read = vi.fn<typeof fetch>()
+  vi.stubGlobal('fetch', read)
+  return read
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
 it.each([true, false, undefined, 'true'])(
   'parses the signed-out reset-email flag %s',
   async (passwordResetEmail) => {
     const status = vi
       .spyOn(masqueradeApi, 'status')
       .mockResolvedValue({ active: false, masqueradeToken: 'idle-context' })
-    const request = vi.spyOn(sessionRequests, 'me').mockResolvedValue(
+    const request = stubIdentityRead().mockResolvedValue(
       new Response(
         JSON.stringify({
           errors: [
@@ -40,7 +48,7 @@ it.each([true, false, undefined, 'true'])(
 describe('fetchAuthStatus when masquerade status is unreachable', () => {
   it('does not treat a successful /me response as proof that the projection is inactive', async () => {
     const status = vi.spyOn(masqueradeApi, 'status').mockRejectedValue(new TypeError('offline'))
-    const request = vi.spyOn(sessionRequests, 'me').mockResolvedValue(
+    const request = stubIdentityRead().mockResolvedValue(
       new Response(
         JSON.stringify({
           user: { id: 'real-user', email: 'real@example.test', name: 'Real User' },
@@ -58,9 +66,9 @@ describe('fetchAuthStatus when masquerade status is unreachable', () => {
 
   it('uses a live 401 to offer sign-in while masquerade status is unreachable', async () => {
     const status = vi.spyOn(masqueradeApi, 'status').mockRejectedValue(new TypeError('offline'))
-    const request = vi
-      .spyOn(sessionRequests, 'me')
-      .mockResolvedValue(new Response(JSON.stringify({}), { status: 401 }))
+    const request = stubIdentityRead().mockResolvedValue(
+      new Response(JSON.stringify({}), { status: 401 })
+    )
     try {
       expect(await fetchAuthStatus(() => false)).toMatchObject({ kind: 'signIn' })
     } finally {
@@ -71,7 +79,7 @@ describe('fetchAuthStatus when masquerade status is unreachable', () => {
 
   it('does not query /me after a non-transport status failure', async () => {
     const status = vi.spyOn(masqueradeApi, 'status').mockRejectedValue(new Error('status rejected'))
-    const request = vi.spyOn(sessionRequests, 'me')
+    const request = stubIdentityRead()
     try {
       expect(await fetchAuthStatus(() => false)).toMatchObject({ kind: 'error' })
       expect(request).not.toHaveBeenCalled()
@@ -88,7 +96,7 @@ describe('fetchAuthStatus masquerade reconciliation', () => {
       active: false,
       masqueradeToken: 'idle-context',
     })
-    const request = vi.spyOn(sessionRequests, 'me').mockImplementation(async () => {
+    const request = stubIdentityRead().mockImplementation(async () => {
       expect(getMasqueradeToken()).toBe('idle-context')
       return new Response(JSON.stringify({}), { status: 401 })
     })
@@ -108,9 +116,9 @@ describe('fetchAuthStatus masquerade reconciliation', () => {
       active: false,
       masqueradeToken: 'new-idle-context',
     })
-    const request = vi
-      .spyOn(sessionRequests, 'me')
-      .mockResolvedValue(new Response(JSON.stringify({}), { status: 401 }))
+    const request = stubIdentityRead().mockResolvedValue(
+      new Response(JSON.stringify({}), { status: 401 })
+    )
     const restore = vi
       .spyOn(masqueradeModel, 'restoreServerEndedProjection')
       .mockImplementation(() => {})

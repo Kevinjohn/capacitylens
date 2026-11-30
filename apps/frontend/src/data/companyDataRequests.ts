@@ -1,8 +1,7 @@
 import type { Route } from '@capacitylens/backend/registry'
-import { requestApiResponse } from '@/api/queryClient'
-import { readApiData } from '@/api/readApiData'
-import { API_BULK_TIMEOUT_MS } from '@/data/requestTimeout'
-import { readApiError } from '@/lib/readApiError'
+import { requestApi } from '@/api/queryClient'
+import type { ApiResult } from '@/api/queryClient'
+import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
 import { m } from '@/i18n'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
@@ -33,10 +32,13 @@ export interface ImportSummary {
 const parseCount = (value: unknown): number | null =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
 
-/** Reads the summary of a committed import response, consuming its body. */
-export async function readImportSummary(response: Response): Promise<ImportSummary> {
-  // An unreadable body is an off-spec success, reported with the generic completion notice.
-  const body: unknown = await readApiData(response).catch(() => null)
+/** The body of a committed import. */
+export type ImportReply = Route.Response<'api.imports.store'>
+
+/** Reads the summary of a committed import. */
+export function readImportSummary(reply: ImportReply): ImportSummary {
+  // An off-spec body is reported with the generic completion notice.
+  const body: unknown = reply.data
   const imported = parseCount(isRecord(body) ? body.imported : undefined)
   const skipped = parseCount(isRecord(body) ? body.skipped : undefined) ?? 0
   const unchanged = isRecord(body) && body.changed === false
@@ -45,8 +47,8 @@ export async function readImportSummary(response: Response): Promise<ImportSumma
 }
 
 /**
- * Requests that read or replace a whole company's data. The replacement senders return the raw
- * response for `runSuspendedReplacement`, whose typed outcome is what screens render.
+ * Requests that read or replace a whole company's data. The replacement senders return the
+ * answer for `runSuspendedReplacement`, whose outcome is what screens render.
  */
 export const companyDataRequests = {
   /**
@@ -57,15 +59,15 @@ export const companyDataRequests = {
    *   answers off-spec.
    */
   async readImportPreview(companyId: string, document: unknown): Promise<ImportPreviewSummary> {
-    const response = await requestApiResponse('api.import_previews.store', {
+    const reply = await requestApi('api.import_previews.store', {
       body: { companyId, document },
     })
-    if (!response.ok) {
+    if (!reply.ok) {
       throw new Error(
-        (await readApiError(response)) ?? m.data_import_failed({ status: response.status })
+        reply.failure.message ?? m.data_import_failed({ status: reply.failure.status })
       )
     }
-    const result: unknown = await readApiData(response)
+    const result: unknown = reply.data.data
     const counts = isRecord(result) && isRecord(result.counts) ? result.counts : null
     if (
       !isRecord(result) ||
@@ -88,13 +90,13 @@ export const companyDataRequests = {
   },
 
   /** Sends a confirmed whole-company import. */
-  applyImport(body: ApplyImportInput): Promise<Response> {
-    return requestApiResponse('api.imports.store', { body }, API_BULK_TIMEOUT_MS)
+  applyImport(body: ApplyImportInput): Promise<ApiResult<ImportReply>> {
+    return requestApi('api.imports.store', { body }, API_BULK_TIMEOUT_MS)
   },
 
   /** Sends the password-confirmed anonymisation of every person in one company. */
-  anonymiseCompanyPeople(companyId: string, confirmationId: string): Promise<Response> {
-    return requestApiResponse(
+  anonymiseCompanyPeople(companyId: string, confirmationId: string) {
+    return requestApi(
       'api.company_anonymisations.store',
       { params: { companyId }, body: { confirmationId } },
       API_BULK_TIMEOUT_MS
@@ -102,8 +104,8 @@ export const companyDataRequests = {
   },
 
   /** Sends the anonymisation of one person resource. */
-  anonymiseResource(companyId: string, resourceId: string): Promise<Response> {
-    return requestApiResponse(
+  anonymiseResource(companyId: string, resourceId: string) {
+    return requestApi(
       'api.resource_anonymisations.store',
       { params: { companyId, id: resourceId } },
       API_BULK_TIMEOUT_MS
@@ -111,7 +113,7 @@ export const companyDataRequests = {
   },
 
   /** Adds the small example company to an empty company. Not idempotent: a second call is refused. */
-  addExampleData(companyId: string): Promise<Response> {
-    return requestApiResponse('api.example_data.store', { params: { companyId } })
+  addExampleData(companyId: string) {
+    return requestApi('api.example_data.store', { params: { companyId } })
   },
 }

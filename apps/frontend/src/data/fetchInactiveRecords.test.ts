@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
+import { client } from '@/api/queryClient'
 import { companySeed } from '@/test/companyExport'
 import { readFetchRequest } from '@/test/fetchRequests'
 import type { FetchRequest } from '@/test/fetchRequests'
@@ -101,12 +102,10 @@ describe('fetchInactiveRecords', () => {
         throw fault
       },
     }
-    // The body cannot travel as JSON text, so the decoded value is handed to the reader directly.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ok({}))
-    )
-    vi.spyOn(Response.prototype, 'json').mockResolvedValue({ data: body })
+    // The body cannot travel as JSON text, so the typed client hands the decoded value over.
+    vi.spyOn(client, 'request').mockReturnValue({
+      safe: async () => [{ data: body }, null],
+    } as unknown as ReturnType<typeof client.request>)
 
     await expect(fetchInactiveRecords('a-studio')).rejects.toBe(fault)
   })

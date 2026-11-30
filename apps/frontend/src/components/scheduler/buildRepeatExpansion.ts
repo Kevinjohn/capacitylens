@@ -28,7 +28,7 @@ type ExpansionInput = {
       | 'selectedEffectiveWeek'
       | 'status'
     >
-  context: Pick<AllocationDraftContext, 'create' | 'isBlocks' | 'isDays' | 'mode'>
+  context: Pick<AllocationDraftContext, 'create' | 'isBlocks' | 'isDays' | 'mode' | 'dateStyle'>
 }
 
 // The preview needs a repeated creation with a chosen assignee, activity and working week.

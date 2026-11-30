@@ -160,6 +160,8 @@ export interface StoreState extends StoreEntityActions {
   /** Session-backed read projection. Every non-inactive phase blocks local writes while the
    * masquerade model establishes or removes the authoritative server projection. */
   masquerade: MasqueradeRuntimeState
+  /** How many restorable items the pending Restore-cleanup decision clears; null when none is open. */
+  restorationCleanupCount: number | null
 
   /** Patch a company's settings; undoable. Throws a display-safe `Error` on invalid working days. */
   updateCompany: (id: ID, patch: Patch<Company>) => Promise<void>
@@ -198,6 +200,13 @@ export interface StoreState extends StoreEntityActions {
   invalidateMemberships: () => void
   /** Replace the view-as-member runtime state. */
   setMasquerade: (state: MasqueradeRuntimeState) => void
+  /** Open one Restore-cleanup decision. Resolves false at once while another is open, when no dialog
+   * host is mounted or the signal has aborted; an abort later cancels it without authorising a retry. */
+  requestRestorationCleanup: (count: number, signal: AbortSignal) => Promise<boolean>
+  /** Complete the open decision, if any, and release its abort listener. */
+  completeRestorationCleanup: (confirmed: boolean) => void
+  /** Register the dialog that shows the decision; the returned detach cancels an open decision. */
+  attachRestorationCleanupHost: () => () => void
   /** Load the active company's canonical planning snapshot, entering its planning context first. */
   refreshPlanning: (options?: { fresh?: boolean; quiet?: boolean }) => Promise<boolean>
   /** Check that a ready planning view is still current, at most once per

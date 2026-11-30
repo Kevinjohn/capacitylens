@@ -1,10 +1,11 @@
 import { CompanySetup } from './CompanySetup'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { readSoleCompanyOwnership } from './useCompanySummaries'
 import { resolvePublicAuthEntry } from './authEntryRoute'
+import { useQuery } from '@tanstack/react-query'
 import { useStore } from '@/store/useStore'
-import { queryClient } from '@/api/queryClient'
+import { AUTH_STATUS_QUERY_KEY, clearScopedQueries, queryClient } from '@/api/queryClient'
 import { masqueradeModel } from './masqueradeModelInstance'
 import { AuthContext } from './authContext'
 import { m } from '@/i18n'
@@ -17,14 +18,44 @@ import { AuthLoading } from './authScreens'
 import { AccessScreen } from './AccessScreens'
 import { useAuthContextValue } from './useAuthContextValue'
 
-// Auth gate checks GET /api/v1/auth/me once at boot; a 401 replaces everything with the SignInScreen. The screen is a
+// Auth gate checks GET /api/v1/auth/me at boot and on the session-recheck triggers; a 401 replaces everything with the SignInScreen. The screen is a
 // lazy chunk so interactive auth forms never load unless a sign-in is actually shown.
 
 const SignInScreen = lazy(() =>
   import('./SignInScreen').then((screenModule) => ({ default: screenModule.SignInScreen }))
 )
 
-type CheckAuth = (onNull: 'report-error' | 'keep-previous') => Promise<AuthStatusResult | null>
+type CheckMode = 'report-error' | 'keep-previous'
+type CheckAuth = (onNull: CheckMode) => Promise<AuthStatusResult | null>
+/** How one session check publishes its result, and whether a pass then revalidates planning. */
+type CheckTrigger = { mode: CheckMode; revalidatePlanning: boolean }
+
+const CHECKING: AuthStatusResult = { kind: 'checking' }
+const BOOT_CHECK: CheckTrigger = { mode: 'report-error', revalidatePlanning: false }
+// Checks the query starts itself (a visible tab, the minute cadence) and window focus: an
+// unresolved check keeps the current snapshot, and a returning tab reconciles its planning revision.
+const SESSION_RECHECK: CheckTrigger = { mode: 'keep-previous', revalidatePlanning: true }
+const SESSION_RECHECK_INTERVAL_MS = 60_000
+
+/** Publishes one check: a refused identity clears private data first; an unresolved later check
+ * keeps the previous snapshot. */
+function publishAuthCheck(
+  previous: AuthStatusResult,
+  next: AuthStatusResult | null,
+  mode: CheckMode
+): AuthStatusResult {
+  if (next === null) return previous
+  if (next.kind === 'error' && mode === 'keep-previous') {
+    console.warn('AuthProvider: /api/v1/auth/me refresh failed; keeping the previous auth snapshot')
+    return previous
+  }
+  if (next.kind === 'signIn') {
+    masqueradeModel.invalidate()
+    clearScopedQueries()
+    useStore.getState().clearPlanning()
+  }
+  return next
+}
 
 function useCompanyAccessReady(status: AuthStatusResult, onCompanyAccessReady?: () => void) {
   const companyAccessSignalled = useRef(false)
@@ -40,47 +71,83 @@ function useCompanyAccessReady(status: AuthStatusResult, onCompanyAccessReady?: 
   }, [onCompanyAccessReady, ready])
 }
 
+/** The session check: one query under its own key. It checks at mount, when the tab becomes
+ * visible and every minute while a visible tab has a company open; window focus refetches it too. */
 function useAuthStatus() {
-  const [status, setStatus] = useState<AuthStatusResult>({ kind: 'checking' })
-  const authRequestSeq = useRef(0)
-  const checkAuth: CheckAuth = useCallback(async (onNull) => {
-    const requestId = ++authRequestSeq.current
-    const next = await fetchAuthStatus(() => requestId === authRequestSeq.current)
-    if (requestId !== authRequestSeq.current) return null
-    if (next === null || (next.kind === 'error' && onNull === 'keep-previous')) {
-      if (next?.kind === 'error' && onNull === 'keep-previous') {
-        console.warn(
-          'AuthProvider: /api/v1/auth/me refresh failed; keeping the previous auth snapshot'
-        )
-      }
-      return next
-    }
-    if (next.kind === 'signIn') {
-      masqueradeModel.invalidate()
-      queryClient.clear()
-      useStore.getState().clearPlanning()
-    }
-    setStatus(next)
-    return next
+  const activeCompanyId = useStore((state) => state.activeCompanyId)
+  const nextTrigger = useRef<CheckTrigger>(BOOT_CHECK)
+  const lastCheck = useRef<AuthStatusResult | null>(null)
+  const checkSeq = useRef(0)
+  const { data, refetch } = useQuery(
+    {
+      queryKey: AUTH_STATUS_QUERY_KEY,
+      queryFn: async ({ signal }) => {
+        const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
+        // Only the boot check runs with no data: a check cancelled at unmount restores none, so a
+        // remount (StrictMode, or a fast remount) still boots rather than rechecks.
+        const trigger = previous === undefined ? BOOT_CHECK : nextTrigger.current
+        nextTrigger.current = SESSION_RECHECK
+        const next = await fetchAuthStatus(() => !signal.aborted)
+        // A newer check replaced this one; its result is never published.
+        if (signal.aborted) return previous ?? CHECKING
+        lastCheck.current = next
+        const published = publishAuthCheck(previous ?? CHECKING, next, trigger.mode)
+        if (
+          trigger.revalidatePlanning &&
+          next?.kind === 'pass' &&
+          useStore.getState().activeCompanyId !== null
+        ) {
+          void useStore.getState().revalidatePlanning()
+        }
+        return published
+      },
+      refetchInterval: activeCompanyId === null ? false : SESSION_RECHECK_INTERVAL_MS,
+      refetchIntervalInBackground: false,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: false,
+      retry: false,
+      // Each mount starts from "checking", as the boot gate expects.
+      gcTime: 0,
+      networkMode: 'always',
+    },
+    queryClient
+  )
+  const status = data ?? CHECKING
+  const setStatus = useCallback((next: AuthStatusResult) => {
+    queryClient.setQueryData(AUTH_STATUS_QUERY_KEY, next)
   }, [])
+  // An explicit check replaces one in flight; only the newest caller receives its result.
+  const checkAuth: CheckAuth = useCallback(
+    async (onNull) => {
+      const requestId = ++checkSeq.current
+      const trigger = { mode: onNull, revalidatePlanning: false }
+      nextTrigger.current = trigger
+      await refetch()
+      // A check that joined the boot read leaves its trigger unused; later checks are rechecks.
+      if (nextTrigger.current === trigger) nextTrigger.current = SESSION_RECHECK
+      return requestId === checkSeq.current ? lastCheck.current : null
+    },
+    [refetch]
+  )
   const refreshAuth = useCallback(async () => {
     await checkAuth('keep-previous')
   }, [checkAuth])
-  return { status, setStatus, checkAuth, refreshAuth }
+  // Window focus joins a check already in flight, so focus and visibility together send one.
+  const recheckSession = useCallback(async () => {
+    await refetch({ cancelRefetch: false })
+  }, [refetch])
+  return { status, setStatus, checkAuth, refreshAuth, recheckSession }
 }
 
 function useAuthRevalidation({
   planningAuthLossVersion,
-  checkAuth,
   refreshAuth,
+  recheckSession,
 }: {
   planningAuthLossVersion: number
-  checkAuth: CheckAuth
   refreshAuth: () => Promise<void>
+  recheckSession: () => Promise<void>
 }) {
-  useEffect(() => {
-    void checkAuth('report-error')
-  }, [checkAuth])
   const previousAuthLossVersion = useRef(planningAuthLossVersion)
   useEffect(() => {
     if (planningAuthLossVersion !== previousAuthLossVersion.current) {
@@ -88,28 +155,16 @@ function useAuthRevalidation({
     }
     previousAuthLossVersion.current = planningAuthLossVersion
   }, [planningAuthLossVersion, refreshAuth])
+  // The query refetches on visibilitychange; window focus is this one listener, so no other
+  // query starts refetching on focus.
   useEffect(() => {
-    const revalidateVisibleSession = () => {
+    const recheckOnFocus = () => {
       if (document.visibilityState !== 'visible') return
-      // A returning tab must reconcile its planning revision after identity has been checked.
-      // A refused identity clears the private cache in checkAuth, so it cannot start a read.
-      void checkAuth('keep-previous').then((next) => {
-        if (next?.kind === 'pass' && useStore.getState().activeCompanyId !== null) {
-          return useStore.getState().revalidatePlanning()
-        }
-      })
+      void recheckSession()
     }
-    window.addEventListener('focus', revalidateVisibleSession)
-    document.addEventListener('visibilitychange', revalidateVisibleSession)
-    const interval = window.setInterval(() => {
-      if (useStore.getState().activeCompanyId !== null) revalidateVisibleSession()
-    }, 60_000)
-    return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', revalidateVisibleSession)
-      document.removeEventListener('visibilitychange', revalidateVisibleSession)
-    }
-  }, [checkAuth])
+    window.addEventListener('focus', recheckOnFocus)
+    return () => window.removeEventListener('focus', recheckOnFocus)
+  }, [recheckSession])
 }
 
 function useAuthInvalidation({
@@ -123,9 +178,9 @@ function useAuthInvalidation({
     const resetOnAuthInvalidation = (event: StorageEvent) => {
       if (event.key !== AUTH_INVALIDATION_STORAGE_KEY) return
       masqueradeModel.invalidate()
-      queryClient.clear()
+      clearScopedQueries()
       useStore.getState().clearPlanning()
-      setStatus({ kind: 'checking' })
+      setStatus(CHECKING)
       void checkAuth('report-error')
     }
     window.addEventListener('storage', resetOnAuthInvalidation)
@@ -211,9 +266,9 @@ function AuthenticatedAppProvider({
   onCompanyAccessReady?: () => void
 }) {
   const planningAuthLossVersion = useStore((state) => state.planningAuthLossVersion)
-  const { status, setStatus, checkAuth, refreshAuth } = useAuthStatus()
+  const { status, setStatus, checkAuth, refreshAuth, recheckSession } = useAuthStatus()
   useCompanyAccessReady(status, onCompanyAccessReady)
-  useAuthRevalidation({ planningAuthLossVersion, checkAuth, refreshAuth })
+  useAuthRevalidation({ planningAuthLossVersion, refreshAuth, recheckSession })
   useAuthInvalidation({ checkAuth, setStatus })
 
   useEffect(() => {
@@ -234,7 +289,7 @@ function AuthenticatedAppProvider({
       <AuthError
         message={status.message}
         retry={() => {
-          setStatus({ kind: 'checking' })
+          setStatus(CHECKING)
           void checkAuth('report-error')
         }}
       />

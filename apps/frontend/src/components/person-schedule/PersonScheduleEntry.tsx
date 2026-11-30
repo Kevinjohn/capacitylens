@@ -2,6 +2,7 @@ import { CalendarOff } from 'lucide-react'
 
 import { m } from '@/i18n'
 import { formatDayMonthRange } from '@/lib/dateDisplay'
+import { useDateStyle } from '@/store/useDateStyle'
 import { resolveTimeOffTypeLabel } from '@/lib/metadata'
 
 import type {
@@ -24,6 +25,7 @@ function EntryNote({ note }: { note: string }) {
 }
 
 function AllocationEntry({ entry }: { entry: PersonScheduleAllocationEntry }) {
+  const dateStyle = useDateStyle()
   const attribution = [entry.project, entry.client].filter(Boolean).join(' · ')
   return (
     <>
@@ -42,7 +44,7 @@ function AllocationEntry({ entry }: { entry: PersonScheduleAllocationEntry }) {
         </div>
       </div>
       <p className="mt-2 break-words text-sm text-muted-foreground">
-        {formatDayMonthRange(entry.startDate, entry.endDate)}
+        {formatDayMonthRange(entry.startDate, entry.endDate, dateStyle)}
         {entry.hoursPerDay === undefined
           ? ''
           : m.scheduler_bar_pop_hours({ hours: roundToHundredths(entry.hoursPerDay) })}
@@ -54,6 +56,7 @@ function AllocationEntry({ entry }: { entry: PersonScheduleAllocationEntry }) {
 }
 
 function TimeOffEntry({ entry }: { entry: PersonScheduleTimeOffEntry }) {
+  const dateStyle = useDateStyle()
   return (
     <>
       <div className="flex items-start gap-2">
@@ -61,7 +64,7 @@ function TimeOffEntry({ entry }: { entry: PersonScheduleTimeOffEntry }) {
         <h3 className="font-semibold text-foreground">{resolveTimeOffTypeLabel(entry.type)}</h3>
       </div>
       <p className="mt-2 break-words text-sm text-muted-foreground">
-        {formatDayMonthRange(entry.startDate, entry.endDate)}
+        {formatDayMonthRange(entry.startDate, entry.endDate, dateStyle)}
       </p>
       {entry.note && <EntryNote note={entry.note} />}
     </>

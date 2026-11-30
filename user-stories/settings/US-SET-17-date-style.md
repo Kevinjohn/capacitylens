@@ -34,8 +34,8 @@ flowchart TD
   picker -->|read-only| disabled["No change dispatch"]
   picker -->|new selection| patch["SettingsCompanySetupSections calls updateSetting with dateStyle"]
   patch --> write["Shared company settings write path"]
-  write -->|accepted state| mirror["useStore subscription calls setActiveDateStyle using resolveDateStyle"]
-  mirror --> dates["Planning date formatters read the company style"]
+  write -->|accepted state| hook["useDateStyle reads the style with resolveDateStyle"]
+  hook --> dates["Planning date formatters take the company style from their caller"]
 ```
 
-**Code references:** [SettingsDateFormatSection.tsx:10](../../apps/frontend/src/components/settings/SettingsDateFormatSection.tsx#L10) · [SettingsSchedulingSection.tsx:225](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L225) · [selectors.ts:29](../../apps/frontend/src/store/selectors.ts#L29) · [useStore.ts:57](../../apps/frontend/src/store/useStore.ts#L57)
+**Code references:** [SettingsDateFormatSection.tsx:10](../../apps/frontend/src/components/settings/SettingsDateFormatSection.tsx#L10) · [SettingsSchedulingSection.tsx:225](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L225) · [selectors.ts:29](../../apps/frontend/src/store/selectors.ts#L29) · [useDateStyle.ts:6](../../apps/frontend/src/store/useDateStyle.ts#L6)

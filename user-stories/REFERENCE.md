@@ -100,7 +100,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
   provider. `web_effective` wraps that guard for member routes. It can supply the viewed-as member
   and a request context while keeping the raw sign-in available for account operations.
   [Guard configuration](../apps/backend/config/auth.ts#L8)
-- [`withActor(auth, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L78) gets the registered
+- [`withActor(signIn, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L71) gets the registered
   sign-in from `web.current()`, then reads `web_effective.context`, authenticating that guard if it
   has yet to attempt authentication. It captures the view-as context before opening Account Kit's
   `authentication.withCurrent` transaction. Inside that transaction it requires a sign-in ID,
@@ -123,16 +123,16 @@ they run.
 
 1. An editable Settings control calls
    [`useSettingsViewModel.updateSetting`](../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64).
-   It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L327)
+   It passes the patch to [`updateCompany`](../apps/frontend/src/store/typedPlanningActions.ts#L324)
    for the active company. The store stops a read-only write with a notice and rejects invalid
    working days. [`buildSettingsUpdate`](../apps/frontend/src/data/planning/planningIntents.ts#L506)
    limits the patch to settings fields and returns no intent when the supplied values have not changed.
-2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts#L139)
+2. [`sendPlanningIntent`](../apps/frontend/src/store/slices/planningSessionSlice.ts#L138)
    checks the planning context and write readiness through the cache before
-   [the transport](../apps/frontend/src/data/planning/planningTransport.ts#L57) sends
+   [the transport](../apps/frontend/src/data/planning/planningTransport.ts#L34) sends
    `settings.update` with the base revision. [`PlanningMutationsController.store`](../apps/backend/app/controllers/planning_mutations_controller.ts#L9)
    validates the request, records the validated `intent.operation` in `requestLog`, then calls
-   `mutatePlanning` through [`withActor(auth, …)`](#signed-in-requests). The
+   `mutatePlanning` through [`withActor(signIn, …)`](#signed-in-requests). The
    [request logging middleware](../apps/backend/app/middleware/request_logging_middleware.ts#L16)
    creates that holder before routing and includes the operation in the completion record when
    request logging is enabled and validation supplied an operation.

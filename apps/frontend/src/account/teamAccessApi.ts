@@ -1,56 +1,77 @@
-// Account administration decodes untrusted responses here so Team and access view models consume semantic outcomes.
+// Account administration answers here so Team and access view models consume semantic outcomes.
+import { isRole } from '@capacitylens/shared/account/types'
 import type { InvitationRole, MembershipStatus } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
-import { admissionRequests } from './admissionRequests'
-import { invitationRequests } from './invitationRequests'
-import { memberRequests } from './memberRequests'
-import { readOperationResult, readPaginatedResult, readResult } from './accessResult'
-import {
-  parseAdmissionPage,
-  parseDelivery,
-  parseInvitations,
-  parseMembers,
-} from './teamAccessParsers'
-import type { AdmissionPage } from './teamAccessParsers'
+import type { Route } from '@capacitylens/backend/registry'
+import { requestApi } from '@/api/queryClient'
+import type { ApiResult } from '@/api/queryClient'
+import { readOperationResult, readResult } from './accessResult'
 import type { TeamAccessResult } from './accessResult'
-import { ownershipTransferAccess } from './ownershipTransferAccess'
-import { isRecord } from '@capacitylens/shared/lib/isRecord'
-import { readApiErrorCode } from '@/lib/readApiError'
 import type { TeamDirectory, TeamInvitation, AdmissionRequest } from './teamAccessTypes'
 
 export { resolveRefusalMessage, type TeamAccessResult } from './accessResult'
 export type { TeamMember, TeamDirectory, TeamInvitation, AdmissionRequest } from './teamAccessTypes'
-export type { OwnershipTransferReceipt } from './ownershipTransferAccess'
+export type { OwnershipTransferReceipt } from '@capacitylens/shared/account/types'
 
 const acceptNoContent = (): true => true
 
-type SetMemberSignInTrackingOptions = { companyId: string; enabled: boolean }
-/** Provides typed request methods for team and access administration. */
-export const teamAccessApi = {
-  ...ownershipTransferAccess,
+const withSignal = (signal: AbortSignal | undefined) => (signal ? { signal } : {})
 
+type InvitationRow = Route.Response<'api.invitations.index'>['data']['invites'][number]
+
+// An owner is never invited, and a pending invitation always carries its dates.
+function toInvitation({
+  id,
+  role,
+  preauthEmail,
+  expiresAt,
+  createdAt,
+}: InvitationRow): TeamInvitation[] {
+  if (!isRole(role) || role === 'owner' || expiresAt === null || createdAt === null) return []
+  return [{ id: String(id), role, preauthEmail, expiresAt, createdAt }]
+}
+
+/** The admission records an Owner or Admin can act on; approved people are managed as members. */
+type AdmissionStatus = AdmissionRequest['approval']
+
+type AdmissionPage = { requests: AdmissionRequest[]; nextCursor: string | null }
+
+/** Typed requests for team and access administration. */
+export const teamAccessApi = {
   async listMembers(
     companyId: string,
     signal?: AbortSignal
   ): Promise<TeamAccessResult<TeamDirectory>> {
-    return readResult(await memberRequests.listMembers(companyId, signal), parseMembers)
+    const result = await requestApi('api.members.index', {
+      params: { companyId },
+      ...withSignal(signal),
+    })
+    return readResult(result, ({ data }) => data)
   },
 
   async setMemberSignInTracking({
     companyId,
     enabled,
-  }: SetMemberSignInTrackingOptions): Promise<TeamAccessResult<boolean>> {
-    return readResult(
-      await memberRequests.setMemberSignInTracking({ companyId, enabled }),
-      (body) => (isRecord(body) && typeof body.enabled === 'boolean' ? body.enabled : null)
-    )
+  }: {
+    companyId: string
+    enabled: boolean
+  }): Promise<TeamAccessResult<boolean>> {
+    const result = await requestApi('api.member_sign_in_tracking.update', {
+      params: { companyId },
+      body: { enabled },
+    })
+    return readResult(result, ({ data }) => data.enabled)
   },
 
   async listInvitations(
     companyId: string,
     signal?: AbortSignal
   ): Promise<TeamAccessResult<TeamInvitation[]>> {
-    return readResult(await invitationRequests.listInvitations(companyId, signal), parseInvitations)
+    const result = await requestApi('api.invitations.index', {
+      params: { companyId },
+      ...withSignal(signal),
+    })
+    return readResult(result, ({ data }) => data.invites.flatMap(toInvitation))
   },
 
   async changeMemberRole(
@@ -58,10 +79,11 @@ export const teamAccessApi = {
     userId: string,
     role: Role
   ): Promise<TeamAccessResult<true>> {
-    return readOperationResult(
-      await memberRequests.changeMemberRole({ companyId, userId, role }),
-      acceptNoContent
-    )
+    const result = await requestApi('api.members.update', {
+      params: { companyId, userId },
+      body: { role },
+    })
+    return readOperationResult(result, acceptNoContent)
   },
 
   async changeMemberStatus(
@@ -69,10 +91,11 @@ export const teamAccessApi = {
     userId: string,
     status: MembershipStatus
   ): Promise<TeamAccessResult<true>> {
-    return readOperationResult(
-      await memberRequests.changeMemberStatus({ companyId, userId, status }),
-      acceptNoContent
-    )
+    const result = await requestApi('api.member_status.update', {
+      params: { companyId, userId },
+      body: { status },
+    })
+    return readOperationResult(result, acceptNoContent)
   },
 
   async setMemberResourceLink(input: {
@@ -81,68 +104,83 @@ export const teamAccessApi = {
     resourceId: string
     expectedRevision: string | null
   }) {
+    const result = await requestApi('api.member_resource_link.update', {
+      params: { companyId: input.companyId, userId: input.userId },
+      body: { resourceId: input.resourceId, expectedRevision: input.expectedRevision },
+    })
     // Any 409 to a link change is an unknown outcome, so the screen re-reads the link.
     return readOperationResult(
-      await memberRequests.setMemberResourceLink(input),
-      (body) =>
-        isRecord(body) && typeof body.resourceId === 'string' && typeof body.revision === 'string'
-          ? { resourceId: body.resourceId, revision: body.revision }
-          : null,
-      undefined,
+      result,
+      ({ data }) => ({ resourceId: data.resourceId, revision: data.revision }),
       409
     )
   },
 
   async clearMemberResourceLink(companyId: string, userId: string, expectedRevision: string) {
-    return readOperationResult(
-      await memberRequests.clearMemberResourceLink({ companyId, userId, expectedRevision }),
-      acceptNoContent,
-      204,
-      409
-    )
+    const result = await requestApi('api.member_resource_link.destroy', {
+      params: { companyId, userId },
+      body: { expectedRevision },
+    })
+    return readOperationResult(result, acceptNoContent, 409)
   },
 
   /**
-   * Emails a new invitation. A 202 means it was stored but the email could not be sent;
-   * `alreadyInvited` means the address has a pending invitation and nothing was created or sent.
+   * Emails a new invitation. `emailed: false` means it was stored but the email could not be
+   * sent; `alreadyInvited` means the address has a pending invitation and nothing was created or
+   * sent.
    */
   async createInvitation(input: {
     companyId: string
     role: InvitationRole
     email: string
   }): Promise<TeamAccessResult<{ emailed: boolean }> | { kind: 'alreadyInvited'; status: 409 }> {
-    const response = await invitationRequests.createInvitation(input)
+    const result = await requestApi('api.invitations.store', { body: input })
     if (
-      response.status === 409 &&
-      (await readApiErrorCode(response)) === 'E_ACCOUNT_KIT_INVITATION_PENDING'
+      !result.ok &&
+      result.failure.status === 409 &&
+      result.failure.code === 'E_ACCOUNT_KIT_INVITATION_PENDING'
     ) {
       return { kind: 'alreadyInvited', status: 409 }
     }
-    return readOperationResult(response, parseDelivery, response.status === 202 ? 202 : 201)
+    return readOperationResult(result, ({ data }) => ({ emailed: data.emailed }))
   },
 
+  /** Sends a fresh link for a pending invitation; the earlier link stops working. */
   async resendInvitation(
     companyId: string,
     invitationId: string
   ): Promise<TeamAccessResult<{ emailed: boolean }>> {
-    return readResult(
-      await invitationRequests.resendInvitation(companyId, invitationId),
-      parseDelivery
-    )
+    const result = await requestApi('api.invitation_deliveries.store', {
+      params: { companyId, id: invitationId },
+    })
+    return readResult(result, ({ data }) => ({ emailed: data.emailed }))
   },
 
   /** Every pending, declined and revoked record, read page by page; pending people come first. */
   async listAdmissionRequests(signal?: AbortSignal): Promise<TeamAccessResult<AdmissionRequest[]>> {
     const requests: AdmissionRequest[] = []
-    for (const status of ['pending', 'rejected', 'revoked'] as const) {
+    for (const status of ['pending', 'rejected', 'revoked'] as const satisfies AdmissionStatus[]) {
       let cursor: string | null = null
       do {
-        const page: TeamAccessResult<AdmissionPage> = await readPaginatedResult(
-          await admissionRequests.listAdmissionRequests(status, cursor, signal),
-          parseAdmissionPage(status)
+        const result: ApiResult<Route.Response<'api.admission_requests.index'>> = await requestApi(
+          'api.admission_requests.index',
+          {
+            query: { status, ...(cursor ? { cursor } : {}) },
+            ...withSignal(signal),
+          }
         )
         // Cancellation can arrive during decoding; another cursor or status must not start.
         signal?.throwIfAborted()
+        const page: TeamAccessResult<AdmissionPage> = readResult(result, ({ data, metadata }) => ({
+          requests: data.map((item): AdmissionRequest => ({
+            userId: String(item.userId),
+            email: item.email,
+            requestedAt: item.requestedAt,
+            invitedRole: item.invitation?.role ?? null,
+            approval: status,
+          })),
+          nextCursor: 'nextCursor' in metadata ? metadata.nextCursor : null,
+        }))
         if (page.kind !== 'ok') return page
         requests.push(...page.value.requests)
         cursor = page.value.nextCursor
@@ -155,13 +193,30 @@ export const teamAccessApi = {
     userId: string,
     decision: 'approve' | 'reject'
   ): Promise<TeamAccessResult<true>> {
-    return readResult(await admissionRequests.decideAdmission(userId, decision), acceptNoContent)
+    const result = await requestApi('api.admission_decisions.store', {
+      params: { userId },
+      body: { decision },
+    })
+    return readResult(result, acceptNoContent)
   },
 
   async revokeInvitation(companyId: string, invitationId: string): Promise<TeamAccessResult<true>> {
-    return readOperationResult(
-      await invitationRequests.revokeInvitation(companyId, invitationId),
-      acceptNoContent
-    )
+    const result = await requestApi('api.invitations.destroy', {
+      params: { companyId, id: invitationId },
+    })
+    return readOperationResult(result, acceptNoContent)
+  },
+
+  /** Sends one confirmed owner-to-admin transfer. */
+  async transferOwnership(input: {
+    companyId: string
+    targetUserId: string
+    confirmationId: string
+  }) {
+    const result = await requestApi('api.ownership_transfers.store', {
+      params: { companyId: input.companyId },
+      body: { toUserId: input.targetUserId, confirmationId: input.confirmationId },
+    })
+    return readOperationResult(result, ({ data }) => data)
   },
 }

@@ -27,7 +27,7 @@ import {
 } from '@/data/planning/planningIntents'
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { CreateResult, Draft, Patch, RepeatRange, StoreState } from './types'
-import type { StoreInternals } from './storeInternal'
+import type { StoreRules } from './storeRules'
 
 function requireCreatedId(value: unknown): string {
   if (typeof value !== 'string') throw new Error('The planning row has no id.')
@@ -37,10 +37,7 @@ function requireCreatedId(value: unknown): string {
 /** The remaining planning writers share the planning cache and await its reconciliation. */
 export function createTypedPlanningActions(
   get: () => Pick<StoreState, 'data' | 'planning' | 'masquerade' | 'sendPlanningIntent'>,
-  {
-    requireCompany,
-    isBlockedByViewer,
-  }: Pick<StoreInternals, 'requireCompany' | 'isBlockedByViewer'>
+  { requireCompany, isBlockedByViewer }: Pick<StoreRules, 'requireCompany' | 'isBlockedByViewer'>
 ) {
   const blocked = isBlockedByViewer
   // After a failed first read the company row was never published, so a create reports that, as it

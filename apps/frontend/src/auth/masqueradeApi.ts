@@ -1,9 +1,9 @@
 import type { Route } from '@capacitylens/backend/registry'
-import { readApiData } from '@/api/readApiData'
+import { requestApi } from '@/api/queryClient'
+import type { ApiResult } from '@/api/queryClient'
 import { isRole } from '@capacitylens/shared/account/types'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { isTimestamp } from '@/account/accessResult'
-import { masqueradeRequests } from './masqueradeRequests'
 import { extractApiErrorMessage } from '@/lib/readApiError'
 import { parseAccessGrant } from './accessGrant'
 
@@ -29,29 +29,33 @@ export type MasqueradeStatus =
   | { active: false; masqueradeToken: string | null }
   | ({ active: true; masqueradeToken: string } & MasqueradeState)
 
-function parseMasqueradeState(
-  value: unknown,
+// The decoded body is checked as untrusted input; the typed answer is what the browser keeps.
+function readCompanyId(value: unknown, companyIdFallback?: string): string | undefined {
+  return isRecord(value) && typeof value.companyId === 'string'
+    ? value.companyId
+    : companyIdFallback
+}
+
+function isMasqueradeState<T>(
+  value: T,
   companyIdFallback?: string
-): MasqueradeStartState | null {
-  if (!isRecord(value)) return null
-  const state = value
-  const companyId = typeof state.companyId === 'string' ? state.companyId : companyIdFallback
-  if (
-    typeof companyId !== 'string' ||
-    companyId.length === 0 ||
-    typeof state.targetUserId !== 'string' ||
-    state.targetUserId.length === 0 ||
-    typeof state.targetName !== 'string' ||
-    !isRole(state.effectiveRole) ||
-    !isTimestamp(state.startedAt) ||
-    !isTimestamp(state.expiresAt) ||
-    typeof state.token !== 'string' ||
-    state.token.length === 0 ||
-    !parseAccessGrant(state)
-  ) {
-    return null
-  }
-  return { ...(state as unknown as MasqueradeStartState), companyId }
+): value is Extract<T, { active: true }> {
+  const state: unknown = value
+  if (!isRecord(state)) return false
+  const companyId = readCompanyId(state, companyIdFallback)
+  return (
+    typeof companyId === 'string' &&
+    companyId.length > 0 &&
+    typeof state.targetUserId === 'string' &&
+    state.targetUserId.length > 0 &&
+    typeof state.targetName === 'string' &&
+    isRole(state.effectiveRole) &&
+    isTimestamp(state.startedAt) &&
+    isTimestamp(state.expiresAt) &&
+    typeof state.token === 'string' &&
+    state.token.length > 0 &&
+    parseAccessGrant(state) !== null
+  )
 }
 
 function parseBootstrapActor(
@@ -78,36 +82,24 @@ function parseBootstrapActor(
 
 export type MasqueradeBootstrapStatus = Route.Response<'api.masquerade.show'>['data']
 
-async function readMasqueradeBody(response: Response, fallback: string): Promise<unknown> {
-  if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null)
-    throw new Error(extractApiErrorMessage(body) ?? fallback)
+function readMasqueradeData<Reply extends { data: unknown }>(
+  result: ApiResult<Reply>,
+  fallback: string
+): Reply['data'] {
+  if (!result.ok) {
+    throw new Error(result.failure.message ?? `${fallback} (${result.failure.status}).`)
   }
-  return readApiData(response)
-}
-
-async function assertMasqueradeState(response: Response): Promise<MasqueradeStartState> {
-  const body = await readMasqueradeBody(
-    response,
-    `View as member request failed (${response.status}).`
-  )
-  const state = parseMasqueradeState(body)
-  if (!state) {
-    throw new Error(
-      extractApiErrorMessage(body) ?? 'The server returned an invalid masquerade state.'
-    )
-  }
-  return state
+  return result.data.data
 }
 
 /** Reads and changes the current user’s temporary masquerade. */
 export const masqueradeApi = {
   async status(companyId?: string): Promise<MasqueradeBootstrapStatus> {
-    const response = await masqueradeRequests.masqueradeStatus(companyId)
-    const body = await readMasqueradeBody(
-      response,
-      `View as member status could not be read (${response.status}).`
+    const status = readMasqueradeData(
+      await requestApi('api.masquerade.show', companyId ? { query: { companyId } } : {}),
+      'View as member status could not be read'
     )
+    const body: unknown = status
     if (
       typeof body === 'object' &&
       body !== null &&
@@ -123,8 +115,7 @@ export const masqueradeApi = {
       }
       return { active: false, masqueradeToken }
     }
-    const state = parseMasqueradeState(body, companyId)
-    if (!state || (body as { active?: unknown }).active !== true) {
+    if (!isMasqueradeState(status, companyId) || (body as { active?: unknown }).active !== true) {
       throw new Error(
         extractApiErrorMessage(body) ?? 'The server returned an invalid masquerade status.'
       )
@@ -133,7 +124,7 @@ export const masqueradeApi = {
     if (
       typeof masqueradeToken !== 'string' ||
       masqueradeToken.length === 0 ||
-      masqueradeToken !== state.token
+      masqueradeToken !== status.token
     ) {
       throw new Error('The server returned an invalid masquerade status.')
     }
@@ -141,17 +132,28 @@ export const masqueradeApi = {
     if (!actor) {
       throw new Error('The server returned an invalid masquerade actor.')
     }
-    return { ...state, active: true as const, masqueradeToken, actor }
+    return { ...status, companyId: readCompanyId(body, companyId) ?? status.companyId, actor }
   },
 
   async start(companyId: string, targetUserId: string): Promise<MasqueradeStartState> {
     const body: StartMasqueradeBody = { targetUserId }
-    return assertMasqueradeState(await masqueradeRequests.startMasquerade(companyId, body))
+    const state = readMasqueradeData(
+      await requestApi('api.masquerade.store', { params: { companyId }, body }),
+      'View as member request failed'
+    )
+    if (!isMasqueradeState(state)) {
+      throw new Error(
+        extractApiErrorMessage(state) ?? 'The server returned an invalid masquerade state.'
+      )
+    }
+    return state
   },
 
   async end(token: string, reason: ClientMasqueradeEndReason): Promise<void> {
     const body: EndMasqueradeBody = { token, reason }
-    const response = await masqueradeRequests.endMasquerade(body)
-    await readMasqueradeBody(response, `View as member could not be ended (${response.status}).`)
+    readMasqueradeData(
+      await requestApi('api.masquerade.destroy', { body }),
+      'View as member could not be ended'
+    )
   },
 }

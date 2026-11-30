@@ -1,7 +1,6 @@
 import { resetSchedulerView } from '@/store/storeConstants'
 import { readCurrentWeekAnchor } from './schedulerSlice'
-import { PlanningSaveCancelledError } from '@/data/planning/PlanningSaveCancelledError'
-import { requestRestorationCleanup } from '@/data/planning/restorationCleanupConfirmation'
+import { PlanningSaveCancelledError } from '@/data/planning/planningErrors'
 import type { StateCreator } from 'zustand'
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
@@ -10,7 +9,7 @@ import type { PlanningCacheState, PlanningTransport } from '@/data/planning/plan
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
 import { isPlanningReadyForChange } from '@/data/planning/planningReadiness'
-import type { StoreInternals } from '@/store/storeInternal'
+import type { StoreRules } from '@/store/storeRules'
 import type { StoreState } from '@/store/types'
 
 type PlanningSessionSlice = Pick<
@@ -79,7 +78,7 @@ function publishPlanning(
  * suspension, replacement readiness, undo/redo and the one write path every entity uses.
  */
 export function createPlanningSessionSlice(
-  isBlockedByViewer: StoreInternals['isBlockedByViewer'],
+  isBlockedByViewer: StoreRules['isBlockedByViewer'],
   transport: PlanningTransport
 ): StateCreator<StoreState, [], [], PlanningSessionSlice> {
   return (set, get) => {
@@ -91,7 +90,7 @@ export function createPlanningSessionSlice(
         ),
       transport,
       onAuthLoss: () => clearPrivatePlanning(true),
-      confirmRestorationCleanup: requestRestorationCleanup,
+      confirmRestorationCleanup: (count, signal) => get().requestRestorationCleanup(count, signal),
       readMasqueradeToken: getMasqueradeToken,
     })
     let tokenEpoch = 0

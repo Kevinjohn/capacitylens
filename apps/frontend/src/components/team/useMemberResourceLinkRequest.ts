@@ -110,7 +110,7 @@ export function useMemberResourceLinkRequests({
     void requestResourceLinkChange(member, companyId, resourceId)
       .then((result) => {
         if (!isCurrent()) return
-        if (result.kind === 'unknown' || result.kind === 'invalid') {
+        if (result.kind === 'unknown') {
           update(userId, { error: m.settings_member_resource_unknown() })
         } else if (result.kind === 'rejected') {
           update(userId, {

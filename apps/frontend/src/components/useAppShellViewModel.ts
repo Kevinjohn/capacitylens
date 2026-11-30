@@ -4,7 +4,7 @@ import { useCompanySummaries } from '@/auth/useCompanySummaries'
 import { useStore } from '@/store/useStore'
 import { useJoinedCompanyHandoff, useSingleCompanyReload } from './app-shell/companyEntry'
 import { useCompanyLocale, useBeforeUnloadWarning, useDocumentTitle } from './app-shell/pageEffects'
-import { useAuditWarning, useNoticeBridge } from './app-shell/shellNotices'
+import { useNoticeBridge } from './app-shell/shellNotices'
 import { useGlobalShortcuts } from './app-shell/globalShortcuts'
 
 /** Owns AppShell's bootstrap handoff, global effects, shortcuts and notice bridge. */
@@ -44,7 +44,6 @@ export function useAppShellViewModel() {
   useBeforeUnloadWarning(dirtyForm)
   useNoticeBridge(notice, setNotice)
   useGlobalShortcuts({ redo, setPaletteOpen, undo })
-  useAuditWarning(setNotice)
 
   return {
     paletteOpen,

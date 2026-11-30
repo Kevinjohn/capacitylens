@@ -1,6 +1,5 @@
 import type { Route } from '@capacitylens/backend/registry'
-import { requestApiResponse } from '@/api/queryClient'
-import { readApiData } from '@/api/readApiData'
+import { requestApi } from '@/api/queryClient'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 
 /** Which getting-started steps the active company has completed. */
@@ -17,12 +16,12 @@ export const gettingStartedApi = {
     companyId: string,
     signal?: AbortSignal
   ): Promise<Route.Response<'api.getting_started.show'>['data']> {
-    const response = await requestApiResponse('api.getting_started.show', {
+    const reply = await requestApi('api.getting_started.show', {
       params: { companyId },
       ...(signal ? { signal } : {}),
     })
-    if (!response.ok) throw new Error(`Getting started read failed (${response.status})`)
-    const result: unknown = await readApiData(response)
+    if (!reply.ok) throw new Error(`Getting started read failed (${reply.failure.status})`)
+    const result: unknown = reply.data.data
     if (!isRecord(result) || typeof result.dismissed !== 'boolean') {
       throw new Error('Getting started response was invalid')
     }
@@ -47,10 +46,10 @@ export const gettingStartedApi = {
    * @throws An `Error` when the server refuses the change.
    */
   async dismiss(companyId: string): Promise<void> {
-    const response = await requestApiResponse('api.getting_started.update', {
+    const reply = await requestApi('api.getting_started.update', {
       params: { companyId },
       body: { dismissed: true },
     })
-    if (!response.ok) throw new Error(`Getting started dismissal failed (${response.status})`)
+    if (!reply.ok) throw new Error(`Getting started dismissal failed (${reply.failure.status})`)
   },
 }

@@ -38,7 +38,7 @@ flowchart TD
   Toolbar -->|Redo| Redo["planningSessionSlice.redoPlanning → api.planning_redo.store"]
   Undo --> Step["Controller passes auth, params and its validation callback to runPlanningHistoryStep"]
   Redo --> Step
-  Step --> Commit["Validate body and run stepPlanningHistory through withActor(auth); check live access, mutation identity and revision"]
+  Step --> Commit["Validate body and run stepPlanningHistory through withActor(signIn); check live access, mutation identity and revision"]
   Commit --> Intent["Select stored inverse or forward for current company, actor, session, page and revision"]
   Intent -->|successful transaction| Receipt["Commit rows, revision, audit and next history; reconcile projected receipt and read"]
   Commit -->|empty history, stale or reused ID| Skip["Refuse without separate history cleanup"]
@@ -55,9 +55,9 @@ The server keeps up to 50 entries for the last writer. A stale refusal refetches
 - [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L14)
 - [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L54)
 - [planningReadiness.ts](../../apps/frontend/src/data/planning/planningReadiness.ts#L14)
-- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L200)
+- [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L199)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L620)
-- [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L136)
+- [planningTransport.ts](../../apps/frontend/src/data/planning/planningTransport.ts#L126)
 - [planning_undo_controller.ts](../../apps/backend/app/controllers/planning_undo_controller.ts#L8)
 - [planning_redo_controller.ts](../../apps/backend/app/controllers/planning_redo_controller.ts#L8)
 - [planning_history_step_service.ts](../../apps/backend/app/services/planning/planning_history_step_service.ts#L20)

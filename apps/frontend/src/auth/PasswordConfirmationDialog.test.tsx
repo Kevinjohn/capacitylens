@@ -7,7 +7,7 @@ import type { PasswordConfirmationRequest } from './PasswordConfirmationDialog'
 
 const request = vi.hoisted(() => vi.fn())
 
-vi.mock('@/data/requestTimeout', () => ({ fetchApi: (...args: unknown[]) => request(...args) }))
+vi.mock('@/api/fetchApi', () => ({ fetchApi: (...args: unknown[]) => request(...args) }))
 
 afterEach(() => request.mockReset())
 

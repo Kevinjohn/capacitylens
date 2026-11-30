@@ -49,4 +49,4 @@ flowchart TD
   main -->|no| outlet["Suspense renders Outlet or AppShellLoader while lazy content loads"]
 ```
 
-**Code references:** [AuthProvider.tsx:33](../../apps/frontend/src/auth/AuthProvider.tsx#L33) · [main.tsx:24](../../apps/frontend/src/main.tsx#L24) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:35](../../apps/frontend/src/components/AppEntryGate.tsx#L35) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)
+**Code references:** [AuthProvider.tsx:64](../../apps/frontend/src/auth/AuthProvider.tsx#L64) · [main.tsx:25](../../apps/frontend/src/main.tsx#L25) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:35](../../apps/frontend/src/components/AppEntryGate.tsx#L35) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)

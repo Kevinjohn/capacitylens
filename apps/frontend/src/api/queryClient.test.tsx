@@ -1,17 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   api,
   clearQueryCacheForScopeChange,
   client,
   buildScopeQueryKey,
   invalidateInactiveReads,
-  requestApiResponse,
+  requestApi,
   scopedQueryOptions,
 } from './queryClient'
 import { setMasqueradeToken } from './masqueradeToken'
-import { readFetchCalls } from '@/test/fetchRequests'
-import { API_BULK_TIMEOUT_MS, API_REQUEST_TIMEOUT_MS } from '@/data/requestTimeout'
+import { createRequestLog, readFetchCalls } from '@/test/fetchRequests'
+import { API_BULK_TIMEOUT_MS, API_REQUEST_TIMEOUT_MS } from '@/api/fetchApi'
 
 describe('same-origin API requests', () => {
   it('keeps API requests rooted when the browser is on a nested account route', async () => {
@@ -45,8 +45,8 @@ describe('same-origin API requests', () => {
     )
     try {
       const fresh = await import('./queryClient')
-      await fresh.requestApiResponse('api.session.show', {})
-      await fresh.requestApiResponse('api.admission_requests.index', {
+      await fresh.requestApi('api.session.show', {})
+      await fresh.requestApi('api.admission_requests.index', {
         query: { status: 'pending' },
       })
       expect(requested.map((url) => new URL(url).origin)).toEqual([
@@ -80,19 +80,72 @@ describe('same-origin API requests', () => {
   })
 })
 
-describe('requestApiResponse', () => {
-  it('returns a refused response with its status and unread body', async () => {
+describe('requestApi', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('returns a refusal with its status and first error entry', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ errors: [{ message: 'Not allowed.' }] }, { status: 403 }))
+      vi.fn(async () =>
+        Response.json(
+          { errors: [{ code: 'E_FORBIDDEN', message: 'Not allowed.' }] },
+          { status: 403 }
+        )
+      )
     )
-    try {
-      const response = await requestApiResponse('api.session.show', {})
-      expect(response.status).toBe(403)
-      expect(await response.json()).toEqual({ errors: [{ message: 'Not allowed.' }] })
-    } finally {
-      vi.unstubAllGlobals()
-    }
+    await expect(requestApi('api.session.show', {})).resolves.toEqual({
+      ok: false,
+      failure: {
+        status: 403,
+        code: 'E_FORBIDDEN',
+        message: 'Not allowed.',
+        body: { errors: [{ code: 'E_FORBIDDEN', message: 'Not allowed.' }] },
+      },
+    })
+  })
+
+  it('keeps the status of a refusal whose body is unreadable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{', { status: 503, headers: { 'content-type': 'application/json' } })
+      )
+    )
+    await expect(requestApi('api.session.show', {})).resolves.toEqual({
+      ok: false,
+      failure: { status: 503, code: undefined, message: undefined, body: null },
+    })
+  })
+
+  it('returns the decoded success body with its status and headers', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          { data: { companyId: 'wayne' } },
+          { status: 201, headers: { 'x-capacitylens-audit-warning': 'true' } }
+        )
+      )
+    )
+    const result = await requestApi('api.session.show', {})
+    if (!result.ok) throw new Error('Expected a success')
+    expect(result.status).toBe(201)
+    expect(result.data).toEqual({ data: { companyId: 'wayne' } })
+    expect(result.headers.get('x-capacitylens-audit-warning')).toBe('true')
+  })
+
+  it('refuses a success whose body is unreadable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{', { status: 200, headers: { 'content-type': 'application/json' } })
+      )
+    )
+    await expect(requestApi('api.session.show', {})).rejects.toThrow(
+      'The server returned an invalid response.'
+    )
   })
 
   it('sends the named route with its parameters, query and JSON body', async () => {
@@ -104,41 +157,43 @@ describe('requestApiResponse', () => {
         return new Response(null, { status: 204 })
       })
     )
-    try {
-      await requestApiResponse('api.members.update', {
-        params: { companyId: 'wayne', userId: 'bruce' },
-        body: { role: 'admin' },
-      })
-      await requestApiResponse('api.company_state.show', {
-        query: { companyId: 'wayne', includeInactive: '1' },
-      })
-      const [update, state] = requests
-      expect(update?.request.method).toBe('PUT')
-      expect(new URL(update?.request.url ?? '').pathname).toBe(
-        '/api/v1/companies/wayne/members/bruce'
-      )
-      expect(update?.request.headers.get('content-type')).toBe('application/json')
-      expect(JSON.parse(update?.body ?? '')).toEqual({ role: 'admin' })
-      expect(new URL(state?.request.url ?? '').search).toBe('?companyId=wayne&includeInactive=1')
-    } finally {
-      vi.unstubAllGlobals()
-    }
+    await requestApi('api.members.update', {
+      params: { companyId: 'wayne', userId: 'bruce' },
+      body: { role: 'admin' },
+    })
+    await requestApi('api.company_state.show', {
+      query: { companyId: 'wayne', includeInactive: '1' },
+    })
+    const [update, state] = requests
+    expect(update?.request.method).toBe('PUT')
+    expect(new URL(update?.request.url ?? '').pathname).toBe(
+      '/api/v1/companies/wayne/members/bruce'
+    )
+    expect(update?.request.headers.get('content-type')).toBe('application/json')
+    expect(JSON.parse(update?.body ?? '')).toEqual({ role: 'admin' })
+    expect(new URL(state?.request.url ?? '').search).toBe('?companyId=wayne&includeInactive=1')
   })
 
-  it('decodes the response body only once, when the caller reads it', async () => {
+  it('sends session and company-list reads with credentials and the caller signal', async () => {
+    const requests = createRequestLog()
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ data: { companyId: 'wayne' } }))
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.record(input, init)
+        return Response.json({ data: [] })
+      })
     )
-    const decode = vi.spyOn(Response.prototype, 'json')
-    try {
-      const response = await requestApiResponse('api.session.show', {})
-      expect(decode).not.toHaveBeenCalled()
-      expect(await response.json()).toEqual({ data: { companyId: 'wayne' } })
-    } finally {
-      decode.mockRestore()
-      vi.unstubAllGlobals()
-    }
+    const controller = new AbortController()
+    await requestApi('api.session.show', { signal: controller.signal })
+    await requestApi('api.companies.index', { signal: controller.signal })
+
+    const sent = await requests.read()
+    expect(sent.map(({ path, method, credentials }) => ({ path, method, credentials }))).toEqual([
+      { path: '/api/v1/auth/me', method: 'GET', credentials: 'include' },
+      { path: '/api/v1/companies', method: 'GET', credentials: 'include' },
+    ])
+    controller.abort()
+    expect(sent.map(({ signal }) => signal.aborted)).toEqual([true, true])
   })
 
   it('throws the native fetch failure when no response arrives', async () => {
@@ -149,11 +204,7 @@ describe('requestApiResponse', () => {
         throw failure
       })
     )
-    try {
-      await expect(requestApiResponse('api.session.show', {})).rejects.toBe(failure)
-    } finally {
-      vi.unstubAllGlobals()
-    }
+    await expect(requestApi('api.session.show', {})).rejects.toBe(failure)
   })
 
   it('applies the requested deadline instead of the interactive one', async () => {
@@ -163,15 +214,14 @@ describe('requestApiResponse', () => {
       vi.fn(async () => Response.json({ data: {} }))
     )
     try {
-      await requestApiResponse('api.session.show', {})
-      await requestApiResponse('api.session.show', {}, API_BULK_TIMEOUT_MS)
+      await requestApi('api.session.show', {})
+      await requestApi('api.session.show', {}, API_BULK_TIMEOUT_MS)
       expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([
         API_REQUEST_TIMEOUT_MS,
         API_BULK_TIMEOUT_MS,
       ])
     } finally {
       timeout.mockRestore()
-      vi.unstubAllGlobals()
     }
   })
 })

@@ -1,21 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const mocks = vi.hoisted(() => ({
-  status: vi.fn<() => Promise<Response>>(),
-  start: vi.fn<() => Promise<Response>>(),
-  end: vi.fn<() => Promise<Response>>(),
-}))
-
-vi.mock('./masqueradeRequests', () => ({
-  masqueradeRequests: {
-    masqueradeStatus: mocks.status,
-    startMasquerade: mocks.start,
-    endMasquerade: mocks.end,
-  },
-}))
-
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { masqueradeApi } from './masqueradeApi'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
+import { readRequestTarget } from '@/test/fetchRequests'
+
+// Each view-as route answers through its own mock: status reads, starts and ends.
+const mocks = {
+  status: vi.fn<(companyId: string | undefined) => Promise<Response>>(),
+  start: vi.fn<() => Promise<Response>>(),
+  end: vi.fn<() => Promise<Response>>(),
+}
 
 const state = {
   companyId: 'a-studio',
@@ -46,7 +39,18 @@ beforeEach(() => {
   mocks.status.mockReset()
   mocks.start.mockReset()
   mocks.end.mockReset()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (input, init) => {
+      const { method, path } = readRequestTarget(input, init)
+      if (method === 'POST') return mocks.start()
+      if (method === 'DELETE') return mocks.end()
+      const companyId = new URL(path, window.location.origin).searchParams.get('companyId')
+      return mocks.status(companyId ?? undefined)
+    })
+  )
 })
+afterEach(() => vi.unstubAllGlobals())
 
 describe('masqueradeApi', () => {
   it('decodes status transported by the account api', async () => {

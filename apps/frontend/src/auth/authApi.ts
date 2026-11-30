@@ -2,8 +2,9 @@ import { readHttpError } from '@capacitylens/shared/api/httpErrors'
 import type { HttpErrorReading } from '@capacitylens/shared/api/httpErrors'
 import type { RequestArgs, ResponseOf } from '@tuyau/core/types'
 import type { registry, Route } from '@capacitylens/backend/registry'
-import { client, requestApiResponse } from '@/api/queryClient'
-import { resolveServerErrorMessage } from '@/lib/errorMessage'
+import { requestApi } from '@/api/queryClient'
+import { UnreadableResponseError } from '@/api/productHttpError'
+import type { ApiFailure } from '@/api/productHttpError'
 import type { ProductRoutes } from '@/api/queryClient'
 
 export interface AuthApiError extends HttpErrorReading {
@@ -19,17 +20,14 @@ type PasswordCredentials = RequestArgs<(typeof registry.routes)['api.session.sto
 
 type PasswordChangeInput = Route.Body<'api.password.update'>
 
-function readErrorMessage(value: unknown, status: number): AuthApiError {
-  const reading = readHttpError(value, `Authentication request failed (${status}).`)
-  return {
-    ...reading,
-    message: resolveServerErrorMessage(reading.code, reading.message),
-    status,
-  }
+function toAuthError({ status, message, body }: ApiFailure): AuthApiError {
+  const entry = readHttpError(body, '')
+  return { ...entry, message: message ?? `Authentication request failed (${status}).`, status }
 }
 
 type AuthRoute = Extract<
   keyof ProductRoutes,
+  | 'api.session.store'
   | 'api.session.show'
   | 'api.session.destroy'
   | 'api.password_confirmations.store'
@@ -50,11 +48,18 @@ async function request<Name extends AuthRoute>(
   name: Name,
   args: RequestArgs<ProductRoutes[Name]>
 ): Promise<AuthApiResult<ResponseOf<ProductRoutes[Name]>['data']>> {
-  const response = await requestApiResponse(name, args)
-  const payload: unknown = await response.json().catch(() => null)
-  if (!response.ok) return { data: null, error: readErrorMessage(payload, response.status) }
-  // A success without a readable envelope carries no data, as an unreadable body did before.
-  return { data: (payload as ResponseOf<ProductRoutes[Name]> | null)?.data ?? null, error: null }
+  const result = await requestApi(name, args).catch((error: unknown) => {
+    // A success without a readable body carries no data.
+    if (error instanceof UnreadableResponseError) return null
+    throw error
+  })
+  if (result === null) return { data: null, error: null }
+  if (!result.ok) return { data: null, error: toAuthError(result.failure) }
+  // A success without an envelope, such as a 204, carries no data.
+  return {
+    data: (result.data as ResponseOf<ProductRoutes[Name]> | null)?.data ?? null,
+    error: null,
+  }
 }
 
 const send = <Name extends AuthRoute>(name: Name, body: Route.Body<Name>) =>
@@ -65,39 +70,7 @@ const send = <Name extends AuthRoute>(name: Name, body: Route.Body<Name>) =>
 /** Typed browser client for the product's session, credential, confirmation and admission endpoints. */
 export const authApi = {
   signIn: {
-    email: async (input: PasswordCredentials) => {
-      const received: { response?: { ok: boolean; status: number; payload: unknown } } = {}
-      const [data, error] = await client
-        .request('api.session.store', {
-          body: input,
-          responseType: 'json',
-          hooks: {
-            afterResponse: [
-              async (_request, _options, response) => {
-                // Ky supplies a clone: retain the original JSON-read fallback and HTTP status
-                // even when Tuyau's later success/error decoding cannot read the body.
-                received.response = {
-                  ok: response.ok,
-                  status: response.status,
-                  payload: await response.json().catch(() => null),
-                }
-              },
-            ],
-          },
-        })
-        .safe()
-      if (received.response && !received.response.ok) {
-        return {
-          data: null,
-          error: readErrorMessage(received.response.payload, received.response.status),
-        }
-      }
-      if (!error) return { data: data.data, error: null }
-      if (received.response) return { data: null, error: null }
-      // Before a response, callers still receive the native fetch or abort failure.
-      if (error.kind === 'network') throw error.cause
-      throw error
-    },
+    email: (input: PasswordCredentials) => request('api.session.store', { body: input }),
   },
   signOut: () => send('api.session.destroy', {}),
   requestPasswordReset: (email: string) => send('api.password_reset_requests.store', { email }),
