@@ -63,9 +63,9 @@ Test paths below are relative to `apps/backend/tests/functional/` unless the ful
 | --- | --- | --- |
 | Cross-company read/write or role escalation | Server membership and role checks on each operation; scoped rows carry `company_id`; protected fields are projected or preserved server-side | `membership/control_data_isolation.spec.ts`, `auth/native_authorization.spec.ts`, `privacy/restricted_replies.spec.ts` |
 | Cross-site request or cached confidential response | Unsafe-origin and Fetch Metadata checks; same-origin policy; `/api/*` responses use `no-store` | `cors_origins.spec.ts`, `http_contract.spec.ts`, `http_parser_regressions.spec.ts` |
-| Credential guessing or password reuse | Product password creation/change/reset enforce 15–128 Unicode code points; Account Kit throttles authentication; product API limits requests; there is no breached-password screening or local MFA | `auth/native_auth_limits.spec.ts`, `auth/password_sessions.spec.ts`; no automated breached-password check |
+| Credential guessing or password reuse | Product password creation/change/reset enforce 15–128 Unicode code points; Account Kit rejects new passwords on its bundled common-password list or containing the account's email address or the product name; Account Kit throttles authentication; product API limits requests; there is no breached-password lookup or local MFA | `auth/native_auth_limits.spec.ts`, `auth/password_sessions.spec.ts`; no automated breached-password check |
 | Password verifier cracking | New and password-replacement hashes use Node scrypt `N=2^14`, `r=8`, `p=5`, meeting the OWASP minimum for the 16 MiB memory target. Legacy hashes remain verifiable; AdonisJS detects their old profile with `needsReHash`, but Account Kit sign-in only verifies and does not automatically rehash them, so they remain unchanged until password replacement | `apps/backend/config/hash.ts`; `apps/backend/tests/unit/hash_configuration.spec.ts` |
-| Stolen session or fixation | Secure, HttpOnly, SameSite session cookies; authentication regenerates the session; server-side session registry expires after 14 days without use; there is no absolute lifetime or concurrent-session cap; password change/reset revokes sessions; an Owner or Admin signs a member they manage out everywhere | `auth/password_sessions.spec.ts`, `membership/member_session_revocation.spec.ts` |
+| Stolen session or fixation | Secure, HttpOnly, SameSite session cookies; authentication regenerates the session; server-side session registry expires after 14 days without use and 90 days after sign-in; there is no concurrent-session cap; password change/reset revokes sessions; an Owner or Admin signs a member they manage out everywhere | `auth/password_sessions.spec.ts`, `membership/member_session_revocation.spec.ts` |
 | View as member used to perform a write | Package admission captures the real actor and target; the product transaction rechecks the live Kit session and company permissions; middleware rejects writes and sensitive reads while active | `auth/masquerade.spec.ts` |
 | Stolen Owner session used for a sensitive operation | Password confirmation is required for ownership transfer, import and anonymisation; confirmations are single-use, time-limited and bound to the user, Kit session, company, action and intent | `membership/ownership_transfer.spec.ts`, `import_apply.spec.ts`, `anonymise.spec.ts` |
 | Forwarded or intercepted invitation link | Invitation expires after seven days; revoking/resending replaces it; preview does not spend it; acceptance confirms the address and still requires admission approval | `auth/invitations.spec.ts`, `auth/admission.spec.ts` |
@@ -83,8 +83,8 @@ Test paths below are relative to `apps/backend/tests/functional/` unless the ful
 ## Residual and accepted risks
 
 - Authentication is password-only. There is no local MFA, identity-provider sign-in, breached-password
-  screening or member session inventory.
-- Sessions use a 14-day sliding idle expiry, have no absolute lifetime, and have no configured
+  lookup or member session inventory. New passwords are screened offline only.
+- Sessions use a 14-day sliding idle expiry and a 90-day absolute expiry, and have no configured
   maximum number of simultaneous sessions. Password changes and
   resets revoke sessions, and an Owner or Admin can sign a member they manage out everywhere.
 - Account Kit's operator commands are registered alongside the product's stricter owner-recovery

@@ -35,6 +35,9 @@ logging, exclude request paths that contain single-use invitation and password-r
 Use `packaging/release/capacitylens.nginx.conf` as a complete site file. Replace the hostname and
 certificate paths, run `nginx -t`, then reload nginx. The file serves static assets from the
 built `apps/backend/build/public` directory and proxies API and `/health/` requests to the local backend.
+It sends the application's HSTS header for the files it serves itself. On plain HTTP it redirects
+page requests to HTTPS and refuses `/api/` and `/health/` requests with `421` rather than
+redirecting them, so a client misconfigured for HTTP fails instead of sending data in the clear.
 Keep its secret-bearing sign-in and invitation paths out of access logs. Do not add a second proxy
 hop that appends untrusted `X-Forwarded-*` values.
 

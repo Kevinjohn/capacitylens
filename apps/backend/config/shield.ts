@@ -29,6 +29,9 @@ export const contentSecurityPolicy = Object.entries(contentSecurityPolicyDirecti
   )
   .join(';')
 
+/** The HSTS header value Shield sends, repeated by the security headers middleware outside the router. */
+export const strictTransportSecurity = 'max-age=31536000; includeSubDomains'
+
 const shieldConfig = defineConfig({
   csp: {
     enabled: true,
@@ -52,10 +55,10 @@ const shieldConfig = defineConfig({
   },
 
   hsts: {
-    // Sent host-only, and only when the public URL is HTTPS.
+    // Sent only when the public URL is HTTPS, with the value the supplied nginx site sends.
     enabled: publicOrigin.secure,
     maxAge: '365 days',
-    includeSubDomains: false,
+    includeSubDomains: true,
   },
 
   contentTypeSniffing: {

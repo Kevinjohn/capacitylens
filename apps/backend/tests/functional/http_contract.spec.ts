@@ -101,14 +101,17 @@ test.group('HTTP proxy, transport and cookie contract', (group) => {
     )
   })
 
-  test('an https public URL sends host-only HSTS for one year', async ({ assert }) => {
+  test('an https public URL sends one-year HSTS covering subdomains', async ({ assert }) => {
     await withServer(
       { CAPACITYLENS_PUBLIC_URL: 'https://capacity.example.test' },
       {},
       async (server) => {
         const reply = await server.send('GET', '/health/live')
         assert.equal(reply.status, 200)
-        assert.strictEqual(reply.headers['strict-transport-security'], 'max-age=31536000')
+        assert.strictEqual(
+          reply.headers['strict-transport-security'],
+          'max-age=31536000; includeSubDomains'
+        )
       }
     )
   })
@@ -175,7 +178,7 @@ test.group('HTTP proxy, transport and cookie contract', (group) => {
         ] as const) {
           assert.strictEqual(
             reply.headers['strict-transport-security'],
-            'max-age=31536000',
+            'max-age=31536000; includeSubDomains',
             `${label} HSTS`
           )
           assert.equal(reply.headers['x-frame-options'], 'DENY', `${label} frame options`)

@@ -7,6 +7,9 @@ import { protectManagedSessionConfig } from '@kevinjohn/adonisjs-account-kit/htt
 /** Sessions end after this long without use, in the Account Kit registry and the native store alike. */
 export const SESSION_IDLE_EXPIRY = '14d'
 
+/** Account Kit ends every session this long after sign-in, however recently it was used. */
+export const SESSION_ABSOLUTE_EXPIRY = '90d'
+
 const secure = publicOrigin.secure
 
 const sessionConfig = defineConfig({

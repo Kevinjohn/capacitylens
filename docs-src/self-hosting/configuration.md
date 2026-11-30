@@ -90,9 +90,12 @@ Compose stack sets `private`, which also trusts peers on private networks (10.0.
 172.16.0.0/12, 192.168.0.0/16 and fc00::/7); use it only when the listener is unreachable from
 anything but the proxy on that network. Keep `APP_URL`
 and `CAPACITYLENS_PUBLIC_URL` aligned with the browser-visible address. An HTTPS public URL makes
-the application send a host-only one-year HSTS header and mark its cookies `Secure`; an HTTP public
-URL sends no HSTS and uses plain cookies. The supplied nginx file leaves HSTS to the application
-and does not configure CSP reporting. Writes are accepted only from the `CAPACITYLENS_PUBLIC_URL`
+the application send a one-year HSTS header that covers subdomains and mark its cookies `Secure`;
+an HTTP public URL sends no HSTS and uses plain cookies. Because the header covers subdomains, a
+browser that visits CapacityLens refuses plain HTTP on every subdomain of its host for a year: give
+CapacityLens its own hostname, such as `capacity.example.com`, rather than a domain whose other
+subdomains still serve plain HTTP. The supplied nginx file sends the same HSTS header for the files
+it serves itself and does not configure CSP reporting. Writes are accepted only from the `CAPACITYLENS_PUBLIC_URL`
 origin and the origins listed in `CAPACITYLENS_CORS_ORIGIN`. List every other browser address
 people use, such as an extra hostname, a LAN IP or a direct port. Listing an origin also allows
 credentialed cross-origin requests from it.

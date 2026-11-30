@@ -188,6 +188,29 @@ it('keeps password mismatch validation in the dialog', async () => {
   expect(changePassword).not.toHaveBeenCalled()
 })
 
+it('shows a screened-out new password against the new password field', async () => {
+  changePassword.mockResolvedValue({
+    data: null,
+    error: {
+      code: 'E_ACCOUNT_KIT_COMMON_PASSWORD',
+      message: 'Choose a less common password.',
+      status: 422,
+    },
+  })
+  renderSecurity({ passwordOpen: true })
+  const current = screen.getByLabelText(m.settings_security_current_password())
+  const next = screen.getByLabelText(m.settings_security_new_password())
+  fireEvent.change(current, { target: { value: 'current-password-2026' } })
+  fireEvent.change(next, { target: { value: '1qaz2wsx3edc4rfv' } })
+  fireEvent.change(screen.getByLabelText(m.settings_security_confirm_password()), {
+    target: { value: '1qaz2wsx3edc4rfv' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: m.settings_security_change_password() }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(m.password_err_common())
+  expect(next).toHaveAttribute('aria-invalid', 'true')
+  expect(current).not.toHaveAttribute('aria-invalid', 'true')
+})
+
 it('clears password values and errors when the dialog closes', async () => {
   function Harness() {
     const [open, setOpen] = useState(true)

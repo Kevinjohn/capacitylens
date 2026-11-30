@@ -6,6 +6,7 @@ import {
   getPasswordLengthFailure,
 } from '@capacitylens/shared/domain/password'
 import { authApi } from '@/auth/authApi'
+import { resolvePasswordScreeningMessage } from '@/auth/passwordScreening'
 import { useFieldError } from '@/hooks/useFieldError'
 import { m } from '@/i18n'
 
@@ -70,7 +71,12 @@ function usePasswordChange({ fail, clear, setMessage, setBusy }: PasswordChangeI
       // A committed update whose follow-up failed still changed the password, so the old inputs are obsolete.
       const committedWithWarning = result.error?.code === 'E_CREDENTIAL_UPDATE_COMMITTED'
       if (result.error && !committedWithWarning) {
-        if (requestGeneration === generation.current) fail('current', result.error.message)
+        // A screened-out new password is reported on the new password; every other refusal on the current one.
+        const screened = resolvePasswordScreeningMessage(result.error.code)
+        if (requestGeneration === generation.current) {
+          if (screened) fail('new', screened)
+          else fail('current', result.error.message)
+        }
         return
       }
       // Completion is authoritative even after dismissal; only the current dialog may receive feedback.

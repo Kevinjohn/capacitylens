@@ -235,7 +235,8 @@ and the tests, not here.
   such as the operator's, creates no membership.
 - Invitations, address confirmation and password resets need configured mail delivery. Without
   it they are refused with an explanation rather than falling back to a copyable link.
-- Sessions end after 14 days without use. Changing or resetting a password ends every session,
+- Sessions end after 14 days without use, and 90 days after sign-in however active they are.
+  Changing or resetting a password ends every session,
   including the current one. An Owner or Admin can sign a member they manage out everywhere; an
   Admin cannot sign out the Owner and nobody uses it on themselves. Password resets by an Owner or
   Admin for other members are deferred; the operator's kit commands cover recovery.
@@ -247,8 +248,10 @@ and the tests, not here.
   account. Credential writes stay with Account Kit.
 - Deleting an account also requires a password confirmation for that action, scoped to the person
   with no company permission and spent just before the deletion.
-- Password hashing uses the framework's default hasher through the kit. There is no breach
-  screening and no custom hashing queue.
+- Password hashing uses the framework's default hasher through the kit. A new password is
+  screened offline only: Account Kit rejects its bundled common-password list, the account's email
+  address or local part, and the product name. There is no breached-password lookup and no custom
+  hashing queue.
 - Production requires an HTTPS public URL; plain HTTP is accepted only for loopback development.
 - The first identity comes from the operator's bootstrap invitation. On an empty installation
   that sole admitted identity names the company in the browser and becomes its Owner, in one
@@ -465,7 +468,8 @@ removed entry retires its number.
 - The repository and the tagged container images are the only distribution channels. Another
   channel, packaging format or platform build needs an owner decision recorded here first.
 - Native Node with a loopback TLS proxy on the same machine is the expected installation. The
-  operator owns that proxy; the server's HSTS header is host-only. Container images are optional
+  operator owns that proxy; the server's HSTS header and the supplied nginx site's both cover
+  subdomains. Container images are optional
   and are a release output only: they are built, smoke-tested and published when a release is
   tagged, never on pull requests or pushes to `main` (#2436 brings the workflows into line). A
   proxy on a separate machine is unsupported for the first release. The Compose stack's

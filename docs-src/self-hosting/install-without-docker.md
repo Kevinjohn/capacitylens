@@ -55,7 +55,16 @@ sudo env NODE_ENV=production HOST=127.0.0.1 PORT=0 LOG_LEVEL=error \
 ```
 
 The server runs from `/opt/capacitylens/apps/backend/build`, which serves the web app and the API.
-The service user needs read access to `/opt/capacitylens`.
+The service user needs read access to `/opt/capacitylens`, but not to the clone's Git metadata.
+Keep `.git` readable by root alone, so a fault in the running server cannot read the repository
+history or remote settings:
+
+```bash
+sudo chmod 700 /opt/capacitylens/.git
+```
+
+Upgrades run `git` with `sudo`, so they are unaffected. If you deploy a copy of the built tree
+without `.git` instead, the same rule is already met.
 
 ### 3. Configure the installation
 

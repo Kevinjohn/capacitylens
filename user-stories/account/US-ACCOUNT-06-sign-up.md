@@ -15,7 +15,7 @@ As an invited person, I want to create my sign-in from an invitation so that I c
 | Name     | Text input     | Required, initially blank and trimmed. Maximum 100 Unicode characters after trimming. |
 | Password | Password input | Required and initially blank. 15–128 Unicode code points.                             |
 
-- **Accept invitation** uses the fixed email from the invitation and is disabled during submission. An existing account keeps the form open with a message to sign in. Invalid or expired link and an unconfirmed submission each offer **Go to App**.
+- **Accept invitation** uses the fixed email from the invitation and is disabled during submission. An existing account keeps the form open with a message to sign in. A password that is too common, or contains the invited email address or the product name, keeps the form open with the server's reason. Invalid or expired link and an unconfirmed submission each offer **Go to App**.
 - Acceptance confirms the email and records invitation evidence. An ordinary company invitation creates the scoped membership with the invited role. The person must still meet the live admission requirements before opening company data.
 - An invitation without a company creates no membership. On an empty installation, the eligible bootstrap identity continues to [company setup](../navigation/US-NAV-14-company-picker-setup.md), which grants Owner. If a company already exists, an unscoped operator invitation can display that company in the preview. For access the person still needs admission and [Join company](US-ACCOUNT-09-limited-access.md) if they have no membership.
 - An accepted response continues to the app's session check. If acceptance succeeded but sign-in did not, sign in with the new password.

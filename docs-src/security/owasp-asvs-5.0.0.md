@@ -5,7 +5,7 @@ description: ASVS 5.0.0 control ledger assessed in 2026 with a 2026-10-27 authen
 
 # OWASP ASVS 5.0.0 complete control ledger
 
-Original assessment date: 2026-08-18. Authentication and related controls amended: 2026-10-27, after the Account Kit cutover. Every Level 1–3 requirement is assessed. Password-only deployments do not meet the Level 2 multi-factor requirement.
+Original assessment date: 2026-08-18. Authentication and related controls amended: 2026-10-27, after the Account Kit cutover. Password screening, absolute session expiry and edge configuration amended: 2026-11-30. Every Level 1–3 requirement is assessed. Password-only deployments do not meet the Level 2 multi-factor requirement.
 Baseline: OWASP Application Security Verification Standard 5.0.0 (May 2025), 345 requirements.
 
 This ledger is an evidence-based source/configuration review, not an OWASP certification. It uses:
@@ -23,7 +23,7 @@ Requirement descriptions are not reproduced here; use the [official ASVS 5.0.0 r
 
 Original 2026-08-18 totals: **200 Pass, 48 Partial, 7 Gap and 90 N/A = 345**. The current
 rows, including the source-backed download assessment in V5.4, total
-**156 Pass, 57 Partial, 14 Gap and 118 N/A = 345**. These counts do not represent certification.
+**160 Pass, 57 Partial, 10 Gap and 118 N/A = 345**. These counts do not represent certification.
 
 ## V1 Encoding and sanitization
 
@@ -51,7 +51,7 @@ rows, including the source-backed download assessment in V5.4, total
 | V3.1 Browser feature model | Evergreen-browser cross-browser suite and security headers; no full incompatible-browser block                                                                                             | —                                                      | V3.1.1         | —   | —              |
 | V3.2 Rendering context     | JSON MIME/nosniff/CORP plus React text rendering and TypeScript module scope                                                                                                               | V3.2.1, V3.2.2, V3.2.3                                 | —              | —   | —              |
 | V3.3 Cookies               | HTTPS emits Secure, Path=/, domain-free `__Host-` cookies; HTTP loopback uses development names; SameSite=Lax, HttpOnly and bounded cookies                                                | V3.3.1, V3.3.2, V3.3.3, V3.3.4, V3.3.5                 | —              | —   | —              |
-| V3.4 Browser headers       | Host-only one-year HSTS for an HTTPS public URL, exact CORS, one application CSP, nosniff, no-referrer, frame denial and COEP/COOP/CORP | V3.4.1, V3.4.2, V3.4.4, V3.4.5, V3.4.6, V3.4.7, V3.4.8 | V3.4.3         | —   | —              |
+| V3.4 Browser headers       | One-year HSTS covering subdomains for an HTTPS public URL, from the backend and the supplied nginx site, exact CORS, one application CSP, nosniff, no-referrer, frame denial and COEP/COOP/CORP | V3.4.1, V3.4.2, V3.4.4, V3.4.5, V3.4.6, V3.4.7, V3.4.8 | V3.4.3         | —   | —              |
 | V3.5 Cross-origin controls | Unsafe Origin/Fetch-Metadata rejection, correct methods, no JSONP/script data, same-origin CORP                                                                                            | V3.5.1, V3.5.2, V3.5.3, V3.5.6, V3.5.7, V3.5.8         | —              | —   | V3.5.4, V3.5.5 |
 | V3.6 External assets       | Runtime JS/CSS/fonts are self-hosted; no CDN runtime dependency                                                                                                                            | V3.6.1                                                 | —              | —   | —              |
 | V3.7 Client behavior       | Supported web platform; preload and incompatible-browser behaviour remain deployment-dependent | V3.7.1, V3.7.2, V3.7.3 | V3.7.4, V3.7.5 | — | — |
@@ -78,8 +78,8 @@ rows, including the source-backed download assessment in V5.4, total
 
 | Section                          | Evidence summary                                                                                                                                                                                                         | Pass                                                                                     | Partial | Gap            | N/A                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------- | -------------- | ------------------------------ |
-| V6.1 Documentation               | Password pathways, throttling, password length and the lack of local MFA are documented; no documented context-specific word list | V6.1.1, V6.1.3 | — | V6.1.2 | — |
-| V6.2 Passwords                   | 15–128, change/current-password flow, no composition rule, paste/managers, exact bytes and no periodic expiry; no context-word enforcement, common-password list or breached-password screening | V6.2.1, V6.2.2, V6.2.3, V6.2.5, V6.2.6, V6.2.7, V6.2.8, V6.2.9, V6.2.10 | — | V6.2.4, V6.2.11, V6.2.12 | — |
+| V6.1 Documentation               | Password pathways, throttling, password length, offline common/context/email screening and the lack of local MFA are documented | V6.1.1, V6.1.2, V6.1.3 | — | — | — |
+| V6.2 Passwords                   | 15–128, change/current-password flow, no composition rule, paste/managers, exact bytes and no periodic expiry; offline common-password, account-email and product-name screening; no breached-password lookup | V6.2.1, V6.2.2, V6.2.3, V6.2.4, V6.2.5, V6.2.6, V6.2.7, V6.2.8, V6.2.9, V6.2.10, V6.2.11 | — | V6.2.12 | — |
 | V6.3 Authentication controls     | API throttling and no default account; failed-challenge indistinguishability across responses and timing remains unproved | V6.3.1, V6.3.2, V6.3.4, V6.3.6 | V6.3.7, V6.3.8 | V6.3.3, V6.3.5 | — |
 | V6.4 Recovery                    | Production setup avoids initial passwords; password reset revokes sessions; stopped-server recovery issues a reset link only for an eligible sole Owner; no product-admin reset flow | V6.4.1, V6.4.2, V6.4.3 | V6.4.6 | — | V6.4.4, V6.4.5 |
 | V6.5 Factor properties | No local authenticator, TOTP enrolment or recovery-code flow | — | — | — | V6.5.1, V6.5.2, V6.5.3, V6.5.4, V6.5.5, V6.5.6, V6.5.7, V6.5.8 |
@@ -91,9 +91,9 @@ rows, including the source-backed download assessment in V5.4, total
 
 | Section                          | Evidence summary                                                                                                                    | Pass                                   | Partial | Gap | N/A |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------- | --- | --- |
-| V7.1 Documentation               | The 14-day inactivity timeout and unlimited concurrent sessions are documented; there is no absolute session lifetime | V7.1.2 | V7.1.1 | — | V7.1.3 |
+| V7.1 Documentation               | The 14-day inactivity timeout, 90-day absolute lifetime and unlimited concurrent sessions are documented | V7.1.2 | V7.1.1 | — | V7.1.3 |
 | V7.2 Token creation/verification | Backend stateful CSPRNG reference sessions; new token on authentication                                                             | V7.2.1, V7.2.2, V7.2.3, V7.2.4         | —       | —   | —   |
-| V7.3 Timeouts                    | Server-enforced 14-day sliding inactivity expiry; no absolute maximum lifetime | V7.3.1 | — | V7.3.2 | — |
+| V7.3 Timeouts                    | Server-enforced 14-day sliding inactivity expiry and 90-day absolute lifetime | V7.3.1, V7.3.2 | — | — | — |
 | V7.4 Termination                 | Sign-out, expiry, account deletion and password change/reset invalidate sessions; an Owner or Admin signs a member they manage out everywhere from Team & access | V7.4.1, V7.4.2, V7.4.3, V7.4.4, V7.4.5 | — | — | — |
 | V7.5 Reauthentication | Password confirmation protects sensitive operations; password confirmations are single-use and bound to the user, session, company, action and intent | V7.5.1, V7.5.3 | — | V7.5.2 | — |
 | V7.6 Federation                  | CapacityLens has no identity-provider session federation; session creation follows explicit user sign-in | V7.6.2 | — | — | V7.6.1 |
@@ -158,7 +158,7 @@ deployment before making a new claim.
 | V13.1 Communication/resources | Communication inventory defines socket/service/work maxima, queue/timeout/refusal behaviour and recovery; deployment certificate/credential rotation remains operator-specific | V13.1.1, V13.1.2                                              | V13.1.3, V13.1.4          | —       | —       |
 | V13.2 Backend communication   | Unprivileged components, no defaults, fixed/configured outbound endpoints; network egress and connection policy require deployment controls                                   | V13.2.2, V13.2.3                                              | V13.2.4, V13.2.5, V13.2.6 | —       | V13.2.1 |
 | V13.3 Secret management       | Docs require secret manager/least privilege/rotation; env delivery is supported, not a vault/HSM or enforced expiry                                                           | —                                                             | V13.3.1, V13.3.2, V13.3.4 | V13.3.3 | —       |
-| V13.4 Production exposure     | `.dockerignore`, production-only dependencies, no debug/reset, no listing/TRACE, intentional health, no detailed backend versions, exact static-file handling                 | V13.4.1, V13.4.2, V13.4.3, V13.4.4, V13.4.5, V13.4.6, V13.4.7 | —                         | —       | —       |
+| V13.4 Production exposure     | `.dockerignore`, root-only `.git` in the native install, production-only dependencies, no debug/reset, no listing/TRACE, intentional health, no detailed backend versions, exact static-file handling                 | V13.4.1, V13.4.2, V13.4.3, V13.4.4, V13.4.5, V13.4.6, V13.4.7 | —                         | —       | —       |
 
 ## V14 Data protection
 
@@ -172,7 +172,7 @@ deployment before making a new claim.
 
 | Section                        | Evidence summary                                                                                                                        | Pass                                                          | Partial | Gap | N/A                       |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------- | --- | ------------------------- |
-| V15.1 Documentation/inventory  | Remediation policy, SBOM/third parties, expensive/risky/dangerous function inventory                                                    | V15.1.1, V15.1.2, V15.1.3, V15.1.4, V15.1.5                   | —       | —   | —                         |
+| V15.1 Documentation/inventory  | Severity-tiered remediation targets in `SECURITY.md`, SBOM/third parties, expensive/risky/dangerous function inventory                                                    | V15.1.1, V15.1.2, V15.1.3, V15.1.4, V15.1.5                   | —       | —   | —                         |
 | V15.2 Components/resources     | Audits/scans, bounded heavy paths, minimal production graph with leak assertion, lockfile-recorded patch, non-root read-only containers | V15.2.1, V15.2.2, V15.2.3, V15.2.4, V15.2.5                   | —       | —   | —                         |
 | V15.3 Defensive implementation | Output projection, no-redirect outbound call, allowlisted fields, trusted proxy, strict TS/types/prototype/parameter handling           | V15.3.1, V15.3.2, V15.3.3, V15.3.4, V15.3.5, V15.3.6, V15.3.7 | —       | —   | —                         |
 | V15.4 Concurrency              | SQLite transaction checks and single-process ownership; no import worker threads or separate worker lock lifecycle; async scrypt uses the shared libuv threadpool and no fairness guard was identified | V15.4.2 | V15.4.4 | — | V15.4.1, V15.4.3 |
@@ -204,19 +204,31 @@ changed rows are supported by the following source evidence:
 
 | Controls | Current evidence |
 | --- | --- |
-| V6.1.2, V6.2.11 | No documented context-specific word list or enforcement against such words was found; current password configuration establishes length only. Both controls are Gap. |
-| V6.2.4, V6.2.12 | Product routes enforce the shared password length bounds; `apps/backend/config/account_kit.ts` enables password flows without common-password or breach screening. `DECISIONS.md` records the absence of breached-password screening. |
+| V6.1.2, V6.2.11 | Superseded 2026-11-30: see the amendment below. |
+| V6.2.12 | Product routes enforce the shared password length bounds; `apps/backend/config/account_kit.ts` sets no breached-password lookup, and `DECISIONS.md` records its absence. V6.2.4 is superseded by the amendment below. |
 | V6.3.7 | Account Kit credential-change notifications are configured in `apps/backend/config/account_kit.ts`; the product exposes password change/reset but no email-change route in `apps/backend/start/routes/auth.ts`. |
 | V6.4.6 | Account Kit operator commands are registered in `apps/backend/adonisrc.ts`; `apps/backend/app/services/operator/owner_recovery_service.ts` adds the stopped-server sole-Owner recovery path and audit. The product has no Admin-triggered reset route. |
 | V6.8, V7.6.1, V9, V10 | `apps/backend/start/routes/auth.ts` registers password sign-in only: no federation or OAuth callback routes. |
-| V7.3.2, V7.5.2 | `apps/backend/config/session.ts` sets a 14-day idle expiry; `apps/backend/config/account_kit.ts` enables session management; `apps/backend/start/routes/auth.ts` has no session inventory route. |
+| V7.5.2 | `apps/backend/start/routes/auth.ts` has no session inventory route. V7.3.2 is superseded by the amendment below. |
 | V7.4.5 | `DELETE /api/v1/companies/:companyId/members/:userId/sessions` in `apps/backend/start/routes/membership.ts` lets an Owner or Admin end every session of a member they manage. `MemberMutationService.revokeSessions` in `apps/backend/app/services/membership/member_mutation_service.ts` authorises `members:manage` and the Access Control management rule (never yourself or the Owner), calls Account Kit's `authentication.sessions.revokeAllForUser` and writes the `member.sessions.revoke` audit entry in one transaction; view-as mode refuses it. `apps/backend/tests/functional/membership/member_session_revocation.spec.ts` covers the role matrix, the target's next request answering 401, audit rollback, request deduplication and view-as refusal. |
-| V7.1.1–V7.1.3 | `apps/backend/config/account_kit.ts` sets a 14-day idle expiry; it does not configure an absolute lifetime or concurrent-session cap. Current docs record the absence of an absolute lifetime but not its risk rationale; unlimited concurrent sessions are allowed with no count-based eviction. No federation exists. |
-| CapacityLens configuration with Account Kit 0.12.0 | The package offers optional absolute session expiry, app-authorised session revocation and password screening. CapacityLens configures 14-day sliding idle expiry alone, uses the app-authorised revocation for Owner and Admin sign-out everywhere and leaves common, context and breach screening off. The product Gap classifications above still apply. |
+| V7.1.1–V7.1.3 | `apps/backend/config/account_kit.ts` sets a 14-day idle expiry and a 90-day absolute lifetime; it does not configure a concurrent-session cap. Current docs record both expiries but not their risk rationale; unlimited concurrent sessions are allowed with no count-based eviction. No federation exists. |
+| CapacityLens configuration with Account Kit 0.12.0 | The package offers optional absolute session expiry, app-authorised session revocation and password screening. CapacityLens configures 14-day sliding idle expiry with a 90-day absolute lifetime, uses the app-authorised revocation for Owner and Admin sign-out everywhere, and enables common, account-email and context screening with breach screening off. |
 | V7.5.3 | `@kevinjohn/adonisjs-confirm-action-with-password` binds single-use, five-minute password confirmations to user, Kit session, live credential revision, company, action and intent; host authorization is rechecked through `authorizePasswordConfirmation` in `apps/backend/app/services/auth/password_confirmation_service.ts`, which `apps/backend/config/password_confirmations.ts` hands to the package. |
 | V11.3 | `apps/backend/config/encryption.ts` declares AES-256-GCM using `APP_KEY`; no application call site proving which stored data uses it was identified, so the classifications remain Partial. |
 | V11.4.1–V11.4.4 | SHA-256 is used for token and intent digests (approved hash and adequate digest length); password scrypt meets the selected OWASP minimum profile (Met); the application does not derive encryption keys from passwords (N/A). |
 | V16.3.1, V16.3.3 | `apps/backend/app/middleware/request_logging_middleware.ts` and `apps/backend/app/services/auth/password_sign_in_service.ts` are opt-in and record request completion plus password sign-in success, credential failure and throttling with a shared `request_id`; other authorization/confirmation/validation/Kit failures are not individually logged, so V16.3.3 is Partial. |
+
+## Security hardening amendment (2026-11-30)
+
+| Controls | Current evidence |
+| --- | --- |
+| V3.4.1 — Pass | `apps/backend/config/shield.ts` sends `max-age=31536000; includeSubDomains` for an HTTPS public URL (`apps/backend/tests/functional/http_contract.spec.ts`). nginx serves the web app without the backend, so `packaging/release/capacitylens.nginx.conf` sends the same header from its TLS site; `packaging/release/release-files.test.mjs` asserts the value. |
+| V6.1.2, V6.2.11 — Pass | `apps/backend/config/account_kit.ts` sets `rejectAccountEmail` and `contextWords` (`capacitylens`, `capacity lens`); `DECISIONS.md` and `docs-src/security/control-inventories.md` document the rule. `apps/backend/tests/functional/auth/password_sessions.spec.ts` shows the email address, its local part and both product terms refused. |
+| V6.2.4 — Pass | `apps/backend/config/account_kit.ts` sets `rejectCommon`, Account Kit's offline bundled common-password list; the same spec shows a listed password refused. |
+| V7.3.2 — Pass | `SESSION_ABSOLUTE_EXPIRY` (`90d`) in `apps/backend/config/session.ts` is Account Kit's `sessionManagement.absoluteExpiry`. `password_sessions.spec.ts` shows a recently used sign-in refused 90 days after it began and a touch never extending past that deadline. |
+| V13.4.1 — Pass | `docs-src/self-hosting/install-without-docker.md` keeps the clone's `.git` readable by root alone, or deploys the built tree without it; no runtime code reads Git metadata. |
+| V14.2.1 — Partial | Invitation API bearers remain in URL paths; moving them out is deferred in [#2670](https://github.com/Kevinjohn/capacitylens/issues/2670). |
+| V15.1.1 — Pass | `SECURITY.md` sets best-effort remediation targets by severity alongside the acknowledgement target. |
 
 ## Input-boundary evidence update (2026-10-10)
 
@@ -242,12 +254,12 @@ not claims that input validation alone completes another control.
 | --- | --- |
 | V1.1.1, V1.5.3 — Partial | Maintainers must audit every parser and downstream encoding context, including Account Kit password and recovery request bodies, against the maintained parser contracts; the application scan does not cover `/api/v1/auth/`. |
 | V1.3.11 — Partial | Account addresses are validated and handed to structured `nodemailer` fields. The review has not proved every user-controlled SMTP field and transport library behaviour against header injection. |
-| V4.1.2 — Partial | Historical 2026-10-10 proxy evidence; current product routes call Account Kit directly and have no authentication proxy. Reassess deployed HTTP redirect behaviour separately. |
+| V4.1.2 — Partial | The supplied nginx site refuses plain-HTTP `/api/` and `/health/` with `421` and redirects only page requests (`packaging/release/capacitylens.nginx.conf`, asserted by `packaging/release/release-files.test.mjs`). The Caddy example relies on Caddy's automatic redirect, which also redirects API requests, so the control stays Partial until that edge refuses them too. |
 | V4.1.3, V4.2.1–V4.2.4 — Partial | Historical 2026-10-10 proxy evidence. Current product routes call Account Kit directly and have no authentication proxy; deployed proxy/Node framing and trusted-forwarding still require deployment evidence. |
 | V4.2.5 — Partial | Maintainers must bound constructed outbound URI and header fields against each receiving service's accepted size; transport response limits do not establish that request-side property. |
 | V5.2.2 — Partial | Import parses and validates JSON content, while the file chooser's `.json` hint does not enforce extension/content agreement. Maintainers would need an explicit filename and content check for this control. |
 | V5.4.1, V5.4.2 — Pass | Current export implementation supersedes the 2026-10-10 download evidence. `apps/backend/app/controllers/company_export_controller.ts` sends role-projected JSON with a fixed `Content-Disposition` filename, `capacitylens-data.json`. The filename has no user input. The browser reads the response and saves a Blob with that same filename. |
-| V6.2.4, V6.2.12 — Gap | There is no common-password list or breached-password screening at product password routes. |
+| V6.2.12 — Gap | There is no breached-password screening at product password routes; the offline common-password list closes V6.2.4. |
 | V6.4.6 — Partial | A host operator can issue a Kit reset link, but an application Admin cannot initiate this flow in the product. |
 | V6.3.8 — Partial | Generic messages alone do not prove indistinguishable response codes and timing across sign-in, sign-up and recovery. Maintainers need differential boundary tests and timing assessment. |
 | V6.3.3, V6.3.5 — Gap | Password-only access does not meet the multi-factor requirement; suspicious-attempt notices are absent. |
@@ -259,4 +271,4 @@ not claims that input validation alone completes another control.
 
 ## Interpretation
 
-CapacityLens supports password sign-in only and has no local multi-factor authentication or breached-password screening. It therefore does not meet V6.3.3 L2. A Gap in a Level 3-only requirement documents a higher-assurance boundary rather than an L2 failure. Partial/Gap controls remain real limitations, including broader authorisation-event coverage, URL bearer links and deployment public-TLS/secret/log/storage evidence.
+CapacityLens supports password sign-in only and has no local multi-factor authentication or breached-password lookup. It therefore does not meet V6.3.3 L2. A Gap in a Level 3-only requirement documents a higher-assurance boundary rather than an L2 failure. Partial/Gap controls remain real limitations, including broader authorisation-event coverage, URL bearer links and deployment public-TLS/secret/log/storage evidence.
