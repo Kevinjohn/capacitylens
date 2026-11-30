@@ -23,10 +23,7 @@ router
           .prefix('/companies/:companyId')
           .use(middleware.companyScope())
       })
-      .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
-      ])
+      .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
     router
       .group(() => {
         router.get('/preview', [controllers.InvitationLinks, 'show'])
@@ -45,16 +42,10 @@ router
             router.post('/requests', [controllers.AdmissionRequests, 'store'])
             router.post('/requests/:userId/decisions', [controllers.AdmissionDecisions, 'store'])
           })
-          .use([
-            middleware.accountGate({ access: 'limited' }),
-            middleware.auth({ guards: ['web_effective'] }),
-          ])
+          .use(middleware.auth({ guards: ['web_effective'], access: 'limited' }))
         router
           .post('/membership', [controllers.Memberships, 'store'])
-          .use([
-            middleware.accountGate({ access: 'admitted' }),
-            middleware.auth({ guards: ['web_effective'] }),
-          ])
+          .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
       })
       .prefix('/admission')
 
@@ -65,8 +56,7 @@ router
       })
       .prefix('/companies/:companyId/members/:userId/resource-link')
       .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
+        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
         middleware.companyScope(),
       ])
   })

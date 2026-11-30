@@ -13,10 +13,7 @@ router
         router.post('/', [controllers.Imports, 'store'])
       })
       .prefix('/import')
-      .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
-      ])
+      .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
   })
   .prefix(apiPrefix)
   .as('api')

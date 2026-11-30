@@ -11,8 +11,7 @@ router
         router.post('/companies/:companyId/example-data', [controllers.ExampleData, 'store'])
       })
       .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
+        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
         middleware.companyScope(),
       ])
   })

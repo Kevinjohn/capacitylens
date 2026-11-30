@@ -12,10 +12,7 @@ router
         router.post('/installation/company', [controllers.FirstCompanySetup, 'store'])
         router.get('/companies', [controllers.Companies, 'index']).use(sensitive())
       })
-      .use([
-        middleware.accountGate({ access: 'admitted' }),
-        middleware.auth({ guards: ['web_effective'] }),
-      ])
+      .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
   })
   .prefix(apiPrefix)
   .as('api')

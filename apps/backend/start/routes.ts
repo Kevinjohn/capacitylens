@@ -32,10 +32,7 @@ router
   .group(() => {
     router
       .get('/*', [controllers.NotFound])
-      .use([
-        middleware.accountGate({ access: 'limited' }),
-        middleware.auth({ guards: ['web_effective'] }),
-      ])
+      .use(middleware.auth({ guards: ['web_effective'], access: 'limited' }))
   })
   .prefix(apiPrefix)
   .as('api')

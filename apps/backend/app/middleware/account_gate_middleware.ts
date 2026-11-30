@@ -21,8 +21,9 @@ export type GatedRouteAccess = 'limited' | 'admitted'
 /**
  * Applies a route's account gate before the handler runs: Account Kit's managed guard checks the
  * sign-in, and admission on product routes. The route's group, or the route itself, names the check
- * with the `access` option; a route without the gate is public, and its handler answers a signed-out
- * caller itself. Handlers still verify the actor inside their own transaction.
+ * with the `access` option of the `auth` named middleware, which runs this gate first; a route
+ * without the gate is public, and its handler answers a signed-out caller itself. Handlers still
+ * verify the actor inside their own transaction.
  */
 export default class AccountGateMiddleware {
   async handle(ctx: HttpContext, next: NextFn, options: { access: GatedRouteAccess }) {
