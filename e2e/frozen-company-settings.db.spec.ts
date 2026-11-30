@@ -22,8 +22,8 @@ async function visibleScheduleWeekday(page: Page): Promise<number> {
   return new Date(`${date}T12:00:00Z`).getUTCDay()
 }
 
-// The server rejects direct typed updates to frozen company fields. The read-only Settings summary
-// is a convenience; server enforcement also applies when a client bypasses the UI.
+// The server rejects direct typed updates to frozen calendar fields. Settings keeps those values
+// read-only while allowing the company name to be edited.
 
 test.describe('database-backed frozen company settings (P1.14)', () => {
   test('direct PATCHes of frozen fields are rejected and language-only updates fail schema validation', async ({
@@ -129,7 +129,7 @@ test.describe('single-company production entry', () => {
 test.describe('first-install calendar settings', { tag: '@engine' }, () => {
   test.use({ contextOptions: { reducedMotion: 'reduce', timezoneId: 'Europe/London' } })
 
-  test('captures week start and time zone, then presents their read-only Settings summary', async ({
+  test('captures week start and time zone, then presents company name and fixed calendar settings', async ({
     page,
   }) => {
     await openFirstCompanySetup(page)
@@ -150,12 +150,17 @@ test.describe('first-install calendar settings', { tag: '@engine' }, () => {
     const summary = page
       .getByRole('heading', { name: 'Company details' })
       .locator('xpath=ancestor::*[@data-slot="settings-row"]')
-    await expect(summary.getByRole('row', { name: 'Company name Queen Industries' })).toBeVisible()
+    await expect(summary.getByRole('textbox', { name: 'Company name' })).toHaveValue(
+      'Queen Industries'
+    )
     await expect(summary.getByRole('row', { name: 'Week starts on Sunday' })).toBeVisible()
     await expect(
       summary.getByRole('row', { name: /Time zone London.*Europe\/London.*(?:BST|GMT)/ })
     ).toBeVisible()
     await page.reload()
+    await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
+      'Queen Industries'
+    )
     await expect(summary.getByRole('row', { name: 'Week starts on Sunday' })).toBeVisible()
     await page.getByRole('link', { name: 'Schedule', exact: true }).click()
     await expect.poll(async () => visibleScheduleWeekday(page)).toBe(0)
