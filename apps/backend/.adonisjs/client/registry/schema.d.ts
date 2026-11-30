@@ -529,13 +529,13 @@ export interface Registry {
     }
   }
   'api.invitation_links.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/api/v1/invitations/:token/preview'
+    methods: ["POST"]
+    pattern: '/api/v1/invitations/preview'
     types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/invitation').showInvitationLinkValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/invitation').showInvitationLinkValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/invitation').showInvitationLinkValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitation_links_controller').default['show']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitation_links_controller').default['show']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitation_links_controller').default['show']>>>
@@ -543,11 +543,11 @@ export interface Registry {
   }
   'api.invitation_acceptances.store': {
     methods: ["POST"]
-    pattern: '/api/v1/invitations/:token/acceptance'
+    pattern: '/api/v1/invitations/acceptance'
     types: {
       body: ExtractBody<InferInput<(typeof import('#validators/invitation').acceptInvitationSignUpValidator)>>
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
+      paramsTuple: []
+      params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/invitation').acceptInvitationSignUpValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitation_acceptances_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitation_acceptances_controller').default['store']>>>

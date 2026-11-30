@@ -31,18 +31,22 @@ test.group('authenticated first company setup', (group) => {
   /** The fresh-install journey: the printed bootstrap link, accepted with a password. */
   async function acceptBootstrap(client: ApiClient) {
     const token = await bootstrapInvitation(email)
-    const preview = await client.visit('api.invitation_links.show', { token }).send()
+    const preview = await client
+      .visit('api.invitation_links.show')
+      .header('sec-fetch-site', 'same-origin')
+      .json({ token })
+      .send()
     preview.assertStatus(200)
     const oversized = await client
-      .visit('api.invitation_acceptances.store', { token })
+      .visit('api.invitation_acceptances.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({ name: '𐐀'.repeat(101), password })
+      .json({ token, name: '𐐀'.repeat(101), password })
       .send()
     oversized.assertStatus(422)
     const accepted = await client
-      .visit('api.invitation_acceptances.store', { token })
+      .visit('api.invitation_acceptances.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({ name: '𐐀'.repeat(100), password })
+      .json({ token, name: '𐐀'.repeat(100), password })
       .send()
     accepted.assertStatus(201)
     rememberSessionCookie(accepted)
@@ -76,9 +80,9 @@ test.group('authenticated first company setup', (group) => {
     assert.isTrue(before.body().data.companySetupRequired)
     assert.lengthOf(await db.from('memberships'), 0, 'the bootstrap role grants nothing')
     const reused = await client
-      .visit('api.invitation_acceptances.store', { token })
+      .visit('api.invitation_acceptances.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({ name: 'Bruce Wayne', password })
+      .json({ token, name: 'Bruce Wayne', password })
       .send()
     reused.assertStatus(400)
     const setup = await setUp(client, cookie, '  Wayne   Enterprises ')
@@ -222,9 +226,9 @@ test.group('authenticated first company setup', (group) => {
     const [signedUp, accepted] = await Promise.allSettled([
       signUp('harley@wayne.example'),
       client
-        .visit('api.invitation_acceptances.store', { token })
+        .visit('api.invitation_acceptances.store')
         .header('sec-fetch-site', 'same-origin')
-        .json({ name: 'Bruce Wayne', password })
+        .json({ token, name: 'Bruce Wayne', password })
         .send(),
     ])
     assert.equal(signedUp.status, 'rejected')

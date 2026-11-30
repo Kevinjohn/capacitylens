@@ -149,9 +149,17 @@ export async function fixtureSession(userId: string, expiresAt = '2999-01-01T00:
   return Number(id)
 }
 
-/** The proof token in an Account Kit action link: its `token` query value, else its last segment. */
+/** The proof token in an Account Kit action link. */
 export function linkToken(url: string) {
   const parsed = new URL(url)
+  if (parsed.pathname === '/invitation') {
+    const token = new URLSearchParams(parsed.hash.slice(1)).get('token')
+    if (token && !parsed.search) return token
+    throw new Error('Expected the invitation bearer in the link fragment.')
+  }
+  if (parsed.pathname.startsWith('/invitation/')) {
+    throw new Error('Expected the fixed invitation landing path.')
+  }
   return parsed.searchParams.get('token') ?? parsed.pathname.split('/').filter(Boolean).at(-1)!
 }
 

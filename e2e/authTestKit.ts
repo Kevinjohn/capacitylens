@@ -659,7 +659,8 @@ function printOperatorLink(args: string[], label: string): string {
     throw new Error(`Operator ${label} fixture failed (${result.status ?? 'spawn'}).`)
   const link = /"url":"([^"]+)"/.exec(result.stdout)?.[1]
   if (!link) throw new Error(`The operator ${label} command printed no link.`)
-  return new URL(link).pathname
+  const { pathname, hash } = new URL(link)
+  return pathname + hash
 }
 
 function operatorFixtureEnvironment(): NodeJS.ProcessEnv {

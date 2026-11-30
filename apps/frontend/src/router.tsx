@@ -1,8 +1,8 @@
 /* eslint-disable react-refresh/only-export-components -- route config, not a component module */
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useLayoutEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom'
-import { PUBLIC_AUTH_ENTRY_PATHS } from './auth/authEntryRoute'
+import { PUBLIC_AUTH_ENTRY_PATHS, takeInvitationToken } from './auth/authEntryRoute'
 import { AppShell } from './components/AppShell'
 import { SchedulerView } from './components/scheduler/SchedulerView'
 import { RouteError } from './components/common/ErrorBoundary'
@@ -166,6 +166,21 @@ function ActivityRoute() {
   return <ActivityList {...(selectedActivityId === undefined ? {} : { selectedActivityId })} />
 }
 
+// Clear the fragment before the router records the initial location.
+let invitationToken = takeInvitationToken()
+
+function InvitationRoute() {
+  const [token] = useState(() => invitationToken)
+  useLayoutEffect(() => {
+    invitationToken = undefined
+  }, [])
+  return (
+    <Suspense fallback={<RouteLoading />}>
+      <InviteAccept token={token} />
+    </Suspense>
+  )
+}
+
 /** Defines the application routes and their authentication and error boundaries. */
 export const router = createBrowserRouter([
   {
@@ -208,11 +223,7 @@ export const router = createBrowserRouter([
     // cannot wrap invitation acceptance before a company is selected.
     path: PUBLIC_AUTH_ENTRY_PATHS.invitation,
     errorElement: <RouteError />,
-    element: (
-      <Suspense fallback={<RouteLoading />}>
-        <InviteAccept />
-      </Suspense>
-    ),
+    element: <InvitationRoute />,
   },
   {
     // Address confirmation links open signed out or on the limited screen for an unconfirmed address.

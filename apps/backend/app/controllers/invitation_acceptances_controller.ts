@@ -34,7 +34,7 @@ export default class InvitationAcceptancesController {
     let email: string
     try {
       const user = await accountKit.invitations.accept({
-        token: body.params.token,
+        token: body.token,
         password: body.password,
         registrationData: { name },
       })

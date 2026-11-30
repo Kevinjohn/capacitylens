@@ -111,7 +111,7 @@ function bootstrapToken() {
   const url = /"url":"([^"]+)"/.exec(output)?.[1]
   if (!url) throw new Error('Auth E2E bootstrap did not print an invitation link.')
   const link = new URL(url)
-  return link.searchParams.get('token') ?? link.pathname.split('/').filter(Boolean).at(-1)
+  return new URLSearchParams(link.hash.slice(1)).get('token')
 }
 
 const baselineToken = flavour === 'auth' ? bootstrapToken() : undefined
@@ -160,11 +160,15 @@ child.on('exit', (code, signal) => {
 
 async function establishAuthFixtureBaseline(signal) {
   const origin = env.CAPACITYLENS_PUBLIC_URL
-  const setup = await fetch(`${origin}/api/v1/invitations/${baselineToken}/acceptance`, {
+  const setup = await fetch(`${origin}/api/v1/invitations/acceptance`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
     signal,
-    body: JSON.stringify({ name: 'Clark Kent', password: 'auth-e2e-password-2026' }),
+    body: JSON.stringify({
+      token: baselineToken,
+      name: 'Clark Kent',
+      password: 'auth-e2e-password-2026',
+    }),
   })
   if (setup.status !== 201)
     throw new Error(`Auth E2E baseline owner setup failed (${setup.status}).`)

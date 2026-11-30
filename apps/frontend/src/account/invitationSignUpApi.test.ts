@@ -66,7 +66,7 @@ describe('invitation sign-up client', () => {
     ).resolves.toEqual(result)
   })
 
-  it('reads and accepts the encoded invitation token', async () => {
+  it('sends the invitation bearer in each request body', async () => {
     answer(new Response(null, { status: 404 }))
     await readInvitationPreview('token / one')
     const [preview] = await requests.read()
@@ -75,14 +75,19 @@ describe('invitation sign-up client', () => {
     const [acceptance] = await requests.read()
 
     expect(preview).toMatchObject({
-      method: 'GET',
-      path: '/api/v1/invitations/token%20%2F%20one/preview',
+      method: 'POST',
+      path: '/api/v1/invitations/preview',
+      body: JSON.stringify({ token: 'token / one' }),
       credentials: 'include',
     })
     expect(acceptance).toMatchObject({
       method: 'POST',
-      path: '/api/v1/invitations/token%20%2F%20one/acceptance',
-      body: JSON.stringify({ name: 'New user', password: 'example-password' }),
+      path: '/api/v1/invitations/acceptance',
+      body: JSON.stringify({
+        name: 'New user',
+        password: 'example-password',
+        token: 'token / one',
+      }),
     })
   })
 })

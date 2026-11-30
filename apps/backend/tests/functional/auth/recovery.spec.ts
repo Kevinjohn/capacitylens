@@ -82,8 +82,8 @@ test.group('password recovery', (group) => {
   }) => {
     const token = 'x'.repeat(513)
     const refusals = [
-      await client.visit('api.invitation_links.show', { token }).send(),
-      await post(client.visit('api.invitation_acceptances.store', { token }), {}),
+      await post(client.visit('api.invitation_links.show'), { token }),
+      await post(client.visit('api.invitation_acceptances.store'), { token }),
       await post(client.visit('api.password_resets.show'), {}),
       await post(client.visit('api.password_resets.update'), {}),
       await post(client.visit('api.email_verifications.show'), {}),

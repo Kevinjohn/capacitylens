@@ -6,7 +6,7 @@ export type PublicAuthEntry = 'password-reset' | 'invitation' | 'email-verificat
 /** Route patterns for token-based public authentication entries. */
 export const PUBLIC_AUTH_ENTRY_PATHS = {
   passwordReset: '/reset-password/:token',
-  invitation: '/invitation/:token',
+  invitation: '/invitation',
   emailVerification: '/verify-email/:token',
 } as const
 
@@ -17,4 +17,12 @@ export function resolvePublicAuthEntry(pathname: string): PublicAuthEntry {
   if (matchPath(PUBLIC_AUTH_ENTRY_PATHS.invitation, pathname)) return 'invitation'
   if (matchPath(PUBLIC_AUTH_ENTRY_PATHS.emailVerification, pathname)) return 'email-verification'
   return null
+}
+
+/** Takes the emailed invitation proof out of the current history entry before the app starts. */
+export function takeInvitationToken(): string | undefined {
+  const { pathname, hash, search } = window.location
+  if (!hash || resolvePublicAuthEntry(pathname) !== 'invitation') return undefined
+  window.history.replaceState(window.history.state, '', pathname + search)
+  return new URLSearchParams(hash.slice(1)).get('token') ?? undefined
 }

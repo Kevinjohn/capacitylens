@@ -16,8 +16,10 @@ export default class InvitationLinksController {
 
   /** What the link offers, without spending it. */
   async show({ request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(showInvitationLinkValidator)
-    const invitation = await accountKit.invitations.inspect({ token: params.token })
+    const { token } = await request.validateUsing(showInvitationLinkValidator, {
+      data: request.body(),
+    })
+    const invitation = await accountKit.invitations.inspect({ token })
     if (!invitation) throw new UnknownInvitationLinkException()
     const { companyId, companyName } = await this.#installationCompany.getInstallationCompany()
     return serialize({

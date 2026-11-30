@@ -216,12 +216,12 @@ test.group('company initialize command', () => {
       const bootstrap = f.command(['admission:bootstrap', credentials.email, '--role=viewer'])
       assert.equal(bootstrap.status, 0, bootstrap.output)
       const { url } = JSON.parse(bootstrap.stdout.trim()) as { url: string }
-      const token = new URL(url).pathname.split('/').at(-1)!
+      const token = new URLSearchParams(new URL(url).hash.slice(1)).get('token')
       await withOperatorServer(f, async (origin) => {
-        const accepted = await fetch(`${origin}/api/v1/invitations/${token}/acceptance`, {
+        const accepted = await fetch(`${origin}/api/v1/invitations/acceptance`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
-          body: JSON.stringify({ password: credentials.password, name: 'Bruce Wayne' }),
+          body: JSON.stringify({ token, password: credentials.password, name: 'Bruce Wayne' }),
         })
         assert.equal(accepted.status, 201, await accepted.text())
       })

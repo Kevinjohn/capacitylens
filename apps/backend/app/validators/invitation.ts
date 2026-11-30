@@ -9,7 +9,7 @@ import {
   displayName,
   passwordLength,
   positiveIdParam,
-  tokenParam,
+  bearerToken,
   userAgentHeaders,
 } from '#validators/request_rules'
 
@@ -35,16 +35,16 @@ export const acceptInvitationSignUpValidator = vine.create(
         .use(displayName())
         .transform((value) => value.trim()),
       password: vine.string().use(passwordLength()),
-      params: vine.object({ token: tokenParam() }),
+      token: vine.string().use(bearerToken()),
       headers: userAgentHeaders(),
     })
-    .use(allowedFields({ fields: ['name', 'password', ...REQUEST_CONTEXT_FIELDS] }))
+    .use(allowedFields({ fields: ['token', 'name', 'password', ...REQUEST_CONTEXT_FIELDS] }))
 )
 
-/** What an invitation link offers; the token is the route's. */
-export const showInvitationLinkValidator = vine.create({
-  params: vine.object({ token: tokenParam() }),
-})
+/** What an invitation link offers. */
+export const showInvitationLinkValidator = vine.create(
+  vine.object({ token: vine.string().use(bearerToken()) }).use(allowedFields({ fields: ['token'] }))
+)
 
 export const listInvitationsValidator = vine.create({
   params: vine.object({ companyId: companyIdParam() }),

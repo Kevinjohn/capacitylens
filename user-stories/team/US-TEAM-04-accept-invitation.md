@@ -10,6 +10,7 @@ As an invited person, I want to check the invitation before accepting it so that
 
 ## Acceptance criteria
 
+- The browser removes the invitation fragment from the address bar before preview. Reloading the page requires opening the original link again.
 - A valid link shows its fixed email and **Invitation role**. Where a company exists, the **Company** row shows the installation's company and the role comes from the invitation. Before setup the role text is **Company setup** and the company row is absent.
 - The preview leaves the link usable. Its company information describes the installation and does not determine whether the invitation acceptance creates a membership. [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md) owns the form, acceptance and next steps.
 - An invalid or expired link shows an error and **Go to App**. If the preview cannot be read, the page reports the unavailable status or network error and offers the same exit.
@@ -31,7 +32,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  page["InviteAccept calls readInvitationPreview for the URL token"] --> endpoint["InvitationLinksController.show validates token and calls Account Kit inspect"]
+  page["Read and remove the invitation fragment"] --> endpoint["POST preview with the bearer in the body; validate and call Account Kit inspect"]
   endpoint -->|Valid| company["Read the installation company and serialize email, company and role context"]
   company --> form["InviteAccept renders the form and preview"]
   endpoint -->|HTTP 400 or 404| invalid["Render invalid invitation"]

@@ -1,6 +1,5 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { isRole } from '@capacitylens/shared/account/types'
 import {
@@ -41,23 +40,18 @@ function describeSignUpError(name: string, password: string): string | null {
   return null
 }
 
-/** Accepts an emailed invitation by creating a password identity for its address, then signs in. */
-export function InviteAccept() {
-  const { token } = useParams<{ token: string }>()
-  // React Router may keep this element while only `:token` changes; never carry state across links.
-  return <InviteAcceptForToken key={token ?? ''} token={token} />
-}
-
 function buildInitialState(token: string | undefined): State {
   return token ? { kind: 'checking' } : { kind: 'failed', message: m.invite_err_missing_token() }
 }
 
 function useInvitePreview(token: string | undefined) {
   const [state, setState] = useState<State>(() => buildInitialState(token))
+  const preview = useRef<ReturnType<typeof readInvitationPreview> | null>(null)
   useEffect(() => {
     if (!token) return
     let current = true
-    readInvitationPreview(token)
+    preview.current ??= readInvitationPreview(token)
+    preview.current
       .then((result) => {
         if (!current) return
         setState(
@@ -70,8 +64,7 @@ function useInvitePreview(token: string | undefined) {
               }
         )
       })
-      .catch((failure: unknown) => {
-        console.warn('InviteAccept: preview failed', failure)
+      .catch(() => {
         if (current) setState({ kind: 'failed', message: m.invite_err_network() })
       })
     return () => {
@@ -81,7 +74,8 @@ function useInvitePreview(token: string | undefined) {
   return [state, setState] as const
 }
 
-function InviteAcceptForToken({ token }: { token: string | undefined }) {
+/** Accepts an emailed invitation by creating a password identity for its address, then signs in. */
+export function InviteAccept({ token }: { token: string | undefined }) {
   const [state, setState] = useInvitePreview(token)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -123,9 +117,8 @@ function InviteAcceptForToken({ token }: { token: string | undefined }) {
           : (result.message ?? m.invite_err_failed())
       )
       setState({ kind: 'form', preview })
-    } catch (failure) {
-      // The account may exist; a retry would spend nothing useful and report a misleading invalid link.
-      console.error('InviteAccept: sign-up failed', failure)
+    } catch {
+      // The account may exist, so send the person to sign in.
       setPassword('')
       setState({ kind: 'uncertain' })
     }

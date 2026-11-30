@@ -41,7 +41,7 @@ flowchart TD
 flowchart TD
   form["InviteAccept renders the form after readInvitationPreview succeeds"] -->|Valid draft| api["signUpWithInvitation calls InvitationAcceptancesController.store"]
   form -->|Invalid draft| field["Show form error"]
-  api --> controller["Validate token, name and password"]
+  api --> controller["Validate bearer, name and password from the body"]
   controller --> kit["Account Kit accepts the bearer, creates a confirmed identity and calls withInvitationEvidence"]
   controller -->|Ordinary refusal| field
   kit -->|Expired or invalid| invalid["Show link error and Go to App"]

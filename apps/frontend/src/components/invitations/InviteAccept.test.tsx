@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { StrictMode } from 'react'
 import type { ProductHttpErrorBody } from '@capacitylens/shared/api/httpErrors'
 import { InviteAccept } from './InviteAccept'
 import { createRequestLog, readRequestTarget } from '@/test/fetchRequests'
@@ -32,11 +32,9 @@ const preview = {
 
 function renderPage() {
   render(
-    <MemoryRouter initialEntries={['/invitation/single-use-token']}>
-      <Routes>
-        <Route path="/invitation/:token" element={<InviteAccept />} />
-      </Routes>
-    </MemoryRouter>
+    <StrictMode>
+      <InviteAccept token="single-use-token" />
+    </StrictMode>
   )
 }
 
@@ -66,9 +64,10 @@ describe('InviteAccept outcomes', () => {
   })
 
   it('shows the company name from the preview', async () => {
-    answer(Response.json({ data: preview }))
+    const requests = answer(Response.json({ data: preview }))
     renderPage()
     expect(await screen.findByTestId('invite-company')).toHaveTextContent('Wayne Enterprises')
+    expect(await requests.read()).toHaveLength(1)
   })
 
   it('hides the company line when the preview has no company name', async () => {
@@ -79,7 +78,6 @@ describe('InviteAccept outcomes', () => {
   })
 
   it('sends the person to sign in when the sign-up answer is lost', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
     const fetch = answer(Response.json({ data: preview }), () =>
       Promise.reject(new TypeError('offline'))
     )
@@ -121,8 +119,9 @@ describe('InviteAccept outcomes', () => {
     expect(screen.getByTestId('invite-submit')).toBeEnabled()
     expect(screen.queryByTestId('invite-uncertain')).not.toBeInTheDocument()
     const [signUp] = await acceptances(fetch)
-    expect(signUp?.path).toBe('/api/v1/invitations/single-use-token/acceptance')
+    expect(signUp?.path).toBe('/api/v1/invitations/acceptance')
     expect(JSON.parse(String(signUp?.body))).toEqual({
+      token: 'single-use-token',
       name: 'Clark Kent',
       password: 'invitation-password-2026',
     })
