@@ -373,11 +373,7 @@ export class PlanningService {
         trx,
         owner,
         revision,
-        entries: buildNextEntries({
-          step,
-          current,
-          committed: { intent, reverse },
-        }),
+        entries: buildNextEntries({ step, current, committed: { intent, reverse } }),
         step,
         readNow,
       })
@@ -399,20 +395,11 @@ export class PlanningService {
 function buildNextEntries({ step, current, committed }: BuildNextEntriesOptions): HistoryEntries {
   const past = current?.past ?? []
   const future = current?.future ?? []
-  const done: HistoryEntry = {
-    forward: committed.intent,
-    inverse: committed.reverse,
-  }
+  const done: HistoryEntry = { forward: committed.intent, inverse: committed.reverse }
   if (step === 'new') return { past: [...past, done], future: [] }
   if (step === 'redo') return { past: [...past, done], future: future.slice(0, -1) }
   return {
     past: past.slice(0, -1),
-    future: [
-      ...future,
-      {
-        forward: committed.reverse,
-        inverse: committed.intent,
-      },
-    ],
+    future: [...future, { forward: committed.reverse, inverse: committed.intent }],
   }
 }
