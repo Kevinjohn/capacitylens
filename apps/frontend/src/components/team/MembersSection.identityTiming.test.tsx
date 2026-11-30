@@ -53,7 +53,7 @@ beforeEach(async () => {
       writes += 1
       return heldMutation ?? jsonResponse({ data: { emailed: true } }, 201)
     },
-    'POST /resend': () => {
+    'POST /deliveries': () => {
       writes += 1
       return heldMutation ?? jsonResponse({ data: { emailed: true } })
     },

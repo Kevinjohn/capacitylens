@@ -39,7 +39,7 @@ test.group('private diagnostics', () => {
     }
     const context = {
       request: { method: () => 'POST', id: () => undefined },
-      route: { pattern: '/api/v1/auth/sign-in' },
+      route: { pattern: '/api/v1/auth/session' },
       logger: {
         log: (...args: unknown[]) => {
           records.push(args)

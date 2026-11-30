@@ -93,7 +93,7 @@ test('operator setup creates the first Owner, one company and its default client
       email: 'clark@wayne.example',
       password: 'first-company-teammate-password-2026',
     }
-    const prematureSignUp = await request.post(`${origin}/api/v1/auth/sign-up`, {
+    const prematureSignUp = await request.post(`${origin}/api/v1/auth/account`, {
       data: additionalIdentity,
       headers: { 'sec-fetch-site': 'same-origin' },
     })
@@ -141,7 +141,7 @@ test('operator setup creates the first Owner, one company and its default client
       headers: await masqueradeTokenHeaders(page.request, undefined, origin),
     })
     expect(duplicate.status()).toBe(409)
-    const permittedSignUp = await request.post(`${origin}/api/v1/auth/sign-up`, {
+    const permittedSignUp = await request.post(`${origin}/api/v1/auth/account`, {
       data: additionalIdentity,
       headers: { 'sec-fetch-site': 'same-origin' },
     })

@@ -22,7 +22,7 @@ import {
   companyId,
   person,
   password,
-  decisionRoutes,
+  decisions,
   as,
   planning,
   company,
@@ -85,7 +85,8 @@ test.group('admission and membership completion', (group) => {
     // The SPA reads the cursor from `metadata`; a single page ends with a null cursor.
     assert.deepEqual(pending.body().metadata, { nextCursor: null })
     const approved = await as(ownerUser).post(
-      api.visit('api.admission_approvals.store', { userId })
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
     )
     approved.assertStatus(200)
     assert.equal(approved.body().data.approval.status, 'approved')
@@ -149,7 +150,9 @@ test.group('admission and membership completion', (group) => {
   }) => {
     const ownerUser = await company()
     const userId = await invitedIdentity('owner')
-    await as(ownerUser).post(api.visit('api.admission_approvals.store', { userId }))
+    await as(ownerUser).post(api.visit('api.admission_decisions.store', { userId }), {
+      decision: 'approve',
+    })
     const user = await User.findOrFail(userId)
     const completed = await as(user).post(api.visit('api.memberships.store'))
     assert.deepEqual(completed.body().data, { companyId, role: 'viewer', created: true })
@@ -160,8 +163,8 @@ test.group('admission and membership completion', (group) => {
   }) => {
     const ownerUser = await company()
     const userId = await invitedIdentity('viewer')
-    const decide = (decision: keyof typeof decisionRoutes) =>
-      as(ownerUser).post(api.visit(decisionRoutes[decision], { userId }))
+    const decide = (decision: (typeof decisions)[number]) =>
+      as(ownerUser).post(api.visit('api.admission_decisions.store', { userId }), { decision })
     await expectStatus(decide('reject'), 200)
     // One session throughout: each decision must reach a sign-in that already exists.
     const { cookie } = await signIn(api, person, password)
@@ -209,7 +212,9 @@ test.group('admission and membership completion', (group) => {
       200
     )
     await expectStatus(
-      as(ownerUser).post(api.visit('api.admission_revocations.store', { userId: adminId })),
+      as(ownerUser).post(api.visit('api.admission_decisions.store', { userId: adminId }), {
+        decision: 'revoke',
+      }),
       200
     )
     await expectStatus(
@@ -217,8 +222,8 @@ test.group('admission and membership completion', (group) => {
       403
     )
     await expectStatus(
-      withSessionCookie(api.visit('api.admission_approvals.store', { userId }), cookie)
-        .json({})
+      withSessionCookie(api.visit('api.admission_decisions.store', { userId }), cookie)
+        .json({ decision: 'approve' })
         .send(),
       403
     )
@@ -229,8 +234,11 @@ test.group('admission and membership completion', (group) => {
     assert,
   }) => {
     const ownerUser = await company()
-    for (const route of Object.values(decisionRoutes)) {
-      const response = await as(ownerUser).post(api.visit(route, { userId: 'bad.id' }))
+    for (const decision of decisions) {
+      const response = await as(ownerUser).post(
+        api.visit('api.admission_decisions.store', { userId: 'bad.id' }),
+        { decision }
+      )
       response.assertStatus(422)
       const { errors } = response.body() as { errors: Array<{ field: string; rule: string }> }
       assert.deepEqual(
@@ -238,6 +246,36 @@ test.group('admission and membership completion', (group) => {
         [{ field: 'params.userId', rule: 'regex' }]
       )
     }
+  })
+
+  test('a decision outside approve, reject and revoke answers the framework validation failure', async ({
+    client: api,
+    assert,
+  }) => {
+    const ownerUser = await company()
+    const userId = await invitedIdentity('viewer')
+    for (const [body, rule] of [
+      [{ decision: 'promote' }, 'enum'],
+      [{}, 'required'],
+    ] as const) {
+      const response = await as(ownerUser).post(
+        api.visit('api.admission_decisions.store', { userId }),
+        body
+      )
+      response.assertStatus(422)
+      const { errors } = response.body() as { errors: Array<{ field: string; rule: string }> }
+      assert.deepEqual(
+        errors.map((error) => ({ field: error.field, rule: error.rule })),
+        [{ field: 'decision', rule }]
+      )
+    }
+    // Neither refusal decided anything, so the first approval still applies.
+    const approved = await as(ownerUser).post(
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
+    )
+    approved.assertStatus(200)
+    assert.equal(approved.body().data.approval.status, 'approved')
   })
 
   test('decision and listing refusals keep their status, with a product or package code', async ({
@@ -256,7 +294,8 @@ test.group('admission and membership completion', (group) => {
     assert.deepEqual(
       refusal(
         await as(ownerUser).post(
-          api.visit('api.admission_approvals.store', { userId: randomUUID() })
+          api.visit('api.admission_decisions.store', { userId: randomUUID() }),
+          { decision: 'approve' }
         )
       ),
       {
@@ -266,26 +305,28 @@ test.group('admission and membership completion', (group) => {
         },
       }
     )
-    await expectStatus(
-      as(ownerUser).post(api.visit('api.admission_approvals.store', { userId })),
-      200
-    )
+    const approve = () =>
+      as(ownerUser).post(api.visit('api.admission_decisions.store', { userId }), {
+        decision: 'approve',
+      })
+    await expectStatus(approve(), 200)
+    assert.deepEqual(refusal(await approve()), {
+      status: 409,
+      body: {
+        errors: [
+          {
+            code: 'E_ADMISSION_CONFLICT',
+            message: 'Cannot approve an account whose approval is approved',
+          },
+        ],
+      },
+    })
     assert.deepEqual(
-      refusal(await as(ownerUser).post(api.visit('api.admission_approvals.store', { userId }))),
-      {
-        status: 409,
-        body: {
-          errors: [
-            {
-              code: 'E_ADMISSION_CONFLICT',
-              message: 'Cannot approve an account whose approval is approved',
-            },
-          ],
-        },
-      }
-    )
-    assert.deepEqual(
-      refusal(await as(editorUser).post(api.visit('api.admission_revocations.store', { userId }))),
+      refusal(
+        await as(editorUser).post(api.visit('api.admission_decisions.store', { userId }), {
+          decision: 'revoke',
+        })
+      ),
       {
         status: 403,
         body: { errors: [{ code: 'E_ADMISSION_FORBIDDEN', message: 'Access denied' }] },
@@ -312,7 +353,9 @@ test.group('admission and membership completion', (group) => {
     const editorUser = await User.findOrFail(editorId)
     await expectStatus(as(editorUser).get(api.visit('api.admission_requests.index')), 403)
     await expectStatus(
-      as(editorUser).post(api.visit('api.admission_approvals.store', { userId })),
+      as(editorUser).post(api.visit('api.admission_decisions.store', { userId }), {
+        decision: 'approve',
+      }),
       403
     )
   })

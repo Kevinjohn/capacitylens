@@ -23,7 +23,7 @@ const ORG_NAME = `Sign-in Studio ${Date.now()}`
 async function createUser(email = EMAIL) {
   const anonymousRequest = await playwrightRequest.newContext()
   try {
-    const res = await anonymousRequest.post(`${API}/api/v1/auth/sign-up`, {
+    const res = await anonymousRequest.post(`${API}/api/v1/auth/account`, {
       data: { email, password: PASSWORD, name: 'Tester' },
       headers: { 'sec-fetch-site': 'same-origin' },
     })

@@ -22,16 +22,16 @@ test.group('view-as route classification', () => {
    */
   const reviewedUnclassified = [
     'GET,HEAD /api/v1/auth/me [UNCLASSIFIED READ] (Account Kit blocker registered)',
-    'POST /api/v1/auth/sign-up [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/sign-in [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/sign-out [UNCLASSIFIED MUTATION]',
-    'POST /api/v1/auth/request-reset [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/inspect-reset [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/reset-password [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/verification/inspect [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/verification/complete [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/auth/account [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/auth/session [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'DELETE /api/v1/auth/session [UNCLASSIFIED MUTATION]',
+    'POST /api/v1/auth/password-reset/requests [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/auth/password-reset/preview [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'PUT /api/v1/auth/password-reset [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/auth/email-verification/preview [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'PUT /api/v1/auth/email-verification [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
     'GET,HEAD /api/v1/invitations/:token/preview [UNCLASSIFIED READ] (Account Kit blocker registered)',
-    'POST /api/v1/invitations/:token/sign-up [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/invitations/:token/acceptance [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
     'GET,HEAD /api/v1/masquerade [UNCLASSIFIED READ]',
     'GET,HEAD /health/live [UNCLASSIFIED READ]',
     'GET,HEAD /health/ready [UNCLASSIFIED READ]',
@@ -53,9 +53,9 @@ test.group('view-as route classification', () => {
   /** The view-as controls and authenticated own-account routes, which always run as the signed-in person. */
   const signedInPersonRoutes = [
     'POST /api/v1/auth/password-confirmation [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/change-password [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/delete-account [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/verification/send [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
+    'PUT /api/v1/auth/password [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
+    'DELETE /api/v1/auth/account [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/auth/email-verification/requests [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
     'POST /api/v1/companies/:companyId/masquerade [RAW-GUARD BUSINESS MUTATION]',
     'DELETE /api/v1/masquerade [RAW-GUARD BUSINESS MUTATION]',
   ]
@@ -96,14 +96,14 @@ test.group('view-as route classification', () => {
             entry.name === 'accountKitAccountBlocker'
         )
       )
-      .map((route) => route.pattern)
+      .map((route) => `${route.methods.join(',')} ${route.pattern}`)
     const ownAccount = [...reviewedUnclassified, ...signedInPersonRoutes]
-      .map((line) => line.split(' ')[1]!)
-      .filter(
-        (pattern) =>
-          pattern.startsWith('/api/v1/auth/') || pattern.startsWith('/api/v1/invitations/')
-      )
-      .filter((pattern) => pattern !== '/api/v1/auth/sign-out')
+      .map((line) => line.split(' ').slice(0, 2).join(' '))
+      .filter((route) => {
+        const pattern = route.split(' ')[1]!
+        return pattern.startsWith('/api/v1/auth/') || pattern.startsWith('/api/v1/invitations/')
+      })
+      .filter((route) => route !== 'DELETE /api/v1/auth/session')
     assert.sameMembers(blocked, ownAccount)
   })
 })

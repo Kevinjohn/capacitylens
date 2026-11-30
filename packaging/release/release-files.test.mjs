@@ -65,7 +65,11 @@ test('every shipped nginx config keeps browser bearer routes out of the access l
       ['/reset-password/opaque-bearer', '/ReSeT-PaSsWoRd/opaque-bearer/'],
       ['/verify-email/opaque-bearer', '/VeRiFy-EmAiL/opaque-bearer/'],
     ]
-    for (const route of bearerRoutes.flat()) {
+    const apiBearerRoutes = [
+      '/api/v1/invitations/opaque-bearer/preview',
+      '/api/v1/invitations/opaque-bearer/acceptance',
+    ]
+    for (const route of [...bearerRoutes.flat(), ...apiBearerRoutes]) {
       const location = locations.find(({ matcher }) => matcher.test(route))
       assert.ok(location, `${path}: ${route}`)
       assert.match(location.body, /access_log off;/)

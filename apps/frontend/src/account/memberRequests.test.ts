@@ -101,7 +101,7 @@ describe('browser account api', () => {
       '/api/v1/masquerade',
       '/api/v1/masquerade',
       '/api/v1/invitations/token%20%2F%20one/preview',
-      '/api/v1/invitations/token%20%2F%20one/sign-up',
+      '/api/v1/invitations/token%20%2F%20one/acceptance',
     ])
     expect(sent[2]).toMatchObject({
       method: 'POST',

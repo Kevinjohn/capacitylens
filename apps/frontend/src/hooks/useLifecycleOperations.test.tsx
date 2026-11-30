@@ -111,7 +111,7 @@ describe('named lifecycle actions', () => {
     expect(fetch).toHaveBeenCalledOnce()
     const [request] = await readFetchCalls(fetch)
     if (!request) throw new Error('Anonymisation request was not sent.')
-    expect(request.path).toBe(`/api/v1/companies/${DEFAULT_COMPANY_ID}/resources/r-1/anonymise`)
+    expect(request.path).toBe(`/api/v1/companies/${DEFAULT_COMPANY_ID}/resources/r-1/anonymisation`)
     // The action sends no body since the API client migration; it used to send `{}`.
     expect(request).toMatchObject({ method: 'POST', body: null })
     expect(request.headers.has('content-type')).toBe(false)

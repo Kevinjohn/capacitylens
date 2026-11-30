@@ -83,7 +83,7 @@ async function submitServerImport(applyResponse: Response): Promise<void> {
       if (url.endsWith('/api/v1/auth/password-confirmation')) {
         return Response.json({ data: { confirmationId: 'proof-7' } })
       }
-      if (url.endsWith('/api/v1/import/apply')) return applyResponse
+      if (url.endsWith('/api/v1/import')) return applyResponse
       throw new Error(`Unexpected request: ${url}`)
     })
   )
@@ -295,7 +295,7 @@ describe('beta import and export', () => {
         if (path.endsWith('/api/v1/auth/password-confirmation')) {
           return Response.json({ data: { confirmationId: 'proof-7' } })
         }
-        if (path.endsWith('/api/v1/import/apply')) {
+        if (path.endsWith('/api/v1/import')) {
           return Response.json({ data: { imported: 5, changed: true, revision: 8 } })
         }
         throw new Error(`Unexpected request: ${path}`)
@@ -311,7 +311,7 @@ describe('beta import and export', () => {
       expect(requests.map((request) => request.url)).toEqual([
         '/api/v1/import/preview',
         '/api/v1/auth/password-confirmation',
-        '/api/v1/import/apply',
+        '/api/v1/import',
       ])
     )
     expect(requests[1]?.body).toMatchObject({
@@ -375,7 +375,7 @@ describe('beta import and export', () => {
         if (path.endsWith('/api/v1/auth/password-confirmation')) {
           return Response.json({ data: { confirmationId: 'proof-b' } })
         }
-        if (path.endsWith('/api/v1/import/apply')) {
+        if (path.endsWith('/api/v1/import')) {
           return Response.json({ data: { imported: 5, changed: true, revision: 23 } })
         }
         throw new Error(`Unexpected request: ${path}`)
@@ -399,13 +399,13 @@ describe('beta import and export', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'current-password' } })
     fireEvent.click(screen.getByTestId('password-confirmation-submit'))
     await waitFor(() =>
-      expect(requests.some((request) => request.url.endsWith('/api/v1/import/apply'))).toBe(true)
+      expect(requests.some((request) => request.url.endsWith('/api/v1/import'))).toBe(true)
     )
     const proof = requests.find((request) =>
       request.url.endsWith('/api/v1/auth/password-confirmation')
     )
     expect(proof?.body.intent).toEqual({ baseRevision: 22, document: second })
-    const apply = requests.find((request) => request.url.endsWith('/api/v1/import/apply'))
+    const apply = requests.find((request) => request.url.endsWith('/api/v1/import'))
     expect(apply?.body).toMatchObject({ baseRevision: 22, confirmationId: 'proof-b' })
     expect(apply?.body.document).toEqual(second)
   })
