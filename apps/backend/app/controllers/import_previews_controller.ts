@@ -22,15 +22,15 @@ export default class ImportPreviewsController {
     this.#companyImports = companyImports
   }
 
-  async store({ auth, request, serialize }: HttpContext) {
+  async store({ signIn, request, serialize }: HttpContext) {
     const body = await request.validateUsing(previewImportValidator)
     const companyId = body.companyId
     // The preview names why a document is refused, so the browser never validates it itself.
     const document = this.#companyImports.readRequestDocument(body.document)
-    const result = await this.#currentActor.withActor(auth, async (_actor, trx) => {
+    const result = await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
       await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
         companyId,
-        trx,
+        { actor, trx },
         'import'
       )
       return this.#companyImports.previewCompanyImport(trx, companyId, document)

@@ -68,16 +68,16 @@ export class AccountMemberResourceSchema extends BaseModel {
   $columns = AccountMemberResourceSchema.$columns
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column({ isPrimary: true })
   declare id: string
   @column()
   declare resourceId: string
   @column()
   declare revision: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare userId: string
 }
@@ -113,12 +113,12 @@ export class AccountTransactionLockSchema extends BaseModel {
 export class ActivitySchema extends BaseModel {
   static $columns = ['archivedAt', 'companyId', 'createdAt', 'id', 'kind', 'name', 'phaseId', 'projectId', 'updatedAt'] as const
   $columns = ActivitySchema.$columns
-  @column.dateTime()
-  declare archivedAt: DateTime | null
+  @column()
+  declare archivedAt: import('@capacitylens/shared/types/entities').ISOTimestamp | null
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -129,8 +129,8 @@ export class ActivitySchema extends BaseModel {
   declare phaseId: string | null
   @column()
   declare projectId: string | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class AdonisSessionSchema extends BaseModel {
@@ -153,8 +153,8 @@ export class AllocationSchema extends BaseModel {
   declare activityId: string
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column.dateTime()
   declare deletedAt: DateTime | null
   @column()
@@ -181,8 +181,8 @@ export class AllocationSchema extends BaseModel {
   declare status: import('@capacitylens/shared/types/entities').AllocationStatus
   @column()
   declare task: string | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class AuditEntrySchema extends BaseModel {
@@ -192,8 +192,8 @@ export class AuditEntrySchema extends BaseModel {
   declare actorId: string | null
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare details: unknown | null
   @column()
@@ -204,15 +204,15 @@ export class AuditEntrySchema extends BaseModel {
   declare id: string
   @column()
   declare operation: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class ClientSchema extends BaseModel {
   static $columns = ['archivedAt', 'builtin', 'codeName', 'color', 'companyId', 'createdAt', 'id', 'isPrivate', 'name', 'updatedAt'] as const
   $columns = ClientSchema.$columns
-  @column.dateTime()
-  declare archivedAt: DateTime | null
+  @column()
+  declare archivedAt: import('@capacitylens/shared/types/entities').ISOTimestamp | null
   @column()
   declare builtin: boolean | null
   @column()
@@ -221,16 +221,16 @@ export class ClientSchema extends BaseModel {
   declare color: string
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column({ isPrimary: true })
   declare id: string
   @column()
   declare isPrivate: boolean | null
   @column()
   declare name: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class ClosureSchema extends BaseModel {
@@ -238,8 +238,8 @@ export class ClosureSchema extends BaseModel {
   $columns = ClosureSchema.$columns
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column.dateTime()
   declare deletedAt: DateTime | null
   @column()
@@ -252,8 +252,8 @@ export class ClosureSchema extends BaseModel {
   declare name: string
   @column()
   declare startDate: import('@capacitylens/shared/types/entities').ISODate
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class CompanySchema extends BaseModel {
@@ -263,8 +263,8 @@ export class CompanySchema extends BaseModel {
   declare capacityOverviewAccess: import('@capacitylens/shared/types/entities').CapacityOverviewAccess | null
   @column()
   declare color: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare dateStyle: import('@capacitylens/shared/types/entities').DateStyle | null
   @column()
@@ -287,8 +287,8 @@ export class CompanySchema extends BaseModel {
   declare showTaskFieldInSchedule: boolean | null
   @column()
   declare timezone: string | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare weekStartsOn: 0 | 1 | null
   @column()
@@ -322,14 +322,14 @@ export class CompanySettingSchema extends BaseModel {
   $columns = CompanySettingSchema.$columns
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column({ isPrimary: true })
   declare id: string
   @column()
   declare key: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare value: unknown | null
 }
@@ -343,10 +343,10 @@ export class DeletedBatchSchema extends BaseModel {
   declare actorId: string
   @column()
   declare companyId: string
-  @column.dateTime()
-  declare consumedAt: DateTime | null
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare consumedAt: import('@capacitylens/shared/types/entities').ISOTimestamp | null
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -375,8 +375,8 @@ export class DisciplineSchema extends BaseModel {
   declare color: string | null
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column.dateTime()
   declare deletedAt: DateTime | null
   @column()
@@ -387,8 +387,8 @@ export class DisciplineSchema extends BaseModel {
   declare name: string
   @column()
   declare sortOrder: number
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class EmailVerificationTokenSchema extends BaseModel {
@@ -504,8 +504,8 @@ export class MasqueradeModeSchema extends BaseModel {
 export class MembershipSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'role', 'scopeId', 'status', 'updatedAt', 'userId'] as const
   $columns = MembershipSchema.$columns
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -514,8 +514,8 @@ export class MembershipSchema extends BaseModel {
   declare scopeId: string
   @column()
   declare status: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare userId: string
 }
@@ -569,8 +569,8 @@ export class PhaseSchema extends BaseModel {
   $columns = PhaseSchema.$columns
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column.dateTime()
   declare deletedAt: DateTime | null
   @column()
@@ -581,8 +581,8 @@ export class PhaseSchema extends BaseModel {
   declare name: string
   @column()
   declare projectId: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class PlanningHistorySchema extends BaseModel {
@@ -609,8 +609,8 @@ export class PlanningMutationSchema extends BaseModel {
   declare actorId: string
   @column({ isPrimary: true })
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare mutationId: string
   @column()
@@ -624,8 +624,8 @@ export class PlanningMutationSchema extends BaseModel {
 export class ProjectSchema extends BaseModel {
   static $columns = ['archivedAt', 'clientId', 'codeName', 'color', 'companyId', 'createdAt', 'id', 'isPrivate', 'name', 'updatedAt'] as const
   $columns = ProjectSchema.$columns
-  @column.dateTime()
-  declare archivedAt: DateTime | null
+  @column()
+  declare archivedAt: import('@capacitylens/shared/types/entities').ISOTimestamp | null
   @column()
   declare clientId: string
   @column()
@@ -634,16 +634,16 @@ export class ProjectSchema extends BaseModel {
   declare color: string
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column({ isPrimary: true })
   declare id: string
   @column()
   declare isPrivate: boolean | null
   @column()
   declare name: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class RateLimitSchema extends BaseModel {
@@ -685,16 +685,16 @@ export class RequestReceiptSchema extends BaseModel {
 export class ResourceSchema extends BaseModel {
   static $columns = ['archivedAt', 'avatarUrl', 'color', 'companyId', 'createdAt', 'disciplineId', 'employmentType', 'engagement', 'firstAvailableDate', 'halfDays', 'id', 'isFavourite', 'jobTitle', 'kind', 'lastAvailableDate', 'name', 'projectId', 'updatedAt', 'workingDays', 'workingHoursPerDay'] as const
   $columns = ResourceSchema.$columns
-  @column.dateTime()
-  declare archivedAt: DateTime | null
+  @column()
+  declare archivedAt: import('@capacitylens/shared/types/entities').ISOTimestamp | null
   @column()
   declare avatarUrl: string | null
   @column()
   declare color: string
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare disciplineId: string | null
   @column()
@@ -719,8 +719,8 @@ export class ResourceSchema extends BaseModel {
   declare name: string | null
   @column()
   declare projectId: string | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare workingDays: import('@capacitylens/shared/types/entities').Weekday[]
   @column()
@@ -844,8 +844,8 @@ export class TimeOffSchema extends BaseModel {
   $columns = TimeOffSchema.$columns
   @column()
   declare companyId: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
+  @column()
+  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column.dateTime()
   declare deletedAt: DateTime | null
   @column()
@@ -862,8 +862,8 @@ export class TimeOffSchema extends BaseModel {
   declare startDate: import('@capacitylens/shared/types/entities').ISODate
   @column()
   declare type: import('@capacitylens/shared/types/entities').TimeOffType
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
+  @column()
+  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
 export class UserSchema extends BaseModel {

@@ -1,25 +1,17 @@
-import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-control'
 import type { Membership } from '@kevinjohn/adonisjs-access-control/types'
 import { isRole, type Role } from '@capacitylens/shared/account/types'
 import type { PermissionKey } from '@capacitylens/shared/domain/access'
 import access from '#config/access_control'
-import { CurrentActorService } from '#services/auth/current_actor_service'
+import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 
 /** A transaction, or none where a caller has none; reads then use the default connection. */
 type Reader = TransactionClientContract | undefined
 
 /** Company membership standing and permission checks, read through the caller's transaction. */
-@inject()
 export class AuthorizationService {
-  #currentActor: CurrentActorService
-
-  constructor(currentActor: CurrentActorService) {
-    this.#currentActor = currentActor
-  }
-
   /** Returns the membership's role, or throws when storage holds a role outside the product vocabulary. */
   requireStoredRole(membership: Membership): Role {
     if (!isRole(membership.role)) {
@@ -44,9 +36,8 @@ export class AuthorizationService {
   async assertCompanyPermission(
     companyId: string,
     key: PermissionKey,
-    trx: TransactionClientContract
+    { actor, trx }: Pick<ActorTransactionContext, 'actor' | 'trx'>
   ): Promise<{ actorId: string; role: Role }> {
-    const actor = this.#currentActor.requireActor(trx)
     try {
       const membership = await access.memberships.authorize({
         scopeId: companyId,

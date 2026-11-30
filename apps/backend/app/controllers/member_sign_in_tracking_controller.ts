@@ -22,16 +22,16 @@ export default class MemberSignInTrackingController {
     this.#currentActor = currentActor
   }
 
-  async update({ auth, request, serialize }: HttpContext) {
+  async update({ signIn, request, serialize }: HttpContext) {
     const { enabled, params } = await request.validateUsing(updateMemberTrackingValidator)
     const { companyId } = params
-    await this.#currentActor.withActor(auth, async (_actor, trx) => {
+    await this.#currentActor.withActor(signIn, async (context) => {
       const actor = await this.#authorization.assertCompanyPermission(
         companyId,
         'members:signInTracking',
-        trx
+        context
       )
-      await this.#signInTracking.changeTracking(trx, {
+      await this.#signInTracking.changeTracking(context.trx, {
         companyId,
         actorId: actor.actorId,
         enabled,

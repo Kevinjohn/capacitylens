@@ -12,10 +12,10 @@ export default class PlanningRedoController {
     this.#historySteps = historySteps
   }
 
-  async store({ auth, request, serialize }: HttpContext) {
+  async store({ signIn, request, serialize }: HttpContext) {
     const { params, ...input } = await request.validateUsing(planningHistoryStepValidator)
     return serialize(
-      await this.#historySteps.runPlanningHistoryStep(auth, {
+      await this.#historySteps.runPlanningHistoryStep(signIn, {
         companyId: params.companyId,
         step: 'redo',
         input,

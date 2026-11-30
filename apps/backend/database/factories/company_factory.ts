@@ -1,6 +1,5 @@
 import factory from '@adonisjs/lucid/factories'
 import Company from '#models/company'
-import { DateTime } from 'luxon'
 
 /** A company with the product defaults left null. */
 export const CompanyFactory = factory
@@ -8,7 +7,7 @@ export const CompanyFactory = factory
     id: faker.string.uuid(),
     name: faker.company.name(),
     color: '#4f46e5',
-    createdAt: DateTime.now(),
-    updatedAt: DateTime.now(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   }))
   .build()

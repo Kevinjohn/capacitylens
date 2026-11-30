@@ -16,13 +16,13 @@ export default class ImportsController {
     this.#companyImports = companyImports
   }
 
-  async store({ auth, request, serialize }: HttpContext) {
+  async store({ signIn, request, serialize }: HttpContext) {
     const body = await request.validateUsing(applyImportValidator)
     const { companyId, baseRevision, confirmationId = '' } = body
     const document = this.#companyImports.parseRequestDocument(body.document)
     if (!document) throw new InvalidImportException()
-    const result = await this.#currentActor.withActor(auth, (_actor, trx) =>
-      this.#companyImports.applyConfirmedImport(trx, this.#currentActor.requireKitContext(trx), {
+    const result = await this.#currentActor.withActor(signIn, (context) =>
+      this.#companyImports.applyConfirmedImport(context, {
         companyId,
         baseRevision,
         confirmationId,

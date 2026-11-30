@@ -215,7 +215,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
         actorId: 'another-actor',
         accountSessionId: await fixtureSession('another-actor'),
         mutationId: randomUUID(),
-        consumedAt: consumedInstant === null ? null : DateTime.fromISO(consumedInstant),
+        consumedAt: consumedInstant,
       }).create()
       await db.table('deleted_rows').multiInsert([
         {

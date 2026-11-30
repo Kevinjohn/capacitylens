@@ -7,14 +7,14 @@ import {
   serializeCompanyExport,
 } from '@capacitylens/shared/data/companyExport'
 import { RowValidationService } from '#services/planning/row_validation_service'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { confidentialSource, dropDisplayNames } from '#tests/helpers/unit/company_data'
 
 const rowValidation = new RowValidationService()
 
 test.group('company import confidentiality boundary', () => {
   test('owner projection preserves supported confidential content and stable IDs', ({ assert }) => {
-    const source = transformState(confidentialSource().source, 'a-studio', 'owner')
+    const source = projectStateForReader(confidentialSource().source, 'a-studio', 'owner')
     const document = buildCompanyExport(source, { companyId: 'a-studio', completeness: 'full' })
     const prepared = prepareCompanyImport(parseCompanyExport(serializeCompanyExport(document)), {
       companyId: 'a-studio',
@@ -32,7 +32,7 @@ test.group('company import confidentiality boundary', () => {
   }) => {
     const { source, client: privateClient, project: privateProject } = confidentialSource()
     for (const role of ['admin', 'editor', 'viewer'] as const) {
-      const projection = transformState(source, 'a-studio', role)
+      const projection = projectStateForReader(source, 'a-studio', role)
       const document = buildCompanyExport(projection, {
         companyId: 'a-studio',
         completeness: 'redacted',
@@ -58,7 +58,7 @@ test.group('company import contract regressions', () => {
       client.codeName = 'N'.repeat(length)
       project.codeName = 'O'.repeat(length)
       for (const role of ['owner', 'admin', 'editor', 'viewer'] as const) {
-        const projection = transformState(source, 'a-studio', role)
+        const projection = projectStateForReader(source, 'a-studio', role)
         const document = buildCompanyExport(projection, {
           companyId: 'a-studio',
           completeness: role === 'owner' ? 'full' : 'redacted',
@@ -86,7 +86,7 @@ test.group('company import contract regressions', () => {
     assert,
   }) => {
     for (const color of ['#5C34D4', ' #5c34d4 ']) {
-      const source = transformState(seed(), 'a-studio', 'owner')
+      const source = projectStateForReader(seed(), 'a-studio', 'owner')
       const rows = [
         source.companies[0]!,
         source.clients.find((row) => !row.builtin)!,
@@ -97,7 +97,7 @@ test.group('company import contract regressions', () => {
       const keys = ['companies', 'clients', 'projects', 'resources', 'disciplines'] as const
       for (const [index, row] of rows.entries()) {
         row.color = color
-        const validated = await rowValidation.validateRow(
+        const validated = rowValidation.validateRow(
           keys[index]!,
           row as unknown as Record<string, unknown>
         )

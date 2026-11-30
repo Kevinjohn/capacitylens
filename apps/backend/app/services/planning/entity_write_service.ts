@@ -15,7 +15,7 @@ import {
   assertAllocationStartIsAvailable,
   assertAllocationStartsOnWorkingDay,
 } from '#services/planning/entity_validation/domain'
-import { RetainedRowService } from '#services/planning/retained_row_service'
+import { isRetainedTable } from '#services/planning/retained_rows'
 import { RestorationService } from '#services/planning/restoration_service'
 import type { PlanningChangeSet } from '#services/planning/planning_change_set'
 import { asRecord } from '#services/planning/writer'
@@ -62,18 +62,15 @@ function resolveNextDisciplineSortOrder(data: AppData, companyId: string): numbe
 /** Validated planning row writes in the caller's transaction. */
 @inject()
 export class EntityWriteService {
-  #retainedRows: RetainedRowService
   #restoration: RestorationService
   #writer: PlanningWriterService
   #rowValidation: RowValidationService
 
   constructor(
-    retainedRows: RetainedRowService,
     restoration: RestorationService,
     writer: PlanningWriterService,
     rowValidation: RowValidationService
   ) {
-    this.#retainedRows = retainedRows
     this.#restoration = restoration
     this.#writer = writer
     this.#rowValidation = rowValidation
@@ -91,7 +88,7 @@ export class EntityWriteService {
     const draft = beginEntityWrite(table, row, stored, accessGrant)
     let validated: AppData[K][number]
     try {
-      validated = await this.#rowValidation.validateRow(table, draft.visible)
+      validated = this.#rowValidation.validateRow(table, draft.visible)
     } catch (error) {
       throw toEntityWriteError(error)
     }
@@ -125,7 +122,7 @@ export class EntityWriteService {
     }
     if (
       mode === 'create' &&
-      !this.#retainedRows.isRetainedTable(table) &&
+      !isRetainedTable(table) &&
       (await trx.from(productModels[table].table).select('id').where('id', id).first())
     ) {
       throw new ValidationRefusalException('The record already exists.')
@@ -172,7 +169,7 @@ export class EntityWriteService {
         companyId
       )
     }
-    if (mode === 'create' && this.#retainedRows.isRetainedTable(table)) {
+    if (mode === 'create' && isRetainedTable(table)) {
       await this.#restoration.reclaimRetainedId(changes, table, id)
     }
     return this.#writer.writeRow({ changes, table, row: clean, existing })

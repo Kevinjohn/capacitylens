@@ -4,6 +4,9 @@ import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
 import User from '#models/user'
 import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
+import { CompanyFactory } from '#database/factories/company_factory'
+import { UserFactory } from '#database/factories/user_factory'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import {
@@ -231,6 +234,32 @@ test.group('authenticated first company setup', (group) => {
     assert.deepEqual(
       identities.map((row) => row.email),
       [email]
+    )
+  })
+
+  test('admits one invited identity until the first company exists, only in a transaction', async ({
+    assert,
+    db: dbAssert,
+  }) => {
+    const create = (address: string, unverifiedEmail: string | null) =>
+      db.transaction((trx) =>
+        UserFactory.client(trx).merge({ email: address, password, unverifiedEmail }).create()
+      )
+    // A factory always creates in a transaction; the refusal outside one needs the model itself.
+    await assert.rejects(
+      () => User.create({ email, password, unverifiedEmail: null }),
+      InvariantViolationException
+    )
+    await dbAssert.assertCount('users', 0)
+    await create(email, null)
+    await assert.rejects(() => create('alfred@wayne.example', null), FirstCompanyPendingException)
+    await CompanyFactory.create()
+    await create('alfred@wayne.example', null)
+    await create('lucius@wayne.example', 'lucius@wayne.example')
+    const identities = await db.from('users').orderBy('email').select('email')
+    assert.deepEqual(
+      identities.map((row) => row.email),
+      ['alfred@wayne.example', email, 'lucius@wayne.example']
     )
   })
 

@@ -44,7 +44,7 @@ export class SettingsIntentService {
     assertFrozenCompanyFields(fields, candidate, existing)
     const now = createServerRevision(existing.updatedAt)
     candidate.updatedAt = now
-    const validated = await this.#rowValidation.validateRow('companies', candidate)
+    const validated = this.#rowValidation.validateRow('companies', candidate)
     validated.name = cleanText(validated.name)
     // Vine drops a null field from its output; the stored column becomes null, so the copy must too.
     fillNullableFields('companies', validated)

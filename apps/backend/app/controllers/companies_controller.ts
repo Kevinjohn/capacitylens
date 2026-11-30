@@ -16,8 +16,8 @@ export default class CompaniesController {
     this.#companyDirectory = companyDirectory
   }
 
-  async index({ auth, serialize }: HttpContext) {
-    const summaries = await this.#currentActor.withActor(auth, (actor, trx) =>
+  async index({ signIn, serialize }: HttpContext) {
+    const summaries = await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
       this.#companyDirectory.listEnterableCompanies(actor.userId, trx)
     )
     if (summaries === null) {

@@ -24,12 +24,15 @@ export default class ResourceAnonymisationsController {
     this.#anonymisations = anonymisations
   }
 
-  async store({ auth, request, response }: HttpContext) {
+  async store({ signIn, request, response }: HttpContext) {
     const { params } = await request.validateUsing(anonymiseResourceValidator)
     const { companyId, id } = params
-    const applied = await this.#currentActor.withActor(auth, async (actor, trx) => {
+    const applied = await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
       if (actor.masqueradeContext?.isMasquerading) return 'forbidden'
-      await this.#authorization.assertCompanyPermission(companyId, 'resources:anonymise', trx)
+      await this.#authorization.assertCompanyPermission(companyId, 'resources:anonymise', {
+        actor,
+        trx,
+      })
       return this.#anonymisations.anonymiseResources(trx, companyId, actor.userId, id)
     })
     if (applied === 'forbidden') throw new ForbiddenException()

@@ -1,0 +1,118 @@
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import {
+  E_INVALID_CREDENTIALS,
+  E_ACCOUNT_KIT_INVALID_SESSION,
+} from '@kevinjohn/adonisjs-account-kit/errors'
+import type { CurrentAccountInput } from '@kevinjohn/adonisjs-account-kit/types'
+import InvalidCredentialsException from '#exceptions/invalid_credentials_exception'
+import SignInRequiredException from '#exceptions/sign_in_required_exception'
+import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
+import {
+  PasswordSignInService,
+  type PasswordSignInInput,
+} from '#services/auth/password_sign_in_service'
+import { buildUserProjection } from '#services/auth/user_projection'
+import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
+import { FirstCompanySetupService } from '#services/first_company_setup_service'
+import { InstallationCompanyService } from '#services/installation_company_service'
+import { MailDeliveryService } from '#services/mail_delivery_service'
+
+/** The caller's sign-in: who is signed in, signing in with a password, and signing out. */
+@inject()
+export class SessionService {
+  #passwordSignIn: PasswordSignInService
+  #currentActor: CurrentActorService
+  #admissionMemberships: AdmissionMembershipService
+  #firstCompanySetup: FirstCompanySetupService
+  #installationCompany: InstallationCompanyService
+  #mailDelivery: MailDeliveryService
+
+  constructor(
+    admissionMemberships: AdmissionMembershipService,
+    passwordSignIn: PasswordSignInService,
+    currentActor: CurrentActorService,
+    firstCompanySetup: FirstCompanySetupService,
+    installationCompany: InstallationCompanyService,
+    mailDelivery: MailDeliveryService
+  ) {
+    this.#admissionMemberships = admissionMemberships
+    this.#passwordSignIn = passwordSignIn
+    this.#currentActor = currentActor
+    this.#firstCompanySetup = firstCompanySetup
+    this.#installationCompany = installationCompany
+    this.#mailDelivery = mailDelivery
+  }
+
+  /**
+   * The signed-in identity and what it may reach: a confirmed address, admission, company setup
+   * and membership decide between the limited screens and the schedule. A request without a valid
+   * sign-in is refused with whether any identity exists yet.
+   */
+  async readSession(signIn: RequestSignIn) {
+    try {
+      return await this.#currentActor.withActor(
+        signIn,
+        async ({ actor, trx }) => {
+          const admission = await this.#currentActor.requireAdmissionDecision(actor.userId, trx)
+          const admitted = actor.emailVerified && admission.admitted
+          return {
+            user: buildUserProjection(actor),
+            emailVerified: actor.emailVerified,
+            admission,
+            companySetupRequired:
+              admitted &&
+              (await this.#firstCompanySetup.isFirstCompanySetupRequired(actor.userId, trx)),
+            // Admitted but not yet a member: the person completes their membership explicitly.
+            membershipRequired:
+              admitted &&
+              (await this.#admissionMemberships.isMembershipRequired(actor.userId, trx)),
+          }
+        },
+        { limited: true }
+      )
+    } catch (error) {
+      // A missing session reads whether any identity exists for the 401 body.
+      if (!(error instanceof E_ACCOUNT_KIT_INVALID_SESSION)) throw error
+      const hasUsers = await this.#installationCompany.hasAnyIdentity()
+      throw new SignInRequiredException({
+        passwordResetEmail: this.#mailDelivery.isMailConfigured(),
+        needsSetup: !hasUsers,
+      })
+    }
+  }
+
+  /** Signs in with a password; wrong credentials answer the product's own refusal. */
+  async signIn(signIn: RequestSignIn, logger: HttpContext['logger'], input: PasswordSignInInput) {
+    try {
+      return await this.#passwordSignIn.signInWithPassword(signIn, logger, input)
+    } catch (error) {
+      if (error instanceof E_INVALID_CREDENTIALS) {
+        throw new InvalidCredentialsException()
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Ends this sign-in while leaving the identity-wide view active in its other sessions. Signing out
+   * without a session is a normal outcome, not a refusal. `storedUserId` is the user id the
+   * request's session holds, which still names an idle-expired sign-in's registry row.
+   */
+  async signOut(signIn: RequestSignIn, storedUserId: unknown) {
+    const request = signIn.session.forRequest()
+    let current: CurrentAccountInput | undefined
+    try {
+      current = await signIn.session.current()
+    } catch (error) {
+      if (!(error instanceof E_ACCOUNT_KIT_INVALID_SESSION)) throw error
+      // An idle-expired sign-in fails `current` but still names its own registry row.
+      const sessionHandle = request.strategy === 'session' ? request.previousHandle?.() : undefined
+      if ((typeof storedUserId === 'string' || typeof storedUserId === 'number') && sessionHandle) {
+        current = { userId: storedUserId, sessionHandle }
+      }
+    }
+    await accountKit.authentication.revokeCredential(request, undefined, current)
+  }
+}

@@ -4,7 +4,7 @@ import { archiveResource, roles, setRole } from '#tests/helpers/data/data_owner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { readState } from '#tests/helpers/state_fixture'
 import { firstError } from '#tests/helpers/http_errors'
 
@@ -30,7 +30,7 @@ test.group('company export download', (group) => {
       const inactive = role === 'owner' || role === 'admin'
       const expected = serializeCompanyExport(
         buildCompanyExport(
-          transformState(await readState('a-studio', inactive), 'a-studio', role),
+          projectStateForReader(await readState('a-studio', inactive), 'a-studio', role),
           {
             companyId: 'a-studio',
             completeness: role === 'owner' ? 'full' : 'redacted',

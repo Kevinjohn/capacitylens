@@ -10,7 +10,7 @@ import type { MasqueradeService } from '@kevinjohn/adonisjs-masquerade'
 import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import type { Role } from '@capacitylens/shared/account/types'
 import User from '#models/user'
-import { AccessGrantService } from '#services/auth/access_grant_service'
+import { buildAccessGrant } from '#services/auth/access_grant'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { nativeAdapter } from '#services/auth/masquerade_authority_service'
 
@@ -19,16 +19,10 @@ import { nativeAdapter } from '#services/auth/masquerade_authority_service'
 export class MasqueradeControlService {
   #ctx: HttpContext
   #authorization: AuthorizationService
-  #accessGrant: AccessGrantService
 
-  constructor(
-    ctx: HttpContext,
-    authorization: AuthorizationService,
-    accessGrant: AccessGrantService
-  ) {
+  constructor(ctx: HttpContext, authorization: AuthorizationService) {
     this.#ctx = ctx
     this.#authorization = authorization
-    this.#accessGrant = accessGrant
   }
 
   async #getMasqueradeService(): Promise<MasqueradeService<HttpContext>> {
@@ -115,7 +109,7 @@ export class MasqueradeControlService {
       masqueradeToken: view.contextToken,
       token: view.contextToken,
       actor: { id: actor.id, name: actor.user.displayName, email: actor.user.email },
-      ...this.#accessGrant.buildAccessGrant(effectiveRole, true),
+      ...buildAccessGrant(effectiveRole, true),
     }
   }
 

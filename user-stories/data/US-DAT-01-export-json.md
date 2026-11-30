@@ -30,7 +30,7 @@ flowchart TD
   entry["Export JSON in ImportExport calls useExportOperation.exportData"] --> request["Request the active company's server export"]
   request --> scope["CompanyExportController.show uses withActor and resolvePlanningAccess"]
   scope -->|Verified effective reader| read["Read scoped rows in the transaction; members:manage includes inactive rows"]
-  read --> exportDoc["transformState projects private fields; serialize version 2 as full for Owner or redacted for other roles"]
+  read --> exportDoc["projectStateForReader projects private fields; serialize version 2 as full for Owner or redacted for other roles"]
   exportDoc --> download["downloadTextFile saves capacitylens-data.json"]
   scope -->|Refusal| error["Show an export error notice"]
   request -->|Request failure| error

@@ -16,7 +16,6 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { randomUUID } from 'node:crypto'
-import { DateTime } from 'luxon'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
@@ -78,7 +77,7 @@ test.group('company anonymisation', (group) => {
     const groupId = randomUUID()
     const mutationId = randomUUID()
     const sessionId = await fixtureSession(actorId)
-    const createdAt = DateTime.utc()
+    const createdAt = new Date().toISOString()
     const revision = (await readPlanningRevision('a-loft')) + 1
     await DeletedBatchFactory.merge({
       id: groupId,

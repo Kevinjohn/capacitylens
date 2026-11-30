@@ -29,7 +29,7 @@ export default class PasswordConfirmationsController {
     this.#companyImports = companyImports
   }
 
-  async store({ auth, request, logger, serialize }: HttpContext) {
+  async store({ signIn, request, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(confirmPasswordValidator, {
       data: request.body(),
     })
@@ -39,15 +39,15 @@ export default class PasswordConfirmationsController {
       if (!document) throw new InvalidPasswordConfirmationException()
       intent = { baseRevision: body.intent.baseRevision, document }
     }
-    await this.#currentActor.withActor(auth, async (_actor, trx) =>
+    await this.#currentActor.withActor(signIn, async ({ actor, trx }) =>
       this.#passwordConfirmationRules.requirePasswordConfirmationActor(
         body.companyId,
-        trx,
+        { actor, trx },
         body.action
       )
     )
     const { confirmationId } = await passwordConfirmations.confirmPassword(
-      await auth.use('web').current(),
+      await signIn.session.current(),
       {
         operation: body.action,
         scope: body.companyId,

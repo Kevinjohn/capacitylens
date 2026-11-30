@@ -26,18 +26,18 @@ export default class MembersController {
     this.#memberMutationRequests = memberMutationRequests
   }
 
-  async index({ auth, request, serialize }: HttpContext) {
+  async index({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(listMembersValidator)
-    const directory = await this.#currentActor.withActor(auth, (_actor, trx) =>
-      this.#memberDirectory.readManaged(trx, params.companyId)
+    const directory = await this.#currentActor.withActor(signIn, (context) =>
+      this.#memberDirectory.readManaged(context, params.companyId)
     )
     return serialize(directory)
   }
 
-  async update({ auth, request, serialize }: HttpContext) {
+  async update({ signIn, request, serialize }: HttpContext) {
     const { role, params, headers } = await request.validateUsing(changeRoleValidator)
     const { companyId, userId } = params
-    const result = await this.#memberMutationRequests.run(auth, {
+    const result = await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'change-member-role',
       headers,

@@ -16,12 +16,12 @@ export default class PlanningMutationsController {
   }
 
   /** Runs one planning operation; the validated intent, not the URL, names it. */
-  async store({ request, auth, requestLog, serialize }: HttpContext) {
+  async store({ request, signIn, requestLog, serialize }: HttpContext) {
     const { params, ...input } = await request.validateUsing(planningMutationValidator)
     requestLog.planningOperation = input.intent.operation
     const { companyId } = params
     return serialize(
-      await this.#currentActor.withActor(auth, (actor, trx) =>
+      await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
         this.#planning.mutatePlanning({ trx, actor, companyId, input })
       )
     )

@@ -17,8 +17,8 @@ export default class DiagnosticsController {
     this.#diagnostics = diagnostics
   }
 
-  async show({ auth, logger, serialize }: HttpContext) {
-    const administers = await this.#currentActor.withActor(auth, (actor, trx) =>
+  async show({ signIn, logger, serialize }: HttpContext) {
+    const administers = await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
       this.#diagnostics.isOwnerOrAdminOfAnyCompany(actor.userId, trx)
     )
     if (!administers) throw new ForbiddenException('Diagnostics are limited to Owners and Admins.')

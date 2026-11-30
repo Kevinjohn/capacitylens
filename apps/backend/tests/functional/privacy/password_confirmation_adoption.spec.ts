@@ -235,7 +235,7 @@ test.group('package proof adoption boundaries', (group) => {
     anonymise.assertStatus(404)
   })
 
-  test('Kit transaction context is removed after callback completion and interruption', async ({
+  test('withActor hands its callback the Kit context it verified, on the same transaction', async ({
     client,
     assert,
     cleanup,
@@ -249,19 +249,17 @@ test.group('package proof adoption boundaries', (group) => {
         let captured: Trx | undefined
         const sentinel = new Error('INTERRUPTED_CALLBACK')
         try {
-          await currentActor.withActor(ctx.auth, async (actor, trx) => {
+          await currentActor.withActor(ctx.signIn, async ({ actor, trx, kitContext }) => {
             captured = trx
-            assert.equal(String(currentActor.requireKitContext(trx).account.id), actor.userId)
-            assert.equal(currentActor.requireKitContext(trx).signInId, actor.sessionId)
-            assert.strictEqual(currentActor.requireKitContext(trx).trx, trx)
+            assert.equal(String(kitContext.account.id), actor.userId)
+            assert.equal(kitContext.signInId, actor.sessionId)
+            assert.strictEqual(kitContext.trx, trx)
             if (interrupted) throw sentinel
           })
         } catch (error) {
           if (error !== sentinel) throw error
         }
         assert.isDefined(captured)
-        assert.throws(() => currentActor.requireKitContext(captured!), /inside withActor/)
-        assert.throws(() => currentActor.requireActor(captured!), /inside withActor/)
         checked++
       }
       return original.call(this, ctx)

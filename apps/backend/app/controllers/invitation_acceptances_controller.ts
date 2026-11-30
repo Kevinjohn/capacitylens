@@ -26,7 +26,7 @@ export default class InvitationAcceptancesController {
    * already has an account; a repeated request after a lost response gets the invalid-link answer
    * and the person signs in instead.
    */
-  async store({ auth, request, response, logger, serialize }: HttpContext) {
+  async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(acceptInvitationSignUpValidator, {
       data: requestData(request, request.body()),
     })
@@ -55,7 +55,7 @@ export default class InvitationAcceptancesController {
     try {
       return response.created(
         await serialize({
-          user: await this.#passwordSignIn.signInWithPassword(auth, logger, {
+          user: await this.#passwordSignIn.signInWithPassword(signIn, logger, {
             email,
             password: body.password,
             clientAddress: request.ip(),

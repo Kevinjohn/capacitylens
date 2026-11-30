@@ -62,19 +62,19 @@ test.group('direct member resource association', (group) => {
         scopeId: 'a-studio',
         userId: clarkId,
         role: 'editor',
-        createdAt: DateTime.fromISO(orderedAt(1)),
+        createdAt: orderedAt(1),
       },
       {
         scopeId: 'a-studio',
         userId: dianaId,
         role: 'editor',
-        createdAt: DateTime.fromISO(orderedAt(2)),
+        createdAt: orderedAt(2),
       },
       {
         scopeId: 'a-studio',
         userId: barbaraId,
         role: 'editor',
-        createdAt: DateTime.fromISO(orderedAt(3)),
+        createdAt: orderedAt(3),
       },
     ]).createMany(3)
     await CompanyFactory.merge({
@@ -82,7 +82,7 @@ test.group('direct member resource association', (group) => {
       name: 'Stark Industries',
       color: '#6366f1',
     }).create()
-    const archivedAt = DateTime.fromISO(now)
+    const archivedAt = now
     await ResourceFactory.merge([
       {
         id: 'r-active',

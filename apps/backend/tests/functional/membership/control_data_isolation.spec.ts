@@ -36,8 +36,8 @@ test.group('membership control-data isolation', (group) => {
       scopeId: 'a-studio',
       userId: 'u-control-isolation',
       role: 'viewer',
-      createdAt: DateTime.fromISO(stamp),
-      updatedAt: DateTime.fromISO(stamp),
+      createdAt: stamp,
+      updatedAt: stamp,
     }).create()
     await MemberResourceFactory.merge({
       id: 'link-control-isolation',
@@ -45,8 +45,8 @@ test.group('membership control-data isolation', (group) => {
       userId: 'u-control-isolation',
       resourceId: resource.id,
       revision: stamp,
-      createdAt: DateTime.fromISO(stamp),
-      updatedAt: DateTime.fromISO(stamp),
+      createdAt: stamp,
+      updatedAt: stamp,
     }).create()
     await db.table('account_invitations').insert({
       email: 'diana.prince@wayne.example',

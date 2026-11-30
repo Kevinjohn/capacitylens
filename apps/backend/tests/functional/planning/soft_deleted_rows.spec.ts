@@ -3,12 +3,10 @@ import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { seedDataOwner } from '#tests/helpers/authenticated_data_fixture'
 import { readState } from '#tests/helpers/state_fixture'
-import { RetainedRowService } from '#services/planning/retained_row_service'
+import { buildRetainedQuery } from '#services/planning/retained_rows'
 import { beforeFetch, beforeFind } from '@adonisjs/lucid/orm'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import Discipline from '#models/discipline'
-
-const retainedRows = new RetainedRowService()
 
 test.group('soft-deleted rows', (group) => {
   /** A discipline model whose own find and fetch hooks add an `OR` condition after the scope's. */
@@ -74,8 +72,7 @@ test.group('soft-deleted rows', (group) => {
     const before = await db.from('allocations').where('id', deletedLocal!.id).first()
 
     const softDeleted = await db.transaction((trx) =>
-      retainedRows
-        .buildRetainedQuery(trx, 'a-studio', 'allocations')
+      buildRetainedQuery(trx, 'a-studio', 'allocations')
         .whereIn('id', [deletedLocal!.id, otherCompanyAllocation.id])
         .softDelete()
     )
@@ -92,8 +89,7 @@ test.group('soft-deleted rows', (group) => {
       .where('id', otherCompanyAllocation.id)
       .update({ deleted_at: '2026-10-02T00:00:00.000Z' })
     const purged = await db.transaction((trx) =>
-      retainedRows
-        .buildRetainedQuery(trx, 'a-studio', 'allocations')
+      buildRetainedQuery(trx, 'a-studio', 'allocations')
         .onlyTrashed()
         .whereIn('id', [deletedLocal!.id, activeLocal!.id, otherCompanyAllocation.id])
         .forceDelete()

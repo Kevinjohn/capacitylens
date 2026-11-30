@@ -1,8 +1,7 @@
 import { inject } from '@adonisjs/core'
-import type { HttpContext } from '@adonisjs/core/http'
 import type { Invitation } from '@kevinjohn/adonisjs-account-kit/types'
 import { AuthorizationService } from '#services/auth/authorization_service'
-import { CurrentActorService } from '#services/auth/current_actor_service'
+import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import NotFoundException from '#exceptions/not_found_exception'
 import { InstallationCompanyService } from '#services/installation_company_service'
 
@@ -35,12 +34,12 @@ export class InvitationAnswerService {
   }
 
   /** Confirms the caller manages invitations for this installation's company. */
-  async requireInvitationManager(auth: HttpContext['auth'], companyId: string) {
-    return this.#currentActor.withActor(auth, async (_actor, trx) => {
+  async requireInvitationManager(signIn: RequestSignIn, companyId: string) {
+    return this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
       const { actorId } = await this.#authorization.assertCompanyPermission(
         companyId,
         'invitations:manage',
-        trx
+        { actor, trx }
       )
       if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
         throw new NotFoundException('Company not found.')

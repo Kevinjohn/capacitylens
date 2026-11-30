@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { resolveDisplayName } from '#services/planning/restricted_fields'
 import {
   FIXTURE_COMPANY,
@@ -27,10 +27,10 @@ const data = {
   closures: [FIXTURE_CLOSURE],
 }
 
-test.group('state transformer', () => {
+test.group('state projection for a reader', () => {
   test('projects private names and time-off notes for every role', ({ assert }) => {
     for (const role of ['admin', 'editor', 'viewer'] as const) {
-      const projected = transformState(data, FIXTURE_COMPANY.id, role)
+      const projected = projectStateForReader(data, FIXTURE_COMPANY.id, role)
       assert.equal(projected.clients[0]?.name, '"Fixture Nightwing"')
       assert.property(projected.clients[0]!, 'codeName')
       assert.isNull(projected.clients[0]?.codeName)
@@ -39,7 +39,7 @@ test.group('state transformer', () => {
       assert.isNull(projected.projects[0]?.codeName)
       assert.equal(projected.timeOff[0]?.note, role === 'admin' ? FIXTURE_TIME_OFF.note : null)
     }
-    const owner = transformState(data, FIXTURE_COMPANY.id, 'owner')
+    const owner = projectStateForReader(data, FIXTURE_COMPANY.id, 'owner')
     assert.equal(owner.clients[0]?.name, FIXTURE_CLIENT.name)
     assert.equal(owner.clients[0]?.codeName, FIXTURE_CLIENT.codeName)
     assert.equal(owner.timeOff[0]?.note, FIXTURE_TIME_OFF.note)
@@ -67,7 +67,7 @@ test.group('state transformer', () => {
       projects: [FIXTURE_PROJECT, publicProject],
     }
     const labels = (role: 'owner' | 'admin' | 'editor' | 'viewer') => {
-      const projected = transformState(mixed, FIXTURE_COMPANY.id, role)
+      const projected = projectStateForReader(mixed, FIXTURE_COMPANY.id, role)
       return [...projected.clients, ...projected.projects].map((row) => row.displayName)
     }
     assert.deepEqual(labels('owner'), [

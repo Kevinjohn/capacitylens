@@ -26,12 +26,15 @@ export default class GettingStartedController {
     this.#gettingStarted = gettingStarted
   }
 
-  async show({ auth, request, serialize }: HttpContext) {
+  async show({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(showGettingStartedValidator)
     const { companyId } = params
     return serialize(
-      await this.#currentActor.withActor(auth, async (_actor, trx) => {
-        await this.#authorization.assertCompanyPermission(companyId, 'planning:read', trx)
+      await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
+        await this.#authorization.assertCompanyPermission(companyId, 'planning:read', {
+          actor,
+          trx,
+        })
         return {
           dismissed: await this.#gettingStarted.isGettingStartedDismissed(trx, companyId),
           steps: await this.#gettingStarted.readGettingStartedSteps(trx, companyId),
@@ -40,15 +43,15 @@ export default class GettingStartedController {
     )
   }
 
-  async update({ auth, request, serialize }: HttpContext) {
+  async update({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(updateGettingStartedValidator)
     const { companyId } = params
     const now = new Date().toISOString()
-    await this.#currentActor.withActor(auth, async (_actor, trx) => {
+    await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
       const { role } = await this.#authorization.assertCompanyPermission(
         companyId,
         'planning:write',
-        trx
+        { actor, trx }
       )
       if (!isOwnerOrAdmin(role)) {
         throw new IdentityAuthorizationException()

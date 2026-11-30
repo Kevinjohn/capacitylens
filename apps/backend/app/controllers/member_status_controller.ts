@@ -18,10 +18,10 @@ export default class MemberStatusController {
     this.#memberMutationRequests = memberMutationRequests
   }
 
-  async update({ auth, request, serialize }: HttpContext) {
+  async update({ signIn, request, serialize }: HttpContext) {
     const { status, params, headers } = await request.validateUsing(changeStatusValidator)
     const { companyId, userId } = params
-    const result = await this.#memberMutationRequests.run(auth, {
+    const result = await this.#memberMutationRequests.run(signIn, {
       companyId,
       operation: 'change-member-status',
       headers,
