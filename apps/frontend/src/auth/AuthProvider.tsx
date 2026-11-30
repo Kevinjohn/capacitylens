@@ -82,9 +82,11 @@ function useAuthStatus() {
     {
       queryKey: AUTH_STATUS_QUERY_KEY,
       queryFn: async ({ signal }) => {
-        const trigger = nextTrigger.current
-        nextTrigger.current = SESSION_RECHECK
         const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
+        // Only the boot check runs with no data: a check cancelled at unmount restores none, so a
+        // remount (StrictMode, or a fast remount) still boots rather than rechecks.
+        const trigger = previous === undefined ? BOOT_CHECK : nextTrigger.current
+        nextTrigger.current = SESSION_RECHECK
         const next = await fetchAuthStatus(() => !signal.aborted)
         // A newer check replaced this one; its result is never published.
         if (signal.aborted) return previous ?? CHECKING
