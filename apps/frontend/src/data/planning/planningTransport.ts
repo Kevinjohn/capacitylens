@@ -47,13 +47,16 @@ async function sendOperation(
   ).data
 }
 
-/** Calls implemented generated routes directly; this transport never owns or persists planning data. */
-export function createPlanningTransport(apiClient: PlanningClient = client): PlanningTransport {
+/** Calls implemented generated routes directly; this transport never owns or persists planning data.
+ * The shared client is read per request: the store builds this transport while the client module
+ * may still be loading, because the fetch boundary reaches the store for its audit notice. */
+export function createPlanningTransport(apiClient?: PlanningClient): PlanningTransport {
+  const api = () => apiClient ?? client
   return {
     async read(context, signal, { historyId, ifRevision } = {}) {
       try {
         const snapshot = requireReply(
-          await apiClient.request('api.planning.show', {
+          await api().request('api.planning.show', {
             params: { companyId: context.companyId },
             query: {
               ...(historyId === undefined ? {} : { historyId }),
@@ -99,7 +102,7 @@ export function createPlanningTransport(apiClient: PlanningClient = client): Pla
     },
     async execute(context, execution, signal) {
       try {
-        return await sendOperation(apiClient, context, execution, signal)
+        return await sendOperation(api(), context, execution, signal)
       } catch (error) {
         throw mapPlanningError(error)
       }
@@ -107,7 +110,7 @@ export function createPlanningTransport(apiClient: PlanningClient = client): Pla
     async undo(context, step, signal) {
       try {
         return requireReply(
-          await apiClient.request('api.planning_undo.store', {
+          await api().request('api.planning_undo.store', {
             params: { companyId: context.companyId },
             body: step,
             headers: masqueradeHeaders(context),
@@ -121,7 +124,7 @@ export function createPlanningTransport(apiClient: PlanningClient = client): Pla
     async redo(context, step, signal) {
       try {
         return requireReply(
-          await apiClient.request('api.planning_redo.store', {
+          await api().request('api.planning_redo.store', {
             params: { companyId: context.companyId },
             body: step,
             headers: masqueradeHeaders(context),
