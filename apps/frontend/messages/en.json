@@ -874,6 +874,8 @@
   "reset_err_long": "The password must be at most {max} characters.",
   "reset_err_invalid": "This reset link is invalid, already used, or expired. Request a new one from the sign-in page.",
   "reset_err_generic": "Could not set the new password. Please try again.",
+  "password_err_common": "This password is too common. Choose a different one.",
+  "password_err_context": "Choose a password that does not contain your email address or the product name.",
   "reset_err_unavailable": "Password reset is not available on this instance. Contact your administrator.",
   "reset_err_missing_token": "This reset link is missing its token.",
   "product_orientation_heading": "How {app} works",

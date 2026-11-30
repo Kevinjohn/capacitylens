@@ -37,6 +37,15 @@ describe('ResetPassword — maps native API error codes to recovery guidance', (
     )
   })
 
+  it('maps screened-out passwords to messages that name the reason', () => {
+    expect(resolveResetPasswordFailureMessage({ code: 'E_ACCOUNT_KIT_COMMON_PASSWORD' })).toBe(
+      m.password_err_common()
+    )
+    expect(resolveResetPasswordFailureMessage({ code: 'E_ACCOUNT_KIT_CONTEXT_PASSWORD' })).toBe(
+      m.password_err_context()
+    )
+  })
+
   it('falls back to the generic message for an unrecognised code', () => {
     expect(resolveResetPasswordFailureMessage({ code: 'SOME_FUTURE_CODE' })).toBe(
       m.reset_err_generic()
