@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { prepareDirectory } from '@kevinjohn/adonisjs-sqlite-backup'
+import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import { parseBackupConfig, MAX_BACKUP_KEEP } from '#config/backup'
 
 test.group('backup config', () => {
@@ -55,7 +55,7 @@ test.group('backup config', () => {
     const root = mkdtempSync(join(tmpdir(), 'capacitylens-backup-config-'))
     cleanup(() => rmSync(root, { recursive: true, force: true }))
     const { directory } = parseBackupConfig({ CAPACITYLENS_BACKUP_DIR: `${root}/backups/` })
-    prepareDirectory(directory)
+    new BackupArchive(directory).prepareDirectory()
     assert.isTrue(statSync(directory).isDirectory())
   })
 })

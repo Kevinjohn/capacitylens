@@ -61,7 +61,7 @@ await assertCompanyPermission(companyId, 'write', trx); // throws if refused
 | `is`, `has`, `can` | Returns a boolean. No side effects.                                                                  | `canArchive` in `packages/shared/src/domain/lifecycle/transitions.ts`             |
 | `assert`           | Throws when the condition fails. On success returns what it established, or nothing.                 | `assertCompanyPermission` in `apps/backend/app/services/auth/authorization_service.ts`        |
 | `require`          | Returns what the caller needs or throws. The throwing partner of `get`.                              | `requireCompanyScope` in `apps/backend/app/services/models/scoped_model.ts`                |
-| `prepare`           | Prepares a resource for use according to its stated prerequisites.                                         | `prepareDirectory` from `@kevinjohn/adonisjs-sqlite-backup`  |
+| `prepare`           | Prepares a resource for use according to its stated prerequisites.                                         | `BackupArchive.prepareDirectory` from `@kevinjohn/adonisjs-sqlite-backup`  |
 | `get`              | Looks one thing up by key. Returns it, or `null` when absent. Never throws for absence.               | `getMasqueradeContextToken` in `apps/frontend/src/api/masqueradeContext.ts`         |
 | `list`             | Returns an array of matches, empty when there are none.                                              | `listActiveCompanyIds` in `apps/backend/app/services/auth/authorization_service.ts`                |
 | `read`             | Reads from storage, the network or the environment.                                                  | `readApiError` in `apps/frontend/src/lib/readApiError.ts`                         |
@@ -192,7 +192,7 @@ export default class CompaniesController {
 export async function assertCompanyPermission(
 
 /** A client row. `isPrivate` hides the name from non-owners; `builtin` marks the internal client. */
-export default class Client extends compose(ClientSchema, SoftDeletes) {
+export default class Client extends compose(ClientSchema, withSoftDeletes) {
 
 /**
  * The Masquerade package's route rules: on a member route it admits the view-as mode, requires

@@ -1,5 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import { seed } from '@capacitylens/shared/data/seed'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import access from '#config/access_control'
@@ -41,7 +41,7 @@ export async function readState(
 /** Empties every product table, then optionally inserts the fixture seed or its first company. */
 export async function resetState(seedRequested: boolean | 'single') {
   // The Kit runner holds the writer lock the package's membership removal relies on.
-  await transaction(db, async (trx) => {
+  await new TransactionManager(db).run(async (trx) => {
     await trx.from('audit_entries').delete()
     // Memberships restrict company deletion, so the package removes them first.
     for (const company of await trx.from('companies').select('id')) {

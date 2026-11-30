@@ -1,6 +1,6 @@
 import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
-import { pruneReceipts } from '@kevinjohn/adonisjs-duplicate-request-guard'
+import { requestDeduplicator } from '@kevinjohn/adonisjs-request-deduplication'
 
 /** Completed request receipts are kept this long; a client retries an operation within seconds. */
 export const REQUEST_RECEIPT_RETENTION_MS = 24 * 60 * 60_000
@@ -27,7 +27,7 @@ export class StorageMaintenanceService {
    * @returns the number of receipts deleted.
    */
   pruneRequestReceipts(now = new Date()): Promise<number> {
-    return pruneReceipts(db.connection(), {
+    return requestDeduplicator.pruneReceipts(db.connection(), {
       olderThan: new Date(now.getTime() - REQUEST_RECEIPT_RETENTION_MS),
     })
   }

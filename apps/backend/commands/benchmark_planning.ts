@@ -5,9 +5,10 @@ import { inject } from '@adonisjs/core'
 import { flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 import db from '@adonisjs/lucid/services/db'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import type { AppData, AppDataKey, ISODate } from '@capacitylens/shared/types/entities'
@@ -116,7 +117,6 @@ export default class BenchmarkPlanning extends OperatorCommand {
   @inject()
   async run(
     installationCompany: InstallationCompanyService,
-    admission: AccountAdmission,
     initialCompanyAccess: InitialCompanyAccessService,
     currentActor: CurrentActorService
   ) {
@@ -142,7 +142,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
 
     const seedStarted = performance.now()
     const company = buildBenchmarkCompany(scale, formatISODate(new Date()))
-    const { auth } = await this.#seed(company, admission, initialCompanyAccess)
+    const { auth } = await this.#seed(company, initialCompanyAccess)
     this.logger.info(
       `Seeded ${scale} in ${milliseconds((performance.now() - seedStarted) / 1000)} s: ${this.#describeRows(company.data)}`
     )
@@ -181,11 +181,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
   }
 
   /** Stores the company, its Owner and one live sign-in, as an installed company would hold them. */
-  async #seed(
-    company: BenchmarkCompany,
-    admission: AccountAdmission,
-    initialCompanyAccess: InitialCompanyAccessService
-  ) {
+  async #seed(company: BenchmarkCompany, initialCompanyAccess: InitialCompanyAccessService) {
     const email = 'perry.white@dailyplanet.example'
     const user = await db.transaction((trx) =>
       User.create(
@@ -201,7 +197,8 @@ export default class BenchmarkPlanning extends OperatorCommand {
     )
     await admission.operator.grantInvitation({ email, role: 'admin' })
     await admission.operator.approve({ email })
-    await db.transaction(async (trx) => {
+    // The Kit runner holds the writer lock the membership write relies on.
+    await new TransactionManager(db).run(async (trx) => {
       for (const key of Object.keys(productModels) as AppDataKey[]) {
         const model: LucidModel = productModels[key]
         const rows: readonly object[] = company.data[key]

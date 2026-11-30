@@ -16,7 +16,7 @@ test.group('owner reset command', () => {
       const discovered = f.command(['list'])
       assert.equal(discovered.status, 0, discovered.output)
       assert.include(discovered.output, 'owner:reset-password')
-      assert.include(discovered.output, 'account-kit:admission:bootstrap')
+      assert.include(discovered.output, 'admission:bootstrap')
       assert.notInclude(discovered.output, 'account-kit:reset-link')
 
       const attempted = f.command(['account-kit:reset-link', '--help'])

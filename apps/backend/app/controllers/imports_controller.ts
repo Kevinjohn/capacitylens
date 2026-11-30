@@ -36,7 +36,7 @@ export default class ImportsController {
       )
       await passwordConfirmations.consume(this.#currentActor.requireKitContext(trx), {
         confirmationId,
-        action: 'import',
+        operation: 'import',
         scope: companyId,
         intent: { baseRevision, document },
       })

@@ -24,7 +24,7 @@ export default class AccountController {
       data: request.body(),
     })
     const input = await auth.use('web').current()
-    const confirmation = { action: 'delete-account', scope: String(input.userId), intent: {} }
+    const confirmation = { operation: 'delete-account', scope: String(input.userId), intent: {} }
     const { confirmationId } = await passwordConfirmations.confirmPassword(input, {
       ...confirmation,
       password: body.currentPassword,

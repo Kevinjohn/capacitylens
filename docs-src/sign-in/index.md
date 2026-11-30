@@ -23,7 +23,7 @@ Admin can also select **Resend**, which replaces the earlier link.
    opens with the role on your invitation. Nobody joins as Owner.
 
 An invitation creates a new sign-in. If your address already has one, sign in instead and ask the
-installer to record the invitation for that account with the `account-kit:admission:grant-invitation`
+installer to record the invitation for that account with the `admission:grant-invitation`
 operator command. CapacityLens never merges two sign-ins because their addresses match.
 
 An invitation does not put you on the schedule. An Owner or Admin links your membership to a

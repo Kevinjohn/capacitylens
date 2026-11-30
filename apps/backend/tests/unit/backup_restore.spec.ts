@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { join } from 'node:path'
-import { listBundles } from '@kevinjohn/adonisjs-sqlite-backup'
+import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import {
   insertOwner,
   operatorFixture,
@@ -27,7 +27,7 @@ test.group('backup restore', () => {
     insertOwner(live)
     const directory = join(fixture.root, 'backups')
     succeed(['db:backup', 'create'], { CAPACITYLENS_BACKUP_DIR: directory })
-    const [bundle] = listBundles(directory)
+    const [bundle] = new BackupArchive(directory).list()
     live.prepare('DELETE FROM memberships').run()
     live.prepare('DELETE FROM companies').run()
     live.close()

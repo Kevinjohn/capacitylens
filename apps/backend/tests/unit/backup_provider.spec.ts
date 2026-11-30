@@ -10,10 +10,8 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import {
   defineConfig,
-  listBundles,
-  prepareDirectory,
+  BackupArchive,
   SqliteBackup,
-  verifyBundle,
   type CreateResult,
 } from '@kevinjohn/adonisjs-sqlite-backup'
 import BackupProvider from '#providers/backup_provider'
@@ -120,8 +118,9 @@ test.group('backup provider', () => {
     await provider.ready()
     assert.strictEqual(provider.runBackup(), pending)
     const result = await pending
-    assert.equal(verifyBundle(backup.config.directory, result.name).path, result.path)
-    assert.lengthOf(listBundles(backup.config.directory), 1)
+    const archive = new BackupArchive(backup.config.directory)
+    assert.equal(archive.verify(result.name).path, result.path)
+    assert.lengthOf(archive.list(), 1)
     rmSync(backup.config.directory, { recursive: true })
     clock.tick(DAY_MS)
     await assert.rejects(() => provider.runBackup(), /backup directory.*missing/)
@@ -318,7 +317,7 @@ test.group('backup provider', () => {
     const fixture = operatorFixture()
     cleanup(() => fixture.cleanup())
     const empty = join(fixture.root, 'empty')
-    prepareDirectory(empty)
+    new BackupArchive(empty).prepareDirectory()
     const listed = fixture.command(['db:backup', 'list', '--directory', empty])
     assert.equal(listed.status, 0, listed.output)
     assert.equal(listed.stdout.trim(), '', listed.output)
@@ -329,9 +328,10 @@ test.group('backup provider', () => {
       CAPACITYLENS_BACKUP_DIR: directory,
     })
     assert.equal(command.status, 0, command.output)
-    const bundles = listBundles(directory)
+    const archive = new BackupArchive(directory)
+    const bundles = archive.list()
     assert.lengthOf(bundles, 1)
     assert.include(command.output, `Backup ${bundles[0]!.name} written to ${bundles[0]!.path}`)
-    assert.equal(verifyBundle(directory, bundles[0]!.name).path, bundles[0]!.path)
+    assert.equal(archive.verify(bundles[0]!.name).path, bundles[0]!.path)
   })
 })

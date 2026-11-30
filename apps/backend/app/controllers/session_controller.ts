@@ -121,7 +121,7 @@ export default class SessionController {
         current = { userId, sessionHandle }
       }
     }
-    await accountKit.authentication.logout(request, undefined, current)
+    await accountKit.authentication.revokeCredential(request, undefined, current)
     return serialize({ ok: true })
   }
 }

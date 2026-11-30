@@ -48,7 +48,7 @@ export default class PasswordConfirmationsController {
     const { confirmationId } = await passwordConfirmations.confirmPassword(
       await auth.use('web').current(),
       {
-        action: body.action,
+        operation: body.action,
         scope: body.companyId,
         intent,
         password: body.password,

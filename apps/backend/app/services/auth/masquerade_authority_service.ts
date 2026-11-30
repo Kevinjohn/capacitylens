@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
-import type { MasqueradePolicy } from '@kevinjohn/adonisjs-masquerade/types'
+import type { MasqueradePermissions } from '@kevinjohn/adonisjs-masquerade/types'
 import { managedGuard } from '#services/auth/managed_guard'
 import { sessionUsers } from '#config/auth'
 import { AuthorizationService } from '#services/auth/authorization_service'
@@ -24,7 +24,7 @@ function requestedCompanyId(request?: HttpContext): string | null {
   return typeof value === 'string' && value ? value : null
 }
 
-/** The product's Masquerade policy: who may view whom, and in which company. */
+/** The product's Masquerade permissions: who may view whom, and in which company. */
 @inject()
 export class MasqueradeAuthorityService {
   #authorization: AuthorizationService
@@ -59,8 +59,8 @@ export class MasqueradeAuthorityService {
     return false
   }
 
-  /** The policy the Masquerade package asks on every admission and request. */
-  readonly masqueradePolicy: MasqueradePolicy<User, HttpContext> = {
+  /** The permissions the Masquerade package asks on every admission and request. */
+  readonly masqueradePermissions: MasqueradePermissions<User, HttpContext> = {
     canMasquerade: async ({ actor, target, request }) =>
       actor.id !== target.id && (await this.#sharesMasqueradeCompany(actor.id, target.id, request)),
     canUseRequest: ({ actor, target, request }) =>

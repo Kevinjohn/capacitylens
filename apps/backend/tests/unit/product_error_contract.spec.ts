@@ -6,7 +6,7 @@ import {
   E_ACCOUNT_KIT_POST_COMMIT,
   accountErrorResponse,
 } from '@kevinjohn/adonisjs-account-kit'
-import { E_ACCOUNT_KIT_ADMISSION_REQUIRED } from '@kevinjohn/adonisjs-account-kit/admission'
+import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import HttpExceptionHandler from '#exceptions/handler'
 import ProductException from '#exceptions/product_exception'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
@@ -353,7 +353,7 @@ test.group('product error adapters', () => {
     })
     test(`${adapter} preserves admission decisions`, async ({ assert }) => {
       const decision = { admitted: false, requirements: { invitation: { met: false } } }
-      const error = new E_ACCOUNT_KIT_ADMISSION_REQUIRED(decision)
+      const error = new admissionErrors.E_ADMISSION_REQUIRED(decision)
       const { ctx, result } = context(error)
       if (adapter === 'global') await new HttpExceptionHandler().handle(error, ctx)
       else Object.assign(result, await answerOnPlanning(error))
@@ -445,12 +445,49 @@ test.group('product error adapters', () => {
       })
     }
   })
-  test('E_ACCOUNT_KIT_ADMISSION_REQUIRED answers 403 with one sentence and the decision on every route', async ({
+  test('Account Admission refusals keep the answers Account Kit gave them before the split', async ({
+    assert,
+  }) => {
+    const kitHeaders = { 'Vary': 'Accept', 'Cache-Control': 'no-store' }
+    for (const [error, expected] of [
+      [
+        new admissionErrors.E_ADMISSION_FORBIDDEN(),
+        { status: 403, body: { error: 'Access denied.', code: 'E_ACCOUNT_KIT_FORBIDDEN' } },
+      ],
+      [
+        new admissionErrors.E_ADMISSION_CONFLICT('invalid_transition', 'Cannot approve.'),
+        {
+          status: 409,
+          body: { error: 'Account request rejected.', code: 'E_ACCOUNT_KIT_ADMISSION_DECISION' },
+        },
+      ],
+      [
+        new admissionErrors.E_ADMISSION_POST_COMMIT(),
+        {
+          status: 500,
+          body: {
+            error: 'Account operation failed.',
+            code: 'E_ACCOUNT_KIT_OPERATION_FAILED',
+            committed: true,
+          },
+        },
+      ],
+    ] as const) {
+      const { ctx, result } = context(error)
+      await new HttpExceptionHandler().handle(error, ctx)
+      assert.deepEqual(
+        { status: result.status, headers: result.headers, body: result.body },
+        { ...expected, headers: kitHeaders },
+        error.code
+      )
+    }
+  })
+  test('E_ADMISSION_REQUIRED answers 403 with one sentence and the decision on every route', async ({
     assert,
   }) => {
     const decision = { admitted: false, requirements: { invitation: { met: false } } }
     for (const answer of await answerOnEveryRoute(
-      () => new E_ACCOUNT_KIT_ADMISSION_REQUIRED(decision)
+      () => new admissionErrors.E_ADMISSION_REQUIRED(decision)
     )) {
       assert.deepEqual(answer, {
         status: 403,
@@ -473,10 +510,12 @@ test.group('product error adapters', () => {
     for (const error of [
       new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED(),
       new masqueradeErrors.E_MASQUERADE_NOT_ALLOWED(),
-      new E_ACCOUNT_KIT_ADMISSION_REQUIRED({
+      new admissionErrors.E_ADMISSION_REQUIRED({
         admitted: false,
         requirements: { invitation: { met: false } },
       }),
+      new admissionErrors.E_ADMISSION_FORBIDDEN(),
+      new admissionErrors.E_ADMISSION_CONFLICT('invalid_transition', 'Cannot approve.'),
       new IdentityAuthorizationException('Invalid membership role.'),
       new SampleRefusal(),
       new httpServerErrors.E_ROUTE_NOT_FOUND(['GET', '/missing']),
@@ -524,6 +563,10 @@ test.group('product error adapters', () => {
   test('a package server fault is logged under its own category and status', async ({ assert }) => {
     for (const [error, expected] of [
       [new E_ACCOUNT_KIT_POST_COMMIT(), { errorType: 'account_kit_failure', status: 500 }],
+      [
+        new admissionErrors.E_ADMISSION_POST_COMMIT(),
+        { errorType: 'account_kit_failure', status: 500 },
+      ],
       [new masqueradeErrors.E_MASQUERADE_UNAVAILABLE(), { errorType: 'unexpected', status: 503 }],
     ] as const) {
       const { ctx, diagnostics } = context(error)

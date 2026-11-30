@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { listBundles, verifyBundle } from '@kevinjohn/adonisjs-sqlite-backup'
+import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import { dirname } from 'node:path'
 import { cpSync, existsSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -44,8 +44,9 @@ test.group('app reset command', () => {
         databasePath: string
       }
       assert.equal(result.databasePath, destination)
-      const backup = listBundles(dirname(result.archivePath))[0]!
-      assert.equal(verifyBundle(dirname(result.archivePath), backup.name).path, backup.path)
+      const backups = new BackupArchive(dirname(result.archivePath))
+      const backup = backups.list()[0]!
+      assert.equal(backups.verify(backup.name).path, backup.path)
       assert.equal(result.backupPath, join(backup.path, 'db.sqlite'))
       assert.isFalse(existsSync(f.databasePath))
       for (const path of [result.archivePath, result.backupPath]) {
@@ -172,8 +173,9 @@ test.group('app reset command', () => {
       assert.include(result.output, destination)
       const archive = readdirSync(f.root).find((name) => name.includes('.reset-archive-'))!
       const archiveDirectory = join(f.root, archive)
-      const bundle = listBundles(archiveDirectory)[0]!
-      verifyBundle(archiveDirectory, bundle.name)
+      const backups = new BackupArchive(archiveDirectory)
+      const bundle = backups.list()[0]!
+      backups.verify(bundle.name)
       for (const file of ['original.db', join(bundle.name, 'db.sqlite')]) {
         const saved = new DatabaseSync(join(f.root, archive, file), { readOnly: true })
         assert.equal(tableCount(saved, 'users'), 1)

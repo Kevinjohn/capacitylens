@@ -1,6 +1,8 @@
 import { test } from '@japa/runner'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import app from '@adonisjs/core/services/app'
+import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import ConfigurationProvider, { assertProductionPosture } from '#providers/configuration_provider'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 
@@ -41,6 +43,7 @@ test.group('configuration provider', () => {
   for (const failedOperation of ['grantInvitation', 'approve'] as const) {
     test(`a ${failedOperation} bootstrap failure reports safe operator recovery`, async ({
       assert,
+      cleanup,
     }) => {
       const calls: string[] = []
       const operator = {
@@ -55,7 +58,9 @@ test.group('configuration provider', () => {
           return {} as never
         },
       }
-      const developmentBootstrap = new DevelopmentBootstrapService({ operator } as never)
+      const developmentBootstrap = new DevelopmentBootstrapService()
+      const fake = await fakeAdmission(app, { operator } as never)
+      cleanup(() => fake.restore())
       let failure: unknown
       try {
         await developmentBootstrap.recordBootstrapAdmission('admin@admin.admin')
@@ -69,8 +74,8 @@ test.group('configuration provider', () => {
       )
       assert.notInclude((failure as Error).message, 'private package detail')
       assert.include((failure as Error).message, 'CAPACITYLENS_CREATE_ADMIN_ADMIN=false')
-      assert.include((failure as Error).message, 'account-kit:admission:grant-invitation')
-      assert.include((failure as Error).message, 'account-kit:admission:approve')
+      assert.include((failure as Error).message, 'admission:grant-invitation')
+      assert.include((failure as Error).message, 'admission:approve')
       assert.include((failure as Error).message, 'never changes an existing password')
       assert.instanceOf((failure as Error).cause, Error)
       assert.equal(((failure as Error).cause as Error).message, 'private package detail')

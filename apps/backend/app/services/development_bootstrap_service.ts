@@ -2,24 +2,16 @@
 // confirmed and with a known password. The kit creates an account only unconfirmed, with a mailed
 // proof.
 
-import { inject } from '@adonisjs/core'
 import capacitylens from '#config/capacitylens'
 import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import User from '#models/user'
 import { DateTime } from 'luxon'
 import { getPasswordLengthFailure } from '@capacitylens/shared/domain/password'
 
 /** The development bootstrap identity. */
-@inject()
 export class DevelopmentBootstrapService {
-  #admission: AccountAdmission
-
-  constructor(admission: AccountAdmission) {
-    this.#admission = admission
-  }
-
   /** Keeps interrupted-bootstrap recovery explicit rather than adopting an identity by address. */
   buildBootstrapRecoveryMessage() {
     return [
@@ -27,8 +19,8 @@ export class DevelopmentBootstrapService {
       'Set CAPACITYLENS_CREATE_ADMIN_ADMIN=false, start the server, sign in, and inspect GET /api/v1/admission.',
       'Verify this is the identity created by the interrupted local bootstrap, then stop the server.',
       'Run only the command for each unmet requirement before restarting normally:',
-      'node ace.js account-kit:admission:grant-invitation admin@admin.admin --role admin',
-      'node ace.js account-kit:admission:approve admin@admin.admin',
+      'node ace.js admission:grant-invitation admin@admin.admin --role admin',
+      'node ace.js admission:approve admin@admin.admin',
       'Do not run operator commands while the server is running.',
       'The bootstrap never changes an existing password.',
     ].join(' ')
@@ -37,8 +29,8 @@ export class DevelopmentBootstrapService {
   /** Preserves the committed identity when admission setup needs operator recovery. */
   async recordBootstrapAdmission(email: string) {
     try {
-      await this.#admission.operator.grantInvitation({ email, role: 'admin' })
-      await this.#admission.operator.approve({ email })
+      await admission.operator.grantInvitation({ email, role: 'admin' })
+      await admission.operator.approve({ email })
     } catch (cause) {
       throw new Error(this.buildBootstrapRecoveryMessage(), { cause })
     }
@@ -57,7 +49,7 @@ export class DevelopmentBootstrapService {
     if (existing) {
       const user = await User.findBy('email', email)
       if (!user) return
-      if (await this.#admission.isAdmitted(user.id)) return
+      if (await admission.isAdmitted(user.id)) return
       throw new Error(this.buildBootstrapRecoveryMessage())
     }
     const passwordHash = await hash.make(password)

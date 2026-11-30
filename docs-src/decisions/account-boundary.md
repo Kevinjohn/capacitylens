@@ -41,7 +41,7 @@ emailed flow needs `CAPACITYLENS_MAIL_HOST`; without it, sending an invitation r
 
 ## First identity
 
-The operator command `node ace.js account-kit:admission:bootstrap <email> --role=viewer` prints a
+The operator command `node ace.js admission:bootstrap <email> --role=viewer` prints a
 one-time link. The bootstrap role grants nothing on its own; the person who accepts the link creates
 the company and becomes its Owner.
 

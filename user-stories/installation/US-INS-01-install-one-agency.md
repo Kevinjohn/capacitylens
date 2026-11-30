@@ -43,7 +43,7 @@ flowchart TD
   integrity -->|Succeeded| service["Start the systemd unit"]
   service --> probe["Operator checks /health/ready independently"]
   service --> backup["BackupProvider runs a startup and daily backup when configured"]
-  service --> bootstrap["Ace runs account-kit:admission:bootstrap to issue the first invitation"]
+  service --> bootstrap["Ace runs admission:bootstrap to issue the first invitation"]
   bootstrap --> boundary["First identity uses the first-company setup journey"]
 ```
 

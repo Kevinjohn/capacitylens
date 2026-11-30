@@ -100,7 +100,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
   provider. `web_effective` wraps that guard for member routes. It can supply the viewed-as member
   and a request context while keeping the raw sign-in available for account operations.
   [Guard configuration](../apps/backend/config/auth.ts#L8)
-- [`withActor(auth, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L62) gets the registered
+- [`withActor(auth, …)`](../apps/backend/app/services/auth/current_actor_service.ts#L68) gets the registered
   sign-in from `web.current()`, then reads `web_effective.context`, authenticating that guard if it
   has yet to attempt authentication. It captures the view-as context before opening Account Kit's
   `authentication.withCurrent` transaction. Inside that transaction it requires a sign-in ID,
@@ -110,7 +110,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 
 ### Package callbacks
 
-[`PackageCallbacksProvider.boot`](../apps/backend/providers/package_callbacks_provider.ts#L11)
+[`PackageCallbacksProvider.boot`](../apps/backend/providers/package_callbacks_provider.ts#L23)
 registers factories before the package providers need them. Account Kit receives the user adapter,
 registration mapping, Access Control invitation and membership callbacks, and the product's
 transactional effects. The provider also registers admission approval authority, the Masquerade

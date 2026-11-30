@@ -1,10 +1,7 @@
-import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
-import {
-  AccountAdmission,
-  E_ACCOUNT_KIT_ADMISSION_REQUIRED,
-} from '@kevinjohn/adonisjs-account-kit/admission'
+import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import {
   E_ACCOUNT_KIT_INVALID_SESSION,
   E_ACCOUNT_KIT_UNVERIFIED_EMAIL,
@@ -39,26 +36,19 @@ const actors = new WeakMap<Trx, CurrentActor>()
 const kitContexts = new WeakMap<Trx, KitContext>()
 
 /** The signed-in actor, verified in the Account Kit's transaction. */
-@inject()
 export class CurrentActorService {
-  #admission: AccountAdmission
-
-  constructor(admission: AccountAdmission) {
-    this.#admission = admission
-  }
-
-  /** The Kit's admission decision for an account, read under the lock `trx` already holds. */
+  /** Account Admission's decision for an account, read under the lock `trx` already holds. */
   async requireAdmissionDecision(userId: string | number, trx: Trx) {
     const user = await users.findById(userId, trx)
     if (!user) throw new E_ACCOUNT_KIT_INVALID_SESSION()
-    return this.#admission.decide(user, trx)
+    return admission.decide(user, trx)
   }
 
   /** Requires the confirmed address and admission shared by product and password confirmation transactions. */
   async requireConfirmedAdmission(account: KitContext['account'], trx: Trx) {
     if (!account.active) throw new E_ACCOUNT_KIT_UNVERIFIED_EMAIL()
     const decision = await this.requireAdmissionDecision(account.id, trx)
-    if (!decision.admitted) throw new E_ACCOUNT_KIT_ADMISSION_REQUIRED(decision)
+    if (!decision.admitted) throw new admissionErrors.E_ADMISSION_REQUIRED(decision)
   }
 
   /**

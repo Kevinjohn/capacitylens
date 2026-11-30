@@ -102,7 +102,7 @@ export class OwnershipTransferService {
         if (Number(owners?.count) !== 1) throw new Error('Company Owner invariant failed.')
         await passwordConfirmations.consume(this.#currentActor.requireKitContext(trx), {
           confirmationId: authorization,
-          action: 'transfer-ownership',
+          operation: 'transfer-ownership',
           scope: companyId,
           intent: { toUserId },
         })
@@ -128,7 +128,7 @@ export class OwnershipTransferService {
       actorId: actor.userId,
       scopeId: companyId,
       payload: { toUserId },
-      command,
+      requestIdentity: command,
       authorization: confirmationId,
     })
   }

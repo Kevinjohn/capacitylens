@@ -430,11 +430,11 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
 - A file of pure functions, with no database, container or HTTP context, is not a service: it
   stays a module, in `app/services/errors/` or `app/services/models/` when it builds error answers
   or table helpers, otherwise beside the services that use it.
-- Two package services are resolved with `app.container.make` when they are used. The services
-  the Account Kit's admission callbacks build (`AdmissionRuleService`, `CurrentActorService`)
-  resolve `AccountAdmission` that way, because building `AccountAdmission` builds those
-  callbacks, so constructor injection would make each wait on the other. The masquerade runtime is
-  registered only under the name `masquerade.runtime`, so it cannot be injected by class.
+- Account Admission is imported from `@kevinjohn/adonisjs-account-admission/services/main`. The
+  approval callbacks in `config/admission.ts` resolve the `capacitylens.admission_rules` binding
+  only when they run, so building `AccountAdmission` never waits on `AdmissionRuleService`. The
+  masquerade runtime is registered only under the name `masquerade.runtime`, so it is resolved with
+  `app.container.make` when it is used rather than injected by class.
 - Write a provider only for container bindings, framework extensions, or work that must start and
   stop with the application. One-off setup is a preload file.
 - In a provider: `register` only binds and is synchronous; `boot` configures; `start` also runs

@@ -1,4 +1,4 @@
-// Account operations record receipts with `@kevinjohn/adonisjs-duplicate-request-guard`
+// Account operations record receipts with `@kevinjohn/adonisjs-request-deduplication`
 // (`request_receipts`). The wire contract keeps the standard `Idempotency-Key` header, and
 // CapacityLens's own names follow it (`idempotencyKey`, `isAccountIdempotencyKey`,
 // `E_IDEMPOTENCY_CONFLICT`); only values passed to the package use its `requestKey` name.
@@ -9,10 +9,10 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   E_DUPLICATE_REQUEST_CONFLICT,
   E_INVALID_COMMAND_VALUE,
-  executeIn,
+  requestDeduplicator,
   type ExecuteInput,
   type Operation,
-} from '@kevinjohn/adonisjs-duplicate-request-guard'
+} from '@kevinjohn/adonisjs-request-deduplication'
 import IdempotencyConflictException from '#exceptions/idempotency_conflict_exception'
 
 export interface AccountOperationIdentity {
@@ -54,7 +54,7 @@ export class AccountOperationService {
     input: Operation<Payload, Authorization, Result> & ExecuteInput<Payload>
   ): Promise<Result> {
     try {
-      const outcome = await executeIn(trx, input, input)
+      const outcome = await requestDeduplicator.executeIn(trx, input, input)
       return outcome.result
     } catch (error) {
       // Translate package refusals; other failures retain their identity for rollback and reporting.

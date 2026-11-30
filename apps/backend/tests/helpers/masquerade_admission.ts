@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
-import type { MasqueradeRuntime, ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
+import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 
 type Admission = { resolve(ctx: HttpContext): Promise<ResolvedContext> }
 
@@ -23,26 +23,24 @@ export async function masqueradeAdmission(): Promise<Admission> {
     },
   }
   const resolved = new WeakMap<HttpContext, Promise<ResolvedContext>>()
-  // The runtime is an abstract class type, so a spread would not carry its methods into the type.
-  const wrapped: MasqueradeRuntime & Record<typeof seamKey, Admission> = {
-    [seamKey]: admission,
-    service: runtime.service,
-    config: runtime.config,
-    effectiveGuardName: runtime.effectiveGuardName,
-    effectiveGuardNames: runtime.effectiveGuardNames,
-    selectGuard: (ctx) => runtime.selectGuard(ctx),
-    activeMode: (owner) => runtime.activeMode(owner),
-    actor: (ctx) => runtime.actor(ctx),
-    admit: async (ctx: HttpContext) => {
-      let pending = resolved.get(ctx)
-      if (!pending) {
-        pending = admission.resolve(ctx)
-        resolved.set(ctx, pending)
-      }
-      await pending
-      return runtime.admit(ctx)
-    },
+  const admit = async (ctx: HttpContext) => {
+    let pending = resolved.get(ctx)
+    if (!pending) {
+      pending = admission.resolve(ctx)
+      resolved.set(ctx, pending)
+    }
+    await pending
+    return runtime.admit(ctx)
   }
-  app.container.bindValue('masquerade.runtime', Object.freeze(wrapped))
+  // Every other member is the runtime's own, called on the runtime so its private state holds.
+  const wrapped = new Proxy(runtime, {
+    get(target, key) {
+      if (key === seamKey) return admission
+      if (key === 'admit') return admit
+      const value: unknown = Reflect.get(target, key, target)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
+  app.container.bindValue('masquerade.runtime', wrapped)
   return admission
 }

@@ -25,7 +25,7 @@ records.
 ### Who creates the first company?
 
 The person who opens the one-time setup link printed by
-`node ace.js account-kit:admission:bootstrap <email> --role=viewer` chooses a password, then
+`node ace.js admission:bootstrap <email> --role=viewer` chooses a password, then
 enters **Company name** in the browser and selects **Create company**. The company opens with that
 identity as Owner. No company command or service restart is needed. See
 [first-company setup](/owner/create-your-company).

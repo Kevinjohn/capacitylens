@@ -15,5 +15,6 @@
 /// <reference path="../../config/logger.ts" />
 /// <reference path="../../config/mail.ts" />
 /// <reference path="../../config/masquerade.ts" />
+/// <reference path="../../config/origin_guard.ts" />
 /// <reference path="../../config/password_confirmations.ts" />
 /// <reference path="../../config/public_origin.ts" />

@@ -5,13 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 // @ts-expect-error better-sqlite3 does not publish declarations
 import Database from 'better-sqlite3'
-import {
-  createBundle,
-  listBundles,
-  preMigrationBackupDirectory,
-  prepareDirectory,
-  verifyBundle,
-} from '@kevinjohn/adonisjs-sqlite-backup'
+import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import { assertSafeFailure, scratchBackendFilter } from '#tests/helpers/operator_command_helpers'
 import { spawnSync } from 'node:child_process'
 
@@ -90,7 +84,8 @@ test.group('upgrade command', () => {
   }
 
   function preMigrationBackups(dir: string) {
-    return listBundles(dir).map((bundle) => verifyBundle(dir, bundle.name).name)
+    const archive = new BackupArchive(dir)
+    return archive.list().map((bundle) => archive.verify(bundle.name).name)
   }
 
   test('native upgrade initializes a fresh database without a backup', ({
@@ -211,21 +206,19 @@ test.group('upgrade command', () => {
         database.prepare('CREATE TABLE entries (id INTEGER PRIMARY KEY)').run()
         const parent = await stat(root)
         const parentMode = parent.mode & 0o777
-        const dir = preMigrationBackupDirectory(databasePath)
-        prepareDirectory(dir)
-        const bundle = await createBundle({ source: { database }, directory: dir })
+        // Without a configured backup directory, db:upgrade writes beside the database.
+        const dir = `${databasePath}.backups`
+        const archive = new BackupArchive(dir)
+        archive.prepareDirectory()
+        const bundle = await archive.create({ source: { database } })
         const file = join(bundle.path, 'db.sqlite')
-        assert.equal(verifyBundle(dir, bundle.name).path, bundle.path)
+        assert.equal(archive.verify(bundle.name).path, bundle.path)
         const afterParent = await stat(root)
         const backupDirectory = await stat(dir)
         const backupFile = await stat(file)
         assert.equal(afterParent.mode & 0o777, parentMode)
         assert.equal(backupDirectory.mode & 0o777, 0o700)
         assert.equal(backupFile.mode & 0o777, 0o400)
-        assert.equal(
-          preMigrationBackupDirectory(databasePath, join(root, 'configured')),
-          join(root, 'configured', 'pre-migration')
-        )
       } finally {
         database.close()
       }
@@ -246,11 +239,12 @@ test.group('upgrade command', () => {
       const directory = join(root, 'scheduled')
       const upgrade = ace(appRoot, live, 'app:upgrade', directory)
       assert.equal(upgrade.status, 0, upgrade.output)
-      assert.deepEqual(listBundles(directory), [])
+      assert.deepEqual(new BackupArchive(directory).list(), [])
       const actual = join(directory, 'pre-migration')
-      const bundles = listBundles(actual)
+      const archive = new BackupArchive(actual)
+      const bundles = archive.list()
       assert.lengthOf(bundles, 1)
-      assert.equal(verifyBundle(actual, bundles[0]!.name).path, bundles[0]!.path)
+      assert.equal(archive.verify(bundles[0]!.name).path, bundles[0]!.path)
       assert.lengthOf(journal(join(bundles[0]!.path, 'db.sqlite')), shipped)
     } finally {
       rmSync(root, { recursive: true, force: true })

@@ -36,7 +36,7 @@ flowchart TD
   gate -->|Admission incomplete| admission["AdmissionStep explains the current decision"]
   admission -->|Declined, withdrawn or prerequisites missing| reason["Show reason and keep Sign out available"]
   admission -->|Request offered| request["authApi.requestAdmission calls AdmissionRequestsController.store"]
-  request --> kit["The limited access web_effective route uses the raw web sign-in for Account Kit admission to check and record the request"]
+  request --> kit["The limited access web_effective route uses the raw web sign-in for Account Admission to check and record the request"]
   kit -->|Accepted| refresh["onRefresh checks the current session again"]
   kit -->|Refusal or request failure| error["Limited screen shows error"]
   admission -->|Check again, before request or while waiting| refresh
@@ -54,4 +54,4 @@ The manager’s decision controls are documented in [Approve or decline company 
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the two guards and the transaction check.
 
-**Code references:** [session_controller.ts](../../apps/backend/app/controllers/session_controller.ts#L47) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L73) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [admission.ts](../../apps/backend/start/routes/admission.ts#L39) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L19) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L37) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L192)
+**Code references:** [session_controller.ts](../../apps/backend/app/controllers/session_controller.ts#L47) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L73) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [admission.ts](../../apps/backend/start/routes/admission.ts#L39) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L22) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L37) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L194)

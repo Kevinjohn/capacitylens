@@ -115,7 +115,11 @@ test.group('account deletion', (group) => {
     assert.isNull(invitations[0].inviter_id)
   })
 
-  test('an Owner is refused until ownership is transferred', async ({ client, assert }) => {
+  test('an Owner is refused until ownership is transferred', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
     const ownerId = await company()
     const { cookie } = await signIn(client, owner.email, owner.password)
 
@@ -123,11 +127,9 @@ test.group('account deletion', (group) => {
     refused.assertStatus(409)
     refused.assertBodyContains({ code: 'E_LAST_OWNER' })
     // The password was confirmed and the confirmation spent before Account Kit refused.
-    const spent = await db
-      .from('password_confirmations')
-      .where({ user_id: ownerId, action: 'delete-account' })
-      .whereNotNull('consumed_at')
-    assert.lengthOf(spent, 1)
+    const confirmation = { user_id: ownerId, operation: 'delete-account' }
+    await dbAssert.assertHas('password_confirmations', confirmation, 1)
+    await dbAssert.assertMissing('password_confirmations', { ...confirmation, consumed_at: null })
 
     const after = await rowsFor(ownerId)
     assert.lengthOf(after.users, 1)
