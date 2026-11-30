@@ -196,6 +196,37 @@ describe('requestApi', () => {
     expect(sent.map(({ signal }) => signal.aborted)).toEqual([true, true])
   })
 
+  it('returns a JSON null success body as a value, not as an unreadable answer', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(null))
+    )
+    await expect(requestApi('api.session.show', {})).resolves.toMatchObject({
+      ok: true,
+      status: 200,
+      data: null,
+    })
+  })
+
+  it('has Ky hand the request deadline and response observer to the fetch hook', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    const observed: Response[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: {} }, { status: 201 }))
+    )
+    try {
+      await client.request('api.session.show', {
+        apiTimeoutMs: 4321,
+        apiOnResponse: (response: Response) => observed.push(response),
+      } as never)
+      expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([4321])
+      expect(observed.map((response) => response.status)).toEqual([201])
+    } finally {
+      timeout.mockRestore()
+    }
+  })
+
   it('throws the native fetch failure when no response arrives', async () => {
     const failure = new TypeError('Failed to fetch')
     vi.stubGlobal(

@@ -1,16 +1,20 @@
+import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
-import {
-  E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED,
-  isCommittedFailure,
-} from '@kevinjohn/adonisjs-account-kit/errors'
+import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import AccountDeletionCommittedException from '#exceptions/account_deletion_committed_exception'
-import CurrentPasswordIncorrectException from '#exceptions/current_password_incorrect_exception'
+import { AccountRequestService } from '#services/account_kit/account_request_service'
 import { deleteAccountValidator } from '#validators/account'
 
 /** The signed-in identity's own account. */
+@inject()
 export default class AccountController {
+  #accountRequests: AccountRequestService
+
+  constructor(accountRequests: AccountRequestService) {
+    this.#accountRequests = accountRequests
+  }
+
   /**
    * Deletes the signed-in identity with its memberships and member links, then ends this sign-in.
    * The password is checked by issuing and spending a `delete-account` password confirmation, scoped
@@ -35,14 +39,11 @@ export default class AccountController {
       async () => {}
     )
     try {
-      await accountKit.accountData.delete({
+      await this.#accountRequests.deleteAccountData({
         actorId: input.userId,
         currentPassword: body.currentPassword,
       })
     } catch (error) {
-      if (error instanceof E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED) {
-        throw new CurrentPasswordIncorrectException()
-      }
       if (!isCommittedFailure(error)) throw error
       // A committed deletion still ends the session before reporting 503.
       await auth.use('web').forRequest().terminate()
