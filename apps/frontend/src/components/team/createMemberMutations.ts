@@ -6,6 +6,7 @@ import type { TeamMember as Member } from '@/account/teamAccessApi'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import type { MemberOperationDependencies } from './MemberOperationDependencies'
 import type { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
+import type { Route } from '@capacitylens/backend/registry'
 
 /** Authorized request and refresh callbacks needed for member changes. */
 export interface MemberMutationDependencies extends Pick<
@@ -17,9 +18,7 @@ export interface MemberMutationDependencies extends Pick<
   >['reconcileUnknownMutation']
   reload: () => void
   /** The generated sign-out-everywhere mutation, run through TanStack Query. */
-  revokeMemberSessions: (request: {
-    params: { companyId: string; userId: string }
-  }) => Promise<unknown>
+  revokeMemberSessions: (request: Route.Request<'api.member_sessions.destroy'>) => Promise<unknown>
 }
 
 function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
