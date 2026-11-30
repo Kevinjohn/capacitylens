@@ -1,21 +1,21 @@
 import { inject } from '@adonisjs/core'
 import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
-import type db from '@adonisjs/lucid/services/db'
+import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
-import { DatabaseHealthService } from '#services/database_health_service'
+import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { AuthorizationService } from '#services/auth/authorization_service'
 
 /** Server diagnostics and who may read them. */
 @inject()
 export class DiagnosticsService {
   #authorization: AuthorizationService
-  #databaseHealth: DatabaseHealthService
+  #schemaIntegrity: SchemaIntegrityService
 
-  constructor(authorization: AuthorizationService, databaseHealth: DatabaseHealthService) {
+  constructor(authorization: AuthorizationService, schemaIntegrity: SchemaIntegrityService) {
     this.#authorization = authorization
-    this.#databaseHealth = databaseHealth
+    this.#schemaIntegrity = schemaIntegrity
   }
 
   /** Release level and backup timing are administration facts: Owners and Admins only. */
@@ -36,7 +36,9 @@ export class DiagnosticsService {
     backupDir?: string,
     requestLogger: Pick<typeof logger, 'warn'> = logger
   ) {
-    await this.#databaseHealth.checkDatabase()
+    // The database must answer and have recorded every migration this release ships.
+    await db.rawQuery('select 1')
+    await this.#schemaIntegrity.assertSchemaIntegrity()
     const lastMigration = await database
       .from('adonis_schema')
       .select('name')

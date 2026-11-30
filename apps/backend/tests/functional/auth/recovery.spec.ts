@@ -18,7 +18,7 @@ import {
 } from '#tests/helpers/identities'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
-import { firstError } from '#tests/helpers/http_errors'
+import { errorBody, firstError } from '#tests/helpers/http_errors'
 
 test.group('password recovery', (group) => {
   const companyId = 'a-studio'
@@ -59,7 +59,12 @@ test.group('password recovery', (group) => {
     cleanup,
   }) => {
     await company()
-    await expectStatus(requestReset(client, editor), 404)
+    const unavailable = await requestReset(client, editor)
+    unavailable.assertStatus(404)
+    assert.deepEqual(
+      unavailable.body(),
+      errorBody('E_PASSWORD_RECOVERY_UNAVAILABLE', 'Password recovery is unavailable.')
+    )
     // The request is validated first, so a malformed one is refused even without mail.
     await expectStatus(requestReset(client, 'not-an-email'), 422)
     const mail = captureMail(cleanup)

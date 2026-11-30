@@ -1,8 +1,9 @@
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { sourceFiles } from '@adonisjs/lucid/utils'
+import SchemaDriftException from '#exceptions/schema_drift_exception'
 
-type SchemaIntegrity = { kind: 'ok' } | { kind: 'drift'; message: string } | { kind: 'unchecked' }
+type SchemaIntegrity = { kind: 'ok' } | { kind: 'drift'; error: Error } | { kind: 'unchecked' }
 
 let remembered: SchemaIntegrity = { kind: 'unchecked' }
 
@@ -42,18 +43,18 @@ export class SchemaIntegrityService {
   async assertSchemaIntegrity() {
     const shipped = await this.#listShippedMigrations()
     if (shipped.length === 0) {
-      throw new Error('Database schema drift: this build ships no migrations to compare')
+      throw new SchemaDriftException('this build ships no migrations to compare')
     }
     const tableName = this.#readMigrationsConfig().tableName ?? 'adonis_schema'
     if (!(await db.connection().schema.hasTable(tableName))) {
-      throw new Error('Database schema drift: the migration record is missing')
+      throw new SchemaDriftException('the migration record is missing')
     }
     const rows = (await db.from(tableName).select('name')) as Array<{ name: unknown }>
     const recorded = new Set(rows.map((row) => String(row.name)))
     const unrecorded = shipped.filter((name) => !recorded.has(name))
     if (unrecorded.length > 0) {
-      throw new Error(
-        `Database schema drift: shipped migrations are not recorded (${unrecorded.join(', ')})`
+      throw new SchemaDriftException(
+        `shipped migrations are not recorded (${unrecorded.join(', ')})`
       )
     }
   }
@@ -67,9 +68,13 @@ export class SchemaIntegrityService {
       await this.assertSchemaIntegrity()
       remembered = { kind: 'ok' }
     } catch (error) {
+      // Drift is kept as it is; any other failure is kept as its message alone.
       remembered = {
         kind: 'drift',
-        message: error instanceof Error ? error.message : String(error),
+        error:
+          error instanceof SchemaDriftException
+            ? error
+            : new Error(error instanceof Error ? error.message : String(error)),
       }
       throw error
     }

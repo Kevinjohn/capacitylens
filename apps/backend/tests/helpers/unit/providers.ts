@@ -2,7 +2,6 @@ import type { ApplicationService } from '@adonisjs/core/types'
 import type { SqliteBackup } from '@kevinjohn/adonisjs-sqlite-backup'
 import { AccountKitCallbackConfiguration } from '@kevinjohn/adonisjs-account-kit'
 import { MasqueradeCallbackRegistration } from '@kevinjohn/adonisjs-masquerade'
-import { PasswordConfirmationAuthorization } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import BackupProvider from '#providers/backup_provider'
 import PackageCallbacksProvider from '#providers/package_callbacks_provider'
 
@@ -43,11 +42,7 @@ export class LoggedProvider extends BackupProvider {
 type Factory = () => unknown
 
 /** The package bindings the provider registers its callback factories with. */
-const registrations: unknown[] = [
-  AccountKitCallbackConfiguration,
-  MasqueradeCallbackRegistration,
-  PasswordConfirmationAuthorization,
-]
+const registrations: unknown[] = [AccountKitCallbackConfiguration, MasqueradeCallbackRegistration]
 
 /** Boots the provider against a recording container and returns the factories it registered. */
 export async function registerCallbacks(rules: unknown) {

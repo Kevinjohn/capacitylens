@@ -30,11 +30,11 @@ import {
   insertInvalidReference,
 } from '#tests/helpers/state/database_contract_cases'
 import app from '@adonisjs/core/services/app'
-import { DatabaseHealthService } from '#services/database_health_service'
+import { DiagnosticsService } from '#services/diagnostics_service'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { companyIds, stamp, scopedTables, rowCount } from '#tests/helpers/state/database_contract'
 
-const databaseHealth = await app.container.make(DatabaseHealthService)
+const diagnostics = await app.container.make(DiagnosticsService)
 const schemaIntegrity = new SchemaIntegrityService()
 
 test.group('database contract', (group) => {
@@ -187,7 +187,7 @@ test.group('database contract', (group) => {
     try {
       const unrecorded = new RegExp(`Database schema drift: .*${String(record!.name)}`)
       await assert.rejects(() => schemaIntegrity.assertSchemaIntegrity(), unrecorded)
-      await assert.rejects(() => databaseHealth.checkDatabase(), unrecorded)
+      await assert.rejects(() => diagnostics.readServerDiagnostics(db), unrecorded)
     } finally {
       await db.table('adonis_schema').insert(record!)
     }
@@ -198,7 +198,7 @@ test.group('database contract', (group) => {
     try {
       const missing = /Database schema drift: the migration record is missing/
       await assert.rejects(() => schemaIntegrity.assertSchemaIntegrity(), missing)
-      await assert.rejects(() => databaseHealth.checkDatabase(), missing)
+      await assert.rejects(() => diagnostics.readServerDiagnostics(db), missing)
     } finally {
       await db.rawQuery('ALTER TABLE adonis_schema_moved RENAME TO adonis_schema')
     }
@@ -222,7 +222,7 @@ test.group('database contract', (group) => {
 
   test('readiness accepts a freshly migrated database', async () => {
     await schemaIntegrity.assertSchemaIntegrity()
-    await databaseHealth.checkDatabase()
+    await diagnostics.readServerDiagnostics(db)
   })
 
   test('round-trips every seeded entity through the migrated database read path', async ({

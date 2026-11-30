@@ -14,12 +14,14 @@ test.group('native auth and API rate limits', (group) => {
   function captureEnvironment(cleanup: Cleanup, keys: MutableKey[]) {
     const previous = new Map(keys.map((key) => [key, env.get(key)]))
     cleanup(() => {
-      for (const [key, value] of previous) env.set(key, value ?? '')
+      for (const [key, value] of previous) setEnvironment(key, value)
     })
   }
 
-  function setEnvironment(key: MutableKey, value: string) {
+  /** Sets a parsed value as the server reads it; `undefined` leaves the setting unset. */
+  function setEnvironment(key: MutableKey, value: number | undefined) {
     env.set(key, value)
+    if (value === undefined) delete process.env[key]
   }
 
   /** Proxy trust is read once at boot, so tests switch the booted server's setting directly. */
@@ -66,7 +68,7 @@ test.group('native auth and API rate limits', (group) => {
     cleanup,
   }) => {
     captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
-    setEnvironment('CAPACITYLENS_RATE_LIMIT', '2')
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 2)
 
     for (const remaining of ['1', '0']) {
       const counted = await requestSignedOutSession(client)
@@ -96,7 +98,7 @@ test.group('native auth and API rate limits', (group) => {
 
   test('GET /health/live is not limited', async ({ client, assert, cleanup }) => {
     captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
-    setEnvironment('CAPACITYLENS_RATE_LIMIT', '1')
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 1)
 
     for (let attempt = 0; attempt < 3; attempt++)
       assert.equal(await responseStatus(client.visit('health_checks.live').send()), 200)
@@ -108,7 +110,9 @@ test.group('native auth and API rate limits', (group) => {
     cleanup,
   }) => {
     captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
-    for (const configured of ['', '0', '-1', '1.5', 'invalid', ' 2 ']) {
+    // The environment refuses any other text at start-up; these reach the limiter only through a
+    // test that sets the parsed value.
+    for (const configured of [undefined, 0, -1, 1.5, Number.NaN]) {
       await db.from('rate_limits').delete()
       setEnvironment('CAPACITYLENS_RATE_LIMIT', configured)
       for (let attempt = 0; attempt < 4; attempt++)
@@ -126,7 +130,7 @@ test.group('native auth and API rate limits', (group) => {
     cleanup,
   }) => {
     captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
-    setEnvironment('CAPACITYLENS_RATE_LIMIT', '2')
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 2)
     trustProxyHeaders(false)
     assert.equal(await responseStatus(requestSignedOutSession(client, '203.0.113.41')), 401)
     assert.equal(await responseStatus(requestSignedOutSession(client, '203.0.113.42')), 401)
@@ -146,7 +150,7 @@ test.group('native auth and API rate limits', (group) => {
     cleanup,
   }) => {
     captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
-    setEnvironment('CAPACITYLENS_RATE_LIMIT', '0')
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 0)
     trustProxyHeaders(true)
 
     const email = `private-${crypto.randomUUID()}@example.test`
