@@ -441,8 +441,11 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
 - Account Admission is imported from `@kevinjohn/adonisjs-account-admission/services/main`. The
   approval callbacks in `config/admission.ts` resolve the `capacitylens.admission_rules` binding
   only when they run, so building `AccountAdmission` never waits on `AdmissionRuleService`. The
-  masquerade runtime is registered only under the name `masquerade.runtime`, so it is resolved with
-  `app.container.make` when it is used rather than injected by class.
+  Masquerade permissions in `config/masquerade.ts` and the confirmation `authorize` callback in
+  `config/password_confirmations.ts` resolve `capacitylens.masquerade_authority` and
+  `capacitylens.password_confirmation_rules` the same way, so no config file imports application
+  code. The masquerade runtime is registered only under the name `masquerade.runtime`, so it is
+  resolved with `app.container.make` when it is used rather than injected by class.
 - Write a provider only for container bindings, framework extensions, or work that must start and
   stop with the application. One-off setup is a preload file.
 - In a provider: `register` only binds and is synchronous; `boot` configures; `start` also runs

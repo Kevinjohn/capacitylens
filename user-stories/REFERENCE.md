@@ -113,9 +113,10 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 [`PackageCallbacksProvider.boot`](../apps/backend/providers/package_callbacks_provider.ts#L23)
 registers factories before the package providers need them. Account Kit receives the user adapter,
 registration mapping, Access Control invitation and membership callbacks, and the product's
-transactional effects. The provider also registers admission approval authority, the Masquerade
-adapter and policy, and the authorisation callback for password confirmations. The package
-configuration files supply the options for those same operations.
+transactional effects. The provider also registers the Masquerade native adapter, and binds the
+product services that the admission approval authority, the Masquerade permissions and the
+password-confirmation authorisation callback in the package configuration files resolve when
+they run.
 [Provider order](../apps/backend/adonisrc.ts#L62) · [Account boundary](../docs-src/decisions/account-boundary.md)
 
 ### Company setting writes
