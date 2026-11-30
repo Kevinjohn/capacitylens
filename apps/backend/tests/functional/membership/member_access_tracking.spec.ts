@@ -12,7 +12,7 @@ import {
   signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
-import { signUpAndIn } from '#tests/helpers/identities'
+import { createUser, signUpAndInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
 
 test.group('company member access and tracking', (group) => {
@@ -30,12 +30,11 @@ test.group('company member access and tracking', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     await createFixtureCompanyForOwner(
       await userIdByEmail('bruce.wayne@wayne.example'),
       'Wayne Enterprises',
@@ -57,19 +56,18 @@ test.group('company member access and tracking', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     const ownerUser = await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
     await createFixtureCompanyForOwner(
       await userIdByEmail('bruce.wayne@wayne.example'),
       'Wayne Enterprises',
       'a-studio'
     )
-    const editor = await signUpAndIn(client, {
+    const editor = await signUpAndInThroughRoute(client, {
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',
@@ -156,12 +154,11 @@ test.group('company member access and tracking', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     const ownerUser = await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
     await createFixtureCompanyForOwner(
       await userIdByEmail('bruce.wayne@wayne.example'),
@@ -175,12 +172,11 @@ test.group('company member access and tracking', (group) => {
     const ownerMembership = await db.from('memberships').where({ scope_id: 'a-studio' }).first()
     assert.isNotNull(ownerMembership)
     await MembershipFactory.merge({ scopeId: 'a-loft', userId: ownerMembership.user_id }).create()
-    const editor = await signUpAndIn(client, {
+    await createUser({
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',
     })
-    editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
     await MembershipFactory.merge(
       ['a-studio', 'a-loft'].map((companyId) => ({
@@ -225,19 +221,18 @@ test.group('company member access and tracking', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     const ownerUser = await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
     await createFixtureCompanyForOwner(
       await userIdByEmail('bruce.wayne@wayne.example'),
       'Wayne Enterprises',
       'a-studio'
     )
-    const admin = await signUpAndIn(client, {
+    const admin = await signUpAndInThroughRoute(client, {
       email: 'diana.prince@wayne.example',
       password,
       name: 'Diana Prince',

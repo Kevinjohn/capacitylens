@@ -111,8 +111,8 @@ test.group('request body contracts', (group) => {
 
   test('{$self} refuses unknown keys and wrongly typed values')
     .with(Object.keys(contracts))
-    .run(async ({ client, assert, cleanup }, name) => {
-      captureMail(cleanup)
+    .run(async ({ client, assert }, name) => {
+      using mail = captureMail()
       const contract = contracts[name]
       const owner = await seedDataOwner()
       // The route names are data here, so the typed route and body of `visit` are widened.
@@ -140,5 +140,7 @@ test.group('request body contracts', (group) => {
         assert.equal(response.status(), 422, `${name}: ${label}`)
         assert.isNotEmpty((response.body() as { errors?: unknown[] }).errors, `${name}: ${label}`)
       }
+      mail.mailer.messages.assertNoneSent()
+      mail.mailer.messages.assertNoneQueued()
     })
 })

@@ -83,9 +83,8 @@ test.group('company invitations', (group) => {
   test('an emailed invitation previews without spending, accepts once into its role and waits for approval', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
     const sent = await invite(client, ownerUser, 'Clark.Kent@Wayne.example')
     sent.assertStatus(201)
@@ -151,13 +150,13 @@ test.group('company invitations', (group) => {
   test('a company invitation is stored with its company and one without a company is refused', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    captureMail(cleanup)
+    using mail = captureMail()
     const ownerId = await company()
     const ownerUser = await User.findOrFail(ownerId)
     const sent = await invite(client, ownerUser, invitee)
     sent.assertStatus(201)
+    assert.equal(mail.count(invitee), 1)
     const stored = await db.from('account_invitations').where('email', invitee)
     assert.lengthOf(stored, 1)
     assert.include(stored[0], { scope: companyId, role: 'editor' })
@@ -183,9 +182,8 @@ test.group('company invitations', (group) => {
   test('acceptance joins the invitation company with the invited role; an operator invitation adds nothing', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
     const sent = await invite(client, ownerUser, invitee, 'admin')
     sent.assertStatus(201)
@@ -220,7 +218,6 @@ test.group('company invitations', (group) => {
   test('only Owners and Admins invite, never as Owner, and never without mail', async ({
     client,
     assert,
-    cleanup,
   }) => {
     const ownerUser = await User.findOrFail(await company())
     const adminUser = await User.findOrFail(await member('diana.prince@wayne.example', 'admin'))
@@ -228,20 +225,21 @@ test.group('company invitations', (group) => {
     const unavailable = await invite(client, ownerUser, invitee)
     unavailable.assertStatus(503)
     assert.deepEqual(unavailable.body(), invitationMailUnavailable)
-    captureMail(cleanup)
+    using mail = captureMail()
     await expectStatus(invite(client, ownerUser, invitee, 'owner'), 422)
     await expectStatus(invite(client, editorUser, invitee), 403)
     await expectStatus(invite(client, adminUser, invitee, 'admin'), 201)
     await expectStatus(invite(client, ownerUser, 'diana.prince@wayne.example'), 409)
     assert.lengthOf(await db.from('account_invitations'), 1)
+    assert.equal(mail.count(invitee), 1)
   })
 
   test('a failed invitation email reports the committed invitation without repeating it', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const { mailer } = captureMail(cleanup)
+    using mail = captureMail()
+    const { mailer } = mail
     const ownerUser = await User.findOrFail(await company())
     mailer.sendLater = async () => {
       throw new Error('The mail transport refused the message.')
@@ -333,9 +331,8 @@ test.group('company invitations', (group) => {
   test('a resent invitation replaces its link and a revoked one stops working', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
     const sent = await invite(client, ownerUser, invitee)
     const first = mail.tokenFor(invitee)
@@ -369,9 +366,8 @@ test.group('company invitations', (group) => {
   test('concurrent acceptances of one link create one identity and one membership', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
     await invite(client, ownerUser, invitee)
     const token = mail.tokenFor(invitee)
@@ -384,9 +380,8 @@ test.group('company invitations', (group) => {
   test('a sender demoted after manager approval cannot insert or email an invitation', async ({
     client,
     assert,
-    cleanup,
   }) => {
-    const mail = captureMail(cleanup)
+    using mail = captureMail()
     await company()
     const adminId = await member('diana.prince@wayne.example', 'admin')
     const adminUser = await User.findOrFail(adminId)

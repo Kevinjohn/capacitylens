@@ -75,9 +75,9 @@ export class ExampleDataService {
       weekStartsOn: company.weekStartsOn ?? 1,
     })
     for (const key of INSERT_ORDER) {
-      const model: LucidModel = productModels[key]
-      await model.createMany(
-        sample[key].map((row) => rowAttributes(model, row)),
+      const Model: LucidModel = productModels[key]
+      await Model.createMany(
+        sample[key].map((row) => rowAttributes(Model, row)),
         { client: trx }
       )
     }

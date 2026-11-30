@@ -1,16 +1,15 @@
 import { test } from '@japa/runner'
+import type { ApiClient } from '@japa/api-client'
+import type User from '#models/user'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { MemberDirectoryService } from '#services/membership/member_directory_service'
 import { resetState } from '#tests/helpers/state_fixture'
-import {
-  createFixtureCompanyForOwner,
-  withSessionCookie,
-} from '#tests/helpers/authenticated_data_fixture'
-import { createIdentity, signUpAndIn } from '#tests/helpers/identities'
+import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
+import { createIdentity, createUser } from '#tests/helpers/identities'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { MembershipFactory } from '#database/factories/membership_factory'
-import { password, userIdByEmail } from '#tests/helpers/membership/members'
+import { password } from '#tests/helpers/membership/members'
 
 test.group('member directory malformed storage', (group) => {
   const directoryCompanyId = 'member-directory-storage'
@@ -63,12 +62,9 @@ test.group('member directory malformed storage', (group) => {
     )
   }
 
-  async function memberDirectoryFixture(client: Parameters<typeof signUpAndIn>[0]) {
-    const owner = await signUpAndIn(client, { email: ownerEmail, password, name: 'Bruce Wayne' })
-    owner.assertStatus(200)
-    const ownerCookie = owner.cookie('adonis-session')?.value as string | undefined
-    if (!ownerCookie) throw new Error('Owner sign-in did not create a session cookie.')
-    const ownerId = await userIdByEmail(ownerEmail)
+  async function memberDirectoryFixture(client: ApiClient) {
+    const owner = await createUser({ email: ownerEmail, password, name: 'Bruce Wayne' })
+    const ownerId = owner.id
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', directoryCompanyId)
     const memberId = await createIdentity(memberEmail, { name: 'Clark Kent', password })
     await db.transaction(async (trx) => {
@@ -82,10 +78,11 @@ test.group('member directory malformed storage', (group) => {
         })
         .create()
     })
-    const contextResponse = await withSessionCookie(
-      client.visit('api.masquerade.show'),
-      ownerCookie
-    ).send()
+    const contextResponse = await client
+      .visit('api.masquerade.show')
+      .loginAs(owner)
+      .header('sec-fetch-site', 'same-origin')
+      .send()
     contextResponse.assertStatus(200)
     const contextBody: unknown = contextResponse.body()!.data
     const masqueradeToken =
@@ -98,21 +95,19 @@ test.group('member directory malformed storage', (group) => {
     if (typeof masqueradeToken !== 'string' || !masqueradeToken) {
       throw new Error('Owner masquerade context did not include a request token.')
     }
-    return { ownerCookie, ownerId, memberId, masqueradeToken }
+    return { owner, ownerId, memberId, masqueradeToken }
   }
 
   interface OwnerGetInput {
-    client: Parameters<typeof signUpAndIn>[0]
-    ownerCookie: string
+    client: ApiClient
+    owner: User
     masqueradeToken: string
   }
 
-  function ownerGet({ client, ownerCookie, masqueradeToken }: OwnerGetInput) {
+  function ownerGet({ client, owner, masqueradeToken }: OwnerGetInput) {
     return client
       .visit('api.members.index', { companyId: directoryCompanyId })
-      .setup((prepared) => {
-        prepared.withCookie('adonis-session', ownerCookie)
-      })
+      .loginAs(owner)
       .header('sec-fetch-site', 'same-origin')
       .header('X-Masquerade-Context', masqueradeToken)
   }
@@ -159,8 +154,8 @@ test.group('member directory malformed storage', (group) => {
     client,
     assert,
   }) => {
-    const { ownerCookie, ownerId, memberId, masqueradeToken } = await memberDirectoryFixture(client)
-    const baseline = await ownerGet({ client, ownerCookie, masqueradeToken }).send()
+    const { owner, ownerId, memberId, masqueradeToken } = await memberDirectoryFixture(client)
+    const baseline = await ownerGet({ client, owner, masqueradeToken }).send()
     baseline.assertStatus(200)
     assert.deepInclude(
       readDirectoryMemberEntry((baseline.body() as { data: unknown }).data, memberId),
@@ -185,7 +180,7 @@ test.group('member directory malformed storage', (group) => {
         new RegExp('^' + corruption.checkMessage.replace('.', '\\.') + '$'),
         `${corruption.label} must reach its own service check`
       )
-      const failed = await ownerGet({ client, ownerCookie, masqueradeToken }).send()
+      const failed = await ownerGet({ client, owner, masqueradeToken }).send()
       failed.assertStatus(500)
       // Outside production the 500 carries the service's own message, never the stored value.
       assert.notInclude(JSON.stringify(failed.body()), corruption.invalidValue)
@@ -201,7 +196,7 @@ test.group('member directory malformed storage', (group) => {
           .where({ scope_id: directoryCompanyId, user_id: memberId })
           .update({ [corruption.column]: corruption.validValue })
       })
-      const restored = await ownerGet({ client, ownerCookie, masqueradeToken }).send()
+      const restored = await ownerGet({ client, owner, masqueradeToken }).send()
       restored.assertStatus(200)
       assert.deepInclude(
         readDirectoryMemberEntry((restored.body() as { data: unknown }).data, memberId),
@@ -216,7 +211,7 @@ test.group('member directory malformed storage', (group) => {
   })
 
   test('ignores malformed rows from another company', async ({ client, assert }) => {
-    const { ownerCookie, ownerId, masqueradeToken } = await memberDirectoryFixture(client)
+    const { owner, ownerId, masqueradeToken } = await memberDirectoryFixture(client)
     const otherCompanyId = 'member-directory-storage-other'
     await createFixtureCompanyForOwner(ownerId, 'Daily Planet', otherCompanyId)
     const foreignMemberId = await createIdentity('lex.luthor@dailyplanet.example', {
@@ -235,7 +230,7 @@ test.group('member directory malformed storage', (group) => {
         .create()
     })
 
-    const isolated = await ownerGet({ client, ownerCookie, masqueradeToken }).send()
+    const isolated = await ownerGet({ client, owner, masqueradeToken }).send()
     isolated.assertStatus(200)
     assert.notInclude(JSON.stringify((isolated.body() as { data: unknown }).data), foreignMemberId)
     assert.notInclude(

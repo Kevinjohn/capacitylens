@@ -66,5 +66,5 @@ The opening context and revision check is local, as traced in [US-ALL-02](US-ALL
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L124)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
-- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L131)
+- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L141)
 - [allocation_start_availability.spec.ts](../../apps/backend/tests/functional/planning/allocation_start_availability.spec.ts#L95)

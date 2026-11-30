@@ -65,5 +65,5 @@ Duplicate skips the Save opening-draft check. A date-only edit can still use the
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L119)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L144)
 - [allocation_intent_service.ts](../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L124)
-- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L131)
+- [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L141)
 - [http_contract.spec.ts](../../apps/backend/tests/functional/planning/http_contract.spec.ts#L582)

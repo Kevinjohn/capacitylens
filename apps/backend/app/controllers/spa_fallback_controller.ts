@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import type { HttpContext } from '@adonisjs/core/http'
+import { encodeUrl } from '@adonisjs/core/http/helpers'
 import NotFoundException from '#exceptions/not_found_exception'
 
 // A page address is single-slash segments of URL-safe characters. Only such an address is ever a
@@ -25,8 +26,10 @@ export default class SpaFallbackController {
     if (page !== path) {
       // The query string is forwarded as it arrived; the redirect helper would rewrite it.
       const raw = request.request.url ?? ''
-      const query = raw.includes('?') ? raw.slice(raw.indexOf('?')) : ''
-      return response.redirect().status(301).clearQs().toPath(`${page}${query}`)
+      const target = `${page}${raw.includes('?') ? raw.slice(raw.indexOf('?')) : ''}`
+      // The header and body the redirect helper writes, sent with the status's named helper.
+      response.location(encodeUrl(target))
+      return response.movedPermanently(`Redirecting to ${target}`)
     }
     response.header('Cache-Control', 'no-store')
     return response.download(app.publicPath('index.html'))

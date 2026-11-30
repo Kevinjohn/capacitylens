@@ -200,10 +200,10 @@ export default class BenchmarkPlanning extends OperatorCommand {
     // The Kit runner holds the writer lock the membership write relies on.
     await new TransactionManager(db).run(async (trx) => {
       for (const key of Object.keys(productModels) as AppDataKey[]) {
-        const model: LucidModel = productModels[key]
+        const Model: LucidModel = productModels[key]
         const rows: readonly object[] = company.data[key]
-        await model.createMany(
-          rows.map((row) => rowAttributes(model, row)),
+        await Model.createMany(
+          rows.map((row) => rowAttributes(Model, row)),
           { client: trx }
         )
       }

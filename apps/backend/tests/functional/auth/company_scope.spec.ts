@@ -4,31 +4,27 @@ import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
-import User from '#models/user'
+import type User from '#models/user'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
-import { signUpAndIn } from '#tests/helpers/identities'
+import { createUser } from '#tests/helpers/identities'
 
 test.group('company scope middleware', (group) => {
   const password = 'batman-secret-2026'
 
-  /** Signs in an Owner of `a-studio` and a second admitted person, returning the second's session. */
-  async function outsider(client: any) {
-    const owner = await signUpAndIn(client, {
+  /** Creates an Owner of `a-studio` and a second admitted person, returning the second. */
+  async function outsider() {
+    const owner = await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
-    const ownerId = String((owner.body().data as { user: { id: string } }).user.id)
-    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
-    const other = await signUpAndIn(client, {
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', 'a-studio')
+    const user = await createUser({
       email: 'selina.kyle@gotham.example',
       password,
       name: 'Selina Kyle',
     })
-    other.assertStatus(200)
-    const userId = String((other.body().data as { user: { id: string } }).user.id)
-    return { user: await User.findOrFail(userId), userId }
+    return { user, userId: user.id }
   }
 
   async function refusals(client: any, user: User) {
@@ -65,7 +61,7 @@ test.group('company scope middleware', (group) => {
     assert,
     db: dbAssert,
   }) => {
-    const { user, userId } = await outsider(client)
+    const { user, userId } = await outsider()
     const expectRefused = async () => {
       const { company, planning } = await refusals(client, user)
       company.assertStatus(403)

@@ -310,7 +310,7 @@ test.group('identity-only archive recovery', (suite) => {
     invalidSession.assertStatus(401)
 
     const owner = await signIn(client, 'owner')
-    const target = await signIn(client, 'editor')
+    const target = await loginAsMember('editor')
     const contextResponse = await withSessionCookie(
       client.visit('api.masquerade.show'),
       owner.cookie

@@ -4,7 +4,7 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { resetState, readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
-import { expectStatus, signIn, createIdentity } from '#tests/helpers/identities'
+import { expectStatus, signInThroughRoute, createIdentity } from '#tests/helpers/identities'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { randomUUID } from 'node:crypto'
 import type { ApiClient } from '@japa/api-client'
@@ -311,7 +311,7 @@ test.group('native authorization and role projections', (group) => {
     configureAuth(cleanup)
     const { user, userId } = await createMember('owner')
     // A fresh sign-in per request would never be 16 minutes old, so reuse one session.
-    const { cookie } = await signIn(client, user.email, password)
+    const { cookie } = await signInThroughRoute(client, user.email, password)
     const stateOnSession = () =>
       withSessionCookie(
         trusted(client.visit('api.company_state.show').qs({ companyId })),
@@ -344,7 +344,7 @@ test.group('native authorization and role projections', (group) => {
     configureAuth(cleanup)
     const { user, userId } = await createMember('admin')
     // One session throughout: the downgrade must reach a sign-in that already exists.
-    const { cookie } = await signIn(client, user.email, password)
+    const { cookie } = await signInThroughRoute(client, user.email, password)
     const stateOnSession = () =>
       withSessionCookie(
         trusted(client.visit('api.company_state.show').qs({ companyId })),

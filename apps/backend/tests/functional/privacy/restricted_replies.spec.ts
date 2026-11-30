@@ -3,6 +3,7 @@ import router from '@adonisjs/core/services/router'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import {
   configureAuth,
+  loginAsMember,
   resetPlanningFixture,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
@@ -43,7 +44,7 @@ test.group('restricted values in replies', (group) => {
       let viewToken: string | undefined
       if (testUser.masquerade) {
         const viewer = await signIn(client, testUser.actor ?? 'owner')
-        const target = await signIn(client, testUser.effective)
+        const target = await loginAsMember(testUser.effective)
         const started = await startMasqueradeAs(client, viewer.cookie, target.userId)
         started.assertStatus(200)
         cookie = viewer.cookie
@@ -54,9 +55,7 @@ test.group('restricted values in replies', (group) => {
         cookie = member.cookie
         if (testUser.refusedTarget) {
           const target =
-            testUser.refusedTarget === 'owner'
-              ? owner
-              : await signIn(client, testUser.refusedTarget)
+            testUser.refusedTarget === 'owner' ? owner : await loginAsMember(testUser.refusedTarget)
           const refused = await startMasqueradeAs(client, cookie, target.userId)
           refused.assertStatus(403)
         }

@@ -9,7 +9,12 @@ import {
   signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
-import { clearIdentities, signIn, expectStatus, createIdentity } from '#tests/helpers/identities'
+import {
+  clearIdentities,
+  signInThroughRoute,
+  expectStatus,
+  createIdentity,
+} from '#tests/helpers/identities'
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { masqueradeAdmission } from '#tests/helpers/masquerade_admission'
 import type { ApiClient } from '@japa/api-client'
@@ -52,8 +57,8 @@ test.group('password sign-in and sessions', (group) => {
       .json({ email, password: 'not-the-password-2026' })
       .send()
     wrong.assertStatus(401)
-    const laptop = await signIn(client, email, password)
-    const phone = await signIn(client, 'Bruce.Wayne@Wayne.example', password)
+    const laptop = await signInThroughRoute(client, email, password)
+    const phone = await signInThroughRoute(client, 'Bruce.Wayne@Wayne.example', password)
     assert.equal(phone.userId, userId)
     assert.lengthOf(await db.from('account_sessions').where('user_id', userId), 2)
     const signedOut = await withSessionCookie(
@@ -71,7 +76,7 @@ test.group('password sign-in and sessions', (group) => {
     assert,
   }) => {
     await owner()
-    const { cookie } = await signIn(client, email, password)
+    const { cookie } = await signInThroughRoute(client, email, password)
     const session = await db.from('adonis_sessions').select('id').first()
     assert.isNotNull(session, 'sign-in creates a database-backed AdonisJS session')
 
@@ -126,7 +131,7 @@ test.group('password sign-in and sessions', (group) => {
     assert,
   }) => {
     const userId = await owner({ verified: false })
-    const unconfirmed = await signIn(client, email, password)
+    const unconfirmed = await signInThroughRoute(client, email, password)
     const user = await User.findOrFail(userId)
     const me = await signedInAs(client.visit('api.session.show'), user).send()
     me.assertStatus(200)
@@ -162,8 +167,8 @@ test.group('password sign-in and sessions', (group) => {
     assert,
   }) => {
     const userId = await owner()
-    const laptop = await signIn(client, email, password)
-    const phone = await signIn(client, email, password)
+    const laptop = await signInThroughRoute(client, email, password)
+    const phone = await signInThroughRoute(client, email, password)
     const wrong = await withSessionCookie(client.visit('api.password.update'), laptop.cookie)
       .json({ currentPassword: 'not-the-password-2026', newPassword: 'another-batman-2026' })
       .send()
@@ -184,7 +189,7 @@ test.group('password sign-in and sessions', (group) => {
       .json({ email, password })
       .send()
     old.assertStatus(401)
-    await signIn(client, email, 'another-batman-2026')
+    await signInThroughRoute(client, email, 'another-batman-2026')
     const stored = await db.from('users').where('id', userId).select('password').first()
     assert.match(String(stored?.password), /^\$(scrypt|argon2|bcrypt)/)
     assert.deepInclude(
@@ -211,13 +216,13 @@ test.group('password sign-in and sessions', (group) => {
 
   test('an expired or unregistered sign-in is refused', async ({ client }) => {
     const userId = await owner()
-    const expiring = await signIn(client, email, password)
+    const expiring = await signInThroughRoute(client, email, password)
     await db
       .from('account_sessions')
       .where('user_id', userId)
       .update({ expires_at: '2000-01-01T00:00:00.000Z' })
     await expectStatus(companies(client, expiring.cookie), 401)
-    const removed = await signIn(client, email, password)
+    const removed = await signInThroughRoute(client, email, password)
     await db.from('account_sessions').where('user_id', userId).delete()
     await expectStatus(companies(client, removed.cookie), 401)
   })
@@ -227,7 +232,7 @@ test.group('password sign-in and sessions', (group) => {
     assert,
   }) => {
     const userId = await owner()
-    const { cookie } = await signIn(client, email, password)
+    const { cookie } = await signInThroughRoute(client, email, password)
     await db
       .from('account_sessions')
       .where('user_id', userId)
@@ -243,7 +248,7 @@ test.group('password sign-in and sessions', (group) => {
     assert,
   }) => {
     const userId = await owner()
-    const { cookie } = await signIn(client, email, password)
+    const { cookie } = await signInThroughRoute(client, email, password)
     const service = await masqueradeAdmission()
     const original = service.resolve.bind(service)
     const barrier = requestBarrier()
@@ -276,7 +281,7 @@ test.group('password sign-in and sessions', (group) => {
     assert,
   }) => {
     const userId = await owner()
-    const { cookie } = await signIn(client, email, password)
+    const { cookie } = await signInThroughRoute(client, email, password)
     const [written, revoked] = await Promise.all([
       dismiss(client, cookie),
       db.from('account_sessions').where('user_id', userId).delete(),

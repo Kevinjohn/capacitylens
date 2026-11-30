@@ -9,7 +9,12 @@ import {
   withSessionCookie,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
-import { clearIdentities, signIn, expectStatus, createIdentity } from '#tests/helpers/identities'
+import {
+  clearIdentities,
+  signInThroughRoute,
+  expectStatus,
+  createIdentity,
+} from '#tests/helpers/identities'
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
@@ -84,7 +89,7 @@ test.group('account deletion', (group) => {
   }) => {
     await company()
     const userId = await editorMember()
-    const { cookie } = await signIn(client, editor.email, editor.password)
+    const { cookie } = await signInThroughRoute(client, editor.email, editor.password)
     const before = await rowsFor(userId)
     assert.lengthOf(before.memberships, 1)
     assert.lengthOf(before.links, 1)
@@ -121,7 +126,7 @@ test.group('account deletion', (group) => {
     db: dbAssert,
   }) => {
     const ownerId = await company()
-    const { cookie } = await signIn(client, owner.email, owner.password)
+    const { cookie } = await signInThroughRoute(client, owner.email, owner.password)
 
     const refused = await deleteAccount(client, cookie, owner.password)
     refused.assertStatus(409)
@@ -141,7 +146,7 @@ test.group('account deletion', (group) => {
   test('a wrong password or malformed body changes nothing', async ({ client, assert }) => {
     await company()
     const userId = await editorMember()
-    const { cookie } = await signIn(client, editor.email, editor.password)
+    const { cookie } = await signInThroughRoute(client, editor.email, editor.password)
 
     const wrong = await deleteAccount(client, cookie, 'not-the-password-2026')
     wrong.assertStatus(403)

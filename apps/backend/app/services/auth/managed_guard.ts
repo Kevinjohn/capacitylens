@@ -8,7 +8,7 @@ export const managedGuard = createManagedGuard({
   strategy: 'session',
   name: 'web',
   loadUser: async () => {
-    const model = await import('#models/user')
-    return model.default
+    const { default: User } = await import('#models/user')
+    return User
   },
 })

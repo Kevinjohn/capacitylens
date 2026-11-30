@@ -52,9 +52,9 @@ export class DisposableDemoService {
           key === 'companies'
             ? [company]
             : data[key].filter((row) => 'companyId' in row && row.companyId === company.id)
-        const model: LucidModel = productModels[key]
-        await model.createMany(
-          rows.map((row) => rowAttributes(model, row)),
+        const Model: LucidModel = productModels[key]
+        await Model.createMany(
+          rows.map((row) => rowAttributes(Model, row)),
           { client: trx }
         )
       }

@@ -7,7 +7,7 @@ import { resetState } from '#tests/helpers/state_fixture'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
-import { createIdentity, sessionCookieHeader, signIn } from '#tests/helpers/identities'
+import { createIdentity, sessionCookieHeader, signInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
 
 const ownerEmail = 'bruce.wayne@wayne.example'
@@ -25,12 +25,16 @@ export async function seedDataOwner(seed: boolean | 'single' = true): Promise<Us
   return User.findOrFail(userId)
 }
 
-/** Resets Japa's disposable database and signs in an owner with actual company memberships. */
+/**
+ * Resets Japa's disposable database and signs in an owner with actual company memberships through
+ * the sign-in route. Only for specs whose subject is that session (password confirmations,
+ * restoration, raw HTTP requests); every other spec uses `seedDataOwner` and `signedInAs`.
+ */
 export async function resetAuthenticatedData(client: ApiClient, seed: boolean | 'single' = true) {
   await resetState(seed)
   if (!(await db.from('users').where('email', ownerEmail).select('id').first()))
     await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
-  const { cookie, cookieHeader, userId } = await signIn(client, ownerEmail)
+  const { cookie, cookieHeader, userId } = await signInThroughRoute(client, ownerEmail)
   const companies = await db.from('companies').select('id')
   for (const company of companies)
     await MembershipFactory.merge({ scopeId: company.id, userId }).create()

@@ -92,7 +92,17 @@ export class EntityWriteService {
     } catch (error) {
       throw toEntityWriteError(error)
     }
-    return completeEntityWrite(table, row, stored, state, accessGrant, options, draft, validated)
+    return completeEntityWrite(
+      table,
+      row,
+      stored,
+      state,
+      accessGrant,
+      options,
+      draft,
+      validated,
+      Date.now()
+    )
   }
 
   /**

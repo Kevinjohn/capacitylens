@@ -7,7 +7,11 @@ import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { resetState } from '#tests/helpers/state_fixture'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
-import { clearIdentities, signIn, signUpAndIn } from '#tests/helpers/identities'
+import {
+  clearIdentities,
+  signInThroughRoute,
+  signUpAndInThroughRoute,
+} from '#tests/helpers/identities'
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { masqueradeAdmission } from '#tests/helpers/masquerade_admission'
 import app from '@adonisjs/core/services/app'
@@ -78,7 +82,7 @@ test.group('native read-only masquerade', (group) => {
   }
 
   async function fixture(client: any, targetRole: 'viewer' | 'editor' | 'admin' = 'viewer') {
-    const owner = await signUpAndIn(client, {
+    const owner = await signUpAndInThroughRoute(client, {
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
@@ -264,7 +268,7 @@ test.group('native read-only masquerade', (group) => {
     assert,
   }) => {
     const { cookie, targetId } = await fixture(client)
-    const secondSession = await signIn(client, 'bruce.wayne@wayne.example', password)
+    const secondSession = await signInThroughRoute(client, 'bruce.wayne@wayne.example', password)
     const idleToken = await masqueradeToken(client, cookie)
 
     const started = await startView(client, secondSession.cookie, targetId)
@@ -447,7 +451,7 @@ test.group('native read-only masquerade', (group) => {
     assert.equal(active.actor.email, 'bruce.wayne@wayne.example')
     assert.equal(active.masqueradeToken, state.masqueradeToken)
     assert.equal(active.expiresAt, state.expiresAt)
-    const secondSession = await signIn(client, 'bruce.wayne@wayne.example', password)
+    const secondSession = await signInThroughRoute(client, 'bruce.wayne@wayne.example', password)
     const secondStatus = await asSession(
       client.visit('api.masquerade.show'),
       secondSession.cookie

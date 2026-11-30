@@ -9,7 +9,7 @@ import {
   signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
-import { signUpAndIn } from '#tests/helpers/identities'
+import { createUser, signUpAndInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
 import { firstError } from '#tests/helpers/http_errors'
 
@@ -28,12 +28,11 @@ test.group('company member administration', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     const ownerUser = await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
     await createFixtureCompanyForOwner(
       await userIdByEmail('bruce.wayne@wayne.example'),
@@ -45,12 +44,11 @@ test.group('company member administration', (group) => {
       .where('company_id', 'a-studio')
       .first()
     assert.equal(Number(setupRevision?.revision), 1)
-    const editor = await signUpAndIn(client, {
+    await createUser({
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',
     })
-    editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
     const now = new Date().toISOString()
     await MembershipFactory.merge({
@@ -132,21 +130,19 @@ test.group('company member administration', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     const ownerUser = await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
     const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
-    const editor = await signUpAndIn(client, {
+    await createUser({
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',
     })
-    editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
     await MembershipFactory.merge({
       scopeId: 'a-studio',
@@ -227,24 +223,22 @@ test.group('company member administration', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     const ownerUser = await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
     await createFixtureCompanyForOwner(
       await userIdByEmail('bruce.wayne@wayne.example'),
       'Wayne Enterprises',
       'a-studio'
     )
-    const editor = await signUpAndIn(client, {
+    await createUser({
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',
     })
-    editor.assertStatus(200)
     const editorId = await userIdByEmail('clark.kent@wayne.example')
     await MembershipFactory.merge({
       scopeId: 'a-studio',
@@ -342,29 +336,26 @@ test.group('company member administration', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
     await createFixtureCompanyForOwner(
       await userIdByEmail('bruce.wayne@wayne.example'),
       'Wayne Enterprises',
       'a-studio'
     )
-    const admin = await signUpAndIn(client, {
+    await createUser({
       email: 'diana.prince@wayne.example',
       password,
       name: 'Diana Prince',
     })
-    admin.assertStatus(200)
-    const editor = await signUpAndIn(client, {
+    await createUser({
       email: 'clark.kent@wayne.example',
       password,
       name: 'Clark Kent',
     })
-    editor.assertStatus(200)
     const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
     const adminId = await userIdByEmail('diana.prince@wayne.example')
     const editorId = await userIdByEmail('clark.kent@wayne.example')
@@ -420,18 +411,13 @@ test.group('company member administration', (group) => {
     client,
     assert,
   }) => {
-    const owner = await signUpAndIn(client, {
+    const owner = await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
       name: 'Bruce Wayne',
     })
-    owner.assertStatus(200)
-    await createFixtureCompanyForOwner(
-      await userIdByEmail('bruce.wayne@wayne.example'),
-      'Wayne Enterprises',
-      'a-studio'
-    )
-    const admin = await signUpAndIn(client, {
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', 'a-studio')
+    const admin = await signUpAndInThroughRoute(client, {
       email: 'diana.prince@wayne.example',
       password,
       name: 'Diana Prince',

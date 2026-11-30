@@ -29,10 +29,8 @@ Three rules decide every case:
    cites it as "departure 11". A new difference is decided in an issue first. An entry marked
    **Aligning** there is being removed by the issue it names; until that issue lands, match the
    surrounding code.
-3. **An existing difference is debt.** Code that differs without a departure is tracked in
-   [#2334](https://github.com/Kevinjohn/capacitylens/issues/2334). It is not a pattern to copy.
-   Rules marked **Open** wait for a decision in that issue; until then, match the surrounding
-   code.
+3. **An existing difference is debt.** Code that differs without a departure is a defect to fix,
+   not a pattern to copy.
 
 The rules that apply to every AdonisJS repository, applications and packages alike, are in the
 [AdonisJS cookbook](https://github.com/Kevinjohn/oss-adonisjs-code-conventions/blob/main/adonisjs/cookbook.md), and the
@@ -206,7 +204,8 @@ Source: the Configuration and Folder structure pages of the AdonisJS start guide
   and `commands` are lazy imports, in the starter kit's order.
 - Resolve paths with `app.makePath()`, `app.publicPath()` and `app.tmpPath()`.
 - `.env.example` lists every variable with a placeholder value. Values for tests belong in
-  `.env.test`; `bin/test.ts` keeps only the values computed per port lane or that must override the shell.
+  `.env.test`; `bin/test.ts` keeps only the values computed per port lane or per run, and drops
+  the shell values that would override the file (departure 31).
 - Product variables use the `CAPACITYLENS_` prefix. Framework packages are pinned to exact
   versions.
 
@@ -319,8 +318,7 @@ Source: [Exception handling](https://docs.adonisjs.com/guides/basics/exception-h
 - A custom exception extends `Exception` from `@adonisjs/core/exceptions`, lives in
   `app/exceptions/<name>_exception.ts`, and sets `static status` and `static code`.
 - There is one exception class per cause. No constructor takes a status or a code; it takes only
-  what the message or the response needs. See
-  [#2494](https://github.com/Kevinjohn/capacitylens/issues/2494) for the completed split.
+  what the message or the response needs.
 - Every code is `E_UPPER_SNAKE`: the framework's, and every product code on the wire.
 - A product exception extends `ProductException` (`app/exceptions/product_exception.ts`) and
   answers for itself: its `handle` sends the API's one error body `{ errors: [{ code, message }] }`,
@@ -456,7 +454,8 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
   code. The masquerade runtime is registered only under the name `masquerade.runtime`, so it is
   resolved with `app.container.make` when it is used rather than injected by class.
 - Write a provider only for container bindings, framework extensions, or work that must start and
-  stop with the application. One-off setup is a preload file.
+  stop with the application. One-off setup is a preload file. The start-up schema check in
+  `ConfigurationProvider.start` is the exception (departure 30).
 - In a provider: `register` only binds and is synchronous; `boot` configures; `start` also runs
   during codegen, so anything that connects or spawns is guarded by `app.getMode()`; long-running
   work starts in `ready` and stops in `shutdown`.

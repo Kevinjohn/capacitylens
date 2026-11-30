@@ -69,7 +69,14 @@ test.group('static fallback', (group) => {
       const response = await client.get(path).redirects(0)
       assert.equal(response.status(), 301, path)
       assert.equal(response.header('location'), location, path)
+      assert.equal(response.header('content-type'), 'text/plain; charset=utf-8', path)
+      assert.equal(response.text(), `Redirecting to ${location}`, path)
     }
+    // The address is percent-encoded once in the header; the body names it as it arrived.
+    const encoded = await client.get('/schedule/?q={a}%20b').redirects(0)
+    assert.equal(encoded.status(), 301)
+    assert.equal(encoded.header('location'), '/schedule?q=%7Ba%7D%20b')
+    assert.equal(encoded.text(), 'Redirecting to /schedule?q={a}%20b')
   })
 
   test('never redirects a trailing slash to another host or outside the page addresses', async ({
