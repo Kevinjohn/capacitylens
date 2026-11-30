@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
 import type { ApiClient, ApiResponse } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import Allocation from '#models/allocation'
@@ -168,14 +169,11 @@ export const retainedModels = {
 
 /** Inserts one pending deletion group of `company`, owned by Bruce's session `sessionId`. */
 export async function createDeletionBatch(company: string, sessionId: number) {
-  const groupId = randomUUID()
-  await db.table('deleted_batches').insert({
-    id: groupId,
-    company_id: company,
-    actor_id: 'u-bruce',
-    account_session_id: sessionId,
-    mutation_id: randomUUID(),
-    created_at: new Date().toISOString(),
-  })
-  return groupId
+  const batch = await DeletedBatchFactory.merge({
+    companyId: company,
+    actorId: 'u-bruce',
+    accountSessionId: sessionId,
+    mutationId: randomUUID(),
+  }).create()
+  return batch.id
 }

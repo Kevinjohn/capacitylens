@@ -1,4 +1,5 @@
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { CompanyPlanningRevisionFactory } from '#database/factories/company_planning_revision_factory'
 import { test } from '@japa/runner'
 import { randomUUID } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
@@ -448,9 +449,9 @@ test.group('beta import apply', (group) => {
     const baseRevision = await revision()
     const staleProof = await proof(client, cookie, { baseRevision, document: full })
     await db.transaction((trx) =>
-      trx
-        .table('company_planning_revisions')
-        .insert({ company_id: companyId, revision: baseRevision + 1 })
+      CompanyPlanningRevisionFactory.client(trx)
+        .merge({ companyId, revision: baseRevision + 1 })
+        .create()
     )
     const stale = await apply(client, cookie, full, baseRevision, staleProof)
     stale.assertStatus(409)

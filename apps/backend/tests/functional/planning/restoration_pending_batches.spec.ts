@@ -1,4 +1,5 @@
 import { fixtureSession } from '#tests/helpers/identities'
+import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
@@ -41,15 +42,13 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     const before = await readState(companyId, true)
     const target = before.projects.find((row) => !row.isPrivate)!
     const foreignGroup = randomUUID()
-    await db.table('deleted_batches').insert({
+    await DeletedBatchFactory.merge({
       id: foreignGroup,
-      company_id: 'a-loft',
-      actor_id: 'other-actor',
-      account_session_id: await fixtureSession('other-actor'),
-      mutation_id: randomUUID(),
-      created_at: new Date().toISOString(),
-      consumed_at: null,
-    })
+      companyId: 'a-loft',
+      actorId: 'other-actor',
+      accountSessionId: await fixtureSession('other-actor'),
+      mutationId: randomUUID(),
+    }).create()
     const settings = await send(
       client,
       cookie,
@@ -209,15 +208,14 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       [other, null],
       [consumed, new Date().toISOString()],
     ] as const) {
-      await db.table('deleted_batches').insert({
+      await DeletedBatchFactory.merge({
         id,
-        company_id: companyId,
-        actor_id: 'another-actor',
-        account_session_id: await fixtureSession('another-actor'),
-        mutation_id: randomUUID(),
-        created_at: new Date().toISOString(),
-        consumed_at: consumedInstant,
-      })
+        companyId,
+        actorId: 'another-actor',
+        accountSessionId: await fixtureSession('another-actor'),
+        mutationId: randomUUID(),
+        consumedAt: consumedInstant === null ? null : DateTime.fromISO(consumedInstant),
+      }).create()
       await db.table('deleted_rows').multiInsert([
         {
           deleted_batch_id: id,

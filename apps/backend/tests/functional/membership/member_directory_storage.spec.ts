@@ -224,14 +224,16 @@ test.group('member directory malformed storage', (group) => {
       name: 'Lex Luthor',
     })
     await db.transaction(async (trx) => {
-      await trx.table('memberships').insert({
-        scope_id: otherCompanyId,
-        user_id: foreignMemberId,
-        role: 'foreign-invalid-role-sentinel',
-        status: 'foreign-invalid-status-sentinel',
-        created_at: directoryStamp,
-        updated_at: directoryStamp,
-      })
+      await MembershipFactory.client(trx)
+        .merge({
+          scopeId: otherCompanyId,
+          userId: foreignMemberId,
+          role: 'foreign-invalid-role-sentinel',
+          status: 'foreign-invalid-status-sentinel',
+          createdAt: DateTime.fromISO(directoryStamp),
+          updatedAt: DateTime.fromISO(directoryStamp),
+        })
+        .create()
     })
 
     const isolated = await ownerGet({ client, ownerCookie, masqueradeToken }).send()

@@ -1,4 +1,5 @@
 import { MembershipFactory } from '#database/factories/membership_factory'
+import { CompanyPlanningRevisionFactory } from '#database/factories/company_planning_revision_factory'
 import { ApiClient, type ApiRequest } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
 import { randomUUID } from 'node:crypto'
@@ -118,7 +119,7 @@ export async function createFixtureCompanyForOwner(
     )
     await insertProductRows('clients', [buildInternalClient(id, now)], trx)
     await MembershipFactory.client(trx).merge({ scopeId: id, userId }).create()
-    await trx.table('company_planning_revisions').insert({ company_id: id, revision: 1 })
+    await CompanyPlanningRevisionFactory.client(trx).merge({ companyId: id }).create()
   })
   return id
 }
