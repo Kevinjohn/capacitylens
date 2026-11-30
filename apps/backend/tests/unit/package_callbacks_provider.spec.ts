@@ -86,27 +86,28 @@ test.group('package callbacks provider', () => {
 
   test('the Masquerade and confirmation configs reach the product rules when the packages ask', async ({
     assert,
-    cleanup,
+    swap,
   }) => {
-    const authority = await app.container.make('capacitylens.masquerade_authority')
-    assert.instanceOf(authority, MasqueradeAuthorityService)
-    assert.strictEqual(await app.container.make('capacitylens.masquerade_authority'), authority)
-    const rules = await app.container.make('capacitylens.password_confirmation_rules')
-    assert.instanceOf(rules, PasswordConfirmationService)
+    assert.instanceOf(
+      await app.container.make('capacitylens.masquerade_authority'),
+      MasqueradeAuthorityService
+    )
+    assert.instanceOf(
+      await app.container.make('capacitylens.password_confirmation_rules'),
+      PasswordConfirmationService
+    )
 
     const calls: unknown[][] = []
-    const permissions = authority.masqueradePermissions
-    const original = { ...permissions }
-    const originalAuthorize = rules.authorizePasswordConfirmation
-    cleanup(() => {
-      Object.assign(permissions, original)
-      rules.authorizePasswordConfirmation = originalAuthorize
-    })
-    Object.assign(permissions, {
-      canMasquerade: async (input: unknown) => calls.push(['canMasquerade', input]) > 0,
-      canUseRequest: async (input: unknown) => calls.push(['canUseRequest', input]) < 0,
-    })
-    rules.authorizePasswordConfirmation = async (...args) => calls.push(['authorize', ...args]) > 0
+    swap(MasqueradeAuthorityService, {
+      masqueradePermissions: {
+        canMasquerade: async (input: unknown) => calls.push(['canMasquerade', input]) > 0,
+        canUseRequest: async (input: unknown) => calls.push(['canUseRequest', input]) < 0,
+      },
+    } as unknown as MasqueradeAuthorityService)
+    swap(PasswordConfirmationService, {
+      authorizePasswordConfirmation: async (...args: unknown[]) =>
+        calls.push(['authorize', ...args]) > 0,
+    } as unknown as PasswordConfirmationService)
 
     const masquerade = await configProvider.resolve<MasqueradeConfig<unknown, unknown>>(
       app,

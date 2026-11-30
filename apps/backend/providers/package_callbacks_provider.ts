@@ -32,12 +32,12 @@ export default class PackageCallbacksProvider {
       const { AdmissionRuleService } = await import('#services/account_kit/admission_rule_service')
       return resolver.make(AdmissionRuleService)
     })
-    this.app.container.singleton('capacitylens.masquerade_authority', async (resolver) => {
+    this.app.container.bind('capacitylens.masquerade_authority', async (resolver) => {
       const { MasqueradeAuthorityService } =
         await import('#services/auth/masquerade_authority_service')
       return resolver.make(MasqueradeAuthorityService)
     })
-    this.app.container.singleton('capacitylens.password_confirmation_rules', async (resolver) => {
+    this.app.container.bind('capacitylens.password_confirmation_rules', async (resolver) => {
       const { PasswordConfirmationService } =
         await import('#services/auth/password_confirmation_service')
       return resolver.make(PasswordConfirmationService)
