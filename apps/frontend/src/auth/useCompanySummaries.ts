@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { requestApi } from '@/api/queryClient'
+import { useQuery } from '@tanstack/react-query'
+import { api, requestApi, scopedRouteQuery } from '@/api/queryClient'
 import { useStore } from '@/store/useStore'
 import type { CompanySummary } from '@/store/useStore'
 import { isRole } from '@capacitylens/shared/account/types'
@@ -181,8 +181,8 @@ export async function refreshCompanySummaries(requestOptions?: {
   return list
 }
 
-/** Keeps the company directory current in the store, its one home. Active-company reads belong to
- * PermissionProvider; failed reads preserve the previous list. */
+/** Keeps the company directory current in the store, its one home, through one directory query.
+ * Active-company reads belong to PermissionProvider; failed reads preserve the previous list. */
 export function useCompanySummaries(): void {
   // Re-read on the active company so a sign-in or membership change re-pulls the list.
   const activeCompanyId = useStore((state) => state.activeCompanyId)
@@ -193,13 +193,22 @@ export function useCompanySummaries(): void {
   )
   const { user } = useAuth()
   const userId = user?.id ?? null
-  useEffect(() => {
-    if (masqueradeActive || activeCompanyId !== null) return
-    const controller = new AbortController()
-    void refreshCompanySummaries({
-      signal: controller.signal,
-      isCurrent: () => !controller.signal.aborted,
-    })
-    return () => controller.abort()
-  }, [userId, activeCompanyId, masqueradeActive, membershipRevision, masqueradeGeneration])
+  // The query runs the read and publishes to the store; it caches only whether the list was read,
+  // never a second copy, because rules, the masquerade model and PermissionProvider read and write
+  // the store list synchronously. A changed key or unmount cancels the read; nothing else starts one.
+  useQuery(
+    scopedRouteQuery(
+      { queryKey: api.api.companies.index.queryKey() },
+      { userId, companyId: activeCompanyId, masqueradeGeneration },
+      async ({ signal }) =>
+        (await refreshCompanySummaries({ signal, isCurrent: () => !signal.aborted })) !== null,
+      {
+        enabled: !masqueradeActive && activeCompanyId === null,
+        retry: false,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        extraKey: [membershipRevision],
+      }
+    )
+  )
 }
