@@ -1,11 +1,10 @@
+import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-control'
 import ScopeMiddleware from '@kevinjohn/adonisjs-access-control/middleware'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import MembershipLostException from '#exceptions/membership_lost_exception'
-
-const scope = new ScopeMiddleware()
 
 /**
  * Refuses a company route before its handler unless the route's user holds an active membership
@@ -18,10 +17,17 @@ const scope = new ScopeMiddleware()
  * A planning route answers a missing membership with `E_ACCOUNT_MEMBERSHIP_LOST`, which the browser
  * reads to drop its planning projection; `MembershipLostException` carries it.
  */
+@inject()
 export default class CompanyScopeMiddleware {
+  #scope: ScopeMiddleware
+
+  constructor(scope: ScopeMiddleware) {
+    this.#scope = scope
+  }
+
   async handle(ctx: HttpContext, next: NextFn, options: { planning?: boolean } = {}) {
     try {
-      await scope.handle(ctx, async () => undefined, {
+      await this.#scope.handle(ctx, async () => undefined, {
         resolveScope: (request) => request.params.companyId,
       })
     } catch (error) {
