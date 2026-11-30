@@ -3,8 +3,6 @@ import { AccountKitCallbackConfiguration } from '@kevinjohn/adonisjs-account-kit
 import { MasqueradeCallbackRegistration } from '@kevinjohn/adonisjs-masquerade'
 import { PasswordConfirmationAuthorization } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import type { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
-import FirstCompanyPendingException from '#exceptions/first_company_pending_exception'
-import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 declare module '@adonisjs/core/types' {
   interface ContainerBindings {
@@ -37,35 +35,7 @@ export default class PackageCallbacksProvider {
     })
   }
 
-  /**
-   * Account Kit creates identities through the `User` model inside its locked transaction. Until
-   * the first company exists, only one invited identity may exist: an ordinary sign-up sets
-   * `unverifiedEmail`, an invitation acceptance leaves it null.
-   */
-  async #admitFirstIdentityOnly() {
-    const container = this.app.container
-    const { default: User } = await import('#models/user')
-    User.before('create', async (user) => {
-      const trx = user.$trx
-      if (!trx) {
-        throw new InvariantViolationException(
-          'Identities are created only inside the Account Kit transaction.'
-        )
-      }
-      const { InstallationCompanyService } = await import('#services/installation_company_service')
-      const installationCompany = await container.make(InstallationCompanyService)
-      if (!(await installationCompany.hasNoCompany(trx))) return
-      if (
-        user.unverifiedEmail !== null ||
-        (await User.query({ client: trx }).select('id').first())
-      ) {
-        throw new FirstCompanyPendingException()
-      }
-    })
-  }
-
   async boot() {
-    await this.#admitFirstIdentityOnly()
     const container = this.app.container
     const accountKitCallbacks = await container.make(AccountKitCallbackConfiguration)
     const masqueradeCallbacks = await container.make(MasqueradeCallbackRegistration)
