@@ -246,5 +246,9 @@ test.group('account gate', (group) => {
         errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
       })
     }
+    // The view-as status reads such a session as signed out.
+    const status = await client.visit('api.masquerade.show').header('cookie', cookieHeader).send()
+    status.assertStatus(200)
+    assert.deepEqual(status.body(), { data: { active: false, masqueradeToken: null } })
   })
 })

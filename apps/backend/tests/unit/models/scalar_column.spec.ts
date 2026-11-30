@@ -1,11 +1,14 @@
 import { test } from '@japa/runner'
 import { DateTime, Settings } from 'luxon'
-import {
-  booleanColumn,
-  isWeekday,
-  storedToWire,
-  timestampColumn,
-} from '#services/models/scalar_column'
+import { booleanColumn, isWeekday } from '#services/models/scalar_column'
+import { productModels } from '#services/models/product_models'
+import AccountMemberResource from '#models/account_member_resource'
+import AuditEntry from '#models/audit_entry'
+import Client from '#models/client'
+import CompanySetting from '#models/company_setting'
+import DeletedBatch from '#models/deleted_batch'
+import Membership from '#models/membership'
+import PlanningMutation from '#models/planning_mutation'
 
 test.group('booleanColumn', () => {
   const column = booleanColumn('clients', 'is_private')
@@ -33,21 +36,50 @@ test.group('booleanColumn', () => {
   })
 })
 
-test.group('timestampColumn', () => {
-  const column = timestampColumn('clients', 'created_at')
+test.group('product timestamp columns', () => {
+  const models = [
+    ...Object.values(productModels),
+    AccountMemberResource,
+    AuditEntry,
+    CompanySetting,
+    DeletedBatch,
+    Membership,
+    PlanningMutation,
+  ]
+  const instants = ['createdAt', 'updatedAt', 'archivedAt', 'consumedAt']
   const canonical = [
     '2026-07-18T00:00:00.000Z',
     '1970-01-01T00:00:00.000Z',
     '9999-12-31T23:59:59.999Z',
   ]
 
-  test('round-trips the canonical UTC ISO string in any host zone', ({ assert }) => {
+  /** Every product instant column, with its table and stored column name. */
+  const columns = models.flatMap((model) =>
+    instants.flatMap((attribute) => {
+      const column = model.$getColumn(attribute)
+      return column ? [{ model, attribute, column }] : []
+    })
+  )
+
+  test('every product instant is a checked ISO column, not a Lucid date-time', ({ assert }) => {
+    assert.isAbove(columns.length, 30)
+    for (const { model, attribute, column } of columns) {
+      assert.notEqual(column.meta?.type, 'datetime', `${model.table}.${attribute}`)
+      assert.isFunction(column.prepare, `${model.table}.${attribute}`)
+      assert.isFunction(column.consume, `${model.table}.${attribute}`)
+    }
+  })
+
+  test('keeps the canonical UTC ISO string unchanged both ways in any host zone', ({ assert }) => {
     for (const zone of ['system', 'Asia/Kolkata']) {
       Settings.defaultZone = zone
       try {
-        for (const value of canonical) {
-          assert.equal(column.serialize(column.consume(value)), value, `${zone} ${value}`)
-          assert.equal(column.prepare(column.consume(value)), value, `${zone} ${value}`)
+        for (const { model, attribute, column } of columns) {
+          for (const value of [...canonical, null]) {
+            const where = `${zone} ${model.table}.${attribute} ${value}`
+            assert.strictEqual(column.consume!(value, attribute, new model()), value, where)
+            assert.strictEqual(column.prepare!(value, attribute, new model()), value, where)
+          }
         }
       } finally {
         Settings.defaultZone = 'system'
@@ -55,57 +87,25 @@ test.group('timestampColumn', () => {
     }
   })
 
-  test('refuses a stored value that is not the canonical UTC ISO string', ({ assert }) => {
-    for (const value of ['2026-07-18T00:00:00Z', 'not-a-date', undefined, 0]) {
-      assert.throws(
-        () => column.consume(value),
-        /Invalid persisted timestamp in clients\.created_at/
-      )
-      assert.throws(
-        () => column.meta.storedToWire(value),
-        /Invalid persisted timestamp in clients\.created_at/
-      )
-    }
-  })
-
-  test('declares a stored-to-wire step that returns what consume then serialize return', ({
-    assert,
-  }) => {
-    const step = storedToWire(column.meta)
-    if (!step) throw new Error('The timestamp column declares no stored-to-wire step')
-    for (const zone of ['system', 'Asia/Kolkata']) {
-      Settings.defaultZone = zone
-      try {
-        for (const value of [...canonical, null]) {
-          assert.strictEqual(
-            step(value),
-            column.serialize(column.consume(value)),
-            `${zone} ${value}`
-          )
-        }
-      } finally {
-        Settings.defaultZone = 'system'
+  test('refuses any other spelling of an instant both ways', ({ assert }) => {
+    const { column } = columns.find(
+      (entry) => entry.model.table === 'clients' && entry.attribute === 'createdAt'
+    )!
+    for (const value of [
+      '2026-07-18T00:00:00Z',
+      '2026-07-18T00:00:00.000+00:00',
+      'not-a-date',
+      undefined,
+      0,
+      DateTime.fromISO('2026-07-18T00:00:00.000Z'),
+    ]) {
+      for (const step of [column.consume!, column.prepare!]) {
+        assert.throws(
+          () => step(value, 'createdAt', new Client()),
+          /Invalid persisted timestamp in clients\.created_at/
+        )
       }
     }
-  })
-
-  test('finds no stored-to-wire step in a column that declares none', ({ assert }) => {
-    for (const meta of [undefined, null, {}, { type: 'datetime' }, { storedToWire: 'yes' }]) {
-      assert.isUndefined(storedToWire(meta))
-    }
-  })
-
-  test('refuses to serialise an invalid date-time', ({ assert }) => {
-    assert.throws(
-      () => column.serialize(DateTime.invalid('test')),
-      /Invalid timestamp in clients\.created_at/
-    )
-  })
-
-  test('passes null through', ({ assert }) => {
-    assert.isNull(column.consume(null))
-    assert.isNull(column.serialize(null))
-    assert.isNull(column.prepare(null))
   })
 })
 

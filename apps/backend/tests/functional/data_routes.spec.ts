@@ -159,8 +159,8 @@ test.group('data routes', (group) => {
       scopeId: 'a-studio',
       userId: 'u-export',
       role: 'viewer',
-      createdAt: DateTime.fromISO(stamp),
-      updatedAt: DateTime.fromISO(stamp),
+      createdAt: stamp,
+      updatedAt: stamp,
     }).create()
     await db.table('account_invitations').insert({
       email: 'secret.invited@wayne.com',

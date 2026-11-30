@@ -23,16 +23,17 @@ export default class CompanyAnonymisationsController {
     this.#anonymisations = anonymisations
   }
 
-  async store({ auth, request, response }: HttpContext) {
+  async store({ signIn, request, response }: HttpContext) {
     const body = await request.validateUsing(anonymiseCompanyValidator)
     const { companyId } = body.params
-    await this.#currentActor.withActor(auth, async (_actor, trx) => {
+    await this.#currentActor.withActor(signIn, async (context) => {
+      const { trx, kitContext } = context
       const actor = await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
         companyId,
-        trx,
+        context,
         'anonymise'
       )
-      await passwordConfirmations.consume(this.#currentActor.requireKitContext(trx), {
+      await passwordConfirmations.consume(kitContext, {
         confirmationId: body.confirmationId,
         operation: 'anonymise',
         scope: companyId,

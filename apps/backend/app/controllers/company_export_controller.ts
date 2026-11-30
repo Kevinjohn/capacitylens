@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { PlanningAccessService } from '#services/planning/planning_access_service'
 import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
@@ -29,18 +29,21 @@ export default class CompanyExportController {
    * for the effective member's role, includes inactive rows only for `members:manage`, and labels
    * the document `full` only for a reader who may see private names.
    */
-  async show({ auth, request, response, serialize }: HttpContext) {
+  async show({ signIn, request, response, serialize }: HttpContext) {
     const { params } = await request.validateUsing(showCompanyExportValidator)
     const { companyId } = params
-    const text = await this.#currentActor.withActor(auth, async (_actor, trx) => {
-      const planningAccess = await this.#planningAccess.resolvePlanningAccess(trx, companyId)
+    const text = await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
+      const planningAccess = await this.#planningAccess.resolvePlanningAccess(
+        { actor, trx },
+        companyId
+      )
       const rows = await this.#stateRepository.readStateWithClient(
         trx,
         companyId,
         this.#stateRepository.mayReadInactive(planningAccess.role)
       )
       return serializeCompanyExport(
-        buildCompanyExport(transformState(rows, companyId, planningAccess.role), {
+        buildCompanyExport(projectStateForReader(rows, companyId, planningAccess.role), {
           companyId,
           completeness: planningAccess.canSeePrivateNames ? 'full' : 'redacted',
         })

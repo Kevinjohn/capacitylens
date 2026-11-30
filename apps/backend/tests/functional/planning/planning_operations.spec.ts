@@ -234,7 +234,7 @@ test.group('typed planning writers', (group) => {
     )
     const template = await db.from('allocations').where('company_id', 'a-studio').firstOrFail()
     const project = await db.from('projects').where('company_id', 'a-studio').firstOrFail()
-    const stamp = DateTime.fromISO(template.updated_at)
+    const stamp: string = template.updated_at
     const copy = (overrides: Partial<Pick<Allocation, 'projectId' | 'deletedAt'>>) =>
       AllocationFactory.merge({
         companyId: 'a-studio',

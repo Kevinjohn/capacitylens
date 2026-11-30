@@ -26,9 +26,9 @@ export default class FirstCompanySetupController {
     this.#initialCompanyDefaults = initialCompanyDefaults
   }
 
-  async store({ auth, request, response, serialize }: HttpContext) {
+  async store({ signIn, request, response, serialize }: HttpContext) {
     const input = await request.validateUsing(createFirstCompanyValidator)
-    const result = await this.#currentActor.withActor(auth, async (actor, trx) => {
+    const result = await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
       if (!(await this.#firstCompanySetup.isFirstCompanySetupRequired(actor.userId, trx))) {
         return null
       }

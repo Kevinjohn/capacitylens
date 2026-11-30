@@ -83,7 +83,7 @@ export const makeAllocation = (
 /** `accepted`, or the first refusal's rule and sentence, for one merged row. */
 export async function rowOutcome(table: AppDataKey, row: Record<string, unknown>) {
   try {
-    await rowValidation.validateRow(table, row)
+    rowValidation.validateRow(table, row)
     return 'accepted'
   } catch (error) {
     const first = (error as { messages: Array<{ message: string; rule: string }> }).messages[0]!

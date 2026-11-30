@@ -57,10 +57,9 @@ export default class PackageCallbacksProvider {
         await import('@kevinjohn/adonisjs-account-admission')
       const { MembershipEffectService } =
         await import('#services/account_kit/membership_effect_service')
-      const { AccountUserService, users } =
-        await import('#services/account_kit/account_user_service')
+      const { requireRegistrationDisplayName, users } =
+        await import('#services/account_kit/account_users')
       const membershipEffects = await container.make(MembershipEffectService)
-      const accountUsers = await container.make(AccountUserService)
       // Access Control decides who may invite, creates the invited membership and removes memberships
       // when an account is deleted; the product adds its audit and planning-revision records.
       const memberships = accessControlKitCallbacks({
@@ -71,7 +70,7 @@ export default class PackageCallbacksProvider {
         users,
         authorize: memberships.authorize,
         mapRegistrationFields: (data) => ({
-          name: accountUsers.requireRegistrationDisplayName(data),
+          name: requireRegistrationDisplayName(data),
         }),
         onInvitationAccepted: withInvitationEvidence(memberships.onInvitationAccepted),
         onAccountDeletingTransaction: withAdmissionCleanup(

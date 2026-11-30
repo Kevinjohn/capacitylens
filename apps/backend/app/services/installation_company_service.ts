@@ -1,5 +1,6 @@
-// This service is the one-company rule's single server home. Every server check of the company
-// limit, or of whether a company exists yet, reads through its methods.
+// This service is the one-company rule's server home. Every server check of the company limit, or
+// of whether a company exists yet, reads through its methods, except the User model's
+// first-identity hook, which reads the company table itself because a model resolves no services.
 
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import MultipleCompaniesException from '#exceptions/multiple_companies_exception'

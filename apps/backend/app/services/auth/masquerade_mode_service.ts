@@ -4,24 +4,21 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import type { MasqueradeService, ModeView } from '@kevinjohn/adonisjs-masquerade'
 import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { AuthorizationService } from '#services/auth/authorization_service'
-import { CurrentActorService } from '#services/auth/current_actor_service'
+import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 
 export type { ModeView }
 
 /** The shared Masquerade package handle and the effective read actor inside a transaction. */
 @inject()
 export class MasqueradeModeService {
-  #currentActor: CurrentActorService
   #authorization: AuthorizationService
 
-  constructor(currentActor: CurrentActorService, authorization: AuthorizationService) {
-    this.#currentActor = currentActor
+  constructor(authorization: AuthorizationService) {
     this.#authorization = authorization
   }
 
@@ -37,12 +34,11 @@ export class MasqueradeModeService {
    * `E_ACCOUNT_MEMBERSHIP_LOST`, which tells the browser to drop its planning projection.
    */
   async resolveEffectiveReadUser(
-    trx: TransactionClientContract,
+    { actor, trx }: Pick<ActorTransactionContext, 'actor' | 'trx'>,
     companyId: string | undefined,
     refuse: () => Error = () =>
       new IdentityAuthorizationException('Masquerade company access changed.')
   ) {
-    const actor = this.#currentActor.requireActor(trx)
     const context = actor.masqueradeContext
     if (!context || context.actorId !== actor.userId) {
       throw new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED()

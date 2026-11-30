@@ -356,8 +356,10 @@ Source: [Transformers](https://docs.adonisjs.com/guides/frontend/transformers).
 - Never return a Lucid model from an action. Return a plain object or a transformer result.
 - The framework's API response is `serialize(Transformer.transform(model))`, which wraps the
   result in `{ data }`, with `providers/api_provider.ts` supplying `serialize`.
-- Columns are `snake_case`; the row transformer produces the camelCase wire format and the state
-  transformer projects it for the reader's role (departure 4).
+- Columns are `snake_case`; each model's column serialisation produces the camelCase wire format
+  and `projectStateForReader` projects it for the reader's role (departure 4). A plain projection
+  of planning data is a function in `app/services/planning/`, not a transformer: a transformer
+  shapes one resource the framework serialises.
 
 ## Models and the database
 
@@ -425,10 +427,14 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
 
 - Business logic lives in `app/services`. A service does not receive the HTTP context or build a
   response: the controller validates, reads route parameters and headers, passes plain values and
-  serialises the result. A service may take the context's `auth` only to open the actor's
-  transaction with `withActor`, and a request-scoped service wrapping a package bound to the
-  request (such as `MasqueradeControlService`) may receive `HttpContext` through constructor
-  injection only to hand it to that package.
+  serialises the result. No service takes the context's `auth`: an action hands on the context's
+  `signIn` property, the Account Kit session guard and the Masquerade effective guard that
+  `providers/request_sign_in_provider.ts` takes from `auth`, and `withActor` opens the actor's
+  transaction with it. `withActor` passes its callback one `ActorTransactionContext`, the verified
+  actor, the transaction and the Kit context, and a service that needs the actor or the Kit
+  context takes it from there; nothing is looked up by transaction. A request-scoped service
+  wrapping a package bound to the request (such as `MasqueradeControlService`) may receive
+  `HttpContext` through constructor injection only to hand it to that package.
 - A service is a class named `<Name>Service` in `<name>_service.ts`, exported by name as
   `node ace make:service` writes it. The container constructs it. A controller or another service
   takes it through the constructor with `@inject()`; an Ace command takes it as a parameter of an

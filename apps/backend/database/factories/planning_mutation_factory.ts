@@ -1,6 +1,5 @@
 import factory from '@adonisjs/lucid/factories'
 import PlanningMutation from '#models/planning_mutation'
-import { DateTime } from 'luxon'
 
 /** A committed mutation's marker with no restoration group: merge `companyId`, `actorId` and `revision`. */
 export const PlanningMutationFactory = factory
@@ -8,6 +7,6 @@ export const PlanningMutationFactory = factory
     mutationId: faker.string.uuid(),
     restorationGroupId: null,
     originSessionId: null,
-    createdAt: DateTime.now(),
+    createdAt: new Date().toISOString(),
   }))
   .build()

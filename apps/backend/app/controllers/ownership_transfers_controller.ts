@@ -22,7 +22,7 @@ export default class OwnershipTransfersController {
     this.#accountOperations = accountOperations
   }
 
-  async store({ auth, request, serialize }: HttpContext) {
+  async store({ signIn, request, serialize }: HttpContext) {
     const body = await request.validateUsing(transferOwnershipValidator)
     const command = this.#accountOperations.resolveAccountOperation(
       body.headers['x-account-operation-id'],
@@ -31,10 +31,11 @@ export default class OwnershipTransfersController {
     const { companyId } = body.params
     const { toUserId } = body
     const confirmationId = body.confirmationId ?? ''
-    const receipt = await this.#currentActor.withActor(auth, (actor, trx) =>
+    const receipt = await this.#currentActor.withActor(signIn, ({ actor, trx, kitContext }) =>
       this.#ownershipTransfers.transfer({
         trx,
         actor,
+        kitContext,
         companyId,
         toUserId,
         confirmationId,

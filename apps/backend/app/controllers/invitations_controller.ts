@@ -24,10 +24,10 @@ export default class InvitationsController {
     this.#companyInvitations = companyInvitations
   }
 
-  async store({ auth, request, response, logger, serialize }: HttpContext) {
+  async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(createInvitationValidator)
     const { email } = body
-    const actorId = await this.#invitations.requireInvitationManager(auth, body.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, body.companyId)
     this.#companyInvitations.requireMailDelivery()
     try {
       const invitation = await accountKit.invitations.send({
@@ -47,17 +47,17 @@ export default class InvitationsController {
     }
   }
 
-  async index({ auth, request, serialize }: HttpContext) {
+  async index({ signIn, request, serialize }: HttpContext) {
     const { params } = await request.validateUsing(listInvitationsValidator)
-    const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
     const invites = await this.#companyInvitations.listOpenInvitations(actorId, params.companyId)
     return serialize({ invites })
   }
 
-  async destroy({ auth, request, response }: HttpContext) {
+  async destroy({ signIn, request, response }: HttpContext) {
     const { params } = await request.validateUsing(revokeInvitationValidator)
     const { id } = params
-    const actorId = await this.#invitations.requireInvitationManager(auth, params.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
     await accountKit.invitations.revoke({ actorId, invitationId: id })
     return response.noContent()
   }

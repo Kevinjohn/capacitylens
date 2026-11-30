@@ -18,7 +18,7 @@ import type {
   ModelObject,
   ModelQueryBuilderContract,
 } from '@adonisjs/lucid/types/model'
-import { transformStoredRows } from '#transformers/row_transformer'
+import { serializeStoredRows } from '#services/models/stored_rows'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 /**
@@ -81,7 +81,7 @@ export class StateRepositoryService {
         .select(column)
         .where('company_id', companyId)
         .whereIn('id', allocationIds)
-    const allocationRows = this.#readTransformed(() =>
+    const allocationRows = this.#readSerialized(() =>
       Allocation.query({ client })
         .withScopes((scopes) => scopes.forCompany(companyId))
         .if(scope, (query) =>
@@ -102,7 +102,7 @@ export class StateRepositoryService {
           const booking = rows
             .filter((row) => named.has(row.id))
             .map((row) => String(row.resourceId))
-          return this.#readTransformed(() =>
+          return this.#readSerialized(() =>
             TimeOff.query({ client })
               .withScopes((scopes) => scopes.forCompany(companyId))
               .where((query) =>
@@ -112,7 +112,7 @@ export class StateRepositoryService {
               )
           )
         })
-      : this.#readTransformed(() =>
+      : this.#readSerialized(() =>
           TimeOff.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
         )
     const [
@@ -127,28 +127,28 @@ export class StateRepositoryService {
       timeOff,
       closures,
     ] = await Promise.all([
-      this.#readTransformed(() => Company.query({ client }).where('id', companyId)),
-      this.#readTransformed(() =>
+      this.#readSerialized(() => Company.query({ client }).where('id', companyId)),
+      this.#readSerialized(() =>
         Client.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(() =>
+      this.#readSerialized(() =>
         Discipline.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(() =>
+      this.#readSerialized(() =>
         Project.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(() =>
+      this.#readSerialized(() =>
         Phase.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(() =>
+      this.#readSerialized(() =>
         Resource.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
-      this.#readTransformed(() =>
+      this.#readSerialized(() =>
         Activity.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
       allocationRows,
       timeOffRows,
-      this.#readTransformed(() =>
+      this.#readSerialized(() =>
         Closure.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
       ),
     ])
@@ -168,17 +168,17 @@ export class StateRepositoryService {
 
   /**
    * Reads a model query's rows in their wire shape without building a model instance per row,
-   * through the row transformer and the model's column options. Lucid runs fetch hooks only on a
+   * through the model's column options. Lucid runs fetch hooks only on a
    * query that builds models, so this runs the model's own `before:fetch` hooks first: they refuse
    * a read without an explicit company scope and apply the soft-delete filter in the query's mode.
    * It builds the query itself, so a query that throws while it is built rejects this read instead
    * of leaving reads that already started with no handler.
    */
-  async #readTransformed<Model extends LucidModel>(
+  async #readSerialized<Model extends LucidModel>(
     build: () => ModelQueryBuilderContract<Model, unknown>
   ): Promise<ModelObject[]> {
     const query = build()
     await query.model.$hooks.runner('before:fetch').run(query)
-    return transformStoredRows(query.model, await query.pojo<ModelObject>())
+    return serializeStoredRows(query.model, await query.pojo<ModelObject>())
   }
 }

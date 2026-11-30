@@ -28,7 +28,7 @@ import User from '#models/user'
 import {
   CurrentActorService,
   type CurrentActor,
-  type RequestAuth,
+  type RequestSignIn,
 } from '#services/auth/current_actor_service'
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
@@ -37,7 +37,7 @@ import { rowAttributes } from '#services/models/row_attributes'
 import { buildProjectionChanges } from '#services/planning/mutation_changes'
 import { PlanningService } from '#services/planning_service'
 import { StateRepositoryService } from '#services/state_repository_service'
-import { transformState } from '#transformers/state_transformer'
+import { projectStateForReader } from '#services/planning/state_projection'
 
 /** Time spent reading and copying the company rows a call works on, summed over the call. */
 interface Phases {
@@ -142,7 +142,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
 
     const seedStarted = performance.now()
     const company = buildBenchmarkCompany(scale, formatISODate(new Date()))
-    const { auth } = await this.#seed(company, initialCompanyAccess)
+    const { signIn } = await this.#seed(company, initialCompanyAccess)
     this.logger.info(
       `Seeded ${scale} in ${milliseconds((performance.now() - seedStarted) / 1000)} s: ${this.#describeRows(company.data)}`
     )
@@ -162,7 +162,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     }) as typeof structuredClone
     try {
       const planning = await this.app.container.make(PlanningService)
-      await this.#measureAll(company, planning, currentActor, auth, phases)
+      await this.#measureAll(company, planning, currentActor, signIn, phases)
       await this.#measureComponents(company, repository)
     } finally {
       globalThis.structuredClone = original
@@ -235,13 +235,13 @@ export default class BenchmarkPlanning extends OperatorCommand {
       contextToken: '',
       isMasquerading: false,
     }
-    const auth = {
-      use: (guard: string) =>
-        guard === 'web'
-          ? { current: async () => ({ userId: user.id, revision: null, sessionHandle: handle }) }
-          : { authenticationAttempted: true, context },
-    } as unknown as RequestAuth
-    return { auth }
+    const signIn = {
+      session: {
+        current: async () => ({ userId: user.id, revision: null, sessionHandle: handle }),
+      },
+      effective: { authenticationAttempted: true, context },
+    } as unknown as RequestSignIn
+    return { signIn }
   }
 
   #describeRows(data: AppData) {
@@ -254,7 +254,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     company: BenchmarkCompany,
     planning: PlanningService,
     currentActor: CurrentActorService,
-    auth: RequestAuth,
+    signIn: RequestSignIn,
     phases: Phases
   ) {
     const historyId = randomUUID()
@@ -266,7 +266,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
       phases.clone = 0
       let service = 0
       const started = performance.now()
-      const result = await currentActor.withActor(auth, async (actor, trx) => {
+      const result = await currentActor.withActor(signIn, async ({ actor, trx }) => {
         const begun = performance.now()
         try {
           return await work(actor, trx)
@@ -293,7 +293,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     let bytes = 0
     const fullRead = await repeat(async () => {
       const { result, sample } = await call((actor, trx) =>
-        planning.readPlanning(trx, companyId, { sessionId: actor.sessionId, historyId })
+        planning.readPlanning({ actor, trx }, companyId, { sessionId: actor.sessionId, historyId })
       )
       revision = result.revision
       bytes = JSON.stringify(result).length
@@ -301,7 +301,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     })
     const unchangedRead = await repeat(async () => {
       const { sample } = await call((actor, trx) =>
-        planning.readPlanning(trx, companyId, {
+        planning.readPlanning({ actor, trx }, companyId, {
           sessionId: actor.sessionId,
           historyId,
           ifRevision: revision,
@@ -466,8 +466,8 @@ export default class BenchmarkPlanning extends OperatorCommand {
     const projection = await time(() => {
       const started = performance.now()
       buildProjectionChanges(
-        transformState(buildActiveData(state), companyId, 'owner'),
-        transformState(buildActiveData(working), companyId, 'owner')
+        projectStateForReader(buildActiveData(state), companyId, 'owner'),
+        projectStateForReader(buildActiveData(working), companyId, 'owner')
       )
       return performance.now() - started
     })
@@ -481,7 +481,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
         `| readStateWithClient | ${read} |`,
         `| the same rows as model instances, not serialised | ${models} |`,
         `| the same rows as plain SQL selects, no models | ${sql} |`,
-        `| commit projection: two transformState calls and buildProjectionChanges | ${projection} |`,
+        `| commit projection: two projectStateForReader calls and buildProjectionChanges | ${projection} |`,
       ].join('\n')
     )
   }

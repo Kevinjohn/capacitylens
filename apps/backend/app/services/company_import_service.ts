@@ -16,7 +16,6 @@ import {
 } from '@capacitylens/shared/types/entities'
 import type { LucidModel, ModelObject } from '@adonisjs/lucid/types/model'
 import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
-import type { KitContext } from '@kevinjohn/adonisjs-confirm-action-with-password'
 import Company from '#models/company'
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
@@ -26,6 +25,7 @@ import { AuditService } from '#services/audit_service'
 import { RestorationService } from '#services/planning/restoration_service'
 import { PlanningHistoryService } from '#services/planning/planning_history_service'
 import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
+import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 import EntityNotFoundException from '#exceptions/entity_not_found_exception'
 import ImportIdCollisionException from '#exceptions/import_id_collision_exception'
 import ImportSnapshotStaleException from '#exceptions/import_snapshot_stale_exception'
@@ -204,8 +204,7 @@ export class CompanyImportService {
    * company slice, all in the caller's transaction.
    */
   async applyConfirmedImport(
-    trx: TransactionClientContract,
-    kitContext: KitContext,
+    { trx, actor, kitContext }: ActorTransactionContext,
     input: {
       companyId: string
       baseRevision: number
@@ -214,9 +213,9 @@ export class CompanyImportService {
     }
   ) {
     const { companyId, baseRevision, confirmationId, document } = input
-    const actor = await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
+    const confirmedActor = await this.#passwordConfirmationRules.requirePasswordConfirmationActor(
       companyId,
-      trx,
+      { actor, trx },
       'import'
     )
     await passwordConfirmations.consume(kitContext, {
@@ -225,7 +224,7 @@ export class CompanyImportService {
       scope: companyId,
       intent: { baseRevision, document },
     })
-    return this.applyCompanyImport(trx, companyId, document, baseRevision, actor.userId)
+    return this.applyCompanyImport(trx, companyId, document, baseRevision, confirmedActor.userId)
   }
 
   /** Replaces the company slice with stable IDs; the caller owns authorization and password confirmation consumption. */

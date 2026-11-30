@@ -80,8 +80,7 @@ export class AnonymisationService {
           .whereIn('resource_id', ids.slice(start, start + 500))
           .whereNotNull('note')
         for (const dependent of noted) {
-          const revision = createServerRevision(dependent.updatedAt.toJSDate().toISOString())
-          const { updatedAt } = rowAttributes(model, { updatedAt: revision })
+          const updatedAt = createServerRevision(dependent.updatedAt)
           await dependent.merge({ note: null, updatedAt }).save()
         }
       }

@@ -15,8 +15,8 @@ export default class MembershipsController {
   }
 
   /** Creates the admitted caller's missing membership; never restores or changes one. */
-  async store({ auth, serialize }: HttpContext) {
-    const result = await this.#currentActor.withActor(auth, (actor, trx) =>
+  async store({ signIn, serialize }: HttpContext) {
+    const result = await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
       this.#admissionMemberships.completeMembership(actor.userId, trx)
     )
     return serialize(result)

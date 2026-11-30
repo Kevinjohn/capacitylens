@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { PlanningService } from '#services/planning_service'
 import type { PlanningHistoryStepInput } from '#validators/planning/contracts'
-import { CurrentActorService, type RequestAuth } from '#services/auth/current_actor_service'
+import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import MutationIdReusedException from '#exceptions/mutation_id_reused_exception'
 import PlanningOperationException from '#exceptions/planning_operation_exception'
 import RecordChangedException from '#exceptions/record_changed_exception'
@@ -21,7 +21,7 @@ export class PlanningHistoryStepService {
 
   /** Undoes or redoes one planning history step; a refused step abandons its history. */
   async runPlanningHistoryStep(
-    auth: RequestAuth,
+    signIn: RequestSignIn,
     {
       companyId,
       step,
@@ -29,7 +29,7 @@ export class PlanningHistoryStepService {
     }: { companyId: string; step: 'undo' | 'redo'; input: PlanningHistoryStepInput }
   ) {
     try {
-      return await this.#currentActor.withActor(auth, (actor, trx) =>
+      return await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
         this.#planning.stepPlanningHistory({ trx, actor, companyId, input, step })
       )
     } catch (error) {
@@ -41,7 +41,7 @@ export class PlanningHistoryStepService {
           !(error instanceof RecordChangedException) &&
           !(error instanceof MutationIdReusedException))
       ) {
-        await this.#currentActor.withActor(auth, (actor, trx) =>
+        await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
           this.#planning.abandonPlanningHistory({
             trx,
             actor,
