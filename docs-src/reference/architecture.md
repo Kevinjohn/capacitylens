@@ -34,11 +34,13 @@ apps/backend/
     health/               database readiness check
   app/models/             Lucid models; every scoped row carries its company id
   app/transformers/       role-based projection of company state
-  app/middleware/         view-as context gate, trusted-local session gate, headers, logging
+  app/middleware/         account gate, company scope, headers, logging
   app/exceptions/         global error-to-HTTP mapping
-  start/                  routes, kernel middleware stacks, env schema, Node version gate
+  start/                  routes, kernel middleware stacks, env schema and production refusals,
+                          Node version gate
   config/                 Account Kit, admission, masquerade, backup, session and mail config
-  providers/              boot-time configuration checks and the backup scheduler lifecycle
+  providers/              package callbacks, start-up schema check, hourly maintenance and the
+                          backup scheduler lifecycle
   commands/               app:upgrade, app:reset, company:initialize,
                           owner:reset-password
   database/               migrations, schema rules and seeders

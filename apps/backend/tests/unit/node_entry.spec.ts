@@ -71,7 +71,7 @@ test.group('node entry', () => {
     assert.notMatch(output, /Node\.js v\d/)
   })
 
-  test('native web entry refuses invalid backup retention before opening the database', ({
+  test('native web entry refuses invalid backup retention and production-only settings before opening the database', ({
     assert,
     test: t,
   }) => {
@@ -95,6 +95,14 @@ test.group('node entry', () => {
         [
           { CAPACITYLENS_BACKUP_KEEP: '10001' },
           /CAPACITYLENS_BACKUP_KEEP must be an integer from 1 to 10000/,
+        ],
+        [
+          { NODE_ENV: 'production', CAPACITYLENS_ALLOW_RESET: 'true' },
+          /CAPACITYLENS_ALLOW_RESET is forbidden in production/,
+        ],
+        [
+          { NODE_ENV: 'production', CAPACITYLENS_RATE_LIMIT: '0' },
+          /CAPACITYLENS_RATE_LIMIT must be an integer from 1 to 1,000,000 in production/,
         ],
       ] as const) {
         const database = join(root, `${Object.values(settings).join('-')}.db`)

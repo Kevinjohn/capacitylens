@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import app from '@adonisjs/core/services/app'
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
-import ConfigurationProvider, { assertProductionPosture } from '#providers/configuration_provider'
+import MaintenanceProvider from '#providers/maintenance_provider'
+import { assertProductionPosture } from '#start/env'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 
 test.group('configuration provider', () => {
@@ -100,7 +101,7 @@ test.group('configuration provider', () => {
         // regression before it opens the database and keeps the test run alive.
         terminating: () => assert.fail('Maintenance was set up after shutdown began'),
       }
-      const provider = new ConfigurationProvider(application as never)
+      const provider = new MaintenanceProvider(application as never)
       await provider.ready()
       await provider.shutdown()
     })
@@ -124,7 +125,7 @@ test.group('configuration provider', () => {
       isTerminated: false,
       terminating: (hook: () => unknown) => hooks.push(hook),
     }
-    const provider = new ConfigurationProvider(application as never)
+    const provider = new MaintenanceProvider(application as never)
     await provider.ready()
     assert.lengthOf(hooks, 1, 'the provider registers one shutdown hook')
     await hooks[0]()

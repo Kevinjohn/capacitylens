@@ -150,6 +150,45 @@ export const envSchema: CapacityLensEnvironmentSchema = {
 
 type CapacityLensEnvironment = Awaited<ReturnType<typeof Env.create<typeof envSchema>>>
 
+/** The settings a production server refuses, read from the validated environment. */
+export interface ProductionPosture {
+  allowReset?: boolean
+  createAdmin?: boolean
+  bootstrapPassword?: string
+  rateLimit?: number
+  fixedToday?: string
+}
+
+/**
+ * Refuses settings that are safe only on a development or test server: the development bootstrap
+ * credentials, the database reset, a pinned date and an API without a request limit.
+ */
+export function assertProductionPosture(options: ProductionPosture) {
+  if (options.createAdmin || options.bootstrapPassword) {
+    throw new Error('Development bootstrap credentials are forbidden in production')
+  }
+  if (
+    options.rateLimit !== undefined &&
+    (!Number.isSafeInteger(options.rateLimit) ||
+      options.rateLimit < 1 ||
+      options.rateLimit > 1_000_000)
+  ) {
+    throw new Error('CAPACITYLENS_RATE_LIMIT must be an integer from 1 to 1,000,000 in production')
+  }
+  if (options.allowReset) throw new Error('CAPACITYLENS_ALLOW_RESET is forbidden in production')
+  if (options.fixedToday) throw new Error('CAPACITYLENS_FIXED_TODAY is forbidden in production')
+}
+
 const env: CapacityLensEnvironment = await Env.create(new URL('../', import.meta.url), envSchema)
+
+if (env.get('NODE_ENV') === 'production') {
+  assertProductionPosture({
+    allowReset: env.get('CAPACITYLENS_ALLOW_RESET'),
+    createAdmin: env.get('CAPACITYLENS_CREATE_ADMIN_ADMIN'),
+    bootstrapPassword: env.get('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD')?.release(),
+    rateLimit: env.get('CAPACITYLENS_RATE_LIMIT'),
+    fixedToday: env.get('CAPACITYLENS_FIXED_TODAY'),
+  })
+}
 
 export default env
