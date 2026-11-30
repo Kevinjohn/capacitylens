@@ -45,8 +45,7 @@ export function evaluatePortUsage(files) {
     if (!/from\s+["']([^"']*ports\.mjs|@capacitylens\/tooling\/ports)["']/.test(code)) {
       errors.push(`${path}: must import its ports from tooling/ports.mjs.`)
     }
-    const workerPortLiterals = code.match(/\b10\d{3}\b/g) ?? []
-    for (const port of new Set([...GUARDED_PORTS, ...workerPortLiterals.map(Number)])) {
+    for (const port of GUARDED_PORTS) {
       if (new RegExp(`\\b${port}\\b`).test(code)) {
         errors.push(
           `${path}: hardcodes port ${port}. Derive it from tooling/ports.mjs so every lane is correct, not only lane 0.`

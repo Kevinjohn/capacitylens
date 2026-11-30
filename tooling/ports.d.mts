@@ -59,10 +59,3 @@ export function soloShare(cores?: number): number
  * Returns the maximum worker share allowed for one run.
  */
 export function reservationCeiling(cores?: number): number
-
-/** First isolated worker port. */
-export const WORKER_BASE: number
-/** Worker slots per port lane. */
-export const WORKER_SLOTS_PER_PORT_LANE: number
-/** Returns an isolated worker API port; invalid port lane or slot throws RangeError. */
-export function workerPorts(portLane: number, slot: number): Readonly<{ api: number }>

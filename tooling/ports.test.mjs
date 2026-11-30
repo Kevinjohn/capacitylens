@@ -2,8 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   PORT_LANE_CEILING,
-  WORKER_SLOTS_PER_PORT_LANE,
-  workerPorts,
   portsForPortLane,
   reservationCeiling,
   resolvePortLane,
@@ -38,9 +36,6 @@ test('no two services share a port anywhere in the port lane range', () => {
   for (let portLane = 0; portLane < PORT_LANE_CEILING; portLane += 1) {
     for (const [service, port] of Object.entries(portsForPortLane(portLane)))
       claim(port, `${service} port lane ${portLane}`)
-    for (let slot = 0; slot < WORKER_SLOTS_PER_PORT_LANE; slot += 1)
-      for (const [service, port] of Object.entries(workerPorts(portLane, slot)))
-        claim(port, `${service} port lane ${portLane} slot ${slot}`)
   }
 })
 
@@ -70,12 +65,4 @@ test('the pool leaves a core for everything that is not a test worker, and never
   assert.equal(soloShare(1), 1)
   assert.equal(reservationCeiling(10), 5)
   assert.equal(reservationCeiling(1), 1)
-})
-
-test('worker slots are bounded and keep each port lane in its reserved range', () => {
-  assert.deepEqual(workerPorts(0, 0), { api: 10000 })
-  assert.deepEqual(workerPorts(9, 49), { api: 10499 })
-  for (const slot of [-1, 0.5, 50, NaN, Infinity])
-    assert.throws(() => workerPorts(0, slot), RangeError)
-  assert.throws(() => workerPorts(10, 0), RangeError)
 })
