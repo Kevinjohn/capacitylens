@@ -79,7 +79,9 @@ Choose how planning dates read for everyone: **9 Sep**, **9th Sep**, **Sep 9** o
 It applies to dates and ranges across the app, including Schedule and Time off, and takes effect
 without a reload.
 Saved company setting changes, including date format, can be undone and redone in the current page
-session. Reloading starts a new history; the saved setting remains shared by the company.
+session for up to two hours after each change. Each entry expires on its own, and Undo creates a new Redo
+entry with a fresh two-hour lifetime. Reloading starts a new history; the saved setting remains
+shared by the company.
 
 - Compact weekday dates on Time off always keep the ordinal: with **9 Sep**, a Wednesday reads
   **Wed 9th Sep**.

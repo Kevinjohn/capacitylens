@@ -72,8 +72,9 @@ days. Overlapping time off is allowed; nothing is merged or skipped.
 Saving creates every entry together. After that, every entry is independent: it has its own row,
 **Edit** and **Delete** on the Time off page, and changing one leaves the others alone. Repeat
 controls appear only when adding.
-Deleting an entry removes just that entry. **Undo** restores it within the current page session;
-**Redo** removes it again.
+Deleting an entry removes just that entry. **Undo** restores it within the current page session for
+up to two hours after deletion; **Redo** removes it again. Undo creates a new Redo entry with its own
+two-hour lifetime.
 
 ![Seven weekly three-day entries listed separately for Diana Prince, each with its own Edit and Delete buttons](../screenshots/flows/timeoff_independent_entries.jpg)
 
@@ -102,7 +103,8 @@ exceptions. On Schedule it is one named band across their rows.
 Covered availability drops to zero. Existing bookings keep their dates and hours, and conflicts
 appear in red. Deleting or shortening the closure makes capacity available again where working
 days, other closures and personal time off allow it.
-If you remove a closure by mistake, **Undo** restores that closure in the current page session.
+If you remove a closure by mistake, **Undo** restores that closure in the current page session for
+up to two hours after deletion. The Redo entry created by Undo has its own two-hour lifetime.
 
 A closure is a dated, whole-day, one-off event. The company's non-working weekdays, set in
 [company-wide working days](/using/settings#company-wide-working-days), are different: bookings

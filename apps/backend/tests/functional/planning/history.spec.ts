@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import { HISTORY_LIMIT } from '#services/planning/planning_history_service'
+import { mock } from 'node:test'
+import { HISTORY_LIMIT, PlanningHistoryService } from '#services/planning/planning_history_service'
 import { readState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import {
@@ -21,6 +22,8 @@ import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('server-held undo and redo', (suite) => {
+  const twoHours = 2 * 60 * 60 * 1000
+
   interface Reply {
     revision: number
     code?: string
@@ -93,6 +96,29 @@ test.group('server-held undo and redo', (suite) => {
   }
 
   const histories = () => db.from('planning_histories').where('company_id', companyId)
+
+  const setEntryTimes = async (
+    stack: 'past' | 'future',
+    times: Array<number | string | null | undefined>
+  ) => {
+    const [row] = await histories()
+    const entries = JSON.parse(row.entries_json)
+    entries[stack] = entries[stack].map((entry: Record<string, unknown>, index: number) => {
+      const committedAt = times[index]
+      if (committedAt === undefined) {
+        delete entry.committedAt
+      } else {
+        entry.committedAt = committedAt
+      }
+      return entry
+    })
+    await db
+      .from('planning_histories')
+      .where('company_id', companyId)
+      .update({
+        entries_json: JSON.stringify(entries),
+      })
+  }
 
   const cookieFor = async (client: ApiClient, role?: 'editor') => {
     const signedIn = await signIn(client, role)
@@ -176,6 +202,169 @@ test.group('server-held undo and redo', (suite) => {
         'allocation.update',
       ]
     )
+  })
+
+  test('history expires at the exact lifetime and refuses invalid timestamps', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-09-01T00:00:00.000Z') })
+    cleanup(() => mock.timers.reset())
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+
+    mock.timers.tick(twoHours - 1)
+    assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
+    mock.timers.tick(1)
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    const expiredUndo = await page.undo()
+    assert.equal(expiredUndo.status, 409)
+    assert.equal(expiredUndo.code, 'E_EMPTY_HISTORY')
+
+    await setNote(page, id, 'Oracle changed')
+    await setEntryTimes('past', [undefined])
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    const missingTimestampUndo = await page.undo()
+    assert.equal(missingTimestampUndo.status, 409)
+    assert.equal(missingTimestampUndo.code, 'E_EMPTY_HISTORY')
+
+    await setNote(page, id, 'Watchtower changed')
+    await setEntryTimes('past', ['invalid'])
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+
+    await setNote(page, id, 'Fortress changed')
+    await setEntryTimes('past', [Date.now() + 1])
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+  })
+
+  test('undo gives its redo entry a fresh two-hour lifetime', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-09-01T00:00:00.000Z') })
+    cleanup(() => mock.timers.reset())
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    await setNote(page, id, 'Oracle changed')
+
+    mock.timers.tick(twoHours - 1)
+    const [rowBeforeUndo] = await histories()
+    const previousTimestamp = JSON.parse(rowBeforeUndo.entries_json).past.at(-1).committedAt
+    assert.equal(await statusOf(page.undo()), 200)
+    const [rowAfterUndo] = await histories()
+    const redoEntry = JSON.parse(rowAfterUndo.entries_json).future.at(-1)
+    assert.equal(redoEntry.committedAt, previousTimestamp + twoHours - 1)
+
+    mock.timers.tick(1)
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: true })
+    mock.timers.tick(twoHours - 1)
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    const expiredRedo = await page.redo()
+    assert.equal(expiredRedo.status, 409)
+    assert.equal(expiredRedo.code, 'E_EMPTY_HISTORY')
+  })
+
+  test('a mixed past stack keeps only its fresh entry', async ({ client, assert, cleanup }) => {
+    mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-09-01T00:00:00.000Z') })
+    cleanup(() => mock.timers.reset())
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    mock.timers.tick(twoHours - 1)
+    await setNote(page, id, 'Oracle changed')
+    mock.timers.tick(1)
+
+    assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
+    assert.equal(await statusOf(page.undo()), 200)
+    assert.equal(await noteOf(id), 'Batcave audit')
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: true })
+    const emptyUndo = await page.undo()
+    assert.equal(emptyUndo.status, 409)
+    assert.equal(emptyUndo.code, 'E_EMPTY_HISTORY')
+  })
+
+  test('a mixed future stack keeps only its fresh entry', async ({ client, assert, cleanup }) => {
+    mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-09-01T00:00:00.000Z') })
+    cleanup(() => mock.timers.reset())
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    await setNote(page, id, 'Oracle changed')
+    assert.equal(await statusOf(page.undo()), 200)
+    assert.equal(await statusOf(page.undo()), 200)
+    await setEntryTimes('future', [Date.now() - twoHours, Date.now()])
+
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: true })
+    assert.equal(await statusOf(page.redo()), 200)
+    assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
+    const emptyRedo = await page.redo()
+    assert.equal(emptyRedo.status, 409)
+    assert.equal(emptyRedo.code, 'E_EMPTY_HISTORY')
+    assert.isDefined(await stored(id))
+  })
+
+  test('history reads the clock after its row', async ({ client, assert, cleanup }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    await createAllocation(page)
+    const [row] = await histories()
+    const committedAt: number = JSON.parse(row.entries_json).past.at(-1).committedAt
+    const owner = {
+      companyId,
+      sessionId: row.account_session_id,
+      actorId: row.actor_id,
+      historyId: row.history_id,
+    }
+    let now = committedAt + twoHours - 1
+    let clockReads = 0
+
+    const entries = await db.transaction(async (trx) => {
+      const pending = new PlanningHistoryService().readHistory({
+        trx,
+        owner,
+        revision: row.revision,
+        readNow: () => {
+          clockReads += 1
+          return now
+        },
+      })
+      assert.equal(clockReads, 0)
+      now = committedAt + twoHours
+      return pending
+    })
+
+    assert.deepEqual(entries, { past: [], future: [] })
+    assert.equal(clockReads, 1)
+  })
+
+  test('an unusable entry hides every entry beneath it', async ({ client, assert, cleanup }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    await setNote(page, id, 'Oracle changed')
+    await setEntryTimes('past', [Date.now(), Date.now() - twoHours])
+
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    const refusedUndo = await page.undo()
+    assert.equal(refusedUndo.status, 409)
+    assert.equal(refusedUndo.code, 'E_EMPTY_HISTORY')
+    assert.isDefined(await stored(id))
+
+    await setNote(page, id, 'Watchtower changed')
+    await setNote(page, id, 'Fortress changed')
+    assert.equal(await statusOf(page.undo()), 200)
+    assert.equal(await statusOf(page.undo()), 200)
+    await setEntryTimes('future', [Date.now(), Date.now() + twoHours])
+
+    assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+    const refusedRedo = await page.redo()
+    assert.equal(refusedRedo.status, 409)
+    assert.equal(refusedRedo.code, 'E_EMPTY_HISTORY')
+    assert.equal(await noteOf(id), 'Oracle changed')
   })
 
   test('a delete is undone, redone and undone again with a fresh handle each time', async ({
