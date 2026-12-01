@@ -4,6 +4,7 @@ import { useStore } from '@/store/useStore'
 import { companyDataRequests } from '@/data/companyDataRequests'
 import type { ImportPreviewSummary } from '@/data/companyDataRequests'
 import { resolveErrorMessage } from '@/lib/errorMessage'
+import { reloadPage } from '@/lib/reloadPage'
 import { m } from '@/i18n'
 import { useServerImport } from './useServerImport'
 
@@ -80,6 +81,7 @@ export function useImportFlow(activeCompanyId: string | null) {
   const [state, dispatch] = useReducer(transitionImport, idle)
   const setNotice = useStore((store) => store.setNotice)
   const selectionRef = useRef(0)
+  const reloadOnLeave = useRef(false)
   const busy = state.kind === 'importing' || state.kind === 'reloadRequired'
   const confirmServerImport = useServerImport(busy)
 
@@ -92,6 +94,7 @@ export function useImportFlow(activeCompanyId: string | null) {
     return () => {
       unsubscribe()
       selectionRef.current += 1
+      if (reloadOnLeave.current) reloadPage()
     }
   }, [])
 
@@ -179,6 +182,13 @@ export function useImportFlow(activeCompanyId: string | null) {
       baseRevision: preview.baseRevision,
       confirmationId,
     })
+    if (!isCurrent({ companyId, selection: nextSelection })) {
+      if (result === 'reloadRequired') reloadPage()
+      return
+    }
+
+    // Record the recovery before rendering it so a concurrent unmount cannot drop the reload.
+    reloadOnLeave.current = result === 'reloadRequired'
     dispatch({ type: 'importSettled', selection: nextSelection, result })
   }
 

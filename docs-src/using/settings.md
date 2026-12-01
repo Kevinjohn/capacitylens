@@ -176,7 +176,8 @@ reason. The same dialog shows the company, the record count and what the replace
 select **Replace data**. In a signed-in installation, confirm this exact
 import with your password. A recent sign-in alone is not enough. The confirmation is bound to this
 file and company. Cancel leaves the company unchanged. If the company changed since the preview,
-preview again before retrying.
+preview again before retrying. If the schedule cannot refresh after the import, select **Reload**.
+If Settings closes before you can reload, the page reloads automatically.
 
 ### Beta import contract {#beta-import-contract}
 

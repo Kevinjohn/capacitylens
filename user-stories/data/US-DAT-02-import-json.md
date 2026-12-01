@@ -18,7 +18,7 @@ As an Owner, I want to preview and replace company data so that I can restore a 
 - An unreadable file or invalid JSON shows an error notice. A readable JSON file opens **Import data?**. If the server refuses the preview, the dialog displays its error and offers no **Replace data**.
 - An accepted preview shows, in the same **Import data?** dialog, the planning record count, the company named in the file, the filename with the replacement counts and **This cannot be undone.**, and that no data has changed yet. **Replace data** opens **Confirm it’s you**. A password refusal stays there. **Cancel** returns to the preview dialog, whose **Cancel** or close discards the selection. Switching companies discards the selection. Selecting another file starts a new preview.
 - The destination keeps its company ID, accounts, memberships, admission and sessions. Import preserves the document's planning IDs and portable settings, including company name, time zone and week start. Existing member-to-resource links must still point to imported person rows with those IDs.
-- While replacement and reconciliation are in progress, the progress dialog stays open and another import cannot start. A stale apply requires a new preview. A confirmed changed import rereads planning, while an unchanged import retains the existing revision and history. A timeout, server failure or lost reply may have committed, so the app rereads and asks the Owner to check. If rereading fails, writes stay suspended and the dialog offers **Reload**.
+- While replacement and reconciliation are in progress, the progress dialog stays open and another import cannot start. A stale apply requires a new preview. A confirmed changed import rereads planning, while an unchanged import retains the existing revision and history. A timeout, server failure or lost reply may have committed, so the app rereads and asks the Owner to check. If rereading fails, writes stay suspended and the dialog offers **Reload**. If Settings closes before an outstanding reload can be selected, the page reloads automatically.
 
 ## User flow
 
@@ -66,7 +66,8 @@ flowchart TD
   unknown --> refresh
   refresh -->|Accepted committed result| report["Resume writes and report result"]
   refresh -->|Accepted after uncertainty| check["Resume writes and ask Owner to check displayed data"]
-  refresh -->|Failed| reload["Keep writes suspended and require reload"]
+  refresh -->|Failed in current planning context| reload["Keep writes suspended and require reload"]
+  reload -->|Import tools unmount or are already gone| restart["Reload the page"]
 ```
 
 The current replacement writes the portable company settings, including the name, time zone and week start. The [ordinary company edit guard](../../apps/backend/app/services/planning/entity_rules.ts#L231) is a separate path. See [Confirm the exact import operation](US-DAT-08-preview-exact-import.md#code-flow) for how the proof binds the reviewed document and revision.

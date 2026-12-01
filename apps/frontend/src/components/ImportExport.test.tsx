@@ -10,6 +10,10 @@ import { ImportExport } from './ImportExport'
 import { useServerImport } from './import-export/useServerImport'
 import { permissionValue } from '@/test/permissionGrants'
 import { readFetchRequest } from '@/test/fetchRequests'
+import { reloadPage } from '@/lib/reloadPage'
+import { AppEntryGate } from './AppEntryGate'
+
+vi.mock('@/lib/reloadPage', () => ({ reloadPage: vi.fn() }))
 
 const refreshOverride = vi.hoisted(() => ({ result: { kind: 'reloaded' } as { kind: string } }))
 const planningProbe = vi.hoisted(() => ({ releases: 0, suspends: 0 }))
@@ -43,9 +47,35 @@ function previewReply(baseRevision: number) {
   })
 }
 
-function renderTools() {
+function ImportToolsGate() {
+  const hasActiveCompany = useStore((state) => state.activeCompanyId !== null)
+  const ambiguousCompanyDirectory = useStore((state) => state.companySummariesAmbiguous)
+  return (
+    <AppEntryGate
+      hydrated
+      hasActiveCompany={hasActiveCompany}
+      ambiguousCompanyDirectory={ambiguousCompanyDirectory}
+      allowWithoutActiveCompany={false}
+    >
+      <PermissionContext.Provider value={permissionValue('owner', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    </AppEntryGate>
+  )
+}
+
+function showCompanyAccessRecovery() {
+  act(() => {
+    const store = useStore.getState()
+    store.setCompanySummaries({ list: store.companySummaries, ambiguous: true })
+  })
+  expect(screen.getByTestId('company-access-recovery')).toBeInTheDocument()
+  expect(screen.queryByTestId('settings-data-tools')).toBeNull()
+}
+
+function renderTools(refreshPlanning = async () => refreshOverride.result.kind === 'reloaded') {
   useStore.setState({
-    refreshPlanning: async () => refreshOverride.result.kind === 'reloaded',
+    refreshPlanning,
     planningReadyForReplacement: () => true,
     suspendPlanningIntents: () => {
       planningProbe.suspends += 1
@@ -54,11 +84,7 @@ function renderTools() {
       }
     },
   })
-  return render(
-    <PermissionContext.Provider value={permissionValue('owner', 'resolved')}>
-      <ImportExport />
-    </PermissionContext.Provider>
-  )
+  return render(<ImportToolsGate />)
 }
 
 function selectFile(contents: string) {
@@ -75,7 +101,10 @@ async function previewFile(file: unknown) {
   await screen.findByRole('button', { name: 'Replace data' })
 }
 
-async function submitServerImport(applyResponse: Response): Promise<void> {
+async function submitServerImport(
+  applyResponse: Response,
+  refreshPlanning?: () => Promise<boolean>
+): Promise<void> {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
@@ -90,7 +119,7 @@ async function submitServerImport(applyResponse: Response): Promise<void> {
       throw new Error(`Unexpected request: ${url}`)
     })
   )
-  renderTools()
+  renderTools(refreshPlanning)
   await previewFile(document())
   fireEvent.click(screen.getByRole('button', { name: 'Replace data' }))
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'current-password' } })
@@ -99,6 +128,7 @@ async function submitServerImport(applyResponse: Response): Promise<void> {
 }
 
 beforeEach(async () => {
+  vi.mocked(reloadPage).mockClear()
   refreshOverride.result = { kind: 'reloaded' }
   planningProbe.suspends = 0
   planningProbe.releases = 0
@@ -421,7 +451,34 @@ describe('beta import and export', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.getByTestId('import-reload-required')).toBeVisible()
     expect(useStore.getState().dirtyForm).toBe(true)
+    expect(reloadPage).not.toHaveBeenCalled()
+
+    showCompanyAccessRecovery()
+    expect(reloadPage).toHaveBeenCalledOnce()
   })
+
+  it.each([false, true])(
+    'settles a canonical read that ends after the entry gate removes Settings (read succeeded: %s)',
+    async (refreshed) => {
+      let finishRead!: (value: boolean) => void
+      const refresh = new Promise<boolean>((resolve) => {
+        finishRead = resolve
+      })
+      const refreshPlanning = vi.fn(() => refresh)
+      await submitServerImport(
+        Response.json({ errors: [{ message: 'Unknown outcome.' }] }, { status: 503 }),
+        refreshPlanning
+      )
+      await waitFor(() => expect(refreshPlanning).toHaveBeenCalledOnce())
+
+      showCompanyAccessRecovery()
+      expect(reloadPage).not.toHaveBeenCalled()
+
+      await act(async () => finishRead(refreshed))
+      expect(planningProbe.releases).toBe(refreshed ? 1 : 0)
+      expect(reloadPage).toHaveBeenCalledTimes(refreshed ? 0 : 1)
+    }
+  )
 
   it("ignores a cancelled file's late preview before confirming a newer selection", async () => {
     const first = document()
