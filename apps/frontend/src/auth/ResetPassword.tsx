@@ -103,9 +103,7 @@ function LinkStatus({ state, hasToken, retryInspection }: ResetPasswordViewProps
         {hasToken ? m.reset_err_invalid() : m.reset_err_missing_token()}
       </p>
       <div className="flex justify-end">
-        <Button asChild size="sm">
-          <a href="/">{m.reset_go_signin()}</a>
-        </Button>
+        <Button size="sm" render={<a href="/">{m.reset_go_signin()}</a>} />
       </div>
     </div>
   )
