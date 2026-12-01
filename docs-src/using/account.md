@@ -25,9 +25,13 @@ Check **Team & access → Your access** for your role in the company.
 1. Select **Change password**.
 2. Enter your **Current password**, a **New password** of 15–128 Unicode code points and the same value in
    **Confirm new password**.
-3. Select **Change password**. When sign-in opens, use your new password.
+3. Select **Change password**. The dialog confirms the change; select **Go to sign in** and use
+   your new password.
 
-A saved change ends every session and returns this browser to sign-in, even if a follow-up step fails.
+A saved change ends every session. The dialog says the password changed, or that it changed but
+some follow-up cleanup failed; either way the new password is active. Selecting **Go to sign in**
+or closing the dialog returns this browser to sign-in. If you close the dialog before the change
+finishes, the browser returns to sign-in as soon as it does.
 A new password cannot be on the common-password list or contain your full email address, an email
 local part of at least four Unicode characters, or the product name. This check runs offline. If the form rejects your current or new password,
 correct the error and try again. **Cancel** clears the form.
@@ -54,8 +58,9 @@ restore it, with the same role.
 2. Enter your **Current password** and select **Delete account**. The password confirms this one
    deletion, as it does for other sensitive actions.
 
-Your sign-in, sessions and company memberships are removed and this browser returns to the sign-in
-page even if a follow-up step fails. Existing unexpired invitations you sent remain valid. Audit
+Your sign-in, sessions and company memberships are removed, even if a follow-up step fails. The
+dialog says **Your account has been deleted.**; select **Go to sign in** or close it to return to
+the sign-in page. Existing unexpired invitations you sent remain valid. Audit
 entries retain the former account ID and action details. The scheduled person’s name remains on
 past schedules until an Owner or Admin anonymises the record. Deletion is permanent.
 
@@ -72,5 +77,9 @@ An Owner cannot delete their account while they own a company: transfer ownershi
 Select **Forgot password?** when it appears on the sign-in page and open the emailed link. If the
 control is unavailable or the email does not arrive, ask your installer. Resetting your password
 ends your existing sessions on every browser and device.
+
+The reset page checks the link before showing the password fields. A used or expired link says so
+and offers **Go to sign in**, where you can request a new one. If the page cannot check the link
+right now, select **Try again**.
 
 Next: [Team & access](/using/team-access) — check your role.

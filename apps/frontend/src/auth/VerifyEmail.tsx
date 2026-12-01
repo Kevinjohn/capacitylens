@@ -142,7 +142,7 @@ export function VerifyEmail() {
                 <FieldGroup className="gap-3">
                   <p className="text-sm text-muted-foreground">{m.verify_intro()}</p>
                   <Field>
-                    <FieldLabel htmlFor={passwordId}>{m.reset_new_password()}</FieldLabel>
+                    <FieldLabel htmlFor={passwordId}>{m.verify_password()}</FieldLabel>
                     <Input
                       id={passwordId}
                       data-testid="verify-password"

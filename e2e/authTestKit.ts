@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hashFixturePassword } from '../tooling/fixturePassword.mjs'
 import { ports } from '../tooling/ports.mjs'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
@@ -110,18 +111,43 @@ function cookiesOf(setCookie: string): string {
     .join('; ')
 }
 
+/**
+ * Gives a signed-up fixture identity a password (AUTH_PASSWORD by default), standing in for the
+ * password its owner would choose on the confirmation page the E2E servers cannot email.
+ * @throws When the identity is absent.
+ */
+export function setFixturePassword(email: string, password = AUTH_PASSWORD): void {
+  const db = openAuthE2EDatabase()
+  try {
+    const updated = db
+      .prepare('UPDATE users SET password = ? WHERE lower(email) = ?')
+      .run(hashFixturePassword(password), email.toLowerCase())
+    if (updated.changes !== 1) throw new Error(`Missing E2E fixture identity for ${email}`)
+  } finally {
+    db.close()
+  }
+}
+
+/**
+ * Signs up through the product route, which takes only an address and a name and signs nobody in,
+ * then stands in for the emailed confirmation and the approval and signs in with AUTH_PASSWORD.
+ */
 async function postSignUp(
   ctx: APIRequestContext,
   email: string,
   name = email.split('@')[0]
 ): Promise<string> {
-  const res = await ctx.post(`${AUTH_API}/api/v1/auth/account`, {
-    data: { email, password: AUTH_PASSWORD, name },
-    headers: { 'sec-fetch-site': 'same-origin' },
-  })
-  expect(res.ok(), `sign-up ${email}`).toBeTruthy()
+  const headers = { 'sec-fetch-site': 'same-origin' }
+  const res = await ctx.post(`${AUTH_API}/api/v1/auth/account`, { data: { email, name }, headers })
+  expect(res.status(), `sign-up ${email}`).toBe(202)
+  setFixturePassword(email)
   admitTestUser(email)
-  return cookiesOf(res.headers()['set-cookie'] ?? '')
+  const signIn = await ctx.post(`${AUTH_API}/api/v1/auth/session`, {
+    data: { email, password: AUTH_PASSWORD },
+    headers,
+  })
+  expect(signIn.ok(), `sign-in ${email}`).toBeTruthy()
+  return cookiesOf(signIn.headers()['set-cookie'] ?? '')
 }
 
 /**
@@ -430,10 +456,9 @@ export async function waitForAuthE2EBaseline(): Promise<void> {
  * sign-in. When the test needs the user ID (for a PATCH/DELETE .../members/<userId> or a
  * toUserId transfer), use signUpUserWithId; it makes a second request to GET /api/v1/auth/me.
  *
- * Each user gets a separate context because an APIRequestContext keeps a cookie jar. Product
- * sign-up creates a session in the same request, and its Set-Cookie header belongs only to this
- * fixture. This matches the server unit fixtures, which do not need a separate sign-in or email
- * step. Callers add a unique suffix to each email so a reused server
+ * Each user gets a separate context because an APIRequestContext keeps a cookie jar, so the
+ * session from the fixture's sign-in belongs only to this user. The confirmation email and the
+ * approval are stood in for in the database. Callers add a unique suffix to each email so a reused server
  * does not encounter duplicates.
  */
 export async function signUpUser(

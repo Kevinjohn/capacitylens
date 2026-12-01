@@ -1,4 +1,23 @@
 import { DatabaseSync } from 'node:sqlite'
+import { hashFixturePassword } from '@capacitylens/tooling/fixturePassword'
+
+/**
+ * Gives a signed-up identity a known password in a disposable E2E database, standing in for the
+ * password its owner chooses on the confirmation page the E2E servers cannot email.
+ * @throws When the identity is absent.
+ */
+export function setIdentityPassword(databasePath, email, password) {
+  const db = new DatabaseSync(databasePath)
+  try {
+    db.exec('PRAGMA busy_timeout = 5000')
+    const updated = db
+      .prepare('UPDATE users SET password = ? WHERE lower(email) = ?')
+      .run(hashFixturePassword(password), email.toLowerCase())
+    if (updated.changes !== 1) throw new Error(`Missing E2E identity for ${email}`)
+  } finally {
+    db.close()
+  }
+}
 
 /**
  * Confirms and admits a signed-up identity in a disposable E2E database, standing in for the

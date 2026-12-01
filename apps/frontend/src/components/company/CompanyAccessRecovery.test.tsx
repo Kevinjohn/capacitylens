@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { AuthContext } from '@/auth/authContext'
 import { useStore } from '@/store/useStore'
 import { loadPlanningData } from '@/test/fixtures'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
@@ -40,7 +41,6 @@ describe('Company access recovery', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(
         'This installation has more than one company. Contact your administrator to resolve it.'
       )
-      expect(screen.queryByRole('button')).not.toBeInTheDocument()
       expect(screen.queryByText('Wayne Enterprises')).not.toBeInTheDocument()
     }
   )
@@ -52,7 +52,6 @@ describe('Company access recovery', () => {
       'This installation has more than one company. Contact your administrator to resolve it.'
     )
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('shows the server membership guidance if no company is available', () => {
@@ -61,6 +60,31 @@ describe('Company access recovery', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Ask an admin for an invite to join an existing company.'
     )
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('names the signed-in account and offers Check again and Sign out', async () => {
+    const auth = {
+      user: { id: 'u1', email: 'selina.kyle@wayne.example' },
+      refreshAuth: vi.fn(() => new Promise<void>((resolve) => setTimeout(resolve, 0))),
+      signOut: vi.fn(async () => {}),
+    }
+    render(
+      <AuthContext.Provider value={auth}>
+        <CompanyAccessRecovery />
+      </AuthContext.Provider>
+    )
+    expect(screen.getByRole('heading', { name: 'No company access' })).toBeInTheDocument()
+    expect(screen.getByText('Signed in as selina.kyle@wayne.example.')).toBeInTheDocument()
+    expect(document.title).toBe('No company access · CapacityLens')
+    const checkAgain = screen.getByRole('button', { name: 'Check again' })
+    const revision = useStore.getState().membershipRevision
+    fireEvent.click(checkAgain)
+    fireEvent.click(checkAgain)
+    expect(auth.refreshAuth).toHaveBeenCalledOnce()
+    // The company list re-reads, so a restored membership leaves this screen.
+    expect(useStore.getState().membershipRevision).toBe(revision + 1)
+    await waitFor(() => expect(checkAgain).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(auth.signOut).toHaveBeenCalledOnce())
   })
 })

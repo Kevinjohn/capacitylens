@@ -8,7 +8,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-176 stories across 19 areas. The retired demo company-switching story has been removed.
+177 stories across 19 areas. The retired demo company-switching story has been removed.
 
 Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
 with links to its implementation sources.
@@ -29,17 +29,18 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Account
 
-| Story                                                          | Action                               | Status  |
-| -------------------------------------------------------------- | ------------------------------------ | ------- |
-| [US-ACCOUNT-01](account/US-ACCOUNT-01-identity.md)             | Check my signed-in identity          | Current |
-| [US-ACCOUNT-02](account/US-ACCOUNT-02-password-change.md)      | Change my password                   | Current |
-| [US-ACCOUNT-03](account/US-ACCOUNT-03-password-reset.md)       | Recover a forgotten password         | Current |
-| [US-ACCOUNT-04](account/US-ACCOUNT-04-sign-out.md)             | Sign out of this browser             | Current |
-| [US-ACCOUNT-05](account/US-ACCOUNT-05-delete-account.md)       | Delete my account                    | Current |
-| [US-ACCOUNT-06](account/US-ACCOUNT-06-sign-up.md)              | Create my account from an invitation | Current |
-| [US-ACCOUNT-07](account/US-ACCOUNT-07-confirm-email.md)        | Confirm my email address             | Current |
-| [US-ACCOUNT-08](account/US-ACCOUNT-08-session-verification.md) | Retry session verification           | Current |
-| [US-ACCOUNT-09](account/US-ACCOUNT-09-limited-access.md)       | Join after admission                 | Current |
+| Story                                                          | Action                                  | Status  |
+| -------------------------------------------------------------- | --------------------------------------- | ------- |
+| [US-ACCOUNT-01](account/US-ACCOUNT-01-identity.md)             | Check my signed-in identity             | Current |
+| [US-ACCOUNT-02](account/US-ACCOUNT-02-password-change.md)      | Change my password                      | Current |
+| [US-ACCOUNT-03](account/US-ACCOUNT-03-password-reset.md)       | Recover a forgotten password            | Current |
+| [US-ACCOUNT-04](account/US-ACCOUNT-04-sign-out.md)             | Sign out of this browser                | Current |
+| [US-ACCOUNT-05](account/US-ACCOUNT-05-delete-account.md)       | Delete my account                       | Current |
+| [US-ACCOUNT-06](account/US-ACCOUNT-06-sign-up.md)              | Create my account from an invitation    | Current |
+| [US-ACCOUNT-07](account/US-ACCOUNT-07-confirm-email.md)        | Confirm my email address                | Current |
+| [US-ACCOUNT-08](account/US-ACCOUNT-08-session-verification.md) | Retry session verification              | Current |
+| [US-ACCOUNT-09](account/US-ACCOUNT-09-limited-access.md)       | Join after admission                    | Current |
+| [US-ACCOUNT-10](account/US-ACCOUNT-10-open-sign-up.md)         | Create my account without an invitation | Current |
 
 ## Activities
 

@@ -157,6 +157,30 @@ describe('AuthProvider — server mode', () => {
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
     expect(screen.queryByText('app-content')).not.toBeInTheDocument()
   })
+  it.each([
+    [true, true],
+    ['yes', false],
+    [undefined, false],
+  ])('a 401 with allowOpenSignUp %o offers account creation: %o', async (flag, offered) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        makeMeResponse(401, {
+          errors: [
+            { code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.', allowOpenSignUp: flag },
+          ],
+        })
+      )
+    )
+    const { AuthProvider } = await renderFreshProvider()
+    render(
+      <AuthProvider>
+        <div>app-content</div>
+      </AuthProvider>
+    )
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create one' }) !== null).toBe(offered)
+  })
   it('fail-closed: junk/non-boolean needsSetup on the 401 body shows the ORDINARY sign-in form', async () => {
     // A proxy page or an off-spec server must never conjure a create-account form on a populated
     // instance: only a literal `true` counts.

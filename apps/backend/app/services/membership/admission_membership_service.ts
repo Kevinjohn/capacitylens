@@ -47,6 +47,28 @@ export class AdmissionMembershipService {
     if (existing) {
       throw new MembershipSuspendedException()
     }
+    const role = await this.#grant(companyId, userId, userId, trx)
+    return { companyId, role, created: true }
+  }
+
+  /**
+   * Gives a person an Owner or Admin has just approved their membership, so they enter the
+   * application without a separate join step and appear in Members at once. Does nothing before
+   * the company exists, while Account Admission still refuses the person (for example an address
+   * outside the allowed domains), or when any membership row exists: a suspended one is never
+   * restored by approval. The address confirmation is not checked here; sign-in still requires it.
+   */
+  async grantMembershipOnApproval(userId: string, actorId: string, trx: TransactionClientContract) {
+    const companyId = await this.#installationCompany.getInstallationCompanyId(trx)
+    if (!companyId) return null
+    if (await access.memberships.find(companyId, userId, trx)) return null
+    if (!(await admission.isAdmitted(userId, trx))) return null
+    const role = await this.#grant(companyId, userId, actorId, trx)
+    return { companyId, role }
+  }
+
+  /** Grants the evidence role, or Viewer, and records who completed the admission. */
+  async #grant(companyId: string, userId: string, actorId: string, trx: TransactionClientContract) {
     // The Account Admission record keeps the invited role as evidence.
     const evidence = await admission.record(userId, trx)
     const invited = evidence?.invitation?.role
@@ -54,14 +76,14 @@ export class AdmissionMembershipService {
     await access.memberships.grant({ scopeId: companyId, userId, role, trx })
     await this.#audit.writeAudit(trx, {
       companyId,
-      actorId: userId,
+      actorId,
       action: 'admission.completed',
       entity: 'membership',
       entityId: userId,
       fields: ['role'],
     })
     await this.#planningRevisions.advancePlanningRevision(trx, companyId)
-    return { companyId, role, created: true }
+    return role
   }
 
   /** Whether any company exists while this identity has no membership row in any company. */

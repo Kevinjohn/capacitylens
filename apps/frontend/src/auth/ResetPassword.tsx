@@ -17,7 +17,18 @@ import { authApi } from './authApi'
 
 // Password recovery must render before a session exists. The server enforces token consumption and password policy.
 
-type State = { kind: 'form' } | { kind: 'working' } | { kind: 'done' } | { kind: 'unknown' }
+/**
+ * `checking`: the link is being inspected; `invalid`: the server refused it or it has no token;
+ * `unavailable`: it could not be inspected, which says nothing about the link itself.
+ */
+type State =
+  | { kind: 'checking' }
+  | { kind: 'invalid' }
+  | { kind: 'unavailable' }
+  | { kind: 'form' }
+  | { kind: 'working' }
+  | { kind: 'done' }
+  | { kind: 'unknown' }
 
 interface ResetPasswordViewProps {
   state: State
@@ -30,6 +41,74 @@ interface ResetPasswordViewProps {
   setPassword: (value: string) => void
   setConfirm: (value: string) => void
   submit: (event: FormEvent) => void
+  hasToken: boolean
+  retryInspection: () => void
+}
+
+/** Inspects the link on load, and again on retry, so a spent link is reported before any typing. */
+function useResetLinkInspection(token: string | undefined, setState: (state: State) => void) {
+  const [inspection, setInspection] = useState(0)
+  useEffect(() => {
+    if (!token) return
+    let current = true
+    authApi
+      .inspectPasswordReset(token)
+      .then(({ data, error: failure }) => {
+        // Only the server's answer about the link is authoritative; an outage is not an invalid link.
+        // A refused link answers 400, or 422 when request validation rejects the token.
+        const refused = failure && (failure.status === 400 || failure.status === 422)
+        if (!current) return
+        if (failure && !refused) setState({ kind: 'unavailable' })
+        else setState({ kind: data?.valid ? 'form' : 'invalid' })
+      })
+      .catch((failure: unknown) => {
+        console.warn('ResetPassword: link inspection failed', failure)
+        if (current) setState({ kind: 'unavailable' })
+      })
+    return () => {
+      current = false
+    }
+  }, [token, inspection, setState])
+  return () => {
+    setState({ kind: 'checking' })
+    setInspection((count) => count + 1)
+  }
+}
+
+function LinkStatus({ state, hasToken, retryInspection }: ResetPasswordViewProps) {
+  if (state.kind === 'checking') {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {m.reset_checking()}
+      </p>
+    )
+  }
+  if (state.kind === 'unavailable') {
+    return (
+      <div className="flex flex-col gap-3">
+        <p role="alert" data-testid="reset-unavailable" className="text-sm">
+          {m.reset_check_unavailable()}
+        </p>
+        <div className="flex justify-end">
+          <Button size="sm" variant="outline" onClick={retryInspection}>
+            {m.reset_retry()}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <p role="alert" data-testid="reset-invalid" className="text-sm">
+        {hasToken ? m.reset_err_invalid() : m.reset_err_missing_token()}
+      </p>
+      <div className="flex justify-end">
+        <Button asChild size="sm">
+          <a href="/">{m.reset_go_signin()}</a>
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 function useResetPasswordTitle() {
@@ -118,6 +197,9 @@ function ResetPasswordView(props: ResetPasswordViewProps) {
         </div>
         <Card className="gap-4 py-4">
           <CardContent className="px-4">
+            {(state.kind === 'checking' ||
+              state.kind === 'invalid' ||
+              state.kind === 'unavailable') && <LinkStatus {...props} />}
             {(state.kind === 'form' || state.kind === 'working') && (
               <ResetPasswordForm {...props} />
             )}
@@ -149,7 +231,8 @@ function ResetPasswordView(props: ResetPasswordViewProps) {
 /** Redeems a single-use password-reset token and shows the result. A successful reset returns to sign-in through a full reload so authentication is rechecked. */
 export function ResetPassword() {
   const { token } = useParams<{ token: string }>()
-  const [state, setState] = useState<State>({ kind: 'form' })
+  const [state, setState] = useState<State>(token ? { kind: 'checking' } : { kind: 'invalid' })
+  const retryInspection = useResetLinkInspection(token, setState)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -218,6 +301,8 @@ export function ResetPassword() {
       setPassword={setPassword}
       setConfirm={setConfirm}
       submit={(event) => void submit(event)}
+      hasToken={Boolean(token)}
+      retryInspection={retryInspection}
     />
   )
 }

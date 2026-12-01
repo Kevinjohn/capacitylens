@@ -8,6 +8,10 @@
       "types": "./devProcesses.d.mts",
       "default": "./devProcesses.mjs"
     },
+    "./fixturePassword": {
+      "types": "./fixturePassword.d.mts",
+      "default": "./fixturePassword.mjs"
+    },
     "./ports": {
       "types": "./ports.d.mts",
       "default": "./ports.mjs"

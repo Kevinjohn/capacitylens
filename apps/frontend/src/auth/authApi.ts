@@ -28,6 +28,7 @@ function toAuthError({ status, message, body }: ApiFailure): AuthApiError {
 type AuthRoute = Extract<
   keyof ProductRoutes,
   | 'api.session.store'
+  | 'api.new_account.store'
   | 'api.session.show'
   | 'api.session.destroy'
   | 'api.password_confirmations.store'
@@ -73,6 +74,8 @@ export const authApi = {
     email: (input: PasswordCredentials) => request('api.session.store', { body: input }),
   },
   signOut: () => send('api.session.destroy', {}),
+  /** Open sign-up: creates an unconfirmed account and emails the link where the password is chosen. */
+  signUp: (input: Route.Body<'api.new_account.store'>) => send('api.new_account.store', input),
   requestPasswordReset: (email: string) => send('api.password_reset_requests.store', { email }),
   inspectPasswordReset: (token: string) => send('api.password_resets.show', { token }),
   resetPassword: (input: Route.Body<'api.password_resets.update'>) =>

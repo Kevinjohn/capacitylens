@@ -224,10 +224,11 @@ and the tests, not here.
   (demoted, suspended or no longer admitted), leaves the person to request admission; an uninvited
   sign-up always does. A person who is signed in but not
   admitted reaches only the limited screens, which show the step that applies. Approval, rejection
-  and revocation are enforced on the next request; nothing is pushed to the browser. An admitted
-  person without a membership (operator-granted evidence or an approved sign-up) joins
-  explicitly, with the invited role or Viewer, never Owner. A suspended member cannot rejoin this
-  way; only an Owner or Admin restores them. A new identity always needs a fresh approval.
+  and revocation are enforced on the next request; nothing is pushed to the browser. An Owner or
+  Admin's approval also grants the membership, with the invited role or Viewer. An admitted
+  person still without a membership (operator-granted evidence, an operator approval or a failed
+  grant) joins explicitly, with the invited role or Viewer, never Owner. A suspended member
+  cannot rejoin this way, and approval never restores them; only an Owner or Admin restores them. A new identity always needs a fresh approval.
 - Product invitations are emailed, with a seven-day lifetime. The product keeps the acceptance
   link out of the interface. The operator's first-identity bootstrap prints its setup link on
   the server. Accepting creates a new identity and refuses an

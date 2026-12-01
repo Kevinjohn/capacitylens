@@ -30,9 +30,12 @@ and your role.
 - If you already accepted the link, sign in with the account you created. Use the
   [password recovery steps](/sign-in/#passwords-and-sessions) if needed, then continue with the
   access instructions.
+- If you have no invitation and the sign-in page offers **Need an account? Create one**, follow
+  [Create an account](/sign-in/#create-an-account).
 - If you already had an account and are waiting for access, sign in, select **Ask for access** and
-  ask an Owner or Admin to approve you. Complete the remaining
-  [access steps](/sign-in/#when-you-see-a-limited-screen), including **Join company** if offered.
+  ask an Owner or Admin to approve you. Once they approve, **Check again** opens the company.
+  Complete any remaining [access steps](/sign-in/#when-you-see-a-limited-screen), including
+  **Join company** if offered.
 - If approval was declined or withdrawn, contact an Owner or Admin. If your membership was
   suspended, ask them to restore it.
 

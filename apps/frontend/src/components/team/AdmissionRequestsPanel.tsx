@@ -9,6 +9,7 @@ import type { AdmissionRequest } from '@/account/teamAccessApi'
 import { resolveRoleLabel } from '@/lib/accessCopy'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { teamMembersQueryKey } from './useTeamDirectory'
 
 async function fetchRequests(signal: AbortSignal): Promise<AdmissionRequest[]> {
   try {
@@ -25,7 +26,7 @@ async function fetchRequests(signal: AbortSignal): Promise<AdmissionRequest[]> {
  * Lists people waiting for admission and lets an Owner or Admin approve or decline each one. Declined
  * and revoked people stay listed so a mistaken decision can be reversed.
  */
-export function AdmissionRequestsPanel() {
+export function AdmissionRequestsPanel({ companyId }: { companyId: string | null }) {
   const scope = useQueryScope()
   const queryClient = useQueryClient()
   const options = scopedRouteQuery(
@@ -64,7 +65,16 @@ export function AdmissionRequestsPanel() {
       if (result.kind !== 'ok') {
         setError(resolveRefusalMessage(result, m.settings_admission_failed()))
       }
-      await queryClient.invalidateQueries({ queryKey, exact: true })
+      // An approval grants the membership, so the Members list gains the person at once.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey, exact: true }),
+        decision === 'approve' &&
+          result.kind === 'ok' &&
+          queryClient.invalidateQueries({
+            queryKey: teamMembersQueryKey(scope, companyId),
+            exact: true,
+          }),
+      ])
     } catch (failure) {
       if (!live.current) return
       console.warn('AdmissionRequestsPanel: decision failed', failure)

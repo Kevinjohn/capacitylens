@@ -3,7 +3,7 @@
 As a person with an account, I want to reset a forgotten password so that I can sign in again.
 
 **Status:** Current
-**Access:** Public reset request when mail is configured. Reset requires a valid bearer.
+**Access:** Public reset request when mail is configured. Reset requires a valid bearer. The reset page also opens for a signed-in person on a limited screen or company setup.
 **Entry:** [Sign-in screen](../navigation/US-NAV-10-sign-in-screen.md) → Forgot password?; emailed reset link
 **Documentation:** [Account](../../docs-src/using/account.md)
 **Source:** [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx); [ResetPassword.tsx](../../apps/frontend/src/auth/ResetPassword.tsx); [en.json](../../apps/frontend/messages/en.json)
@@ -21,7 +21,8 @@ As a person with an account, I want to reset a forgotten password so that I can 
 | New password     | Password input | Required and initially blank; 15–128 Unicode code points. |
 | Confirm password | Password input | Required and initially blank; must match New password.    |
 
-- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; invalid or expired links leave the form open with an inline link error. A new password that is too common, or contains the person's full email address, an email local part of at least four Unicode characters or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
+- Opening the emailed link shows **Checking link…** while the server inspects it without spending it. A valid link shows the form. A used, expired or malformed link, or one without a token, shows the invalid-link message and **Go to sign in** with no password fields. If the check fails because the server or network is unavailable, **Could not check this reset link right now. Try again in a moment.** offers **Try again**.
+- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; a link refused on submission leaves the form open with an inline link error. A new password that is too common, or contains the person's full email address, an email local part of at least four Unicode characters or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
 
 ## User flow
 
@@ -31,7 +32,11 @@ flowchart TD
   email -->|Accepted| confirmation["See neutral confirmation"]
   email -->|Invalid or failed| requestError["Read the error and retry"]
   requestError --> email
-  confirmation --> link["Open emailed link → Enter matching new passwords"]
+  confirmation --> open2["Open emailed link: Checking link…"]
+  open2 -->|Used, expired or malformed| spent["Read the invalid-link message → Go to sign in"]
+  open2 -->|Could not check| retry["Try again"]
+  retry --> open2
+  open2 -->|Valid| link["Enter matching new passwords"]
   link --> set["Set new password"]
   set --> done["Success: go to sign in"]
   set --> invalid["Read the invalid or expired link error on the same form"]
@@ -47,7 +52,12 @@ flowchart TD
   issue -->|Accepted, including logged delivery failure| neutral["Show neutral acknowledgement"]
   issue -->|Refused or unavailable| deliveryError["Show request error"]
   request -->|No response| deliveryError
-  link["Emailed reset URL opens the empty ResetPassword form"] -->|Valid submit| apply["authApi.resetPassword sends token and new password"]
+  url["Emailed reset URL opens ResetPassword, also past a limited screen or company setup"] --> inspect["useResetLinkInspection calls authApi.inspectPasswordReset, which reaches the non-consuming PasswordResetsController.show"]
+  inspect -->|valid| link["Show the empty form"]
+  inspect -->|Not valid, 400 or 422, or no token| invalid["LinkStatus shows the invalid link and Go to sign in"]
+  inspect -->|Other failure or no response| unavailable["LinkStatus offers Try again, which inspects again"]
+  unavailable --> inspect
+  link -->|Valid submit| apply["authApi.resetPassword sends token and new password"]
   link -->|Invalid draft| field["Show field or link error"]
   apply --> kit["PasswordResetsController.update validates token and newPassword, then calls AccountRequestService to reset through Account Kit and end all sessions"]
   kit -->|Success| done["Show completion"]
@@ -56,6 +66,6 @@ flowchart TD
   apply -->|No response| unknown
 ```
 
-The browser submits directly. A separate API client can call the non-consuming `PasswordResetsController.show` preview. See [Password-reset availability](../settings/US-SET-13-password-reset-links.md) for the sign-in affordance.
+The inspection does not spend the link; only submission does. See [Password-reset availability](../settings/US-SET-13-password-reset-links.md) for the sign-in affordance.
 
-**Code references:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L83) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L18) · [password_reset_requests_controller.ts](../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [ResetPassword.tsx](../../apps/frontend/src/auth/ResetPassword.tsx#L164) · [password_resets_controller.ts](../../apps/backend/app/controllers/password_resets_controller.ts#L12) · [AccountRequestService.resetPassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L40) · [recovery.spec.ts](../../apps/backend/tests/functional/auth/recovery.spec.ts#L109)
+**Code references:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L97) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L18) · [password_reset_requests_controller.ts](../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [useResetLinkInspection](../../apps/frontend/src/auth/ResetPassword.tsx#L49) · [ResetPassword.tsx](../../apps/frontend/src/auth/ResetPassword.tsx#L247) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L315) · [password_resets_controller.ts](../../apps/backend/app/controllers/password_resets_controller.ts#L12) · [AccountRequestService.resetPassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L40) · [recovery.spec.ts](../../apps/backend/tests/functional/auth/recovery.spec.ts#L109)

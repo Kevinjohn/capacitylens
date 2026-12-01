@@ -15,7 +15,7 @@ As a signed-in person, I want to delete my account so that my sign-in and compan
 | Current password | Password input | Required and initially blank; maximum 256 UTF-16 code units. Confirms this one deletion. |
 
 - Deletion permanently removes the sign-in, admission records, memberships and member-to-resource links. Planning resources and past schedules remain, and audit history retains the former user ID.
-- **Delete account** is disabled with a blank password or during the request. **Cancel** clears the draft and suppresses late errors in that dialog. A confirmed deletion, including a committed warning, returns the browser to sign-in even after dismissal. A lost reply leaves the outcome unknown.
+- **Delete account** is disabled with a blank password or during the request. **Cancel** clears the draft and suppresses late errors in that dialog. A confirmed deletion, including a committed warning, shows **Your account has been deleted.** with **Go to sign in**; selecting it or dismissing the dialog reloads into sign-in. A dialog dismissed before the reply reloads into sign-in as soon as the deletion is confirmed. A lost reply leaves the outcome unknown.
 - The password is checked through a single-use `delete-account` password confirmation, with the same wrong-password limit as ownership transfer, import and company anonymisation. A wrong password shows **Incorrect password.** against the field and deletes nothing. The proof is spent before the separate deletion transaction. An Owner refusal appears at form level and requires a fresh confirmation on a later attempt.
 
 ## User flow
@@ -25,7 +25,7 @@ flowchart TD
   open["Account → Delete account"] --> password["Enter current password"]
   password --> submit["Delete account"]
   submit --> denied["Wrong password: Incorrect password. shown on the field"]
-  submit --> success["Success: account is removed; return to sign in"]
+  submit --> success["Success: Your account has been deleted. Go to sign in or close the dialog"]
   submit --> owner["Owner conflict: transfer ownership first"]
   submit --> unknown["Outcome unclear: check whether the account still works"]
   password --> cancel["Cancel: close the dialog and clear the field"]
@@ -47,11 +47,14 @@ flowchart TD
   kit -->|Wrong current password| field
   kit -->|Eligible| cleanup["Delete identity, admission records, memberships and links; record revision and audit; retain planning rows and clear the invitation inviter"]
   cleanup --> terminate["Terminate the browser session through the raw web guard"]
-  terminate -->|Success or committed 503 E_ACCOUNT_DELETION_COMMITTED| reload["Navigate to the root"]
+  terminate -->|Success or committed 503 E_ACCOUNT_DELETION_COMMITTED| outcome{"Dialog still current?"}
+  outcome -->|Yes| completed["CompletedDialog confirms the deletion with Go to sign in"]
+  outcome -->|Dismissed while pending| reload["continueToSignIn navigates to the root"]
+  completed -->|Go to sign in or dismiss| reload
   api -->|No response| unknown["Show outcome unknown if the dialog is still current"]
   guard -->|Refused| field
 ```
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and [the account package callbacks](../../apps/backend/providers/package_callbacks_provider.ts#L63) for deletion effects. See [Check my signed-in identity](US-ACCOUNT-01-identity.md) for Account visibility.
 
-**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L112) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L118) · [account_controller.ts](../../apps/backend/app/controllers/account_controller.ts#L23) · [AccountRequestService.deleteAccountData](../../apps/backend/app/services/account_kit/account_request_service.ts#L35) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_confirmation_service.ts](../../apps/backend/app/services/auth/password_confirmation_service.ts#L53) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L54) · [account_kit.ts](../../apps/backend/config/account_kit.ts#L35) · [membership_effect_service.ts](../../apps/backend/app/services/account_kit/membership_effect_service.ts#L29) · [account_deletion.spec.ts](../../apps/backend/tests/functional/auth/account_deletion.spec.ts#L142)
+**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L137) · [CompletedDialog](../../apps/frontend/src/components/settings/SecuritySection.tsx#L62) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L128) · [account_controller.ts](../../apps/backend/app/controllers/account_controller.ts#L23) · [AccountRequestService.deleteAccountData](../../apps/backend/app/services/account_kit/account_request_service.ts#L35) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_confirmation_service.ts](../../apps/backend/app/services/auth/password_confirmation_service.ts#L53) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L54) · [account_kit.ts](../../apps/backend/config/account_kit.ts#L35) · [membership_effect_service.ts](../../apps/backend/app/services/account_kit/membership_effect_service.ts#L29) · [account_deletion.spec.ts](../../apps/backend/tests/functional/auth/account_deletion.spec.ts#L142)

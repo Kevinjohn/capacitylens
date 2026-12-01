@@ -17,10 +17,9 @@ const JOIN_PERSON = `admission-join-person-${STAMP}@capacitylens.dev`
 
 // The E2E servers deliver no mail, so the operator command prints an acceptance link. An operator
 // invitation has no inviter whose approval acceptance could record (an Owner or Admin's emailed
-// invitation does, and its invitee enters directly), so this person still requests admission. A
-// company invitation creates the membership on acceptance, so the approved person enters the
-// application directly. An operator invitation for no company
-// creates none, so the approved person joins the company explicitly with the invited role.
+// invitation does, and its invitee enters directly), so this person still requests admission. An
+// Owner or Admin's approval grants the membership with the invited role, so either way the
+// approved person enters the application on Check again.
 test('an invited person accepts, waits for approval, and enters with the invited role', async ({
   page,
   newObservedContext,
@@ -64,7 +63,7 @@ test('an invited person accepts, waits for approval, and enters with the invited
   await expect(page.getByTestId('current-access')).toContainText('Editor')
 })
 
-test('a person with an operator invitation for no company is approved and joins with the invited role', async ({
+test('a person with an operator invitation for no company is approved and enters with the invited role', async ({
   page,
   newObservedContext,
   request,
@@ -101,9 +100,8 @@ test('a person with an operator invitation for no company is approved and joins 
     await ownerContext.close()
   }
 
-  // The operator's invitation names no company, so the approved person joins with the invited role.
+  // The invitation names no company, but the approval grants the membership with the invited role.
   await admission.getByRole('button', { name: 'Check again' }).click()
-  await page.getByTestId('access-join-company').click()
   await waitForAppLanding(page, page.locator('#main'))
   await page.getByRole('link', { name: 'Team & access' }).click()
   await expect(page.getByTestId('current-access')).toContainText('Editor')

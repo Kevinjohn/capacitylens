@@ -54,8 +54,10 @@ If an existing account is waiting for access, approve it under **Waiting for app
 
 People you invite are approved when they accept. Someone who signed up without your invitation
 selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. Select
-**Approve** to let them in, or **Decline** to refuse. They see the result the next time they select
-**Check again**. Nobody can reach company data before an Owner or Admin invites or approves them.
+**Approve** to let them in, or **Decline** to refuse. Approving makes them a member with their
+invited role, or Viewer, and they appear under **Members** straight away, so you can change their
+role or link them to a Resource. They see the result the next time they select **Check again**.
+Approval does not restore a suspended membership; use **Restore membership** instead. Nobody can reach company data before an Owner or Admin invites or approves them.
 
 A declined person stays in the list, marked **Declined**, so you can still select **Approve** if
 you declined by mistake.

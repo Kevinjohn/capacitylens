@@ -208,6 +208,7 @@ function SignInGate({
       <SignInScreen
         needsSetup={status.needsSetup}
         passwordResetEmail={status.passwordResetEmail}
+        allowOpenSignUp={status.allowOpenSignUp}
         degraded={status.degraded}
         hadUnsavedChanges={status.hadUnsavedChanges}
         onSignedIn={() => {
@@ -308,11 +309,13 @@ function AuthenticatedAppProvider({
   if (resolvePublicAuthEntry(window.location.pathname) === 'invitation') {
     return <SignedInInvitationGate email={status.user.email ?? null} />
   }
-  // The address confirmation page stays reachable from the limited screen that asks for it.
-  const confirmingAddress =
-    status.accessGate === 'verify-email' &&
-    resolvePublicAuthEntry(window.location.pathname) === 'email-verification'
-  if (status.accessGate && !confirmingAddress) {
+  // The address confirmation page stays reachable from the limited screen that asks for it, and an
+  // emailed password-reset link opens whatever limited screen or setup step applies.
+  const publicEntry = resolvePublicAuthEntry(window.location.pathname)
+  const publicRecoveryRoute =
+    (status.accessGate === 'verify-email' && publicEntry === 'email-verification') ||
+    publicEntry === 'password-reset'
+  if (status.accessGate && !publicRecoveryRoute) {
     return (
       <AccessScreen
         gate={status.accessGate}
@@ -325,7 +328,7 @@ function AuthenticatedAppProvider({
       />
     )
   }
-  if (confirmingAddress) {
+  if (publicRecoveryRoute) {
     return <AuthenticatedGate authContextValue={authContextValue}>{children}</AuthenticatedGate>
   }
   if (status.companySetupRequired) {
