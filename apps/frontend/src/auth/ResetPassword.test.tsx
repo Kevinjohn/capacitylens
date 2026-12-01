@@ -1,10 +1,19 @@
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH } from '@capacitylens/shared/domain/password'
 import { m } from '@/i18n'
 import { resolveResetPasswordFailureMessage } from './resetPasswordFailure'
 import { ResetPassword } from './ResetPassword'
+import { authApi } from './authApi'
+
+type Inspection = Awaited<ReturnType<typeof authApi.inspectPasswordReset>>
+const validLink = { data: { valid: true }, error: null } as Inspection
+let inspect: MockInstance<typeof authApi.inspectPasswordReset>
+beforeEach(() => {
+  inspect = vi.spyOn(authApi, 'inspectPasswordReset').mockResolvedValue(validLink)
+})
 
 function renderForm(path = '/reset-password/single-use-token', route = '/reset-password/:token') {
   render(
@@ -16,8 +25,8 @@ function renderForm(path = '/reset-password/single-use-token', route = '/reset-p
   )
 }
 
-function submitPasswords(password: string, confirmation = password) {
-  fireEvent.change(screen.getByTestId('reset-new-password'), { target: { value: password } })
+async function submitPasswords(password: string, confirmation = password) {
+  fireEvent.change(await screen.findByTestId('reset-new-password'), { target: { value: password } })
   fireEvent.change(screen.getByTestId('reset-confirm-password'), {
     target: { value: confirmation },
   })
@@ -70,15 +79,17 @@ describe('ResetPassword — maps native API error codes to recovery guidance', (
 })
 
 describe('ResetPassword — one-shot request outcomes', () => {
-  it('rejects submission when the route token is missing without fetching', async () => {
+  it('reports a link with no token without fetching or offering the form', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     renderForm('/reset-password', '/reset-password')
 
-    submitPasswords('valid-new-password-123')
-
-    expect(await screen.findByText(m.reset_err_missing_token())).toBeInTheDocument()
+    expect(await screen.findByTestId('reset-invalid')).toHaveTextContent(
+      m.reset_err_missing_token()
+    )
+    expect(screen.queryByTestId('reset-new-password')).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(inspect).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -97,7 +108,7 @@ describe('ResetPassword — one-shot request outcomes', () => {
     vi.stubGlobal('fetch', fetchMock)
     renderForm()
 
-    submitPasswords(password)
+    await submitPasswords(password)
 
     expect(await screen.findByText(expected())).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
@@ -108,7 +119,7 @@ describe('ResetPassword — one-shot request outcomes', () => {
     vi.stubGlobal('fetch', fetchMock)
     renderForm()
 
-    submitPasswords('valid-new-password-123', 'different-new-password-123')
+    await submitPasswords('valid-new-password-123', 'different-new-password-123')
 
     expect(await screen.findByText(m.reset_err_mismatch())).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
@@ -130,7 +141,7 @@ describe('ResetPassword — terminal request outcomes', () => {
     )
     renderForm()
 
-    submitPasswords('valid-new-password-123')
+    await submitPasswords('valid-new-password-123')
 
     expect(await screen.findByText(m.reset_err_invalid())).toBeInTheDocument()
     expect(screen.queryByText(m.reset_err_generic())).not.toBeInTheDocument()
@@ -141,7 +152,7 @@ describe('ResetPassword — terminal request outcomes', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })))
     renderForm()
 
-    submitPasswords('valid-new-password-123')
+    await submitPasswords('valid-new-password-123')
 
     expect(await screen.findByTestId('reset-success')).toHaveTextContent(m.reset_success())
     expect(screen.queryByText(m.reset_unknown_outcome())).not.toBeInTheDocument()
@@ -153,7 +164,7 @@ describe('ResetPassword — terminal request outcomes', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
     renderForm()
 
-    submitPasswords('valid-new-password-123')
+    await submitPasswords('valid-new-password-123')
 
     expect(await screen.findByTestId('reset-success')).toHaveTextContent(m.reset_unknown_outcome())
     expect(screen.queryByTestId('reset-submit')).not.toBeInTheDocument()
@@ -165,7 +176,7 @@ describe('ResetPassword — terminal request outcomes', () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status })))
 
       renderForm()
-      submitPasswords('valid-new-password-123')
+      await submitPasswords('valid-new-password-123')
 
       expect(await screen.findByText(/reset request had an unknown outcome/i)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/')
@@ -178,12 +189,63 @@ describe('ResetPassword — terminal request outcomes', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
 
     renderForm()
-    submitPasswords('valid-new-password-123')
+    await submitPasswords('valid-new-password-123')
 
     expect(
       await screen.findByText(/password reset is not available on this instance/i)
     ).toBeInTheDocument()
     expect(screen.queryByText(/please try again/i)).not.toBeInTheDocument()
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('ResetPassword — link inspection on load', () => {
+  it('checks the link before showing the form', async () => {
+    renderForm()
+    expect(screen.getByRole('status')).toHaveTextContent(m.reset_checking())
+    expect(screen.queryByTestId('reset-new-password')).not.toBeInTheDocument()
+    expect(await screen.findByTestId('reset-new-password')).toBeInTheDocument()
+    expect(inspect).toHaveBeenCalledWith('single-use-token')
+  })
+
+  it.each([
+    ['a spent or expired link', { data: { valid: false }, error: null }],
+    [
+      'a refused link (400)',
+      { data: null, error: { status: 400, code: 'E_INVALID_TOKEN', message: 'x' } },
+    ],
+    [
+      'a malformed token (422)',
+      { data: null, error: { status: 422, code: 'E_VALIDATION_ERROR', message: 'x' } },
+    ],
+  ])('reports %s at once, with no password inputs', async (_label, answer) => {
+    inspect.mockResolvedValue(answer as Inspection)
+    renderForm()
+    expect(await screen.findByTestId('reset-invalid')).toHaveTextContent(m.reset_err_invalid())
+    expect(screen.getByRole('link', { name: m.reset_go_signin() })).toHaveAttribute('href', '/')
+    expect(screen.queryByTestId('reset-new-password')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [
+      'a 503',
+      () =>
+        inspect.mockResolvedValueOnce({
+          data: null,
+          error: { status: 503, message: 'x' },
+        } as Inspection),
+    ],
+    ['a transport failure', () => inspect.mockRejectedValueOnce(new TypeError('offline'))],
+  ])('treats %s as unavailable, not invalid, and retries into the form', async (_label, fail) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    fail()
+    renderForm()
+    expect(await screen.findByTestId('reset-unavailable')).toHaveTextContent(
+      m.reset_check_unavailable()
+    )
+    expect(screen.queryByTestId('reset-invalid')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: m.reset_retry() }))
+    expect(await screen.findByTestId('reset-new-password')).toBeInTheDocument()
+    expect(inspect).toHaveBeenCalledTimes(2)
   })
 })
