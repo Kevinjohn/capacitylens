@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { m } from '@/i18n'
 import { PasswordConfirmationDialog } from '@/auth/PasswordConfirmationDialog'
 import { useCan } from '@/auth/permissionContext'
@@ -11,36 +11,74 @@ import { FormDialog } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { SettingsSection } from './SettingsSection'
 
-type Phase = 'idle' | 'confirming' | 'proving' | 'submitting' | 'committed'
+type AnonymiseState =
+  | { kind: 'idle' }
+  | { kind: 'confirming' }
+  | { kind: 'proving'; generation: number }
+  | { kind: 'submitting'; generation: number }
+  | { kind: 'uncertainReloadRequired'; dialogOpen: boolean }
+  | { kind: 'committedReloadRequired' }
+
+type AnonymiseEvent =
+  | { type: 'companyChanged' }
+  | { type: 'opened' }
+  | { type: 'dismissed' }
+  | { type: 'proofRequested'; generation: number }
+  | { type: 'proofCancelled'; generation: number }
+  | { type: 'submitted'; generation: number }
+  | { type: 'settled'; generation: number; outcome: 'committed' | 'uncertain' | 'unchanged' }
+
+const idle: AnonymiseState = { kind: 'idle' }
+
+function transitionAnonymise(state: AnonymiseState, event: AnonymiseEvent): AnonymiseState {
+  switch (event.type) {
+    case 'companyChanged':
+      return idle
+    case 'opened':
+      if (state.kind === 'uncertainReloadRequired') return { ...state, dialogOpen: true }
+      return state.kind === 'idle' ? { kind: 'confirming' } : state
+    case 'dismissed':
+      if (state.kind === 'uncertainReloadRequired') return { ...state, dialogOpen: false }
+      return state.kind === 'confirming' ? idle : state
+    case 'proofRequested':
+      return state.kind === 'confirming' ? { kind: 'proving', generation: event.generation } : state
+    case 'proofCancelled':
+    case 'submitted':
+      if (state.kind !== 'proving' || state.generation !== event.generation) return state
+      return event.type === 'submitted'
+        ? { kind: 'submitting', generation: event.generation }
+        : { kind: 'confirming' }
+    case 'settled':
+      if (state.kind !== 'submitting' || state.generation !== event.generation) return state
+      if (event.outcome === 'committed') return { kind: 'committedReloadRequired' }
+      if (event.outcome === 'uncertain') {
+        return { kind: 'uncertainReloadRequired', dialogOpen: true }
+      }
+      return idle
+  }
+}
 
 /** Confirms anonymising all people against the active native session. */
 export function CompanyAnonymiseSection() {
   const companyId = useStore((state) => state.activeCompanyId)
   const setNotice = useStore((state) => state.setNotice)
   const allowed = useCan('company:anonymise')
-  const [phase, setPhase] = useState<Phase>('idle')
-  // An uncertain outcome may have committed, so only a fresh load is safe from then on.
-  const [requiresReload, setRequiresReload] = useState(false)
+  const [state, dispatch] = useReducer(transitionAnonymise, idle)
   const generation = useRef(0)
   const inFlight = useRef(false)
-  // A commit keeps planning writes suspended until a reload, so leaving the page must reload too.
+  // Either a confirmed or possible commit keeps planning writes suspended until reload.
   const reloadOnLeave = useRef(false)
 
   useEffect(() => {
-    let previous = useStore.getState().activeCompanyId
-    const unsubscribe = useStore.subscribe((state) => {
-      if (state.activeCompanyId === previous) return
-      const leavingCompany = previous !== null
-      previous = state.activeCompanyId
+    const unsubscribe = useStore.subscribe((current, previous) => {
+      if (current.activeCompanyId === previous.activeCompanyId) return
       generation.current += 1
-      if (leavingCompany) {
-        setPhase('idle')
-        setRequiresReload(false)
-      }
+      inFlight.current = false
+      dispatch({ type: 'companyChanged' })
     })
     return () => {
       unsubscribe()
-      // A request still running settles as no longer current, which reloads on commit.
+      // A replacement still running reloads if it later reports a confirmed or possible commit.
       generation.current += 1
       if (reloadOnLeave.current) reloadPage()
     }
@@ -48,55 +86,51 @@ export function CompanyAnonymiseSection() {
 
   if (!allowed || !companyId) return null
 
-  const submit = async (confirmationId: string) => {
-    if (inFlight.current || requiresReload || useStore.getState().activeCompanyId !== companyId) {
-      return
-    }
-    inFlight.current = true
-    const submittedGeneration = generation.current
+  const submit = async (confirmationId: string, submittedGeneration: number) => {
     const isCurrent = () =>
       generation.current === submittedGeneration &&
       useStore.getState().activeCompanyId === companyId
-    setPhase('submitting')
+    if (inFlight.current || !isCurrent()) return
+
+    inFlight.current = true
+    dispatch({ type: 'submitted', generation: submittedGeneration })
     const outcome = await runSuspendedReplacement({
       send: () => companyDataRequests.anonymiseCompanyPeople(companyId, confirmationId),
       recovery: 'reload',
     })
-    if (outcome.kind === 'committed') {
-      setRequiresReload(true)
-      // Say what happened before reloading; a different company in view reloads at once.
-      if (isCurrent()) {
-        reloadOnLeave.current = true
-        setPhase('committed')
-      } else reloadPage()
-      return
-    }
-    if (outcome.kind === 'uncertain') {
-      // A lost or failed response after dispatch may follow a commit; only a fresh load is safe.
-      const { failure } = outcome
-      const message =
-        failure.kind === 'status'
-          ? `HTTP ${failure.status} left the operation outcome uncertain.`
-          : resolveErrorMessage(failure.cause)
-      if (isCurrent()) {
-        setRequiresReload(true)
-        setPhase('confirming')
-        setNotice(message, 'error')
-      } else reloadPage()
-      return
-    }
-    if (isCurrent()) {
-      if (outcome.kind === 'blocked') setNotice(m.data_import_blocked_unsynced(), 'error')
-      if (outcome.kind === 'refused') {
-        setNotice(
-          outcome.message ?? m.settings_archived_err_action({ status: outcome.status }),
-          'error'
-        )
+    if (outcome.kind === 'committed' || outcome.kind === 'uncertain') {
+      if (!isCurrent()) {
+        reloadPage()
+        return
       }
+      reloadOnLeave.current = true
+      dispatch({ type: 'settled', generation: submittedGeneration, outcome: outcome.kind })
+      if (outcome.kind === 'uncertain') {
+        const { failure } = outcome
+        const message =
+          failure.kind === 'status'
+            ? `HTTP ${failure.status} left the operation outcome uncertain.`
+            : resolveErrorMessage(failure.cause)
+        setNotice(message, 'error')
+      }
+      return
     }
+    if (!isCurrent()) return
+
     inFlight.current = false
-    if (isCurrent()) setPhase('idle')
+    generation.current += 1
+    dispatch({ type: 'settled', generation: submittedGeneration, outcome: 'unchanged' })
+    if (outcome.kind === 'blocked') setNotice(m.data_import_blocked_unsynced(), 'error')
+    if (outcome.kind === 'refused') {
+      setNotice(
+        outcome.message ?? m.settings_archived_err_action({ status: outcome.status }),
+        'error'
+      )
+    }
   }
+
+  const uncertain = state.kind === 'uncertainReloadRequired'
+  const dismiss = () => dispatch({ type: 'dismissed' })
 
   return (
     <SettingsSection
@@ -105,20 +139,25 @@ export function CompanyAnonymiseSection() {
       testId="settings-company-anonymise"
       danger
     >
-      <Button type="button" variant="danger-soft" size="sm" onClick={() => setPhase('confirming')}>
+      <Button
+        type="button"
+        variant="danger-soft"
+        size="sm"
+        onClick={() => dispatch({ type: 'opened' })}
+      >
         {m.settings_company_anonymise_button()}
       </Button>
-      {phase === 'confirming' && (
+      {(state.kind === 'confirming' || (uncertain && state.dialogOpen)) && (
         <FormDialog
           title={m.settings_company_anonymise_confirm_title()}
           warnOnDirty={false}
-          onClose={() => setPhase('idle')}
+          onClose={dismiss}
           footer={
             <>
-              <Button type="button" size="sm" variant="outline" onClick={() => setPhase('idle')}>
+              <Button type="button" size="sm" variant="outline" onClick={dismiss}>
                 {m.form_cancel()}
               </Button>
-              {requiresReload ? (
+              {uncertain ? (
                 <Button type="button" size="sm" onClick={reloadPage}>
                   {m.boundary_reload()}
                 </Button>
@@ -127,7 +166,9 @@ export function CompanyAnonymiseSection() {
                   type="button"
                   size="sm"
                   variant="destructive"
-                  onClick={() => setPhase('proving')}
+                  onClick={() =>
+                    dispatch({ type: 'proofRequested', generation: generation.current })
+                  }
                 >
                   {m.settings_company_anonymise_button()}
                 </Button>
@@ -140,16 +181,21 @@ export function CompanyAnonymiseSection() {
           </p>
         </FormDialog>
       )}
-      {phase === 'proving' && (
+      {state.kind === 'proving' && (
         <PasswordConfirmationDialog
+          key={state.generation}
           action="anonymise"
           companyId={companyId}
           intent={{}}
-          onConfirmed={(confirmationId) => void submit(confirmationId)}
-          onCancel={() => setPhase('confirming')}
+          onConfirmed={(confirmationId) => void submit(confirmationId, state.generation)}
+          onCancel={() => {
+            if (generation.current !== state.generation || inFlight.current) return
+            generation.current += 1
+            dispatch({ type: 'proofCancelled', generation: state.generation })
+          }}
         />
       )}
-      {phase === 'submitting' && (
+      {state.kind === 'submitting' && (
         // Nothing may dismiss this while the request and its reload decision are pending.
         <FormDialog
           title={m.settings_company_anonymise_confirm_title()}
@@ -161,7 +207,7 @@ export function CompanyAnonymiseSection() {
           </p>
         </FormDialog>
       )}
-      {phase === 'committed' && (
+      {state.kind === 'committedReloadRequired' && (
         <FormDialog
           title={m.settings_company_anonymise_done_title()}
           warnOnDirty={false}

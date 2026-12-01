@@ -26,7 +26,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  entry["ImportExport offers import with company:import"] --> file["usePendingImport reads the file and parses JSON"]
+  entry["ImportExport offers import with company:import"] --> file["useImportFlow reads the file and parses JSON"]
   file -->|Cannot read or parse| notice["Show a notice before requesting a preview"]
   file -->|Current parsed selection| request["Request the server preview"]
   request --> contract["ImportPreviewsController.store validates the request and uses readRequestDocument to check schema and source rows"]
@@ -42,4 +42,4 @@ flowchart TD
 
 See [Preview and replace company data](US-DAT-02-import-json.md#code-flow) for the apply outcomes.
 
-**Code references:** [ImportExport.tsx](../../apps/frontend/src/components/ImportExport.tsx#L125) · [usePendingImport.ts](../../apps/frontend/src/components/import-export/usePendingImport.ts#L32) · [ImportPreview.tsx](../../apps/frontend/src/components/import-export/ImportPreview.tsx#L18) · [import_previews_controller.ts](../../apps/backend/app/controllers/import_previews_controller.ts#L25) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L175) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L161) · [prepareCompanyImport](../../packages/shared/src/data/companyExport.ts#L177) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L214) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L235)
+**Code references:** [ImportExport.tsx](../../apps/frontend/src/components/ImportExport.tsx#L95) · [useImportFlow.ts](../../apps/frontend/src/components/import-export/useImportFlow.ts#L101) · [ImportPreview.tsx](../../apps/frontend/src/components/import-export/ImportPreview.tsx#L18) · [import_previews_controller.ts](../../apps/backend/app/controllers/import_previews_controller.ts#L25) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L175) · [companyExport.ts](../../packages/shared/src/data/companyExport.ts#L161) · [prepareCompanyImport](../../packages/shared/src/data/companyExport.ts#L177) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L214) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L235)

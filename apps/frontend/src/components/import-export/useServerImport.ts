@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { companyDataRequests, readImportSummary } from '@/data/companyDataRequests'
 import type { ApplyImportInput, ImportSummary } from '@/data/companyDataRequests'
 import { runSuspendedReplacement } from '@/store/suspendedReplacement'
@@ -78,60 +78,36 @@ const runServerImport = async (input: ApplyImportInput, report: ImportReport): P
   }
 }
 
-/** Owns the atomic server-import transaction, persistence suspension and recovery state. */
-export function useServerImport() {
+/** Registers the import write guard and sends the password-confirmed replacement. */
+export function useServerImport(busy: boolean) {
+  const activeCompanyId = useStore((state) => state.activeCompanyId)
   const setNotice = useStore((state) => state.setNotice)
   const setDirtyFormSource = useStore((state) => state.setDirtyFormSource)
   const [dirtySource] = useState(() => Symbol('import-busy'))
-  const [busy, setBusy] = useState(false)
-  const [requiresReload, setRequiresReload] = useState(false)
-  const importInFlightRef = useRef(false)
 
   useEffect(() => {
     if (!busy) return
+    // Selecting another company clears the store’s dirty sources.
     setDirtyFormSource({ source: dirtySource, dirty: true })
     return () => setDirtyFormSource({ source: dirtySource, dirty: false })
-  }, [busy, dirtySource, setDirtyFormSource])
+  }, [activeCompanyId, busy, dirtySource, setDirtyFormSource])
 
-  const confirm = async (
-    document: unknown,
-    baseRevision: number,
-    confirmationId: string
-  ): Promise<void> => {
-    if (importInFlightRef.current) return
-    importInFlightRef.current = true
-    const companyId = useStore.getState().activeCompanyId
-    if (companyId === null) {
-      importInFlightRef.current = false
-      throw new Error('Import requires an active company.')
-    }
-    setBusy(true)
-    setRequiresReload(false)
-    // A reload-required import keeps the busy dialog and the in-flight guard until the page reloads.
-    const settled = { reloadRequired: false }
+  return async (input: ApplyImportInput): Promise<'settled' | 'reloadRequired'> => {
+    let result: 'settled' | 'reloadRequired' = 'settled'
     try {
-      await runServerImport(
-        { companyId, document, baseRevision, confirmationId },
-        {
-          setNotice,
-          markReloadRequired: (message) => {
-            settled.reloadRequired = true
-            setRequiresReload(true)
-            setNotice(message, 'error')
-          },
-        }
-      )
-      if (!settled.reloadRequired) setBusy(false)
+      await runServerImport(input, {
+        setNotice,
+        markReloadRequired: (message) => {
+          result = 'reloadRequired'
+          setNotice(message, 'error')
+        },
+      })
     } catch (error) {
-      // Report a failed import-start boundary and release busy state so recovery controls remain usable.
-      if (useStore.getState().activeCompanyId === companyId) {
-        setNotice(resolveErrorMessage(error) || m.data_import_failed({ status: 0 }), 'error')
-      }
-      setBusy(false)
-    } finally {
-      if (!settled.reloadRequired) importInFlightRef.current = false
-    }
-  }
+      // Report a failed import-start boundary so recovery controls remain usable.
+      if (useStore.getState().activeCompanyId !== input.companyId) return result
 
-  return { confirm, busy, requiresReload }
+      setNotice(resolveErrorMessage(error) || m.data_import_failed({ status: 0 }), 'error')
+    }
+    return result
+  }
 }

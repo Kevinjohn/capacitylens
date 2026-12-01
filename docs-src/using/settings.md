@@ -201,7 +201,9 @@ time-off notes across the company, including placeholders and external people. C
 and activities stay unchanged. The company,
 its members and planning links remain. This cannot be undone. A signed-in Owner confirms the exact
 action with their password. When it finishes, the dialog says all people have been anonymised;
-select **Reload** to see the updated schedule. The disposable demo requires the same password confirmation. Restarting its command resets the demo data.
+select **Reload** to see the updated schedule. If the outcome is uncertain, select **Reload** to
+check the current data. Leaving Settings reloads the page even if you dismissed the warning.
+The disposable demo requires the same password confirmation. Restarting its command resets the demo data.
 
 ### Company details {#calendar}
 

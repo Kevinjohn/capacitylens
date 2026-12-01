@@ -25,6 +25,10 @@ function document() {
   return companyExport(companyId)
 }
 
+function importInput(confirmationId: string) {
+  return { companyId, document: document(), baseRevision: 1, confirmationId }
+}
+
 /** A preview reply as the server sends it for {@link document}. */
 function previewReply(baseRevision: number) {
   const data = document().data
@@ -120,13 +124,13 @@ describe('beta import and export', () => {
         })
     )
     vi.stubGlobal('fetch', fetchMock)
-    const { result } = renderHook(() => useServerImport())
-    let first!: Promise<void>
-    let second!: Promise<void>
+    const { result } = renderHook(() => useServerImport(false))
+    let first!: Promise<unknown>
+    let second!: Promise<unknown>
 
     act(() => {
-      first = result.current.confirm(document(), 1, 'proof-1')
-      second = result.current.confirm(document(), 1, 'proof-1')
+      first = result.current(importInput('proof-1'))
+      second = result.current(importInput('proof-1'))
     })
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
     finish(Response.json({ errors: [{ message: 'Import refused.' }] }, { status: 403 }))
@@ -143,9 +147,9 @@ describe('beta import and export', () => {
     }))
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const { result } = renderHook(() => useServerImport())
+    const { result } = renderHook(() => useServerImport(false))
 
-    await result.current.confirm(document(), 1, 'proof-1')
+    await result.current(importInput('proof-1'))
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(useStore.getState().notice?.tone).toBe('error')
@@ -167,11 +171,11 @@ describe('beta import and export', () => {
           })
       )
       vi.stubGlobal('fetch', fetchMock)
-      const first = renderHook(() => useServerImport())
-      const second = renderHook(() => useServerImport())
-      const oldOperation = first.result.current.confirm(document(), 1, 'proof-old')
+      const first = renderHook(() => useServerImport(false))
+      const second = renderHook(() => useServerImport(false))
+      const oldOperation = first.result.current(importInput('proof-old'))
       await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
-      await second.result.current.confirm(document(), 1, 'proof-second')
+      await second.result.current(importInput('proof-second'))
       expect(fetchMock).toHaveBeenCalledOnce()
 
       useStore.getState().setActiveCompany('a-loft')
@@ -357,6 +361,38 @@ describe('beta import and export', () => {
     expect(requests).toEqual(['/api/v1/import/preview'])
   })
 
+  it.each([false, true])(
+    'requires a fresh preview for a file selected during password confirmation (company switch: %s)',
+    async (switchCompany) => {
+      let finishPreview!: (response: Response) => void
+      const secondPreview = new Promise<Response>((resolve) => {
+        finishPreview = resolve
+      })
+      const requests: unknown[] = []
+      const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { path, body } = await readFetchRequest(input, init)
+        if (!path.endsWith('/api/v1/import/preview')) throw new Error(`Unexpected request: ${path}`)
+        requests.push(JSON.parse(body ?? 'null'))
+        return requests.length === 1 ? previewReply(7) : secondPreview
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      renderTools()
+      await previewFile(document())
+      fireEvent.click(screen.getByRole('button', { name: 'Replace data' }))
+      expect(screen.getByLabelText('Password')).toBeInTheDocument()
+
+      if (switchCompany) act(() => useStore.getState().setActiveCompany('a-loft'))
+      selectFile(JSON.stringify(companyExport(switchCompany ? 'a-loft' : companyId)))
+      expect(await screen.findByRole('dialog', { name: 'Import data?' })).toBeVisible()
+      await waitFor(() => expect(requests).toHaveLength(2))
+      expect(requests[1]).toMatchObject({ companyId: switchCompany ? 'a-loft' : companyId })
+      expect(screen.queryByRole('button', { name: 'Replace data' })).toBeNull()
+      expect(screen.queryByLabelText('Password')).toBeNull()
+      finishPreview(previewReply(12))
+      expect(await screen.findByRole('button', { name: 'Replace data' })).toBeVisible()
+    }
+  )
+
   it.each([403, 409])('releases planning intents after a refused %i import', async (status) => {
     await submitServerImport(
       Response.json({ errors: [{ message: 'Import refused.' }] }, { status })
@@ -379,6 +415,12 @@ describe('beta import and export', () => {
     await screen.findByTestId('import-reload-required')
     expect(planningProbe.releases).toBe(0)
     expect(useStore.getState().notice?.tone).toBe('error')
+    expect(useStore.getState().dirtyForm).toBe(true)
+
+    act(() => useStore.getState().setActiveCompany('a-loft'))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.getByTestId('import-reload-required')).toBeVisible()
+    expect(useStore.getState().dirtyForm).toBe(true)
   })
 
   it("ignores a cancelled file's late preview before confirming a newer selection", async () => {
