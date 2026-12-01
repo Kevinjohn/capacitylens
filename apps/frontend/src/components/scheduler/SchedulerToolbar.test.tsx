@@ -485,34 +485,33 @@ describe('SchedulerToolbar history errors', () => {
 })
 
 describe('SchedulerToolbar Clear filter presentation', () => {
-  it('clicking Clear Filters resets every filter field and returns the button to its quiet state', async () => {
-    const user = userEvent.setup()
-    useStore.setState((state) => ({
-      ui: {
-        ...state.ui,
-        filters: {
-          disciplineId: 'd1',
-          clientId: 'c1',
-          projectId: 'p1',
-          activityId: 'activity-1',
-          activityKind: 'internal',
-          search: 'Bob',
-          hideTentative: true,
-          showUnmatched: true,
-        },
-      },
-    }))
-    render(<SchedulerToolbar />)
-    showFilters()
+  it.each([
+    { clientId: 'c1', projectId: 'p1' },
+    { activityId: 'activity-1' },
+    { activityKind: 'internal' },
+  ] as const)(
+    'resets the work lens and view filters when Clear Filters is clicked (%o)',
+    async (lens) => {
+      const user = userEvent.setup()
+      useStore.getState().setFilters({
+        ...lens,
+        disciplineId: 'd1',
+        search: 'Robin',
+        hideTentative: true,
+        showUnmatched: true,
+      })
+      render(<SchedulerToolbar />)
+      showFilters()
 
-    const clear = screen.getByRole('button', { name: 'Clear Filters' })
-    await user.click(clear)
+      const clear = screen.getByRole('button', { name: 'Clear Filters' })
+      await user.click(clear)
 
-    expect(useStore.getState().ui.filters).toEqual(buildEmptyFilters())
-    expect(clear).toBeDisabled()
-    expect(clear).toHaveAttribute('data-variant', 'outline')
-    expect(clear.querySelector('svg')).toBeNull()
-  })
+      expect(useStore.getState().ui.filters).toEqual(buildEmptyFilters())
+      expect(clear).toBeDisabled()
+      expect(clear).toHaveAttribute('data-variant', 'outline')
+      expect(clear.querySelector('svg')).toBeNull()
+    }
+  )
 })
 
 describe('SchedulerToolbar Clear filter concurrency', () => {
