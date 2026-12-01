@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
+import { countUnicodeCharacters, MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
 import { m } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldGroup } from '@/components/ui/field'
@@ -13,7 +14,9 @@ type State =
 
 /** The browser's own checks before a request; the server validates again. */
 function describeSignUpError(name: string, email: string): string | null {
-  if (!name.trim()) return m.invite_err_name_required()
+  const trimmed = name.trim()
+  if (!trimmed) return m.invite_err_name_required()
+  if (countUnicodeCharacters(trimmed) > MAX_NAME_LENGTH) return m.validation_text_too_long()
   if (!isAccountEmail(email)) return m.identity_err_email()
   return null
 }
@@ -22,11 +25,26 @@ function describeSignUpError(name: string, email: string): string | null {
  * Open sign-up with a name and an address only. The password is chosen on the confirmation page
  * the emailed link opens, so this form never asks for one and never signs anyone in.
  */
-export function SignUpForm({ onBackToSignIn }: { onBackToSignIn: () => void }) {
+export function SignUpForm({
+  onBackToSignIn,
+  onSentChange,
+}: {
+  onBackToSignIn: () => void
+  /** Told when the confirmation shows, and again when it goes, including when the form closes. */
+  onSentChange?: (sent: boolean) => void
+}) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [state, setState] = useState<State>({ kind: 'form', error: null, busy: false })
   const ids = { name: useId(), email: useId(), error: useId() }
+  const sent = state.kind === 'sent'
+  // Before paint, so the mode toggle never shows beside the confirmation. A reply that lands after
+  // the form closed changes no state, so it reports nothing.
+  useLayoutEffect(() => {
+    if (!sent) return
+    onSentChange?.(true)
+    return () => onSentChange?.(false)
+  }, [sent, onSentChange])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()

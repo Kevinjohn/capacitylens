@@ -39,16 +39,29 @@ const mailNotifications = createMailNotifications({
   brandName: 'CapacityLens',
 })
 
+function whenMailConfigured<Args extends unknown[]>(
+  send: (...args: Args) => Promise<void>
+): (...args: Args) => Promise<void> {
+  return async (...args) => {
+    if (capacitylens.mailConfigured) await send(...args)
+  }
+}
+
 // Without a mail host every account email is skipped, so nothing is queued for `localhost:25`.
 // Each call checks again: tests set `CAPACITYLENS_MAIL_HOST` at runtime.
-const notify = Object.fromEntries(
-  Object.entries(mailNotifications).map(([kind, send]) => [
-    kind,
-    async (...args: unknown[]) => {
-      if (capacitylens.mailConfigured) await send(...args)
-    },
-  ])
-) as unknown as NotificationCallbacks
+const notify: NotificationCallbacks = {
+  passwordResetProvision: whenMailConfigured(mailNotifications.passwordResetProvision),
+  accountActivationProvision: whenMailConfigured(mailNotifications.accountActivationProvision),
+  invitationProvision: whenMailConfigured(mailNotifications.invitationProvision),
+  emailChangeProvision: whenMailConfigured(mailNotifications.emailChangeProvision),
+  emailChanged: whenMailConfigured(mailNotifications.emailChanged),
+  passwordResetCompleted: whenMailConfigured(mailNotifications.passwordResetCompleted),
+  passwordChanged: whenMailConfigured(mailNotifications.passwordChanged),
+  socialIdentityLinked: whenMailConfigured(mailNotifications.socialIdentityLinked),
+  socialIdentityUnlinked: whenMailConfigured(mailNotifications.socialIdentityUnlinked),
+  magicLinkProvision: whenMailConfigured(mailNotifications.magicLinkProvision),
+  accountDeleted: whenMailConfigured(mailNotifications.accountDeleted),
+}
 
 export default defineConfig({
   enabled: [
