@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, scopedRouteQuery } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
 import { isRole } from '@capacitylens/shared/account/types'
@@ -37,6 +37,7 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   )
   const queryKey = options.queryKey
   const query = useQuery(options)
+  const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
   const [busy, setBusy] = useState(false)
   // A retired panel must not surface a late decision outcome in a successor context.
   const live = useRef(true)
@@ -60,7 +61,11 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
     setBusy(true)
     setError(null)
     try {
-      const result = await teamAccessApi.decideAdmission(request.userId, decision)
+      const result = await teamAccessApi.decideAdmission(
+        admissionDecision.mutateAsync,
+        request.userId,
+        decision
+      )
       if (!live.current) return
       if (result.kind !== 'ok') {
         setError(resolveRefusalMessage(result, m.settings_admission_failed()))

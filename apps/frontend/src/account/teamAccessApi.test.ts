@@ -19,8 +19,23 @@ vi.mock('@/api/fetchApi', () => ({
   API_BULK_TIMEOUT_MS: 120_000,
 }))
 
+import { MutationObserver, QueryClient, onlineManager } from '@tanstack/react-query'
+import type { MutationObserverOptions } from '@tanstack/react-query'
+import { api, queryClient } from '@/api/queryClient'
 import { resolveRefusalMessage, teamAccessApi } from './teamAccessApi'
 import type { FetchRequest } from '@/test/fetchRequests'
+
+/** Runs a generated route mutation as `useMutation(...).mutateAsync` does. */
+function mutation<Data, Failure, Variables>(
+  options: MutationObserverOptions<Data, Failure, Variables>
+) {
+  const observer = new MutationObserver(new QueryClient(), options)
+  return (variables: Variables) => observer.mutate(variables)
+}
+
+const sendInvitation = () => mutation(api.api.invitations.store.mutationOptions())
+const sendResourceLink = () => mutation(api.api.memberResourceLink.update.mutationOptions())
+const sendUnlink = () => mutation(api.api.memberResourceLink.destroy.mutationOptions())
 
 // A 2xx answer arrives inside the `{ data }` envelope; a refusal is flat.
 const json = (body: unknown, status = 200) =>
@@ -48,7 +63,7 @@ describe('teamAccessApi operation outcomes', () => {
     mocks.reply.mockReturnValue(refusal(409, 'E_COMMAND_IN_PROGRESS', 'Still running.'))
 
     await expect(
-      teamAccessApi.createInvitation({
+      teamAccessApi.createInvitation(sendInvitation(), {
         companyId: 'company-1',
         role: 'viewer',
         email: 'selina@wayne.test',
@@ -62,7 +77,7 @@ describe('teamAccessApi operation outcomes', () => {
     )
 
     await expect(
-      teamAccessApi.createInvitation({
+      teamAccessApi.createInvitation(sendInvitation(), {
         companyId: 'company-1',
         role: 'viewer',
         email: 'selina@wayne.test',
@@ -74,7 +89,7 @@ describe('teamAccessApi operation outcomes', () => {
     mocks.reply.mockReturnValue(refusal(503, 'E_MAIL_UNAVAILABLE', 'Mail is unavailable.'))
 
     await expect(
-      teamAccessApi.createInvitation({
+      teamAccessApi.createInvitation(sendInvitation(), {
         companyId: 'company-1',
         role: 'viewer',
         email: 'selina@wayne.test',
@@ -87,14 +102,16 @@ describe('teamAccessApi member resource links', () => {
   it('keeps a link or unlink conflict uncertain despite a terminal-looking body', async () => {
     mocks.reply.mockImplementation(() => refusal(409, 'E_CONFLICT', 'The member link changed.'))
     await expect(
-      teamAccessApi.setMemberResourceLink({
+      teamAccessApi.setMemberResourceLink(sendResourceLink(), {
         companyId: 'a1',
         userId: 'u1',
         resourceId: 'r1',
         expectedRevision: null,
       })
     ).resolves.toEqual({ kind: 'unknown', status: 409, message: 'The member link changed.' })
-    await expect(teamAccessApi.clearMemberResourceLink('a1', 'u1', 'revision-1')).resolves.toEqual({
+    await expect(
+      teamAccessApi.clearMemberResourceLink(sendUnlink(), 'a1', 'u1', 'revision-1')
+    ).resolves.toEqual({
       kind: 'unknown',
       status: 409,
       message: 'The member link changed.',
@@ -109,7 +126,7 @@ describe('teamAccessApi member resource links', () => {
     async (expectedRevision, revision) => {
       mocks.reply.mockReturnValue(json({ resourceId: 'r1', revision }))
       await expect(
-        teamAccessApi.setMemberResourceLink({
+        teamAccessApi.setMemberResourceLink(sendResourceLink(), {
           companyId: 'a1',
           userId: 'u1',
           resourceId: 'r1',
@@ -131,25 +148,30 @@ describe('teamAccessApi member resource links', () => {
       resourceId: 'r1',
       expectedRevision: null,
     }
-    await expect(teamAccessApi.setMemberResourceLink(input)).resolves.toEqual({
+    await expect(teamAccessApi.setMemberResourceLink(sendResourceLink(), input)).resolves.toEqual({
       kind: 'rejected',
       status: 403,
       message: 'The member link changed.',
     })
-    await expect(teamAccessApi.setMemberResourceLink(input)).rejects.toThrow(
+    await expect(teamAccessApi.setMemberResourceLink(sendResourceLink(), input)).rejects.toThrow(
       'The server returned an invalid response.'
     )
   })
 
   it('routes member-resource operations without operation headers', async () => {
     mocks.reply.mockReturnValueOnce(json({ resourceId: 'resource / one', revision: 'revision-1' }))
-    await teamAccessApi.setMemberResourceLink({
+    await teamAccessApi.setMemberResourceLink(sendResourceLink(), {
       companyId: 'company / one',
       userId: 'person / one',
       resourceId: 'resource / one',
       expectedRevision: null,
     })
-    await teamAccessApi.clearMemberResourceLink('company / one', 'person / one', 'revision-1')
+    await teamAccessApi.clearMemberResourceLink(
+      sendUnlink(),
+      'company / one',
+      'person / one',
+      'revision-1'
+    )
 
     const [link, unlink] = await mocks.requests.read()
     expect(link?.path).toBe(
@@ -197,13 +219,29 @@ describe('teamAccessApi invitation creation', () => {
     mocks.reply.mockReturnValue(json({ id: 1, emailed }, status))
     const input = { companyId: 'a1', role: 'editor' as const, email: 'selina@wayne.test' }
 
-    await expect(teamAccessApi.createInvitation(input)).resolves.toEqual({
+    await expect(teamAccessApi.createInvitation(sendInvitation(), input)).resolves.toEqual({
       kind: 'ok',
       status,
       value: { emailed },
     })
     const [sent] = await mocks.requests.read()
     expect(JSON.parse(String(sent?.body))).toEqual(input)
+  })
+})
+
+describe('teamAccessApi writes while the browser reports offline', () => {
+  afterEach(() => onlineManager.setOnline(true))
+
+  it('sends the write and answers it instead of pausing until reconnection', async () => {
+    onlineManager.setOnline(false)
+    mocks.reply.mockReturnValue(json({ id: 1, emailed: true }, 201))
+    const observer = new MutationObserver(queryClient, api.api.invitations.store.mutationOptions())
+    const input = { companyId: 'a1', role: 'editor' as const, email: 'selina@wayne.test' }
+
+    await expect(
+      teamAccessApi.createInvitation((variables) => observer.mutate(variables), input)
+    ).resolves.toEqual({ kind: 'ok', status: 201, value: { emailed: true } })
+    expect(await mocks.requests.read()).toHaveLength(1)
   })
 })
 
@@ -226,11 +264,14 @@ describe('teamAccessApi routes', () => {
   it('sends the bound proof to the typed ownership route', async () => {
     mocks.reply.mockReturnValue(json({ fromUserId: 'bruce', toUserId: 'selina' }))
     await expect(
-      teamAccessApi.transferOwnership({
-        companyId: 'company / one',
-        targetUserId: 'person / one',
-        confirmationId: 'proof-1',
-      })
+      teamAccessApi.transferOwnership(
+        mutation(api.api.ownershipTransfers.store.mutationOptions()),
+        {
+          companyId: 'company / one',
+          targetUserId: 'person / one',
+          confirmationId: 'proof-1',
+        }
+      )
     ).resolves.toEqual({
       kind: 'ok',
       status: 200,
@@ -248,15 +289,29 @@ describe('teamAccessApi routes', () => {
   })
 
   it('routes role, status, invitation and revocation writes with safe path encoding', async () => {
-    await teamAccessApi.changeMemberRole('company / one', 'person / one', 'editor')
-    await teamAccessApi.changeMemberStatus('company / one', 'person / one', 'suspended')
+    await teamAccessApi.changeMemberRole(
+      mutation(api.api.members.update.mutationOptions()),
+      'company / one',
+      'person / one',
+      'editor'
+    )
+    await teamAccessApi.changeMemberStatus(
+      mutation(api.api.memberStatus.update.mutationOptions()),
+      'company / one',
+      'person / one',
+      'suspended'
+    )
     mocks.reply.mockReturnValueOnce(json({ emailed: true }, 201))
-    await teamAccessApi.createInvitation({
+    await teamAccessApi.createInvitation(sendInvitation(), {
       companyId: 'company / one',
       role: 'viewer',
       email: 'selina@wayne.test',
     })
-    await teamAccessApi.revokeInvitation('company / one', 'invite / one')
+    await teamAccessApi.revokeInvitation(
+      mutation(api.api.invitations.destroy.mutationOptions()),
+      'company / one',
+      'invite / one'
+    )
 
     const sent = await mocks.requests.read()
     expect(sent.map(({ path }) => path)).toEqual([
@@ -430,7 +485,11 @@ describe('teamAccessApi admission requests', () => {
   it.each(['approve', 'reject'] as const)(
     'sends %s in the body of the one decisions route',
     async (decision) => {
-      await teamAccessApi.decideAdmission('user 1', decision)
+      await teamAccessApi.decideAdmission(
+        mutation(api.api.admissionDecisions.store.mutationOptions()),
+        'user 1',
+        decision
+      )
       const [sent] = await mocks.requests.read()
       expect(sent?.method).toBe('POST')
       expect(sent?.path).toBe('/api/v1/admission/requests/user%201/decisions')

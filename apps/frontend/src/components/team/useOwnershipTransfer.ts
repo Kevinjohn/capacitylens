@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamMember } from '@/account/teamAccessApi'
 import { resolveRefusalMessage } from '@/account/accessResult'
-import { clearScopedQueries } from '@/api/queryClient'
-import type { ApiQueryScope } from '@/api/queryClient'
+import { api, clearScopedQueries } from '@/api/queryClient'
+import type { ApiQueryScope, RouteMutation } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
 import { useAuth } from '@/auth/authContext'
 import { useCan, usePermissionStatus } from '@/auth/permissionContext'
@@ -99,12 +99,13 @@ async function reconcileCallerAccess(
 }
 
 async function sendTransfer(
+  send: RouteMutation<'api.ownership_transfers.store'>,
   companyId: string,
   targetUserId: string,
   confirmationId: string
 ): Promise<OwnershipTransferResult | null> {
   try {
-    return await teamAccessApi.transferOwnership({
+    return await teamAccessApi.transferOwnership(send, {
       companyId,
       targetUserId,
       confirmationId,
@@ -153,6 +154,9 @@ function useTransferOperation({
 }) {
   const [busy, setBusy] = useState(false)
   const queryClient = useQueryClient()
+  const { mutateAsync: sendOwnershipTransfer } = useMutation(
+    api.api.ownershipTransfers.store.mutationOptions()
+  )
   const [error, setError] = useState<string | null>(null)
   const lock = useRef(false)
   const transfer = useCallback(
@@ -162,14 +166,19 @@ function useTransferOperation({
       setBusy(true)
       setError(null)
       try {
-        const result = await sendTransfer(companyId, targetUserId, confirmationId)
+        const result = await sendTransfer(
+          sendOwnershipTransfer,
+          companyId,
+          targetUserId,
+          confirmationId
+        )
         await settleTransfer({ queryClient, result, companyId, refreshAuth, setError })
       } finally {
         lock.current = false
         setBusy(false)
       }
     },
-    [companyId, available, refreshAuth, queryClient]
+    [companyId, available, refreshAuth, queryClient, sendOwnershipTransfer]
   )
   return { busy, error, transfer }
 }

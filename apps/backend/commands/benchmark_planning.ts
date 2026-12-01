@@ -23,7 +23,7 @@ import {
   type BenchmarkCompany,
   type BenchmarkScaleName,
 } from '#commands/_planning_benchmark_rows'
-import TimedStateRepository from '#commands/_timed_state_repository'
+import { TimedStateRepositoryService } from '#services/planning/timed_state_repository_service'
 import capacitylens from '#config/capacitylens'
 import User from '#models/user'
 import {
@@ -122,7 +122,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     // Resolved before the timed repository is swapped in, so the component timings stay untimed.
     const repository = await this.app.container.make(StateRepositoryService)
     const phases: Phases = { readState: 0, clone: 0 }
-    this.app.container.swap(StateRepositoryService, () => new TimedStateRepository(phases))
+    this.app.container.swap(StateRepositoryService, () => new TimedStateRepositoryService(phases))
     const original = globalThis.structuredClone
     globalThis.structuredClone = ((...input: Parameters<typeof structuredClone>) => {
       const started = performance.now()

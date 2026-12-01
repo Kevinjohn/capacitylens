@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { api } from '@/api/queryClient'
+import type { RouteMutation } from '@/api/queryClient'
 import { m } from '@/i18n'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
 import { isAccountEmail } from '@capacitylens/shared/account/validation'
@@ -18,7 +21,14 @@ interface MemberInviteDependencies extends MemberOperationDependencies {
   >['reconcileUnknownMutation']
 }
 
-interface InviteMutationDependencies extends MemberInviteDependencies {
+/** The generated invitation mutations, run through TanStack Query. */
+interface InviteWrites {
+  createInvitation: RouteMutation<'api.invitations.store'>
+  revokeInvitation: RouteMutation<'api.invitations.destroy'>
+  resendInvitation: RouteMutation<'api.invitation_deliveries.store'>
+}
+
+interface InviteMutationDependencies extends MemberInviteDependencies, InviteWrites {
   invitationPreauthorizedEmail: string
   inviteRole: InvitationRole
   setInvitationPreauthorizedEmail: Dispatch<SetStateAction<string>>
@@ -42,6 +52,7 @@ function createSubmitInvite({
   inviteRole,
   setInvitationPreauthorizedEmail,
   closeInviteDialog,
+  createInvitation,
 }: InviteMutationDependencies) {
   return async () => {
     clear()
@@ -51,7 +62,7 @@ function createSubmitInvite({
     if (!isAccountEmail(email)) return fail('invite', m.identity_err_email())
     await withMemberAction(async (companyId) => {
       try {
-        const result = await teamAccessApi.createInvitation({
+        const result = await teamAccessApi.createInvitation(createInvitation, {
           companyId,
           role: inviteRole,
           email,
@@ -99,6 +110,8 @@ type InviteActionDependencies = Pick<
   | 'setNotice'
   | 'reloadInvites'
   | 'reconcileUnknownMutation'
+  | 'revokeInvitation'
+  | 'resendInvitation'
 >
 
 function createRevokeInvite({
@@ -108,11 +121,12 @@ function createRevokeInvite({
   setNotice,
   reloadInvites,
   reconcileUnknownMutation,
+  revokeInvitation,
 }: InviteActionDependencies) {
   return (id: string) =>
     withMemberAction(async (companyId) => {
       try {
-        const result = await teamAccessApi.revokeInvitation(companyId, id)
+        const result = await teamAccessApi.revokeInvitation(revokeInvitation, companyId, id)
         if (!isActiveCompany(companyId)) return
         if (result.kind !== 'ok') {
           if (result.kind === 'unknown') {
@@ -149,11 +163,16 @@ function createResendInvite({
   fail,
   setNotice,
   reloadInvites,
+  resendInvitation,
 }: InviteActionDependencies) {
   return (invitation: TeamInvitation) =>
     withMemberAction(async (companyId) => {
       try {
-        const result = await teamAccessApi.resendInvitation(companyId, invitation.id)
+        const result = await teamAccessApi.resendInvitation(
+          resendInvitation,
+          companyId,
+          invitation.id
+        )
         if (!isActiveCompany(companyId)) return
         if (result.kind !== 'ok') {
           fail(null, resolveRefusalMessage(result, m.settings_invite_resend_failed()))
@@ -176,17 +195,26 @@ export function useMemberInvites(closeInviteDialog: () => void) {
   const [inviteRole, setInviteRole] = useState<InvitationRole>('editor')
   const [invitationPreauthorizedEmail, setInvitationPreauthorizedEmail] = useState('')
   const resetInviteDraft = useCallback(() => setInvitationPreauthorizedEmail(''), [])
+  const invitationCreation = useMutation(api.api.invitations.store.mutationOptions())
+  const invitationRevocation = useMutation(api.api.invitations.destroy.mutationOptions())
+  const invitationDelivery = useMutation(api.api.invitationDeliveries.store.mutationOptions())
+  const writes: InviteWrites = {
+    createInvitation: invitationCreation.mutateAsync,
+    revokeInvitation: invitationRevocation.mutateAsync,
+    resendInvitation: invitationDelivery.mutateAsync,
+  }
 
   const createActions = (dependencies: MemberInviteDependencies) => ({
     submitInvite: createSubmitInvite({
       ...dependencies,
+      ...writes,
       invitationPreauthorizedEmail,
       inviteRole,
       setInvitationPreauthorizedEmail,
       closeInviteDialog,
     }),
-    revokeInvite: createRevokeInvite(dependencies),
-    resendInvite: createResendInvite(dependencies),
+    revokeInvite: createRevokeInvite({ ...dependencies, ...writes }),
+    resendInvite: createResendInvite({ ...dependencies, ...writes }),
   })
   return {
     inviteRole,

@@ -14,7 +14,7 @@ export default class extends BaseSchema {
         .onDelete('CASCADE')
       table.string('entity').notNullable()
       table.string('row_id').notNullable()
-      table.text('payload_json').notNullable()
+      table.text('row_json').notNullable()
       table.unique(['deleted_batch_id', 'entity', 'row_id'])
     })
   }

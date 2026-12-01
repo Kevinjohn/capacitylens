@@ -20,11 +20,10 @@ export default class ConfigurationProvider {
       .from('sqlite_master')
       .where({ type: 'table', name: 'companies' })
       .select('name')
-    if (rows.length > 0) {
-      const schemaIntegrity = await this.app.container.make(SchemaIntegrityService)
-      await schemaIntegrity.rememberSchemaIntegrity()
-      const developmentBootstrap = await this.app.container.make(DevelopmentBootstrapService)
-      await developmentBootstrap.bootstrapDevelopmentCredential()
-    }
+    if (rows.length === 0) return
+    const schemaIntegrity = await this.app.container.make(SchemaIntegrityService)
+    await schemaIntegrity.rememberSchemaIntegrity()
+    const developmentBootstrap = await this.app.container.make(DevelopmentBootstrapService)
+    await developmentBootstrap.bootstrapDevelopmentCredential()
   }
 }

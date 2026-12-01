@@ -19,6 +19,7 @@ test.group('disposable development demo', (group) => {
 
   test('preparation and seed refuse production before reading or writing storage', async ({
     assert,
+    db: dbAssert,
   }) => {
     const production = { inProduction: true } as ApplicationService
     await assert.rejects(
@@ -29,12 +30,13 @@ test.group('disposable development demo', (group) => {
       () => disposableDemo.seedDisposableDemo(production),
       /forbidden in production/
     )
-    assert.lengthOf(await db.from('users'), 0)
-    assert.lengthOf(await db.from('companies'), 0)
+    await dbAssert.assertCount('users', 0)
+    await dbAssert.assertCount('companies', 0)
   })
 
   test('seed requires the admitted development identity and never adopts another identity', async ({
     assert,
+    db: dbAssert,
   }) => {
     await assert.rejects(() => disposableDemo.seedDisposableDemo(app), /administrator is missing/)
     await createIdentity('owner@example.test')
@@ -44,14 +46,15 @@ test.group('disposable development demo', (group) => {
       () => disposableDemo.seedDisposableDemo(app),
       /administrator is not admitted/
     )
-    assert.lengthOf(await db.from('companies'), 0)
-    assert.lengthOf(await db.from('memberships'), 0)
+    await dbAssert.assertCount('companies', 0)
+    await dbAssert.assertCount('memberships', 0)
   })
 
   test('explicit preparation creates an admitted identity without a company; seed grants one Owner graph exactly once', async ({
     assert,
     client,
     cleanup,
+    db: dbAssert,
   }) => {
     // The service and the assertions both shift the seed onto the current week; a pinned clock keeps
     // them on the same week when the run crosses a week-start midnight.
@@ -68,8 +71,8 @@ test.group('disposable development demo', (group) => {
       setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', originalPassword?.release())
     }
     const owner = await db.from('users').where('email', email).firstOrFail()
-    assert.lengthOf(await db.from('companies'), 0)
-    assert.lengthOf(await db.from('memberships'), 0)
+    await dbAssert.assertCount('companies', 0)
+    await dbAssert.assertCount('memberships', 0)
     await disposableDemo.seedDisposableDemo(app)
     const companies = await db.from('companies')
     assert.deepEqual(
@@ -92,10 +95,7 @@ test.group('disposable development demo', (group) => {
     const audit = await db.from('audit_entries').firstOrFail()
     assert.equal(audit.operation, 'company.initialized')
     assert.equal(audit.actor_id, owner.id)
-    assert.lengthOf(
-      await db.from('clients').where('company_id', 'a-studio').where('builtin', true),
-      1
-    )
+    await dbAssert.assertHas('clients', { company_id: 'a-studio', builtin: true }, 1)
     const allocations = await db.from('allocations').orderBy('id')
     assert.deepEqual(
       allocations.map((row) => [row.id, row.start_date, row.end_date]),
@@ -106,7 +106,7 @@ test.group('disposable development demo', (group) => {
     )
     await assert.rejects(() => disposableDemo.seedDisposableDemo(app), /companies already exist/)
     await assert.rejects(() => disposableDemo.prepareDisposableDemo(app), /companies already exist/)
-    assert.lengthOf(await db.from('memberships'), 1)
+    await dbAssert.assertCount('memberships', 1)
     const session = await signInThroughRoute(client, email, password)
     const directory = await client
       .visit('api.companies.index')
@@ -139,6 +139,7 @@ test.group('disposable development demo', (group) => {
 
   test('access failure rolls back demo rows, membership and revision together', async ({
     assert,
+    db: dbAssert,
   }) => {
     await createIdentity(email, { password })
     await db.rawQuery(
@@ -154,7 +155,7 @@ test.group('disposable development demo', (group) => {
         'company_planning_revisions',
         'audit_entries',
       ])
-        assert.lengthOf(await db.from(table), 0, table)
+        await dbAssert.assertCount(table, 0)
     } finally {
       await db.rawQuery('DROP TRIGGER reject_demo_audit')
     }

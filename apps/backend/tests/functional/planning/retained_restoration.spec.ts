@@ -100,7 +100,7 @@ test.group('retained restoration reads', (suite) => {
         .where({ deleted_batch_id: row.deleted_batch_id, entity: target, row_id: ids[target] })
         .first()
       assert.exists(ledger)
-      assert.deepEqual(JSON.parse(ledger.payload_json), { kind: 'row' })
+      assert.deepEqual(JSON.parse(ledger.row_json), { kind: 'row' })
 
       const locallyRead = await readState(companyId, true)
       assert.isFalse(locallyRead[target].some((item) => item.id === ids[target]))
@@ -174,7 +174,7 @@ test.group('retained restoration reads', (suite) => {
       .from('deleted_rows')
       .where('deleted_batch_id', groupId)
       .first()
-    assert.deepEqual(JSON.parse(ledgerAfterReuse.payload_json), { kind: 'row' })
+    assert.deepEqual(JSON.parse(ledgerAfterReuse.row_json), { kind: 'row' })
 
     assert.equal(await db.transaction((trx) => restoration.countRestorableItems(trx, companyId)), 0)
     const beforeRefusal = await readState(companyId, true)

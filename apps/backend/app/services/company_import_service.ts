@@ -13,6 +13,7 @@ import {
   SCOPED_KEYS,
   SCOPED_WRITE_ORDER,
   type AppData,
+  type ScopedEntityKey,
 } from '@capacitylens/shared/types/entities'
 import type { LucidModel, ModelObject } from '@adonisjs/lucid/types/model'
 import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
@@ -194,7 +195,10 @@ export class CompanyImportService {
       imported: prepared.imported,
       changed,
       companyName: company.name,
-      counts: Object.fromEntries(SCOPED_KEYS.map((key) => [key, prepared.data[key].length])),
+      // The cast is sound because SCOPED_KEYS lists every scoped key, so each one has a count.
+      counts: Object.fromEntries(
+        SCOPED_KEYS.map((key) => [key, prepared.data[key].length])
+      ) as Record<ScopedEntityKey, number>,
     }
   }
 

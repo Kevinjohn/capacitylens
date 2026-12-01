@@ -9,7 +9,13 @@ const counts = {
   resources: 3,
   allocations: 4,
 }
-const preview: ImportPreviewSummary = { baseRevision: 7, companyName: 'Wayne Enterprises', counts }
+const preview: ImportPreviewSummary = {
+  baseRevision: 7,
+  imported: 7,
+  changed: true,
+  companyName: 'Wayne Enterprises',
+  counts,
+}
 
 describe('Beta import preview', () => {
   it('shows the server summary, what replacement means and that nothing has changed yet', () => {

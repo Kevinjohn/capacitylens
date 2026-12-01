@@ -138,7 +138,7 @@ describe('OwnershipTransferCard', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm action' }))
 
     await waitFor(() => {
-      expect(client.transferOwnership).toHaveBeenCalledWith({
+      expect(client.transferOwnership).toHaveBeenCalledWith(expect.any(Function), {
         companyId: DEFAULT_COMPANY_ID,
         targetUserId: ADMIN.userId,
         confirmationId: 'proof-1',
@@ -240,6 +240,7 @@ describe('OwnershipTransferCard', () => {
     await waitFor(() => expect(client.transferOwnership).toHaveBeenCalledTimes(2))
     expect(client.transferOwnership.mock.calls).toEqual([
       [
+        expect.any(Function),
         {
           companyId: DEFAULT_COMPANY_ID,
           targetUserId: ADMIN.userId,
@@ -247,6 +248,7 @@ describe('OwnershipTransferCard', () => {
         },
       ],
       [
+        expect.any(Function),
         {
           companyId: DEFAULT_COMPANY_ID,
           targetUserId: ADMIN.userId,

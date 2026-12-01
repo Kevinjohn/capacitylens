@@ -3,8 +3,8 @@ import { isRole } from '@capacitylens/shared/account/types'
 import type { InvitationRole, MembershipStatus } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { Route } from '@capacitylens/backend/registry'
-import { requestApi } from '@/api/queryClient'
-import type { ApiResult } from '@/api/queryClient'
+import { requestApi, requestMutation } from '@/api/queryClient'
+import type { ApiResult, RouteMutation } from '@/api/queryClient'
 import { readApiFailure } from '@/api/productHttpError'
 import { readOperationResult, readResult } from './accessResult'
 import type { TeamAccessResult } from './accessResult'
@@ -37,7 +37,10 @@ type AdmissionStatus = AdmissionRequest['approval']
 
 type AdmissionPage = { requests: AdmissionRequest[]; nextCursor: string | null }
 
-/** Typed requests for team and access administration. */
+/**
+ * Typed requests for team and access administration. Each write takes the `mutateAsync` of its
+ * route's `useMutation(api.<route>.mutationOptions())` and reads the answer.
+ */
 export const teamAccessApi = {
   async listMembers(
     companyId: string,
@@ -50,14 +53,17 @@ export const teamAccessApi = {
     return readResult(result, ({ data }) => data)
   },
 
-  async setMemberSignInTracking({
-    companyId,
-    enabled,
-  }: {
-    companyId: string
-    enabled: boolean
-  }): Promise<TeamAccessResult<boolean>> {
-    const result = await requestApi('api.member_sign_in_tracking.update', {
+  async setMemberSignInTracking(
+    send: RouteMutation<'api.member_sign_in_tracking.update'>,
+    {
+      companyId,
+      enabled,
+    }: {
+      companyId: string
+      enabled: boolean
+    }
+  ): Promise<TeamAccessResult<boolean>> {
+    const result = await requestMutation(send, {
       params: { companyId },
       body: { enabled },
     })
@@ -76,11 +82,12 @@ export const teamAccessApi = {
   },
 
   async changeMemberRole(
+    send: RouteMutation<'api.members.update'>,
     companyId: string,
     userId: string,
     role: Role
   ): Promise<TeamAccessResult<true>> {
-    const result = await requestApi('api.members.update', {
+    const result = await requestMutation(send, {
       params: { companyId, userId },
       body: { role },
     })
@@ -88,11 +95,12 @@ export const teamAccessApi = {
   },
 
   async changeMemberStatus(
+    send: RouteMutation<'api.member_status.update'>,
     companyId: string,
     userId: string,
     status: MembershipStatus
   ): Promise<TeamAccessResult<true>> {
-    const result = await requestApi('api.member_status.update', {
+    const result = await requestMutation(send, {
       params: { companyId, userId },
       body: { status },
     })
@@ -114,13 +122,16 @@ export const teamAccessApi = {
     }
   },
 
-  async setMemberResourceLink(input: {
-    companyId: string
-    userId: string
-    resourceId: string
-    expectedRevision: string | null
-  }) {
-    const result = await requestApi('api.member_resource_link.update', {
+  async setMemberResourceLink(
+    send: RouteMutation<'api.member_resource_link.update'>,
+    input: {
+      companyId: string
+      userId: string
+      resourceId: string
+      expectedRevision: string | null
+    }
+  ) {
+    const result = await requestMutation(send, {
       params: { companyId: input.companyId, userId: input.userId },
       body: { resourceId: input.resourceId, expectedRevision: input.expectedRevision },
     })
@@ -132,8 +143,13 @@ export const teamAccessApi = {
     )
   },
 
-  async clearMemberResourceLink(companyId: string, userId: string, expectedRevision: string) {
-    const result = await requestApi('api.member_resource_link.destroy', {
+  async clearMemberResourceLink(
+    send: RouteMutation<'api.member_resource_link.destroy'>,
+    companyId: string,
+    userId: string,
+    expectedRevision: string
+  ) {
+    const result = await requestMutation(send, {
       params: { companyId, userId },
       body: { expectedRevision },
     })
@@ -145,12 +161,15 @@ export const teamAccessApi = {
    * sent; `alreadyInvited` means the address has a pending invitation and nothing was created or
    * sent.
    */
-  async createInvitation(input: {
-    companyId: string
-    role: InvitationRole
-    email: string
-  }): Promise<TeamAccessResult<{ emailed: boolean }> | { kind: 'alreadyInvited'; status: 409 }> {
-    const result = await requestApi('api.invitations.store', { body: input })
+  async createInvitation(
+    send: RouteMutation<'api.invitations.store'>,
+    input: {
+      companyId: string
+      role: InvitationRole
+      email: string
+    }
+  ): Promise<TeamAccessResult<{ emailed: boolean }> | { kind: 'alreadyInvited'; status: 409 }> {
+    const result = await requestMutation(send, { body: input })
     if (
       !result.ok &&
       result.failure.status === 409 &&
@@ -163,10 +182,11 @@ export const teamAccessApi = {
 
   /** Sends a fresh link for a pending invitation; the earlier link stops working. */
   async resendInvitation(
+    send: RouteMutation<'api.invitation_deliveries.store'>,
     companyId: string,
     invitationId: string
   ): Promise<TeamAccessResult<{ emailed: boolean }>> {
-    const result = await requestApi('api.invitation_deliveries.store', {
+    const result = await requestMutation(send, {
       params: { companyId, id: invitationId },
     })
     return readResult(result, ({ data }) => ({ emailed: data.emailed }))
@@ -206,30 +226,38 @@ export const teamAccessApi = {
   },
 
   async decideAdmission(
+    send: RouteMutation<'api.admission_decisions.store'>,
     userId: string,
     decision: 'approve' | 'reject'
   ): Promise<TeamAccessResult<true>> {
-    const result = await requestApi('api.admission_decisions.store', {
+    const result = await requestMutation(send, {
       params: { userId },
       body: { decision },
     })
     return readResult(result, acceptNoContent)
   },
 
-  async revokeInvitation(companyId: string, invitationId: string): Promise<TeamAccessResult<true>> {
-    const result = await requestApi('api.invitations.destroy', {
+  async revokeInvitation(
+    send: RouteMutation<'api.invitations.destroy'>,
+    companyId: string,
+    invitationId: string
+  ): Promise<TeamAccessResult<true>> {
+    const result = await requestMutation(send, {
       params: { companyId, id: invitationId },
     })
     return readOperationResult(result, acceptNoContent)
   },
 
   /** Sends one confirmed owner-to-admin transfer. */
-  async transferOwnership(input: {
-    companyId: string
-    targetUserId: string
-    confirmationId: string
-  }) {
-    const result = await requestApi('api.ownership_transfers.store', {
+  async transferOwnership(
+    send: RouteMutation<'api.ownership_transfers.store'>,
+    input: {
+      companyId: string
+      targetUserId: string
+      confirmationId: string
+    }
+  ) {
+    const result = await requestMutation(send, {
       params: { companyId: input.companyId },
       body: { toUserId: input.targetUserId, confirmationId: input.confirmationId },
     })

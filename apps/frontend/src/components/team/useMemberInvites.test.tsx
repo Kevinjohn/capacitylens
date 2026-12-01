@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { act, renderHook } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import { useMemberInvites } from './useMemberInvites'
@@ -9,10 +11,18 @@ function renderInvites(email: string) {
   const setNotice = vi.fn()
   const reloadInvites = vi.fn(async () => {})
   const reconcileUnknownMutation = vi.fn(async () => {})
-  const { result } = renderHook(() => {
-    const [inviteDialogOpen, setInviteDialogOpen] = useState(true)
-    return { ...useMemberInvites(() => setInviteDialogOpen(false)), inviteDialogOpen }
-  })
+  const queryClient = new QueryClient()
+  const { result } = renderHook(
+    () => {
+      const [inviteDialogOpen, setInviteDialogOpen] = useState(true)
+      return { ...useMemberInvites(() => setInviteDialogOpen(false)), inviteDialogOpen }
+    },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    }
+  )
   act(() => result.current.setInvitationPreauthorizedEmail(email))
   const submit = () =>
     result.current
@@ -60,7 +70,7 @@ describe('useMemberInvites', () => {
 
     await act(async () => submit())
 
-    expect(createInvitation).toHaveBeenCalledWith({
+    expect(createInvitation).toHaveBeenCalledWith(expect.any(Function), {
       companyId: 'company-1',
       role: 'editor',
       email: 'diana@example.com',

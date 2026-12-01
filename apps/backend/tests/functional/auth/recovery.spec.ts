@@ -99,6 +99,7 @@ test.group('password recovery', (group) => {
   test('a reset link survives inspection, ends every sign-in and works once', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const { editorId } = await company()
@@ -115,7 +116,7 @@ test.group('password recovery', (group) => {
     reset.assertStatus(200)
     assert.equal(reset.header('cache-control'), 'no-store')
     await expectStatus(withSessionCookie(client.visit('api.session.show'), cookie).send(), 401)
-    assert.lengthOf(await db.from('account_sessions').where('user_id', editorId), 0)
+    await dbAssert.assertMissing('account_sessions', { user_id: editorId })
     await signInThroughRoute(client, editor, newPassword)
     assert.isFalse(await inspect(client, token))
     const reused = await post(client.visit('api.password_resets.update'), { token, newPassword })

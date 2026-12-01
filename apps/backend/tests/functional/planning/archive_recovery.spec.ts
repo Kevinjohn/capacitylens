@@ -338,7 +338,7 @@ test.group('identity-only archive recovery', (suite) => {
     assert.equal(firstError(masqueradedRead).code, 'E_MASQUERADE_ACTION_BLOCKED')
   })
 
-  test('Editor discovers and restores four entity types through typed writes without exposing inactive rows', async ({
+  test('editor discovers and restores four entity types through typed writes without exposing inactive rows', async ({
     client,
     assert,
     cleanup,

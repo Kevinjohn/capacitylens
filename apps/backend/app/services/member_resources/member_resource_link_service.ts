@@ -30,9 +30,9 @@ export class MemberResourceLinkService {
   }
 
   async #getCurrentLink(trx: Trx, companyId: string, userId: string) {
-    return trx
-      .from('account_member_resources')
-      .where({ company_id: companyId, user_id: userId })
+    return AccountMemberResource.query({ client: trx })
+      .withScopes((scopes) => scopes.forCompany(companyId))
+      .where('userId', userId)
       .first()
   }
 
@@ -68,7 +68,7 @@ export class MemberResourceLinkService {
       actorId: string
       now?: string
     }
-  ) {
+  ): Promise<{ resourceId: string; revision: string; changed: boolean }> {
     const { companyId, userId, resourceId, expectedRevision, actorId } = input
     const now = input.now ?? new Date().toISOString()
     await this.#assertEligibleMember(trx, companyId, userId)
@@ -77,23 +77,23 @@ export class MemberResourceLinkService {
     if ((current?.revision ?? null) !== expectedRevision) {
       throw new ConflictException('The member resource link changed. Refresh and retry.')
     }
-    if (current && current.resource_id !== resourceId) {
-      const previous = await this.#getResource(trx, companyId, String(current.resource_id))
+    if (current && current.resourceId !== resourceId) {
+      const previous = await this.#getResource(trx, companyId, current.resourceId)
       if (previous?.kind !== 'person' || previous.archivedAt) {
         throw new ConflictException(
           'The current scheduled person is unavailable; unlink it before changing the link.'
         )
       }
     }
-    const occupied = await trx
-      .from('account_member_resources')
-      .where({ company_id: companyId, resource_id: resourceId })
+    const occupied = await AccountMemberResource.query({ client: trx })
+      .withScopes((scopes) => scopes.forCompany(companyId))
+      .where('resourceId', resourceId)
       .first()
-    if (occupied && occupied.user_id !== userId) {
+    if (occupied && occupied.userId !== userId) {
       throw new ConflictException('That scheduled person is already linked to another member.')
     }
-    if (current?.resource_id === resourceId) {
-      return { resourceId, revision: String(current.revision), changed: false }
+    if (current?.resourceId === resourceId) {
+      return { resourceId, revision: current.revision, changed: false }
     }
     const revision = crypto.randomUUID()
     if (current) {

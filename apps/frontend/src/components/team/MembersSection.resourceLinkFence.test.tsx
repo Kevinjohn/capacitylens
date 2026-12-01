@@ -156,6 +156,7 @@ describe('MembersSection — resource link read fence', () => {
     expect(within(dialog).getByRole('status')).toHaveTextContent('Resource link updated.')
     await choosePerson(user, dialog, 'Diana Prince')
     expect(setLink).toHaveBeenLastCalledWith(
+      expect.any(Function),
       expect.objectContaining({ resourceId: 'r-diana', expectedRevision: 'rev-2' })
     )
   })
@@ -237,6 +238,7 @@ describe('MembersSection — resource link read fence', () => {
     await choosePerson(user, dialog, 'Bruce Wayne')
     expect(setLink).toHaveBeenCalledTimes(2)
     expect(setLink).toHaveBeenLastCalledWith(
+      expect.any(Function),
       expect.objectContaining({ resourceId: 'r-bruce', expectedRevision: null })
     )
   })

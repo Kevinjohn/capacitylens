@@ -222,19 +222,19 @@ test.group('typed catalogue and time-off restoration', (suite) => {
           deleted_batch_id: id,
           entity: 'allocations',
           row_id: id === other ? otherRowIds[0]! : consumedRowId,
-          payload_json: JSON.stringify({ kind: 'row' }),
+          row_json: JSON.stringify({ kind: 'row' }),
         },
         {
           deleted_batch_id: id,
           entity: 'allocations',
           row_id: id === other ? otherRowIds[1]! : randomUUID(),
-          payload_json: JSON.stringify({ kind: 'row' }),
+          row_json: JSON.stringify({ kind: 'row' }),
         },
         {
           deleted_batch_id: id,
           entity: 'activities',
           row_id: randomUUID(),
-          payload_json: JSON.stringify({ kind: 'link', parentId: 'gotham' }),
+          row_json: JSON.stringify({ kind: 'link', parentId: 'gotham' }),
         },
       ])
     }
