@@ -13,7 +13,6 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } })
 // consumed link explains how to recover, the new password signs in and the old one stops working.
 
 const NEW_PASSWORD = 'fresh-password-reset-2026'
-const REPLAY_PASSWORD = 'second-password-reset-2026'
 
 test('a reset link sets a new password once and retires the old one', async ({ page, request }) => {
   const email = `reset-${Date.now()}@capacitylens.dev`
@@ -28,16 +27,14 @@ test('a reset link sets a new password once and retires the old one', async ({ p
   await expect(page.getByTestId('reset-success')).toBeVisible()
 
   // The URL remains on the reset route after success. Reloading it reopens the consumed link as a
-  // real visitor would, and submitting again verifies the user-facing invalid-link guidance.
+  // real visitor would: the page checks the link first and explains it is spent before any typing.
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible()
-  await page.getByTestId('reset-new-password').fill(REPLAY_PASSWORD)
-  await page.getByTestId('reset-confirm-password').fill(REPLAY_PASSWORD)
-  await page.getByTestId('reset-submit').click()
-  await expect(page.getByRole('alert')).toHaveText(
+  await expect(page.getByTestId('reset-invalid')).toHaveText(
     'This reset link is invalid, already used, or expired. Request a new one from the sign-in page.'
   )
-  await expect(page.getByTestId('reset-submit')).toBeVisible()
+  await expect(page.getByTestId('reset-new-password')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/')
 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
