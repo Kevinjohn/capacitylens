@@ -145,6 +145,7 @@ test.group('data routes', (group) => {
   test('export excludes membership, invitation and session secrets', async ({ client, assert }) => {
     const dataOwner = await seedDataOwner(true)
     const stamp = '2026-10-13T00:00:00.000Z'
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     await db.transaction((trx) =>
       UserFactory.client(trx)
         .merge({
@@ -166,7 +167,7 @@ test.group('data routes', (group) => {
       email: 'secret.invited@wayne.com',
       role: 'viewer',
       token_hash: 'secret-invite-token-hash',
-      expires_at: stamp,
+      expires_at: expiresAt,
       created_at: stamp,
       updated_at: stamp,
     })
@@ -175,7 +176,7 @@ test.group('data routes', (group) => {
       handle_hash: 'secret-session-handle-hash',
       created_at: stamp,
       last_seen_at: stamp,
-      expires_at: stamp,
+      expires_at: expiresAt,
     })
     const result = await signedInAs(client.visit('api.company_state.show'), dataOwner)
       .qs({ companyId: 'a-studio', includeInactive: '1' })

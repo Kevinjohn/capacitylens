@@ -182,7 +182,13 @@ describe('resolveCalendarToday formatter caching', () => {
 })
 
 describe('resolveCalendarToday invalid zones', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('reports a malformed IANA zone to the caller with the local date and never writes to the console', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-14T20:00:00Z'))
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = resolveCalendarToday('Not/AZone')
     expect(result).toMatchObject({

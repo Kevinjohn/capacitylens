@@ -1,3 +1,4 @@
+import { mock } from 'node:test'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import type { ApplicationService } from '@adonisjs/core/types'
@@ -50,7 +51,12 @@ test.group('disposable development demo', (group) => {
   test('explicit preparation creates an admitted identity without a company; seed grants one Owner graph exactly once', async ({
     assert,
     client,
+    cleanup,
   }) => {
+    // The service and the assertions both shift the seed onto the current week; a pinned clock keeps
+    // them on the same week when the run crosses a week-start midnight.
+    mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-06-03T12:00:00.000Z') })
+    cleanup(() => mock.timers.reset())
     const originalCreate = env.get('CAPACITYLENS_CREATE_ADMIN_ADMIN')
     const originalPassword = env.get('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD')
     try {

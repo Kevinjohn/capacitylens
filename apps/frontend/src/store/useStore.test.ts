@@ -1,6 +1,6 @@
 import { queuePlanningPatch } from '@/test/planning/queuePlanningPatch'
 import { requireCreated } from '@/test/requireCreated'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { hasActiveFilters, useStore } from './useStore'
 import {
   resetStoreWithCompany,
@@ -152,6 +152,11 @@ describe('store scheduler UI', () => {
   it.each([0, 1] as const)(
     're-anchors the first canonical snapshot to the selected company week start (%s)',
     async (weekStartsOn) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-06-03T12:00:00Z'))
+      onTestFinished(() => {
+        vi.useRealTimers()
+      })
       const companyId = 'late-company'
       s().setCompanySummaries({ list: [{ id: companyId, name: 'Late company', role: 'owner' }] })
       updatePlanningFixtureSource(
@@ -164,8 +169,7 @@ describe('store scheduler UI', () => {
       await s().refreshPlanning()
 
       expect(getWeekday(s().ui.focusDate)).toBe(weekStartsOn)
-      // The panned week is deliberately far in the future so today's week does not coincide with it
-      // until then; the assertion is about re-anchoring, not about the calendar.
+      // The clock is pinned to 2026-06-03, so the panned 2031 week can never be today's week.
       expect(s().ui.focusDate).not.toBe('2031-09-07')
       expect(s().ui.originDate).toBe(addDaysISO(s().ui.focusDate, -PAST_BUFFER_DAYS))
     }
