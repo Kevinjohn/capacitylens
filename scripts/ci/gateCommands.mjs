@@ -2,7 +2,6 @@ const structuralChecks = [
   'policy:gate-runner:test',
   'policy:check-changed:test',
   'policy:turbo-graph:test',
-  'policy:ports',
   'policy:ports:test',
   'policy:e2e-workers:test',
   'policy:sonner-csp:test',

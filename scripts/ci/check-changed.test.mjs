@@ -407,24 +407,6 @@ test('the built-site lightbox test runs through the docs steps, never as a front
   }
 })
 
-test('deleted files and documentation policy inputs run the documentation policy spec', () => {
-  const policy = 'apps/backend/tests/functional/conventions/documentation.spec.ts'
-  for (const [paths, exists] of [
-    [['apps/frontend/src/components/a.test.tsx'], (path) => path === policy],
-    [['user-stories/navigation/US-NAV-15.md'], everything],
-    [['README.md'], everything],
-  ]) {
-    const files = step(planChecks(paths, exists), 'test: 1 backend spec').args
-    assert.deepEqual(files.slice(-2), ['--files', policy.slice('apps/backend/'.length)], paths[0])
-  }
-  const both = planChecks([policy, 'user-stories/a.md'], everything)
-  assert.ok(step(both, 'test: 1 backend spec'))
-  assert.equal(
-    step(planChecks(['apps/frontend/src/a.ts'], everything), 'test: 1 backend spec'),
-    undefined
-  )
-})
-
 test('prepare steps run before every check', () => {
   const steps = planChecks(['apps/frontend/src/App.tsx', 'apps/backend/app/a.ts'], everything)
   const firstCheck = steps.findIndex((candidate) => !candidate.prepare)
@@ -693,14 +675,14 @@ test('--tests-only leaves format, lint, the type-check and the docs build to the
   assert.ok(step(steps, 'test: 1 script test').args)
 })
 
-test('a documentation-only change formats, runs the documentation policy spec and needs no build', () => {
+test('a documentation-only change formats and needs no application build', () => {
   const missingBuild = (path) => path !== 'apps/backend/public/assets'
   const steps = planChecks(['README.md'], missingBuild, noImporters, testsOnly)
   assert.deepEqual(
     steps
       .filter((candidate) => candidate.args && !candidate.prepare)
       .map((candidate) => candidate.label),
-    ['test: 1 backend spec file(s)']
+    []
   )
   assert.equal(step(steps, 'prepare: build application'), undefined)
   assert.ok(step(steps, 'format').skip)

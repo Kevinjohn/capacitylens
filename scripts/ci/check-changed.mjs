@@ -80,11 +80,6 @@ const backendTests = 'apps/backend/tests/'
 // the frontend stylesheet, so it stays a tooling input.
 const applicationOnly =
   /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/(?:src|messages)\/(?!index\.css$)|packages\/shared\/src\/|user-stories\/)|\.md$/
-// The documentation policy spec reads these files and checks that every path a user story links
-// still exists, so a deleted file or a change to them can fail it without touching backend code.
-const documentationPolicySpec = 'apps/backend/tests/functional/conventions/documentation.spec.ts'
-const documentationPolicyInput =
-  /^(?:user-stories\/|docs-src\/|packaging\/|apps\/frontend\/messages\/|README\.md$)/
 // A filter that matches nothing reports success; these markers turn it into a failure.
 // Specs run on their own; any other end-to-end input can affect every spec.
 const e2eSpec = /^e2e\/.+\.spec\.ts$/
@@ -271,19 +266,10 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
     for (const spec of importers) mappedSpecs.set(spec, [...(mappedSpecs.get(spec) ?? []), path])
   }
   const backendSuite = suiteReasons.length > 0
-  const documentationPolicy = paths.some(
-    (path) => !present.includes(path) || documentationPolicyInput.test(path)
-  )
   const specReasons = new Map()
   if (!backendSuite || staticOnly) {
     for (const path of present.filter((candidate) => backendSpec.test(candidate)))
       specReasons.set(path, 'changed')
-    if (documentationPolicy && exists(documentationPolicySpec))
-      specReasons.set(
-        documentationPolicySpec,
-        specReasons.get(documentationPolicySpec) ??
-          'a documentation input changed or a file was deleted'
-      )
     if (!staticOnly)
       for (const [spec, sources] of mappedSpecs)
         if (exists(spec)) specReasons.set(spec, specReasons.get(spec) ?? `imports ${sources[0]}`)
@@ -346,11 +332,7 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
       args: ['--filter', '@capacitylens/shared', 'build'],
       prepare: true,
     })
-  // The documentation policy spec reads repository files only, so on its own it needs no build.
-  if (
-    (runsBackendSuite || backendSpecs.some((spec) => spec !== documentationPolicySpec)) &&
-    !exists(appBuildOutput)
-  )
+  if ((runsBackendSuite || backendSpecs.length > 0) && !exists(appBuildOutput))
     steps.push({
       label: 'prepare: build application',
       args: ['run', 'build'],

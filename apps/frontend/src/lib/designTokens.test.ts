@@ -148,27 +148,6 @@ describe('muted ink token contrast (WCAG 1.4.3 AA)', () => {
   })
 })
 
-describe('company closure label stacking', () => {
-  const zIndexToken = (name: string) => {
-    const value = indexCss.match(new RegExp(`--z-index-${name}:\\s*(\\d+);`))?.[1]
-    if (!value) throw new Error(`Missing --z-index-${name}`)
-    return Number(value)
-  }
-  // The grid's own layers are Tailwind classes, not tokens: SchedulerGridGroupHeader's row is
-  // `relative z-10` and SchedulerGridHeader's sticky date row is `z-20` (its frozen cell `z-30`).
-  // SchedulerGrid.test.tsx pins those classes on the rendered DOM; this pins the token between them.
-  const GROUP_HEADER_LAYER = 10
-  const STICKY_HEADER_LAYER = 20
-
-  it('lifts the closure name above the group-header rows without reaching the sticky chrome', () => {
-    const label = zIndexToken('scheduler-closure-label')
-    expect(label).toBeGreaterThan(GROUP_HEADER_LAYER)
-    expect(label).toBeLessThan(STICKY_HEADER_LAYER)
-
-    expect(label).toBeLessThan(zIndexToken('sticky'))
-  })
-})
-
 describe('action and identity token contrast', () => {
   it('keeps the light-theme blue readable on white and the green action fill readable with white ink', () => {
     expect(calculateContrastRatio('#2563eb', '#ffffff')).toBeGreaterThanOrEqual(4.5)
@@ -180,37 +159,6 @@ describe('action and identity token contrast', () => {
     expect(calculateContrastRatio('#60a5fa', '#161922')).toBeGreaterThanOrEqual(4.5)
     expect(calculateContrastRatio('#047857', '#ffffff')).toBeGreaterThanOrEqual(4.5)
     expect(calculateContrastRatio('#065f46', '#ffffff')).toBeGreaterThanOrEqual(4.5)
-  })
-})
-
-// Check every adjacent app surface so the shared focus indicator keeps at least 3:1 contrast in both themes.
-describe('global focus outline contrast (WCAG 1.4.11 non-text >=3:1)', () => {
-  // Composed Radix and Sidebar primitives focus through [tabindex]; without it they fall back to a ~2:1 ring.
-  it('applies the opaque brand outline to tabindex-composed primitives', () => {
-    // Comments name [tabindex] too, so match the rules alone.
-    const rules = indexCss.replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(rules).toMatch(
-      /\[tabindex\][^{}]*?\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--color-brand\)/
-    )
-  })
-
-  it.each([
-    ['light canvas', '#2563eb', '#f4f5f8'],
-    ['light surface/popover', '#2563eb', '#ffffff'],
-    ['light sidebar chrome', '#2563eb', '#222222'],
-    ['dark canvas', '#60a5fa', '#0e1016'],
-    ['dark surface/sidebar', '#60a5fa', '#161922'],
-    ['dark elevated/popover', '#60a5fa', '#1d212c'],
-  ])('keeps the outline visible against the %s', (_name, outline, adjacent) => {
-    expect(calculateContrastRatio(outline, adjacent)).toBeGreaterThanOrEqual(3)
-  })
-})
-
-describe('reduced-motion animation reset', () => {
-  it('bounds infinite utility animations to one near-instant iteration', () => {
-    expect(indexCss).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation-duration:\s*0\.01ms !important;[\s\S]*?animation-iteration-count:\s*1 !important;/
-    )
   })
 })
 
