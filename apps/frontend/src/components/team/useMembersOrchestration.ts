@@ -73,11 +73,14 @@ function useMemberViewState(
       return currentEdit ? { kind: 'none' } : current
     })
   }
-  const setMemberConfirmation = (confirmation: MemberConfirmation | null) =>
+  const setMemberConfirmation = (next: SetStateAction<MemberConfirmation | null>) => {
     setActiveDialog((current) => {
+      const currentConfirmation = current.kind === 'confirm' ? current.confirmation : null
+      const confirmation = typeof next === 'function' ? next(currentConfirmation) : next
       if (confirmation) return { kind: 'confirm', confirmation }
-      return current.kind === 'confirm' ? { kind: 'none' } : current
+      return currentConfirmation ? { kind: 'none' } : current
     })
+  }
   const [openMenuFor, setOpenMenuFor] = useState<string | null>(null)
   const [inactiveOpen, setInactiveOpen] = useState(false)
   return {
