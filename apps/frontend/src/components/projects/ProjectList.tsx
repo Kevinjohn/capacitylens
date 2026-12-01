@@ -63,22 +63,17 @@ export function ProjectList() {
   )
 
   const { archive } = useLifecycleOperations()
-  const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
-    useEntityListState<Project>()
+  const { dialog, create, edit, confirm, close } = useEntityListState<Project>()
 
   return (
-    <ListPage
-      title={m.list_projects_title()}
-      addLabel={m.list_projects_add()}
-      onAdd={() => setCreating(true)}
-    >
+    <ListPage title={m.list_projects_title()} addLabel={m.list_projects_add()} onAdd={create}>
       {projects.length === 0 ? (
         <EmptyState
           icon={Folder}
           description={m.list_projects_empty_desc()}
           action={{
             label: m.list_projects_empty_action(),
-            onClick: () => setCreating(true),
+            onClick: create,
             icon: Plus,
             requiresEdit: true,
           }}
@@ -89,23 +84,26 @@ export function ProjectList() {
         <ProjectItems
           projects={projects}
           clientsById={clientsById}
-          onEdit={setEditing}
-          onArchive={setConfirming}
+          onEdit={edit}
+          onArchive={confirm}
         />
       )}
 
       <ArchivedEntitySection entity="projects" />
 
-      {creating && <ProjectForm onClose={() => setCreating(false)} />}
-      {editing && <ProjectForm project={editing} onClose={() => setEditing(null)} />}
-      {confirming && (
+      {dialog.kind === 'creating' && <ProjectForm onClose={close} />}
+      {dialog.kind === 'editing' && (
+        <ProjectForm key={dialog.item.id} project={dialog.item} onClose={close} />
+      )}
+      {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog
-          item={confirming}
+          key={dialog.item.id}
+          item={dialog.item}
           removal="archive"
           title={m.list_projects_archive_title()}
-          message={buildProjectArchiveMessage(confirming)}
+          message={buildProjectArchiveMessage(dialog.item)}
           remove={(project) => archive('projects', project.id)}
-          onClose={() => setConfirming(null)}
+          onClose={close}
         />
       )}
     </ListPage>

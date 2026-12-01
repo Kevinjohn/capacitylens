@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { AuthContext } from '@/auth/authContext'
@@ -144,6 +144,27 @@ describe('OwnershipTransferCard', () => {
     await waitFor(() => expect(reproject).toHaveBeenCalledWith(DEFAULT_COMPANY_ID))
     expect(refreshAuth).toHaveBeenCalledOnce()
   })
+
+  it.each(['picking', 'proving'] as const)(
+    'closes the transfer dialog on a company switch while %s',
+    async (stage) => {
+      renderAs()
+      await openOwnershipDialog()
+      await selectNextOwner()
+      if (stage === 'proving') {
+        fireEvent.click(screen.getByTestId('ownership-transfer-complete'))
+        expect(screen.getByRole('button', { name: 'Confirm action' })).toBeInTheDocument()
+      }
+
+      act(() => useStore.setState({ activeCompanyId: 'wayne-enterprises' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Confirm action' })).not.toBeInTheDocument()
+      expect(client.transferOwnership).not.toHaveBeenCalled()
+
+      await openOwnershipDialog()
+      expect(await screen.findByTestId('ownership-transfer-complete')).toBeDisabled()
+    }
+  )
 
   it('excludes suspended Admins', async () => {
     renderAs()

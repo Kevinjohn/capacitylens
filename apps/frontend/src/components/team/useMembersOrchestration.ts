@@ -1,5 +1,6 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { SetStateAction } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { api } from '@/api/queryClient'
@@ -47,16 +48,46 @@ function pickNextInviteDeadline(invites: readonly TeamInvitation[], clock: numbe
   return Number.isFinite(nextExpiry) ? nextExpiry : null
 }
 
-function useMemberViewState() {
-  const [roleEdit, setRoleEdit] = useState<{ member: Member; nextRole: Role } | null>(null)
-  const [memberConfirmation, setMemberConfirmation] = useState<MemberConfirmation | null>(null)
+type RoleEdit = { member: Member; nextRole: Role }
+
+type MemberDialog =
+  | { kind: 'none' }
+  | { kind: 'invite' }
+  | { kind: 'editRole'; edit: RoleEdit }
+  | { kind: 'confirm'; confirmation: MemberConfirmation }
+
+function useMemberViewState(
+  directoryKind: ReturnType<typeof useTeamDirectory>['directory']['kind']
+) {
+  const [activeDialog, setActiveDialog] = useState<MemberDialog>({ kind: 'none' })
+  if (activeDialog.kind !== 'none' && (directoryKind === 'hidden' || directoryKind === 'error')) {
+    setActiveDialog({ kind: 'none' })
+  }
+  const closeInviteDialog = () =>
+    setActiveDialog((current) => (current.kind === 'invite' ? { kind: 'none' } : current))
+  const setRoleEdit = (next: SetStateAction<RoleEdit | null>) => {
+    setActiveDialog((current) => {
+      const currentEdit = current.kind === 'editRole' ? current.edit : null
+      const edit = typeof next === 'function' ? next(currentEdit) : next
+      if (edit) return { kind: 'editRole', edit }
+      return currentEdit ? { kind: 'none' } : current
+    })
+  }
+  const setMemberConfirmation = (confirmation: MemberConfirmation | null) =>
+    setActiveDialog((current) => {
+      if (confirmation) return { kind: 'confirm', confirmation }
+      return current.kind === 'confirm' ? { kind: 'none' } : current
+    })
   const [openMenuFor, setOpenMenuFor] = useState<string | null>(null)
   const [inactiveOpen, setInactiveOpen] = useState(false)
   return {
-    roleEdit,
+    roleEdit: activeDialog.kind === 'editRole' ? activeDialog.edit : null,
     setRoleEdit,
-    memberConfirmation,
+    memberConfirmation: activeDialog.kind === 'confirm' ? activeDialog.confirmation : null,
     setMemberConfirmation,
+    inviteDialogOpen: activeDialog.kind === 'invite',
+    openInviteDialog: () => setActiveDialog({ kind: 'invite' }),
+    closeInviteDialog,
     openMenuFor,
     setOpenMenuFor,
     inactiveOpen,
@@ -217,9 +248,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
   const navigate = useNavigate()
   const setNotice = useStore((state) => state.setNotice)
   const { error, errorField, errorId, fail, clear } = useFieldError()
-  const viewState = useMemberViewState()
-  const memberInvites = useMemberInvites()
-  const { resetInviteDraft, createActions: createInviteActions, ...inviteState } = memberInvites
   const enabled = user !== null
   const directoryState = useMemberDirectoryState({
     activeCompanyId,
@@ -227,6 +255,9 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     fail,
     setNotice,
   })
+  const viewState = useMemberViewState(directoryState.directory.kind)
+  const memberInvites = useMemberInvites(viewState.closeInviteDialog)
+  const { resetInviteDraft, createActions: createInviteActions, ...inviteState } = memberInvites
   useEffect(() => {
     const unauthorized =
       directoryState.directory.kind === 'hidden' ||

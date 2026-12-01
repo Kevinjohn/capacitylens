@@ -171,8 +171,7 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
   const clients = data.clients
   const deleteActivity = useStore((state) => state.deleteActivity)
   const setNotice = useStore((state) => state.setNotice)
-  const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
-    useEntityListState<Activity>()
+  const { dialog, create, edit, confirm, close } = useEntityListState<Activity>()
   const selectedRowRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -197,8 +196,8 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
       {...(testid === undefined ? {} : { testid })}
       {...(selectedActivityId === undefined ? {} : { selectedActivityId })}
       selectedRowRef={selectedRowRef}
-      onEdit={setEditing}
-      onArchive={setConfirming}
+      onEdit={edit}
+      onArchive={confirm}
     />
   )
   const archiveActivity = (activity: Activity) =>
@@ -215,25 +214,24 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
     )
 
   return (
-    <ListPage
-      title={m.list_activities_title()}
-      addLabel={m.list_activities_add()}
-      onAdd={() => setCreating(true)}
-    >
+    <ListPage title={m.list_activities_title()} addLabel={m.list_activities_add()} onAdd={create}>
       <ActivitySections model={activityList} renderRows={renderRows} />
 
       <ArchivedEntitySection entity="activities" />
 
-      {creating && <ActivityForm onClose={() => setCreating(false)} />}
-      {editing && <ActivityForm activity={editing} onClose={() => setEditing(null)} />}
-      {confirming && (
+      {dialog.kind === 'creating' && <ActivityForm onClose={close} />}
+      {dialog.kind === 'editing' && (
+        <ActivityForm key={dialog.item.id} activity={dialog.item} onClose={close} />
+      )}
+      {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog
-          item={confirming}
+          key={dialog.item.id}
+          item={dialog.item}
           removal="archive"
           title={m.list_activities_archive_title()}
-          message={m.list_activities_archive_message({ name: confirming.name })}
+          message={m.list_activities_archive_message({ name: dialog.item.name })}
           remove={archiveActivity}
-          onClose={() => setConfirming(null)}
+          onClose={close}
         />
       )}
     </ListPage>

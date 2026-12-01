@@ -57,8 +57,7 @@ export function CompanyClosureSection() {
     resolveWeekStart(state.data, state.activeCompanyId)
   )
   const deleteEntity = useStore((state) => state.deleteClosure)
-  const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
-    useEntityListState<Closure>()
+  const { dialog, create, edit, confirm, close } = useEntityListState<Closure>()
   const today = useCompanyToday()
   const currentWeekStart = startOfWeekISO(today, calendarWeekStartsOn)
   const closures = useMemo(
@@ -72,7 +71,7 @@ export function CompanyClosureSection() {
         <h2 id="company-closures-heading" className="text-base font-semibold">
           {m.list_closures_title()}
         </h2>
-        <AddButton label={m.list_closures_add()} onClick={() => setCreating(true)} />
+        <AddButton label={m.list_closures_add()} onClick={create} />
       </div>
 
       {closures.length === 0 ? (
@@ -82,19 +81,22 @@ export function CompanyClosureSection() {
           </EmptyState>
         </div>
       ) : (
-        <ClosureItems closures={closures} onEdit={setEditing} onDelete={setConfirming} />
+        <ClosureItems closures={closures} onEdit={edit} onDelete={confirm} />
       )}
 
-      {creating && <ClosureForm onClose={() => setCreating(false)} />}
-      {editing && <ClosureForm closure={editing} onClose={() => setEditing(null)} />}
-      {confirming && (
+      {dialog.kind === 'creating' && <ClosureForm onClose={close} />}
+      {dialog.kind === 'editing' && (
+        <ClosureForm key={dialog.item.id} closure={dialog.item} onClose={close} />
+      )}
+      {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog
-          item={confirming}
+          key={dialog.item.id}
+          item={dialog.item}
           removal="delete"
           title={m.list_closures_delete_title()}
           message={m.list_closures_delete_message()}
           remove={(closure) => deleteEntity(closure.id)}
-          onClose={() => setConfirming(null)}
+          onClose={close}
         />
       )}
     </section>

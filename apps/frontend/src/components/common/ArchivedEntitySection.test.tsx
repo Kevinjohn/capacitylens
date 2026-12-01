@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within, waitFor } from '@testing-library/react'
+import { act, screen, within, waitFor } from '@testing-library/react'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -12,6 +12,7 @@ import { PermissionContext } from '@/auth/permissionContext'
 import {
   DEFAULT_COMPANY_ID,
   makeAppData,
+  makeCompany,
   makeResource,
   resetStoreWithData,
   updatePlanningFixtureSource,
@@ -131,6 +132,37 @@ describe('archived resource actions', () => {
       })
     )
     expect(useStore.getState().data.resources[0]?.avatarUrl).toBeNull()
+  })
+
+  it('clears an anonymisation confirmation when switching companies and back', async () => {
+    const otherCompanyId = 'wayne-enterprises'
+    const otherData = makeAppData({
+      companies: [makeCompany({ id: otherCompanyId, name: 'Wayne Enterprises' })],
+      resources: [
+        makeResource({
+          companyId: otherCompanyId,
+          name: 'Bruce Wayne',
+          archivedAt: '2026-01-01T00:00:00.000Z',
+        }),
+      ],
+    })
+    vi.mocked(fetch).mockImplementation(async () =>
+      Response.json({
+        data: useStore.getState().activeCompanyId === otherCompanyId ? otherData : serverData,
+      })
+    )
+    const user = userEvent.setup()
+    render(authenticated(<ArchivedEntitySection entity="resources" />, 'owner'))
+    await user.click(await screen.findByRole('button', { name: 'Anonymise Diana Prince' }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    act(() => useStore.setState({ activeCompanyId: otherCompanyId }))
+    expect(await screen.findByRole('button', { name: 'Anonymise Bruce Wayne' })).toBeVisible()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+
+    act(() => useStore.setState({ activeCompanyId: DEFAULT_COMPANY_ID }))
+    await screen.findByText('Diana Prince')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('lets an Editor recover an identity without inactive details or anonymisation', async () => {

@@ -7,10 +7,12 @@ import type { Role } from '@capacitylens/shared/domain/access'
 import { AuthContext } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
 import { permissionValue } from '@/test/permissionGrants'
+import { createDeferred } from '@/test/createDeferred'
 import { LocationProbe } from '@/test/LocationProbe'
 import type { AuthContextValue } from '@/auth/authContext'
 import { m } from '@/i18n'
 import { SecuritySection } from './SecuritySection'
+import type { SecurityDialog } from './SecuritySection'
 
 const changePassword = vi.fn()
 const deleteAccount = vi.fn()
@@ -33,15 +35,13 @@ const passwordAuth: AuthContextValue = {
 
 type RenderSecurityOptions = {
   overrides?: Partial<AuthContextValue>
-  passwordOpen?: boolean
-  deleteOpen?: boolean
+  activeDialog?: SecurityDialog
   /** The caller's role in the active company; `null` leaves no membership resolved. */
   role?: Role | null
 }
 function renderSecurity({
   overrides = {},
-  passwordOpen = false,
-  deleteOpen = false,
+  activeDialog = 'none',
   role = null,
 }: RenderSecurityOptions = {}) {
   const auth: AuthContextValue = { ...passwordAuth, ...overrides }
@@ -49,7 +49,7 @@ function renderSecurity({
     <MemoryRouter initialEntries={['/account']}>
       <AuthContext.Provider value={auth}>
         <PermissionContext.Provider value={permissionValue(role)}>
-          <SecuritySection passwordOpen={passwordOpen} deleteOpen={deleteOpen} />
+          <SecuritySection activeDialog={activeDialog} onClose={() => {}} />
         </PermissionContext.Provider>
       </AuthContext.Provider>
       <LocationProbe />
@@ -66,7 +66,7 @@ it('changes a password, confirms it, and returns to sign-in only when asked', as
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   changePassword.mockResolvedValue({ data: { ok: true, signedOut: true }, error: null })
-  renderSecurity({ overrides: {}, passwordOpen: true })
+  renderSecurity({ overrides: {}, activeDialog: 'password' })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
   })
@@ -98,7 +98,7 @@ it('dismissing a completed password change also returns to sign-in', async () =>
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   changePassword.mockResolvedValue({ data: { ok: true, signedOut: true }, error: null })
-  renderSecurity({ passwordOpen: true })
+  renderSecurity({ activeDialog: 'password' })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
   })
@@ -124,7 +124,7 @@ it('clears obsolete inputs and reports a committed password change when follow-u
       status: 503,
     },
   })
-  renderSecurity({ passwordOpen: true })
+  renderSecurity({ activeDialog: 'password' })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
   })
@@ -148,7 +148,7 @@ it('clears obsolete inputs and reports a committed password change when follow-u
 it('keeps an unconfirmed transport outcome explicit and does not call it a password change', async () => {
   changePassword.mockRejectedValue(new TypeError('fetch failed'))
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-  renderSecurity({ passwordOpen: true })
+  renderSecurity({ activeDialog: 'password' })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
   })
@@ -173,7 +173,7 @@ it('keeps an unconfirmed transport outcome explicit and does not call it a passw
 it.each(['p'.repeat(257), '𠀀'.repeat(129)])(
   'rejects an oversized current password without altering or sending it',
   async (value) => {
-    renderSecurity({ passwordOpen: true })
+    renderSecurity({ activeDialog: 'password' })
     const current = screen.getByLabelText(m.settings_security_current_password())
     fireEvent.change(current, { target: { value } })
     expect(current).toHaveValue(value)
@@ -191,7 +191,7 @@ it.each(['p'.repeat(257), '𠀀'.repeat(129)])(
 
 it('accepts an exact 128-code-point astral new password without changing its bytes', async () => {
   changePassword.mockResolvedValue({ data: { status: true }, error: null })
-  renderSecurity({ passwordOpen: true })
+  renderSecurity({ activeDialog: 'password' })
   const next = '𠀀'.repeat(128)
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
@@ -209,7 +209,7 @@ it('accepts an exact 128-code-point astral new password without changing its byt
 })
 
 it('keeps password mismatch validation in the dialog', async () => {
-  renderSecurity({ overrides: {}, passwordOpen: true })
+  renderSecurity({ overrides: {}, activeDialog: 'password' })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
   })
@@ -235,7 +235,7 @@ it('shows a screened-out new password against the new password field', async () 
       status: 422,
     },
   })
-  renderSecurity({ passwordOpen: true })
+  renderSecurity({ activeDialog: 'password' })
   const current = screen.getByLabelText(m.settings_security_current_password())
   const next = screen.getByLabelText(m.settings_security_new_password())
   fireEvent.change(current, { target: { value: 'current-password-2026' } })
@@ -249,13 +249,106 @@ it('shows a screened-out new password against the new password field', async () 
   expect(current).not.toHaveAttribute('aria-invalid', 'true')
 })
 
+it('keeps deletion busy when a dismissed password request settles', async () => {
+  const passwordResponse = createDeferred<unknown>()
+  const deleteResponse = createDeferred<unknown>()
+  changePassword.mockReturnValue(passwordResponse.promise)
+  deleteAccount.mockReturnValue(deleteResponse.promise)
+
+  function Harness() {
+    const [activeDialog, setActiveDialog] = useState<SecurityDialog>('password')
+    return (
+      <>
+        <button onClick={() => setActiveDialog('delete')}>Open account deletion</button>
+        <SecuritySection activeDialog={activeDialog} onClose={() => setActiveDialog('none')} />
+      </>
+    )
+  }
+  render(<Harness />)
+  fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
+    target: { value: 'current-password' },
+  })
+  fireEvent.change(screen.getByLabelText(m.settings_security_new_password()), {
+    target: { value: 'a-strong-new-password' },
+  })
+  fireEvent.change(screen.getByLabelText(m.settings_security_confirm_password()), {
+    target: { value: 'a-strong-new-password' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: m.settings_security_change_password() }))
+  expect(changePassword).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: m.form_cancel() }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Open account deletion' }))
+  const password = screen.getByLabelText(m.settings_security_current_password())
+  fireEvent.change(password, { target: { value: 'current-password' } })
+  const form = password.closest('form')
+  if (!form) throw new Error('Deletion form is missing')
+  fireEvent.submit(form)
+  expect(deleteAccount).toHaveBeenCalledOnce()
+  const submit = screen.getByRole('button', { name: m.settings_security_delete_account() })
+  expect(submit).toBeDisabled()
+
+  await act(async () =>
+    passwordResponse.resolve({
+      data: null,
+      error: { code: 'INVALID_CREDENTIALS', message: 'Refused password.', status: 401 },
+    })
+  )
+  expect(submit).toBeDisabled()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+  await act(async () =>
+    deleteResponse.resolve({
+      data: null,
+      error: { code: 'INVALID_CREDENTIALS', message: 'Refused deletion.', status: 401 },
+    })
+  )
+  expect(submit).toBeEnabled()
+  expect(screen.getByRole('alert')).toHaveTextContent('Refused deletion.')
+})
+
+it.each(['password', 'delete'] as const)(
+  'ignores duplicate %s form submissions before React disables the controls',
+  async (activeDialog) => {
+    const response = createDeferred<unknown>()
+    const request = activeDialog === 'password' ? changePassword : deleteAccount
+    request.mockReturnValue(response.promise)
+    renderSecurity({ activeDialog })
+    const password = screen.getByLabelText(m.settings_security_current_password())
+    fireEvent.change(password, { target: { value: 'current-password' } })
+    if (activeDialog === 'password') {
+      fireEvent.change(screen.getByLabelText(m.settings_security_new_password()), {
+        target: { value: 'a-strong-new-password' },
+      })
+      fireEvent.change(screen.getByLabelText(m.settings_security_confirm_password()), {
+        target: { value: 'a-strong-new-password' },
+      })
+    }
+    const form = password.closest('form')
+    if (!form) throw new Error('Security form is missing')
+    act(() => {
+      fireEvent.submit(form)
+      fireEvent.submit(form)
+    })
+    expect(request).toHaveBeenCalledOnce()
+
+    await act(async () =>
+      response.resolve({
+        data: null,
+        error: { code: 'INVALID_CREDENTIALS', message: 'Refused password.', status: 401 },
+      })
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Refused password.')
+  }
+)
+
 it('clears password values and errors when the dialog closes', async () => {
   function Harness() {
     const [open, setOpen] = useState(true)
     return (
       <>
         <button onClick={() => setOpen(true)}>Open password dialog</button>
-        <SecuritySection passwordOpen={open} onPasswordOpenChange={setOpen} />
+        <SecuritySection activeDialog={open ? 'password' : 'none'} onClose={() => setOpen(false)} />
       </>
     )
   }
@@ -298,7 +391,7 @@ it('does not restore stale values or feedback after a pending password request f
     return (
       <>
         <button onClick={() => setOpen(true)}>Open password dialog</button>
-        <SecuritySection passwordOpen={open} onPasswordOpenChange={setOpen} />
+        <SecuritySection activeDialog={open ? 'password' : 'none'} onClose={() => setOpen(false)} />
       </>
     )
   }
@@ -352,7 +445,7 @@ it.each([
     return (
       <>
         <button onClick={() => setOpen(true)}>Open password dialog</button>
-        <SecuritySection passwordOpen={open} onPasswordOpenChange={setOpen} />
+        <SecuritySection activeDialog={open ? 'password' : 'none'} onClose={() => setOpen(false)} />
       </>
     )
   }
@@ -401,7 +494,10 @@ it.each(['Escape', 'backdrop'] as const)(
       return (
         <>
           <button onClick={() => setOpen(true)}>Open password dialog</button>
-          <SecuritySection passwordOpen={open} onPasswordOpenChange={setOpen} />
+          <SecuritySection
+            activeDialog={open ? 'password' : 'none'}
+            onClose={() => setOpen(false)}
+          />
         </>
       )
     }
@@ -450,7 +546,7 @@ it('deletes the account, confirms it, and returns to sign-in only when asked', a
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   deleteAccount.mockResolvedValue({ data: { ok: true, signedOut: true }, error: null })
-  renderSecurity({ deleteOpen: true })
+  renderSecurity({ activeDialog: 'delete' })
   expect(screen.getByRole('dialog')).toHaveTextContent(
     m.settings_security_delete_account_description()
   )
@@ -482,7 +578,7 @@ it('keeps an Owner signed in and explains the ownership transfer', async () => {
       status: 409,
     },
   })
-  renderSecurity({ deleteOpen: true })
+  renderSecurity({ activeDialog: 'delete' })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
   })
@@ -501,7 +597,7 @@ it('shows a wrong deletion password against the field and sends nothing else', a
       status: 403,
     },
   })
-  renderSecurity({ deleteOpen: true })
+  renderSecurity({ activeDialog: 'delete' })
   const current = screen.getByLabelText(m.settings_security_current_password())
   fireEvent.change(current, { target: { value: 'wrong-password' } })
   fireEvent.click(screen.getByRole('button', { name: m.settings_security_delete_account() }))
@@ -521,7 +617,7 @@ it('returns to sign-in after a committed deletion whose follow-up failed', async
       status: 503,
     },
   })
-  renderSecurity({ deleteOpen: true })
+  renderSecurity({ activeDialog: 'delete' })
   fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
     target: { value: 'current-password' },
   })
@@ -534,12 +630,12 @@ it('returns to sign-in after a committed deletion whose follow-up failed', async
 })
 
 it('shows an Owner the transfer step and a link to Team & access instead of the password form', async () => {
-  const onDeleteOpenChange = vi.fn()
+  const onClose = vi.fn()
   render(
     <MemoryRouter initialEntries={['/account']}>
       <AuthContext.Provider value={passwordAuth}>
         <PermissionContext.Provider value={permissionValue('owner')}>
-          <SecuritySection deleteOpen onDeleteOpenChange={onDeleteOpenChange} />
+          <SecuritySection activeDialog="delete" onClose={onClose} />
         </PermissionContext.Provider>
       </AuthContext.Provider>
       <LocationProbe />
@@ -556,14 +652,14 @@ it('shows an Owner the transfer step and a link to Team & access instead of the 
   expect(teamLink.closest('button')).toBeNull()
   await userEvent.click(teamLink)
   expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/team$/)
-  expect(onDeleteOpenChange).toHaveBeenCalledWith(false)
+  expect(onClose).toHaveBeenCalledOnce()
   expect(deleteAccount).not.toHaveBeenCalled()
 })
 
 it.each(['admin', 'editor', 'viewer'] as const)(
   'asks a %s for their password before deleting the account',
   (role) => {
-    renderSecurity({ deleteOpen: true, role })
+    renderSecurity({ activeDialog: 'delete', role })
     expect(screen.getByLabelText(m.settings_security_current_password())).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: m.settings_security_delete_account() })
@@ -577,7 +673,7 @@ it('asks an Owner for the password while their role is still pending', () => {
     <MemoryRouter>
       <AuthContext.Provider value={passwordAuth}>
         <PermissionContext.Provider value={permissionValue('owner', 'pending')}>
-          <SecuritySection deleteOpen />
+          <SecuritySection activeDialog="delete" onClose={() => {}} />
         </PermissionContext.Provider>
       </AuthContext.Provider>
     </MemoryRouter>

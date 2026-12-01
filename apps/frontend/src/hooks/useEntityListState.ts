@@ -1,9 +1,19 @@
 import { useState } from 'react'
 
-/** Keep create mode and the selected edit or delete-confirmation row for an entity list. */
+type EntityListDialog<T> =
+  | { kind: 'idle' }
+  | { kind: 'creating' }
+  | { kind: 'editing'; item: T }
+  | { kind: 'confirming'; item: T }
+
+/** Coordinates the single active create, edit or removal dialog for an entity list. */
 export function useEntityListState<T>() {
-  const [creating, setCreating] = useState(false)
-  const [editing, setEditing] = useState<T | null>(null)
-  const [confirming, setConfirming] = useState<T | null>(null)
-  return { creating, setCreating, editing, setEditing, confirming, setConfirming }
+  const [dialog, setDialog] = useState<EntityListDialog<T>>({ kind: 'idle' })
+  return {
+    dialog,
+    create: () => setDialog({ kind: 'creating' }),
+    edit: (item: T) => setDialog({ kind: 'editing', item }),
+    confirm: (item: T) => setDialog({ kind: 'confirming', item }),
+    close: () => setDialog((current) => (current === dialog ? { kind: 'idle' } : current)),
+  }
 }

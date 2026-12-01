@@ -8,6 +8,7 @@ import { Avatar, ListPage } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SecuritySection } from '@/components/settings/SecuritySection'
+import type { SecurityDialog } from '@/components/settings/SecuritySection'
 import { SettingsSection } from '@/components/settings/SettingsSection'
 
 function resolveIdentity(auth: ReturnType<typeof useAuth>) {
@@ -44,8 +45,7 @@ function EmailCell({ email }: { email: string | undefined }) {
 export function AccountView() {
   const auth = useAuth()
   const { name, email, imageUrl } = resolveIdentity(auth)
-  const [passwordOpen, setPasswordOpen] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [activeDialog, setActiveDialog] = useState<SecurityDialog>('none')
 
   return (
     <ListPage title={m.account_title()} wide>
@@ -91,7 +91,7 @@ export function AccountView() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => setPasswordOpen(true)}
+                        onClick={() => setActiveDialog('password')}
                       >
                         {m.settings_security_change_password()}
                       </Button>
@@ -99,7 +99,7 @@ export function AccountView() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => setDeleteOpen(true)}
+                        onClick={() => setActiveDialog('delete')}
                       >
                         {m.settings_security_delete_account()}
                       </Button>
@@ -114,12 +114,7 @@ export function AccountView() {
             </table>
           </div>
         </SettingsSection>
-        <SecuritySection
-          passwordOpen={passwordOpen}
-          onPasswordOpenChange={setPasswordOpen}
-          deleteOpen={deleteOpen}
-          onDeleteOpenChange={setDeleteOpen}
-        />
+        <SecuritySection activeDialog={activeDialog} onClose={() => setActiveDialog('none')} />
       </div>
     </ListPage>
   )

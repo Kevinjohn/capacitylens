@@ -172,17 +172,10 @@ function createResendInvite({
 }
 
 /** Holds the invitation draft and binds its actions to the member directory. */
-export function useMemberInvites() {
+export function useMemberInvites(closeInviteDialog: () => void) {
   const [inviteRole, setInviteRole] = useState<InvitationRole>('editor')
   const [invitationPreauthorizedEmail, setInvitationPreauthorizedEmail] = useState('')
-  const [inviteDialogOpen, setInviteDialogOpen] = useState(false)
-  const openInviteDialog = useCallback(() => setInviteDialogOpen(true), [])
-  const closeInviteDialog = useCallback(() => setInviteDialogOpen(false), [])
-  // Losing invite access hides the panel, so also close the dialog rather than reopen it later.
-  const resetInviteDraft = useCallback(() => {
-    setInvitationPreauthorizedEmail('')
-    closeInviteDialog()
-  }, [closeInviteDialog])
+  const resetInviteDraft = useCallback(() => setInvitationPreauthorizedEmail(''), [])
 
   const createActions = (dependencies: MemberInviteDependencies) => ({
     submitInvite: createSubmitInvite({
@@ -200,9 +193,6 @@ export function useMemberInvites() {
     setInviteRole,
     invitationPreauthorizedEmail,
     setInvitationPreauthorizedEmail,
-    inviteDialogOpen,
-    openInviteDialog,
-    closeInviteDialog,
     resetInviteDraft,
     createActions,
   }

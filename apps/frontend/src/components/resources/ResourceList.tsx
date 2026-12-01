@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { Resource, ResourceKind } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import { useEntityListState } from '@/hooks/useEntityListState'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { resolveResourceDisplayName } from '@/lib/metadata'
 import { ListPage } from '@/components/common/ui'
@@ -12,60 +11,63 @@ import { ResourceListContent } from './ResourceListContent'
 import { useResourceListModel } from './useResourceListModel'
 import { ArchivedEntitySection } from '@/components/common/ArchivedEntitySection'
 
+type ResourceDialog =
+  | { kind: 'idle' }
+  | { kind: 'creating'; resourceKind: ResourceKind }
+  | { kind: 'editing'; resource: Resource }
+  | { kind: 'confirming'; resource: Resource }
+
 /** Shows scoped people and external resources using the resource list model. */
 export function ResourceList() {
   const model = useResourceListModel()
   const { archive } = useLifecycleOperations()
-  const { editing, setEditing, confirming, setConfirming } = useEntityListState<Resource>()
-  const externalState = useEntityListState<Resource>()
-  const [creatingKind, setCreatingKind] = useState<ResourceKind | null>(null)
+  const [dialog, setDialog] = useState<ResourceDialog>({ kind: 'idle' })
+  const create = (resourceKind: ResourceKind) => setDialog({ kind: 'creating', resourceKind })
+  const edit = (resource: Resource) => setDialog({ kind: 'editing', resource })
+  const confirm = (resource: Resource) => setDialog({ kind: 'confirming', resource })
+  const close = () => setDialog((current) => (current === dialog ? { kind: 'idle' } : current))
   return (
     <ListPage
       title={m.list_resources_title()}
       addLabel={m.list_resources_add()}
-      onAdd={() => setCreatingKind('person')}
+      onAdd={() => create('person')}
     >
       <ResourceListContent
         model={model}
-        onAdd={setCreatingKind}
-        onEdit={setEditing}
-        onRequestArchive={setConfirming}
-        onAddExternal={() => externalState.setCreating(true)}
-        onEditExternal={externalState.setEditing}
-        onRequestExternalArchive={externalState.setConfirming}
+        onAdd={create}
+        onEdit={edit}
+        onRequestArchive={confirm}
+        onAddExternal={() => create('external')}
+        onEditExternal={edit}
+        onRequestExternalArchive={confirm}
       />
       <ArchivedEntitySection entity="resources" />
-      {creatingKind && <ResourceForm kind={creatingKind} onClose={() => setCreatingKind(null)} />}
-      {editing && <ResourceForm resource={editing} onClose={() => setEditing(null)} />}
-      {confirming && (
+      {dialog.kind === 'creating' &&
+        (dialog.resourceKind === 'external' ? (
+          <ExternalForm onClose={close} />
+        ) : (
+          <ResourceForm key={dialog.resourceKind} kind={dialog.resourceKind} onClose={close} />
+        ))}
+      {dialog.kind === 'editing' &&
+        (dialog.resource.kind === 'external' ? (
+          <ExternalForm key={dialog.resource.id} resource={dialog.resource} onClose={close} />
+        ) : (
+          <ResourceForm key={dialog.resource.id} resource={dialog.resource} onClose={close} />
+        ))}
+      {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog
-          item={confirming}
+          key={dialog.resource.id}
+          item={dialog.resource}
           removal="archive"
           title={m.list_resources_archive_title()}
           message={m.list_resources_archive_message({
-            name: resolveResourceDisplayName(confirming),
+            name:
+              dialog.resource.kind === 'external'
+                ? (dialog.resource.name ?? dialog.resource.jobTitle)
+                : resolveResourceDisplayName(dialog.resource),
           })}
           remove={(resource) => archive('resources', resource.id)}
-          onClose={() => setConfirming(null)}
-        />
-      )}
-      {externalState.creating && <ExternalForm onClose={() => externalState.setCreating(false)} />}
-      {externalState.editing && (
-        <ExternalForm
-          resource={externalState.editing}
-          onClose={() => externalState.setEditing(null)}
-        />
-      )}
-      {externalState.confirming && (
-        <ConfirmRemoveDialog
-          item={externalState.confirming}
-          removal="archive"
-          title={m.list_resources_archive_title()}
-          message={m.list_resources_archive_message({
-            name: externalState.confirming.name ?? externalState.confirming.jobTitle,
-          })}
-          remove={(resource) => archive('resources', resource.id)}
-          onClose={() => externalState.setConfirming(null)}
+          onClose={close}
         />
       )}
     </ListPage>

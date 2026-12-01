@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { AppData, ID } from '@capacitylens/shared/types/entities'
 import { useStore } from '@/store/useStore'
@@ -7,8 +7,10 @@ import { resolvePersonScheduleIdentity, usePersonSchedule } from './usePersonSch
 interface PersonScheduleSelection {
   companyId: ID
   resourceId: ID
-  opener: HTMLButtonElement
 }
+
+type PersonScheduleDrawer =
+  { kind: 'closed' } | { kind: 'open'; selection: PersonScheduleSelection }
 
 /** Coordinates opening and closing a resource schedule drawer. */
 export function usePersonScheduleDrawer({
@@ -18,8 +20,10 @@ export function usePersonScheduleDrawer({
   data: AppData
   fallbackRef: RefObject<HTMLDivElement | null>
 }) {
-  const [selection, setSelection] = useState<PersonScheduleSelection | null>(null)
-  const [open, setOpen] = useState(false)
+  const [drawer, setDrawer] = useState<PersonScheduleDrawer>({ kind: 'closed' })
+  // The sheet restores focus after the schedule selection has been cleared.
+  const openerRef = useRef<HTMLButtonElement | null>(null)
+  const selection = drawer.kind === 'open' ? drawer.selection : null
   const schedule = usePersonSchedule({
     companyId: selection?.companyId ?? null,
     resourceId: selection?.resourceId ?? null,
@@ -37,15 +41,26 @@ export function usePersonScheduleDrawer({
   const viewSchedule = useCallback((resourceId: ID, opener: HTMLButtonElement) => {
     const companyId = useStore.getState().activeCompanyId
     if (!companyId) return
-    setSelection({ companyId, resourceId, opener })
-    setOpen(true)
+    openerRef.current = opener
+    setDrawer({ kind: 'open', selection: { companyId, resourceId } })
+  }, [])
+  const setOpen = useCallback((open: boolean) => {
+    // Opening requires a resource and its trigger, supplied by viewSchedule.
+    if (!open) setDrawer({ kind: 'closed' })
   }, [])
   const restoreFocus = useCallback(() => {
-    if (selection?.opener.isConnected) {
-      selection.opener.focus({ preventScroll: true })
-      return
-    }
-    fallbackRef.current?.focus({ preventScroll: true })
-  }, [fallbackRef, selection])
-  return { open, schedule, setOpen, restoreFocus, titlesByResourceId, viewSchedule }
+    const opener = openerRef.current
+    if (!opener) return
+    openerRef.current = null
+    const target = opener.isConnected ? opener : fallbackRef.current
+    target?.focus({ preventScroll: true })
+  }, [fallbackRef])
+  return {
+    open: drawer.kind === 'open',
+    schedule,
+    setOpen,
+    restoreFocus,
+    titlesByResourceId,
+    viewSchedule,
+  }
 }

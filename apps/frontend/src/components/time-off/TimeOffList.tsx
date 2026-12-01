@@ -118,8 +118,7 @@ export function TimeOffList() {
     resolveWeekStart(state.data, state.activeCompanyId)
   )
   const deleteEntity = useStore((state) => state.deleteTimeOff)
-  const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
-    useEntityListState<TimeOff>()
+  const { dialog, create, edit, confirm, close } = useEntityListState<TimeOff>()
 
   const today = useCompanyToday()
   const currentWeekStart = startOfWeekISO(today, calendarWeekStartsOn)
@@ -138,24 +137,22 @@ export function TimeOffList() {
     <ListPage title={m.list_time_off_title()}>
       <div className="flex flex-col gap-8">
         <CompanyClosureSection />
-        <PersonalTimeOffSection
-          groups={groups}
-          onAdd={() => setCreating(true)}
-          onEdit={setEditing}
-          onDelete={setConfirming}
-        />
+        <PersonalTimeOffSection groups={groups} onAdd={create} onEdit={edit} onDelete={confirm} />
       </div>
 
-      {creating && <TimeOffForm onClose={() => setCreating(false)} />}
-      {editing && <TimeOffForm timeOff={editing} onClose={() => setEditing(null)} />}
-      {confirming && (
+      {dialog.kind === 'creating' && <TimeOffForm onClose={close} />}
+      {dialog.kind === 'editing' && (
+        <TimeOffForm key={dialog.item.id} timeOff={dialog.item} onClose={close} />
+      )}
+      {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog
-          item={confirming}
+          key={dialog.item.id}
+          item={dialog.item}
           removal="delete"
           title={m.list_time_off_delete_title()}
           message={m.list_time_off_delete_message()}
           remove={(timeOff) => deleteEntity(timeOff.id)}
-          onClose={() => setConfirming(null)}
+          onClose={close}
         />
       )}
     </ListPage>

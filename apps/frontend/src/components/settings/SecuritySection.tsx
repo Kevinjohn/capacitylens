@@ -81,43 +81,32 @@ function CompletedDialog({ title, viewModel }: { title: string; viewModel: ViewM
   )
 }
 
-function PasswordDialog({
-  open,
-  onOpenChange,
-  viewModel,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  viewModel: ViewModel
-}) {
-  const close = () => onOpenChange(false)
+function PasswordDialog({ onClose, viewModel }: { onClose: () => void; viewModel: ViewModel }) {
   const password = viewModel.password
-  if (open && viewModel.completed?.kind === 'password') {
+  if (viewModel.completed?.kind === 'password') {
     return <CompletedDialog title={m.settings_security_change_password()} viewModel={viewModel} />
   }
   return (
-    open && (
-      <FormDialog
-        title={m.settings_security_change_password()}
-        onClose={close}
-        onSubmit={() => void password.submit()}
-        warnOnDirty={false}
-        footer={
-          <FormButtons
-            onCancel={close}
-            submitLabel={m.settings_security_change_password()}
-            disabled={
-              viewModel.busy ||
-              !password.currentPassword ||
-              !password.newPassword ||
-              !password.confirmPassword
-            }
-          />
-        }
-      >
-        <PasswordForm viewModel={viewModel} />
-      </FormDialog>
-    )
+    <FormDialog
+      title={m.settings_security_change_password()}
+      onClose={onClose}
+      onSubmit={() => void password.submit()}
+      warnOnDirty={false}
+      footer={
+        <FormButtons
+          onCancel={onClose}
+          submitLabel={m.settings_security_change_password()}
+          disabled={
+            viewModel.busy ||
+            !password.currentPassword ||
+            !password.newPassword ||
+            !password.confirmPassword
+          }
+        />
+      }
+    >
+      <PasswordForm viewModel={viewModel} />
+    </FormDialog>
   )
 }
 
@@ -151,99 +140,91 @@ function OwnerDeletionDialog({ onClose }: { onClose: () => void }) {
 }
 
 function DeleteAccountDialog({
-  open,
-  onOpenChange,
+  onClose,
   viewModel,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
   viewModel: ViewModel
 }) {
-  const close = () => onOpenChange(false)
   const { deletion, fieldError } = viewModel
   const role = useRole()
   const permissionStatus = usePermissionStatus()
-  if (open && viewModel.completed?.kind === 'deletion') {
+  if (viewModel.completed?.kind === 'deletion') {
     return <CompletedDialog title={m.settings_security_delete_account()} viewModel={viewModel} />
   }
   // The server still refuses a sole Owner (E_ACCESS_CONTROL_LAST_OWNER); this only saves the
   // Owner a password confirmation that could not succeed.
-  if (open && permissionStatus === 'resolved' && role === 'owner') {
-    return <OwnerDeletionDialog onClose={close} />
+  if (permissionStatus === 'resolved' && role === 'owner') {
+    return <OwnerDeletionDialog onClose={onClose} />
   }
   return (
-    open && (
-      <FormDialog
-        title={m.settings_security_delete_account()}
-        description={m.settings_security_delete_account_description()}
-        onClose={close}
-        onSubmit={() => void deletion.submit()}
-        warnOnDirty={false}
-        footer={
-          <>
-            <Button size="sm" type="button" variant="outline" onClick={close}>
-              {m.form_cancel()}
-            </Button>
-            <Button
-              size="sm"
-              type="submit"
-              variant="destructive"
-              disabled={viewModel.busy || !deletion.currentPassword}
-            >
-              {m.settings_security_delete_account()}
-            </Button>
-          </>
-        }
-      >
-        <TextField
-          label={m.settings_security_current_password()}
-          type="password"
-          maxLength={null}
-          autoComplete="current-password"
-          autoFocus
-          required
-          layout="label-control"
-          value={deletion.currentPassword}
-          onChange={deletion.setCurrentPassword}
-          invalid={fieldError.errorField === 'current'}
-          describedById={fieldError.errorId}
-        />
-        <FieldError id={fieldError.errorId}>{fieldError.error}</FieldError>
-        <RequiredLegend />
-      </FormDialog>
-    )
+    <FormDialog
+      title={m.settings_security_delete_account()}
+      description={m.settings_security_delete_account_description()}
+      onClose={onClose}
+      onSubmit={() => void deletion.submit()}
+      warnOnDirty={false}
+      footer={
+        <>
+          <Button size="sm" type="button" variant="outline" onClick={onClose}>
+            {m.form_cancel()}
+          </Button>
+          <Button
+            size="sm"
+            type="submit"
+            variant="destructive"
+            disabled={viewModel.busy || !deletion.currentPassword}
+          >
+            {m.settings_security_delete_account()}
+          </Button>
+        </>
+      }
+    >
+      <TextField
+        label={m.settings_security_current_password()}
+        type="password"
+        maxLength={null}
+        autoComplete="current-password"
+        autoFocus
+        required
+        layout="label-control"
+        value={deletion.currentPassword}
+        onChange={deletion.setCurrentPassword}
+        invalid={fieldError.errorField === 'current'}
+        describedById={fieldError.errorId}
+      />
+      <FieldError id={fieldError.errorId}>{fieldError.error}</FieldError>
+      <RequiredLegend />
+    </FormDialog>
   )
 }
 
-/** Presents the signed-in identity's password change and account deletion dialogs. */
-export function SecuritySection({
-  passwordOpen = false,
-  onPasswordOpenChange = () => {},
-  deleteOpen = false,
-  onDeleteOpenChange = () => {},
+/** Security dialogs available to a signed-in identity. */
+export type SecurityDialog = 'none' | 'password' | 'delete'
+
+function ActiveSecurityDialog({
+  activeDialog,
+  onClose,
 }: {
-  passwordOpen?: boolean
-  onPasswordOpenChange?: (open: boolean) => void
-  deleteOpen?: boolean
-  onDeleteOpenChange?: (open: boolean) => void
+  activeDialog: Exclude<SecurityDialog, 'none'>
+  onClose: () => void
 }) {
   const viewModel = useSecurityViewModel()
-  const changePasswordOpen = (open: boolean) => {
-    if (!open) viewModel.password.reset()
-    onPasswordOpenChange(open)
-  }
-  const changeDeleteOpen = (open: boolean) => {
-    if (!open) viewModel.deletion.reset()
-    onDeleteOpenChange(open)
-  }
-  return (
-    <>
-      <PasswordDialog open={passwordOpen} onOpenChange={changePasswordOpen} viewModel={viewModel} />
-      <DeleteAccountDialog
-        open={deleteOpen}
-        onOpenChange={changeDeleteOpen}
-        viewModel={viewModel}
-      />
-    </>
+  return activeDialog === 'password' ? (
+    <PasswordDialog onClose={onClose} viewModel={viewModel} />
+  ) : (
+    <DeleteAccountDialog onClose={onClose} viewModel={viewModel} />
   )
+}
+
+/** Presents one security dialog and scopes its inputs and request to that opening. */
+export function SecuritySection({
+  activeDialog,
+  onClose,
+}: {
+  activeDialog: SecurityDialog
+  onClose: () => void
+}) {
+  if (activeDialog === 'none') return null
+  return <ActiveSecurityDialog key={activeDialog} activeDialog={activeDialog} onClose={onClose} />
 }
