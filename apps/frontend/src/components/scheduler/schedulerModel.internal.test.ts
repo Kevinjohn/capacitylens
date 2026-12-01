@@ -170,7 +170,7 @@ describe('all-projects allocation effective project', () => {
   })
 })
 
-type BuildDanglingOptions = { filters?: ReturnType<typeof buildEmptyFilters> }
+type BuildDanglingOptions = { filters?: Parameters<typeof buildSchedulerModel>[0]['filters'] }
 describe('built-in Internal client bucketing + filter', () => {
   const internalId = 'c-internal'
 

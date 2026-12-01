@@ -16,7 +16,7 @@ import { buildSchedulerModel } from '@/components/scheduler/schedulerModel'
 import type { GroupModel } from '@/components/scheduler/schedulerModel'
 
 interface SchedulerModelTestInput {
-  filters?: ReturnType<typeof buildEmptyFilters> | undefined
+  filters?: Parameters<typeof buildSchedulerModel>[0]['filters'] | undefined
   disciplinesEnabled?: boolean | undefined
   placeholdersEnabled?: boolean | undefined
   externalEnabled?: boolean | undefined
