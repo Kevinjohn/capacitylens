@@ -391,6 +391,7 @@ test.group('native read-only masquerade', (group) => {
   test('uses the target role for reads, real actor for audit, and explicit end restores access', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, ownerId, targetId, owner } = await fixture(client)
     await ClientFactory.merge({
@@ -479,7 +480,7 @@ test.group('native read-only masquerade', (group) => {
       .json({})
       .send()
     deniedAnonymise.assertStatus(403)
-    assert.lengthOf(await db.from('audit_entries').where('operation', 'anonymise'), auditCount)
+    await dbAssert.assertHas('audit_entries', { operation: 'anonymise' }, auditCount)
     const read = await asUser(
       client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
       owner

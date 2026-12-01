@@ -252,6 +252,7 @@ test.group('atomic ownership transfer', (group) => {
   test('masquerade is read-only and command identities are scoped to each actor', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { ownerId, adminId, ownerCookie, adminCookie } = await ownershipFixture(client)
     const command = {
@@ -295,7 +296,7 @@ test.group('atomic ownership transfer', (group) => {
     assert.deepEqual(otherActor.body(), {
       errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
-    assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 1)
+    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 1)
     const reverseProof = await transferProof(client, adminCookie, ownerId)
     const reverse = () =>
       withSessionCookie(
@@ -311,11 +312,10 @@ test.group('atomic ownership transfer', (group) => {
     const replay = await reverse()
     replay.assertStatus(200)
     assert.deepEqual(replay.body().data, reversed.body().data)
-    assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 2)
-    assert.lengthOf(
-      await db
-        .from('request_receipts')
-        .where({ scope_id: 'a-studio', command_id: command['x-account-operation-id'] }),
+    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 2)
+    await dbAssert.assertHas(
+      'request_receipts',
+      { scope_id: 'a-studio', command_id: command['x-account-operation-id'] },
       2
     )
   })
@@ -323,6 +323,7 @@ test.group('atomic ownership transfer', (group) => {
   test('promotion and audit faults roll back both roles and command receipts', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { ownerId, adminId, ownerCookie, now } = await ownershipFixture(client)
     const confirmationId = await transferProof(client, ownerCookie, adminId)
@@ -380,10 +381,7 @@ test.group('atomic ownership transfer', (group) => {
           .where('command_id', `ownership-fault-command-${suffix}`)
           .first()
       )
-      assert.lengthOf(
-        await db.from('audit_entries').where({ operation: 'ownership.transferred' }),
-        0
-      )
+      await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
     }
     await db.rawQuery(
       `CREATE TRIGGER fail_owner_promotion BEFORE UPDATE OF role ON memberships WHEN OLD.user_id = '${adminId}' AND NEW.role = 'owner' BEGIN SELECT RAISE(ABORT, 'forced promotion failure'); END`
@@ -423,6 +421,7 @@ test.group('atomic ownership transfer', (group) => {
   test('two distinct concurrent commands produce one swap and one refused stale access', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
     const confirmationId = await transferProof(client, ownerCookie, adminId)
@@ -439,8 +438,9 @@ test.group('atomic ownership transfer', (group) => {
         .send()
     const responses = await Promise.all([request('first'), request('second')])
     assert.deepEqual(responses.map((response) => response.status()).sort(), [200, 403])
-    assert.lengthOf(
-      await db.from('memberships').where({ scope_id: 'a-studio', role: 'owner', status: 'active' }),
+    await dbAssert.assertHas(
+      'memberships',
+      { scope_id: 'a-studio', role: 'owner', status: 'active' },
       1
     )
     const formerOwner = await db
@@ -453,7 +453,7 @@ test.group('atomic ownership transfer', (group) => {
       .first()
     assert.equal(formerOwner.role, 'admin')
     assert.equal(newOwner.role, 'owner')
-    assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 1)
+    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 1)
     assert.lengthOf(
       await db
         .from('request_receipts')
@@ -465,6 +465,7 @@ test.group('atomic ownership transfer', (group) => {
   test('a broken multiple-Owner invariant fails closed before any transfer effect', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
     const confirmationId = await transferProof(client, ownerCookie, adminId)
@@ -497,7 +498,7 @@ test.group('atomic ownership transfer', (group) => {
         .where('command_id', 'ownership-broken-owner-command-0001')
         .first()
     )
-    assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 0)
+    await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
   })
 
   /** Sets the mail host and fakes the mailer; disposing restores both. */

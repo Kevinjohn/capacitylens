@@ -49,7 +49,11 @@ test.group('password sign-in and sessions', (group) => {
     await limiter.clear()
   })
 
-  test('each sign-in is separate and sign-out ends only its own', async ({ client, assert }) => {
+  test('each sign-in is separate and sign-out ends only its own', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
     const userId = await owner()
     const wrong = await client
       .visit('api.session.store')
@@ -60,7 +64,7 @@ test.group('password sign-in and sessions', (group) => {
     const laptop = await signInThroughRoute(client, email, password)
     const phone = await signInThroughRoute(client, 'Bruce.Wayne@Wayne.example', password)
     assert.equal(phone.userId, userId)
-    assert.lengthOf(await db.from('account_sessions').where('user_id', userId), 2)
+    await dbAssert.assertHas('account_sessions', { user_id: userId }, 2)
     const signedOut = await withSessionCookie(
       client.visit('api.session.destroy'),
       laptop.cookie
@@ -68,7 +72,7 @@ test.group('password sign-in and sessions', (group) => {
     signedOut.assertStatus(200)
     await expectStatus(companies(client, laptop.cookie), 401)
     await expectStatus(companies(client, phone.cookie), 200)
-    assert.lengthOf(await db.from('account_sessions').where('user_id', userId), 1)
+    await dbAssert.assertHas('account_sessions', { user_id: userId }, 1)
   })
 
   test('a late request cannot recreate its database session after sign-out', async ({
@@ -165,6 +169,7 @@ test.group('password sign-in and sessions', (group) => {
   test('a password change ends every sign-in and retires the old password', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const userId = await owner()
     const laptop = await signInThroughRoute(client, email, password)
@@ -182,7 +187,7 @@ test.group('password sign-in and sessions', (group) => {
     assert.deepEqual(changed.body().data, { ok: true, signedOut: true })
     await expectStatus(companies(client, laptop.cookie), 401)
     await expectStatus(companies(client, phone.cookie), 401)
-    assert.lengthOf(await db.from('account_sessions').where('user_id', userId), 0)
+    await dbAssert.assertMissing('account_sessions', { user_id: userId })
     const old = await client
       .visit('api.session.store')
       .header('sec-fetch-site', 'same-origin')
@@ -280,7 +285,7 @@ test.group('password sign-in and sessions', (group) => {
 
   test('signing out with an idle-expired session removes its registry row', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     const userId = await owner()
     const { cookie } = await signInThroughRoute(client, email, password)
@@ -291,7 +296,7 @@ test.group('password sign-in and sessions', (group) => {
     const signedOut = await withSessionCookie(client.visit('api.session.destroy'), cookie).send()
     signedOut.assertStatus(200)
     signedOut.assertBody({ data: { ok: true } })
-    assert.lengthOf(await db.from('account_sessions').where('user_id', userId), 0)
+    await dbAssert.assertMissing('account_sessions', { user_id: userId })
   })
 
   test('a session revoked after request admission refuses the protected write', async ({

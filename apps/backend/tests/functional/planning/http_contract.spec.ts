@@ -328,6 +328,7 @@ test.group('authenticated typed planning transactions', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -426,11 +427,8 @@ test.group('authenticated typed planning transactions', (group) => {
       .send()
     moved.assertStatus(200)
     assert.equal(moved.body().data.revision, 2)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 2)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      2
-    )
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 2)
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 2)
   })
 
   test('the one mutation route commits each of the 38 planning operations', async ({
@@ -633,6 +631,7 @@ test.group('authenticated typed planning transactions', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -686,11 +685,8 @@ test.group('authenticated typed planning transactions', (group) => {
       .send()
     replay.assertStatus(409)
     assert.equal(firstError(replay).code, 'E_MUTATION_ID_REUSED')
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 1)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      1
-    )
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 1)
   })
 
   test("the planning read carries each person's stored avatar whatever the member link", async ({
@@ -764,6 +760,7 @@ test.group('authenticated typed planning transactions', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -810,17 +807,15 @@ test.group('authenticated typed planning transactions', (group) => {
     missing.assertStatus(422)
     assert.isString(validationSentence(missing))
     assert.deepEqual(await readState(companyId, true), before)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 1)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      1
-    )
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 1)
   })
 
   test('same-value update has no audit, commitment marker or revision advance', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -844,11 +839,8 @@ test.group('authenticated typed planning transactions', (group) => {
     response.assertStatus(400)
     assert.equal(firstError(response).code, 'E_NO_CHANGE')
     assert.deepEqual(await readState(companyId, true), before)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      0
-    )
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
+    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
     const current = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie

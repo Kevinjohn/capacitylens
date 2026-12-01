@@ -211,6 +211,7 @@ db.exec('COMMIT')`,
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -236,14 +237,15 @@ db.exec('COMMIT')`,
       await db.rawQuery('DROP TRIGGER planning_audit_failure')
     }
     assert.deepEqual(await readState(companyId, true), before)
-    assert.lengthOf(await db.from('company_planning_revisions').where('company_id', companyId), 0)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
+    await dbAssert.assertMissing('company_planning_revisions', { company_id: companyId })
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
   })
 
   test('competing drafts at one revision permit one commit and never rebase the other', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -265,7 +267,7 @@ db.exec('COMMIT')`,
       firstError(replies.find((reply) => reply.status() === 409)!).code,
       'E_STALE_REVISION'
     )
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 1)
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
     assert.lengthOf(
       await db.from('allocations').whereIn(
         'id',
@@ -284,6 +286,7 @@ db.exec('COMMIT')`,
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -306,17 +309,19 @@ db.exec('COMMIT')`,
       firstError(replies.find((reply) => reply.status() === 409)!).code,
       'E_MUTATION_ID_REUSED'
     )
-    assert.lengthOf(
-      await db.from('planning_mutations').where({ company_id: companyId, mutation_id: mutationId }),
+    await dbAssert.assertHas(
+      'planning_mutations',
+      { company_id: companyId, mutation_id: mutationId },
       1
     )
-    assert.lengthOf(await db.from('allocations').where('id', allocation.id), 1)
+    await dbAssert.assertHas('allocations', { id: allocation.id }, 1)
   })
 
   test('read-only masquerade cannot gain planning write access', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -347,7 +352,7 @@ db.exec('COMMIT')`,
       })
       .send()
     refused.assertStatus(403)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
   })
   for (const invalidation of [
     'actor membership',
@@ -358,6 +363,7 @@ db.exec('COMMIT')`,
       client,
       assert,
       cleanup,
+      db: dbAssert,
     }) => {
       configureAuth(cleanup)
       const owner = await signIn(client)
@@ -405,7 +411,7 @@ db.exec('COMMIT')`,
       assert.equal(lost.status, 409)
       assert.equal(lost.body.errors?.[0]?.code, 'E_MASQUERADE_CONTEXT_CHANGED')
       assert.isUndefined(lost.body.data)
-      assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
+      await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
     })
   }
   for (const invalidation of [
@@ -417,6 +423,7 @@ db.exec('COMMIT')`,
       client,
       assert,
       cleanup,
+      db: dbAssert,
     }) => {
       configureAuth(cleanup)
       const owner = await signIn(client)
@@ -480,7 +487,7 @@ db.exec('COMMIT')`,
         assert.deepEqual(await readState(companyId, true), before)
         assert.deepEqual(await db.from('company_planning_revisions'), revisions)
         assert.deepEqual(await db.from('audit_entries'), audits)
-        assert.lengthOf(await db.from('planning_mutations'), 0)
+        await dbAssert.assertCount('planning_mutations', 0)
       } finally {
         barrier.release()
         service.resolve = original

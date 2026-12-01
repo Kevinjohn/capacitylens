@@ -25,7 +25,12 @@ test.group('authenticated planning operations', (group) => {
     await resetPlanningFixture()
   })
 
-  test('viewer writes and foreign references are refused', async ({ client, assert, cleanup }) => {
+  test('viewer writes and foreign references are refused', async ({
+    client,
+    assert,
+    cleanup,
+    db: dbAssert,
+  }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
     const { cookie: viewerCookie } = await loginAsMember('viewer')
@@ -64,7 +69,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     ).send()
     assert.equal(replyBody(current).revision, 0)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
   })
 
   test('Editor creates public catalogue rows and updates their dependent family', async ({
@@ -212,6 +217,7 @@ test.group('authenticated planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -244,7 +250,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     ).send()
     assert.equal(snapshot.body().data.revision, 0)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
   })
 
   test('an external resource refusal names the supplied reference field', async ({
@@ -986,6 +992,7 @@ test.group('authenticated planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -1006,8 +1013,8 @@ test.group('authenticated planning operations', (group) => {
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
     assert.deepEqual(await readState(companyId, true), before)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
-    assert.lengthOf(await db.from('audit_entries').where('company_id', companyId), 0)
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
+    await dbAssert.assertMissing('audit_entries', { company_id: companyId })
     const current = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie

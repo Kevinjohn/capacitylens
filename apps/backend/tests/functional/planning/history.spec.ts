@@ -593,7 +593,12 @@ test.group('server-held undo and redo', (suite) => {
     assert.lengthOf(await histories(), 0)
   })
 
-  test('the table keeps one bounded row per company', async ({ client, assert, cleanup }) => {
+  test('the table keeps one bounded row per company', async ({
+    client,
+    assert,
+    cleanup,
+    db: dbAssert,
+  }) => {
     configureAuth(cleanup)
     const owner = new Page(client, await cookieFor(client))
     const { id } = await createAllocation(owner)
@@ -617,7 +622,7 @@ test.group('server-held undo and redo', (suite) => {
     }
     const [row] = await histories()
     assert.lengthOf(JSON.parse(row.entries_json).past, HISTORY_LIMIT)
-    assert.lengthOf(await db.from('planning_histories'), 1)
+    await dbAssert.assertCount('planning_histories', 1)
   })
 
   test('stored inverses never leave the server', async ({ client, assert, cleanup }) => {

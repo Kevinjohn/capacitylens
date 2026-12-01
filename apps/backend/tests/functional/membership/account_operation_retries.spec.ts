@@ -83,6 +83,7 @@ test.group('account operation retries', (group) => {
   test('a repeated invitation with a fresh key is refused as pending and sends no second email', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const { owner } = await retryCompany(client)
@@ -105,14 +106,16 @@ test.group('account operation retries', (group) => {
     const throttled = await invite({})
     throttled.assertStatus(429)
     assert.equal(codeOf(throttled), 'E_ACCOUNT_KIT_THROTTLED')
-    assert.lengthOf(await db.from('account_invitations').where('email', invitee), 1)
+    await dbAssert.assertHas('account_invitations', { email: invitee }, 1)
     assert.equal(mail.count(invitee), 1)
-    assert.lengthOf(await db.from('request_receipts'), 0, 'invitations record no receipt')
+    // Invitations record no receipt.
+    await dbAssert.assertCount('request_receipts', 0)
   })
 
   test('a repeated invitation revocation, with the same or a fresh key, is not found', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const { owner } = await retryCompany(client)
@@ -135,13 +138,15 @@ test.group('account operation retries', (group) => {
       repeat.assertStatus(404)
       assert.equal(codeOf(repeat), 'E_ACCOUNT_KIT_INVITATION_NOT_FOUND')
     }
-    assert.lengthOf(await db.from('account_invitations'), 0)
-    assert.lengthOf(await db.from('request_receipts'), 0, 'revocation records no receipt')
+    await dbAssert.assertCount('account_invitations', 0)
+    // Revocation records no receipt.
+    await dbAssert.assertCount('request_receipts', 0)
   })
 
   test('a repeated status change with a fresh key answers the same result without a second effect', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { owner, admin } = await retryCompany(client)
     const suspend = (n: number) =>
@@ -158,10 +163,9 @@ test.group('account operation retries', (group) => {
     const repeat = await suspend(2)
     repeat.assertStatus(200)
     assert.deepEqual(repeat.body().data, first.body().data)
-    assert.lengthOf(
-      await db
-        .from('audit_entries')
-        .where({ operation: 'member.status_changed', entity_id: admin.id }),
+    await dbAssert.assertHas(
+      'audit_entries',
+      { operation: 'member.status_changed', entity_id: admin.id },
       1
     )
   })
@@ -169,6 +173,7 @@ test.group('account operation retries', (group) => {
   test('ownership transfer: a stored key with a new confirmation replays or runs, never conflicts', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { owner, admin } = await retryCompany(client)
     const transfer = (confirmationId: string) =>
@@ -181,7 +186,7 @@ test.group('account operation retries', (group) => {
     const refused = await transfer('00000000-0000-4000-8000-000000000000')
     refused.assertStatus(403)
     assert.equal(codeOf(refused), 'E_PASSWORD_CONFIRMATION_REQUIRED')
-    assert.lengthOf(await db.from('request_receipts'), 0)
+    await dbAssert.assertCount('request_receipts', 0)
 
     const firstProof = await transferConfirmation(client, owner.cookie, admin.id)
     firstProof.assertStatus(200)
@@ -207,6 +212,6 @@ test.group('account operation retries', (group) => {
       .send()
     fresh.assertStatus(403)
     assert.equal(codeOf(fresh), 'E_IDENTITY_AUTHORIZATION_DENIED')
-    assert.lengthOf(await db.from('audit_entries').where('operation', 'ownership.transferred'), 1)
+    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 1)
   })
 })

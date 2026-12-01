@@ -222,6 +222,7 @@ test.group('company member administration', (group) => {
   test('invalid member inputs and unknown fields are rejected without side effects', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -325,7 +326,7 @@ test.group('company member administration', (group) => {
         .where({ company_id: 'a-studio', key: 'member-sign-in-tracking' })
         .first()
     )
-    assert.lengthOf(await db.from('audit_entries').where('company_id', 'a-studio'), 0)
+    await dbAssert.assertMissing('audit_entries', { company_id: 'a-studio' })
     assert.deepEqual(
       await db.from('request_receipts').where('scope_id', 'a-studio').orderBy('id'),
       receipts
@@ -335,6 +336,7 @@ test.group('company member administration', (group) => {
   test('an authorized Admin receives input refusal for direct Owner assignment, but cannot edit the Owner or themselves', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -404,7 +406,7 @@ test.group('company member administration', (group) => {
       .where({ scope_id: 'a-studio', user_id: editorId })
       .first()
     assert.equal(unchangedMember.role, 'editor')
-    assert.lengthOf(await db.from('audit_entries').where({ operation: 'member.role_changed' }), 0)
+    await dbAssert.assertMissing('audit_entries', { operation: 'member.role_changed' })
   })
 
   test('a stale but valid Admin session cannot create another company', async ({

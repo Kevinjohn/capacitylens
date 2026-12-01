@@ -75,6 +75,7 @@ test.group('session-bound allocation restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -89,7 +90,7 @@ test.group('session-bound allocation restoration', (suite) => {
     ).send()
     signedOut.assertStatus(200)
     assert.notExists(await restorationBatch(groupId))
-    assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', groupId), 0)
+    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: groupId })
     const invalidated = await restore(client, owner.cookie, groupId, 2)
     invalidated.assertStatus(401)
     const later = await signInAgain(client, owner.email)
@@ -106,6 +107,7 @@ test.group('session-bound allocation restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -118,7 +120,7 @@ test.group('session-bound allocation restoration', (suite) => {
     const lateDelete = await deleteOne(client, owner.cookie, id!, 1, deleteId)
     lateDelete.assertStatus(409)
     assert.equal(firstError(lateDelete).code, 'E_MUTATION_ID_REUSED')
-    assert.lengthOf(await db.from('deleted_batches'), 1)
+    await dbAssert.assertCount('deleted_batches', 1)
 
     const restoreId = randomUUID()
     const restored = await restore(client, owner.cookie, groupId, 2, restoreId)
@@ -126,7 +128,7 @@ test.group('session-bound allocation restoration', (suite) => {
     const lateRestore = await restore(client, owner.cookie, groupId, 2, restoreId)
     lateRestore.assertStatus(409)
     assert.equal(firstError(lateRestore).code, 'E_MUTATION_ID_REUSED')
-    assert.lengthOf(await db.from('allocations').where('id', id!), 1)
+    await dbAssert.assertHas('allocations', { id: id! }, 1)
     assert.equal(await currentRevision(client, owner.cookie), 3)
     assert.lengthOf(await markers(), 3)
     assert.lengthOf(await planningAudit(), 3)

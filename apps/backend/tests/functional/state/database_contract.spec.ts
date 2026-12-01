@@ -168,7 +168,10 @@ test.group('database contract', (group) => {
       )
     })
 
-  test('physical account deletion cascades only its idempotency receipts', async ({ assert }) => {
+  test('physical account deletion cascades only its idempotency receipts', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     const receipts = [companyIds.dc, companyIds.marvel].map((scopeId) => ({
       id: `receipt-${scopeId}`,
       scope_id: scopeId,
@@ -182,13 +185,8 @@ test.group('database contract', (group) => {
       updated_at: stamp,
     }))
     await db.table('request_receipts').insert(receipts)
-    assert.lengthOf(
-      await db.from('request_receipts').whereIn(
-        'id',
-        receipts.map((row) => row.id)
-      ),
-      2
-    )
+    await dbAssert.assertHas('request_receipts', { id: receipts[0]!.id }, 1)
+    await dbAssert.assertHas('request_receipts', { id: receipts[1]!.id }, 1)
     await db.from('companies').where('id', companyIds.dc).delete()
     assert.isNull(await db.from('request_receipts').where('id', receipts[0]!.id).first())
     assert.isNotNull(await db.from('request_receipts').where('id', receipts[1]!.id).first())

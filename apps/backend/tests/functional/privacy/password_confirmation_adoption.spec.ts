@@ -31,7 +31,11 @@ test.group('package proof adoption boundaries', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(() => clearIdentities())
 
-  test('a foreign Origin is refused on password proof issuance', async ({ client, assert }) => {
+  test('a foreign Origin is refused on password proof issuance', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
     const response = await signedInAs(
       client.visit('api.password_confirmations.store'),
       await seedDataOwner()
@@ -44,7 +48,7 @@ test.group('package proof adoption boundaries', (group) => {
     assert.deepEqual(response.body(), {
       errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
     })
-    assert.lengthOf(await db.from('password_confirmations'), 0)
+    await dbAssert.assertCount('password_confirmations', 0)
   })
 
   for (const gate of ['unverified', 'unadmitted'] as const) {
@@ -52,6 +56,7 @@ test.group('package proof adoption boundaries', (group) => {
       client,
       assert,
       cleanup,
+      db: dbAssert,
     }) => {
       const { cookie, userId } = await resetAuthenticatedData(client)
       let expected: object
@@ -99,7 +104,7 @@ test.group('package proof adoption boundaries', (group) => {
       response.assertStatus(403)
       assert.deepEqual(response.body(), expected)
       assert.equal(reached, 1, 'the request must reach controller preflight')
-      assert.lengthOf(await db.from('password_confirmations'), 0)
+      await dbAssert.assertCount('password_confirmations', 0)
     })
   }
 
@@ -175,6 +180,7 @@ test.group('package proof adoption boundaries', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const original = hash.verify
@@ -204,7 +210,7 @@ test.group('package proof adoption boundaries', (group) => {
     assert.deepEqual(response.body(), {
       errors: [{ code: 'E_ADMISSION_REQUIRED', message: 'Admission is required', decision }],
     })
-    assert.lengthOf(await db.from('password_confirmations').where('user_id', userId), 0)
+    await dbAssert.assertMissing('password_confirmations', { user_id: userId })
   })
 
   test('overlong missing company scopes keep the complete host refusal in request bodies and match no path route', async ({

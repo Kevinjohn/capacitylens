@@ -28,6 +28,7 @@ test.group('retained planning cleanup', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -47,7 +48,7 @@ test.group('retained planning cleanup', (suite) => {
     signedOut.assertStatus(200)
 
     assert.isNull(await db.from('deleted_batches').where('id', first.groupId).first())
-    assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', first.groupId), 0)
+    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: first.groupId })
     assert.isNull(await db.from('allocations').where('id', first.allocationId).first())
     assert.exists(await db.from('deleted_batches').where('id', second.groupId).first())
     assert.exists(await db.from('allocations').where('id', second.allocationId).first())
@@ -64,6 +65,7 @@ test.group('retained planning cleanup', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -86,10 +88,8 @@ test.group('retained planning cleanup', (suite) => {
 
     assert.isNull(await db.from('deleted_batches').where('id', first.groupId).first())
     assert.isNull(await db.from('deleted_batches').where('id', redone.groupId).first())
-    assert.lengthOf(
-      await db.from('deleted_rows').whereIn('deleted_batch_id', [first.groupId, redone.groupId]),
-      0
-    )
+    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: first.groupId })
+    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: redone.groupId })
     assert.isNull(await db.from('allocations').where('id', first.allocationId).first())
     assert.exists(await db.from('deleted_batches').where('id', other.groupId).first())
     assert.exists(await db.from('allocations').where('id', other.allocationId).first())
@@ -106,6 +106,7 @@ test.group('retained planning cleanup', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -124,7 +125,7 @@ test.group('retained planning cleanup', (suite) => {
 
     assert.equal(pruned.sessions, 1)
     assert.isNull(await db.from('deleted_batches').where('id', expired.groupId).first())
-    assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', expired.groupId), 0)
+    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: expired.groupId })
     assert.isNull(await db.from('allocations').where('id', expired.allocationId).first())
     assert.exists(await db.from('deleted_batches').where('id', live.groupId).first())
     assert.exists(await db.from('allocations').where('id', live.allocationId).first())
@@ -138,6 +139,7 @@ test.group('retained planning cleanup', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -153,7 +155,7 @@ test.group('retained planning cleanup', (suite) => {
 
     for (const deletion of [first, second]) {
       assert.isNull(await db.from('deleted_batches').where('id', deletion.groupId).first())
-      assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', deletion.groupId), 0)
+      await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: deletion.groupId })
       assert.isNull(await db.from('allocations').where('id', deletion.allocationId).first())
     }
     const active = await db.from('allocations').where('id', activeId).first()
@@ -166,6 +168,7 @@ test.group('retained planning cleanup', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     using mail = captureMail()
@@ -191,7 +194,7 @@ test.group('retained planning cleanup', (suite) => {
 
     for (const deletion of [first, second]) {
       assert.isNull(await db.from('deleted_batches').where('id', deletion.groupId).first())
-      assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', deletion.groupId), 0)
+      await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: deletion.groupId })
       assert.isNull(await db.from('allocations').where('id', deletion.allocationId).first())
     }
     const active = await db.from('allocations').where('id', activeId).first()
@@ -262,6 +265,7 @@ test.group('retained planning cleanup', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const owner = await signIn(client)
@@ -275,10 +279,7 @@ test.group('retained planning cleanup', (suite) => {
     await db.from('users').where('id', owner.userId).delete()
 
     assert.isNull(await db.from('deleted_batches').where('id', deletedWithIdentity.groupId).first())
-    assert.lengthOf(
-      await db.from('deleted_rows').where('deleted_batch_id', deletedWithIdentity.groupId),
-      0
-    )
+    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: deletedWithIdentity.groupId })
     assert.isNull(
       await db.from('allocations').where('id', deletedWithIdentity.allocationId).first()
     )
