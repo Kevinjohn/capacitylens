@@ -4,6 +4,7 @@ import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
+import access from '#config/access_control'
 import limiter from '@adonisjs/limiter/services/main'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
@@ -59,8 +60,9 @@ test.group('admission and membership completion', (group) => {
     assert.equal(mail.count(person), 0)
   })
 
-  test('a pending person requests admission, an Owner approves, and completion grants the invited role once', async ({
+  test("a pending person requests admission, and the Owner's approval grants the invited role once", async ({
     client: api,
+    db: dbAssert,
     assert,
   }) => {
     const ownerUser = await company()
@@ -84,12 +86,6 @@ test.group('admission and membership completion', (group) => {
     )
     // The SPA reads the cursor from `metadata`; a single page ends with a null cursor.
     assert.deepEqual(pending.body().metadata, { nextCursor: null })
-    const approved = await as(ownerUser).post(
-      api.visit('api.admission_decisions.store', { userId }),
-      { decision: 'approve' }
-    )
-    approved.assertStatus(200)
-    assert.equal(approved.body().data.approval.status, 'approved')
     const revision = async () => {
       const row = await db.from('company_planning_revisions').where('company_id', companyId).first()
       return Number(row?.revision)
@@ -98,16 +94,118 @@ test.group('admission and membership completion', (group) => {
       const me = await as(user).get(api.visit('api.session.show'))
       return me.body().data.membershipRequired
     }
-    assert.isTrue(await membershipRequired())
     const before = await revision()
-    const completed = await as(user).post(api.visit('api.memberships.store'))
-    completed.assertStatus(200)
-    assert.deepEqual(completed.body().data, { companyId, role: 'editor', created: true })
+    const approved = await as(ownerUser).post(
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
+    )
+    approved.assertStatus(200)
+    assert.equal(approved.body().data.approval.status, 'approved')
+    // Approval grants the membership: no join step, and the Owner sees the member at once.
+    await dbAssert.assertHas('memberships', {
+      scope_id: companyId,
+      user_id: userId,
+      role: 'editor',
+      status: 'active',
+    })
+    await dbAssert.assertHas('audit_entries', {
+      company_id: companyId,
+      actor_id: ownerUser.id,
+      operation: 'admission.completed',
+      entity_id: userId,
+    })
     assert.equal(await revision(), before + 1)
+    assert.isFalse(await membershipRequired())
+    // The membership step stays as a fallback and changes nothing now.
     const again = await as(user).post(api.visit('api.memberships.store'))
     assert.deepEqual(again.body().data, { companyId, role: 'editor', created: false })
-    assert.isFalse(await membershipRequired())
+    assert.equal(await revision(), before + 1)
     await expectStatus(planning(api, user), 200)
+  })
+
+  test('approval never restores a suspended membership', async ({
+    client: api,
+    db: dbAssert,
+    assert,
+  }) => {
+    const ownerUser = await company()
+    const userId = await createIdentity(person, { password, admitted: false })
+    await MembershipFactory.merge({
+      scopeId: companyId,
+      userId,
+      role: 'editor',
+      status: 'suspended',
+    }).create()
+    const approved = await as(ownerUser).post(
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
+    )
+    approved.assertStatus(200)
+    assert.equal(approved.body().data.approval.status, 'approved')
+    await dbAssert.assertHas('memberships', {
+      user_id: userId,
+      status: 'suspended',
+      role: 'editor',
+    })
+    await dbAssert.assertMissing('audit_entries', {
+      operation: 'admission.completed',
+      entity_id: userId,
+    })
+  })
+
+  test('approval grants no membership while admission still refuses the person', async ({
+    client: api,
+    db: dbAssert,
+    assert,
+    cleanup,
+  }) => {
+    const ownerUser = await company()
+    const userId = await createIdentity(person, { password, admitted: false })
+    // For example an address whose domain the installation no longer allows.
+    const isAdmitted = admission.isAdmitted
+    admission.isAdmitted = async () => false
+    cleanup(() => {
+      admission.isAdmitted = isAdmitted
+    })
+    const approved = await as(ownerUser).post(
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
+    )
+    approved.assertStatus(200)
+    assert.equal(approved.body().data.approval.status, 'approved')
+    await dbAssert.assertMissing('memberships', { user_id: userId })
+  })
+
+  test('a failed membership grant leaves the committed approval and the membership step', async ({
+    client: api,
+    db: dbAssert,
+    assert,
+    cleanup,
+  }) => {
+    const ownerUser = await company()
+    const userId = await createIdentity(person, { password, admitted: false })
+    const grant = access.memberships.grant
+    access.memberships.grant = async () => {
+      throw new Error('Grant failed.')
+    }
+    cleanup(() => {
+      access.memberships.grant = grant
+    })
+    const approved = await as(ownerUser).post(
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
+    )
+    approved.assertStatus(200)
+    assert.equal(approved.body().data.approval.status, 'approved')
+    await dbAssert.assertMissing('memberships', { user_id: userId })
+    await dbAssert.assertMissing('audit_entries', {
+      operation: 'admission.completed',
+      entity_id: userId,
+    })
+    access.memberships.grant = grant
+    const user = await User.findOrFail(userId)
+    const completed = await as(user).post(api.visit('api.memberships.store'))
+    assert.deepEqual(completed.body().data, { companyId, role: 'viewer', created: true })
   })
 
   test('operator admission recovery preserves credentials after bootstrap stops partway', async ({
@@ -140,18 +238,16 @@ test.group('admission and membership completion', (group) => {
     assert.equal(recoveryUsers.length, 1)
   })
 
-  test('evidence without an assignable role completes as Viewer, never as Owner', async ({
+  test('evidence without an assignable role is granted as Viewer, never as Owner', async ({
     client: api,
-    assert,
+    db: dbAssert,
   }) => {
     const ownerUser = await company()
     const userId = await invitedIdentity('owner')
     await as(ownerUser).post(api.visit('api.admission_decisions.store', { userId }), {
       decision: 'approve',
     })
-    const user = await User.findOrFail(userId)
-    const completed = await as(user).post(api.visit('api.memberships.store'))
-    assert.deepEqual(completed.body().data, { companyId, role: 'viewer', created: true })
+    await dbAssert.assertHas('memberships', { user_id: userId, role: 'viewer', status: 'active' })
   })
 
   test('rejection and revocation deny company data on the next request', async ({
@@ -168,10 +264,6 @@ test.group('admission and membership completion', (group) => {
       withSessionCookie(api.visit('api.planning.show', { companyId }), cookie).send()
     await expectStatus(planningOnSession(), 403)
     await expectStatus(decide('approve'), 200)
-    await expectStatus(
-      withSessionCookie(api.visit('api.memberships.store'), cookie).json({}).send(),
-      200
-    )
     await expectStatus(planningOnSession(), 200)
     await expectStatus(decide('revoke'), 200)
     await expectStatus(planningOnSession(), 403)

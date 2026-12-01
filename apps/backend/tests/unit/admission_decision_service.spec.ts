@@ -21,7 +21,7 @@ test.group('admission decision service', () => {
       },
     } as never)
     cleanup(() => fake.restore())
-    const service = new AdmissionDecisionService()
+    const service = await app.container.make(AdmissionDecisionService)
     const failureOf = async (run: () => Promise<unknown>) => {
       try {
         await run()

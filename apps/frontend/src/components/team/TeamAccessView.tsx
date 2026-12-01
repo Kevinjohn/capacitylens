@@ -193,7 +193,10 @@ export function TeamAccessView() {
       />
 
       {!masqueradeActive && isOwnerOrAdmin(resolvedRole) && (
-        <AdmissionRequestsPanel key={JSON.stringify([activeCompanyId, user?.id])} />
+        <AdmissionRequestsPanel
+          key={JSON.stringify([activeCompanyId, user?.id])}
+          companyId={activeCompanyId}
+        />
       )}
 
       {/* Ownership changes remain an online action of the real Owner, never the masqueraded target. */}
