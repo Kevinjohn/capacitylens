@@ -1,4 +1,4 @@
-import { matchPath, NavLink, useLocation } from 'react-router-dom'
+import { matchPath, NavLink, useLocation } from 'react-router'
 import { useAuth } from '@/auth/authContext'
 import { DEFAULT_COLORS } from '@/lib/palette'
 import { Avatar } from './common/ui'

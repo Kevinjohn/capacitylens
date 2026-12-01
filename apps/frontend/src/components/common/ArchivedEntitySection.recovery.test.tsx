@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
 import { ArchiveRecoverySection } from './ArchivedEntitySection'
 const { recovery, restore } = vi.hoisted(() => ({ recovery: vi.fn(), restore: vi.fn() }))

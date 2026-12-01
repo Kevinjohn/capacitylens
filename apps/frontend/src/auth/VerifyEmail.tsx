@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import {
   MAX_PASSWORD_LENGTH,

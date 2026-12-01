@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, useLayoutEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useStore } from '@/store/useStore'
 import { hasExternalResourcesEnabled, hasPlaceholdersEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'

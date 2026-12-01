@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { SlidersHorizontal, Users } from 'lucide-react'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'

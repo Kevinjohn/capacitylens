@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 
 /** Shows the current route and navigates to a settings deep link when clicked. */
 export function LocationProbe() {

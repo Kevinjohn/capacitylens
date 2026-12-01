@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { AppShell } from './AppShell'
 import { useStore } from '@/store/useStore'
 import { DEFAULT_COMPANY_ID } from '@/test/fixtures'

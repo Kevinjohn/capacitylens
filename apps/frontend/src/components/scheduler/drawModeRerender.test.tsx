@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { memo } from 'react'
 import { act, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { useStore } from '@/store/useStore'
 import { resetStoreWithData, DEFAULT_COMPANY_ID, makeAllocation } from '@/test/fixtures'
 import { schedulerDataset } from '@/test/schedulerTestKit'

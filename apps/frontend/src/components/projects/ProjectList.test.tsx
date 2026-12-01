@@ -16,7 +16,7 @@ import {
   resetStoreWithCompany,
   requireValue,
 } from '@/test/fixtures'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import { AuthContext } from '@/auth/authContext'
 import { queuePlanningPatch } from '@/test/planning/queuePlanningPatch'

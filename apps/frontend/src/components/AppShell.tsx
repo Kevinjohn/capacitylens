@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import type { CSSProperties } from 'react'
-import { matchPath, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { matchPath, Outlet, useLocation, useNavigate } from 'react-router'
 import { GettingStarted } from './GettingStarted'
 import { Toaster } from 'sonner'
 import { useStore } from '@/store/useStore'

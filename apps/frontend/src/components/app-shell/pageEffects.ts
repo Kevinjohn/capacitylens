@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { matchPath } from 'react-router-dom'
+import { matchPath } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { syncLocaleFromCompany } from '@/i18n'
 import { APP_ROUTES } from '@/lib/navLinks'

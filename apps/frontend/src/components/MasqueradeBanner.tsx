@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { useNavigate } from 'react-router-dom'
+import type { useNavigate } from 'react-router'
 import type { buildMasqueradeBannerContent } from './masqueradeBannerContent'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import type { Role } from '@capacitylens/shared/domain/access'
 import { PermissionContext } from '@/auth/permissionContext'
 import { AuthContext } from '@/auth/authContext'

@@ -22,7 +22,7 @@ import {
   resetStoreWithCompany,
   requireValue,
 } from '@/test/fixtures'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import { useState } from 'react'
 import type { ReactNode } from 'react'

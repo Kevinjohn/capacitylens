@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
-import { MemoryRouter, Outlet, Route, RouterProvider, Routes } from 'react-router-dom'
+import { MemoryRouter, Outlet, Route, RouterProvider, Routes } from 'react-router'
+import { flushSync } from 'react-dom'
 import { ActivityList } from './components/activities/ActivityList'
 import { CapacityOverviewRoute, DiagnosticsRoute, RouteLoading, router } from './router'
 import { PermissionContext } from './auth/permissionContext'
@@ -42,7 +43,14 @@ describe('activity route selection', () => {
         await router.navigate(path)
       })
 
-      render(<RouterProvider router={router} />)
+      render(
+        <RouterProvider
+          router={router}
+          flushSync={(callback) => {
+            flushSync(callback)
+          }}
+        />
+      )
       await screen.findByTestId('activity-list-route')
 
       const props = vi.mocked(ActivityList).mock.lastCall?.[0]
@@ -56,7 +64,14 @@ describe('activity route selection', () => {
       await router.navigate('/activities#activity=planning%2Freview')
     })
 
-    render(<RouterProvider router={router} />)
+    render(
+      <RouterProvider
+        router={router}
+        flushSync={(callback) => {
+          flushSync(callback)
+        }}
+      />
+    )
     await screen.findByTestId('activity-list-route')
 
     expect(vi.mocked(ActivityList).mock.lastCall?.[0]).toEqual({
@@ -73,7 +88,14 @@ describe('company date routes', () => {
       await router.navigate('/')
     })
 
-    render(<RouterProvider router={router} />)
+    render(
+      <RouterProvider
+        router={router}
+        flushSync={(callback) => {
+          flushSync(callback)
+        }}
+      />
+    )
 
     expect(screen.queryByText('Wayne schedule')).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Loading…')
@@ -96,7 +118,14 @@ describe('company date routes', () => {
       await router.navigate('/clients')
     })
 
-    render(<RouterProvider router={router} />)
+    render(
+      <RouterProvider
+        router={router}
+        flushSync={(callback) => {
+          flushSync(callback)
+        }}
+      />
+    )
     expect(await screen.findByText('Wayne clients')).toBeInTheDocument()
 
     await act(async () => {
@@ -202,7 +231,14 @@ describe('router not-found recovery', () => {
       await router.navigate('/stale-bookmark-that-does-not-exist')
     })
 
-    render(<RouterProvider router={router} />)
+    render(
+      <RouterProvider
+        router={router}
+        flushSync={(callback) => {
+          flushSync(callback)
+        }}
+      />
+    )
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     expect(screen.getByText('That page does not exist or may have moved.')).toBeInTheDocument()

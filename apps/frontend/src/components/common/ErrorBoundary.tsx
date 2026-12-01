@@ -1,6 +1,6 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
-import { useRouteError } from 'react-router-dom'
+import { useRouteError } from 'react-router'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { reloadPage } from '@/lib/reloadPage'
 import { m } from '@/i18n'

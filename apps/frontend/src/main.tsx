@@ -2,7 +2,8 @@ import { RestorationCleanupDialog } from './components/common/RestorationCleanup
 import { StrictMode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
-import { RouterProvider } from 'react-router-dom'
+import { RouterProvider } from 'react-router'
+import { flushSync } from 'react-dom'
 import 'driver.js/dist/driver.css'
 import './index.css'
 import { router } from './router'
@@ -36,7 +37,12 @@ reactRoot.render(
         <PlanningRefreshLifecycle />
         <AuthProvider onCompanyAccessReady={startData}>
           <QueryCacheLifecycle />
-          <RouterProvider router={router} />
+          <RouterProvider
+            router={router}
+            flushSync={(callback) => {
+              flushSync(callback)
+            }}
+          />
           <RestorationCleanupDialog />
         </AuthProvider>
       </ErrorBoundary>

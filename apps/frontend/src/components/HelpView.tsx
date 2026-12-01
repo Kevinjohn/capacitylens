@@ -1,4 +1,4 @@
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router'
 import { useTourOperation } from '@/hooks/useTourOperation'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'
