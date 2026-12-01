@@ -12,7 +12,7 @@ import {
   signedInAs,
   createFixtureCompanyForOwner,
 } from '#tests/helpers/authenticated_data_fixture'
-import { createUser, signUpAndInThroughRoute } from '#tests/helpers/identities'
+import { createUser, signInThroughRoute, signUpAndInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
 
 test.group('company member access and tracking', (group) => {
@@ -122,11 +122,12 @@ test.group('company member access and tracking', (group) => {
       .json({ status: 'suspended' })
       .send()
     suspended.assertStatus(200)
+    // Suspension ends the member's sign-in, so the next request is signed out rather than refused.
     const blocked = await withSessionCookie(
       client.visit('api.planning.show', { companyId: 'a-studio' }),
       editorCookie
     ).send()
-    blocked.assertStatus(403)
+    blocked.assertStatus(401)
     const restored = await signedInAs(
       client.visit('api.member_status.update', editorMember),
       ownerUser
@@ -134,11 +135,6 @@ test.group('company member access and tracking', (group) => {
       .json({ status: 'active' })
       .send()
     restored.assertStatus(200)
-    const allowed = await withSessionCookie(
-      client.visit('api.planning.show', { companyId: 'a-studio' }),
-      editorCookie
-    ).send()
-    allowed.assertStatus(200)
     const after = await signedInAs(
       client.visit('api.members.index', { companyId: 'a-studio' }),
       ownerUser
@@ -148,6 +144,16 @@ test.group('company member access and tracking', (group) => {
       after.body().data.members.find((member: { userId: string }) => member.userId === editorId)!
         .signInConfirmed
     )
+    const { cookie: restoredCookie } = await signInThroughRoute(
+      client,
+      'clark.kent@wayne.example',
+      password
+    )
+    const allowed = await withSessionCookie(
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
+      restoredCookie
+    ).send()
+    allowed.assertStatus(200)
   })
 
   test('global sign-in does not confirm tracking in a company that suspended the member', async ({
@@ -259,11 +265,22 @@ test.group('company member access and tracking', (group) => {
       .json({ status: 'suspended' })
       .send()
     suspended.assertStatus(200)
-    const unavailable = await withSessionCookie(
-      client.visit('api.session.show'),
-      adminCookie
-    ).send()
-    unavailable.assertStatus(200)
+    const signedOut = await withSessionCookie(client.visit('api.session.show'), adminCookie).send()
+    signedOut.assertStatus(401)
+    // Signing in again gives the suspended Admin a session but no way to set up a second company.
+    const { cookie: suspendedCookie } = await signInThroughRoute(
+      client,
+      'diana.prince@wayne.example',
+      password
+    )
+    const refusedWhileSuspended = await withSessionCookie(
+      client.visit('api.first_company_setup.store'),
+      suspendedCookie
+    )
+      .json({ name: 'Stark Industries' })
+      .send()
+    refusedWhileSuspended.assertStatus(409)
+    refusedWhileSuspended.assertBodyContains({ errors: [{ code: 'E_COMPANY_SETUP_UNAVAILABLE' }] })
     const refused = await signedInAs(client.visit('api.first_company_setup.store'), ownerUser)
       .json({ name: 'Stark Industries' })
       .send()

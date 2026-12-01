@@ -71,7 +71,9 @@ describe('MembersSection — member lifecycle', () => {
 
     await chooseMemberAction(user, edRow, 'member-suspend')
     const dialog = screen.getByRole('alertdialog')
-    expect(within(dialog).getByText(/cannot open this company until/i)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/signed out at once and cannot open this company until/i)
+    ).toBeInTheDocument()
 
     expect(fetchMock.requests.map((request) => request.path)).not.toContainEqual(
       expect.stringContaining('/status')

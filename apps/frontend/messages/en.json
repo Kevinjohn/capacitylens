@@ -218,7 +218,7 @@
   "settings_member_restore": "Restore membership",
   "settings_member_restore_aria": "Restore membership for {member}",
   "settings_suspend_member_title": "Suspend this member?",
-  "settings_suspend_member_message": "{member} cannot open this company until an Owner or Admin restores them. Their role and history are kept.",
+  "settings_suspend_member_message": "{member} is signed out at once and cannot open this company until an Owner or Admin restores them. Their role and history are kept.",
   "settings_restore_member_title": "Restore this member?",
   "settings_restore_member_message": "{member}'s membership becomes active again with its previous role.",
   "settings_members_status_changed": "Member access updated.",
