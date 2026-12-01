@@ -7,7 +7,7 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { AccountUser } from '@kevinjohn/adonisjs-account-kit/types'
 import { DateTime } from 'luxon'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { createIdentity, clearIdentities } from '#tests/helpers/identities'
+import { captureMail, createIdentity, clearIdentities } from '#tests/helpers/identities'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import limiter from '@adonisjs/limiter/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -137,6 +137,8 @@ test.group('authentication outcome events', (group) => {
     const signUpEmail = 'clark.kent@wayne.example'
     await createIdentity(signUpEmail, { name: 'Clark Kent', password })
 
+    // Open sign-up needs mail to confirm the new address.
+    cleanup(captureMail()[Symbol.dispose])
     const previousSignUp = env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP')
     const originalRegister = accountKit.registration.register
     env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', true)
