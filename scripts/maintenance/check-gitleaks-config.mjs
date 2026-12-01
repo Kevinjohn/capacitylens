@@ -22,15 +22,17 @@ const configPath = '.gitleaks.toml'
 const raw = readFileSync(configPath, 'utf8')
 const failures = []
 
-// Exact development fixtures include test app keys, the scaffold example, an idempotency key,
+// Exact development fixtures include test app keys, the scaffold example, idempotency keys,
 // fictional test-account passwords and the e2e drain proxy's header name.
 const developmentValues = [
   'capacitylens-test-key-0123456789abcdef',
   'capacitylens-e2e-key-0123456789abcdef',
   'zKXHe-Ahdb7aPK1ylAJlRgTefktEaACi',
   'ownership-broken-owner-key-0001',
+  'ownership-notify-key-0001',
   'nightwing-secret-2026',
   'kal-el-fortress-2026',
+  'lasso-of-truth-2026',
   'x-capacitylens-e2e-test',
 ]
 
