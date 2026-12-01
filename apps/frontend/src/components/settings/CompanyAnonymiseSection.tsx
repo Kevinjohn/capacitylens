@@ -11,14 +11,15 @@ import { FormDialog } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { SettingsSection } from './SettingsSection'
 
+type Phase = 'idle' | 'confirming' | 'proving' | 'submitting' | 'committed'
+
 /** Confirms anonymising all people against the active native session. */
 export function CompanyAnonymiseSection() {
   const companyId = useStore((state) => state.activeCompanyId)
   const setNotice = useStore((state) => state.setNotice)
   const allowed = useCan('company:anonymise')
-  const [confirming, setConfirming] = useState(false)
-  const [proving, setProving] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [phase, setPhase] = useState<Phase>('idle')
+  // An uncertain outcome may have committed, so only a fresh load is safe from then on.
   const [requiresReload, setRequiresReload] = useState(false)
   const generation = useRef(0)
   const inFlight = useRef(false)
@@ -31,8 +32,7 @@ export function CompanyAnonymiseSection() {
       previous = state.activeCompanyId
       generation.current += 1
       if (leavingCompany) {
-        setProving(false)
-        setConfirming(false)
+        setPhase('idle')
         setRequiresReload(false)
       }
     })
@@ -49,14 +49,16 @@ export function CompanyAnonymiseSection() {
     const isCurrent = () =>
       generation.current === submittedGeneration &&
       useStore.getState().activeCompanyId === companyId
-    setBusy(true)
+    setPhase('submitting')
     const outcome = await runSuspendedReplacement({
       send: () => companyDataRequests.anonymiseCompanyPeople(companyId, confirmationId),
       recovery: 'reload',
     })
     if (outcome.kind === 'committed') {
       setRequiresReload(true)
-      reloadPage()
+      // Say what happened before reloading; a different company in view reloads at once.
+      if (isCurrent()) setPhase('committed')
+      else reloadPage()
       return
     }
     if (outcome.kind === 'uncertain') {
@@ -68,6 +70,7 @@ export function CompanyAnonymiseSection() {
           : resolveErrorMessage(failure.cause)
       if (isCurrent()) {
         setRequiresReload(true)
+        setPhase('confirming')
         setNotice(message, 'error')
       } else reloadPage()
       return
@@ -82,8 +85,7 @@ export function CompanyAnonymiseSection() {
       }
     }
     inFlight.current = false
-    setBusy(false)
-    if (isCurrent()) setConfirming(false)
+    if (isCurrent()) setPhase('idle')
   }
 
   return (
@@ -93,60 +95,78 @@ export function CompanyAnonymiseSection() {
       testId="settings-company-anonymise"
       danger
     >
-      <Button type="button" variant="danger-soft" size="sm" onClick={() => setConfirming(true)}>
+      <Button type="button" variant="danger-soft" size="sm" onClick={() => setPhase('confirming')}>
         {m.settings_company_anonymise_button()}
       </Button>
-      {confirming && !proving && (
+      {phase === 'confirming' && (
         <FormDialog
           title={m.settings_company_anonymise_confirm_title()}
-          description={m.settings_company_anonymise_confirm_body()}
           warnOnDirty={false}
-          onClose={() => {
-            if (busy) return
-            setConfirming(false)
-          }}
+          onClose={() => setPhase('idle')}
           footer={
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setConfirming(false)
-              }}
-              disabled={busy}
-            >
-              {m.form_cancel()}
-            </Button>
+            <>
+              <Button type="button" size="sm" variant="outline" onClick={() => setPhase('idle')}>
+                {m.form_cancel()}
+              </Button>
+              {requiresReload ? (
+                <Button type="button" size="sm" onClick={reloadPage}>
+                  {m.boundary_reload()}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => setPhase('proving')}
+                >
+                  {m.settings_company_anonymise_button()}
+                </Button>
+              )}
+            </>
           }
         >
-          {requiresReload ? (
-            <Button type="button" onClick={reloadPage}>
-              {m.boundary_reload()}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={busy}
-              onClick={() => {
-                setProving(true)
-              }}
-            >
-              {busy ? m.ownership_transfer_working() : m.settings_company_anonymise_button()}
-            </Button>
-          )}
+          <p className="text-sm" data-testid="company-anonymise-consequences">
+            {m.settings_company_anonymise_confirm_body()}
+          </p>
         </FormDialog>
       )}
-      {proving && (
+      {phase === 'proving' && (
         <PasswordConfirmationDialog
           action="anonymise"
           companyId={companyId}
           intent={{}}
-          onConfirmed={(confirmationId) => {
-            setProving(false)
-            void submit(confirmationId)
-          }}
-          onCancel={() => setProving(false)}
+          onConfirmed={(confirmationId) => void submit(confirmationId)}
+          onCancel={() => setPhase('confirming')}
         />
+      )}
+      {phase === 'submitting' && (
+        // Nothing may dismiss this while the request and its reload decision are pending.
+        <FormDialog
+          title={m.settings_company_anonymise_confirm_title()}
+          warnOnDirty={false}
+          onClose={() => {}}
+        >
+          <p role="status" className="text-sm" data-testid="company-anonymise-working">
+            {m.settings_company_anonymise_working()}
+          </p>
+        </FormDialog>
+      )}
+      {phase === 'committed' && (
+        <FormDialog
+          title={m.settings_company_anonymise_done_title()}
+          warnOnDirty={false}
+          onClose={reloadPage}
+          onSubmit={reloadPage}
+          footer={
+            <Button type="submit" size="sm" autoFocus>
+              {m.boundary_reload()}
+            </Button>
+          }
+        >
+          <p role="status" className="text-sm text-ok" data-testid="company-anonymise-done">
+            {m.settings_company_anonymise_done()}
+          </p>
+        </FormDialog>
       )}
     </SettingsSection>
   )
