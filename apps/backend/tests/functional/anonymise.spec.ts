@@ -91,7 +91,7 @@ test.group('company anonymisation', (group) => {
       deleted_batch_id: groupId,
       entity: 'allocations',
       row_id: 'fixture-other-company-allocation',
-      payload_json: JSON.stringify({ kind: 'row' }),
+      row_json: JSON.stringify({ kind: 'row' }),
     })
     await PlanningMutationFactory.merge({
       companyId: 'a-loft',
