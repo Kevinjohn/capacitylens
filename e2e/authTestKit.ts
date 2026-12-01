@@ -1,11 +1,11 @@
 import { expect, request as playwrightRequest } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
 import { DatabaseSync } from 'node:sqlite'
-import { randomBytes, scryptSync } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { existsSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hashFixturePassword } from '../tooling/fixturePassword.mjs'
 import { ports } from '../tooling/ports.mjs'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
@@ -111,37 +111,17 @@ function cookiesOf(setCookie: string): string {
     .join('; ')
 }
 
-let fixturePasswordHash: string | undefined
-
 /**
- * The AdonisJS scrypt PHC string for AUTH_PASSWORD, with the cost settings in
- * `apps/backend/config/hash.ts`, made once per worker.
- */
-function hashFixturePassword(): string {
-  if (fixturePasswordHash) return fixturePasswordHash
-  const base64 = (bytes: Buffer) => bytes.toString('base64').replace(/=+$/, '')
-  const salt = randomBytes(16)
-  const key = scryptSync(AUTH_PASSWORD, salt, 64, {
-    cost: 16384,
-    blockSize: 8,
-    parallelization: 5,
-    maxmem: 33554432,
-  })
-  fixturePasswordHash = `$scrypt$n=16384,r=8,p=5$${base64(salt)}$${base64(key)}`
-  return fixturePasswordHash
-}
-
-/**
- * Gives a signed-up fixture identity AUTH_PASSWORD, standing in for the password its owner would
- * choose on the confirmation page the E2E servers cannot email.
+ * Gives a signed-up fixture identity a password (AUTH_PASSWORD by default), standing in for the
+ * password its owner would choose on the confirmation page the E2E servers cannot email.
  * @throws When the identity is absent.
  */
-export function setFixturePassword(email: string): void {
+export function setFixturePassword(email: string, password = AUTH_PASSWORD): void {
   const db = openAuthE2EDatabase()
   try {
     const updated = db
       .prepare('UPDATE users SET password = ? WHERE lower(email) = ?')
-      .run(hashFixturePassword(), email.toLowerCase())
+      .run(hashFixturePassword(password), email.toLowerCase())
     if (updated.changes !== 1) throw new Error(`Missing E2E fixture identity for ${email}`)
   } finally {
     db.close()
