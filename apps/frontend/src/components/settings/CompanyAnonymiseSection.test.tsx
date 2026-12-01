@@ -168,4 +168,22 @@ describe('CompanyAnonymiseSection', () => {
     })
     expect(reloadPage).not.toHaveBeenCalled()
   })
+
+  it('reloads when the page is left while the request runs and it then commits', async () => {
+    const { unmount } = renderSection()
+    await confirmPassword()
+    unmount()
+    expect(reloadPage).not.toHaveBeenCalled()
+    await settle(committed)
+    expect(reloadPage).toHaveBeenCalledOnce()
+  })
+
+  it('reloads when the page is left from the completed dialog', async () => {
+    const { unmount } = renderSection()
+    await confirmPassword()
+    await settle(committed)
+    expect(reloadPage).not.toHaveBeenCalled()
+    unmount()
+    expect(reloadPage).toHaveBeenCalledOnce()
+  })
 })

@@ -23,10 +23,12 @@ export function CompanyAnonymiseSection() {
   const [requiresReload, setRequiresReload] = useState(false)
   const generation = useRef(0)
   const inFlight = useRef(false)
+  // A commit keeps planning writes suspended until a reload, so leaving the page must reload too.
+  const reloadOnLeave = useRef(false)
 
   useEffect(() => {
     let previous = useStore.getState().activeCompanyId
-    return useStore.subscribe((state) => {
+    const unsubscribe = useStore.subscribe((state) => {
       if (state.activeCompanyId === previous) return
       const leavingCompany = previous !== null
       previous = state.activeCompanyId
@@ -36,6 +38,12 @@ export function CompanyAnonymiseSection() {
         setRequiresReload(false)
       }
     })
+    return () => {
+      unsubscribe()
+      // A request still running settles as no longer current, which reloads on commit.
+      generation.current += 1
+      if (reloadOnLeave.current) reloadPage()
+    }
   }, [])
 
   if (!allowed || !companyId) return null
@@ -57,8 +65,10 @@ export function CompanyAnonymiseSection() {
     if (outcome.kind === 'committed') {
       setRequiresReload(true)
       // Say what happened before reloading; a different company in view reloads at once.
-      if (isCurrent()) setPhase('committed')
-      else reloadPage()
+      if (isCurrent()) {
+        reloadOnLeave.current = true
+        setPhase('committed')
+      } else reloadPage()
       return
     }
     if (outcome.kind === 'uncertain') {
