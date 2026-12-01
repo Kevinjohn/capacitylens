@@ -129,6 +129,11 @@ pnpm run e2e
 With write access you can run this gate on GitHub instead of locally: dispatch the `Validation`
 workflow with `full=true` on the branch. Maintainers do this once for each batch of changes.
 
+After stopping all local browser test workers and their API launchers, you can remove any
+leftover legacy `e2e-worker-<workerPid>.db` files from `apps/backend/tmp/`, along with their
+`-wal`, `-shm`, `.template` and `-mail` siblings. These legacy files have no launcher marker,
+so the automatic cleanup leaves them in place.
+
 A prose-only change needs formatting and a content and link review instead; rebuild the
 documentation when its sources change. Run the focused checks for changed behaviour and preserve
 the security, data-integrity and migration invariants in [DECISIONS.md](DECISIONS.md).

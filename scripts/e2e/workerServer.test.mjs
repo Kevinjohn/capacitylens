@@ -188,17 +188,23 @@ test(
     const worker = startInWorker()
     const killed = await worker.started
     const abandoned = killed.target
+    let groupExited = false
     try {
       assert.equal(await portInUse(killed.apiPort), true)
       assert.equal(processGroupAlive(killed.launcherPid), true)
       worker.child.kill('SIGKILL')
-      await waitUntil(() => apiStopped(killed), 'the killed worker’s API stopped')
+      await waitUntil(async () => {
+        if (!groupExited) groupExited = !processGroupAlive(killed.launcherPid)
+        return groupExited && !(await portInUse(killed.apiPort))
+      }, 'the killed worker’s API stopped')
       assert.equal(existsSync(abandoned.databasePath), true, 'a killed worker runs no teardown')
 
-      const kill = process.kill
       const group = t.mock.method(process, 'kill', (pid, signal) => {
         assert.equal(signal, 0)
-        return pid === -killed.launcherPid ? true : kill(pid, signal)
+        // Simulate an exited owner with a live launcher and leave other markers alone.
+        if (pid === worker.child.pid)
+          throw Object.assign(new Error('The worker exited'), { code: 'ESRCH' })
+        return true
       })
       const interrupt = new Error('stop after the abandoned group check')
       try {
@@ -206,6 +212,7 @@ test(
           startWorkerServer({ apiPort: () => Promise.reject(interrupt) }),
           (error) => error === interrupt
         )
+        assert.ok(group.mock.calls.some(({ arguments: [pid] }) => pid === -killed.launcherPid))
         assert.equal(existsSync(abandoned.databasePath), true)
         assert.equal(existsSync(abandoned.templatePath), true)
       } finally {
@@ -227,7 +234,8 @@ test(
     } finally {
       worker.child.kill('SIGKILL')
       // A server left behind by a failed run must not outlive the test.
-      if (processGroupAlive(killed.launcherPid)) process.kill(-killed.launcherPid, 'SIGKILL')
+      if (!groupExited && processGroupAlive(killed.launcherPid))
+        process.kill(-killed.launcherPid, 'SIGKILL')
     }
   }
 )
