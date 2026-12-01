@@ -8,11 +8,7 @@ import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import type { ScopedEntityKey } from '@capacitylens/shared/types/entities'
 
 /** What the server reports about a transfer document it would import into one company. */
-export interface ImportPreviewSummary {
-  baseRevision: number
-  companyName: string
-  counts: Record<ScopedEntityKey, number>
-}
+export type ImportPreviewSummary = Route.Response<'api.import_previews.store'>['data']
 
 /** The confirmed import of one transfer document into one company. */
 export type ApplyImportInput = Route.Body<'api.imports.store'>
@@ -72,6 +68,8 @@ export const companyDataRequests = {
     if (
       !isRecord(result) ||
       !Number.isSafeInteger(result.baseRevision) ||
+      parseCount(result.imported) === null ||
+      typeof result.changed !== 'boolean' ||
       typeof result.companyName !== 'string' ||
       !counts ||
       SCOPED_KEYS.some((key) => parseCount(counts[key]) === null)
@@ -81,6 +79,8 @@ export const companyDataRequests = {
     // These casts are sound because each value was just checked.
     return {
       baseRevision: result.baseRevision as number,
+      imported: result.imported as number,
+      changed: result.changed,
       companyName: result.companyName,
       counts: Object.fromEntries(SCOPED_KEYS.map((key) => [key, counts[key]])) as Record<
         ScopedEntityKey,
