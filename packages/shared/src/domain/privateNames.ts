@@ -60,18 +60,23 @@ export function buildQuotedContextName(value: string): string {
 
 type PrivateNamedEntity = Client | Project
 const projectedPrivateName = Symbol('projectedPrivateName')
-type ProjectedPrivateName = { [projectedPrivateName]?: string }
+type RawPrivateName = { [projectedPrivateName]?: never }
+type ProjectedPrivateName = { readonly [projectedPrivateName]: string | undefined }
 
 /**
  * Replace one private entity's real name with its quoted code name and clear the raw `codeName`
  * field to null. Public rows are returned unchanged. This is the server's field-level read
  * projection and is also used for write/conflict echoes, so no non-owner response path can drift.
+ * The result type excludes projected rows from raw redaction, including after a structured clone.
  */
+export function redactPrivateName<T extends PrivateNamedEntity>(
+  entity: T & RawPrivateName
+): T & ProjectedPrivateName
 export function redactPrivateName<T extends PrivateNamedEntity>(entity: T): T {
   if (!entity.isPrivate) return entity
   // The symbol survives a row spread and stays out of JSON. Checking its original value also
   // prevents a mutated projection from exposing a subsequently assigned private name.
-  const priorProjection = (entity as ProjectedPrivateName)[projectedPrivateName]
+  const priorProjection = (entity as Partial<ProjectedPrivateName>)[projectedPrivateName]
   if (entity.codeName === null && priorProjection === entity.name) return entity
   const codeName = typeof entity.codeName === 'string' ? entity.codeName : ''
   const name = buildQuotedCodeName(codeName, entity.id)

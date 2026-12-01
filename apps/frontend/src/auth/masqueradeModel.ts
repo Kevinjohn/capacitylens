@@ -143,13 +143,20 @@ export class MasqueradeModel {
     return true
   }
 
-  #failOwnedStart(generation: number, error: unknown): false {
-    if (!this.#ownsRuntime(generation, 'starting')) return false
+  async #failOwnedStart(generation: number, error: unknown): Promise<false> {
+    const runtime = this.#store.masquerade
+    if (
+      runtime.kind !== 'starting' ||
+      runtime.generation !== generation ||
+      this.#generation !== generation
+    ) {
+      return false
+    }
     this.#releaseSuspension()
     this.#store.setMasquerade({ kind: 'inactive' })
-    return this.#fail(
-      error instanceof Error ? error.message : 'View as member could not be started.'
-    )
+    this.#fail(error instanceof Error ? error.message : 'View as member could not be started.')
+    if (runtime.contextRefused) await this.#reconcileStatusAfterContextError()
+    return false
   }
 
   async #finishStartProjection(
@@ -471,7 +478,12 @@ export class MasqueradeModel {
     }
     if (runtime.kind === 'ending') return
     const state = runtime.state
-    if (!state) return
+    if (!state) {
+      // The pending start owns its proof until the request settles. If it is refused, read
+      // status after releasing that ownership instead of adopting an in-flight status reply.
+      if (!runtime.contextRefused) this.#store.setMasquerade({ ...runtime, contextRefused: true })
+      return
+    }
     const { projection } = runtime
     if (!this.#suspendForProjection(projection)) return
     const generation = ++this.#generation

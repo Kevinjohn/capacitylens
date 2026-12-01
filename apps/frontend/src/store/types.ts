@@ -17,13 +17,15 @@ import type { PlanningMutationSuccess } from '@/api/planningContracts'
 /** Runtime state for the current masquerade session. */
 export type MasqueradeRuntimeState =
   | { kind: 'inactive' }
-  | {
+  | ({
       kind: 'starting'
       pending: { companyId: string; targetUserId: string }
-      state?: MasqueradeState
       generation: number
       projection: 'cold' | 'warm'
-    }
+    } & (
+      | { state?: undefined; contextRefused?: true }
+      | { state: MasqueradeState; contextRefused?: never }
+    ))
   | { kind: 'active'; state: MasqueradeState; generation: number; projection: 'warm' }
   | { kind: 'ending'; state: MasqueradeState; generation: number; projection: 'cold' | 'warm' }
 

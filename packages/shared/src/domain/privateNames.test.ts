@@ -1,5 +1,5 @@
 import { NULLABLE_FIELDS } from '../types/nullableFields.js'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { Client } from '../types/entities.js'
 import {
   normalizeCodeName,
@@ -45,13 +45,21 @@ describe('private-name projection', () => {
 
 describe('private-name projection safeguards', () => {
   it('is idempotent for a projected row', () => {
-    const once = redactPrivateName(privateClient)
+    // Exercise the runtime fallback for callers that lose the projection's static type.
+    const once: Client = redactPrivateName(privateClient)
     expect(redactPrivateName(once)).toBe(once)
     expect(redactPrivateName(once).name).toBe('"Nightwing"')
   })
 
+  it('keeps the projection type on a structured clone and excludes it from raw redaction inputs', () => {
+    const projectedCopy = structuredClone(redactPrivateName(privateClient))
+    expect(projectedCopy.name).toBe('"Nightwing"')
+    expectTypeOf(projectedCopy).toMatchTypeOf<Client>()
+    expectTypeOf(projectedCopy).not.toMatchTypeOf<Parameters<typeof redactPrivateName>[0]>()
+  })
+
   it('keeps the quoted code name when a spread copy is projected', () => {
-    const projectedCopy = { ...redactPrivateName(privateClient) }
+    const projectedCopy: Client = { ...redactPrivateName(privateClient) }
     expect(redactPrivateName(projectedCopy).name).toBe('"Nightwing"')
     expect(JSON.parse(JSON.stringify(projectedCopy))).toMatchObject({
       name: '"Nightwing"',
@@ -77,7 +85,7 @@ describe('private-name projection safeguards', () => {
   })
 
   it('redacts a trusted projection again if it is subsequently mutated', () => {
-    const projected = redactPrivateName(privateClient)
+    const projected: Client = redactPrivateName(privateClient)
     projected.name = 'Secret replacement'
     const redacted = redactPrivateName(projected)
     expect(redacted.name).toBe('"Confidential #c1"')
