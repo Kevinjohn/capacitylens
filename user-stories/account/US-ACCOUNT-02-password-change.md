@@ -18,7 +18,8 @@ As a signed-in person, I want to change my password so that I can keep my accoun
 
 - **Change password** is disabled until all three fields are nonempty and while a request is pending. Local validation associates errors with the affected field. A new password the server screens out, because it is too common or contains the person's full email address, an email local part of at least four Unicode characters or the product name, is refused on **New password**; any other server refusal appears on **Current password**.
 
-- **Cancel** clears the draft and suppresses feedback from a late reply to that dialog. Confirmed changes end all sessions and the browser returns to sign-in even if the dialog has closed. If the reply is lost, the current dialog asks the person to check which password works.
+- **Cancel** clears the draft and suppresses feedback from a late reply to that dialog. If the reply is lost, the current dialog asks the person to check which password works.
+- A confirmed change ends all sessions. The open dialog shows **Password changed. Sign in again with your new password.**, or the warning that some follow-up cleanup failed while the new password is active, with **Go to sign in**. Selecting it or dismissing the dialog reloads into sign-in. A dialog dismissed before the reply reloads into sign-in as soon as the change is confirmed.
 
 ## User flow
 
@@ -26,7 +27,8 @@ As a signed-in person, I want to change my password so that I can keep my accoun
 flowchart TD
   open["Account → Change password"] --> fields["Enter current password and matching new password"]
   fields --> submit["Change password"]
-  submit --> success["Success: sign in again with the new password"]
+  submit --> success["Success: read the outcome, then Go to sign in or close the dialog"]
+  success --> signin["Sign in again with the new password"]
   submit --> error["Validation or refusal: correct the indicated field and retry"]
   submit --> unknown["Outcome unclear: check which password works"]
   fields --> cancel["Cancel: close the dialog and clear its fields"]
@@ -49,10 +51,12 @@ flowchart TD
   kit -->|Wrong current password or other refusal| refused
   kit -->|Changed or committed with a follow-up warning| terminate["PasswordController terminates the browser session through the raw web guard"]
   terminate --> response["Ordinary success or E_CREDENTIAL_UPDATE_COMMITTED"]
-  response --> reload["Navigate to the root to sign in with the new password"]
+  response -->|Dialog still current| completed["CompletedDialog shows the outcome and Go to sign in"]
+  response -->|Dialog dismissed while pending| reload["continueToSignIn navigates to the root to sign in with the new password"]
+  completed -->|Go to sign in or dismiss| reload
   request -->|No response| unknown["Current dialog asks the person to check which password works"]
 ```
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check. See [Check my signed-in identity](US-ACCOUNT-01-identity.md) for Account visibility.
 
-**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L75) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L37) · [password_controller.ts](../../apps/backend/app/controllers/password_controller.ts#L14) · [AccountRequestService.changePassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L27) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L178)
+**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../apps/frontend/src/components/settings/SecuritySection.tsx#L97) · [CompletedDialog](../../apps/frontend/src/components/settings/SecuritySection.tsx#L62) · [useSecurityViewModel.ts](../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L45) · [password_controller.ts](../../apps/backend/app/controllers/password_controller.ts#L14) · [AccountRequestService.changePassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L27) · [auth.ts](../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L178)

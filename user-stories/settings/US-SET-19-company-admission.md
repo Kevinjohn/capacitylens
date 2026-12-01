@@ -12,7 +12,8 @@ As an Owner or Admin, I want to approve or decline admission requests so that co
 
 - **Waiting for approval** lists email, invited role when available, and **Declined** or **Approval revoked** when applicable. The card shows its explanation when it has requests, **Nobody is waiting for approval.** when empty, and **Retry** after a read failure.
 - **Approve** is available on pending, declined and revoked rows. **Decline** is available on pending rows. Decisions send no notification. The applicant sees the result when they [check their access](../team/US-TEAM-05-request-admission.md).
-- A confirmed decision refreshes the list. A returned refusal shows its message and refreshes the list. A thrown request failure shows the action error and leaves the list as it was.
+- **Approve** also grants the company membership with the invited role when that role can still be invited, or Viewer, and records `admission.completed` naming the approver. The person enters on **Check again** without the Join company step and appears in Members at once. No membership is granted before a company exists, while admission still refuses the person (for example an unconfirmed address or a refused domain), or when any membership row exists: a suspended membership stays suspended. If the grant fails, the approval stands and the person can [join explicitly](../account/US-ACCOUNT-09-limited-access.md).
+- A confirmed decision refreshes the list, and a confirmed approval also refreshes Members. A returned refusal shows its message and refreshes the list. A thrown request failure shows the action error and leaves the list as it was.
 
 ## User flow
 
@@ -24,6 +25,7 @@ flowchart TD
   retry --> list
   list -->|Requests present| decide["Approve a listed person or Decline a pending request"]
   decide -->|Saved| list
+  decide -->|Approved| members["The person appears in Members and enters on Check again"]
   decide -->|Refused| denied["Show refusal and refresh"]
   denied --> list
   decide -->|Request failed| error["Show action error"]
@@ -45,7 +47,13 @@ flowchart TD
   rules -->|Allowed| save["Persist decision"]
   rules -->|Refused| refusal["Show decision refusal"]
   controller -->|Returned refusal| refusal
-  save --> refresh["Invalidate exact scoped queue query"]
+  save -->|Approve| grant["AdmissionDecisionService runs AdmissionMembershipService.grantMembershipOnApproval in its own transaction"]
+  grant -->|Company exists, person admitted, no membership row| membership["Grant invited invitable role or Viewer, audit admission.completed with the approver, advance planning revision"]
+  grant -->|No company, not admitted or any membership row| refresh
+  grant -->|Grant failed| logged["Log ADMISSION_MEMBERSHIP_GRANT_FAILED; the approval stands"]
+  membership --> refresh
+  logged --> refresh
+  save -->|Decline| refresh["Invalidate exact scoped queue query, and the Members query after an approval"]
   refusal --> refresh
   refresh --> list
   submit -->|Throws| error["Show action error"]
@@ -53,4 +61,4 @@ flowchart TD
 
 See [Account admission](../REFERENCE.md#account-admission) for route details and the retained API revocation operation.
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L28) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L175) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L24) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts#L18) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L24) · [admission rule callbacks](../../apps/backend/config/admission.ts#L22) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L54) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L184)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L29) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L175) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L24) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts#L18) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L54) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L60) · [admission rule callbacks](../../apps/backend/config/admission.ts#L22) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L54) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L63)

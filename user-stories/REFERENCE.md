@@ -116,7 +116,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
   automatic refresh can keep the last verified snapshot on failure. Explicit verification
   reports failure and offers a retry. Sign-out or confirmed session loss clears scoped reads and
   planning state.
-- Account controllers delegate password changes, reset completion, email confirmation,
+- Account controllers delegate open sign-up, password changes, reset completion, email confirmation,
   invitation acceptance and account deletion to
   [`AccountRequestService`](../apps/backend/app/services/account_kit/account_request_service.ts).
   It translates the relevant Kit refusals into product exceptions. A committed outcome remains
@@ -146,9 +146,13 @@ first company assigns Owner after the admission and installation checks.
   effective guard. Listing is sensitive, and the package callback checks live invitation
   authority and admission. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
-  [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L50)
+  [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L54)
   checks decision authority before looking up the target. Without authority, real and unknown
   account IDs both receive 403; an authorised manager still receives 404 for a missing account.
+- An Owner or Admin's approval
+  [grants the membership](../apps/backend/app/services/membership/admission_membership_service.ts#L60)
+  after the decision commits, unless no company exists, admission still refuses the person or any
+  membership row exists. If that grant fails the approval stands.
 - An admitted identity without a membership in the existing company can
   [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L32).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership

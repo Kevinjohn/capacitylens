@@ -1,0 +1,63 @@
+# US-ACCOUNT-10 — Create my account without an invitation
+
+As a person without an invitation, I want to create my own account from the sign-in screen so that I can confirm my address, choose a password and ask for access.
+
+**Status:** Current
+**Access:** Signed-out person on an installation where the operator turned on `CAPACITYLENS_ALLOW_OPEN_SIGN_UP`, mail delivery is configured, an identity exists and the company exists.
+**Entry:** [Sign-in screen](../navigation/US-NAV-10-sign-in-screen.md) → Need an account? Create one
+**Documentation:** [Create an account](../../docs-src/sign-in/index.md#create-an-account)
+**Source:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx); [SignUpForm.tsx](../../apps/frontend/src/auth/SignUpForm.tsx); [new_account_controller.ts](../../apps/backend/app/controllers/new_account_controller.ts)
+**Coverage:** [open_sign_up.spec.ts](../../apps/backend/tests/functional/auth/open_sign_up.spec.ts); [SignInScreen.test.tsx](../../apps/frontend/src/auth/SignInScreen.test.tsx)
+
+## Acceptance criteria
+
+| Field | Control     | Required/default/conditions                                                                           |
+| ----- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| Name  | Text input  | Required, initially blank with initial focus, trimmed. Maximum 100 Unicode characters after trimming. |
+| Email | Email input | Required, initially blank. Trimmed and lowercased; a valid address is at most 254 UTF-8 bytes.        |
+
+- **Need an account? Create one** appears only when the signed-out answer carries `allowOpenSignUp`, and never while the first identity is still to be set up. It switches the card to **Create account** without the password fields or **Forgot password?**. **Already have an account? Sign in** switches back.
+- The form never asks for a password and never signs anyone in. **Create account** is disabled during the request and **Creating your account…** is shown. A blank name or an invalid address is reported before sending. An address that already has an account, a closed sign-up, unavailable mail and other refusals appear inline and leave the form open.
+- An accepted request shows **Check your email. We've sent a link to {email} to confirm your address and choose your password.** with **Back to sign in**. If the account was created but the email could not be sent, the panel says so and points the person to **Forgot password?** on the sign-in screen; a password reset also confirms the address.
+- The emailed link opens [Confirm my email address](US-ACCOUNT-07-confirm-email.md), where the person chooses their password for the first time. They then sign in and [request admission](../team/US-TEAM-05-request-admission.md); an Owner or Admin's approval lets them in.
+
+## User flow
+
+```mermaid
+flowchart TD
+  signin["Sign-in screen"] -->|Need an account? Create one| form["Enter Name and Email and select Create account"]
+  form -->|Already have an account? Sign in| signin
+  form -->|Blank name, invalid address or refusal| error["Read the inline error and correct the form"]
+  error --> form
+  form -->|Accepted| sent["Check your email, then Back to sign in"]
+  form -->|Created but email not sent| forgot["Use Forgot password? on the sign-in screen"]
+  sent --> confirm["Open the emailed link and choose a password"]
+  confirm --> again["Sign in with the chosen password"]
+  again --> admission["Ask for access and wait for an Owner or Admin"]
+```
+
+## Code flow
+
+```mermaid
+flowchart TD
+  read["SessionService.readSession answers a signed-out caller with SignInRequiredException"] -->|Open sign-up on, mail configured, identity and company exist| flag["allowOpenSignUp: true in the 401 details"]
+  read -->|Any condition missing| none["No allowOpenSignUp; SignInScreen offers no sign-up"]
+  flag --> parse["parseSignInResult sets allowOpenSignUp; SignInGate passes it to SignInScreen"]
+  parse --> toggle["ModeToggle switches SignInView to SignUpForm when needsSetup is false"]
+  toggle --> check["describeSignUpError checks name and address in the browser"]
+  check -->|Invalid| inline["FieldError shows the message"]
+  check -->|Valid| api["authApi.signUp posts name and email to NewAccountController.store"]
+  api --> validate["signUpValidator accepts only email and name"]
+  validate --> closed{"Open sign-up allowed, company exists and mail configured?"}
+  closed -->|No| refusal["E_SIGN_UP_CLOSED or E_MAIL_UNAVAILABLE"]
+  closed -->|Yes| register["AccountRequestService.registerAccount creates the unconfirmed identity with a discarded random password and Account Kit emails the confirmation link"]
+  register -->|Address already registered| refusal
+  register -->|Created, HTTP 202 verificationSent true| sent["SignUpForm shows Check your email"]
+  register -->|Committed follow-up failed, HTTP 202 verificationSent false| unsent["SignUpForm shows the email-not-sent message"]
+  refusal --> inline
+  api -->|No response| inline
+```
+
+No session is created. See [Confirm my email address](US-ACCOUNT-07-confirm-email.md#code-flow) for the password the link sets, and [Account admission](../REFERENCE.md#account-admission) for what follows sign-in.
+
+**Code references:** [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L82) · [sign_in_required_exception.ts](../../apps/backend/app/exceptions/sign_in_required_exception.ts#L32) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L47) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L211) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L98) · [ModeToggle](../../apps/frontend/src/auth/SignInScreen.tsx#L134) · [SignUpForm.tsx](../../apps/frontend/src/auth/SignUpForm.tsx#L25) · [authApi.ts](../../apps/frontend/src/auth/authApi.ts#L78) · [auth routes](../../apps/backend/start/routes/auth.ts#L16) · [new_account_controller.ts](../../apps/backend/app/controllers/new_account_controller.ts#L38) · [new_account.ts](../../apps/backend/app/validators/new_account.ts#L15) · [AccountRequestService.registerAccount](../../apps/backend/app/services/account_kit/account_request_service.ts#L59) · [open_sign_up.spec.ts](../../apps/backend/tests/functional/auth/open_sign_up.spec.ts#L113)

@@ -10,7 +10,7 @@ of every implementation guarantee.
 | Gap                                                 | Agreed target or documented expectation                                                                                  | Current behaviour and evidence                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Opening timestamp on allocation edits               | [Planning writes](../DECISIONS.md#data-and-company-separation) carry the row's opening `updatedAt` on edit-form saves.   | [Allocation Save](../apps/frontend/src/components/scheduler/allocationSubmit.ts#L162) checks the opening planning scope and company revision in the browser. The [store write](../apps/frontend/src/store/slices/allocationSlice.ts#L138) omits `expectedUpdatedAt`. The [server compares the row token](../apps/backend/app/services/planning/entity_write_service.ts#L143) when supplied. See [Edit an allocation](allocation/US-ALL-02-edit.md). |
-| Initial company directory failure                   | [Data errors](../DECISIONS.md#browser-data) stay visible and retryable.                                                  | A failed initial directory read other than the handled ambiguity case can leave the [company directory](../apps/frontend/src/auth/useCompanySummaries.ts#L118) incomplete. The [entry view](../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L10) displays **Loading** without an error or retry control. See [Wait for the requested page](navigation/US-NAV-03-loading-gate.md).                                                 |
+| Initial company directory failure                   | [Data errors](../DECISIONS.md#browser-data) stay visible and retryable.                                                  | A failed initial directory read other than the handled ambiguity case can leave the [company directory](../apps/frontend/src/auth/useCompanySummaries.ts#L118) incomplete. The [entry view](../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L20) displays **Loading** without an error or retry control. See [Wait for the requested page](navigation/US-NAV-03-loading-gate.md).                                                 |
 | Planning read refusal copy                          | A read failure identifies the operation and lets the person decide how to recover.                                       | [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L29) selects the write-refusal notice for a 403 from a read, when the error does not drop planning scope. See [Read the planning error](navigation/US-NAV-04-persist-error-banner.md).                                                                                                                                                                                |
 | Diagnostics error body                              | [API errors](../DECISIONS.md#accounts-admission-and-security) use `{ errors: [{ code, message }] }`.                     | [Diagnostics' 503](../apps/backend/app/exceptions/diagnostics_unavailable_exception.ts#L9) sends a flat server report the diagnostics screen can display. The guide and [story](settings/US-SET-16-diagnostics.md) document this observed exception. The standing contract still needs reconciliation.                                                                                                                                              |
 | Edit an allowed field on a private row              | [Private names](../DECISIONS.md#data-and-company-separation) stay protected while another permitted field can be edited. | The [projection](../packages/shared/src/domain/privateNames.ts#L65) adds quotes to a private code name. [Client Save](../apps/frontend/src/components/clients/ClientForm.tsx#L95) and [Project Save](../apps/frontend/src/components/projects/ProjectForm.tsx#L170) validate the disabled projected Name with the 100-character name limit. A valid 99- or 100-character code name can block the form before the server receives the edit.          |
@@ -44,10 +44,8 @@ of every implementation guarantee.
 
 ### Boundaries to settle if behaviour changes
 
-- **Reset and membership recovery.** The
-  [reset form](../apps/frontend/src/auth/ResetPassword.tsx#L121) keeps invalid or expired links on
-  the form with an inline error. Its sign-in link is only shown after success or an unknown
-  result. The [company entry screen](../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L20)
+- **Membership recovery.** The
+  [company entry screen](../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L29)
   can tell a suspended member to ask for an invite. They need **Restore membership** instead.
 - **View as member stop reason.** The [browser](../apps/frontend/src/auth/masqueradeModel.ts#L263)
   can send a reason for the retained company-transition path. The
@@ -114,10 +112,6 @@ The matrix keeps every historical story discoverable by status.
   toggle nor its column; the [existing visibility test](../apps/frontend/src/components/team/MembersSection.lifecycle.test.tsx#L313)
   explicitly expects them to be hidden. The retained team story is Hidden, not a claim of a
   current menu action.
-- **Open self-service sign-up:** [auth routes](../apps/backend/start/routes/auth.ts#L15) expose
-  password sign-up under the configured admission rules, but the current
-  [sign-in screen](../apps/frontend/src/auth/SignInScreen.tsx) has no sign-up form or link.
-  The available account-creation journey is the emailed invitation. The server still enforces the agreed sign-up rules.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
   describe those rendered actions rather than inventing a button from the admission record’s revoked state.
@@ -127,7 +121,8 @@ The matrix keeps every historical story discoverable by status.
 The **New** labels in [COVERAGE.md](COVERAGE.md) mark entries added in the catalogue's baseline
 expansion or documented subsequently. This refresh preserves all existing story paths and
 identifiers and adds [Sign out a member everywhere](team/US-TEAM-12-sign-out-member-sessions.md)
-as a separate outcome from changing membership access. The
+as a separate outcome from changing membership access, and
+[Create my account without an invitation](account/US-ACCOUNT-10-open-sign-up.md) for open sign-up. The
 [operator reference](REFERENCE.md#operator-actions) maps backup, staged restore and recovery to
 their runbooks.
 

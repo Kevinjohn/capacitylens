@@ -11,7 +11,7 @@ As an admitted person without a company membership, I want to join the company s
 ## Acceptance criteria
 
 - The limited screens show the signed-in email if available and offer **Sign out**. The first asks an unconfirmed person to [confirm their email](US-ACCOUNT-07-confirm-email.md), then shows [admission steps](../team/US-TEAM-05-request-admission.md) when required.
-- **Join company** appears only when admitted and an existing company has no membership row for the person. A suspended member has a retained membership row. After admission, opening a company page with no active company shows the generic message **Ask an admin for an invite to join an existing company.** An Owner or Admin needs to restore the membership. A vacant installation follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
+- **Join company** appears only when admitted and an existing company has no membership row for the person. An Owner or Admin's [approval](../settings/US-SET-19-company-admission.md) normally grants the membership itself, so this step remains for an operator approval (`admission:approve`), an operator invitation for an existing sign-in, or an approval whose membership grant failed. A suspended member has a retained membership row. After admission, opening a company page with no active company shows **No company access** with the signed-in email, the generic message **Ask an admin for an invite to join an existing company.**, **Check again** and **Sign out**. An Owner or Admin needs to restore the membership. A vacant installation follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
 - **Join company** grants the role from invitation evidence if assignable, or Viewer otherwise, and checks access again. A refused or failed request shows an error.
 
 ## User flow
@@ -23,7 +23,9 @@ flowchart TD
   screen -->|Admitted and no membership in the existing company| join["On Join the company, select Join company"]
   screen -->|Admitted and setup required| setup["Follow Set up your company when offered"]
   screen -->|Admitted with suspended membership| shell["Open a company page with no active company"]
-  shell --> suspended["Read the generic invite message and ask an Owner or Admin to restore access"]
+  shell --> suspended["Read No company access and ask an Owner or Admin to restore access"]
+  suspended -->|Check again after restoration| open
+  suspended --> out
   join -->|Accepted| open["Recheck access and open the company"]
   join -->|Refused or unavailable| error["Read the error"]
   verify --> out["Sign out"]
@@ -42,7 +44,8 @@ flowchart TD
   gate -->|Membership required| join["MembershipStep calls authApi.completeMembership"]
   gate -->|Setup required| setup["Render CompanySetup"]
   gate -->|No limited or setup gate| app["Open router"]
-  app -->|Company page with no active company| recovery["AppEntryGate shows CompanyAccessRecovery"]
+  app -->|Company page with no active company| recovery["AppEntryGate shows CompanyAccessRecovery with the email, Check again and Sign out"]
+  recovery -->|Check again| session
   join --> service["MembershipsController.store uses admitted withActor and calls completeMembership"]
   service -->|Company exists and row missing| write["Grant invited assignable role or Viewer, write audit and advance revision"]
   service -->|Existing active row| refresh["Recheck session; existing membership was unchanged"]
@@ -55,4 +58,4 @@ flowchart TD
 
 See [Account admission](../REFERENCE.md#account-admission) for the authenticated routes, and [Change a member’s access](../team/US-TEAM-06-change-membership.md) for restoration.
 
-**Code references:** [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L74) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L305) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L37) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L43) · [CompanyAccessRecovery.tsx](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L198)
+**Code references:** [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L54) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L77) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L37) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L43) · [CompanyAccessRecovery.tsx](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L40) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L191)

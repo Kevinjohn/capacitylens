@@ -23,6 +23,7 @@ As a person with an existing password, I want to sign in so that I can reach the
 - **Sign in** is disabled while busy. Validation, sign-in refusal, rate limit and server or network failures can leave an error on the form and allow another attempt.
 - Successful credential submission reloads the page for a new session check. An unconfirmed email address, missing admission or membership, or required first-company setup opens the corresponding step before company content.
 - A session ends after 14 days without use or 90 days after sign-in. Signing in still accepts an existing password; the common-password and account-context screening applies when setting a new one.
+- When the signed-out answer offers open sign-up, **Need an account? Create one** switches the card to [Create my account without an invitation](../account/US-ACCOUNT-10-open-sign-up.md). It never appears before the first identity exists.
 - Password recovery is available when the sign-in state enables it. See [Reset a forgotten password](../account/US-ACCOUNT-03-password-reset.md) and [Sign out](../account/US-ACCOUNT-04-sign-out.md) for their own actions.
 
 ## User flow
@@ -30,6 +31,7 @@ As a person with an existing password, I want to sign in so that I can reach the
 ```mermaid
 flowchart TD
   ENTER["Enter Email and Password on the sign-in screen"] --> SUBMIT["Select Sign in"]
+  ENTER -->|Need an account? Create one, when offered| CREATE["Create an account without an invitation"]
   SUBMIT -->|Invalid input, credential refusal, rate limit or request failure| ERROR["Read the form error and try again"]
   SUBMIT -->|Follow-up failed after session creation| POSTERROR["A form error can still appear after sign-in was registered"]
   ERROR --> ENTER
@@ -46,7 +48,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  FORM["SignInScreen renders SignInForm"] --> VALID{"PasswordForm and usePasswordSignIn check input"}
+  FORM["SignInScreen renders SignInForm"] -->|allowOpenSignUp and no setup needed| TOGGLE["ModeToggle offers SignUpForm"]
+  FORM --> VALID{"PasswordForm and usePasswordSignIn check input"}
   VALID -->|Invalid| ERROR["Show associated sign-in error"]
   VALID -->|Allowed| API["authApi.signIn.email posts credentials"]
   API -->|Transport failure| ERROR
@@ -68,4 +71,4 @@ flowchart TD
 
 See [Check the current session](../account/US-ACCOUNT-08-session-verification.md#code-flow) for the session and projection read, [Account admission](../REFERENCE.md#account-admission) for the access gates and [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for company entry.
 
-**Code references:** [session_controller.ts:24](../../apps/backend/app/controllers/session_controller.ts#L24) · [session validator](../../apps/backend/app/validators/session.ts#L11) · [auth routes](../../apps/backend/start/routes/auth.ts#L15) · [AuthProvider.tsx:60](../../apps/frontend/src/auth/AuthProvider.tsx#L60) · [fetchAuthStatus.ts:66](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [SignInForm.tsx](../../apps/frontend/src/auth/SignInForm.tsx#L46) · [usePasswordSignIn.ts](../../apps/frontend/src/auth/usePasswordSignIn.ts#L9) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L81) · [password_sign_in_service.ts](../../apps/backend/app/services/auth/password_sign_in_service.ts#L49) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L207) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L305) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L143)
+**Code references:** [session_controller.ts:24](../../apps/backend/app/controllers/session_controller.ts#L24) · [session validator](../../apps/backend/app/validators/session.ts#L11) · [auth routes](../../apps/backend/start/routes/auth.ts#L15) · [AuthProvider.tsx:60](../../apps/frontend/src/auth/AuthProvider.tsx#L60) · [fetchAuthStatus.ts:66](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [SignInForm.tsx](../../apps/frontend/src/auth/SignInForm.tsx#L46) · [usePasswordSignIn.ts](../../apps/frontend/src/auth/usePasswordSignIn.ts#L9) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L87) · [password_sign_in_service.ts](../../apps/backend/app/services/auth/password_sign_in_service.ts#L49) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L207) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [password_sessions.spec.ts](../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L143)

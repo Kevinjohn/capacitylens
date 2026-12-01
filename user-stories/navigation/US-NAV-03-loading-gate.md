@@ -14,7 +14,7 @@ As a company member, I want to see when the requested page is still loading so t
 
 ## Acceptance criteria
 
-- The session check runs before the router and can offer **Try again** if the result is unknown. Once company access passes, a separate loading screen covers initial shell hydration and company-directory selection. An ambiguous directory or a complete directory with no company has its own message. Eligible Account access can proceed without a selected company. An unresolved initial directory read can leave **Loading…** on screen with no action there.
+- The session check runs before the router and can offer **Try again** if the result is unknown. Once company access passes, a separate loading screen covers initial shell hydration and company-directory selection. An ambiguous directory, or a complete directory with no active company such as after a suspension, shows **No company access** with the signed-in email, its own message, **Check again** to recheck the session and **Sign out**. Eligible Account access can proceed without a selected company. An unresolved initial directory read can leave **Loading…** on screen with no action there.
 - The company shell shows a loader while View as member is starting or ending and while a lazy page loads. Route-specific permission or feature checks still apply.
 - Schedule, Capacity Overview and Time off wait for the authoritative company date. An initial failed planning read leaves that content absent and the shell displays the [planning alert](US-NAV-04-persist-error-banner.md). Ordinary lazy pages follow their own guards.
 
@@ -28,7 +28,8 @@ flowchart TD
   RETRY --> AUTH
   AUTH -->|Access passes| DIR{"Company entry"}
   DIR -->|Incomplete or still waiting| LOAD["Loading remains visible"]
-  DIR -->|Ambiguous or confirmed none| RECOVERY["Read the company-directory message"]
+  DIR -->|Ambiguous or confirmed none| RECOVERY["Read No company access, then Check again or Sign out"]
+  RECOVERY -->|Check again| AUTH
   DIR -->|Eligible Account without a company| ACCOUNT["Open Account"]
   DIR -->|Company selected| SHELL["Requested page may wait for permissions, projection or page code"]
   SHELL --> DATE{"Does the destination need the company date?"}
@@ -49,7 +50,8 @@ flowchart TD
   AUTH -->|Company access passes| READY["AuthProvider useCompanyAccessReady effect calls startData"]
   AUTH -->|Company access passes| ROUTE["Router mounts AppShell"]
   ROUTE --> DIRECTORY["AppShell starts useCompanySummaries. It validates and publishes the directory in store"]
-  DIRECTORY -->|Incomplete, ordinary failure, ambiguity or no membership| RECOVERY["AppEntryGate renders CompanyAccessRecovery on company-required paths"]
+  DIRECTORY -->|Incomplete, ordinary failure, ambiguity or no membership| RECOVERY["AppEntryGate renders CompanyAccessRecovery on company-required paths: Loading while unresolved, otherwise the recovery card"]
+  RECOVERY -->|Check again calls refreshAuth| AUTH
   DIRECTORY -->|Eligible Account without active company| MAIN
   DIRECTORY -->|Complete sole membership or valid joined-company handoff| SELECT["useSingleCompanyReload or useJoinedCompanyHandoff enters company"]
   SELECT --> PERM["PermissionProvider checks directory and role; planningRefresh starts company read on selection"]
@@ -66,4 +68,4 @@ flowchart TD
 
 The no-company shell permits Account where eligible. See [Check the current session](../account/US-ACCOUNT-08-session-verification.md#code-flow) for session-read recovery and [US-NAV-04](US-NAV-04-persist-error-banner.md#code-flow) for planning notices.
 
-**Code references:** [useCompanySummaries.ts:118](../../apps/frontend/src/auth/useCompanySummaries.ts#L118) · [companyEntry.ts:67](../../apps/frontend/src/components/app-shell/companyEntry.ts#L67) · [CompanyAccessRecovery.tsx:10](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L10) · [PermissionProvider.tsx:51](../../apps/frontend/src/auth/PermissionProvider.tsx#L51) · [planningRefresh.ts:7](../../apps/frontend/src/store/planningRefresh.ts#L7) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [AuthProvider.tsx:64](../../apps/frontend/src/auth/AuthProvider.tsx#L64) · [main.tsx:25](../../apps/frontend/src/main.tsx#L25) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:35](../../apps/frontend/src/components/AppEntryGate.tsx#L35) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)
+**Code references:** [useCompanySummaries.ts:118](../../apps/frontend/src/auth/useCompanySummaries.ts#L118) · [companyEntry.ts:67](../../apps/frontend/src/components/app-shell/companyEntry.ts#L67) · [CompanyAccessRecovery.tsx:20](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L20) · [CompanyAccessRecovery.tsx:40](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L40) · [PermissionProvider.tsx:51](../../apps/frontend/src/auth/PermissionProvider.tsx#L51) · [planningRefresh.ts:7](../../apps/frontend/src/store/planningRefresh.ts#L7) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [AuthProvider.tsx:64](../../apps/frontend/src/auth/AuthProvider.tsx#L64) · [main.tsx:25](../../apps/frontend/src/main.tsx#L25) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:35](../../apps/frontend/src/components/AppEntryGate.tsx#L35) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)

@@ -17,8 +17,8 @@ vulnerability. The operator's configuration, network and backup policy also matt
   passwords are never sent to an outside breached-password service.
 - **Multi-factor sign-in.** There is none. CapacityLens has no Google, Microsoft or other company
   sign-in through which to require it.
-- **Joining.** A new person needs an emailed invitation and an Owner's or Admin's approval before
-  they see company data.
+- **Joining.** A new person needs an Owner's or Admin's approval, given by an emailed invitation or
+  under **Waiting for approval**, before they see company data.
 - **Sessions.** A session ends after fourteen days without use, and ninety days after sign-in
   however active it is. The cookie is confined to your exact CapacityLens address and held back
   from cross-site background requests. Signing out ends the current session; changing your password

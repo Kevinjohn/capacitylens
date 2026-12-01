@@ -4,7 +4,7 @@ As a signed-in person with an unconfirmed address, I want to confirm my email so
 
 **Status:** Current
 **Access:** Signed-in person can request a link at the email-confirmation gate. The inspection and completion API is public with the bearer. The browser link is available while signed out and through the email-confirmation gate. Another limited gate or first-company setup takes precedence.
-**Entry:** Confirm your email address → Email me a confirmation link; emailed link
+**Entry:** Confirm your email address → Email me a confirmation link; emailed link, including the one sent by [open sign-up](US-ACCOUNT-10-open-sign-up.md)
 **Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx); [en.json](../../apps/frontend/messages/en.json)
 
@@ -12,11 +12,11 @@ As a signed-in person with an unconfirmed address, I want to confirm my email so
 
 - **Email me a confirmation link** requests delivery. **Check your inbox for the confirmation link.** can also refer to a recently issued link. The screen asks the person to contact the administrator if mail is unconfigured or sending fails after link creation. Other request errors display their own messages.
 
-| Field        | Control        | Required/default/conditions                               |
-| ------------ | -------------- | --------------------------------------------------------- |
-| New password | Password input | Required and initially blank; 15–128 Unicode code points. |
+| Field             | Control        | Required/default/conditions                               |
+| ----------------- | -------------- | --------------------------------------------------------- |
+| Choose a password | Password input | Required and initially blank; 15–128 Unicode code points. |
 
-- **Confirm address** submits the password after the non-consuming link check. An invalid password keeps the form open. Confirmation changes the credentials and asks the person to sign in with the chosen password. **Try again** rechecks an unavailable link status. Invalid or expired links direct the person to sign in and request a new one. An uncertain completion clears the draft and asks the person to try the chosen password, then the previous password if needed.
+- The page asks the person to confirm their address and choose a password to finish setting up the account; after open sign-up this is the first password they choose. **Confirm address** submits the password after the non-consuming link check. An invalid password keeps the form open. Confirmation changes the credentials and asks the person to sign in with the chosen password. **Try again** rechecks an unavailable link status. Invalid or expired links point the person to **Forgot password?** on the sign-in screen, since a password reset also confirms the address. An uncertain completion clears the draft and asks the person to try the chosen password, then the previous password if needed.
 
 ## User flow
 
@@ -25,11 +25,11 @@ flowchart TD
   gate["Confirm your email address"] --> send["Email me a confirmation link"]
   send -->|Accepted| inbox["Check inbox and open the link, including while signed out"]
   send -->|Mail unavailable or request fails| error["Read the request error"]
-  inbox -->|Valid| password["Choose New password and select Confirm address"]
+  inbox -->|Valid| password["Enter Choose a password and select Confirm address"]
   password -->|Password invalid| password
   password -->|Confirmed| success["Go to sign in with the chosen password"]
   password -->|Outcome unclear| unknown["Draft clears; try signing in with the chosen password, then the previous one"]
-  inbox -->|Invalid or expired| invalid["Sign in and request another link"]
+  inbox -->|Invalid or expired| invalid["Use Forgot password? on the sign-in screen"]
   password -->|Invalid or expired| invalid
   inbox -->|Could not check| retry["Try again"]
   retry --> inbox
@@ -64,4 +64,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check used to send the link.
 
-**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L312) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L115) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L37) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L66) · [email_verification_requests_controller.ts](../../apps/backend/app/controllers/email_verification_requests_controller.ts#L16) · [email_verifications_controller.ts](../../apps/backend/app/controllers/email_verifications_controller.ts#L14) · [AccountRequestService.completeEmailVerification](../../apps/backend/app/services/account_kit/account_request_service.ts#L48) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L412)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L315) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L115) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L37) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L66) · [email_verification_requests_controller.ts](../../apps/backend/app/controllers/email_verification_requests_controller.ts#L16) · [email_verifications_controller.ts](../../apps/backend/app/controllers/email_verifications_controller.ts#L14) · [AccountRequestService.completeEmailVerification](../../apps/backend/app/services/account_kit/account_request_service.ts#L48) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L516)
