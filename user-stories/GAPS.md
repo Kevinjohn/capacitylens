@@ -32,7 +32,7 @@ of every implementation guarantee.
   and trigger its [heading focus](../apps/frontend/src/components/ProductOrientation.tsx#L17).
   See [Understand the product at entry](navigation/US-NAV-12-product-orientation.md).
 - **Import help understates what is replaced.** The
-  [in-app text](../apps/frontend/messages/en.json#L153) says the import keeps setup settings.
+  [in-app text](../apps/frontend/messages/en.json#L155) says the import keeps setup settings.
   The [import transaction](../apps/backend/app/services/company_import_service.ts#L250) replaces
   the supported settings, including company name, week start and time zone. It keeps the
   destination company ID, sign-ins and memberships. See [Import JSON](data/US-DAT-02-import-json.md).

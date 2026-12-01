@@ -48,4 +48,4 @@ flowchart TD
 
 See [Join after admission](../account/US-ACCOUNT-09-limited-access.md#code-flow) for the session gates and membership write.
 
-**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L83)
+**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L86)

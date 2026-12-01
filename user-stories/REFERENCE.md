@@ -150,11 +150,11 @@ first company assigns Owner after the admission and installation checks.
   checks decision authority before looking up the target. Without authority, real and unknown
   account IDs both receive 403; an authorised manager still receives 404 for a missing account.
 - An Owner or Admin's approval
-  [grants the membership](../apps/backend/app/services/membership/admission_membership_service.ts#L60)
+  [grants the membership](../apps/backend/app/services/membership/admission_membership_service.ts#L61)
   after the decision commits, unless no company exists, admission still refuses the person or any
   membership row exists. If that grant fails the approval stands.
 - An admitted identity without a membership in the existing company can
-  [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L32).
+  [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L38).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
   needs restoration and the first company uses its own setup journey.
 - The hosting operator can [approve an existing account](../docs-src/sign-in/index.md) by email
