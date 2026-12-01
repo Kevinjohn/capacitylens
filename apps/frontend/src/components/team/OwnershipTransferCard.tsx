@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { m } from '@/i18n'
 import { useAuth } from '@/auth/authContext'
 import { useStore } from '@/store/useStore'
@@ -110,16 +110,31 @@ function TransferContent({
   )
 }
 
+type TransferDialog =
+  { kind: 'closed' } | { kind: 'picking'; selected: string } | { kind: 'proving'; targetId: string }
+
 /** Shows the Owner a one-step transfer to an active Admin. */
 export function OwnershipTransferCard() {
-  const [open, setOpen] = useState(false)
-  const [selected, setSelected] = useState('')
-  const [confirmationTarget, setConfirmationTarget] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<TransferDialog>({ kind: 'closed' })
   const activeCompanyId = useStore((state) => state.activeCompanyId)
+  const [dialogCompanyId, setDialogCompanyId] = useState(activeCompanyId)
+  if (dialogCompanyId !== activeCompanyId) {
+    setDialogCompanyId(activeCompanyId)
+    setDialog({ kind: 'closed' })
+  }
+
   const { refreshAuth } = useAuth()
   const viewModel = useOwnershipTransfer(activeCompanyId, refreshAuth)
-  const requestTransfer = (target: string) => setConfirmationTarget(target)
-  if (!viewModel.available) return null
+  const available = viewModel.available
+  const activeProof = useRef<TransferDialog | null>(null)
+  useLayoutEffect(() => {
+    activeProof.current = available && dialog.kind === 'proving' ? dialog : null
+    return () => {
+      activeProof.current = null
+    }
+  }, [available, dialog])
+  const close = () => setDialog({ kind: 'closed' })
+  if (!available) return null
 
   return (
     <section
@@ -134,43 +149,49 @@ export function OwnershipTransferCard() {
         type="button"
         data-testid="ownership-transfer-open"
         onClick={() => {
-          setOpen(true)
+          setDialog({ kind: 'picking', selected: '' })
           void viewModel.refresh()
         }}
       >
         {m.ownership_transfer_open()}
       </Button>
-      {open && !confirmationTarget && (
+      {dialog.kind === 'picking' && (
         <FormDialog
           title={m.ownership_transfer_heading()}
           description={m.ownership_transfer_intro()}
           warnOnDirty={false}
-          onClose={() => setOpen(false)}
+          onClose={close}
           footer={
-            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" size="sm" onClick={close}>
               {m.ownership_transfer_close()}
             </Button>
           }
         >
           <TransferContent
             viewModel={viewModel}
-            selected={selected}
-            setSelected={setSelected}
-            onTransfer={requestTransfer}
+            selected={dialog.selected}
+            setSelected={(selected) => setDialog({ kind: 'picking', selected })}
+            onTransfer={(targetId) => setDialog({ kind: 'proving', targetId })}
           />
         </FormDialog>
       )}
-      {confirmationTarget && activeCompanyId && (
+      {dialog.kind === 'proving' && activeCompanyId && (
         <PasswordConfirmationDialog
           action="transfer-ownership"
           companyId={activeCompanyId}
-          intent={{ toUserId: confirmationTarget }}
+          intent={{ toUserId: dialog.targetId }}
           onConfirmed={(id) => {
-            const target = confirmationTarget
-            setConfirmationTarget(null)
-            void viewModel.transfer(target, id)
+            if (
+              activeProof.current !== dialog ||
+              useStore.getState().activeCompanyId !== activeCompanyId
+            ) {
+              return
+            }
+            activeProof.current = null
+            setDialog({ kind: 'picking', selected: dialog.targetId })
+            void viewModel.transfer(dialog.targetId, id)
           }}
-          onCancel={() => setConfirmationTarget(null)}
+          onCancel={() => setDialog({ kind: 'picking', selected: dialog.targetId })}
         />
       )}
     </section>

@@ -45,6 +45,7 @@ describe('useMemberResourceLinkRequest', () => {
     act(() => result.current.change('r-bruce'))
     expect(result.current.pending).toBe(true)
     rerender({ companyId: 'a-loft' })
+    expect(result.current.pending).toBe(false)
     await act(async () => {
       settle({ kind: 'unknown', status: 409, message: 'The operation may have completed.' })
       await Promise.resolve()

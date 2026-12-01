@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
@@ -8,11 +9,11 @@ function renderInvites(email: string) {
   const setNotice = vi.fn()
   const reloadInvites = vi.fn(async () => {})
   const reconcileUnknownMutation = vi.fn(async () => {})
-  const { result } = renderHook(() => useMemberInvites())
-  act(() => {
-    result.current.setInvitationPreauthorizedEmail(email)
-    result.current.openInviteDialog()
+  const { result } = renderHook(() => {
+    const [inviteDialogOpen, setInviteDialogOpen] = useState(true)
+    return { ...useMemberInvites(() => setInviteDialogOpen(false)), inviteDialogOpen }
   })
+  act(() => result.current.setInvitationPreauthorizedEmail(email))
   const submit = () =>
     result.current
       .createActions({

@@ -1,12 +1,13 @@
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { AuthContext } from '@/auth/authContext'
 import type { AuthContextValue } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
 import type { TeamMember } from '@/account/teamAccessApi'
+import { createDeferred } from '@/test/createDeferred'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { OwnershipTransferCard } from './OwnershipTransferCard'
@@ -14,6 +15,7 @@ import { permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
 
 const client = vi.hoisted(() => ({ listMembers: vi.fn(), transferOwnership: vi.fn() }))
 const reproject = vi.hoisted(() => vi.fn(async () => true))
+const confirmOwnership = vi.hoisted(() => vi.fn<() => Promise<string>>())
 
 vi.mock('@/account/teamAccessApi', () => ({ teamAccessApi: client }))
 vi.mock('@/auth/reprojectAccess', () => ({ reprojectAccess: reproject }))
@@ -23,7 +25,7 @@ vi.mock('@/auth/PasswordConfirmationDialog', () => ({
   }: {
     onConfirmed: (confirmationId: string) => void
   }) => (
-    <button type="button" onClick={() => onConfirmed('proof-1')}>
+    <button type="button" onClick={() => void confirmOwnership().then(onConfirmed)}>
       Confirm action
     </button>
   ),
@@ -105,6 +107,7 @@ async function selectNextOwner(): Promise<void> {
 beforeEach(async () => {
   useStore.setState({ masquerade: { kind: 'inactive' } })
   vi.clearAllMocks()
+  confirmOwnership.mockReset().mockResolvedValue('proof-1')
   client.listMembers.mockResolvedValue({
     kind: 'ok',
     status: 200,
@@ -144,6 +147,52 @@ describe('OwnershipTransferCard', () => {
     await waitFor(() => expect(reproject).toHaveBeenCalledWith(DEFAULT_COMPANY_ID))
     expect(refreshAuth).toHaveBeenCalledOnce()
   })
+
+  it.each(['picking', 'proving'] as const)(
+    'closes the transfer dialog on a company switch while %s',
+    async (stage) => {
+      renderAs()
+      await openOwnershipDialog()
+      await selectNextOwner()
+      if (stage === 'proving') {
+        fireEvent.click(screen.getByTestId('ownership-transfer-complete'))
+        expect(screen.getByRole('button', { name: 'Confirm action' })).toBeInTheDocument()
+      }
+
+      act(() => useStore.setState({ activeCompanyId: 'wayne-enterprises' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Confirm action' })).not.toBeInTheDocument()
+      expect(client.transferOwnership).not.toHaveBeenCalled()
+
+      await openOwnershipDialog()
+      expect(await screen.findByTestId('ownership-transfer-complete')).toBeDisabled()
+    }
+  )
+
+  it.each([false, true])(
+    'ignores a pending proof after switching companies (return to original: %s)',
+    async (returnToOriginal) => {
+      const proof = createDeferred<string>()
+      confirmOwnership.mockReturnValueOnce(proof.promise)
+      renderAs()
+      await openOwnershipDialog()
+      await selectNextOwner()
+      fireEvent.click(screen.getByTestId('ownership-transfer-complete'))
+      fireEvent.click(await screen.findByRole('button', { name: 'Confirm action' }))
+      expect(confirmOwnership).toHaveBeenCalledOnce()
+
+      act(() => useStore.setState({ activeCompanyId: 'wayne-enterprises' }))
+      expect(screen.queryByRole('button', { name: 'Confirm action' })).not.toBeInTheDocument()
+      if (returnToOriginal) {
+        act(() => useStore.setState({ activeCompanyId: DEFAULT_COMPANY_ID }))
+      }
+
+      await act(async () => proof.resolve('proof-1'))
+
+      expect(client.transferOwnership).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    }
+  )
 
   it('excludes suspended Admins', async () => {
     renderAs()

@@ -7,17 +7,11 @@ import { AuthContext } from '@/auth/authContext'
 import type { AuthContextValue } from '@/auth/authContext'
 
 vi.mock('@/components/settings/SecuritySection', () => ({
-  SecuritySection: ({
-    passwordOpen,
-    deleteOpen,
-  }: {
-    passwordOpen: boolean
-    deleteOpen: boolean
-  }) => (
+  SecuritySection: ({ activeDialog }: { activeDialog: string }) => (
     <section>
-      {passwordOpen
+      {activeDialog === 'password'
         ? 'Password dialog open'
-        : deleteOpen
+        : activeDialog === 'delete'
           ? 'Delete dialog open'
           : 'Personal security'}
     </section>

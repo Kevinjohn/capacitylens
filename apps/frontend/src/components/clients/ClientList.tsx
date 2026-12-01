@@ -55,22 +55,17 @@ export function ClientList() {
   )
 
   const { archive } = useLifecycleOperations()
-  const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
-    useEntityListState<Client>()
+  const { dialog, create, edit, confirm, close } = useEntityListState<Client>()
 
   return (
-    <ListPage
-      title={m.list_clients_title()}
-      addLabel={m.list_clients_add()}
-      onAdd={() => setCreating(true)}
-    >
+    <ListPage title={m.list_clients_title()} addLabel={m.list_clients_add()} onAdd={create}>
       {clients.length === 0 ? (
         <EmptyState
           icon={Briefcase}
           description={m.list_clients_empty_desc()}
           action={{
             label: m.list_clients_empty_action(),
-            onClick: () => setCreating(true),
+            onClick: create,
             icon: Plus,
             requiresEdit: true,
           }}
@@ -78,21 +73,24 @@ export function ClientList() {
           {m.list_clients_empty()}
         </EmptyState>
       ) : (
-        <ClientItems clients={clients} onEdit={setEditing} onArchive={setConfirming} />
+        <ClientItems clients={clients} onEdit={edit} onArchive={confirm} />
       )}
 
       <ArchivedEntitySection entity="clients" />
 
-      {creating && <ClientForm onClose={() => setCreating(false)} />}
-      {editing && <ClientForm client={editing} onClose={() => setEditing(null)} />}
-      {confirming && (
+      {dialog.kind === 'creating' && <ClientForm onClose={close} />}
+      {dialog.kind === 'editing' && (
+        <ClientForm key={dialog.item.id} client={dialog.item} onClose={close} />
+      )}
+      {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog
-          item={confirming}
+          key={dialog.item.id}
+          item={dialog.item}
           removal="archive"
           title={m.list_clients_archive_title()}
-          message={buildClientArchiveMessage(confirming)}
+          message={buildClientArchiveMessage(dialog.item)}
           remove={(client) => archive('clients', client.id)}
-          onClose={() => setConfirming(null)}
+          onClose={close}
         />
       )}
     </ListPage>

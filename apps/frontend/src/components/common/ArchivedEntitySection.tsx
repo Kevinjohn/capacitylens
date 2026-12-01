@@ -200,6 +200,7 @@ function PrivilegedArchivedEntitySection({ entity }: { entity: ArchivedEntity })
   const mayAnonymise = useCan('resources:anonymise')
   const setNotice = useStore((state) => state.setNotice)
   const activeCompanyId = useStore((state) => state.activeCompanyId)
+  if (anonymising && anonymising.companyId !== activeCompanyId) setAnonymising(null)
   const { busy, run, locked } = useExclusiveOperation()
   const models = useMemo(() => (data ? buildArchivedRows(data, entity) : []), [data, entity])
   const rowsById = useMemo(
@@ -238,7 +239,7 @@ function PrivilegedArchivedEntitySection({ entity }: { entity: ArchivedEntity })
       onRestore={onRestore}
       onAnonymise={onAnonymise}
     >
-      {anonymising && anonymising.companyId === activeCompanyId && (
+      {anonymising && (
         <ConfirmDialog
           title={m.settings_archived_anonymise_title()}
           message={m.settings_archived_anonymise_message({ name: resolveRowName(anonymising.row) })}

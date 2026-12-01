@@ -16,25 +16,20 @@ import { byName } from '@/lib/displayOrder'
 export function DisciplineList() {
   const disciplines = useActiveScopedData().disciplines
   const deleteEntity = useStore((state) => state.deleteDiscipline)
-  const { creating, setCreating, editing, setEditing, confirming, setConfirming } =
-    useEntityListState<Discipline>()
+  const { dialog, create, edit, confirm, close } = useEntityListState<Discipline>()
 
   // Management is alphabetical for scanning; the scheduler deliberately keeps discipline sortOrder.
   const sorted = useMemo(() => [...disciplines].sort(byName), [disciplines])
 
   return (
-    <ListPage
-      title={m.list_disciplines_title()}
-      addLabel={m.list_disciplines_add()}
-      onAdd={() => setCreating(true)}
-    >
+    <ListPage title={m.list_disciplines_title()} addLabel={m.list_disciplines_add()} onAdd={create}>
       {sorted.length === 0 ? (
         <EmptyState
           icon={Tag}
           description={m.list_disciplines_empty_desc()}
           action={{
             label: m.list_disciplines_empty_action(),
-            onClick: () => setCreating(true),
+            onClick: create,
             icon: Plus,
             requiresEdit: true,
           }}
@@ -54,21 +49,24 @@ export function DisciplineList() {
           )}
           editLabel={(discipline) => m.list_edit_aria({ name: discipline.name })}
           removeLabel={(discipline) => m.list_disciplines_delete_aria({ name: discipline.name })}
-          onEdit={setEditing}
-          onRemove={setConfirming}
+          onEdit={edit}
+          onRemove={confirm}
         />
       )}
 
-      {creating && <DisciplineForm onClose={() => setCreating(false)} />}
-      {editing && <DisciplineForm discipline={editing} onClose={() => setEditing(null)} />}
-      {confirming && (
+      {dialog.kind === 'creating' && <DisciplineForm onClose={close} />}
+      {dialog.kind === 'editing' && (
+        <DisciplineForm key={dialog.item.id} discipline={dialog.item} onClose={close} />
+      )}
+      {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog
-          item={confirming}
+          key={dialog.item.id}
+          item={dialog.item}
           removal="delete"
           title={m.list_disciplines_delete_title()}
-          message={m.list_disciplines_delete_message({ name: confirming.name })}
+          message={m.list_disciplines_delete_message({ name: dialog.item.name })}
           remove={(discipline) => deleteEntity(discipline.id)}
-          onClose={() => setConfirming(null)}
+          onClose={close}
         />
       )}
     </ListPage>

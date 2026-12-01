@@ -81,9 +81,13 @@ export function useMemberResourceLinkRequests({
   reload,
   acceptedReadGeneration,
 }: MemberResourceLinkRequestsInput): (member: TeamMember) => MemberResourceLinkRequest {
-  const [requests, setRequests] = useState<ReadonlyMap<string, MemberResourceLinkRequestState>>(
-    () => new Map()
-  )
+  const [requestScope, setRequestScope] = useState<{
+    companyId: string | null
+    requests: ReadonlyMap<string, MemberResourceLinkRequestState>
+  }>(() => ({ companyId, requests: new Map() }))
+  if (requestScope.companyId !== companyId) {
+    setRequestScope({ companyId, requests: new Map() })
+  }
   const latestRequestByMember = useRef(new Map<string, number>())
   const requestCount = useRef(0)
   const currentCompany = useRef(companyId)
@@ -92,9 +96,14 @@ export function useMemberResourceLinkRequests({
     latestRequestByMember.current.clear()
   }, [companyId])
   const update = (userId: string, patch: Partial<MemberResourceLinkRequestState>) => {
-    setRequests((previous) =>
-      new Map(previous).set(userId, { ...(previous.get(userId) ?? IDLE_REQUEST), ...patch })
-    )
+    setRequestScope((previous) => {
+      if (previous.companyId !== companyId) return previous
+      const request = previous.requests.get(userId) ?? IDLE_REQUEST
+      return {
+        companyId,
+        requests: new Map(previous.requests).set(userId, { ...request, ...patch }),
+      }
+    })
   }
 
   const change = (member: TeamMember, resourceId: string) => {
@@ -128,7 +137,7 @@ export function useMemberResourceLinkRequests({
   }
 
   return (member) => {
-    const request = requests.get(member.userId) ?? IDLE_REQUEST
+    const request = requestScope.requests.get(member.userId) ?? IDLE_REQUEST
     const pending = request.sending || acceptedReadGeneration < request.requiredReadGeneration
     const reconciled =
       !pending && (member.resourceLink?.resourceId ?? null) === request.expectedResourceId
