@@ -1,0 +1,61 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { readRequestTarget } from '@/test/fetchRequests'
+import { takeInvitationLink } from './authEntryRoute'
+import { SignedInInvitationGate } from './SignedInInvitationGate'
+
+const TOKEN = 'clark-invite-fixture'
+
+afterEach(() => {
+  window.history.replaceState({}, '', '/')
+  localStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+/** Opens the link as the router does: the fragment is taken out of the address bar at once. */
+function openInvitationLink(previewStatus: number) {
+  window.history.replaceState({}, '', `/invitation#token=${TOKEN}`)
+  takeInvitationLink()
+  const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const { method, path } = readRequestTarget(input, init)
+    if (method === 'DELETE') return new Response(null, { status: 204 })
+    expect(path).toBe('/api/v1/invitations/preview')
+    return previewStatus === 200
+      ? Response.json({ data: { email: 'clark.kent@wayne.example', role: 'editor' } })
+      : Response.json({ errors: [{ code: 'E_INVALID_TOKEN' }] }, { status: previewStatus })
+  })
+  vi.stubGlobal('fetch', fetchSpy)
+  return fetchSpy
+}
+
+describe('SignedInInvitationGate', () => {
+  it('signs out and reloads the same invitation link after the router took its fragment', async () => {
+    openInvitationLink(200)
+    expect(window.location.hash).toBe('')
+    let reloadedAt: string | undefined
+    const reload = vi.fn(() => {
+      reloadedAt = `${window.location.pathname}${window.location.hash}`
+    })
+    render(<SignedInInvitationGate email="bruce@wayne.example" reload={reload} />)
+    expect(screen.getByText('Signed in as bruce@wayne.example.')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    expect(reloadedAt).toBe(`/invitation#token=${TOKEN}`)
+  })
+
+  it('offers only the way back to the app for a link already used or expired', async () => {
+    openInvitationLink(404)
+    render(<SignedInInvitationGate email="bruce@wayne.example" reload={vi.fn()} />)
+    expect(
+      await screen.findByRole('heading', { name: "This invitation can't be used" })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to CapacityLens' })).toHaveAttribute('href', '/')
+  })
+
+  it('still offers sign-out when the invitation cannot be checked', async () => {
+    openInvitationLink(503)
+    render(<SignedInInvitationGate email="bruce@wayne.example" reload={vi.fn()} />)
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+})

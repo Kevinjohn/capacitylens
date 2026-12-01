@@ -1,25 +1,63 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { m } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { readInvitationPreview } from '@/account/invitationSignUpApi'
+import { readInvitationToken, restoreInvitationLink } from './authEntryRoute'
+import { signOutAndReload } from './signOut'
 import { SignOutButton } from './SignOutButton'
 
-type SignedInInvitationGateProps = {
-  email: string | null
-  /** Ends the session and reloads this same invitation URL, so the link opens signed out. */
-  onSignOut: () => Promise<void> | void
+type LinkState = 'checking' | 'open' | 'spent'
+
+/**
+ * Whether the invitation can still be accepted. Only a link the server refuses as invalid is spent;
+ * an outage still offers sign-out, which the invitation page then explains.
+ */
+function useInvitationLinkState(token: string | undefined): LinkState {
+  const [state, setState] = useState<LinkState>(token ? 'checking' : 'spent')
+  useEffect(() => {
+    if (!token) return
+    let current = true
+    readInvitationPreview(token)
+      .then((result) => {
+        if (current) setState(result.kind === 'invalid' ? 'spent' : 'open')
+      })
+      .catch(() => {
+        if (current) setState('open')
+      })
+    return () => {
+      current = false
+    }
+  }, [token])
+  return state
 }
 
 /**
  * Shown instead of the app when a signed-in person opens an invitation link. An invitation creates
- * a new account, so it can only be accepted signed out; the link's fragment stays in the address
- * bar until then.
+ * a new account, so it can only be accepted signed out: Sign out ends this session and reloads the
+ * same link. A link that was already used or has expired offers only the way back to the app.
  */
-export function SignedInInvitationGate({ email, onSignOut }: SignedInInvitationGateProps) {
+export function SignedInInvitationGate({
+  email,
+  reload = () => window.location.reload(),
+}: {
+  email: string | null
+  /** Reloads the page once the invitation link is back in the address bar. */
+  reload?: () => void
+}) {
+  const [token] = useState(readInvitationToken)
+  const linkState = useInvitationLinkState(token)
   useEffect(() => {
-    document.title = `${m.signed_in_invitation_heading()} · ${APP_NAME}`
+    document.title = `${m.signed_in_invitation_title()} · ${APP_NAME}`
   }, [])
+  const signOut = () =>
+    signOutAndReload({
+      reload: () => {
+        if (token) restoreInvitationLink(token)
+        reload()
+      },
+    })
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
       <main className="w-full max-w-md" data-testid="signed-in-invitation">
@@ -27,7 +65,11 @@ export function SignedInInvitationGate({ email, onSignOut }: SignedInInvitationG
           <CardHeader className="text-center">
             <div className="text-2xl font-bold text-brand">{APP_NAME}</div>
             <CardTitle>
-              <h1>{m.signed_in_invitation_heading()}</h1>
+              <h1>
+                {linkState === 'spent'
+                  ? m.signed_in_invitation_spent_heading()
+                  : m.signed_in_invitation_heading()}
+              </h1>
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -36,9 +78,23 @@ export function SignedInInvitationGate({ email, onSignOut }: SignedInInvitationG
                 {m.limited_signed_in_as({ email })}
               </p>
             )}
-            <p className="text-sm">{m.signed_in_invitation_body()}</p>
-            <SignOutButton onSignOut={onSignOut}>{m.limited_sign_out()}</SignOutButton>
-            <Button asChild variant="link">
+            {linkState === 'checking' && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {m.signed_in_invitation_checking()}
+              </p>
+            )}
+            {linkState === 'spent' && (
+              <p role="status" className="text-sm">
+                {m.signed_in_invitation_spent()}
+              </p>
+            )}
+            {linkState === 'open' && (
+              <>
+                <p className="text-sm">{m.signed_in_invitation_body()}</p>
+                <SignOutButton onSignOut={signOut}>{m.limited_sign_out()}</SignOutButton>
+              </>
+            )}
+            <Button asChild variant={linkState === 'spent' ? 'default' : 'link'}>
               <a href="/">{m.signed_in_invitation_go_to_app({ app: APP_NAME })}</a>
             </Button>
           </CardContent>

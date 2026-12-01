@@ -306,7 +306,7 @@ function AuthenticatedAppProvider({
   // An invitation creates a new account, so a signed-in person must sign out before accepting it,
   // whatever limited screen or setup step would otherwise apply.
   if (resolvePublicAuthEntry(window.location.pathname) === 'invitation') {
-    return <SignedInInvitationGate email={status.user.email ?? null} onSignOut={signOut} />
+    return <SignedInInvitationGate email={status.user.email ?? null} />
   }
   // The address confirmation page stays reachable from the limited screen that asks for it.
   const confirmingAddress =
