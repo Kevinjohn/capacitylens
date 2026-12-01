@@ -59,7 +59,7 @@ function TooltipContent({
           data-slot="tooltip-content"
           role="tooltip"
           className={cn(
-            'bg-elevated text-ink ring-1 ring-line shadow-pop z-(--z-index-tooltip) w-fit origin-(--transform-origin) rounded-md px-2 py-1 text-xs font-medium text-balance',
+            'bg-elevated text-ink ring-1 ring-line shadow-pop w-fit origin-(--transform-origin) rounded-md px-2 py-1 text-xs font-medium text-balance',
             className
           )}
           {...props}
@@ -68,7 +68,7 @@ function TooltipContent({
           {showArrow && (
             <TooltipPrimitive.Arrow
               data-slot="tooltip-arrow"
-              className="z-(--z-index-tooltip) size-2.5 rotate-45 rounded-[2px] bg-elevated fill-elevated data-[side=top]:bottom-0 data-[side=top]:translate-y-1/2 data-[side=bottom]:top-0 data-[side=bottom]:-translate-y-1/2 data-[side=left]:right-0 data-[side=left]:translate-x-1/2 data-[side=right]:left-0 data-[side=right]:-translate-x-1/2"
+              className="size-2.5 rotate-45 rounded-[2px] bg-elevated fill-elevated data-[side=top]:bottom-0 data-[side=top]:translate-y-1/2 data-[side=bottom]:top-0 data-[side=bottom]:-translate-y-1/2 data-[side=left]:right-0 data-[side=left]:translate-x-1/2 data-[side=right]:left-0 data-[side=right]:-translate-x-1/2"
             />
           )}
         </TooltipPrimitive.Popup>

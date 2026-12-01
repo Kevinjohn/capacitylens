@@ -162,6 +162,20 @@ describe('action and identity token contrast', () => {
   })
 })
 
+// Check every adjacent app surface so the shared focus indicator keeps at least 3:1 contrast in both themes.
+describe('global focus outline contrast (WCAG 1.4.11 non-text >=3:1)', () => {
+  it.each([
+    ['light canvas', '#2563eb', '#f4f5f8'],
+    ['light surface/popover', '#2563eb', '#ffffff'],
+    ['light sidebar chrome', '#2563eb', '#222222'],
+    ['dark canvas', '#60a5fa', '#0e1016'],
+    ['dark surface/sidebar', '#60a5fa', '#161922'],
+    ['dark elevated/popover', '#60a5fa', '#1d212c'],
+  ])('keeps the outline visible against the %s', (_name, outline, adjacent) => {
+    expect(calculateContrastRatio(outline, adjacent)).toBeGreaterThanOrEqual(3)
+  })
+})
+
 describe('Switch state contrast (WCAG 1.4.11 non-text >=3:1)', () => {
   it.each([
     ['light unchecked', '#858d9b', '#f4f5f8'],

@@ -184,7 +184,9 @@ describe('SelectField', () => {
         ]}
       />
     )
-    await userEvent.click(screen.getByRole('combobox', { name: 'Raw value' }))
+    const trigger = screen.getByRole('combobox', { name: 'Raw value' })
+    trigger.focus()
+    await userEvent.keyboard('{ArrowDown}')
     await userEvent.click(await screen.findByRole('option', { name: 'Prefix-shaped ID' }))
     expect(onChange).toHaveBeenCalledExactlyOnceWith(value)
   })
@@ -203,7 +205,8 @@ describe('SelectField', () => {
     expect(trigger).toHaveTextContent('Choose')
     expect(trigger).toHaveAttribute('data-placeholder')
     expect(within(trigger).getByText('Choose')).toHaveAttribute('data-placeholder')
-    await userEvent.click(trigger)
+    trigger.focus()
+    await userEvent.keyboard('{ArrowDown}')
     for (const option of await screen.findAllByRole('option')) {
       expect(option).toHaveAttribute('aria-selected', 'false')
     }

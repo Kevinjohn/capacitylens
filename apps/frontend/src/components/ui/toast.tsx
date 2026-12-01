@@ -1,5 +1,6 @@
 import { Toast } from '@base-ui/react/toast'
 import { AlertCircle, X } from 'lucide-react'
+import { m } from '@/i18n'
 import { cn } from '@/lib/cn'
 
 /** Connects notice publishers to the mounted toast provider. */
@@ -36,7 +37,7 @@ function AppToastViewport() {
               <Toast.Description className="min-w-0 flex-1 leading-snug" />
               <Toast.Close
                 aria-hidden={false}
-                aria-label="Close toast"
+                aria-label={m.toast_close()}
                 className="-mr-1 ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1"
               >
                 <X className="size-3.5" aria-hidden="true" />

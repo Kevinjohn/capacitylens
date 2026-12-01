@@ -56,7 +56,7 @@ const sourceOwnedPrimitives = {
   'apps/frontend/src/components/ui/toggle-group.tsx':
     'b87b4018deb5060b7edfde814c243317847c2218bb157f8be6db37ea6b116daf',
   'apps/frontend/src/components/ui/tooltip.tsx':
-    '434ba94c06209fe8aa9465e7f1418d3997eec96ec5992ad9259176f01dc95b77',
+    '6a448f6cbd7594844f21339ab37687c78a8347f192386c58c7a029805978b55d',
 }
 
 const changed = []

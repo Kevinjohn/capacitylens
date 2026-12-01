@@ -1160,5 +1160,6 @@
   "settings_admission_declined": "Declined",
   "settings_admission_revoked": "Approval revoked",
   "settings_admission_role": "Invited as {role}",
-  "invite_err_name_required": "Enter your name."
+  "invite_err_name_required": "Enter your name.",
+  "toast_close": "Close toast"
 }
