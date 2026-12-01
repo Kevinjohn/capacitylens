@@ -68,7 +68,7 @@ export class MemberResourceLinkService {
       actorId: string
       now?: string
     }
-  ) {
+  ): Promise<{ resourceId: string; revision: string; changed: boolean }> {
     const { companyId, userId, resourceId, expectedRevision, actorId } = input
     const now = input.now ?? new Date().toISOString()
     await this.#assertEligibleMember(trx, companyId, userId)
