@@ -636,7 +636,10 @@ test.group('atomic ownership transfer', (group) => {
         .filter((line) => line.includes('OWNERSHIP_TRANSFER_NOTIFICATION_FAILED'))
       assert.lengthOf(warnings, refused.length)
       assert.include(warnings[0], '"recipientRole":"previousOwner"')
-      assert.include(warnings[0], '"errorCode":"EENVELOPE"')
+      assert.include(
+        warnings[0],
+        '"err":{"category":"unexpected","errorName":"Error","code":"EENVELOPE"}'
+      )
       assert.notInclude(output, 'wayne.example')
       assert.notInclude(output, '550 mailbox')
     }
