@@ -54,7 +54,10 @@ export function SignInScreen({
       passwordResetEmail={passwordResetEmail}
       signUpOffered={allowOpenSignUp && !needsSetup}
       mode={mode}
-      setMode={setMode}
+      setMode={(next) => {
+        setError(null)
+        setMode(next)
+      }}
       signUpSent={signUpSent}
       onSignUpSentChange={setSignUpSent}
       degraded={degraded}

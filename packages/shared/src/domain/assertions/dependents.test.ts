@@ -142,10 +142,6 @@ describe('assertResourceProjectAllowsDependents', () => {
   const p2Placeholder = makePlaceholder('r1', 'p2')
   const bound = makeData({ resources: [p1Placeholder], allocations: [work('r1', 't1')] })
   const misbound = makeData({ resources: [p2Placeholder], allocations: [work('r1', 't1')] })
-  const personWithWork = makeData({
-    resources: [makePerson('r1')],
-    allocations: [work('r1', 't1')],
-  })
   const rows: EditRow<Resource>[] = [
     [
       'refuses a rebind that newly invalidates work',
@@ -160,22 +156,10 @@ describe('assertResourceProjectAllowsDependents', () => {
       { id: 'r1', merged: p2Placeholder },
     ],
     [
-      'skips the check when neither kind nor project changed',
+      'skips the check when the bound project is unchanged',
       pass,
       bound,
       { id: 'r1', merged: p1Placeholder, existing: p1Placeholder },
-    ],
-    [
-      'runs the check for a kind change to an unbound placeholder',
-      placeholderDependents,
-      personWithWork,
-      { id: 'r1', merged: makePlaceholder('r1', null), existing: makePerson('r1') },
-    ],
-    [
-      'refuses converting a person with work into a placeholder bound elsewhere',
-      placeholderDependents,
-      personWithWork,
-      { id: 'r1', merged: p2Placeholder, existing: makePerson('r1') },
     ],
     [
       'tolerates work that was already invalid',

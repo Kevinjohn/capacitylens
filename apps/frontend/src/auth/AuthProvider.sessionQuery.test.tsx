@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
+import { createDeferred } from '@/test/createDeferred'
 import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
 
 const authBootstrapMocks = vi.hoisted(() => ({
@@ -135,6 +136,38 @@ describe('AuthProvider session check', () => {
     }
   })
 
+  it('publishes the invalidation check while overlapping focus checks share the in-flight query', async () => {
+    const session = await mountSession()
+    const { AUTH_INVALIDATION_STORAGE_KEY } = await import('./signOut')
+    const focused = createDeferred<Response>()
+    const invalidated = createDeferred<Response>()
+    fetchSpy.mockReturnValueOnce(focused.promise).mockReturnValueOnce(invalidated.promise)
+    try {
+      act(() => session.useStore.setState({ activeCompanyId: 'a-studio' }))
+      fireEvent.focus(window)
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce())
+
+      await act(async () => {
+        window.dispatchEvent(new StorageEvent('storage', { key: AUTH_INVALIDATION_STORAGE_KEY }))
+        fireEvent.focus(window)
+      })
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2))
+      await act(async () => {
+        invalidated.resolve(makeMeResponse(503, { errors: [{ code: 'E_UNAVAILABLE' }] }))
+      })
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+      await act(async () => {
+        focused.resolve(makeMeResponse(200, { user: { id: 'u1', email: 'robin@example.test' } }))
+      })
+      expect(screen.queryByText('app-content')).not.toBeInTheDocument()
+      expect(session.revalidatePlanning).not.toHaveBeenCalled()
+      expect(fetchSpy).toHaveBeenCalledTimes(2)
+    } finally {
+      session.unmountClient()
+    }
+  })
+
   it('keeps the session check through every scope cache clear', async () => {
     const session = await mountSession()
     const find = () =>
@@ -155,6 +188,37 @@ describe('AuthProvider session check', () => {
       await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce())
     } finally {
       session.unmountClient()
+    }
+  })
+
+  it('joins an in-flight boot read when a refresh fires before boot settles', async () => {
+    const fresh = await renderFreshProvider()
+    const queries = await import('@/api/queryClient')
+    const boot = createDeferred<Response>()
+    fetchSpy.mockReturnValueOnce(boot.promise)
+    queries.queryClient.mount()
+    try {
+      render(
+        <fresh.AuthProvider>
+          <div>app-content</div>
+        </fresh.AuthProvider>
+      )
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce())
+
+      await act(async () => {
+        fresh.useStore.setState((state) => ({
+          planningAuthLossVersion: state.planningAuthLossVersion + 1,
+        }))
+      })
+      expect(fetchSpy).toHaveBeenCalledOnce()
+
+      await act(async () => {
+        boot.resolve(makeMeResponse(200, { user: { id: 'u1', email: 'clark@example.test' } }))
+      })
+      expect(await screen.findByText('app-content')).toBeInTheDocument()
+      expect(fetchSpy).toHaveBeenCalledOnce()
+    } finally {
+      queries.queryClient.unmount()
     }
   })
 })

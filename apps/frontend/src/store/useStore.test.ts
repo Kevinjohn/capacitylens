@@ -289,7 +289,7 @@ describe('store scheduler UI', () => {
   it('clears a stale project when the client filter is cleared', () => {
     s().setFilters({ clientId: 'client-1', projectId: 'project-1' })
     s().setFilters({ clientId: null })
-    expect(s().ui.filters).toMatchObject({ clientId: null, projectId: null })
+    expect(s().ui.filters).toMatchObject({ lens: 'none', clientId: null, projectId: null })
   })
 
   it('gives the activity lens precedence when one patch spans both lens families', () => {
@@ -353,5 +353,24 @@ describe('store scheduler UI', () => {
     expect(getWeekday(useStore.getState().ui.focusDate)).toBe(0)
 
     expect(useStore.getState().ui.originDate).toBe(addDaysISO('2026-09-06', -PAST_BUFFER_DAYS))
+  })
+})
+
+describe('restoration cleanup hosts', () => {
+  it('keeps the pending decision attached until the last host leaves', async () => {
+    const detachFirst = s().attachRestorationCleanupHost()
+    const detachLast = s().attachRestorationCleanupHost()
+    const decision = s().requestRestorationCleanup(2, new AbortController().signal)
+    expect(s().restorationCleanupCount).toBe(2)
+
+    detachFirst()
+
+    try {
+      expect(s().restorationCleanupCount).toBe(2)
+    } finally {
+      detachLast()
+    }
+    await expect(decision).resolves.toBe(false)
+    expect(s().restorationCleanupCount).toBeNull()
   })
 })

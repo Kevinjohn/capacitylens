@@ -277,6 +277,7 @@ describe('OwnershipTransferCard', () => {
     useStore.setState({
       masquerade: {
         kind: 'active',
+        projection: 'warm',
         state: {
           companyId: DEFAULT_COMPANY_ID,
           targetUserId: 'selina',

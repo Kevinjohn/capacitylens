@@ -11,6 +11,7 @@ type AllocationFooterProps = AllocationDialogState['footer']
 export function AllocationFooter({
   editing,
   canEdit,
+  pending,
   confirmDelete,
   setConfirmDelete,
   onDelete,
@@ -18,7 +19,7 @@ export function AllocationFooter({
   onClose,
 }: AllocationFooterProps) {
   let deleteDialog = null
-  if (confirmDelete && editing?.seriesId) {
+  if (!pending && confirmDelete && editing?.seriesId) {
     deleteDialog = (
       <RepeatedAllocationDeleteDialog
         onDeleteOne={() => onDelete('one')}
@@ -26,7 +27,7 @@ export function AllocationFooter({
         onCancel={() => setConfirmDelete(false)}
       />
     )
-  } else if (confirmDelete) {
+  } else if (!pending && confirmDelete) {
     deleteDialog = (
       <ConfirmDialog
         title={m.form_allocation_delete_title()}
@@ -45,12 +46,19 @@ export function AllocationFooter({
             size="sm"
             type="button"
             variant="danger-soft"
+            disabled={pending}
             onClick={() => setConfirmDelete(true)}
           >
             {m.form_delete()}
           </Button>
           {!editing.seriesId && (
-            <Button size="sm" type="button" variant="outline" onClick={onDuplicate}>
+            <Button
+              size="sm"
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={onDuplicate}
+            >
               {m.form_allocation_duplicate()}
             </Button>
           )}
@@ -61,7 +69,7 @@ export function AllocationFooter({
         {m.form_cancel()}
       </Button>
       {canEdit && (
-        <Button size="sm" type="submit">
+        <Button size="sm" type="submit" disabled={pending}>
           {m.form_save()}
         </Button>
       )}

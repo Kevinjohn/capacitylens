@@ -229,6 +229,10 @@ function ResetPasswordView(props: ResetPasswordViewProps) {
 /** Redeems a single-use password-reset token and shows the result. A successful reset returns to sign-in through a full reload so authentication is rechecked. */
 export function ResetPassword() {
   const { token } = useParams<{ token: string }>()
+  return <ResetPasswordFlow key={token} token={token} />
+}
+
+function ResetPasswordFlow({ token }: { token: string | undefined }) {
   const [state, setState] = useState<State>(token ? { kind: 'checking' } : { kind: 'invalid' })
   const retryInspection = useResetLinkInspection(token, setState)
   const [password, setPassword] = useState('')

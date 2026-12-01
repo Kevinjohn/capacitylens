@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { readSoleCompanyOwnership } from './useCompanySummaries'
 import { resolvePublicAuthEntry } from './authEntryRoute'
-import { useQuery } from '@tanstack/react-query'
+import { isCancelledError, useQuery } from '@tanstack/react-query'
 import { useStore } from '@/store/useStore'
 import { AUTH_STATUS_QUERY_KEY, clearScopedQueries, queryClient } from '@/api/queryClient'
 import { masqueradeModel } from './masqueradeModelInstance'
@@ -27,7 +27,7 @@ const SignInScreen = lazy(() =>
 )
 
 type CheckMode = 'report-error' | 'keep-previous'
-type CheckAuth = (onNull: CheckMode) => Promise<AuthStatusResult | null>
+type CheckAuth = (mode: CheckMode) => Promise<AuthStatusResult | null>
 /** How one session check publishes its result, and whether a pass then revalidates planning. */
 type CheckTrigger = { mode: CheckMode; revalidatePlanning: boolean }
 
@@ -72,44 +72,43 @@ function useCompanyAccessReady(status: AuthStatusResult, onCompanyAccessReady?: 
   }, [onCompanyAccessReady, ready])
 }
 
+const authQueryOptions = {
+  queryKey: AUTH_STATUS_QUERY_KEY,
+  retry: false,
+  gcTime: 0,
+  networkMode: 'always',
+} as const
+
+async function runAuthCheck(signal: AbortSignal, trigger?: CheckTrigger) {
+  const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
+  const { mode, revalidatePlanning } =
+    trigger ?? (previous === undefined ? BOOT_CHECK : SESSION_RECHECK)
+  const current = previous ?? CHECKING
+  const next = await fetchAuthStatus(() => !signal.aborted)
+  if (signal.aborted) return { published: current, next: null }
+  const published = publishAuthCheck(current, next, mode)
+  if (revalidatePlanning && next?.kind === 'pass' && useStore.getState().activeCompanyId !== null) {
+    void useStore.getState().revalidatePlanning()
+  }
+  return { published, next }
+}
+
 /** The session check: one query under its own key. It checks at mount, when the tab becomes
  * visible and every minute while a visible tab has a company open; window focus refetches it too. */
 function useAuthStatus() {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
-  const nextTrigger = useRef<CheckTrigger>(BOOT_CHECK)
-  const lastCheck = useRef<AuthStatusResult | null>(null)
   const checkSeq = useRef(0)
   const { data, refetch } = useQuery(
     {
-      queryKey: AUTH_STATUS_QUERY_KEY,
+      ...authQueryOptions,
       queryFn: async ({ signal }) => {
-        const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
-        // Only the boot check runs with no data: a check cancelled at unmount restores none, so a
-        // remount (StrictMode, or a fast remount) still boots rather than rechecks.
-        const trigger = previous === undefined ? BOOT_CHECK : nextTrigger.current
-        nextTrigger.current = SESSION_RECHECK
-        const next = await fetchAuthStatus(() => !signal.aborted)
-        // A newer check replaced this one; its result is never published.
-        if (signal.aborted) return previous ?? CHECKING
-        lastCheck.current = next
-        const published = publishAuthCheck(previous ?? CHECKING, next, trigger.mode)
-        if (
-          trigger.revalidatePlanning &&
-          next?.kind === 'pass' &&
-          useStore.getState().activeCompanyId !== null
-        ) {
-          void useStore.getState().revalidatePlanning()
-        }
-        return published
+        const check = await runAuthCheck(signal)
+        return check.published
       },
       refetchInterval: activeCompanyId === null ? false : SESSION_RECHECK_INTERVAL_MS,
       refetchIntervalInBackground: false,
       refetchOnWindowFocus: true,
       refetchOnReconnect: false,
-      retry: false,
-      // Each mount starts from "checking", as the boot gate expects.
-      gcTime: 0,
-      networkMode: 'always',
     },
     queryClient
   )
@@ -117,19 +116,36 @@ function useAuthStatus() {
   const setStatus = useCallback((next: AuthStatusResult) => {
     queryClient.setQueryData(AUTH_STATUS_QUERY_KEY, next)
   }, [])
-  // An explicit check replaces one in flight; only the newest caller receives its result.
-  const checkAuth: CheckAuth = useCallback(
-    async (onNull) => {
-      const requestId = ++checkSeq.current
-      const trigger = { mode: onNull, revalidatePlanning: false }
-      nextTrigger.current = trigger
-      await refetch()
-      // A check that joined the boot read leaves its trigger unused; later checks are rechecks.
-      if (nextTrigger.current === trigger) nextTrigger.current = SESSION_RECHECK
-      return requestId === checkSeq.current ? lastCheck.current : null
-    },
-    [refetch]
-  )
+  // Manual checks replace an in-flight recheck. With no cached result they join the boot read.
+  const checkAuth: CheckAuth = useCallback(async (mode) => {
+    const requestId = ++checkSeq.current
+    const query = queryClient.getQueryCache().find<AuthStatusResult>({
+      queryKey: AUTH_STATUS_QUERY_KEY,
+    })
+    if (!query) return null
+    const joiningBootRead = query.state.data === undefined && query.state.fetchStatus === 'fetching'
+    let result: { next: AuthStatusResult | null } | undefined
+    try {
+      const joined = joiningBootRead
+        ? await query.fetch(undefined, { cancelRefetch: false })
+        : await query.fetch(
+            {
+              ...authQueryOptions,
+              queryFn: async ({ signal }) => {
+                const checked = await runAuthCheck(signal, { mode, revalidatePlanning: false })
+                result = checked
+                return checked.published
+              },
+            },
+            { cancelRefetch: true }
+          )
+      if (requestId !== checkSeq.current) return null
+      return result ? result.next : joined.kind === 'checking' ? null : joined
+    } catch (error) {
+      if (!isCancelledError(error)) console.warn('AuthProvider: session query failed')
+      return null
+    }
+  }, [])
   const refreshAuth = useCallback(async () => {
     await checkAuth('keep-previous')
   }, [checkAuth])

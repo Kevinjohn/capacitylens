@@ -62,6 +62,48 @@ describe('MasqueradeModel', () => {
     expect(useStore.getState().masquerade.kind).toBe('active')
   })
 
+  it('keeps the cold recovery path when ending a selected projection is retried', async () => {
+    useStore.getState().clearPlanning()
+    const { model, dependencies } = createHarness({
+      reproject: vi.fn(async () => false),
+      switchCompany: vi
+        .fn()
+        .mockResolvedValueOnce({ kind: 'failed' })
+        .mockResolvedValueOnce({ kind: 'reloaded' }),
+    })
+    await model.adoptStatus({ active: true, ...state })
+    expect(useStore.getState().activeCompanyId).toBe(state.companyId)
+    expect(useStore.getState().masquerade.kind).toBe('starting')
+    await expect(model.end()).resolves.toBe(false)
+    expect(useStore.getState().masquerade.kind).toBe('ending')
+
+    await expect(model.end()).resolves.toBe(true)
+
+    expect(dependencies.switchCompany).toHaveBeenNthCalledWith(2, null)
+    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith(state.companyId, false)
+    expect(useStore.getState().masquerade.kind).toBe('inactive')
+  })
+
+  it('leaves the ending transition in charge of the current proof', async () => {
+    const ending = createDeferred<void>()
+    const setMasqueradeToken = vi.fn()
+    const { model, dependencies } = createHarness({ setMasqueradeToken })
+    vi.mocked(dependencies.api.end).mockReturnValueOnce(ending.promise)
+    await model.start(state.companyId, state.targetUserId)
+    const result = model.end()
+    expect(useStore.getState().masquerade.kind).toBe('ending')
+    setMasqueradeToken.mockClear()
+
+    try {
+      await model.adoptStatus(inactiveStatus)
+      expect(setMasqueradeToken).not.toHaveBeenCalled()
+    } finally {
+      ending.resolve(undefined)
+      await result
+    }
+    expect(setMasqueradeToken).toHaveBeenCalledExactlyOnceWith(inactiveStatus.masqueradeToken)
+  })
+
   it('invalidates a deferred cold read on auth loss without republishing private state', async () => {
     useStore.getState().clearPlanning()
     const read = createDeferred<string | null>()

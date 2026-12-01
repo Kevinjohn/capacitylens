@@ -72,7 +72,9 @@ function buildLensActivitiesData(): AppData {
 }
 
 describe('buildSchedulerModel', () => {
-  const buildLens = (filters = buildEmptyFilters()) =>
+  const buildLens = (
+    filters: Parameters<typeof buildSchedulerModel>[0]['filters'] = buildEmptyFilters()
+  ) =>
     buildSchedulerModel({
       data: buildLensActivitiesData(),
       geom,
@@ -100,14 +102,21 @@ describe('buildSchedulerModel', () => {
   })
 
   it('project filter limits bars to that project (resources still listed)', () => {
-    expect(listBarIds(build({ filters: { ...buildEmptyFilters(), projectId: 'p2' } }))).toEqual([
-      'a2',
-      'a3',
-    ])
+    expect(
+      listBarIds(
+        build({
+          filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, projectId: 'p2' },
+        })
+      )
+    ).toEqual(['a2', 'a3'])
   })
 
   it('activity lens: a specific activity id limits bars to that activity', () => {
-    const bars = buildLens({ ...buildEmptyFilters(), activityId: 't-rep' })
+    const bars = buildLens({
+      ...buildEmptyFilters(),
+      lens: 'activity' as const,
+      activityId: 't-rep',
+    })
       .flatMap((g) => g.rows)
       .flatMap((r) => r.bars)
       .map((b) => b.allocation.id)
@@ -116,7 +125,11 @@ describe('buildSchedulerModel', () => {
   })
 
   it('activity lens: "All projects — All" (activityKind) shows only all-projects activity allocations', () => {
-    const bars = buildLens({ ...buildEmptyFilters(), activityKind: 'allProjects' })
+    const bars = buildLens({
+      ...buildEmptyFilters(),
+      lens: 'activityKind' as const,
+      activityKind: 'allProjects',
+    })
       .flatMap((g) => g.rows)
       .flatMap((r) => r.bars)
       .map((b) => b.allocation.id)
@@ -125,7 +138,11 @@ describe('buildSchedulerModel', () => {
   })
 
   it('activity lens: "Internal — All" (activityKind) shows only internal-activity allocations', () => {
-    const bars = buildLens({ ...buildEmptyFilters(), activityKind: 'internal' })
+    const bars = buildLens({
+      ...buildEmptyFilters(),
+      lens: 'activityKind' as const,
+      activityKind: 'internal',
+    })
       .flatMap((g) => g.rows)
       .flatMap((r) => r.bars)
       .map((b) => b.allocation.id)
@@ -136,6 +153,7 @@ describe('buildSchedulerModel', () => {
   it('activity lens: dims (and by default hides) rows with no work on the filtered activity', () => {
     const rows = buildLens({
       ...buildEmptyFilters(),
+      lens: 'activityKind' as const,
       activityKind: 'allProjects',
     }).flatMap((g) => g.rows)
     expect(rows.map((r) => r.resource.id)).toEqual(['r2'])
@@ -145,6 +163,7 @@ describe('buildSchedulerModel', () => {
     const rows = build({
       filters: {
         ...buildEmptyFilters(),
+        lens: 'clientProject' as const,
         projectId: 'p1',
         showUnmatched: true,
       },
@@ -164,9 +183,9 @@ describe('buildSchedulerModel', () => {
   })
 
   it('hides the unmatched (unallocated) rows by default', () => {
-    const rows = build({ filters: { ...buildEmptyFilters(), projectId: 'p1' } }).flatMap(
-      (g) => g.rows
-    )
+    const rows = build({
+      filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, projectId: 'p1' },
+    }).flatMap((g) => g.rows)
     expect(rows.map((r) => r.resource.id)).toEqual(['r1'])
   })
 
@@ -174,6 +193,7 @@ describe('buildSchedulerModel', () => {
     // Tentative work hidden by the filter cannot count as a visible match and leave an empty full-opacity row.
     const filters = {
       ...buildEmptyFilters(),
+      lens: 'clientProject' as const,
       projectId: 'p2',
       hideTentative: true,
       showUnmatched: false,
@@ -197,7 +217,12 @@ describe('buildSchedulerModel', () => {
       days,
       visibleWindow: { start, end },
       capacity: null,
-      filters: { ...buildEmptyFilters(), projectId: 'p1', showUnmatched: false },
+      filters: {
+        ...buildEmptyFilters(),
+        lens: 'clientProject' as const,
+        projectId: 'p1',
+        showUnmatched: false,
+      },
       preferences: {
         disciplinesEnabled: true,
         placeholdersEnabled: true,
@@ -213,7 +238,12 @@ describe('buildSchedulerModel', () => {
       days,
       visibleWindow: { start, end },
       capacity: null,
-      filters: { ...buildEmptyFilters(), projectId: 'p1', showUnmatched: true },
+      filters: {
+        ...buildEmptyFilters(),
+        lens: 'clientProject' as const,
+        projectId: 'p1',
+        showUnmatched: true,
+      },
       preferences: {
         disciplinesEnabled: true,
         placeholdersEnabled: true,
@@ -231,6 +261,7 @@ describe('buildSchedulerModel', () => {
   it('dims (showing real load) a tentative-only-match row when showUnmatched is on', () => {
     const filters = {
       ...buildEmptyFilters(),
+      lens: 'clientProject' as const,
       projectId: 'p2',
       hideTentative: true,
       showUnmatched: true,

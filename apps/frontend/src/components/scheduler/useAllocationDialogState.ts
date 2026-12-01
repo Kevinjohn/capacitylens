@@ -78,6 +78,7 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
   const canEdit = useCanEdit()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const writing = useRef(false)
+  const [pending, setPending] = useState(false)
   const draftBasis = useRef({
     context: useStore.getState().planning.context,
     revision: useStore.getState().planning.revision,
@@ -156,6 +157,8 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
     confirmDelete,
     setConfirmDelete,
     writing,
+    pending,
+    setPending,
     isCurrentDraft,
     data,
     ...actions,
@@ -351,6 +354,7 @@ function buildDialogState(
       onClose: context.onClose,
       setConfirmDelete: context.setConfirmDelete,
       writing: context.writing,
+      setPending: context.setPending,
       isCurrentDraft: context.isCurrentDraft,
       addAllocation: context.addAllocation,
       addRepeatedAllocation: context.addRepeatedAllocation,
@@ -430,6 +434,7 @@ function buildDialogState(
       errorId: fieldError.errorId,
     },
     footer: {
+      pending: context.pending,
       editing: context.editing,
       canEdit: context.canEdit,
       confirmDelete: context.confirmDelete,

@@ -402,6 +402,7 @@ describe('QueryCacheLifecycle', () => {
       useStore.setState({
         masquerade: {
           kind: 'starting',
+          projection: 'warm',
           pending: { companyId: 'wayne', targetUserId: 'target' },
           generation: 1,
         },

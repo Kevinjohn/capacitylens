@@ -116,6 +116,7 @@ describe('TeamAccessView access presentation', () => {
     useStore.setState({
       masquerade: {
         kind: 'active',
+        projection: 'warm',
         generation: 1,
         state: {
           companyId: 'a-studio',

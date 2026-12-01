@@ -97,6 +97,22 @@ describe('SignInScreen — per-control error cues (WCAG 3.3.1)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
   })
 
+  it('clears a form error when switching sign-in modes', async () => {
+    signInEmail.mockResolvedValue({ data: null, error: { message: 'Invalid email or password.' } })
+    render(<SignInScreen allowOpenSignUp onSignedIn={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'robin@example.test' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
+
+    fireEvent.click(screen.getByTestId('sign-up-mode'))
+
+    expect(screen.getByRole('heading', { name: 'Create account' })).toBeInTheDocument()
+    expect(screen.queryByText('Invalid email or password.')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('sign-in-mode'))
+    expect(screen.queryByText('Invalid email or password.')).not.toBeInTheDocument()
+  })
+
   it('normalizes a pasted sign-in email before authenticating', async () => {
     signInEmail.mockResolvedValue({ data: {}, error: null })
     render(<SignInScreen onSignedIn={vi.fn()} />)

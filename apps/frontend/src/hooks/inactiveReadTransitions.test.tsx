@@ -144,6 +144,7 @@ describe('inactive reads across identity and access transitions', () => {
       useStore.setState({
         masquerade: {
           kind: 'starting',
+          projection: 'warm',
           pending: { companyId: 'a-studio', targetUserId: 'diana' },
           generation: 1,
         },

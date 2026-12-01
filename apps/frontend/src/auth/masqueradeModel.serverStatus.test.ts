@@ -4,6 +4,7 @@ import { resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
 import { createDeferred } from '@/test/createDeferred'
+import { getMasqueradeToken, setMasqueradeToken } from '@/api/masqueradeToken'
 
 beforeEach(async () => {
   await resetStoreWithCompany()
@@ -88,6 +89,53 @@ describe('MasqueradeModel', () => {
     oldStart.resolve(state)
     await expect(starting).resolves.toBe(false)
     expect(useStore.getState().masquerade).toMatchObject({ kind: 'active', state: newer })
+  })
+
+  it('reconciles the idle proof after a context refusal releases the pending start', async () => {
+    const focus = createDeferred<MasqueradeStatus>()
+    const refusal = createDeferred<MasqueradeState>()
+    const recovery = createDeferred<MasqueradeStatus>()
+    const status = vi
+      .fn<() => Promise<MasqueradeStatus>>()
+      .mockReturnValueOnce(focus.promise)
+      .mockReturnValueOnce(recovery.promise)
+    const start = vi
+      .fn<() => Promise<MasqueradeState>>()
+      .mockReturnValueOnce(refusal.promise)
+      .mockImplementationOnce(async () => {
+        expect(getMasqueradeToken()).toBe(inactiveStatus.masqueradeToken)
+        return state
+      })
+    const { model, resume } = createHarness({ api: { status, start, end: vi.fn(async () => {}) } })
+    setMasqueradeToken('old-idle-proof')
+    const attempt = model.start(state.companyId, state.targetUserId)
+    try {
+      const fromFocus = status().then((result) => model.adoptStatus(result))
+      focus.resolve(inactiveStatus)
+      await fromFocus
+      expect(getMasqueradeToken()).toBe('old-idle-proof')
+
+      // The fetch layer signals the context refusal before the start promise rejects.
+      model.restoreServerEndedProjection()
+      expect(status).toHaveBeenCalledOnce()
+      refusal.reject(new Error('View as member context changed.'))
+      await vi.waitFor(() => expect(status).toHaveBeenCalledTimes(2))
+      expect(resume).toHaveBeenCalledOnce()
+      expect(useStore.getState().masquerade.kind).toBe('inactive')
+      recovery.resolve(inactiveStatus)
+      await expect(attempt).resolves.toBe(false)
+      expect(getMasqueradeToken()).toBe(inactiveStatus.masqueradeToken)
+      expect(useStore.getState().notice).toEqual({
+        message: 'View as member context changed.',
+        tone: 'error',
+      })
+      await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(true)
+    } finally {
+      refusal.resolve(state)
+      recovery.resolve(inactiveStatus)
+      await attempt
+      model.invalidate()
+    }
   })
 
   it('reconciles an idle-context failure when another tab starts masquerade', async () => {

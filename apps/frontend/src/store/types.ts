@@ -1,5 +1,5 @@
 import type { Patch } from '@/lib/entityDrafts'
-import type { Filters } from './filters'
+import type { FilterPatch, Filters } from './filters'
 import type { StoreEntityActions } from './StoreEntityActions'
 export * from '@/lib/entityDrafts'
 export * from './filters'
@@ -17,13 +17,17 @@ import type { PlanningMutationSuccess } from '@/api/planningContracts'
 /** Runtime state for the current masquerade session. */
 export type MasqueradeRuntimeState =
   | { kind: 'inactive' }
-  | {
+  | ({
       kind: 'starting'
       pending: { companyId: string; targetUserId: string }
-      state?: MasqueradeState
       generation: number
-    }
-  | { kind: 'active' | 'ending'; state: MasqueradeState; generation: number }
+      projection: 'cold' | 'warm'
+    } & (
+      | { state?: undefined; contextRefused?: true }
+      | { state: MasqueradeState; contextRefused?: never }
+    ))
+  | { kind: 'active'; state: MasqueradeState; generation: number; projection: 'warm' }
+  | { kind: 'ending'; state: MasqueradeState; generation: number; projection: 'cold' | 'warm' }
 
 /** A user notice and severity. Info auto-dismisses; warnings and errors remain until
  * dismissed so consequential advisories and failures can be read. Warnings use the
@@ -244,7 +248,7 @@ export interface StoreState extends StoreEntityActions {
   /** Select an allocation, or clear the selection with null. */
   selectAllocation: (id: ID | null) => void
   /** Merge a partial patch into the schedule filters. */
-  setFilters: (patch: Partial<Filters>) => void
+  setFilters: (patch: FilterPatch) => void
   /** Reset every schedule filter. */
   clearFilters: () => void
   /** Collapse or expand the schedule group with this key. */

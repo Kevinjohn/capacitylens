@@ -37,28 +37,28 @@ function createWorkVisibility({
   activitiesById: Map<string, AppData['activities'][number]>
   resolveProjectClient: (allocation: Allocation) => ReturnType<typeof buildAllocationAttribution>
 }) {
-  const hasMatchingProjectClient = (allocation: Allocation): boolean => {
-    if (!filters.projectId && !filters.clientId) return true
-    const { projectId, client } = resolveProjectClient(allocation)
-    return (
-      (!filters.projectId || projectId === filters.projectId) &&
-      (!filters.clientId || client?.id === filters.clientId)
-    )
-  }
-  const hasMatchingActivity = (allocation: Allocation): boolean => {
-    if (filters.activityId) return allocation.activityId === filters.activityId
-    if (filters.activityKind) {
-      return activitiesById.get(allocation.activityId)?.kind === filters.activityKind
+  const matchesWorkLens = (allocation: Allocation): boolean => {
+    switch (filters.lens) {
+      case 'none':
+        return true
+      case 'clientProject': {
+        const { projectId, client } = resolveProjectClient(allocation)
+        return (
+          (filters.projectId === null || projectId === filters.projectId) &&
+          (filters.clientId === null || client?.id === filters.clientId)
+        )
+      }
+      case 'activity':
+        return allocation.activityId === filters.activityId
+      case 'activityKind':
+        return activitiesById.get(allocation.activityId)?.kind === filters.activityKind
     }
-    return true
   }
   const isIncludedByTentativeFilter = (allocation: Allocation): boolean =>
     !(filters.hideTentative && allocation.status === 'tentative')
   return {
     allocVisible: (allocation: Allocation) =>
-      hasMatchingProjectClient(allocation) &&
-      hasMatchingActivity(allocation) &&
-      isIncludedByTentativeFilter(allocation),
+      matchesWorkLens(allocation) && isIncludedByTentativeFilter(allocation),
     notTentativeHidden: isIncludedByTentativeFilter,
   }
 }

@@ -21,7 +21,7 @@ describe('getResourceKindRule', () => {
     expect(getResourceKindRule('placeholder')).toEqual({
       requiresName: false,
       fixed: { workingDays: [1, 2, 3, 4, 5], halfDays: [], engagement: 'studio' },
-      unused: ['firstAvailableDate', 'lastAvailableDate', 'avatarUrl'],
+      unused: ['firstAvailableDate', 'lastAvailableDate', 'avatarUrl', 'isFavourite'],
     })
   })
 

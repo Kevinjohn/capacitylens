@@ -19,6 +19,7 @@ it('shows a fail-closed banner while a masquerade is starting', () => {
   useStore.getState().setMasquerade({
     kind: 'starting',
     generation: 1,
+    projection: 'warm',
     pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
   })
 
@@ -33,6 +34,7 @@ it('offers projection recovery after the server has prepared a starting masquera
   useStore.getState().setMasquerade({
     kind: 'starting',
     generation: 1,
+    projection: 'warm',
     pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
     state: {
       companyId: DEFAULT_COMPANY_ID,
@@ -57,6 +59,7 @@ it('hides old actor route data during a member-view projection while keeping rec
   useStore.getState().setMasquerade({
     kind: 'starting',
     generation: 1,
+    projection: 'warm',
     pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
     state: {
       companyId: DEFAULT_COMPANY_ID,
@@ -94,6 +97,7 @@ it('offers Retry and End when an authenticated cold masquerade has no selected c
   useStore.getState().setMasquerade({
     kind: 'starting',
     generation: 1,
+    projection: 'warm',
     pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
     state: {
       companyId: DEFAULT_COMPANY_ID,
