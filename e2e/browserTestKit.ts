@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { errors, expect, test } from '@playwright/test'
 import type { JSHandle, Locator, Page, Request } from '@playwright/test'
 import { WEEK_SNAP_IDLE_MS } from '../apps/frontend/src/lib/schedulerConfig'
 
@@ -282,9 +282,39 @@ export async function resetSchedulerScroll(page: Page): Promise<void> {
   })
 }
 
-/** Wait for a destination inside the application shell and clear first-use guidance when present. */
+/** How long a page may take to show its destination before the landing wait reports what it shows
+ * instead: inside the test's timeout, which would otherwise end the test with no report. */
+function landingTimeout(): number {
+  const budget = test.info().timeout
+  return Math.max(budget - 10_000, budget / 2)
+}
+
+/** The path, title and visible text of the page, which name the screen shown instead of the app. */
+async function describeScreen(page: Page): Promise<string> {
+  try {
+    return await page.evaluate(() => {
+      const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim()
+      return `${location.pathname} titled "${document.title}": ${text.slice(0, 400) || '(no text)'}`
+    })
+  } catch (error) {
+    return `an unreadable page (${error instanceof Error ? error.message : String(error)})`
+  }
+}
+
+/** Wait for a destination inside the application shell and clear first-use guidance when present.
+ * @throws When the destination does not appear, naming the screen the page shows instead: a
+ * session check, sign-in, an access step or an error. */
 export async function waitForAppLanding(page: Page, landedOn: Locator): Promise<void> {
-  await landedOn.waitFor()
+  const timeout = landingTimeout()
+  try {
+    await landedOn.waitFor({ timeout })
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error
+    throw new Error(
+      `The app did not show ${landedOn} within ${timeout} ms; the page shows ${await describeScreen(page)}`,
+      { cause: error }
+    )
+  }
   const orientation = page.getByTestId('product-orientation')
   if (await orientation.isVisible()) {
     await orientation.getByRole('button', { name: 'Got it' }).click()
