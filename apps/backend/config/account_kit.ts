@@ -9,6 +9,7 @@ import {
   createMailNotifications,
   defineConfig,
 } from '@kevinjohn/adonisjs-account-kit'
+import type { NotificationCallbacks } from '@kevinjohn/adonisjs-account-kit/types'
 import {
   MIN_PASSWORD_LENGTH,
   MAX_PASSWORD_INPUT_CODE_UNITS,
@@ -32,6 +33,22 @@ urls.invitation = (token) => {
   link.hash = new URLSearchParams({ token }).toString()
   return link.href
 }
+
+const mailNotifications = createMailNotifications({
+  from: env.get('CAPACITYLENS_MAIL_FROM') || 'noreply@capacitylens.local',
+  brandName: 'CapacityLens',
+})
+
+// Without a mail host every account email is skipped, so nothing is queued for `localhost:25`.
+// Each call checks again: tests set `CAPACITYLENS_MAIL_HOST` at runtime.
+const notify = Object.fromEntries(
+  Object.entries(mailNotifications).map(([kind, send]) => [
+    kind,
+    async (...args: unknown[]) => {
+      if (capacitylens.mailConfigured) await send(...args)
+    },
+  ])
+) as unknown as NotificationCallbacks
 
 export default defineConfig({
   enabled: [
@@ -67,9 +84,6 @@ export default defineConfig({
   limiterNamespace: 'capacitylens',
   ...(app.inTest ? { throttle: { requests: 100, duration: '15m' } } : {}),
   urls,
-  notify: createMailNotifications({
-    from: env.get('CAPACITYLENS_MAIL_FROM') || 'noreply@capacitylens.local',
-    brandName: 'CapacityLens',
-  }),
+  notify,
   delivery: 'best-effort',
 })
