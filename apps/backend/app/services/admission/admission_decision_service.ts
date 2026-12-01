@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
-import logger from '@adonisjs/core/services/logger'
+import type { Logger } from '@adonisjs/core/logger'
 import db from '@adonisjs/lucid/services/db'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import type { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
@@ -55,20 +55,30 @@ export class AdmissionDecisionService {
     actorId: string | number
     userId: string
     decision: 'approve' | 'reject' | 'revoke'
+    /** The request's logger, so a failed grant is reported with its request id. */
+    logger: Logger
   }) {
     try {
       const record = await admission[input.decision]({
         actorId: input.actorId,
         userId: input.userId,
       })
-      if (input.decision === 'approve') await this.#grantMembership(input.userId, input.actorId)
+      if (input.decision === 'approve') await this.#grantMembership(input)
       return { userId: String(record.userId), approval: record.approval }
     } catch (error) {
       throw asProductRefusal(error)
     }
   }
 
-  async #grantMembership(userId: string, actorId: string | number) {
+  async #grantMembership({
+    userId,
+    actorId,
+    logger,
+  }: {
+    userId: string
+    actorId: string | number
+    logger: Logger
+  }) {
     try {
       await new TransactionManager(db).run((trx) =>
         this.#admissionMemberships.grantMembershipOnApproval(userId, String(actorId), trx)

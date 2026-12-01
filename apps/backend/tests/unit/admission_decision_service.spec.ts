@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import app from '@adonisjs/core/services/app'
+import logger from '@adonisjs/core/services/logger'
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import { AdmissionDecisionService } from '#services/admission/admission_decision_service'
 import NotFoundException from '#exceptions/not_found_exception'
@@ -30,7 +31,7 @@ test.group('admission decision service', () => {
       }
       assert.fail('expected a failure')
     }
-    const decide = () => service.decide({ actorId: 1, userId: '2', decision: 'approve' })
+    const decide = () => service.decide({ actorId: 1, userId: '2', decision: 'approve', logger })
     const list = () => service.listRequests({ actorId: 1 } as never)
 
     raised = new InvalidArgumentsException('User not found')

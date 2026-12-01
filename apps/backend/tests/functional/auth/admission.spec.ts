@@ -4,7 +4,10 @@ import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
-import access from '#config/access_control'
+import app from '@adonisjs/core/services/app'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { AuditService } from '#services/audit_service'
+import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
 import limiter from '@adonisjs/limiter/services/main'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
@@ -123,11 +126,18 @@ test.group('admission and membership completion', (group) => {
     await expectStatus(planning(api, user), 200)
   })
 
+  /** The service's grant on approval, run the way the decision runs it after commit. */
+  const grantOnApproval = async (userId: string, actorId: string) => {
+    const memberships = await app.container.make(AdmissionMembershipService)
+    return new TransactionManager(db).run((trx) =>
+      memberships.grantMembershipOnApproval(userId, actorId, trx)
+    )
+  }
+
   test('approval never restores a suspended membership', async ({
     client: api,
     db: dbAssert,
     assert,
-    cleanup,
   }) => {
     const ownerUser = await company()
     const userId = await createIdentity(person, { password, admitted: false })
@@ -137,16 +147,6 @@ test.group('admission and membership completion', (group) => {
       role: 'editor',
       status: 'suspended',
     }).create()
-    // Not even attempted: a refused grant would be logged as a failure.
-    const grant = access.memberships.grant
-    let grants = 0
-    access.memberships.grant = async (...args) => {
-      grants += 1
-      return grant.apply(access.memberships, args)
-    }
-    cleanup(() => {
-      access.memberships.grant = grant
-    })
     const approved = await as(ownerUser).post(
       api.visit('api.admission_decisions.store', { userId }),
       { decision: 'approve' }
@@ -162,29 +162,18 @@ test.group('admission and membership completion', (group) => {
       operation: 'admission.completed',
       entity_id: userId,
     })
-    assert.equal(grants, 0)
+    // The existing row is left alone rather than refused, so nothing is reported as a failure.
+    assert.isNull(await grantOnApproval(userId, String(ownerUser.id)))
   })
 
   test('approval grants no membership while admission still refuses the person', async ({
-    client: api,
     db: dbAssert,
     assert,
-    cleanup,
   }) => {
     const ownerUser = await company()
+    // Not approved: the grant follows admission, not the decision that called it.
     const userId = await createIdentity(person, { password, admitted: false })
-    // For example an address whose domain the installation no longer allows.
-    const isAdmitted = admission.isAdmitted
-    admission.isAdmitted = async () => false
-    cleanup(() => {
-      admission.isAdmitted = isAdmitted
-    })
-    const approved = await as(ownerUser).post(
-      api.visit('api.admission_decisions.store', { userId }),
-      { decision: 'approve' }
-    )
-    approved.assertStatus(200)
-    assert.equal(approved.body().data.approval.status, 'approved')
+    assert.isNull(await grantOnApproval(userId, String(ownerUser.id)))
     await dbAssert.assertMissing('memberships', { user_id: userId })
   })
 
@@ -192,17 +181,18 @@ test.group('admission and membership completion', (group) => {
     client: api,
     db: dbAssert,
     assert,
-    cleanup,
+    swap,
   }) => {
     const ownerUser = await company()
     const userId = await createIdentity(person, { password, admitted: false })
-    const grant = access.memberships.grant
-    access.memberships.grant = async () => {
-      throw new Error('Grant failed.')
+    // The grant's own audit entry fails, so its transaction rolls back after the approval committed.
+    class FailingAudit extends AuditService {
+      async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
+        if (args[1].action === 'admission.completed') throw new Error('audit unavailable')
+        return super.writeAudit(...args)
+      }
     }
-    cleanup(() => {
-      access.memberships.grant = grant
-    })
+    swap(AuditService, new FailingAudit())
     const approved = await as(ownerUser).post(
       api.visit('api.admission_decisions.store', { userId }),
       { decision: 'approve' }
@@ -210,11 +200,7 @@ test.group('admission and membership completion', (group) => {
     approved.assertStatus(200)
     assert.equal(approved.body().data.approval.status, 'approved')
     await dbAssert.assertMissing('memberships', { user_id: userId })
-    await dbAssert.assertMissing('audit_entries', {
-      operation: 'admission.completed',
-      entity_id: userId,
-    })
-    access.memberships.grant = grant
+    app.container.restore(AuditService)
     const user = await User.findOrFail(userId)
     const completed = await as(user).post(api.visit('api.memberships.store'))
     assert.deepEqual(completed.body().data, { companyId, role: 'viewer', created: true })
