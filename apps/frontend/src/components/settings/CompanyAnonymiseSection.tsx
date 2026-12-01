@@ -33,7 +33,9 @@ const idle: AnonymiseState = { kind: 'idle' }
 function transitionAnonymise(state: AnonymiseState, event: AnonymiseEvent): AnonymiseState {
   switch (event.type) {
     case 'companyChanged':
-      return idle
+      return state.kind === 'committedReloadRequired' || state.kind === 'uncertainReloadRequired'
+        ? state
+        : idle
     case 'opened':
       if (state.kind === 'uncertainReloadRequired') return { ...state, dialogOpen: true }
       return state.kind === 'idle' ? { kind: 'confirming' } : state
@@ -73,7 +75,7 @@ export function CompanyAnonymiseSection() {
     const unsubscribe = useStore.subscribe((current, previous) => {
       if (current.activeCompanyId === previous.activeCompanyId) return
       generation.current += 1
-      inFlight.current = false
+      if (!reloadOnLeave.current) inFlight.current = false
       dispatch({ type: 'companyChanged' })
     })
     return () => {

@@ -41,6 +41,7 @@ function transitionImport(state: ImportState, event: ImportEvent): ImportState {
   if (state.kind === 'reloadRequired') return state
   if (event.type === 'companyChanged') return idle
   if (event.type === 'fileSelected') {
+    if (state.kind === 'importing') return state
     return { kind: 'reading', companyId: event.companyId, selection: event.selection }
   }
   if (state.kind === 'idle' || state.selection !== event.selection) return state

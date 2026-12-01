@@ -233,4 +233,34 @@ describe('CompanyAnonymiseSection', () => {
     unmount()
     expect(reloadPage).toHaveBeenCalledOnce()
   })
+
+  it('keeps reload-required recovery across a company switch', async () => {
+    const { unmount } = renderSection()
+    await confirmPassword()
+    await settle({
+      kind: 'uncertain',
+      failure: { kind: 'status', status: 502, message: undefined },
+      reloadRequired: true,
+    })
+
+    act(() => {
+      const store = useStore.getState()
+      store.setCompanySummaries({
+        list: [
+          ...store.companySummaries,
+          { id: 'a-loft', name: 'Stark Industries', role: 'owner' },
+        ],
+      })
+      store.setActiveCompany('a-loft')
+    })
+
+    const dialog = screen.getByRole('dialog', { name: title })
+    expect(within(dialog).getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole('button', { name: 'Anonymise all people' })
+    ).not.toBeInTheDocument()
+
+    unmount()
+    expect(reloadPage).toHaveBeenCalledOnce()
+  })
 })
