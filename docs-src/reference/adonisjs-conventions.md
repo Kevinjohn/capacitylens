@@ -485,7 +485,9 @@ Source: [Authentication](https://docs.adonisjs.com/guides/auth/introduction),
   account use the raw `web` guard and their own Account Kit operations.
 - Authorization in the framework is a Bouncer ability in `app/abilities/main.ts` or a policy in
   `app/policies`, called from the controller. CapacityLens authorizes a company permission inside
-  the product transaction through the Access Control package (departure 11).
+  the product transaction through the Access Control package (departure 11). An authorization
+  callback a package runs inside its own transaction, such as Account Admission's decision and
+  listing checks, is answered the same way.
 - Hash with the `hash` service and encrypt with the `encryption` service. No custom hashing.
 - A rate limit is a named throttle defined in `start/limiter.ts` with `limiter.define` and
   applied with `.use()`.
