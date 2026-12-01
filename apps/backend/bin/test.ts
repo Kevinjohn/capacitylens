@@ -73,7 +73,7 @@ const start = ignitor
   })
   .testRunner()
   .configure(async (app) => {
-    const { runnerHooks, ...config } = await import('../tests/bootstrap.js')
+    const { runnerHooks, ...config } = await import('#tests/bootstrap')
 
     processCLIArgs(process.argv.splice(2))
     configure({
