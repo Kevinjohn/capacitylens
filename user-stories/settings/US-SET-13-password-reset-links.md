@@ -32,4 +32,4 @@ flowchart TD
 
 The form continues with [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md#code-flow).
 
-**Code references:** [SessionService.readSession](../../apps/backend/app/services/auth/session_service.ts#L76) · [SignInGate](../../apps/frontend/src/auth/AuthProvider.tsx#L192) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L124) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L97) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L41)
+**Code references:** [SessionService.readSession](../../apps/backend/app/services/auth/session_service.ts#L83) · [SignInGate](../../apps/frontend/src/auth/AuthProvider.tsx#L192) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L124) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L97) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L41)

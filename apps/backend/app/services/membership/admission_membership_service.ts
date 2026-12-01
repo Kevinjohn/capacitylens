@@ -67,6 +67,19 @@ export class AdmissionMembershipService {
     return { companyId, role }
   }
 
+  /**
+   * Retries the grant an Owner or Admin's approval makes, for a person that grant missed because it
+   * failed after the approval committed. The approver recorded with the approval is the grant's
+   * actor again, and every rule of `grantMembershipOnApproval` applies. An operator approval records
+   * no approver and never granted, so it is left to the membership step.
+   */
+  async grantMembershipMissedOnApproval(userId: string, trx: TransactionClientContract) {
+    const record = await admission.record(userId, trx)
+    const approverId = record?.approval?.actorId
+    if (approverId === null || approverId === undefined) return null
+    return this.grantMembershipOnApproval(userId, String(approverId), trx)
+  }
+
   /** Grants the evidence role, or Viewer, and records who completed the admission. */
   async #grant(companyId: string, userId: string, actorId: string, trx: TransactionClientContract) {
     // The Account Admission record keeps the invited role as evidence.

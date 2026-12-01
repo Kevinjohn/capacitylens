@@ -58,6 +58,15 @@ export class SessionService {
         async ({ actor, trx }) => {
           const admission = await this.#currentActor.requireAdmissionDecision(actor.userId, trx)
           const admitted = actor.emailVerified && admission.admitted
+          let membershipRequired =
+            admitted && (await this.#admissionMemberships.isMembershipRequired(actor.userId, trx))
+          // An Owner or Admin's approval whose membership grant failed is granted on this read.
+          if (
+            membershipRequired &&
+            (await this.#admissionMemberships.grantMembershipMissedOnApproval(actor.userId, trx))
+          ) {
+            membershipRequired = false
+          }
           return {
             user: buildUserProjection(actor),
             emailVerified: actor.emailVerified,
@@ -66,9 +75,7 @@ export class SessionService {
               admitted &&
               (await this.#firstCompanySetup.isFirstCompanySetupRequired(actor.userId, trx)),
             // Admitted but not yet a member: the person completes their membership explicitly.
-            membershipRequired:
-              admitted &&
-              (await this.#admissionMemberships.isMembershipRequired(actor.userId, trx)),
+            membershipRequired,
           }
         },
         { limited: true }
