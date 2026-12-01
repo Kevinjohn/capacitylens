@@ -2,14 +2,12 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import capacitylens from '#config/capacitylens'
-import MailUnavailableException from '#exceptions/mail_unavailable_exception'
 import SignUpClosedException from '#exceptions/sign_up_closed_exception'
 import { AccountRequestService } from '#services/account_kit/account_request_service'
 import { PasswordSignInService } from '#services/auth/password_sign_in_service'
 import { signUpValidator } from '#validators/new_account'
 import { requestData } from '#validators/request_rules'
 import { InstallationCompanyService } from '#services/installation_company_service'
-import { MailDeliveryService } from '#services/mail_delivery_service'
 
 /** Open sign-up of a new account. */
 @inject()
@@ -17,18 +15,15 @@ export default class NewAccountController {
   #passwordSignIn: PasswordSignInService
   #installationCompany: InstallationCompanyService
   #accountRequests: AccountRequestService
-  #mailDelivery: MailDeliveryService
 
   constructor(
     passwordSignIn: PasswordSignInService,
     installationCompany: InstallationCompanyService,
-    accountRequests: AccountRequestService,
-    mailDelivery: MailDeliveryService
+    accountRequests: AccountRequestService
   ) {
     this.#passwordSignIn = passwordSignIn
     this.#installationCompany = installationCompany
     this.#accountRequests = accountRequests
-    this.#mailDelivery = mailDelivery
   }
 
   /**
@@ -43,8 +38,6 @@ export default class NewAccountController {
     if (!capacitylens.allowOpenSignUp || (await this.#installationCompany.hasNoCompany())) {
       throw new SignUpClosedException()
     }
-    // The new address cannot be confirmed without email, so no account is created.
-    if (!this.#mailDelivery.isMailConfigured()) throw new MailUnavailableException()
     try {
       await this.#accountRequests.registerAccount({
         email,
