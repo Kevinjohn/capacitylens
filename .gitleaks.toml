@@ -37,6 +37,9 @@ regexes = [
   # development bootstrap). Exact matching keeps other passwords in those files reportable.
   '''^nightwing-secret-2026$''',
   '''^kal-el-fortress-2026$''',
+  # Fictional invitation password in two immutable historical browser tests. Match only this
+  # exact value so other credentials in those test files remain detectable.
+  '''^lasso-of-truth-2026$''',
   # The local e2e drain proxy's request header name, not a credential.
   '''^x-capacitylens-e2e-test$''',
 ]
