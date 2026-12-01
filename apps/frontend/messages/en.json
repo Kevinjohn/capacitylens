@@ -847,6 +847,7 @@
   "auth_verify_session_failed": "Unable to verify your session",
   "company_directory_ambiguous": "This installation has more than one company. Contact your administrator to resolve it.",
   "account_access_no_company_invite": "Ask an admin for an invite to join an existing company.",
+  "company_access_heading": "No company access",
   "company_directory_incomplete": "Some companies could not be listed because the server returned invalid data. Reload or contact your administrator.",
   "boundary_title": "Something went wrong",
   "boundary_message": "An unexpected error occurred.",
