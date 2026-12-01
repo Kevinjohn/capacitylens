@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright'
 import {
   computedStyles,
   disableCssMotion,
+  expectEditableBar,
   openApp,
   resetSchedulerScroll,
   setTheme,
@@ -128,6 +129,8 @@ async function openAllocationEditor(page: import('@playwright/test').Page): Prom
   // than being bypassed before axe scans the resulting dialog.
   const bar = page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' }).first()
   await expect(bar).toBeVisible()
+  // A bar draws read-only until the membership role resolves, and a read-only bar opens no editor.
+  await expectEditableBar(bar)
   await bar.scrollIntoViewIfNeeded()
   await bar.click()
   await expect(page.getByRole('dialog', { name: 'Edit allocation' })).toBeVisible()

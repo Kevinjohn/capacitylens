@@ -1,5 +1,5 @@
 import { test, expect } from './dbFixtures'
-import { openApp, resetSchedulerScroll, setZoom } from './browserTestKit'
+import { expectEditableBar, openApp, resetSchedulerScroll, setZoom } from './browserTestKit'
 
 test.describe('Keyboard & accessibility', { tag: '@engine' }, () => {
   // Covers US-KBD-01..03, 05. (US-KBD-04 axe lives in e2e/a11y.spec.ts.)
@@ -8,7 +8,10 @@ test.describe('Keyboard & accessibility', { tag: '@engine' }, () => {
     await setZoom(page, 4)
     await resetSchedulerScroll(page)
     const bar = page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' })
+    // A bar is focusable before the membership role resolves, but ignores keys until it is editable.
+    await expectEditableBar(bar)
     await bar.focus()
+    await expect(bar).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('dialog', { name: 'Edit allocation' })).toBeVisible()
   })
@@ -17,7 +20,11 @@ test.describe('Keyboard & accessibility', { tag: '@engine' }, () => {
     await setZoom(page, 4)
     await resetSchedulerScroll(page)
     const bar = page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' })
+    await expect(bar).toHaveAccessibleName(/1 Jun to 4 Jun/)
+    // A bar is focusable before the membership role resolves, but ignores keys until it is editable.
+    await expectEditableBar(bar)
     await bar.focus()
+    await expect(bar).toBeFocused()
     await page.keyboard.press('ArrowRight')
     await expect(bar).toHaveAccessibleName(/2 Jun to 5 Jun/)
     await expect(bar).toBeFocused()
