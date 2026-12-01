@@ -313,7 +313,7 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 | Membership and roles | `…/members*`; Team & access | `app/services/membership/member_mutation_service.ts` | `withActor` with `@kevinjohn/adonisjs-request-deduplication` receipts | `assertCompanyPermission` `members:manage`; Access Control management rules | `MemberDirectoryService.read` | `E_FORBIDDEN`, `E_OWNER_TRANSFER_REQUIRED`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/membership/member_administration.spec.ts`, `tests/functional/membership/member_access_tracking.spec.ts` |
 | Member↔resource links | `…/members/:userId/resource-link`; Team & access | `app/services/member_resources/member_resource_link_service.ts` | `withActor` with `@kevinjohn/adonisjs-request-deduplication` receipts | `members:manage`; active member; available person; occupancy | `{ resourceId, revision }` | `E_CONFLICT`, `E_FORBIDDEN`, 422 | `tests/functional/auth/admission_resource_links.spec.ts` |
 | First company | `POST /api/v1/installation/company`; setup screen | `app/services/first_company_setup_service.ts`, `app/services/initial_company_defaults_service.ts` | `withActor` plus `account_transaction_lock`; all rows in one transaction | Admitted sole user, no company or membership, checked under the lock | `companySetupRequired`; 201 `{ companyId }` | `E_COMPANY_SETUP_UNAVAILABLE`, `E_FIRST_COMPANY_PENDING`, `E_SIGN_UP_CLOSED` | `tests/functional/auth/first_company_setup.spec.ts` |
-| Ownership transfer | `POST …/ownership-transfer`; Team & access | `app/services/membership/ownership_transfer_service.ts` | One `withActor`: receipt, password confirmation, Access Control ownership transfer, revision, audit | Live single Owner, not viewing as; Admin target; single-use password confirmation | Receipt `{ fromUserId, toUserId }` | `E_TARGET_INELIGIBLE`, `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/membership/ownership_transfer.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
+| Ownership transfer | `POST …/ownership-transfer`; Team & access | `app/services/membership/ownership_transfer_service.ts` | One `withActor` holds the receipt and, on fresh execution, password confirmation, Access Control ownership transfer, revision and audit | Both paths require active membership and refuse View as member. Fresh execution requires the sole active Owner, an active Admin target and single-use password confirmation. Replay matches the actor and target against the receipt. | Receipt `{ fromUserId, toUserId }` | `E_TARGET_INELIGIBLE`, `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/membership/ownership_transfer.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | View-as | `/api/v1/masquerade`, `…/masquerade`; Team & access | `@kevinjohn/adonisjs-masquerade`; `app/services/auth/masquerade_control_service.ts`, `app/services/auth/masquerade_mode_service.ts` | Package control-store transaction, outside product transactions | Package policy; middleware refuses writes; target role re-checked in each product transaction | `readCurrentMasquerade` | `E_MASQUERADE_ACTION_BLOCKED`, `E_MASQUERADE_CONTEXT_CHANGED`, `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/auth/masquerade.spec.ts` |
 | Company state read | `GET /api/v1/state`; archived records | `app/controllers/company_state_controller.ts` `show` | Read-only `withActor` | Effective actor and live role; inactive rows require the capability of the effective stored role | `projectStateForReader` by role | 400, 401, 403 | `tests/functional/data_routes.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
 | Export | `GET /api/v1/companies/:companyId/export`; import/export screen | `app/controllers/company_export_controller.ts` `show` | Read-only `withActor` | Effective member through `resolvePlanningAccess`; inactive rows require the capability of the effective stored role | Serialised export document, `full` only for the Owner | 400 `E_INVALID_IMPORT`, 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 409 `E_MASQUERADE_CONTEXT_CHANGED`, 428 `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/company_export.spec.ts` |
@@ -357,6 +357,17 @@ Backend test paths are relative to `apps/backend/`.
 - **Browser coordinator.** The frontend files listed under
   [Browser ownership](#browser-ownership), plus `e2e/scheduler-persistence.auth.spec.ts`, which
   drives real typed routes against SQLite.
+
+## Account-operation replay policy on dependency upgrades
+
+The backend currently pins Duplicate Request Guard v0.6.0. When taking the
+[explicit replay-policy change](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/pull/135),
+each operation passed to `AccountOperationService.runAccountOperation` must select exactly one replay policy.
+`OwnershipTransferService.transfer` already supplies `authorizeReplay`. Member mutations go
+through `MemberMutationRequestService.run`, which currently supplies the live `members:manage`
+check. At upgrade, use `replayVisibility: 'covered-by-access'` only if that check authorises the
+entire stored response for the caller. Supply `authorizeReplay` when the response needs a narrower
+visibility check. Keep the policy with the operation that produces the receipt.
 
 ## Lucid soft-delete integration
 
