@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { hashFixturePassword } from '../tooling/fixturePassword.mjs'
+import { mailedLinkToken, waitForMailedLink } from '../tooling/e2eMailbox.mjs'
 import { ports } from '../tooling/ports.mjs'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
@@ -44,6 +44,8 @@ export async function masqueradeTokenHeaders(
 }
 
 const AUTH_E2E_DATABASE = fileURLToPath(new URL('../apps/backend/.auth-e2e.db', import.meta.url))
+/** Where the auth E2E server's mail sink writes each message; see `scripts/e2e_server.mjs`. */
+const AUTH_E2E_MAILBOX = `${AUTH_E2E_DATABASE}-mail`
 const BACKEND_DIRECTORY = fileURLToPath(new URL('../apps/backend/', import.meta.url))
 const AUTH_E2E_BASELINE_COMPANY = 'Daily Planet E2E Baseline'
 const AUTH_E2E_BASELINE_OWNER = 'baseline-owner@capacitylens.dev'
@@ -112,25 +114,28 @@ function cookiesOf(setCookie: string): string {
 }
 
 /**
- * Gives a signed-up fixture identity a password (AUTH_PASSWORD by default), standing in for the
- * password its owner would choose on the confirmation page the E2E servers cannot email.
- * @throws When the identity is absent.
+ * Confirms a signed-up fixture identity as its owner would: reads the confirmation link the server
+ * mailed to the auth E2E mail sink and spends it through the confirmation page's route, choosing
+ * `password` (AUTH_PASSWORD by default).
+ * @throws When no confirmation link arrives.
  */
-export function setFixturePassword(email: string, password = AUTH_PASSWORD): void {
-  const db = openAuthE2EDatabase()
-  try {
-    const updated = db
-      .prepare('UPDATE users SET password = ? WHERE lower(email) = ?')
-      .run(hashFixturePassword(password), email.toLowerCase())
-    if (updated.changes !== 1) throw new Error(`Missing E2E fixture identity for ${email}`)
-  } finally {
-    db.close()
-  }
+export async function confirmFixtureIdentity(
+  ctx: APIRequestContext,
+  email: string,
+  password = AUTH_PASSWORD
+): Promise<void> {
+  const link = await waitForMailedLink(AUTH_E2E_MAILBOX, email, 'verify-email')
+  const confirmation = await ctx.put(`${AUTH_API}/api/v1/auth/email-verification`, {
+    data: { token: mailedLinkToken(link), password },
+    headers: { 'sec-fetch-site': 'same-origin' },
+  })
+  expect(confirmation.status(), `confirm ${email}: ${await confirmation.text()}`).toBe(200)
 }
 
 /**
  * Signs up through the product route, which takes only an address and a name and signs nobody in,
- * then stands in for the emailed confirmation and the approval and signs in with AUTH_PASSWORD.
+ * confirms the address through the mailed link, stands in for the approval and signs in with
+ * AUTH_PASSWORD.
  */
 async function postSignUp(
   ctx: APIRequestContext,
@@ -140,7 +145,7 @@ async function postSignUp(
   const headers = { 'sec-fetch-site': 'same-origin' }
   const res = await ctx.post(`${AUTH_API}/api/v1/auth/account`, { data: { email, name }, headers })
   expect(res.status(), `sign-up ${email}`).toBe(202)
-  setFixturePassword(email)
+  await confirmFixtureIdentity(ctx, email)
   admitTestUser(email)
   return signInUser(ctx, email)
 }
@@ -160,31 +165,11 @@ export async function signInUser(
 }
 
 /**
- * Confirms a fixture identity's address, standing in for the confirmation email: the E2E servers
- * deliver no mail.
- * @throws When the identity is absent.
- */
-function confirmFixtureAddress(email: string): void {
-  const db = openAuthE2EDatabase()
-  try {
-    const confirmed = db
-      .prepare(
-        'UPDATE users SET email_verified_at = ?, unverified_email = NULL WHERE lower(email) = ?'
-      )
-      .run(new Date().toISOString(), email.toLowerCase())
-    if (confirmed.changes !== 1) throw new Error(`Missing E2E fixture identity for ${email}`)
-  } finally {
-    db.close()
-  }
-}
-
-/**
- * Confirms and admits a signed-up fixture identity, standing in for the confirmation email and the
- * operator approval a real installation needs. The admission spec drives approval through the UI.
+ * Admits a confirmed fixture identity, standing in for the operator approval a real installation
+ * needs. The admission spec drives approval through the UI.
  * @throws When the identity is absent.
  */
 export function admitTestUser(email: string): void {
-  confirmFixtureAddress(email)
   const db = openAuthE2EDatabase()
   try {
     const user = db
@@ -460,15 +445,14 @@ export async function waitForAuthE2EBaseline(): Promise<void> {
 }
 
 /**
- * Sign up one user in an isolated request context and return its email and auto-signed-in session
- * cookie in one HTTP request. Use this when the test needs the cookie for API calls or browser
- * sign-in. When the test needs the user ID (for a PATCH/DELETE .../members/<userId> or a
+ * Sign up one user in an isolated request context and return its email and signed-in session
+ * cookie. Use this when the test needs the cookie for API calls or browser sign-in. When the test needs the user ID (for a PATCH/DELETE .../members/<userId> or a
  * toUserId transfer), use signUpUserWithId; it makes a second request to GET /api/v1/auth/me.
  *
  * Each user gets a separate context because an APIRequestContext keeps a cookie jar, so the
- * session from the fixture's sign-in belongs only to this user. The confirmation email and the
- * approval are stood in for in the database. Callers add a unique suffix to each email so a reused server
- * does not encounter duplicates.
+ * session from the fixture's sign-in belongs only to this user. The address is confirmed through
+ * the mailed link; the approval is stood in for in the database. Callers add a unique suffix to
+ * each email so a reused server does not encounter duplicates.
  */
 export async function signUpUser(
   email: string,

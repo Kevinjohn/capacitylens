@@ -4,7 +4,8 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ports } from '@capacitylens/tooling/ports'
-import { admitIdentity, setIdentityPassword } from './e2e_identity.mjs'
+import { mailedLinkToken, startMailSink, waitForMailedLink } from '@capacitylens/tooling/e2eMailbox'
+import { admitIdentity } from './e2e_identity.mjs'
 
 const flavour = process.argv[2]
 if (flavour !== 'db' && flavour !== 'auth') {
@@ -49,6 +50,10 @@ if (process.channel) process.once('disconnect', () => process.kill(process.pid, 
 // its Vite server. Naming the page's port keeps the development default origins out of either list.
 const webPort = flavour === 'db' ? publicPort : portLane.authWeb
 const serverDirectory = new URL('../', import.meta.url)
+// Account mail goes to a local SMTP sink, which writes each message beside the database for the
+// fixtures to read; nothing leaves the machine.
+const mailbox = resolve(fileURLToPath(serverDirectory), `${database}-mail`)
+const mailSink = await startMailSink(mailbox)
 const env = {
   ...process.env,
   NODE_ENV: 'development',
@@ -61,12 +66,12 @@ const env = {
   // Matches FIXED_NOW in e2e/browserTestKit.ts, so the server's today is the browser's.
   CAPACITYLENS_FIXED_TODAY: '2026-06-03',
   CAPACITYLENS_BACKUP_DIR: '',
-  // Open sign-up needs mail, so mail is configured. The port is closed: every send fails in the
-  // background and nothing leaves the machine.
+  // The mailer requires STARTTLS with a trusted certificate; the sink's own is trusted here only.
+  NODE_EXTRA_CA_CERTS: mailSink.caPath,
   CAPACITYLENS_MAIL_HOST: '127.0.0.1',
-  CAPACITYLENS_MAIL_PORT: '9',
+  CAPACITYLENS_MAIL_PORT: String(mailSink.port),
   CAPACITYLENS_MAIL_USER: 'e2e',
-  CAPACITYLENS_MAIL_PASSWORD: 'e2e-unreachable-mail',
+  CAPACITYLENS_MAIL_PASSWORD: 'e2e-captured-mail',
   CAPACITYLENS_MAIL_FROM: 'e2e@capacitylens.dev',
   CAPACITYLENS_TRUST_PROXY_HEADERS: 'false',
   // The limiter stays in the request path without throttling the suite: at 1,000 requests a
@@ -147,6 +152,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 }
 child.on('exit', (code, signal) => {
   childExited = true
+  mailSink.close()
   startupController.abort(new Error('Auth E2E server exited during startup.'))
   if (stopping) {
     // An open IPC channel would keep this process alive after its server has stopped.
@@ -205,13 +211,21 @@ async function establishAuthFixtureBaseline(signal) {
     signal,
     body: JSON.stringify({ email: 'admin@admin.admin', name: 'Bruce Wayne' }),
   })
-  // Open sign-up takes no password and signs nobody in; the confirmation page would set it.
+  // Open sign-up takes no password and signs nobody in; the mailed confirmation link sets it.
   if (administrator.status !== 202)
     throw new Error(
       `Auth E2E membership-free administrator setup failed (${administrator.status}).`
     )
+  const link = await waitForMailedLink(mailbox, 'admin@admin.admin', 'verify-email', { signal })
+  const confirmation = await fetch(`${origin}/api/v1/auth/email-verification`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+    signal,
+    body: JSON.stringify({ token: mailedLinkToken(link), password: 'auth-e2e-password-2026' }),
+  })
+  if (confirmation.status !== 200)
+    throw new Error(`Auth E2E administrator confirmation failed (${confirmation.status}).`)
   const databasePath = fileURLToPath(new URL(`../${database}`, import.meta.url))
-  setIdentityPassword(databasePath, 'admin@admin.admin', 'auth-e2e-password-2026')
   admitIdentity(databasePath, 'admin@admin.admin')
 }
 
