@@ -88,8 +88,25 @@ async function setupMembersApi(request: APIRequestContext) {
   return { owner, admin, editor, companyId }
 }
 
-/** Without mail delivery the server refuses to invite, and the dialog says why instead of saving a link. */
+/**
+ * Without mail delivery the server refuses to invite, and the dialog says why instead of saving a
+ * link. The E2E server's mail points at a closed port, so the refusal is the server's own 503 body,
+ * stubbed here; the functional tests cover the server gate.
+ */
 async function refuseInviteWithoutMail(page: Page): Promise<void> {
+  await page.route('**/api/v1/invitations', (route) =>
+    route.fulfill({
+      status: 503,
+      json: {
+        errors: [
+          {
+            code: 'E_MAIL_UNAVAILABLE',
+            message: 'Invitations need email delivery. Ask your administrator to configure mail.',
+          },
+        ],
+      },
+    })
+  )
   await page.getByTestId('invite-open').click()
   const dialog = page.getByRole('dialog', { name: 'Invite someone' })
   await selectShadOption(dialog.getByTestId('invite-role'), 'viewer')
@@ -98,6 +115,7 @@ async function refuseInviteWithoutMail(page: Page): Promise<void> {
   await expect(dialog).toContainText('Invitations need email delivery')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByTestId('invite-row')).toHaveCount(0)
+  await page.unroute('**/api/v1/invitations')
 }
 
 async function manageAdminMembers(

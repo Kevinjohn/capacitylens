@@ -2,7 +2,7 @@ import { test, expect } from './fixtures'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-// Invitations are emailed, and the E2E servers have no mail transport, so the emailed journey is
+// Invitations are emailed, and the E2E servers deliver no mail, so the emailed journey is
 // covered by the server functional tests. The bootstrap link in first-company.auth.spec exercises
 // the same acceptance page against a real server.
 test.describe('invitation page', () => {
