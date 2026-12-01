@@ -167,6 +167,7 @@
   "settings_security_err_password_mismatch": "The new passwords do not match.",
   "settings_security_password_changed": "Password changed. Sign in again with your new password.",
   "settings_security_password_changed_warning": "Password changed, but some follow-up cleanup failed. Your new password is active; sign in with it if prompted.",
+  "settings_security_account_deleted": "Your account has been deleted.",
   "settings_security_err_password_outcome_unknown": "We couldn't confirm whether your password changed. Try signing in with your new password before submitting another change.",
   "settings_security_delete_account": "Delete account",
   "settings_security_delete_account_description": "Deleting your account removes your sign-in and your company memberships. Your name stays on past schedules and audit entries. This cannot be undone.",
