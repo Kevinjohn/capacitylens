@@ -1,4 +1,4 @@
-import { createTuyau } from '@tuyau/core/client'
+import { createTuyau, TuyauNetworkError } from '@tuyau/core/client'
 import { createTuyauReactQueryClient } from '@tuyau/react-query'
 import { QueryClient } from '@tanstack/react-query'
 import type { RequestArgs, ResponseOf } from '@tuyau/core/types'
@@ -85,6 +85,11 @@ export const api = createTuyauReactQueryClient({ client })
 /** The generated backend route registry, keyed by route name. */
 export type ProductRoutes = typeof registry.routes
 
+/** The `mutateAsync` of `useMutation(api.<route>.mutationOptions())` for one named route. */
+export type RouteMutation<Name extends keyof ProductRoutes> = (
+  args: RequestArgs<ProductRoutes[Name]>
+) => Promise<ResponseOf<ProductRoutes[Name]>>
+
 /** A route's decoded success body with its status and headers, or the server's refusal. */
 export type ApiResult<T> =
   { ok: true; status: number; data: T; headers: Headers } | { ok: false; failure: ApiFailure }
@@ -96,41 +101,83 @@ export type ApiResult<T> =
  * @throws The native fetch or abort failure when no response arrives, and an
  *   `UnreadableResponseError` for a success whose body cannot be read or decoded.
  */
-export async function requestApi<Name extends keyof ProductRoutes>(
+export function requestApi<Name extends keyof ProductRoutes>(
   name: Name,
   args: RequestArgs<ProductRoutes[Name]>,
   timeoutMs?: number | null
 ): Promise<ApiResult<ResponseOf<ProductRoutes[Name]>>> {
+  return readSentRequest(
+    async (apiOnResponse) => {
+      const [data, error] = await client
+        .request(name, {
+          ...args,
+          ...(timeoutMs === undefined ? {} : { apiTimeoutMs: timeoutMs }),
+          apiOnResponse,
+        })
+        .safe()
+      return error === null ? { sent: true, data } : { sent: false, error }
+    },
+    // A caller that names a response type reads the body as it asked.
+    args.responseType === undefined
+  )
+}
+
+/**
+ * Send a request through a generated route mutation, the `mutateAsync` of
+ * `useMutation(api.<route>.mutationOptions())`, and answer it as `requestApi` does.
+ *
+ * @throws As `requestApi` throws.
+ */
+export function requestMutation<Args extends object, Data>(
+  mutate: (args: Args) => Promise<Data>,
+  args: NoInfer<Args>
+): Promise<ApiResult<Data>> {
+  return readSentRequest(
+    (apiOnResponse) =>
+      mutate({ ...args, apiOnResponse }).then(
+        (data) => ({ sent: true, data }) as const,
+        (error: unknown) => ({ sent: false, error }) as const
+      ),
+    true
+  )
+}
+
+/**
+ * Reads one sent request, given the observer it hands to the client's fetch hook so the response
+ * status and headers stay known.
+ */
+async function readSentRequest<Data>(
+  send: (
+    apiOnResponse: (response: Response) => void
+  ) => Promise<{ sent: true; data: Data } | { sent: false; error: unknown }>,
+  decode: boolean
+): Promise<ApiResult<Data>> {
   let received: Response | undefined
-  const [data, error] = await client
-    .request(name, {
-      ...args,
-      ...(timeoutMs === undefined ? {} : { apiTimeoutMs: timeoutMs }),
-      apiOnResponse: (response: Response) => {
-        received = response
-      },
-    })
-    .safe()
-  if (error === null) {
-    if (data === UNREADABLE_JSON) {
-      throw new UnreadableResponseError(received?.status ?? 200)
+  const answer = await send((response) => {
+    received = response
+  })
+  if (!answer.sent) {
+    const { error } = answer
+    const failure = readApiFailure(error)
+    if (failure) return { ok: false, failure }
+    // A response arrived, but its body failed to stream; it keeps its status.
+    if (received) {
+      if (!received.ok) return { ok: false, failure: unreadableFailure(received.status) }
+      throw new UnreadableResponseError(received.status)
     }
-    return {
-      ok: true,
-      status: received?.status ?? 200,
-      // A caller that names a response type reads the body as it asked.
-      data: args.responseType === undefined ? decodeBody(data) : data,
-      headers: received?.headers ?? new Headers(),
-    }
+    throw error instanceof TuyauNetworkError ? error.cause : error
   }
-  const failure = readApiFailure(error)
-  if (failure) return { ok: false, failure }
-  // A response arrived, but its body failed to stream; it keeps its status.
-  if (received) {
-    if (!received.ok) return { ok: false, failure: unreadableFailure(received.status) }
-    throw new UnreadableResponseError(received.status)
+  const { data } = answer
+  if (data === UNREADABLE_JSON) {
+    throw new UnreadableResponseError(received?.status ?? 200)
   }
-  throw error.kind === 'network' ? error.cause : error
+  return {
+    ok: true,
+    status: received?.status ?? 200,
+    // Sound: a JSON body the client read as text decodes to the same body.
+    data: decode ? (decodeBody(data) as Data) : data,
+    headers: received?.headers ?? new Headers(),
+  }
 }
 
 /** Prefix a Tuyau route key with the identity scope that is allowed to observe its result. */

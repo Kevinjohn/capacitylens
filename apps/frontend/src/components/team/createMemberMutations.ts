@@ -7,6 +7,7 @@ import { resolveErrorMessage } from '@/lib/errorMessage'
 import type { MemberOperationDependencies } from './MemberOperationDependencies'
 import type { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
 import type { Route } from '@capacitylens/backend/registry'
+import type { RouteMutation } from '@/api/queryClient'
 
 /** Authorized request and refresh callbacks needed for member changes. */
 export interface MemberMutationDependencies extends Pick<
@@ -19,16 +20,20 @@ export interface MemberMutationDependencies extends Pick<
   reload: () => void
   /** The generated sign-out-everywhere mutation, run through TanStack Query. */
   revokeMemberSessions: (request: Route.Request<'api.member_sessions.destroy'>) => Promise<unknown>
+  /** The generated sign-in tracking, role and status mutations, run through TanStack Query. */
+  setMemberSignInTracking: RouteMutation<'api.member_sign_in_tracking.update'>
+  changeMemberRole: RouteMutation<'api.members.update'>
+  changeMemberStatus: RouteMutation<'api.member_status.update'>
 }
 
 function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
   return (next: boolean) =>
     dependencies.withMemberAction(async (companyId) => {
       try {
-        const result = await teamAccessApi.setMemberSignInTracking({
-          companyId,
-          enabled: next,
-        })
+        const result = await teamAccessApi.setMemberSignInTracking(
+          dependencies.setMemberSignInTracking,
+          { companyId, enabled: next }
+        )
         if (!dependencies.isActiveCompany(companyId)) return
         if (result.kind !== 'ok') {
           dependencies.fail(
@@ -60,7 +65,12 @@ function createRoleMutation(dependencies: MemberMutationDependencies) {
     if (nextRole === member.role) return
     await dependencies.withMemberAction(async (companyId) => {
       try {
-        const result = await teamAccessApi.changeMemberRole(companyId, member.userId, nextRole)
+        const result = await teamAccessApi.changeMemberRole(
+          dependencies.changeMemberRole,
+          companyId,
+          member.userId,
+          nextRole
+        )
         if (!dependencies.isActiveCompany(companyId)) return
         if (result.kind !== 'ok') {
           if (result.kind === 'unknown') {
@@ -96,7 +106,12 @@ function createStatusMutation(dependencies: MemberMutationDependencies) {
     if (nextStatus === member.status) return
     await dependencies.withMemberAction(async (companyId) => {
       try {
-        const result = await teamAccessApi.changeMemberStatus(companyId, member.userId, nextStatus)
+        const result = await teamAccessApi.changeMemberStatus(
+          dependencies.changeMemberStatus,
+          companyId,
+          member.userId,
+          nextStatus
+        )
         if (!dependencies.isActiveCompany(companyId)) return
         if (result.kind !== 'ok') {
           if (result.kind === 'unknown') {

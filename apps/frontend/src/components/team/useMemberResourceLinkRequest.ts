@@ -1,4 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { api } from '@/api/queryClient'
+import type { RouteMutation } from '@/api/queryClient'
 import { m } from '@/i18n'
 import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamMember } from '@/account/teamAccessApi'
@@ -25,9 +28,20 @@ function resolveResourceStatus({
     : m.settings_member_resource_update_done()
 }
 
-function requestResourceLinkChange(member: TeamMember, companyId: string, resourceId: string) {
+/** The generated link and unlink mutations, run through TanStack Query. */
+interface ResourceLinkWrites {
+  setMemberResourceLink: RouteMutation<'api.member_resource_link.update'>
+  clearMemberResourceLink: RouteMutation<'api.member_resource_link.destroy'>
+}
+
+function requestResourceLinkChange(
+  writes: ResourceLinkWrites,
+  member: TeamMember,
+  companyId: string,
+  resourceId: string
+) {
   if (resourceId !== '') {
-    return teamAccessApi.setMemberResourceLink({
+    return teamAccessApi.setMemberResourceLink(writes.setMemberResourceLink, {
       companyId,
       userId: member.userId,
       resourceId,
@@ -36,6 +50,7 @@ function requestResourceLinkChange(member: TeamMember, companyId: string, resour
   }
   if (member.resourceLink) {
     return teamAccessApi.clearMemberResourceLink(
+      writes.clearMemberResourceLink,
       companyId,
       member.userId,
       member.resourceLink.revision
@@ -88,6 +103,12 @@ export function useMemberResourceLinkRequests({
   if (requestScope.companyId !== companyId) {
     setRequestScope({ companyId, requests: new Map() })
   }
+  const linkChange = useMutation(api.api.memberResourceLink.update.mutationOptions())
+  const unlink = useMutation(api.api.memberResourceLink.destroy.mutationOptions())
+  const writes: ResourceLinkWrites = {
+    setMemberResourceLink: linkChange.mutateAsync,
+    clearMemberResourceLink: unlink.mutateAsync,
+  }
   const latestRequestByMember = useRef(new Map<string, number>())
   const requestCount = useRef(0)
   const currentCompany = useRef(companyId)
@@ -116,7 +137,7 @@ export function useMemberResourceLinkRequests({
       latestRequestByMember.current.get(userId) === generation &&
       currentCompany.current === activeCompanyId
     update(userId, { sending: true, error: null, expectedResourceId: undefined })
-    void requestResourceLinkChange(member, companyId, resourceId)
+    void requestResourceLinkChange(writes, member, companyId, resourceId)
       .then((result) => {
         if (!isCurrent()) return
         if (result.kind === 'unknown') {

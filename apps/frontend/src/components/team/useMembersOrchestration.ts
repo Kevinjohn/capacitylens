@@ -212,7 +212,10 @@ interface MemberMutationStateInput {
   viewState: ReturnType<typeof useMemberViewState>
   createInviteActions: ReturnType<typeof useMemberInvites>['createActions']
   directoryState: ReturnType<typeof useMemberDirectoryState>
-  revokeMemberSessions: MemberMutationDependencies['revokeMemberSessions']
+  memberWrites: Pick<
+    MemberMutationDependencies,
+    'revokeMemberSessions' | 'setMemberSignInTracking' | 'changeMemberRole' | 'changeMemberStatus'
+  >
   navigate: (to: string) => void
 }
 
@@ -225,7 +228,7 @@ function createMemberMutationState(input: MemberMutationStateInput) {
     ...input.directoryState.actionDependencies,
     ...reconciliation,
     reload: input.directoryState.reload,
-    revokeMemberSessions: input.revokeMemberSessions,
+    ...input.memberWrites,
   })
   const inviteActions = input.createInviteActions({
     clear: input.clear,
@@ -279,13 +282,21 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       (resourceOrder.get(right.resourceId) ?? Number.POSITIVE_INFINITY)
   )
   const sessionRevocation = useMutation(api.api.memberSessions.destroy.mutationOptions())
+  const signInTrackingChange = useMutation(api.api.memberSignInTracking.update.mutationOptions())
+  const roleChange = useMutation(api.api.members.update.mutationOptions())
+  const statusChange = useMutation(api.api.memberStatus.update.mutationOptions())
   const mutationState = createMemberMutationState({
     activeCompanyId,
     clear,
     viewState,
     createInviteActions,
     directoryState,
-    revokeMemberSessions: sessionRevocation.mutateAsync,
+    memberWrites: {
+      revokeMemberSessions: sessionRevocation.mutateAsync,
+      setMemberSignInTracking: signInTrackingChange.mutateAsync,
+      changeMemberRole: roleChange.mutateAsync,
+      changeMemberStatus: statusChange.mutateAsync,
+    },
     navigate: (to) => void navigate(to),
   })
   const getResourceLinkRequest = useMemberResourceLinkRequests({

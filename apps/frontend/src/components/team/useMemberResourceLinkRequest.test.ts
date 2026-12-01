@@ -1,4 +1,7 @@
+import { createElement } from 'react'
+import type { ReactNode } from 'react'
 import { act, renderHook } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamMember } from '@/account/teamAccessApi'
@@ -16,6 +19,10 @@ const member: TeamMember = {
   manage: true,
   resourceLink: null,
 }
+
+const queryClient = new QueryClient()
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(QueryClientProvider, { client: queryClient }, children)
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -39,7 +46,7 @@ describe('useMemberResourceLinkRequest', () => {
           reload,
           acceptedReadGeneration: 0,
         })(member),
-      { initialProps: { companyId: 'a-studio' as string | null } }
+      { initialProps: { companyId: 'a-studio' as string | null }, wrapper }
     )
 
     act(() => result.current.change('r-bruce'))
@@ -69,7 +76,7 @@ describe('useMemberResourceLinkRequest', () => {
           reload,
           acceptedReadGeneration,
         })(member),
-      { initialProps: { acceptedReadGeneration: 1 } }
+      { initialProps: { acceptedReadGeneration: 1 }, wrapper }
     )
 
     await act(async () => {

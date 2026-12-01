@@ -114,7 +114,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Approval is unavailable.')
     expect(screen.getByTestId('admission-request')).toHaveTextContent(pendingRequest.email)
     await waitFor(() => expect(screen.getByTestId('admission-approve')).toBeEnabled())
-    expect(decide).toHaveBeenCalledWith('u1', 'approve')
+    expect(decide).toHaveBeenCalledWith(expect.any(Function), 'u1', 'approve')
     expect(list).toHaveBeenCalledTimes(2)
   })
 
