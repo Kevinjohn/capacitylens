@@ -183,7 +183,12 @@ test.group('admission and membership completion', (group) => {
    * transaction rolls back after the approval committed; later writes succeed.
    */
   const approveWithFailedGrant = async (
-    { client: api, assert, swap }: Pick<TestContext, 'client' | 'assert' | 'swap'>,
+    {
+      client: api,
+      assert,
+      swap,
+      db: dbAssert,
+    }: Pick<TestContext, 'client' | 'assert' | 'swap' | 'db'>,
     ownerUser: User,
     userId: string
   ) => {
@@ -203,7 +208,7 @@ test.group('admission and membership completion', (group) => {
     )
     approved.assertStatus(200)
     assert.equal(approved.body().data.approval.status, 'approved')
-    assert.isNull(await db.from('memberships').where('user_id', userId).first())
+    await dbAssert.assertMissing('memberships', { user_id: userId })
   }
 
   const planningRevision = async () => {
@@ -225,7 +230,7 @@ test.group('admission and membership completion', (group) => {
   }) => {
     const ownerUser = await company()
     const userId = await invitedIdentity('editor')
-    await approveWithFailedGrant({ client: api, assert, swap }, ownerUser, userId)
+    await approveWithFailedGrant({ client: api, assert, swap, db: dbAssert }, ownerUser, userId)
     const before = await planningRevision()
     const user = await User.findOrFail(userId)
     const me = await as(user).get(api.visit('api.session.show'))
@@ -246,19 +251,24 @@ test.group('admission and membership completion', (group) => {
     await expectStatus(as(user).get(api.visit('api.session.show')), 200)
     const again = await as(user).post(api.visit('api.memberships.store'))
     assert.deepEqual(again.body().data, { companyId, role: 'editor', created: false })
-    assert.lengthOf(await completions(userId), 1)
+    await dbAssert.assertHas(
+      'audit_entries',
+      { operation: 'admission.completed', entity_id: userId },
+      1
+    )
     assert.equal(await planningRevision(), before + 1)
     await expectStatus(planning(api, user), 200)
   })
 
   test('concurrent session reads after a failed grant create one membership', async ({
     client: api,
+    db: dbAssert,
     assert,
     swap,
   }) => {
     const ownerUser = await company()
     const userId = await createIdentity(person, { password, admitted: false })
-    await approveWithFailedGrant({ client: api, assert, swap }, ownerUser, userId)
+    await approveWithFailedGrant({ client: api, assert, swap, db: dbAssert }, ownerUser, userId)
     const before = await planningRevision()
     const user = await User.findOrFail(userId)
     const reads = await Promise.all(
@@ -268,17 +278,19 @@ test.group('admission and membership completion', (group) => {
       read.assertStatus(200)
       assert.isFalse(read.body().data.membershipRequired)
     }
-    const rows = await db.from('memberships').where('user_id', userId)
-    assert.deepEqual(
-      rows.map((row) => [row.role, row.status]),
-      [['viewer', 'active']]
+    await dbAssert.assertHas('memberships', { user_id: userId }, 1)
+    await dbAssert.assertHas('memberships', { user_id: userId, role: 'viewer', status: 'active' })
+    await dbAssert.assertHas(
+      'audit_entries',
+      { operation: 'admission.completed', entity_id: userId },
+      1
     )
-    assert.lengthOf(await completions(userId), 1)
     assert.equal(await planningRevision(), before + 1)
   })
 
   test('a session read grants nothing to a person no Owner or Admin approved', async ({
     client: api,
+    db: dbAssert,
     assert,
   }) => {
     const ownerUser = await company()
@@ -309,14 +321,18 @@ test.group('admission and membership completion', (group) => {
       me.assertStatus(200)
       assert.equal(me.body().data.admission.admitted, admitted)
       assert.equal(me.body().data.membershipRequired, admitted)
-      assert.isNull(await db.from('memberships').where('user_id', userId).first())
-      assert.lengthOf(await completions(userId), 0)
+      await dbAssert.assertMissing('memberships', { user_id: userId })
+      await dbAssert.assertMissing('audit_entries', {
+        operation: 'admission.completed',
+        entity_id: userId,
+      })
     }
     assert.equal(await planningRevision(), before)
   })
 
   test('a session read leaves an approved suspended membership suspended', async ({
     client: api,
+    db: dbAssert,
     assert,
   }) => {
     const ownerUser = await company()
@@ -336,12 +352,16 @@ test.group('admission and membership completion', (group) => {
     const before = await planningRevision()
     const me = await as(await User.findOrFail(userId)).get(api.visit('api.session.show'))
     me.assertStatus(200)
-    const rows = await db.from('memberships').where('user_id', userId)
-    assert.deepEqual(
-      rows.map((row) => [row.role, row.status]),
-      [['editor', 'suspended']]
-    )
-    assert.lengthOf(await completions(userId), 0)
+    await dbAssert.assertHas('memberships', { user_id: userId }, 1)
+    await dbAssert.assertHas('memberships', {
+      user_id: userId,
+      role: 'editor',
+      status: 'suspended',
+    })
+    await dbAssert.assertMissing('audit_entries', {
+      operation: 'admission.completed',
+      entity_id: userId,
+    })
     assert.equal(await planningRevision(), before)
   })
 
