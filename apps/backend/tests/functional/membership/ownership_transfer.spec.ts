@@ -505,7 +505,8 @@ test.group('atomic ownership transfer', (group) => {
     env.set('CAPACITYLENS_MAIL_HOST', host)
     const fake = mail.fake()
     return {
-      messages: fake.messages,
+      /** The messages of every mail class sent while the fake is active. */
+      sent: () => fake.mails.sent().map((sent) => sent.message),
       [Symbol.dispose]() {
         mail.restore()
         env.set('CAPACITYLENS_MAIL_HOST', previous ?? '')
@@ -542,7 +543,7 @@ test.group('atomic ownership transfer', (group) => {
     const completed = await send()
     completed.assertStatus(200)
     assert.deepEqual(completed.body().data, { fromUserId: ownerId, toUserId: adminId })
-    const sent = mailer.messages.sent()
+    const sent = mailer.sent()
     assert.lengthOf(sent, 2)
     const previous = sent.find((message) => message.hasTo('bruce.wayne@wayne.example'))
     const next = sent.find((message) => message.hasTo('clark.kent@wayne.example'))
@@ -561,7 +562,7 @@ test.group('atomic ownership transfer', (group) => {
     const replay = await send()
     replay.assertStatus(200)
     assert.deepEqual(replay.body().data, completed.body().data)
-    assert.lengthOf(mailer.messages.sent(), 2, 'a replayed receipt notifies nobody again')
+    assert.lengthOf(mailer.sent(), 2, 'a replayed receipt notifies nobody again')
   })
 
   test('without email the transfer commits and sends nothing', async ({
@@ -573,7 +574,7 @@ test.group('atomic ownership transfer', (group) => {
     using mailer = mailWith('')
     const { output, result } = await captureLogs(() => send())
     result.assertStatus(200)
-    mailer.messages.assertNoneSent()
+    assert.lengthOf(mailer.sent(), 0)
     assert.notInclude(output, 'OWNERSHIP_TRANSFER_NOTIFICATION_FAILED')
     await testDb.assertHas(
       'memberships',
@@ -625,9 +626,8 @@ test.group('atomic ownership transfer', (group) => {
         { scope_id: 'a-studio', role: 'owner', user_id: adminId },
         1
       )
-      assert.lengthOf(mailer.messages.sent(), 2 - refused.length)
-      if (refused.length === 1)
-        assert.isTrue(mailer.messages.sent()[0]?.hasTo('clark.kent@wayne.example'))
+      assert.lengthOf(mailer.sent(), 2 - refused.length)
+      if (refused.length === 1) assert.isTrue(mailer.sent()[0]?.hasTo('clark.kent@wayne.example'))
       const warnings = output
         .split('\n')
         .filter((line) => line.includes('OWNERSHIP_TRANSFER_NOTIFICATION_FAILED'))
