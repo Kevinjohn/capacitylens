@@ -93,7 +93,6 @@ test.group('development bootstrap provider recovery', (group) => {
       admitted: false,
     })
     const before = await db.from('users').where('id', identityId).first()
-    await admission.operator.grantInvitation({ email: bootstrapEmail, role: 'admin' })
 
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', bootstrapPassword)
@@ -111,10 +110,10 @@ test.group('development bootstrap provider recovery', (group) => {
     status.assertStatus(200)
     const decision = (
       status.body().data as {
-        decision: { requirements: { invitation: { met: boolean }; approval: { met: boolean } } }
+        decision: { requirements: { invitation?: unknown; approval: { met: boolean } } }
       }
     ).decision
-    assert.isTrue(decision.requirements.invitation.met)
+    assert.isUndefined(decision.requirements.invitation)
     assert.isFalse(decision.requirements.approval.met)
 
     const approvalCommand = await execCommand('admission:approve', [bootstrapEmail])
@@ -128,7 +127,7 @@ test.group('development bootstrap provider recovery', (group) => {
     assert.equal(usersAfterRecovery.length, 1)
   })
 
-  test('the supported operator commands recover an identity left before invitation evidence', async ({
+  test('the supported operator command recovers an identity left before approval', async ({
     client,
     assert,
   }) => {
@@ -153,17 +152,15 @@ test.group('development bootstrap provider recovery', (group) => {
     status.assertStatus(200)
     const decision = (
       status.body().data as {
-        decision: { requirements: { invitation: { met: boolean }; approval: { met: boolean } } }
+        decision: { requirements: { invitation?: unknown; approval: { met: boolean } } }
       }
     ).decision
-    assert.isFalse(decision.requirements.invitation.met)
+    assert.isUndefined(decision.requirements.invitation)
     assert.isFalse(decision.requirements.approval.met)
 
-    const invitationCommand = await execCommand('admission:grant-invitation', [
-      bootstrapEmail,
-      '--role=admin',
-    ])
-    invitationCommand.assertSucceeded()
+    // Operator invitation evidence is disabled: invitations are optional evidence, not a requirement.
+    const invitationCommand = await execCommand('admission:grant-invitation', [bootstrapEmail])
+    invitationCommand.assertFailed()
     const approvalCommand = await execCommand('admission:approve', [bootstrapEmail])
     approvalCommand.assertSucceeded()
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)

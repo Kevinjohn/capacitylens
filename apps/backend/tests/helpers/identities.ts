@@ -58,7 +58,6 @@ export async function createIdentity(
     unverifiedEmail: verified ? null : email,
   })
   if (options.admitted ?? true) {
-    await admission.operator.grantInvitation({ email, role: 'viewer' })
     await admission.operator.approve({ email })
   }
   return id

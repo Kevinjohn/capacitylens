@@ -87,7 +87,7 @@ test.group('company invitations', (group) => {
     await limiter.clear()
   })
 
-  test('an emailed invitation previews without spending, accepts once into its role and waits for approval', async ({
+  test('an emailed invitation previews without spending, accepts once into its role and is admitted at once', async ({
     client,
     assert,
   }) => {
@@ -149,23 +149,23 @@ test.group('company invitations', (group) => {
         .where({ operation: 'invitation.accepted', actor_id: userId })
         .first()
     )
-    // Acceptance confirms the address; company data still waits for an Owner or Admin approval.
+    // Acceptance confirms the address and records the inviting Owner's approval, so the invitee
+    // reaches company data at once without a separate Request admission step.
     rememberSessionCookie(accepted)
     const inviteeCookie = accepted.cookie('adonis-session')!.value as string
-    const pending = await withSessionCookie(client.visit('api.session.show'), inviteeCookie).send()
-    assert.isTrue(pending.body().data.emailVerified)
-    assert.isFalse(pending.body().data.admission.admitted)
-    const planning = () =>
-      withSessionCookie(client.visit('api.planning.show', { companyId }), inviteeCookie).send()
-    await expectStatus(planning(), 403)
-    const approved = await signedInAs(
-      client.visit('api.admission_decisions.store', { userId }),
-      ownerUser
+    const admitted = await withSessionCookie(client.visit('api.session.show'), inviteeCookie).send()
+    assert.isTrue(admitted.body().data.emailVerified)
+    assert.isTrue(admitted.body().data.admission.admitted)
+    assert.isFalse(admitted.body().data.membershipRequired)
+    assert.deepInclude(await db.from('account_admissions').where('user_id', userId).first(), {
+      approval_status: 'approved',
+      approval_actor_id: ownerUser.id,
+      invited_role: 'editor',
+    })
+    await expectStatus(
+      withSessionCookie(client.visit('api.planning.show', { companyId }), inviteeCookie).send(),
+      200
     )
-      .json({ decision: 'approve' })
-      .send()
-    approved.assertStatus(200)
-    await expectStatus(planning(), 200)
     await expectStatus(accept(client, token), 400)
     const spent = await readPreview(client, token)
     spent.assertStatus(404)

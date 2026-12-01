@@ -22,8 +22,8 @@ Yes. Once their row in **Team & access** shows **Admin**, send them
 ## Why is the Admin invitation still pending?
 
 Ask whether the email arrived. If the invitation is still listed under **Outstanding invites**,
-select **Resend** to send a fresh link. After accepting, they must select **Ask for access** before their request
-appears under **Waiting for approval**. Once it appears, approve them.
+select **Resend** to send a fresh link. Once they accept, they open the schedule as an Admin
+without a separate approval.
 
 ## Does an Admin invitation transfer ownership?
 

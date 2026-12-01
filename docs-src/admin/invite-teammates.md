@@ -43,19 +43,19 @@ join.
 
 The link shows your company name and the invited role. The invitee enters their name, chooses a
 password and selects **Accept invitation**. An invitation creates a new sign-in. Creating, resending
-and accepting an invitation all refuse an address that already has an account. If an existing
-account needs invitation evidence, the installer can record it. The person still has to complete
-the access steps and select **Join company** if they have no membership.
+and accepting an invitation all refuse an address that already has an account. Accepting your
+invitation also approves the person, so they open the schedule with the invited role straight away.
+If an existing account is waiting for access, approve it under **Waiting for approval**.
 [Sign-in and access](/sign-in/#join-through-an-invitation) has their steps.
 
 ## Approve new people
 
 ![Waiting for approval showing an invited Admin and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
 
-After accepting, the person selects **Ask for access** and appears under **Waiting for approval**
-in **Team & access**, with the role their invitation offered. Select **Approve** to let them in
-with that role, or **Decline** to refuse. They see the result the next time they select **Check
-again**. Nobody can reach company data before an Owner or Admin approves them.
+People you invite are approved when they accept. Someone who signed up without your invitation
+selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. Select
+**Approve** to let them in, or **Decline** to refuse. They see the result the next time they select
+**Check again**. Nobody can reach company data before an Owner or Admin invites or approves them.
 
 A declined person stays in the list, marked **Declined**, so you can still select **Approve** if
 you declined by mistake.

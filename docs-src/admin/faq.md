@@ -25,8 +25,9 @@ No. CapacityLens only emails it. If the invitation is still listed under **Outst
 
 ## Someone accepted, but they still can't see the schedule
 
-Check **Waiting for approval** in **Team & access** and select **Approve**. If they are not listed,
-ask them to select **Ask for access** on their screen.
+An invitation you sent lets them in as soon as they accept it, so ask them to sign in again. If
+they signed up without an invitation, check **Waiting for approval** in **Team & access** and select
+**Approve**. If they are not listed, ask them to select **Ask for access** on their screen.
 [Approve new people](/admin/invite-teammates#approve-new-people)
 
 ## Why is a Settings control disabled?

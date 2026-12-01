@@ -215,22 +215,23 @@ and the tests, not here.
   controls from them, and a view-as sends only `planning:read`. The browser's Owner-or-Admin,
   Capacity Overview and sole-Owner checks and the view-as rank check still read the role. A
   membership is active or suspended. Nobody manages their own membership, and an Admin cannot manage the Owner.
-- Admission is cumulative. Account Admission evaluates the optional allowed email domain,
-  required invitation evidence and required Owner or Admin approval. The requirements are set in
-  static configuration and change after restart.
-  Accepting an emailed invitation records the evidence, confirms the address and creates the
-  membership with the invited role; approval is still required. A person who is signed in but not
+- Admission is cumulative. Account Admission evaluates the optional allowed email domain and
+  required Owner or Admin approval; invitation evidence is recorded but not required. The
+  requirements are set in static configuration and change after restart.
+  Accepting an Owner or Admin's emailed invitation records the evidence, confirms the address,
+  creates the membership with the invited role and records that inviter's approval, so the invited
+  person enters directly. An operator invitation, or one from an inviter whose approval no longer
+  stands, leaves the person to request admission; an uninvited sign-up always does. A person who is signed in but not
   admitted reaches only the limited screens, which show the step that applies. Approval, rejection
   and revocation are enforced on the next request; nothing is pushed to the browser. An admitted
   person without a membership (operator-granted evidence or an approved sign-up) joins
   explicitly, with the invited role or Viewer, never Owner. A suspended member cannot rejoin this
-  way; only an Owner or Admin restores them. A new identity always needs fresh invitation evidence
-  and approval.
+  way; only an Owner or Admin restores them. A new identity always needs a fresh approval.
 - Product invitations are emailed, with a seven-day lifetime. The product keeps the acceptance
   link out of the interface. The operator's first-identity bootstrap prints its setup link on
   the server. Accepting creates a new identity and refuses an
   already-registered address; identities are never merged by email. When an existing limited
-  account needs invitation evidence, the operator grants it. An invitation never proposes or creates
+  account needs approval and no Owner or Admin can give it, the operator approves it. An invitation never proposes or creates
   a Resource; link the member to a Resource after they join.
 - A company invitation carries its company id. It creates the invited membership with its audit
   entry and planning revision in one transaction, and deleting an account removes its memberships. An invitation without a company,

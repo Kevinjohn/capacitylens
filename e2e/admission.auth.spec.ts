@@ -15,9 +15,11 @@ const PERSON = `admission-person-${STAMP}@capacitylens.dev`
 const JOIN_OWNER = `admission-join-owner-${STAMP}@capacitylens.dev`
 const JOIN_PERSON = `admission-join-person-${STAMP}@capacitylens.dev`
 
-// The E2E servers deliver no mail, so the operator command prints the acceptance link that
-// an Owner's invitation would email. A company invitation creates the membership on acceptance, so
-// the approved person enters the application directly. An operator invitation for no company
+// The E2E servers deliver no mail, so the operator command prints an acceptance link. An operator
+// invitation has no inviter whose approval acceptance could record (an Owner or Admin's emailed
+// invitation does, and its invitee enters directly), so this person still requests admission. A
+// company invitation creates the membership on acceptance, so the approved person enters the
+// application directly. An operator invitation for no company
 // creates none, so the approved person joins the company explicitly with the invited role.
 test('an invited person accepts, waits for approval, and enters with the invited role', async ({
   page,

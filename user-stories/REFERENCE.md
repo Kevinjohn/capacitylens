@@ -132,7 +132,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 [The account boundary](../docs-src/decisions/account-boundary.md) describes ownership.
 [Package callbacks](../apps/backend/providers/package_callbacks_provider.ts#L47) register the
 Account Kit user adapter and registration fields. On invitation acceptance the Account Admission
-wrapper records evidence, the Access Control callback creates a membership for a scoped invitation,
+wrapper records evidence and, when the inviter's own approval stands, the inviter's approval; the Access Control callback creates a membership for a scoped invitation,
 and CapacityLens records the resulting audit and planning revision. These effects share the Kit's
 acceptance transaction. The bootstrap command records an approval for the recipient with its
 unscoped invitation. Acceptance attaches that approval and creates no membership. Creating the
@@ -140,7 +140,7 @@ first company assigns Owner after the admission and installation checks.
 
 - The [applicant request](../apps/backend/app/controllers/admission_requests_controller.ts) uses
   the raw current session with Account Admission. The [limited access screen](../apps/frontend/src/auth/AccessScreens.tsx)
-  presents the applicable domain, evidence or approval state. A request updates approval state and
+  presents the applicable domain or approval state. A request updates approval state and
   prompts a fresh session check.
 - The [manager list and decisions](../apps/backend/start/routes/admission.ts#L36) use the limited
   effective guard. Listing is sensitive, and the package callback checks live invitation
@@ -153,10 +153,10 @@ first company assigns Owner after the admission and installation checks.
   [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L32).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
   needs restoration and the first company uses its own setup journey.
-- The hosting operator can [grant invitation evidence](../docs-src/sign-in/index.md) by looking up an
-  existing account by email. The command can record evidence before email confirmation. Confirmed
-  email and the configured admission requirements still apply before an active member can enter or
-  an admitted person can join.
+- The hosting operator can [approve an existing account](../docs-src/sign-in/index.md) by email
+  with `admission:approve`. Invitation evidence is optional, so `admission:grant-invitation` is
+  disabled. Confirmed email and the configured domain restriction still apply before an active
+  member can enter or an admitted person can join.
 
 ### Planning reads and writes
 
@@ -269,6 +269,6 @@ setup. These independent actions are covered by the operator guides.
 | Stage, verify and adopt a restore                | [Restore a bundle](../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage into a new path, validate it and preserve the original database during recovery.                                                                                                                 |
 | Recover a sole Owner's access                    | [Recover a sole Owner's local password](../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owner-s-local-password) and [`OwnerRecoveryService`](../apps/backend/app/services/operator/owner_recovery_service.ts). Stop the service and deliver the audited reset link privately. |
 | Resolve a blocked first-company setup            | [The native install guide](../docs-src/self-hosting/install-without-docker.md) and [`company:initialize`](../apps/backend/commands/company_initialize.ts). This is an operator recovery path.                                                                                                |
-| Grant invitation evidence to an existing account | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). The command records evidence; the other active admission prerequisites still apply.                                                                           |
+| Approve an existing account                      | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). `admission:approve` records the approval; the domain restriction still applies.                                                                               |
 | Replace a disposable non-production installation | [Replace an installation](../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) and [`app:reset`](../apps/backend/commands/app_reset.ts). The command requires an unused destination and explicit disposable confirmation.                                                |
 | Choose the tagged Compose installation path      | [Install with Docker](../docs-src/self-hosting/install-with-docker.md). Use the guide for the chosen release. The first company still starts from the browser setup journey.                                                                                                                 |

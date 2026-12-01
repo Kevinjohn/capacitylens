@@ -213,7 +213,7 @@ test.group('company initialize command', () => {
     const credentials = { email: 'bruce@wayne.example', password: 'native-first-owner-2026' }
     try {
       assert.equal(f.command(['app:upgrade']).status, 0)
-      const bootstrap = f.command(['admission:bootstrap', credentials.email, '--role=viewer'])
+      const bootstrap = f.command(['admission:bootstrap', credentials.email])
       assert.equal(bootstrap.status, 0, bootstrap.output)
       const { url } = JSON.parse(bootstrap.stdout.trim()) as { url: string }
       const token = new URLSearchParams(new URL(url).hash.slice(1)).get('token')

@@ -1,6 +1,6 @@
 ---
 title: Sign-in and access
-description: Sign in with a password, accept an invitation, wait for approval and join your company.
+description: Sign in with a password, accept an invitation, ask for approval and join your company.
 ---
 
 # Sign-in and access
@@ -19,14 +19,14 @@ address. If you already accepted the link, sign in with the account you created 
 1. Open the link. The page shows the company and the role you were invited with.
 2. Enter your **Name** and choose a **Password**, then select **Accept invitation**. Your address is
    the one the invitation was sent to.
-3. Select **Ask for access**. An Owner or Admin approves new people in **Team & access** under
-   **Waiting for approval**. Select **Check again** once they tell you it's done, and the company
-   opens with the role on your invitation. Nobody joins as Owner.
+3. The company opens with the role on your invitation. An invitation from an Owner or Admin is
+   their approval, so there is no separate request. Nobody joins as Owner.
 
-An invitation creates a new sign-in. If you already have an account and still need invitation
-evidence, sign in and ask the installer to record it with `admission:grant-invitation`. You still
-need a verified address and must meet the admission requirements. If you have no membership,
-select **Join company** when offered.
+An invitation creates a new sign-in. If you already have an account, or signed up without an
+invitation, select **Ask for access**. An Owner or Admin approves new people in **Team & access**
+under **Waiting for approval**; select **Check again** once they tell you it's done. If nobody can
+approve you, the installer can with `admission:approve`. If you have no membership, select **Join
+company** when offered.
 
 An invitation does not put you on the schedule. An Owner or Admin links your membership to a
 scheduled person after you join.

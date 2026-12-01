@@ -74,7 +74,11 @@ export default class PackageCallbacksProvider {
         mapRegistrationFields: (data) => ({
           name: requireRegistrationDisplayName(data),
         }),
-        onInvitationAccepted: withInvitationEvidence(memberships.onInvitationAccepted),
+        // Accepting an invitation also approves the account when the inviter's own approval stands,
+        // so an invited person enters the company without a second Request admission step.
+        onInvitationAccepted: withInvitationEvidence(memberships.onInvitationAccepted, {
+          approve: true,
+        }),
         onAccountDeletingTransaction: withAdmissionCleanup(
           membershipEffects.withDeletionRecords(memberships.onAccountDeletingTransaction)
         ),
