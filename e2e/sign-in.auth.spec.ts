@@ -119,13 +119,19 @@ test.describe('sign-in screen (password sign-in)', () => {
         'Sign out',
       ])
       await actions.getByRole('button', { name: 'Delete account' }).click()
+      // This user owns the company, so the dialog asks for no password and points at the transfer.
       const deleteDialog = page.getByRole('dialog', { name: 'Delete account' })
-      await expect(deleteDialog.getByLabel('Current password')).toBeFocused()
-      await expect(deleteDialog.locator('[data-slot="dialog-footer"] button')).toHaveText([
-        'Cancel',
-        'Delete account',
-      ])
-      await expect(deleteDialog.getByRole('button', { name: 'Delete account' })).toBeDisabled()
+      await expect(deleteDialog).toContainText(
+        'You own a company. Transfer ownership first, then delete your account.'
+      )
+      await expect(deleteDialog.getByLabel('Current password')).toHaveCount(0)
+      await expect(
+        deleteDialog.locator('[data-slot="dialog-footer"]').getByRole('button')
+      ).toHaveText(['Cancel'])
+      await expect(deleteDialog.getByRole('link', { name: 'Go to Team & access' })).toHaveAttribute(
+        'href',
+        '/team'
+      )
       await deleteDialog.getByRole('button', { name: 'Cancel' }).click()
       await expect(deleteDialog).toHaveCount(0)
       await actions.getByRole('button', { name: 'Change password' }).click()
