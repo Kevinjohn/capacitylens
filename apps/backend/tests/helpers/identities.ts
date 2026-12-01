@@ -164,7 +164,7 @@ export function linkToken(url: string) {
 
 /** Issues the operator bootstrap invitation and returns its token, as the install command does. */
 export async function bootstrapInvitation(email: string) {
-  const { url } = await admission.operator.bootstrap({ email, role: 'viewer' })
+  const { url } = await admission.operator.bootstrap({ email, role: 'owner' })
   if (!url) throw new Error('Bootstrap did not print a link.')
   return linkToken(url)
 }
