@@ -36,6 +36,12 @@ vi.mock('@/auth/companyTransition', () => ({
   startMasquerade: companyTransitionMocks.startMasquerade,
 }))
 
+// An invitation is live only while its expiry is ahead of the real clock.
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000
+function liveInviteExpiry(): string {
+  return new Date(Date.now() + ONE_WEEK_MS).toISOString()
+}
+
 beforeEach(async () => {
   companyTransitionMocks.startMasquerade.mockClear()
   await resetStoreWithCompany()
@@ -88,7 +94,7 @@ describe('MembersSection — invite mint', () => {
     expect(screen.getByTestId('invite-role-summary')).toHaveTextContent(/Read-only schedule access/)
   })
   it('renders outstanding invite expiry on the viewer local calendar date', async () => {
-    const expiresAt = '2026-12-01T00:00:00.000Z'
+    const expiresAt = liveInviteExpiry()
     const localDate = vi
       .spyOn(Date.prototype, 'toLocaleDateString')
       .mockReturnValue('LOCAL INVITE DATE')
@@ -159,7 +165,7 @@ describe('MembersSection — invite mint', () => {
       id: 1,
       role: 'viewer',
       preauthEmail: 'existing@example.test',
-      expiresAt: '2026-12-01T00:00:00.000Z',
+      expiresAt: liveInviteExpiry(),
       createdAt: '2026-07-17T00:00:00.000Z',
     }
     let invitationReads = 0
@@ -398,7 +404,7 @@ describe('MembersSection — invite mint', () => {
         id: 1,
         role: 'editor',
         preauthEmail: 'existing@example.test',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: liveInviteExpiry(),
         createdAt: '2026-07-17T00:00:00.000Z',
       }
       vi.stubGlobal(
@@ -429,7 +435,7 @@ describe('MembersSection — invite mint', () => {
       id: 1,
       role: 'editor',
       preauthEmail: 'existing@example.test',
-      expiresAt: '2026-12-01T00:00:00.000Z',
+      expiresAt: liveInviteExpiry(),
       usedAt: null,
       createdAt: '2026-07-17T00:00:00.000Z',
     }
