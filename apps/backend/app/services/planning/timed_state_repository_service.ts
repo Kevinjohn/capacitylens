@@ -1,7 +1,7 @@
 import { StateRepositoryService } from '#services/state_repository_service'
 
 /** Records the time spent reading company state for a planning benchmark. */
-export default class TimedStateRepository extends StateRepositoryService {
+export class TimedStateRepositoryService extends StateRepositoryService {
   #phases: { readState: number }
 
   constructor(phases: { readState: number }) {
