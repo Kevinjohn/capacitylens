@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { PermissionContext } from '@/auth/permissionContext'
 import { resetStoreWithData, DEFAULT_COMPANY_ID, makeResource } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
+import { createDeferred } from '@/test/createDeferred'
 import { schedulerDataset } from '@/test/schedulerTestKit'
 import { SchedulerGrid } from './SchedulerGrid'
 import { OwnerPermissions } from '@/test/ownerPermissions'
@@ -117,6 +118,34 @@ describe('SchedulerGrid individual schedule drawer', () => {
     expect(
       screen.queryByRole('button', { name: /Edit|Delete|Save|Duplicate/ })
     ).not.toBeInTheDocument()
+  })
+
+  it('keeps the drawer shell through its exit animation and restores focus to the opener', async () => {
+    const user = userEvent.setup()
+    render(<SchedulerGrid />, { wrapper: OwnerRouter })
+    const trigger = screen.getByRole('button', { name: "View Bruce's schedule B" })
+    await user.click(trigger)
+    const dialog = screen.getByRole('dialog', { name: "Bruce's schedule" })
+    const overlay = document.querySelector('[data-slot="sheet-overlay"]')
+    const animation = createDeferred()
+    const getAnimations = vi.fn(() => [{ finished: animation.promise }])
+    Object.defineProperty(dialog, 'getAnimations', { value: getAnimations })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    expect(dialog).toHaveAttribute('data-closed')
+    expect(dialog).toBeInTheDocument()
+    expect(overlay).toBeInTheDocument()
+    expect(screen.queryByText("Bruce's schedule")).not.toBeInTheDocument()
+    await waitFor(() => expect(getAnimations).toHaveBeenCalled())
+    expect(dialog).toBeInTheDocument()
+
+    await act(async () => animation.resolve())
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument()
+      expect(overlay).not.toBeInTheDocument()
+      expect(trigger).toHaveFocus()
+    })
   })
 
   it('returns focus to the grid without scrolling when the opener disconnects', async () => {
