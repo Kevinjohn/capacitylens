@@ -4,20 +4,18 @@
 import { m } from '@/paraglide/messages.js'
 import { baseLocale, getLocale, isLocale, setLocale } from '@/paraglide/runtime.js'
 import type { Locale } from '@/paraglide/runtime.js'
-import { enGB } from 'date-fns/locale/en-GB'
-import type { Locale as DateFnsLocale } from 'date-fns'
 
 /** Compiled, type-checked message functions exposed through the application i18n seam. */
 export { m }
 
-const DATE_FNS_LOCALES: Record<Locale, DateFnsLocale> = {
-  en: enGB,
+const DATE_LOCALES: Record<Locale, string> = {
+  en: 'en-GB',
 }
 
-/** Resolve date-fns presentation rules from the active Paraglide locale.
+/** Resolve Intl presentation rules from the active Paraglide locale.
  * The exhaustive map makes a new generated locale require one central date-locale mapping. */
-export function readActiveDateLocale(): DateFnsLocale {
-  return DATE_FNS_LOCALES[getLocale()]
+export function readActiveDateLocale(): string {
+  return DATE_LOCALES[getLocale()]
 }
 
 /**

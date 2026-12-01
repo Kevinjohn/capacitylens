@@ -133,3 +133,56 @@ describe('dateMath range predicates', () => {
     expect(() => addDaysISO('9999-12-31', 1)).toThrow(/four-digit ISO year range/i)
   })
 })
+
+describe('native calendar boundaries', () => {
+  it.each(['UTC', 'America/New_York', 'Europe/London', 'Pacific/Auckland'])(
+    'preserves date-only arithmetic and local midnight in %s',
+    (zone) => {
+      const previous = process.env.TZ
+      process.env.TZ = zone
+      try {
+        const expectedOffset = {
+          'UTC': 0,
+          'America/New_York': 300,
+          'Europe/London': 0,
+          'Pacific/Auckland': -780,
+        }[zone]
+        expect(parseDate('2026-01-15').getTimezoneOffset()).toBe(expectedOffset)
+        for (const [start, end] of [
+          ['2026-03-07', '2026-03-09'],
+          ['2026-10-31', '2026-11-02'],
+          ['2026-03-28', '2026-03-30'],
+          ['2026-10-24', '2026-10-26'],
+        ] as const) {
+          expect(calculateDayIndex(end, start)).toBe(2)
+          expect(calculateDayIndex(start, end)).toBe(-2)
+          expect(addDaysISO(start, 2)).toBe(end)
+          expect(listDaysISO(start, end)).toHaveLength(3)
+          expect(formatISODate(parseDate(start))).toBe(start)
+          expect(parseDate(start).getHours()).toBe(0)
+        }
+      } finally {
+        if (previous === undefined) delete process.env.TZ
+        else process.env.TZ = previous
+      }
+    }
+  )
+
+  it('keeps early years literal, including the leap year zero', () => {
+    for (const value of ['0000-02-29', '0001-01-01', '0099-12-31', '0100-01-01']) {
+      expect(formatISODate(parseDate(value))).toBe(value)
+    }
+    expect(calculateDayIndex('0100-01-01', '0099-12-31')).toBe(1)
+    expect(addDaysISO('0099-12-31', 1)).toBe('0100-01-01')
+    expect(addDaysISO('0000-02-28', 1)).toBe('0000-02-29')
+  })
+
+  it.each(['2026-02-30', '2026-13-01', '2026-00-01', '2026-6-01', 'invalid'])(
+    'preserves invalid calendar input as an invalid date: %s',
+    (value) => {
+      expect(Number.isNaN(parseDate(value).getTime())).toBe(true)
+      expect(Number.isNaN(calculateDayIndex(value, '2026-01-01'))).toBe(true)
+      expect(() => addDaysISO(value, 1)).toThrow(RangeError)
+    }
+  )
+})

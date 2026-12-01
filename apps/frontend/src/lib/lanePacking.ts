@@ -1,5 +1,4 @@
-import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays'
-import { parseISO } from 'date-fns/parseISO'
+import { calculateDayIndex } from '@capacitylens/shared/lib/dateMath'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import type { ID, ISODate } from '@capacitylens/shared/types/entities'
 
@@ -48,15 +47,13 @@ export function packLanes(items: Interval[]): PackResult {
   const origin =
     sorted.find((interval) => isValidISODate(interval.startDate))?.startDate ?? sorted[0]?.startDate
   if (origin === undefined) return { lanes: [], laneCount: 0 }
-  // Parse the shared origin once. An unparseable origin makes offsets non-finite, so records use lane 0.
-  const originDate = parseISO(origin)
 
   const laneEnds: number[] = []
   const lanes: LaneItem[] = []
 
   for (const interval of sorted) {
-    const startIndex = differenceInCalendarDays(parseISO(interval.startDate), originDate)
-    const endIndex = differenceInCalendarDays(parseISO(interval.endDate), originDate)
+    const startIndex = calculateDayIndex(interval.startDate, origin)
+    const endIndex = calculateDayIndex(interval.endDate, origin)
     // A record with an unparseable date can't be positioned; drop it into lane 0
     // without touching laneEnds so it can't corrupt overlap detection for the row.
     if (!Number.isFinite(startIndex) || !Number.isFinite(endIndex)) {

@@ -1,5 +1,3 @@
-import { enGB } from 'date-fns/locale/en-GB'
-import { fr } from 'date-fns/locale/fr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   formatDayCount,
@@ -31,7 +29,7 @@ const setStyle = (next: DateStyle) => {
 }
 
 beforeEach(() => {
-  dateLocaleMocks.readActiveDateLocale.mockReturnValue(enGB)
+  dateLocaleMocks.readActiveDateLocale.mockReturnValue('en-GB')
   setStyle('day-month')
 })
 
@@ -246,7 +244,7 @@ describe('schedule dates', () => {
   })
 
   it('resolves schedule dates through the active locale on every call', () => {
-    dateLocaleMocks.readActiveDateLocale.mockReturnValue(fr)
+    dateLocaleMocks.readActiveDateLocale.mockReturnValue('fr')
 
     expect(formatScheduleDateRange('2026-09-07', '2026-10-04', style)).toBe('7 sept. – 4 oct. 2026')
   })
@@ -376,5 +374,17 @@ describe('an unrecognised style', () => {
 
     expect(formatDayMonth('2026-09-09', style)).toBe('9 Sep')
     expect(formatShortDate('2026-09-09', style)).toBe('Wed 9th Sep')
+  })
+})
+
+describe('native locale formatting', () => {
+  it('switches cached month and weekday formatters with the active locale', () => {
+    expect(formatShortDate('2026-09-01', style)).toBe('Tue 1st Sep')
+    dateLocaleMocks.readActiveDateLocale.mockReturnValue('fr')
+    expect(formatShortDate('2026-09-01', style)).toBe('mar. 1er sept.')
+    expect(formatMonthYear('2026-09-01')).toBe('sept. 2026')
+    dateLocaleMocks.readActiveDateLocale.mockReturnValue('en-GB')
+    expect(formatShortDate('2026-09-01', style)).toBe('Tue 1st Sep')
+    expect(formatMonthYear('2026-09-01')).toBe('Sep 2026')
   })
 })
