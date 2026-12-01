@@ -220,8 +220,9 @@ and the tests, not here.
   requirements are set in static configuration and change after restart.
   Accepting an Owner or Admin's emailed invitation records the evidence, confirms the address,
   creates the membership with the invited role and records that inviter's approval, so the invited
-  person enters directly. An operator invitation, or one from an inviter whose approval no longer
-  stands, leaves the person to request admission; an uninvited sign-up always does. A person who is signed in but not
+  person enters directly. An operator invitation, or one whose inviter could no longer send it
+  (demoted, suspended or no longer admitted), leaves the person to request admission; an uninvited
+  sign-up always does. A person who is signed in but not
   admitted reaches only the limited screens, which show the step that applies. Approval, rejection
   and revocation are enforced on the next request; nothing is pushed to the browser. An admitted
   person without a membership (operator-granted evidence or an approved sign-up) joins

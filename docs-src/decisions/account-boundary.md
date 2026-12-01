@@ -33,8 +33,9 @@ account service or database.
   panel offers **Approve** and **Decline**. The server decision endpoint also accepts revocation.
   Admission needs approval, plus an allowed email domain if `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` is
   set. `withInvitationEvidence(..., { approve: true })` records the inviter's approval on
-  acceptance when that inviter's own approval stands; an operator invitation leaves the account
-  waiting. Invitation evidence is optional, so the package's `admission:grant-invitation` command
+  acceptance, and the callbacks provider uses it only while Access Control's `manageInvitation`
+  still lets the inviter send that invitation; an operator invitation, or one from an inviter since
+  demoted, suspended or no longer admitted, leaves the account waiting. Invitation evidence is optional, so the package's `admission:grant-invitation` command
   is disabled; the operator approves a waiting account with `admission:approve`.
 - **Join.** A person without a membership can join with the assignable role in recorded invitation
   evidence, or Viewer, after verifying the address and meeting the configured admission

@@ -36,7 +36,7 @@ command printed; otherwise, whoever installed it sends it to you privately.
    **Admin**, enter their email and select **Create invite**. CapacityLens emails the invitation;
    the server needs email delivery for this.
 
-4. ![Waiting for approval panel listing an invited address with Approve and Decline](../screenshots/steps/owner_approve_admin.png)
+4. ![Members list showing the new Admin's row with the Admin role](../screenshots/steps/owner_members_admin_row.png)
 
    **Hand over.** Until they accept, the invitation waits under **Outstanding invites**. Once they
    have chosen a password they are in, with no separate approval. Anyone who signs up without an

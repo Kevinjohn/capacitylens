@@ -50,7 +50,7 @@ If an existing account is waiting for access, approve it under **Waiting for app
 
 ## Approve new people
 
-![Waiting for approval showing an invited Admin and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
+![Waiting for approval showing a person waiting for access and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
 
 People you invite are approved when they accept. Someone who signed up without your invitation
 selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. Select
@@ -107,7 +107,7 @@ follow the [existing-account steps](/sign-in/#join-through-an-invitation).
 
 <span id="if-they-come-back-with-a-new-sign-in"></span>
 
-A new account for the same person needs a fresh invitation and an Owner or Admin's approval.
+A new account for the same person needs a fresh invitation, or an Owner or Admin's approval.
 
 Each installation serves one company.
 

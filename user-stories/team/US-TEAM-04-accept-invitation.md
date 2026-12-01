@@ -10,7 +10,7 @@ As an invited person, I want to check the invitation before accepting it so that
 
 ## Acceptance criteria
 
-- A person who is already signed in sees **Sign out to accept this invitation** with their email, **Sign out** and **Go to CapacityLens** instead of the preview, whatever access step would otherwise apply. **Sign out** ends the session and reloads the same invitation link, which then opens signed out.
+- A person who is already signed in sees **Sign out to accept this invitation** with their email, **Sign out** and **Go to CapacityLens** instead of the preview, whatever access step would otherwise apply. **Sign out** ends the session and reloads the same invitation link, which then opens signed out. A link the server refuses (already used or expired) shows **This invitation can't be used** and only **Go to CapacityLens**.
 - The browser removes the invitation fragment from the address bar before preview. Reloading the page requires opening the original link again. Opening a different invitation replaces the preview and clears any draft on the page.
 - A valid link shows its fixed email and **Invitation role**. Where a company exists, the **Company** row shows the installation's company and the role comes from the invitation. Before setup the role text is **Company setup** and the company row is absent.
 - The preview leaves the link usable. Its company information describes the installation and does not determine whether the invitation acceptance creates a membership. [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md) owns the form, acceptance and next steps.
