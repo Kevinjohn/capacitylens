@@ -157,6 +157,53 @@ describe('CompanyAnonymiseSection', () => {
     expect(reloadPage).not.toHaveBeenCalled()
   })
 
+  it('reloads on departure after dismissing the uncertain outcome', async () => {
+    const { unmount } = renderSection()
+    await confirmPassword()
+    await settle({
+      kind: 'uncertain',
+      failure: { kind: 'status', status: 502, message: undefined },
+      reloadRequired: true,
+    })
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: title })).getByRole('button', {
+        name: 'Cancel',
+      })
+    )
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
+    expect(reloadPage).not.toHaveBeenCalled()
+
+    unmount()
+    expect(reloadPage).toHaveBeenCalledOnce()
+  })
+
+  it('starts a new submission after a company switch while the previous one is pending', async () => {
+    renderSection()
+    await confirmPassword()
+    const settlePrevious = replacement.settle
+    if (!settlePrevious) throw new Error('The previous submission did not start.')
+
+    act(() => {
+      const store = useStore.getState()
+      store.setCompanySummaries({
+        list: [
+          ...store.companySummaries,
+          { id: 'a-loft', name: 'Stark Industries', role: 'owner' },
+        ],
+      })
+      store.setActiveCompany('a-loft')
+    })
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
+    await confirmPassword()
+    expect(screen.getByTestId('company-anonymise-working')).toBeInTheDocument()
+
+    await act(async () => settlePrevious({ kind: 'refused', status: 403, message: 'Refused.' }))
+    expect(screen.getByTestId('company-anonymise-working')).toBeInTheDocument()
+
+    await settle(committed)
+    expect(screen.getByTestId('company-anonymise-done')).toBeInTheDocument()
+  })
+
   it('closes with the reason when the server refuses', async () => {
     renderSection()
     await confirmPassword()
@@ -183,6 +230,36 @@ describe('CompanyAnonymiseSection', () => {
     await confirmPassword()
     await settle(committed)
     expect(reloadPage).not.toHaveBeenCalled()
+    unmount()
+    expect(reloadPage).toHaveBeenCalledOnce()
+  })
+
+  it('keeps reload-required recovery across a company switch', async () => {
+    const { unmount } = renderSection()
+    await confirmPassword()
+    await settle({
+      kind: 'uncertain',
+      failure: { kind: 'status', status: 502, message: undefined },
+      reloadRequired: true,
+    })
+
+    act(() => {
+      const store = useStore.getState()
+      store.setCompanySummaries({
+        list: [
+          ...store.companySummaries,
+          { id: 'a-loft', name: 'Stark Industries', role: 'owner' },
+        ],
+      })
+      store.setActiveCompany('a-loft')
+    })
+
+    const dialog = screen.getByRole('dialog', { name: title })
+    expect(within(dialog).getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole('button', { name: 'Anonymise all people' })
+    ).not.toBeInTheDocument()
+
     unmount()
     expect(reloadPage).toHaveBeenCalledOnce()
   })

@@ -1,19 +1,14 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useStore } from '@/store/useStore'
-import { resolveErrorMessage } from '@/lib/errorMessage'
 import { useCan } from '@/auth/permissionContext'
 import { FormDialog } from './common/ui'
 import { m } from '@/i18n'
 import { Button } from './ui/button'
 import { reloadPage } from '@/lib/reloadPage'
-import { useServerImport } from './import-export/useServerImport'
 import { ImportPreview } from './import-export/ImportPreview'
 import { useExportOperation } from './import-export/useExportOperation'
-import { usePendingImport } from './import-export/usePendingImport'
-import type { PendingImport } from './import-export/usePendingImport'
+import { useImportFlow } from './import-export/useImportFlow'
 import { PasswordConfirmationDialog } from '@/auth/PasswordConfirmationDialog'
-import { companyDataRequests } from '@/data/companyDataRequests'
-import type { ImportPreviewSummary } from '@/data/companyDataRequests'
 
 function ImportProgress({ requiresReload }: { requiresReload: boolean }) {
   return (
@@ -98,89 +93,45 @@ function DataToolControls({
 
 /** Offers scoped data export and guarded import for the active company. */
 export function ImportExport() {
-  const setNotice = useStore((state) => state.setNotice)
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const canImport = useCan('company:import')
-  // A full-set replacement needs explicit confirmation. Scheduler Undo covers bookings only, so no import mode can be undone from the UI.
   const {
-    pending: pendingImport,
-    readFile,
-    selectionRef,
-    setPending: setPendingImport,
-  } = usePendingImport(activeCompanyId, setNotice)
-  const {
-    confirm: confirmServerImport,
-    busy: importBusy,
-    requiresReload: importRequiresReload,
-  } = useServerImport()
+    state,
+    busy,
+    selectFile,
+    cancelPreview,
+    confirmPreview,
+    cancelPassword,
+    confirmPassword,
+  } = useImportFlow(activeCompanyId)
   const { busy: exportBusy, exportData } = useExportOperation()
-  const [preview, setPreview] = useState<ImportPreviewSummary | null>(null)
-  const [previewError, setPreviewError] = useState<string | null>(null)
-  const [confirmingAction, setConfirmingAction] = useState(false)
-  const clearPendingImport = () => {
-    setPendingImport(null)
-    setPreview(null)
-    setPreviewError(null)
-  }
-  // The server is the only validator: its reply is either the preview or the refusal shown in the dialog.
-  const requestPreview = async (pending: PendingImport) => {
-    const companyId = pending.companyId
-    if (!companyId) return
-    const selection = selectionRef.current
-    const isCurrent = () =>
-      selectionRef.current === selection && useStore.getState().activeCompanyId === companyId
-    try {
-      const reply = await companyDataRequests.readImportPreview(companyId, pending.document)
-      if (isCurrent()) setPreview(reply)
-    } catch (error) {
-      if (isCurrent()) setPreviewError(resolveErrorMessage(error))
-    }
-  }
-
-  const cancelImport = () => {
-    selectionRef.current += 1
-    clearPendingImport()
-  }
-
-  const confirmImport = () => {
-    if (!pendingImport) return
-    if (pendingImport.companyId !== useStore.getState().activeCompanyId) {
-      selectionRef.current += 1
-      clearPendingImport()
-      return
-    }
-    setConfirmingAction(true)
-  }
+  const showPreview =
+    state.kind === 'previewing' || state.kind === 'previewFailed' || state.kind === 'previewReady'
+  const preview = state.kind === 'previewReady' ? state.preview : null
 
   return (
     <div className="flex flex-col gap-3" data-testid="settings-data-tools">
       <DataToolControls
         canImport={canImport}
-        disabled={importBusy}
+        disabled={busy}
         exportBusy={exportBusy}
         onExport={() => void exportData()}
-        onFile={(file) => {
-          setPreview(null)
-          setPreviewError(null)
-          void readFile(file).then((pending) => {
-            if (pending) void requestPreview(pending)
-          })
-        }}
+        onFile={(file) => void selectFile(file)}
       />
 
       {/* The progress dialog stays open until the import and authoritative reload settle. Its no-op dismissal handler prevents Escape or backdrop interaction from exposing a stale set. */}
-      {importBusy && <ImportProgress requiresReload={importRequiresReload} />}
+      {busy && <ImportProgress requiresReload={state.kind === 'reloadRequired'} />}
 
       {/* One dialog previews the file and asks to replace the data; the password step follows it. */}
-      {pendingImport && canImport && !confirmingAction && (
+      {showPreview && canImport && state.companyId === activeCompanyId && (
         <FormDialog
           title={m.data_import_confirm_title()}
-          onClose={cancelImport}
-          onSubmit={() => preview && confirmImport()}
+          onClose={cancelPreview}
+          onSubmit={confirmPreview}
           warnOnDirty={false}
           footer={
             <>
-              <Button size="sm" type="button" variant="outline" onClick={cancelImport}>
+              <Button size="sm" type="button" variant="outline" onClick={cancelPreview}>
                 {m.form_cancel()}
               </Button>
               {preview && (
@@ -191,20 +142,21 @@ export function ImportExport() {
             </>
           }
         >
-          <ImportPreview fileName={pendingImport.name} preview={preview} error={previewError} />
+          <ImportPreview
+            fileName={state.pending.name}
+            preview={preview}
+            error={state.kind === 'previewFailed' ? state.error : null}
+          />
         </FormDialog>
       )}
-      {pendingImport && activeCompanyId && preview && confirmingAction && (
+      {state.kind === 'confirmingPassword' && canImport && state.companyId === activeCompanyId && (
         <PasswordConfirmationDialog
+          key={state.selection}
           action="import"
-          companyId={activeCompanyId}
-          intent={{ baseRevision: preview.baseRevision, document: pendingImport.document }}
-          onConfirmed={(confirmationId) => {
-            setConfirmingAction(false)
-            clearPendingImport()
-            void confirmServerImport(pendingImport.document, preview.baseRevision, confirmationId)
-          }}
-          onCancel={() => setConfirmingAction(false)}
+          companyId={state.companyId}
+          intent={{ baseRevision: state.preview.baseRevision, document: state.pending.document }}
+          onConfirmed={(confirmationId) => void confirmPassword(confirmationId)}
+          onCancel={cancelPassword}
         />
       )}
     </div>
