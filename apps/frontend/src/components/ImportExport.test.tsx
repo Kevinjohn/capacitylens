@@ -68,7 +68,6 @@ function selectFile(contents: string) {
 
 async function previewFile(file: unknown) {
   selectFile(JSON.stringify(file))
-  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   await screen.findByRole('button', { name: 'Replace data' })
 }
 
@@ -272,7 +271,7 @@ describe('beta import and export', () => {
     const alert = await screen.findByRole('alert')
     expect(screen.getByRole('dialog')).toContainElement(alert)
     expect(alert).toHaveTextContent('format: is not a beta-native CapacityLens export')
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Replace data' })).toBeNull()
     expect(useStore.getState().data).toEqual(before)
   })
 
@@ -325,6 +324,36 @@ describe('beta import and export', () => {
       confirmationId: 'proof-7',
     })
     expect(requests[2]?.body.document).toEqual(incoming)
+  })
+
+  it('asks once in the preview, then for the password, and returns to the preview on Cancel', async () => {
+    const requests: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { path } = await readFetchRequest(input, init)
+        requests.push(path)
+        if (path.endsWith('/api/v1/import/preview')) return previewReply(7)
+        throw new Error(`Unexpected request: ${path}`)
+      })
+    )
+    renderTools()
+    await previewFile(document())
+    const preview = screen.getByRole('dialog', { name: 'Import data?' })
+    expect(preview).toHaveTextContent(/Import transfer\.json — this replaces this company’s data/)
+    expect(preview).toHaveTextContent('No data has changed.')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Replace data' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Import data?' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByRole('button', { name: 'Replace data' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(requests).toEqual(['/api/v1/import/preview'])
   })
 
   it.each([403, 409])('releases planning intents after a refused %i import', async (status) => {
@@ -391,9 +420,8 @@ describe('beta import and export', () => {
     previews[0]?.(previewReply(11))
     // Let the stale reply settle completely before checking it was ignored.
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Replace data' })).toBeNull()
     previews[1]?.(previewReply(22))
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     await screen.findByRole('button', { name: 'Replace data' })
     fireEvent.click(screen.getByRole('button', { name: 'Replace data' }))
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'current-password' } })

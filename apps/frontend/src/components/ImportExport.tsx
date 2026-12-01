@@ -2,13 +2,12 @@ import { useRef, useState } from 'react'
 import { useStore } from '@/store/useStore'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { useCan } from '@/auth/permissionContext'
-import { ConfirmDialog, FormDialog } from './common/ui'
+import { FormDialog } from './common/ui'
 import { m } from '@/i18n'
 import { Button } from './ui/button'
 import { reloadPage } from '@/lib/reloadPage'
 import { useServerImport } from './import-export/useServerImport'
 import { ImportPreview } from './import-export/ImportPreview'
-import { summarize } from './import-export/importExportMessages'
 import { useExportOperation } from './import-export/useExportOperation'
 import { usePendingImport } from './import-export/usePendingImport'
 import type { PendingImport } from './import-export/usePendingImport'
@@ -38,39 +37,6 @@ function ImportProgress({ requiresReload }: { requiresReload: boolean }) {
         </p>
       )}
     </FormDialog>
-  )
-}
-
-function ImportConfirmation({
-  pending,
-  counts,
-  onConfirm,
-  onCancel,
-}: {
-  pending: PendingImport
-  counts: ImportPreviewSummary['counts']
-  onConfirm: () => void
-  onCancel: () => void
-}) {
-  const outro = m.data_import_confirm_outro_server()
-  return (
-    <ConfirmDialog
-      title={m.data_import_confirm_title()}
-      confirmLabel={m.data_import_confirm_action()}
-      message={
-        <>
-          {m.data_import_confirm_intro()}
-          <span className="font-medium text-ink">{pending.name}</span>
-          {m.data_import_confirm_mid1()}
-          <span className="font-medium text-ink">{m.data_import_confirm_replaces()}</span>
-          {m.data_import_confirm_mid2()}
-          {summarize(counts)}
-          {outro}
-        </>
-      }
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
   )
 }
 
@@ -150,7 +116,6 @@ export function ImportExport() {
   const { busy: exportBusy, exportData } = useExportOperation()
   const [preview, setPreview] = useState<ImportPreviewSummary | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
-  const [continued, setContinued] = useState(false)
   const [confirmingAction, setConfirmingAction] = useState(false)
   const clearPendingImport = () => {
     setPendingImport(null)
@@ -172,6 +137,11 @@ export function ImportExport() {
     }
   }
 
+  const cancelImport = () => {
+    selectionRef.current += 1
+    clearPendingImport()
+  }
+
   const confirmImport = () => {
     if (!pendingImport) return
     if (pendingImport.companyId !== useStore.getState().activeCompanyId) {
@@ -190,7 +160,6 @@ export function ImportExport() {
         exportBusy={exportBusy}
         onExport={() => void exportData()}
         onFile={(file) => {
-          setContinued(false)
           setPreview(null)
           setPreviewError(null)
           void readFile(file).then((pending) => {
@@ -202,35 +171,30 @@ export function ImportExport() {
       {/* The progress dialog stays open until the import and authoritative reload settle. Its no-op dismissal handler prevents Escape or backdrop interaction from exposing a stale set. */}
       {importBusy && <ImportProgress requiresReload={importRequiresReload} />}
 
-      {pendingImport && canImport && !continued && (
+      {/* One dialog previews the file and asks to replace the data; the password step follows it. */}
+      {pendingImport && canImport && !confirmingAction && (
         <FormDialog
           title={m.data_import_confirm_title()}
-          onClose={() => {
-            selectionRef.current += 1
-            clearPendingImport()
-          }}
+          onClose={cancelImport}
+          onSubmit={() => preview && confirmImport()}
           warnOnDirty={false}
+          footer={
+            <>
+              <Button size="sm" type="button" variant="outline" onClick={cancelImport}>
+                {m.form_cancel()}
+              </Button>
+              {preview && (
+                <Button size="sm" type="submit" variant="destructive">
+                  {m.data_import_confirm_action()}
+                </Button>
+              )}
+            </>
+          }
         >
-          <ImportPreview
-            preview={preview}
-            error={previewError}
-            onContinue={() => preview && setContinued(true)}
-          />
+          <ImportPreview fileName={pendingImport.name} preview={preview} error={previewError} />
         </FormDialog>
       )}
-      {pendingImport && canImport && preview && continued && !confirmingAction && (
-        <ImportConfirmation
-          pending={pendingImport}
-          counts={preview.counts}
-          onConfirm={confirmImport}
-          onCancel={() => {
-            selectionRef.current += 1
-            clearPendingImport()
-            setContinued(false)
-          }}
-        />
-      )}
-      {pendingImport && activeCompanyId && preview && continued && confirmingAction && (
+      {pendingImport && activeCompanyId && preview && confirmingAction && (
         <PasswordConfirmationDialog
           action="import"
           companyId={activeCompanyId}

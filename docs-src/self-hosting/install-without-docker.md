@@ -160,8 +160,8 @@ and export → Export JSON**. Keep the downloaded full `capacitylens-beta` versi
 unchanged. A redacted file cannot restore this installation.
 
 After completing the fresh Owner and company setup above, open **Import JSON** in the same section
-on the destination. Select the file, choose **Continue**, review the replacement and select
-**Replace data**. Confirm with the destination Owner's password. The source company's scheduling
+on the destination. Select the file, review the preview and the replacement in the same
+dialog and select **Replace data**. Confirm with the destination Owner's password. The source company's scheduling
 records, relationships, name and supported settings replace the new company's initial data.
 Scheduling IDs stay unchanged; the destination company keeps its own ID and sign-in records.
 

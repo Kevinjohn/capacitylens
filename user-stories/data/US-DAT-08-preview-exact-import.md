@@ -29,7 +29,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  review["ImportExport Replace data opens PasswordConfirmationDialog with import intent"] -->|Cancel| back["Return to Replace data"]
+  review["ImportExport Replace data opens PasswordConfirmationDialog with import intent"] -->|Cancel| back["Return to the preview dialog"]
   review -->|Submit password| issue["PasswordConfirmationsController.store normalizes the document and checks live Owner access outside View as member"]
   issue --> kit["Confirm Action with Password issues proof using signIn.session.current() and rechecks live authorization via authorizePasswordConfirmation"]
   kit -->|Issued| issued["Five-minute single-use proof binds credential, identity, session, company, action and exact intent"]
