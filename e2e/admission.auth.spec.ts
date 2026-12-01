@@ -15,7 +15,7 @@ const PERSON = `admission-person-${STAMP}@capacitylens.dev`
 const JOIN_OWNER = `admission-join-owner-${STAMP}@capacitylens.dev`
 const JOIN_PERSON = `admission-join-person-${STAMP}@capacitylens.dev`
 
-// The E2E servers deliver no mail, so the operator command prints an acceptance link. An operator
+// The operator command prints an acceptance link instead of emailing it. An operator
 // invitation has no inviter whose approval acceptance could record (an Owner or Admin's emailed
 // invitation does, and its invitee enters directly), so this person still requests admission. An
 // Owner or Admin's approval grants the membership with the invited role, so either way the

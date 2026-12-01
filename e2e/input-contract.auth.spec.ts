@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { AUTH_API, setFixturePassword } from './authTestKit'
+import { AUTH_API, confirmFixtureIdentity } from './authTestKit'
 
 test('sign-in preserves long Unicode credentials and normalizes a maximum-length email', async ({
   page,
@@ -15,8 +15,8 @@ test('sign-in preserves long Unicode credentials and normalizes a maximum-length
     headers: { 'sec-fetch-site': 'same-origin' },
   })
   expect(signUp.status()).toBe(202)
-  // Open sign-up takes no password; this stands in for choosing it on the confirmation page.
-  setFixturePassword(email, password)
+  // Open sign-up takes no password; the mailed confirmation link sets it.
+  await confirmFixtureIdentity(request, email, password)
 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()

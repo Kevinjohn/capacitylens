@@ -19,6 +19,7 @@ vi.mock('./authApi', () => ({
 
 import { SignInScreen } from './SignInScreen'
 import { m } from '@/i18n'
+import { MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/')
@@ -256,9 +257,41 @@ describe('SignInScreen — open sign-up', () => {
     expect(await screen.findByTestId('sign-up-sent')).toHaveTextContent(
       m.sign_up_check_email({ email: 'clark@wayne.example' })
     )
+    expect(screen.queryByTestId('sign-in-mode')).not.toBeInTheDocument()
     expect(signUp).toHaveBeenCalledWith({ name: 'Clark Kent', email: 'clark@wayne.example' })
     fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }))
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-up-mode')).toBeInTheDocument()
+  })
+
+  it('keeps the mode toggle when a sign-up reply lands after leaving the form', async () => {
+    let reply: (value: unknown) => void = () => {}
+    signUp.mockReturnValue(new Promise((resolve) => (reply = resolve)))
+    render(<SignInScreen allowOpenSignUp onSignedIn={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create one' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clark Kent' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'clark@wayne.example' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    fireEvent.click(screen.getByTestId('sign-in-mode'))
+    reply({ data: { verificationSent: true }, error: null })
+    await waitFor(() => expect(signUp).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-up-mode')).toBeInTheDocument()
+  })
+
+  it('shows the mode toggle again when sign-up is withdrawn while its confirmation shows', async () => {
+    signUp.mockResolvedValue({ data: { verificationSent: true }, error: null })
+    const { rerender } = render(<SignInScreen allowOpenSignUp onSignedIn={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create one' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clark Kent' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'clark@wayne.example' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    await screen.findByTestId('sign-up-sent')
+    rerender(<SignInScreen allowOpenSignUp={false} onSignedIn={vi.fn()} />)
+    rerender(<SignInScreen allowOpenSignUp onSignedIn={vi.fn()} />)
+    expect(screen.getByTestId('sign-up-form')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-mode')).toBeInTheDocument()
   })
 
   it('says when the confirmation email could not be sent', async () => {
@@ -296,6 +329,11 @@ describe('SignInScreen — open sign-up', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'clark@wayne.example' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(screen.getByRole('alert')).toHaveTextContent(m.invite_err_name_required())
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'a'.repeat(MAX_NAME_LENGTH + 1) },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(m.validation_text_too_long())
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clark Kent' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-address' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))

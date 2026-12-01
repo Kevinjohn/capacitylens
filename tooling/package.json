@@ -8,9 +8,9 @@
       "types": "./devProcesses.d.mts",
       "default": "./devProcesses.mjs"
     },
-    "./fixturePassword": {
-      "types": "./fixturePassword.d.mts",
-      "default": "./fixturePassword.mjs"
+    "./e2eMailbox": {
+      "types": "./e2eMailbox.d.mts",
+      "default": "./e2eMailbox.mjs"
     },
     "./ports": {
       "types": "./ports.d.mts",

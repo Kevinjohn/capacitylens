@@ -36,6 +36,7 @@ export function SignInScreen({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<Mode>('signIn')
+  const [signUpSent, setSignUpSent] = useState(false)
   const passwordSignIn = usePasswordSignIn({
     setError,
     setBusy,
@@ -54,6 +55,8 @@ export function SignInScreen({
       signUpOffered={allowOpenSignUp && !needsSetup}
       mode={mode}
       setMode={setMode}
+      signUpSent={signUpSent}
+      onSignUpSentChange={setSignUpSent}
       degraded={degraded}
       hadUnsavedChanges={hadUnsavedChanges}
       busy={busy}
@@ -73,6 +76,8 @@ type SignInViewProps = {
   signUpOffered: boolean
   mode: Mode
   setMode: (mode: Mode) => void
+  signUpSent: boolean
+  onSignUpSentChange: (sent: boolean) => void
   degraded: boolean
   hadUnsavedChanges: boolean
   busy: boolean
@@ -96,7 +101,10 @@ function SignInView(props: SignInViewProps) {
             />
             {/* With no identity yet nobody can sign in; the setup link is the only way forward. */}
             {!props.needsSetup && props.signUpOffered && props.mode === 'signUp' && (
-              <SignUpForm onBackToSignIn={() => props.setMode('signIn')} />
+              <SignUpForm
+                onBackToSignIn={() => props.setMode('signIn')}
+                onSentChange={props.onSignUpSentChange}
+              />
             )}
             {!props.needsSetup && !(props.signUpOffered && props.mode === 'signUp') && (
               <>
@@ -110,7 +118,9 @@ function SignInView(props: SignInViewProps) {
                 {props.passwordResetEmail && <ForgotPassword />}
               </>
             )}
-            {props.signUpOffered && <ModeToggle mode={props.mode} setMode={props.setMode} />}
+            {props.signUpOffered && !props.signUpSent && (
+              <ModeToggle mode={props.mode} setMode={props.setMode} />
+            )}
           </CardContent>
         </Card>
       </main>
