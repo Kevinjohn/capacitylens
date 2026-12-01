@@ -68,6 +68,7 @@ test.group('authenticated first company setup', (group) => {
   test('the bootstrap invitation opens one atomic Owner company without restarting', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const anonymous = await client.visit('api.session.show').send()
     anonymous.assertStatus(401)
@@ -78,7 +79,8 @@ test.group('authenticated first company setup', (group) => {
     assert.isTrue(before.body().data.emailVerified)
     assert.isTrue(before.body().data.admission.admitted)
     assert.isTrue(before.body().data.companySetupRequired)
-    assert.lengthOf(await db.from('memberships'), 0, 'the bootstrap role grants nothing')
+    // The bootstrap role grants nothing.
+    await dbAssert.assertCount('memberships', 0)
     const reused = await client
       .visit('api.invitation_acceptances.store')
       .header('sec-fetch-site', 'same-origin')
@@ -117,7 +119,7 @@ test.group('authenticated first company setup', (group) => {
     assert.isFalse(after.body().data.companySetupRequired)
     const duplicate = await setUp(client, cookie, 'Stark Industries')
     duplicate.assertStatus(409)
-    assert.lengthOf(await db.from('companies'), 1)
+    await dbAssert.assertCount('companies', 1)
   })
 
   test('a Sunday week start gives the first company Sunday through Thursday working days', async ({
@@ -155,6 +157,7 @@ test.group('authenticated first company setup', (group) => {
     test(`keeps omitted calendar fields compatible for a ${choice.description}`, async ({
       client,
       assert,
+      db: dbAssert,
     }) => {
       const { user } = await acceptBootstrap(client)
       const result = await signedInAs(client.visit('api.first_company_setup.store'), user)
@@ -164,13 +167,14 @@ test.group('authenticated first company setup', (group) => {
       const company = await db.from('companies').first()
       assert.equal(company.week_starts_on, choice.weekStart)
       assert.equal(company.timezone, choice.timezone)
-      for (const table of companyTables) assert.lengthOf(await db.from(table), 1)
+      for (const table of companyTables) await dbAssert.assertCount(table, 1)
     })
   }
 
   test('initial calendar choices are validated before any company rows and persisted atomically', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { user } = await acceptBootstrap(client)
     // Request validation refuses a malformed shape, and the setup rules a time zone they cannot
@@ -189,7 +193,7 @@ test.group('authenticated first company setup', (group) => {
         .json({ name: 'Wayne Enterprises', ...extra } as never)
         .send()
       refused.assertStatus(status)
-      for (const table of companyTables) assert.lengthOf(await db.from(table), 0)
+      for (const table of companyTables) await dbAssert.assertCount(table, 0)
     }
     const response = await signedInAs(client.visit('api.first_company_setup.store'), user)
       .json({ name: 'Wayne Enterprises', weekStartsOn: 0, timeZone: 'America/New_York' })
@@ -268,7 +272,7 @@ test.group('authenticated first company setup', (group) => {
 
   test('refuses anonymous setup and malformed or owner-nominating payloads without writes', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     const anonymous = await client
       .visit('api.first_company_setup.store')
@@ -291,21 +295,25 @@ test.group('authenticated first company setup', (group) => {
         .send()
       result.assertStatus(status)
     }
-    for (const table of companyTables) assert.lengthOf(await db.from(table), 0)
+    for (const table of companyTables) await dbAssert.assertCount(table, 0)
   })
 
-  test('concurrent requests create exactly one complete company', async ({ client, assert }) => {
+  test('concurrent requests create exactly one complete company', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
     const { cookie } = await acceptBootstrap(client)
     const results = await Promise.all(
       ['Wayne Enterprises', 'Stark Industries'].map((name) => setUp(client, cookie, name))
     )
     assert.deepEqual(results.map((result) => result.status()).sort(), [201, 409])
-    for (const table of companyTables) assert.lengthOf(await db.from(table), 1)
+    for (const table of companyTables) await dbAssert.assertCount(table, 1)
   })
 
   test('audit failure rolls back the entire setup and permits a clean retry', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     const { cookie } = await acceptBootstrap(client)
     await db.rawQuery(
@@ -313,7 +321,7 @@ test.group('authenticated first company setup', (group) => {
     )
     const failed = await setUp(client, cookie)
     failed.assertStatus(500)
-    for (const table of companyTables) assert.lengthOf(await db.from(table), 0)
+    for (const table of companyTables) await dbAssert.assertCount(table, 0)
     await db.rawQuery('DROP TRIGGER fail_setup_audit')
     const retry = await setUp(client, cookie)
     retry.assertStatus(201)
@@ -322,6 +330,7 @@ test.group('authenticated first company setup', (group) => {
   test('a second identity closes browser setup rather than nominating an Owner', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, user } = await acceptBootstrap(client)
     await createIdentity('clark.kent@wayne.example', { name: 'Clark Kent' })
@@ -329,12 +338,13 @@ test.group('authenticated first company setup', (group) => {
     assert.isFalse(me.body().data.companySetupRequired)
     const refused = await setUp(client, cookie)
     refused.assertStatus(409)
-    assert.lengthOf(await db.from('companies'), 0)
+    await dbAssert.assertCount('companies', 0)
   })
 
   test('an unconfirmed or unadmitted identity cannot set up the company', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const setUpAs = (user: User) =>
       signedInAs(client.visit('api.first_company_setup.store'), user)
@@ -354,12 +364,12 @@ test.group('authenticated first company setup', (group) => {
     const pending = await setUpAs(unadmitted)
     pending.assertStatus(403)
     assert.equal(firstError(pending).code, 'E_ADMISSION_REQUIRED')
-    assert.lengthOf(await db.from('companies'), 0)
+    await dbAssert.assertCount('companies', 0)
   })
 
   test('an existing company without membership and a revoked sign-in cannot claim setup', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     const { cookie } = await acceptBootstrap(client)
     const setup = await setUp(client, cookie)
@@ -370,6 +380,6 @@ test.group('authenticated first company setup', (group) => {
     await db.from('account_sessions').delete()
     const revoked = await setUp(client, cookie, 'Stark Industries')
     revoked.assertStatus(401)
-    assert.lengthOf(await db.from('companies'), 1)
+    await dbAssert.assertCount('companies', 1)
   })
 })

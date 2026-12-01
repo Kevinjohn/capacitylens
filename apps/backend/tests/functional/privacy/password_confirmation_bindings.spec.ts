@@ -18,6 +18,7 @@ test.group('password confirmation bindings', (group) => {
   test('a successor Owner cannot spend the previous Owner proof over HTTP', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const before = await readState(companyId, true)
@@ -68,17 +69,9 @@ test.group('password confirmation bindings', (group) => {
 
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await readPlanningRevision(), baseRevision)
-    assert.lengthOf(
-      await db.from('audit_entries').where('company_id', companyId),
-      auditBefore.length
-    )
-    assert.lengthOf(
-      await db
-        .from('password_confirmations')
-        .whereIn('id', [anonymiseProof, importProof])
-        .whereNull('consumed_at'),
-      2
-    )
+    await dbAssert.assertHas('audit_entries', { company_id: companyId }, auditBefore.length)
+    await dbAssert.assertHas('password_confirmations', { id: anonymiseProof, consumed_at: null }, 1)
+    await dbAssert.assertHas('password_confirmations', { id: importProof, consumed_at: null }, 1)
   })
 
   test('a proof issued for one protected action cannot authorize another route', async ({

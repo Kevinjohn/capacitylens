@@ -30,6 +30,7 @@ test.group('independent typed planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -63,7 +64,7 @@ test.group('independent typed planning operations', (group) => {
     assert.isNotEmpty(created[0]!.seriesId)
     assert.equal(created[1]!.seriesId, created[0]!.seriesId)
     assert.equal(created[1]!.startDate, '2026-11-01')
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 1)
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
   })
 
   test('refuses time-off occurrence ids past the ceiling, repeated, or reusing the first id', async ({
@@ -113,6 +114,7 @@ test.group('independent typed planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -143,17 +145,15 @@ test.group('independent typed planning operations', (group) => {
       cookie
     ).send()
     assert.equal(snapshot.body().data.revision, 0)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      0
-    )
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
+    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
   })
 
   test('archives and restores catalogue and resource rows by their same stable IDs', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -231,17 +231,15 @@ test.group('independent typed planning operations', (group) => {
       cookie
     ).send()
     assert.equal(snapshot.body().data.revision, 4)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 4)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      4
-    )
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 4)
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 4)
   })
 
   test('missing targets and same-state lifecycle transitions keep their refusal codes', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -311,11 +309,8 @@ test.group('independent typed planning operations', (group) => {
       cookie
     ).send()
     assert.equal(snapshot.body().data.revision, 1)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 1)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      1
-    )
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 1)
   })
 
   test('a client archive reports the active rows it hid', async ({ client, assert, cleanup }) => {
@@ -363,6 +358,7 @@ test.group('independent typed planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -392,17 +388,15 @@ test.group('independent typed planning operations', (group) => {
       cookie
     ).send()
     assert.equal(snapshot.body().data.revision, 0)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      0
-    )
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
+    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
   })
 
   test('the built-in Internal client rejects rename and strips client-supplied flags', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -430,11 +424,8 @@ test.group('independent typed planning operations', (group) => {
       cookie
     ).send()
     assert.equal(refusedSnapshot.body().data.revision, 0)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      0
-    )
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
+    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
 
     const spoofedId = randomUUID()
     const createInput = mutationInput(0, {
@@ -563,6 +554,7 @@ test.group('independent typed planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -591,12 +583,13 @@ test.group('independent typed planning operations', (group) => {
       cookie
     ).send()
     assert.equal(snapshot.body().data.revision, 0)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
   })
 
   test('anonymous planning cannot read or write persisted allocations', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const snapshot = await trusted(client.visit('api.planning.show', { companyId })).send()
     snapshot.assertStatus(401)
@@ -615,11 +608,8 @@ test.group('independent typed planning operations', (group) => {
       errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
     })
     assert.deepEqual(await readState(companyId, true), before)
-    assert.lengthOf(await db.from('planning_mutations').where('company_id', companyId), 0)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, entity: 'planning' }),
-      0
-    )
+    await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
+    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
   })
 
   test('updates a row whose id contains a colon, as imported and Internal client ids can', async ({

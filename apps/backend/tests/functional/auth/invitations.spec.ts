@@ -207,6 +207,7 @@ test.group('company invitations', (group) => {
   test('a company invitation is stored with its company and one without a company is refused', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const ownerId = await company()
@@ -233,12 +234,13 @@ test.group('company invitations', (group) => {
         scope: 'a-lexcorp',
       })
     )
-    assert.lengthOf(await db.from('account_invitations'), 1)
+    await dbAssert.assertCount('account_invitations', 1)
   })
 
   test('acceptance joins the invitation company with the invited role; an operator invitation adds nothing', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
@@ -247,7 +249,7 @@ test.group('company invitations', (group) => {
     const token = mail.tokenFor(invitee)
     // The operator's invitation carries no company; one acceptance spends both.
     await bootstrapInvitation(invitee)
-    assert.lengthOf(await db.from('account_invitations').where('email', invitee), 2)
+    await dbAssert.assertHas('account_invitations', { email: invitee }, 2)
     const accepted = await accept(client, token)
     accepted.assertStatus(201)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
@@ -275,6 +277,7 @@ test.group('company invitations', (group) => {
   test('only Owners and Admins invite, never as Owner, and never without mail', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const ownerUser = await User.findOrFail(await company())
     const adminUser = await User.findOrFail(await member('diana.prince@wayne.example', 'admin'))
@@ -287,13 +290,14 @@ test.group('company invitations', (group) => {
     await expectStatus(invite(client, editorUser, invitee), 403)
     await expectStatus(invite(client, adminUser, invitee, 'admin'), 201)
     await expectStatus(invite(client, ownerUser, 'diana.prince@wayne.example'), 409)
-    assert.lengthOf(await db.from('account_invitations'), 1)
+    await dbAssert.assertCount('account_invitations', 1)
     assert.equal(mail.count(invitee), 1)
   })
 
   test('a failed invitation email reports the committed invitation without repeating it', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const { mailer } = mail
@@ -304,7 +308,7 @@ test.group('company invitations', (group) => {
     const sent = await invite(client, ownerUser, invitee)
     sent.assertStatus(202)
     assert.deepEqual(sent.body().data, { committed: true, emailed: false })
-    assert.lengthOf(await db.from('account_invitations'), 1)
+    await dbAssert.assertCount('account_invitations', 1)
     const listed = await signedInAs(
       client.visit('api.invitations.index', { companyId }),
       ownerUser
@@ -385,6 +389,7 @@ test.group('company invitations', (group) => {
   test('a resent invitation replaces its link and a revoked one stops working', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
@@ -414,12 +419,13 @@ test.group('company invitations', (group) => {
     ).send()
     revoked.assertStatus(204)
     await expectStatus(accept(client, second), 400)
-    assert.lengthOf(await db.from('users').where('email', invitee), 0)
+    await dbAssert.assertMissing('users', { email: invitee })
   })
 
   test('concurrent acceptances of one link create one identity and one membership', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
@@ -427,13 +433,14 @@ test.group('company invitations', (group) => {
     const token = mail.tokenFor(invitee)
     const results = await Promise.all([accept(client, token), accept(client, token)])
     assert.deepEqual(results.map((result) => result.status()).sort(), [201, 400])
-    assert.lengthOf(await db.from('users').where('email', invitee), 1)
-    assert.lengthOf(await db.from('memberships').where('scope_id', companyId), 2)
+    await dbAssert.assertHas('users', { email: invitee }, 1)
+    await dbAssert.assertHas('memberships', { scope_id: companyId }, 2)
   })
 
   test('a sender demoted after manager approval cannot insert or email an invitation', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     await company()
@@ -454,7 +461,7 @@ test.group('company invitations', (group) => {
       barrier.release()
       const refused = await pending
       refused.assertStatus(403)
-      assert.lengthOf(await db.from('account_invitations'), 0)
+      await dbAssert.assertCount('account_invitations', 0)
       assert.equal(mail.count(invitee), 0)
       assert.equal(await revision(), before)
       assert.deepEqual(await db.from('audit_entries'), audits)

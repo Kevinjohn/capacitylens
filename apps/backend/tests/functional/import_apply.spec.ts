@@ -237,6 +237,7 @@ test.group('beta import apply', (group) => {
   test('requires an exact password confirmation even immediately after owner sign-in', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
     const full = await document()
@@ -250,15 +251,13 @@ test.group('beta import apply', (group) => {
     const again = await apply(client, cookie, full, baseRevision, validProof)
     again.assertStatus(403)
     assert.equal(await revision(), baseRevision)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, operation: 'import' }),
-      0
-    )
+    await dbAssert.assertMissing('audit_entries', { company_id: companyId, operation: 'import' })
   })
 
   test('previews and applies changed data with stable IDs, links, one revision and one audit', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const full = await document()
@@ -293,16 +292,14 @@ test.group('beta import apply', (group) => {
       .where('company_id', companyId)
       .first()
     assert.equal(memberResource?.resource_id, linkedPerson.id)
-    assert.lengthOf(
-      await db.from('audit_entries').where({ company_id: companyId, operation: 'import' }),
-      1
-    )
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, operation: 'import' }, 1)
     assert.equal(await revision(), baseRevision + 1)
   })
 
   test('invalidates only this company restoration while preserving other company and access records', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const selected = await document()
@@ -335,12 +332,9 @@ test.group('beta import apply', (group) => {
     result.assertStatus(200)
     assert.deepInclude(result.body().data, { changed: true, revision: baseRevision + 1 })
     assert.isNull(await db.from('deleted_batches').where('id', selectedDelete.groupId).first())
-    assert.lengthOf(
-      await db.from('deleted_rows').where('deleted_batch_id', selectedDelete.groupId),
-      0
-    )
-    assert.lengthOf(await db.from('planning_histories').where('company_id', companyId), 0)
-    assert.lengthOf(await db.from('planning_histories').where('company_id', 'a-loft'), 1)
+    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: selectedDelete.groupId })
+    await dbAssert.assertMissing('planning_histories', { company_id: companyId })
+    await dbAssert.assertHas('planning_histories', { company_id: 'a-loft' }, 1)
     assert.isDefined(await db.from('deleted_batches').where('id', foreignDelete.groupId).first())
     assert.deepEqual(await readState('a-loft', true), foreignBefore)
     for (const [index, table] of preservedTables.entries())
@@ -529,6 +523,7 @@ test.group('beta import apply', (group) => {
   test('a post-cleanup audit failure rolls back rows, restoration, marker and proof', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
     const deletion = await deleteForRestoration(client, cookie)
@@ -582,10 +577,7 @@ test.group('beta import apply', (group) => {
         markerBefore
       )
       assert.equal(await revision(), baseRevision)
-      assert.lengthOf(
-        await db.from('audit_entries').where({ company_id: companyId, operation: 'import' }),
-        0
-      )
+      await dbAssert.assertMissing('audit_entries', { company_id: companyId, operation: 'import' })
       const failedProofRow = await db
         .from('password_confirmations')
         .where('id', confirmationId)
@@ -601,6 +593,7 @@ test.group('beta import apply', (group) => {
   test('wrong password, role loss and revoked session cannot authorize import', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const full = await document()
@@ -614,7 +607,7 @@ test.group('beta import apply', (group) => {
       })
       .send()
     denied.assertStatus(403)
-    assert.lengthOf(await db.from('password_confirmations'), 0)
+    await dbAssert.assertCount('password_confirmations', 0)
 
     const roleProof = await proof(client, cookie, { baseRevision, document: full })
     await db
@@ -651,6 +644,7 @@ test.group('beta import apply', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const full = await document()
@@ -692,7 +686,7 @@ test.group('beta import apply', (group) => {
       const response = await request
       assert.include([401, 403], response.status())
       assert.isTrue(held)
-      assert.lengthOf(await db.from('password_confirmations').where('user_id', userId), 0)
+      await dbAssert.assertMissing('password_confirmations', { user_id: userId })
     } finally {
       pending.resolve()
       if (changed)

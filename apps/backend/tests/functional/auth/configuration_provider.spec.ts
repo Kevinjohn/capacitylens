@@ -173,7 +173,10 @@ test.group('development bootstrap provider recovery', (group) => {
     assert.equal(usersAfterRecovery.length, 1)
   })
 
-  test('another-address and populated installations remain untouched', async ({ assert }) => {
+  test('another-address and populated installations remain untouched', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     const otherId = await createIdentity('clark.kent@wayne.example', {
       name: 'Clark Kent',
       password: bootstrapPassword,
@@ -186,7 +189,7 @@ test.group('development bootstrap provider recovery', (group) => {
     const usersAfterOtherAddress = await db.from('users')
     assert.equal(usersAfterOtherAddress.length, 1)
     assert.equal((await db.from('users').where('id', otherId).first())!.password, before.password)
-    assert.lengthOf(await db.from('account_admissions').where('user_id', otherId), 0)
+    await dbAssert.assertMissing('account_admissions', { user_id: otherId })
     assert.lengthOf(await db.from('account_admissions').whereNotNull('user_id'), 0)
 
     const secondId = await createIdentity('diana.prince@wayne.example', {

@@ -155,6 +155,7 @@ test.group('direct member resource association', (group) => {
   test('direct links enforce company, person, occupancy and current-revision constraints', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const ownerUser = await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -309,12 +310,9 @@ test.group('direct member resource association', (group) => {
       .where('company_id', 'a-studio')
       .first()
     assert.equal(Number(revisionRowAfterClear?.revision), revisionAfterLink + 1)
-    assert.lengthOf(
-      await db.from('audit_entries').where({
-        company_id: 'a-studio',
-        operation: 'member-resource.unlinked',
-        entity_id: ownerId,
-      }),
+    await dbAssert.assertHas(
+      'audit_entries',
+      { company_id: 'a-studio', operation: 'member-resource.unlinked', entity_id: ownerId },
       1
     )
     const second = await put(ownerId, 'r-barry', null)

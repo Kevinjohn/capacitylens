@@ -216,6 +216,7 @@ test.group('session-bound allocation restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -235,7 +236,7 @@ test.group('session-bound allocation restoration', (suite) => {
     partial.assertStatus(422)
     assert.isString(validationSentence(partial))
     assert.deepEqual(await readState(companyId, true), before)
-    assert.lengthOf(await db.from('deleted_batches'), 1)
+    await dbAssert.assertCount('deleted_batches', 1)
     const restored = await restore(
       client,
       cookie,
@@ -254,6 +255,7 @@ test.group('session-bound allocation restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -274,8 +276,8 @@ test.group('session-bound allocation restoration', (suite) => {
     assert.notInclude(deleted.text(), note)
     const groupId = deleted.body().data.restoration.replacementGroupId
     assert.isString(groupId)
-    assert.lengthOf(await db.from('deleted_batches'), 1)
-    assert.lengthOf(await db.from('deleted_rows').where('deleted_batch_id', groupId), 501)
+    await dbAssert.assertCount('deleted_batches', 1)
+    await dbAssert.assertHas('deleted_rows', { deleted_batch_id: groupId }, 501)
     const afterDelete = await readState(companyId, true)
     assert.lengthOf(
       afterDelete.allocations.filter((row) => (listed as string[]).includes(row.id)),
@@ -298,6 +300,7 @@ test.group('session-bound allocation restoration', (suite) => {
 
   test('a group beyond the SQLite variable limit deletes exactly its listed rows in one group', async ({
     assert,
+    db: dbAssert,
   }) => {
     // 32,766 ids plus the company filter exceed SQLite's 32,766 bound variables in one statement.
     const listedCount = 32_766
@@ -338,7 +341,7 @@ test.group('session-bound allocation restoration', (suite) => {
         listed
       )
     )
-    assert.lengthOf(await db.from('deleted_batches'), 1)
+    await dbAssert.assertCount('deleted_batches', 1)
     const saved = await db.from('deleted_rows').where('deleted_batch_id', groupId).select('row_id')
     assert.lengthOf(saved, listedCount)
     const listedIds = new Set(listed)
@@ -354,7 +357,10 @@ test.group('session-bound allocation restoration', (suite) => {
     // Each listed row is deleted through its model in its own statement.
   }).timeout(120_000)
 
-  test('a listed row deleted since the snapshot refuses the whole deletion', async ({ assert }) => {
+  test('a listed row deleted since the snapshot refuses the whole deletion', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     const data = await readState(companyId, true)
     const [first, second] = data.allocations.map((row) => row.id)
     assert.isDefined(second)
@@ -382,11 +388,12 @@ test.group('session-bound allocation restoration', (suite) => {
       /can no longer be restored/
     )
     assert.deepEqual(await db.from('allocations').whereIn('id', listed).orderBy('id'), before)
-    assert.lengthOf(await db.from('deleted_batches'), 0)
+    await dbAssert.assertCount('deleted_batches', 0)
   })
 
   test('a child moved off its parent since the snapshot refuses the parent deletion', async ({
     assert,
+    db: dbAssert,
   }) => {
     const data = await readState(companyId, true)
     const resource = data.resources.find((row) => row.disciplineId !== null)
@@ -414,13 +421,14 @@ test.group('session-bound allocation restoration', (suite) => {
     assert.deepEqual(await db.from('resources').orderBy('id'), resourcesBefore)
     const discipline = await db.from('disciplines').where('id', disciplineId).first()
     assert.isNull(discipline.deleted_at)
-    assert.lengthOf(await db.from('deleted_batches'), 0)
+    await dbAssert.assertCount('deleted_batches', 0)
   })
 
   test('stale delete and restore revisions return 409 without effects', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -429,7 +437,7 @@ test.group('session-bound allocation restoration', (suite) => {
     staleDelete.assertStatus(409)
     assert.equal(firstError(staleDelete).code, 'E_STALE_REVISION')
     assert.isDefined(await stored(id!))
-    assert.lengthOf(await db.from('deleted_batches'), 0)
+    await dbAssert.assertCount('deleted_batches', 0)
     const deleted = await deleteOne(client, cookie, other!, 1)
     deleted.assertStatus(200)
     const groupId = deleted.body().data.restoration.replacementGroupId
