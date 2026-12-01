@@ -83,9 +83,9 @@ function SidebarHeaderContent({
   return (
     <SidebarHeader className="flex-row items-center">
       <Tooltip>
-        <TooltipTrigger asChild>
-          <SidebarTrigger aria-expanded={expanded} aria-label={toggleLabel} />
-        </TooltipTrigger>
+        <TooltipTrigger
+          render={<SidebarTrigger aria-expanded={expanded} aria-label={toggleLabel} />}
+        />
         <TooltipContent>{toggleLabel}</TooltipContent>
       </Tooltip>
       <div
@@ -158,19 +158,19 @@ function HelpMenuItem({ onNavigate, pathname }: { onNavigate: () => void; pathna
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        asChild
         size="sm"
         isActive={
           matchPath({ path: HELP_LINK.to, end: true }, pathname) !== null ||
           matchPath({ path: ROUTE_DIAGNOSTICS, end: true }, pathname) !== null
         }
         tooltip={HELP_LINK.label()}
-      >
-        <NavLink to={HELP_LINK.to} onClick={onNavigate}>
-          <HelpIcon aria-hidden="true" focusable="false" />
-          <span>{HELP_LINK.label()}</span>
-        </NavLink>
-      </SidebarMenuButton>
+        render={
+          <NavLink to={HELP_LINK.to} onClick={onNavigate}>
+            <HelpIcon aria-hidden="true" focusable="false" />
+            <span>{HELP_LINK.label()}</span>
+          </NavLink>
+        }
+      />
     </SidebarMenuItem>
   )
 }
@@ -192,12 +192,16 @@ function NavMenu({
         const isActive = matchPath({ path: to, end: to === '/' }, pathname) !== null
         return (
           <SidebarMenuItem key={to}>
-            <SidebarMenuButton asChild isActive={isActive} tooltip={text}>
-              <NavLink to={to} end={to === '/'} data-nav={to} onClick={onNavigate}>
-                <NavIcon aria-hidden="true" focusable="false" />
-                <span>{text}</span>
-              </NavLink>
-            </SidebarMenuButton>
+            <SidebarMenuButton
+              isActive={isActive}
+              tooltip={text}
+              render={
+                <NavLink to={to} end={to === '/'} data-nav={to} onClick={onNavigate}>
+                  <NavIcon aria-hidden="true" focusable="false" />
+                  <span>{text}</span>
+                </NavLink>
+              }
+            />
           </SidebarMenuItem>
         )
       })}
@@ -214,25 +218,25 @@ function SessionMenuItem({ onNavigate, pathname }: { onNavigate: () => void; pat
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        asChild
         size="sm"
         isActive={matchPath({ path: ACCOUNT_LINK.to, end: true }, pathname) !== null}
         tooltip={ACCOUNT_LINK.label()}
-      >
-        <NavLink
-          to={ACCOUNT_LINK.to}
-          onClick={onNavigate}
-          title={m.nav_signed_in_as({ who: name })}
-        >
-          <Avatar
-            name={name}
-            color={DEFAULT_COLORS.account}
-            size={20}
-            {...(imageUrl ? { imageUrl } : {})}
-          />
-          <span>{ACCOUNT_LINK.label()}</span>
-        </NavLink>
-      </SidebarMenuButton>
+        render={
+          <NavLink
+            to={ACCOUNT_LINK.to}
+            onClick={onNavigate}
+            title={m.nav_signed_in_as({ who: name })}
+          >
+            <Avatar
+              name={name}
+              color={DEFAULT_COLORS.account}
+              size={20}
+              {...(imageUrl ? { imageUrl } : {})}
+            />
+            <span>{ACCOUNT_LINK.label()}</span>
+          </NavLink>
+        }
+      />
     </SidebarMenuItem>
   )
 }

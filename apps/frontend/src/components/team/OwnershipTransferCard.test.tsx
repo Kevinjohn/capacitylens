@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -95,10 +96,10 @@ async function openOwnershipDialog(): Promise<void> {
 }
 
 async function selectNextOwner(): Promise<void> {
-  fireEvent.click(
+  await userEvent.click(
     await screen.findByRole('combobox', { name: m.ownership_transfer_nominee_label() })
   )
-  fireEvent.click(await screen.findByRole('option', { name: ADMIN.name ?? '' }))
+  await userEvent.click(await screen.findByRole('option', { name: ADMIN.name ?? '' }))
 }
 
 beforeEach(async () => {

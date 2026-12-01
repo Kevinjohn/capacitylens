@@ -106,7 +106,7 @@ describe('AppShell undo/redo keyboard', () => {
     const dialog = document.createElement('div')
     dialog.setAttribute('role', 'dialog')
     dialog.setAttribute('aria-modal', 'true')
-    dialog.setAttribute('data-state', 'open')
+    dialog.setAttribute('data-open', '')
     const button = document.createElement('button')
     dialog.append(button)
     document.body.append(dialog)
@@ -150,7 +150,7 @@ describe('AppShell command palette dirty-form guard', () => {
     })
 
     expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument()
-    // Sonner mounts notices through its portal asynchronously, so wait for the rendered message.
+    // Toast notices mount through a portal asynchronously, so wait for the rendered message.
     expect(
       await screen.findByText('You have unsaved changes — use Cancel or Save to close this dialog.')
     ).toBeInTheDocument()
@@ -173,7 +173,7 @@ describe('AppShell command palette dirty-form guard', () => {
     const dialog = document.createElement('div')
     dialog.setAttribute('role', 'dialog')
     dialog.setAttribute('aria-modal', 'true')
-    dialog.setAttribute('data-state', 'open')
+    dialog.setAttribute('data-open', '')
     document.body.appendChild(dialog)
     const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true })
     try {
@@ -233,7 +233,7 @@ describe('AppShell command palette dirty-form guard', () => {
     const dialog = document.createElement('div')
     dialog.setAttribute('role', 'dialog')
     dialog.setAttribute('aria-modal', 'true')
-    dialog.setAttribute('data-state', 'open')
+    dialog.setAttribute('data-open', '')
     document.body.appendChild(dialog)
     const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true })
     try {

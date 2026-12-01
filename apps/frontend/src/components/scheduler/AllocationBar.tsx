@@ -263,10 +263,10 @@ export const AllocationBar = memo(function AllocationBarComponent(props: Allocat
   const showPopover = popoverOpen && !gesture.dragging
   return (
     // Fully controlled: pointerdown/click must not dismiss a viewer's popover. Escape is handled by
-    // the trigger, outside Radix's combined close pipeline. The provider is shared by SchedulerGrid.
+    // the trigger, outside the tooltip's close pipeline. The provider is shared by SchedulerGrid.
     <TooltipRoot open={showPopover}>
       <BarTrigger {...view} />
-      {/* Avoid re-evaluating formatting/i18n on each pointermove; Radix permits conditional Content. */}
+      {/* Avoid re-evaluating formatting/i18n on each pointermove; the tooltip permits conditional content. */}
       {showPopover && <BarPopover {...view} />}
     </TooltipRoot>
   )
@@ -406,14 +406,21 @@ function BarTrigger(props: BarViewProps) {
         touchAction: canEdit ? 'none' : undefined,
       }}
     >
-      <TooltipTrigger asChild>
-        <span
-          aria-hidden
-          data-testid="allocation-popover-anchor"
-          className="pointer-events-none absolute inset-y-0"
-          style={{ left: BAR_LABEL_INSETS.leading, right: BAR_LABEL_INSETS.trailing }}
-        />
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <span
+            aria-hidden
+            data-testid="allocation-popover-anchor"
+            className="pointer-events-none absolute inset-y-0"
+            style={{ left: BAR_LABEL_INSETS.leading, right: BAR_LABEL_INSETS.trailing }}
+          />
+        }
+      />
+      {props.popoverOpen && !dragging && (
+        <span id={buildAllocationPopoverId(bar)} className="sr-only">
+          {props.popoverFooter}
+        </span>
+      )}
       <BarContents {...props} />
     </div>
   )
@@ -423,12 +430,8 @@ function BarPopover({
   background,
   bar,
   hideHours,
-  popoverFooter,
   showTaskFieldInSchedule,
-}: Pick<
-  BarViewProps,
-  'background' | 'bar' | 'hideHours' | 'popoverFooter' | 'showTaskFieldInSchedule'
->) {
+}: Pick<BarViewProps, 'background' | 'bar' | 'hideHours' | 'showTaskFieldInSchedule'>) {
   const statusAnnotation = resolveAllocationStatusAnnotation(bar.allocation.status)
   const dateStyle = useDateStyle()
   return (
@@ -437,10 +440,9 @@ function BarPopover({
       align="center"
       sideOffset={6}
       showArrow={false}
+      layer="popover"
       data-testid="allocation-popover"
-      id={buildAllocationPopoverId(bar)}
       aria-hidden
-      aria-label={popoverFooter}
       className="scheduler-alloc-popover pointer-events-none z-(--z-index-popover) w-60 rounded-lg p-3 font-normal"
     >
       <div className="mb-1 flex items-center gap-2">

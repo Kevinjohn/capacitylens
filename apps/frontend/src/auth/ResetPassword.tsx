@@ -131,9 +131,11 @@ function ResetPasswordView(props: ResetPasswordViewProps) {
                   {state.kind === 'done' ? m.reset_success() : m.reset_unknown_outcome()}
                 </p>
                 <div className="flex justify-end">
-                  <Button asChild size="sm">
-                    <a href="/">{m.reset_go_signin()}</a>
-                  </Button>
+                  <Button
+                    size="sm"
+
+                    render={<a href="/">{m.reset_go_signin()}</a>}
+                  />
                 </div>
               </div>
             )}

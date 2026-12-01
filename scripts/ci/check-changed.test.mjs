@@ -818,7 +818,12 @@ test('main validation skips tooling checks only for application source, tests an
       'apps/backend/app/services/planning/planning_execution_service.ts',
       'apps/backend/tests/unit/a.spec.ts',
     ],
-    ['apps/frontend/src/App.tsx', 'apps/frontend/messages/en.json', 'packages/shared/src/a.ts'],
+    [
+      'apps/frontend/src/App.tsx',
+      'apps/frontend/src/index.css',
+      'apps/frontend/messages/en.json',
+      'packages/shared/src/a.ts',
+    ],
     ['README.md', 'user-stories/a.md', 'apps/backend/database/migrations/a.ts'],
   ])
     assert.equal(toolingScope(paths).scope, 'skip', paths.join())
@@ -827,7 +832,6 @@ test('main validation skips tooling checks only for application source, tests an
     '.github/workflows/gate.yml',
     'pnpm-lock.yaml',
     'package.json',
-    'apps/frontend/src/index.css',
     'apps/frontend/vite.config.ts',
     'apps/backend/scripts/e2e_server.mjs',
     'docs-src/screenshots/publication-review.json',

@@ -375,7 +375,9 @@ describe('SchedulerToolbar project option presentation', () => {
     showFilters()
 
     const trigger = screen.getByRole('combobox', { name: 'Filter by project' })
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    await waitFor(() => expect(screen.getByRole('option', { name: 'All projects' })).toHaveFocus())
     const option = screen.getByRole('option', { name: 'LexCorp / Metropolis Rebrand' })
     expect(option.querySelector('[data-slot="project-option-client"]')).toHaveClass(
       'text-muted-foreground'

@@ -15,9 +15,7 @@ export function NotFound() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas p-8 text-center">
       <h1 className="text-xl font-semibold">{m.not_found_title()}</h1>
       <p className="max-w-md text-sm text-muted-foreground">{m.not_found_message()}</p>
-      <Button asChild>
-        <Link to="/">{m.not_found_home()}</Link>
-      </Button>
+      <Button render={<Link to="/">{m.not_found_home()}</Link>} />
     </main>
   )
 }

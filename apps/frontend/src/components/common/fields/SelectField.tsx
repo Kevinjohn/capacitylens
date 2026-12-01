@@ -1,4 +1,5 @@
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useEffect, useId, useRef } from 'react'
+import type { SelectActions } from '@/components/ui/select'
 import { Field } from '@/components/ui/field'
 import {
   Select,
@@ -15,12 +16,6 @@ import { RequiredFieldLabel } from './fieldLayout'
 import type { Option } from './fieldTypes'
 import { buildProductFieldLayoutProps } from './buildProductFieldLayoutProps'
 import type { ProductFieldLayout } from './fieldTypes'
-
-// Radix reserves the empty string for its placeholder state. Encode every caller value into a
-// separate non-empty domain instead of reserving one otherwise-legal string as a sentinel.
-const SELECT_VALUE_PREFIX = '__capacitylens_option__:'
-const encodeSelectValue = (value: string): string => `${SELECT_VALUE_PREFIX}${value}`
-const decodeSelectValue = (value: string): string => value.slice(SELECT_VALUE_PREFIX.length)
 
 type SelectFieldProps = {
   label: string
@@ -70,11 +65,7 @@ function SelectFieldOptions({
       {group.options.map((option) => (
         <Fragment key={option.value}>
           {option.separatorBefore && <SelectSeparator />}
-          <SelectItem
-            value={encodeSelectValue(option.value)}
-            data-value={option.value}
-            disabled={disabled || option.disabled === true}
-          >
+          <SelectItem value={option.value} disabled={disabled || option.disabled === true}>
             {option.label}
           </SelectItem>
         </Fragment>
@@ -120,10 +111,9 @@ export function SelectField({
         {...(required !== undefined ? { required } : {})}
       />
       <SelectFieldControl
-        key={disabled ? 'disabled' : 'enabled'}
         id={id}
         value={value}
-        selectedValue={selectedOption || unresolvedValue ? encodeSelectValue(value) : ''}
+        selectedValue={selectedOption || unresolvedValue ? value : null}
         selectedLabel={selectedOption?.label ?? placeholder ?? value}
         onChange={onChange}
         markDirty={markDirty}
@@ -144,7 +134,7 @@ export function SelectField({
 type SelectFieldControlProps = {
   id: string
   value: string
-  selectedValue: string
+  selectedValue: string | null
   selectedLabel: string | undefined
   onChange: (value: string) => void
   markDirty: () => void
@@ -176,23 +166,21 @@ function SelectFieldControl({
   testId,
   autoFocus,
 }: SelectFieldControlProps) {
-  const [open, setOpen] = useState(false)
-  const effectiveOpen = open && !disabled
+  const actionsRef = useRef<SelectActions>(null)
+  useEffect(() => {
+    if (disabled) actionsRef.current?.close()
+  }, [disabled])
 
   return (
     <Select
       value={selectedValue}
-      {...(disabled ? { disabled: true } : {})}
-      open={effectiveOpen}
-      onOpenChange={(nextOpen) => {
-        if (!disabled) setOpen(nextOpen)
-      }}
+      disabled={disabled}
+      actionsRef={actionsRef}
       onValueChange={(next) => {
-        if (disabled) return
-        const resolved = decodeSelectValue(next)
-        if (resolved === value) return
+        if (disabled || next === null) return
+        if (next === value) return
         markDirty()
-        onChange(resolved)
+        onChange(next)
       }}
     >
       <SelectTrigger
@@ -200,13 +188,19 @@ function SelectFieldControl({
         autoFocus={autoFocus}
         data-autofocus={autoFocus ? '' : undefined}
         className="w-full"
+        data-placeholder={selectedValue === null ? '' : undefined}
         aria-required={normalizeFlag(required)}
         aria-invalid={normalizeFlag(invalid)}
         aria-describedby={invalid ? describedById : undefined}
         aria-label={ariaLabel}
         data-testid={testId}
       >
-        <SelectValue placeholder={placeholder}>{selectedLabel}</SelectValue>
+        <SelectValue
+          placeholder={placeholder}
+          data-placeholder={selectedValue === null ? '' : undefined}
+        >
+          {selectedLabel}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectFieldOptions optionGroups={optionGroups} disabled={disabled} />

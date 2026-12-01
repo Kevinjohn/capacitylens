@@ -1,6 +1,7 @@
+import userEvent from '@testing-library/user-event'
 import { loadPlanningData } from '@/test/fixtures'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import { FormDialog, SelectField } from '@/components/common/ui'
 import { useStore } from '@/store/useStore'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
@@ -23,18 +24,19 @@ describe('SelectField', () => {
     render(<SelectField label="Pick one" value="a" onChange={vi.fn()} options={options} />)
     const select = screen.getByLabelText('Pick one')
     expect(select).toBeInTheDocument()
+    expect(select.textContent).toBe('Option A')
     fireEvent.keyDown(screen.getByLabelText('Pick one'), { key: 'ArrowDown' })
     expect(screen.getByRole('option', { name: 'Option A' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Option B' })).toHaveAttribute('data-value', 'b')
     expect(screen.getByRole('option', { name: 'Option C' })).toBeInTheDocument()
   })
-  it('calls onChange when an option is selected', () => {
+  it('calls onChange when an option is selected', async () => {
     const onChange = vi.fn()
     render(<SelectField label="Pick one" value="a" onChange={onChange} options={options} />)
     const select = screen.getByLabelText('Pick one')
     select.focus()
     fireEvent.keyDown(screen.getByLabelText('Pick one'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: 'Option B' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Option B' }))
     expect(onChange).toHaveBeenCalledWith('b')
   })
   it('opts into a responsive label-control row without changing the default layout', () => {
@@ -132,9 +134,9 @@ describe('SelectField', () => {
     const group = screen.getByRole('group', { name: 'All projects' })
     expect(within(group).getByRole('option', { name: 'Planning' })).toBeInTheDocument()
     expect(within(group).getByRole('option', { name: 'Design' })).toBeInTheDocument()
-    expect(screen.getAllByRole('group')).toHaveLength(1)
+    expect(within(screen.getByRole('listbox')).getAllByRole('group')).toHaveLength(1)
   })
-  it('round-trips empty and sentinel-shaped option values without collision', () => {
+  it('round-trips empty and sentinel-shaped option values without collision', async () => {
     const onChange = vi.fn()
     const { rerender } = render(
       <SelectField
@@ -150,7 +152,7 @@ describe('SelectField', () => {
 
     const select = screen.getByLabelText('Collision-safe')
     fireEvent.keyDown(select, { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: 'Sentinel-shaped id' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Sentinel-shaped id' }))
     expect(onChange).toHaveBeenLastCalledWith('__capacitylens_empty__')
 
     rerender(
@@ -165,10 +167,68 @@ describe('SelectField', () => {
       />
     )
     fireEvent.keyDown(select, { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: 'None' }))
+    await userEvent.click(screen.getByRole('option', { name: 'None' }))
     expect(onChange).toHaveBeenLastCalledWith('')
   })
-  it('marks a changed selection dirty inside a FormDialog', () => {
+  it('preserves a value shaped like the retired internal prefix', async () => {
+    const onChange = vi.fn()
+    const value = '__capacitylens_option__:a'
+    render(
+      <SelectField
+        label="Raw value"
+        value="a"
+        onChange={onChange}
+        options={[
+          { value: 'a', label: 'Option A' },
+          { value, label: 'Prefix-shaped ID' },
+        ]}
+      />
+    )
+    await userEvent.click(screen.getByRole('combobox', { name: 'Raw value' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Prefix-shaped ID' }))
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(value)
+  })
+
+  it('distinguishes an unset placeholder from a selectable empty-string value', async () => {
+    const { rerender } = render(
+      <SelectField
+        label="Empty choice"
+        value=""
+        onChange={vi.fn()}
+        options={options}
+        placeholder="Choose"
+      />
+    )
+    const trigger = screen.getByRole('combobox', { name: 'Empty choice' })
+    expect(trigger).toHaveTextContent('Choose')
+    expect(trigger).toHaveAttribute('data-placeholder')
+    expect(within(trigger).getByText('Choose')).toHaveAttribute('data-placeholder')
+    await userEvent.click(trigger)
+    expect(
+      screen
+        .getAllByRole('option')
+        .every((option) => option.getAttribute('aria-selected') === 'false')
+    ).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    rerender(
+      <SelectField
+        label="Empty choice"
+        value=""
+        onChange={vi.fn()}
+        options={[{ value: '', label: 'None' }, ...options]}
+        placeholder="Choose"
+      />
+    )
+    expect(trigger).toHaveTextContent('None')
+    expect(trigger).not.toHaveAttribute('data-placeholder')
+    expect(within(trigger).getByText('None')).not.toHaveAttribute('data-placeholder')
+    trigger.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'))
+    expect(screen.getByRole('option', { name: 'None' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('marks a changed selection dirty inside a FormDialog', async () => {
     const onClose = vi.fn()
     render(
       <FormDialog title="Select dialog" onClose={onClose}>
@@ -177,7 +237,7 @@ describe('SelectField', () => {
     )
     const select = screen.getByLabelText('Pick one')
     fireEvent.keyDown(select, { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: 'Option B' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Option B' }))
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
   })
@@ -217,7 +277,7 @@ describe('SelectField', () => {
     render(<SelectField label="Locked" value="a" onChange={vi.fn()} options={options} disabled />)
     expect(screen.getByLabelText('Locked')).toBeDisabled()
   })
-  it('closes an open menu when disabled and does not restore it when re-enabled', () => {
+  it('closes an open menu when disabled and does not restore it when re-enabled', async () => {
     const onChange = vi.fn()
     const { rerender } = render(
       <SelectField label="Pick one" value="a" onChange={onChange} options={options} />
@@ -231,6 +291,7 @@ describe('SelectField', () => {
     )
     expect(screen.queryByRole('option', { name: 'Option B' })).not.toBeInTheDocument()
     const disabledSelect = screen.getByLabelText('Pick one')
+    expect(disabledSelect).toBe(select)
     fireEvent.keyDown(disabledSelect, { key: 'ArrowDown' })
     fireEvent.click(disabledSelect)
     expect(onChange).not.toHaveBeenCalled()
@@ -238,9 +299,12 @@ describe('SelectField', () => {
     rerender(<SelectField label="Pick one" value="a" onChange={onChange} options={options} />)
     expect(screen.queryByRole('option', { name: 'Option B' })).not.toBeInTheDocument()
     const enabledSelect = screen.getByLabelText('Pick one')
-    fireEvent.keyDown(enabledSelect, { key: 'ArrowDown' })
+    expect(enabledSelect).toBe(select)
+    enabledSelect.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(enabledSelect).toHaveAttribute('aria-expanded', 'true'))
     expect(screen.getByRole('option', { name: 'Option B' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('option', { name: 'Option B' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Option B' }))
     expect(onChange).toHaveBeenCalledWith('b')
   })
 })

@@ -230,7 +230,7 @@ describe('ActivityList', () => {
 
     await user.type(within(dialog).getByLabelText('Name'), 'My Activity')
     fireEvent.keyDown(within(dialog).getByLabelText('Project'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: 'Ferris / Lightning' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Ferris / Lightning' }))
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -658,7 +658,7 @@ it('clears the old phase when moving an activity to another project', async () =
   await user.click(screen.getByRole('button', { name: 'Edit Design' }))
   const dialog = screen.getByRole('dialog', { name: 'Edit activity' })
   fireEvent.keyDown(within(dialog).getByLabelText('Project'), { key: 'ArrowDown' })
-  fireEvent.click(screen.getByRole('option', { name: 'Wayne Enterprises / Batmobile' }))
+  await userEvent.click(screen.getByRole('option', { name: 'Wayne Enterprises / Batmobile' }))
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(useStore.getState().data.activities.find((row) => row.id === activity.id)).toMatchObject({

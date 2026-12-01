@@ -24,11 +24,13 @@ function EmailCell({ email }: { email: string | undefined }) {
     <td className="max-w-52 py-2 px-4 text-xs text-muted-foreground">
       {email && (
         <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="block truncate" tabIndex={0} aria-label={email}>
-              {email}
-            </span>
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <span className="block truncate" tabIndex={0} aria-label={email}>
+                {email}
+              </span>
+            }
+          />
           <TooltipContent className="max-w-[min(20rem,calc(100vw-2rem))] break-all">
             {email}
           </TooltipContent>

@@ -195,7 +195,6 @@ test("gateCommands('all') includes every retained policy, package and security c
     'policy:gate-runner:test',
     'policy:ports:test',
     'policy:e2e-workers:test',
-    'policy:sonner-csp:test',
     'docker:release:test',
     'packaging:release:test',
     'security:screenshot-publication',

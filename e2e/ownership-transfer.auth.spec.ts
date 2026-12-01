@@ -33,7 +33,7 @@ async function setupMembers(request: APIRequestContext) {
 
 async function selectAdmin(page: Page, adminUserId: string, editorUserId: string): Promise<void> {
   await page.getByTestId('ownership-transfer-nominee').click()
-  const content = page.locator('[data-slot="select-content"][data-state="open"]')
+  const content = page.locator('[data-slot="select-content"][data-open]')
   await expect(content.locator(`[role="option"][data-value$="${editorUserId}"]`)).toHaveCount(0)
   await content.locator(`[role="option"][data-value$="${adminUserId}"]`).click()
   await expect(content).toHaveCount(0)

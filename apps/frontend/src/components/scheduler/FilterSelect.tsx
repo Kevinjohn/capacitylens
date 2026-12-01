@@ -24,6 +24,10 @@ export function FilterSelect({
 }) {
   return (
     <Select
+      items={[
+        { value: 'all', label: allLabel() },
+        ...options.map((option) => ({ value: option.id, label: option.label })),
+      ]}
       value={value ?? 'all'}
       onValueChange={(selected) => onValueChange(selected === 'all' ? null : selected)}
     >
@@ -43,7 +47,7 @@ export function FilterSelect({
                 <>
                   <span
                     data-slot="project-option-client"
-                    className="text-muted-foreground group-focus:text-accent-foreground/70"
+                    className="text-muted-foreground group-data-[highlighted]:text-accent-foreground/70"
                   >
                     {option.contextLabel}
                   </span>{' '}

@@ -209,7 +209,7 @@ describe('ProjectList', () => {
     fireEvent.keyDown(within(dialog).getByLabelText('Client', { exact: true }), {
       key: 'ArrowDown',
     })
-    fireEvent.click(screen.getByRole('option', { name: 'Ferris Corp' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Ferris Corp' }))
 
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 

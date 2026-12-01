@@ -16,11 +16,9 @@ const updateResource = useStore.getState().updateResource
 
 beforeEach(() => resetStoreWithCompany())
 
-afterEach(async () => {
+afterEach(() => {
   useStore.setState({ addResource, updateResource })
   cleanup()
-  // Radix dispatches its unmount autofocus event on the next timer turn, while this jsdom realm is still alive.
-  await new Promise<void>((resolve) => setTimeout(resolve, 0))
 })
 
 describe('ResourceForm layout', () => {
@@ -538,7 +536,7 @@ it('saves a placeholder once a bound project is chosen', async () => {
 
   await user.type(screen.getByLabelText('Job title'), 'Senior Designer')
   fireEvent.keyDown(screen.getByLabelText('Bound project'), { key: 'ArrowDown' })
-  fireEvent.click(screen.getByRole('option', { name: 'Ferris / Lightning' }))
+  await userEvent.click(screen.getByRole('option', { name: 'Ferris / Lightning' }))
   await user.click(screen.getByRole('button', { name: 'Save' }))
 
   expect(onClose).toHaveBeenCalled()

@@ -412,7 +412,7 @@ describe('MembersSection — member lifecycle', () => {
     await user.click(within(row).getByTestId('member-resource-menu'))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('combobox', { name: /choose Resource/i }))
-    await user.click(screen.getByRole('option', { name: 'Bruce Wayne' }))
+    await user.click(await screen.findByRole('option', { name: 'Bruce Wayne' }))
     expect(
       await within(dialog).findByText(m.settings_member_resource_unknown())
     ).toBeInTheDocument()
@@ -500,7 +500,7 @@ describe('MembersSection — member lifecycle', () => {
     await user.click(within(row).getByTestId('member-resource-menu'))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('combobox', { name: /choose Resource/i }))
-    await user.click(screen.getByRole('option', { name: 'Bruce Wayne' }))
+    await user.click(await screen.findByRole('option', { name: 'Bruce Wayne' }))
     expect(await within(dialog).findByRole('status')).toHaveTextContent('Resource link updated.')
   })
 
@@ -609,7 +609,8 @@ describe('MembersSection — member lifecycle', () => {
     const dialog = await screen.findByRole('dialog')
     const selector = within(dialog).getByTestId('member-resource-link')
     await userEvent.click(selector)
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+    const options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
       m.settings_member_resource_unlinked(),
       'Bruce Wayne',
       'Diana Prince',

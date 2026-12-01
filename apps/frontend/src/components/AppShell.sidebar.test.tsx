@@ -142,7 +142,7 @@ describe('AppShell sidebar collapse', () => {
     const dialog = document.createElement('div')
     dialog.setAttribute('role', 'dialog')
     dialog.setAttribute('aria-modal', 'true')
-    dialog.setAttribute('data-state', 'open')
+    dialog.setAttribute('data-open', '')
     document.body.append(dialog)
     const event = new KeyboardEvent('keydown', {
       key: 'b',

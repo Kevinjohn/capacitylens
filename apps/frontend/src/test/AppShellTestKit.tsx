@@ -110,8 +110,7 @@ export function setUpAppShellTests(syncLocaleFromCompany: Mock) {
     })
     useStore.getState().setActiveCompany(DEFAULT_COMPANY_ID)
     useStore.getState().clearFilters()
-    // Clear any leftover transient notice so a prior test's Sonner toast can't bleed in (the
-    // toast layer is module-global; the store notice is the source of truth the bridge reads).
+    // The store notice is the bridge's source of truth, so start each shell without a notice.
     useStore.getState().setNotice(null)
     useStore.getState().setMasquerade({ kind: 'inactive' })
     // Most shell tests exercise the post-hydration UI; the dedicated handoff test overrides this.

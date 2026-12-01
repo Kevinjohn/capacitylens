@@ -180,9 +180,11 @@ export function VerifyEmail() {
                   </p>
                 )}
                 <div className="flex justify-end">
-                  <Button asChild size="sm">
-                    <a href="/">{m.verify_go_signin()}</a>
-                  </Button>
+                  <Button
+                    size="sm"
+
+                    render={<a href="/">{m.verify_go_signin()}</a>}
+                  />
                 </div>
               </>
             )}

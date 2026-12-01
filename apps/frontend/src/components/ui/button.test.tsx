@@ -52,11 +52,7 @@ describe('Button', () => {
   })
 
   it('signals enabled buttons and links as clickable without making disabled controls look enabled', () => {
-    const { rerender } = render(
-      <Button asChild>
-        <a href="/archived">Archived</a>
-      </Button>
-    )
+    const { rerender } = render(<Button render={<a href="/archived" />}>Archived</Button>)
     expect(screen.getByRole('link', { name: 'Archived' })).toHaveClass(
       '[&:not(:disabled)]:cursor-pointer'
     )

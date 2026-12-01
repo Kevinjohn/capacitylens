@@ -29,7 +29,7 @@ test.describe('Toolbar', () => {
     const weeks = page.getByRole('combobox', { name: 'Weeks visible' })
     await weeks.click()
 
-    const popup = page.locator('[data-slot="select-content"][data-state="open"]')
+    const popup = page.locator('[data-slot="select-content"][data-open]')
     const popupBox = await box(popup)
     const firstOptionBox = await box(popup.getByRole('option', { name: '1 week' }))
     const lastOptionBox = await box(popup.getByRole('option', { name: '8 weeks' }))

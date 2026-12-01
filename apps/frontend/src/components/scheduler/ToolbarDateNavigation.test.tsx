@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ToolbarDateNavigation } from './ToolbarDateNavigation'
@@ -43,13 +44,13 @@ describe('ToolbarDateNavigation', () => {
     expect(screen.getByRole('combobox', { name: 'Weeks visible, 4 weeks' })).toBeInTheDocument()
   })
 
-  it('changes the visible week count', () => {
+  it('changes the visible week count', async () => {
     const navigationProps = props()
     render(<ToolbarDateNavigation {...navigationProps} />)
     const combobox = screen.getByRole('combobox', { name: 'Weeks visible, 4 weeks' })
 
     fireEvent.keyDown(combobox, { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: '8 weeks' }))
+    await userEvent.click(screen.getByRole('option', { name: '8 weeks' }))
 
     expect(navigationProps.onZoomChange).toHaveBeenCalledWith(8)
   })

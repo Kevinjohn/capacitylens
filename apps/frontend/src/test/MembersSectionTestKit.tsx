@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
 import { expect, vi } from 'vitest'
 import type { Mock } from 'vitest'
@@ -223,8 +223,8 @@ export async function chooseMemberAction(
 export async function saveRoleVia(user: User, row: HTMLElement, option: string): Promise<void> {
   await user.click(within(row).getByTestId('member-edit'))
   const dialog = await screen.findByRole('dialog')
-  fireEvent.keyDown(within(dialog).getByRole('combobox'), { key: 'ArrowDown' })
-  fireEvent.click(screen.getByRole('option', { name: option }))
+  await user.click(within(dialog).getByRole('combobox'))
+  await user.click(await screen.findByRole('option', { name: option }))
   await user.click(within(dialog).getByTestId('member-role-save'))
 }
 

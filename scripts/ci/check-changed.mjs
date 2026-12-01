@@ -76,10 +76,9 @@ const backendPermissionFile =
   /^apps\/backend\/app\/services\/planning\/(?:access_grant|entity_rules)\.ts$/
 const backendModule = /^apps\/backend\/app\/([^/]+)\/(.+)\.ts$/
 const backendTests = 'apps/backend/tests/'
-// Application source, tests and prose that no tooling-policy check reads. The Sonner CSP test reads
-// the frontend stylesheet, so it stays a tooling input.
+// Application source, tests and prose that no tooling-policy check reads.
 const applicationOnly =
-  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/(?:src|messages)\/(?!index\.css$)|packages\/shared\/src\/|user-stories\/)|\.md$/
+  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/(?:src|messages)\/|packages\/shared\/src\/|user-stories\/)|\.md$/
 // A filter that matches nothing reports success; these markers turn it into a failure.
 // Specs run on their own; any other end-to-end input can affect every spec.
 const e2eSpec = /^e2e\/.+\.spec\.ts$/

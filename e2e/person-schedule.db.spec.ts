@@ -209,11 +209,9 @@ test.describe('Individual schedule drawer', { tag: '@engine' }, () => {
     const dialog = page.getByRole('dialog', { name: "Bruce Wayne's schedule" })
     const close = dialog.getByRole('button', { name: 'Close' })
     await expect(close).toBeFocused()
-    for (let tab = 0; tab < 4; tab += 1) {
-      await page.keyboard.press('Tab')
-      expect(
-        await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)
-      ).toBe(true)
+    for (const key of ['Tab', 'Shift+Tab', 'Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key)
+      await expect(close).toBeFocused()
     }
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

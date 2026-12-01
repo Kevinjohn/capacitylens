@@ -4,7 +4,6 @@ const structuralChecks = [
   'policy:turbo-graph:test',
   'policy:ports:test',
   'policy:e2e-workers:test',
-  'policy:sonner-csp:test',
   'docker:release:test',
   'packaging:release:test',
   'security:screenshot-publication',

@@ -94,7 +94,7 @@ describe('ProjectForm', () => {
     await user.click(screen.getByRole('switch', { name: 'Use code name' }))
     await user.type(screen.getByLabelText('Code name'), '"Aurora"')
     fireEvent.keyDown(screen.getByLabelText('Client'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: client.name }))
+    await userEvent.click(screen.getByRole('option', { name: client.name }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onClose).toHaveBeenCalledOnce()
@@ -117,7 +117,7 @@ describe('ProjectForm', () => {
     await user.click(screen.getByRole('switch', { name: 'Use code name' }))
     await user.type(screen.getByLabelText('Code name'), '“”')
     fireEvent.keyDown(screen.getByLabelText('Client'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: client.name }))
+    await userEvent.click(screen.getByRole('option', { name: client.name }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     const codeName = screen.getByLabelText('Code name')
@@ -178,7 +178,7 @@ describe('ProjectForm', () => {
 
     await user.type(screen.getByLabelText('Name'), 'New Project')
     fireEvent.keyDown(screen.getByLabelText('Client'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: client.name }))
+    await userEvent.click(screen.getByRole('option', { name: client.name }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
@@ -218,7 +218,7 @@ describe('ProjectForm', () => {
 
     expect(screen.getByRole('button', { name: /^Colour/ })).toBeInTheDocument()
     fireEvent.keyDown(screen.getByLabelText('Client'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: internal.name }))
+    await userEvent.click(screen.getByRole('option', { name: internal.name }))
     expect(screen.queryByRole('button', { name: /^Colour/ })).not.toBeInTheDocument()
   })
 

@@ -107,7 +107,7 @@ function getRemoveButton(dialog: HTMLElement): HTMLElement {
 
 async function choosePerson(user: User, dialog: HTMLElement, name: string): Promise<void> {
   await user.click(getSelector(dialog))
-  await user.click(screen.getByRole('option', { name }))
+  await user.click(await screen.findByRole('option', { name }))
 }
 
 async function closeDialog(user: User, dialog: HTMLElement): Promise<void> {

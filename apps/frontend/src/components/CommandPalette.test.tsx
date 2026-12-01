@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { requireCreated } from '@/test/requireCreated'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, within, fireEvent, act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
@@ -18,6 +19,27 @@ import {
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { m } from '@/i18n'
 import { permissionValue } from '@/test/permissionGrants'
+
+function PaletteJourney({ onBackgroundKey }: { onBackgroundKey: () => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <OwnerPermissions>
+      <MemoryRouter>
+        <div
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || (event.ctrlKey && ['n', 'j', 'p'].includes(event.key))) {
+              onBackgroundKey()
+            }
+          }}
+        >
+          <button onClick={() => setOpen(true)}>Open commands</button>
+          {open && <CommandPalette onClose={() => setOpen(false)} />}
+        </div>
+        <LocationProbe />
+      </MemoryRouter>
+    </OwnerPermissions>
+  )
+}
 
 function renderPalette(onClose = () => {}) {
   return render(
@@ -107,12 +129,12 @@ beforeEach(async () => {
 })
 
 describe('CommandPalette', () => {
-  it('renders with the input focused and shows Actions + Pages sections on empty query', () => {
+  it('renders with the input focused and shows Actions + Pages sections on empty query', async () => {
     renderPalette()
 
     const input = screen.getByTestId('command-palette-input')
     expect(input).toBeInTheDocument()
-    expect(document.activeElement).toBe(input)
+    await waitFor(() => expect(input).toHaveFocus())
 
     expect(screen.getByText('Actions')).toBeInTheDocument()
     expect(screen.getByText('Pages')).toBeInTheDocument()
@@ -124,11 +146,47 @@ describe('CommandPalette', () => {
     expect(screen.getByText('Team & access')).toBeInTheDocument()
   })
 
+  it('traps focus, restores the opener on Escape, and injects no styles', async () => {
+    const user = userEvent.setup()
+    const styleCount = document.querySelectorAll('style').length
+    render(<PaletteJourney onBackgroundKey={() => {}} />)
+    const opener = screen.getByRole('button', { name: 'Open commands' })
+    await user.click(opener)
+    const input = screen.getByRole('combobox')
+    await waitFor(() => expect(input).toHaveFocus())
+    expect(document.querySelectorAll('style')).toHaveLength(styleCount)
+    await user.type(input, 'Help')
+    expect(document.querySelectorAll('style')).toHaveLength(styleCount)
+    await user.keyboard('{ArrowDown}{ArrowUp}')
+    expect(document.querySelectorAll('style')).toHaveLength(styleCount)
+    await user.tab()
+    await waitFor(() => expect(input).toHaveFocus())
+    await user.tab({ shift: true })
+    await waitFor(() => expect(input).toHaveFocus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(opener).toHaveFocus())
+    expect(document.querySelectorAll('style')).toHaveLength(styleCount)
+  })
+
+  it('executes a filtered command with Enter without sending it to the background', async () => {
+    const user = userEvent.setup()
+    const backgroundKey = vi.fn()
+    render(<PaletteJourney onBackgroundKey={backgroundKey} />)
+    await user.click(screen.getByRole('button', { name: 'Open commands' }))
+    await user.type(screen.getByRole('combobox'), 'Help')
+    await user.keyboard('{Enter}')
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/help')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(backgroundKey).not.toHaveBeenCalled()
+  })
+
   it('rejects an overlong paste, keeps the 256-unit query, and clears feedback after correction', async () => {
     const user = userEvent.setup()
     renderPalette()
     const input = screen.getByTestId('command-palette-input')
     const query = 'x'.repeat(256)
+    await waitFor(() => expect(input).toHaveFocus())
 
     await user.paste(query)
     expect(input).toHaveValue(query)
@@ -250,6 +308,9 @@ describe('CommandPalette', () => {
     expect(movedOption.id).toBeTruthy()
     expect(movedOption.id).not.toBe(initialOption.id)
     await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', movedOption.id))
+
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    expect(input).toHaveAttribute('aria-activedescendant', initialOption.id)
 
     fireEvent.change(input, { target: { value: 'xyzzyxyzzy' } })
     expect(screen.queryAllByRole('option')).toHaveLength(0)
@@ -378,12 +439,17 @@ describe('CommandPalette', () => {
     const options = screen.getAllByTestId('command-palette-option')
     expect(options[0]).toHaveAttribute('aria-selected', 'true')
     expect(options[1]).toHaveAttribute('aria-selected', 'false')
+    const nextOption = options[1]
+    if (!nextOption) throw new Error('Expected a second command option')
+    const scroll = vi.spyOn(nextOption, 'scrollIntoView')
 
     fireEvent.keyDown(input, { key: 'ArrowDown' })
 
     const updatedOptions = screen.getAllByTestId('command-palette-option')
     expect(updatedOptions[0]).toHaveAttribute('aria-selected', 'false')
     expect(updatedOptions[1]).toHaveAttribute('aria-selected', 'true')
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
+    scroll.mockRestore()
   })
 
   it('ArrowUp stays clamped when already at the first option', () => {
@@ -397,6 +463,71 @@ describe('CommandPalette', () => {
 
     const updatedOptions = screen.getAllByTestId('command-palette-option')
     expect(updatedOptions[0]).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('executes the last command with End and Enter, and the first with Home', async () => {
+    const user = userEvent.setup()
+    render(<PaletteJourney onBackgroundKey={() => {}} />)
+    const opener = screen.getByRole('button', { name: 'Open commands' })
+    await user.click(opener)
+    const input = screen.getByRole('combobox')
+    await waitFor(() => expect(input).toHaveFocus())
+    await user.keyboard('{End}')
+    const options = screen.getAllByRole('option')
+    const last = options.at(-1)
+    if (!last) throw new Error('Expected a final command option')
+    expect(last).toHaveAttribute('aria-selected', 'true')
+    expect(input).toHaveAttribute('aria-activedescendant', last.id)
+    await user.keyboard('{Enter}')
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/account')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(opener)
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
+    await user.keyboard('{End}{Home}{Enter}')
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/$/)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it.each(['n', 'j'])(
+    'moves down with Ctrl+%s and keeps navigation inside the palette',
+    async (key) => {
+      const user = userEvent.setup()
+      const backgroundKey = vi.fn()
+      const { container } = renderPalette()
+      container.addEventListener('keydown', backgroundKey)
+      const input = screen.getByRole('combobox')
+      await waitFor(() => expect(input).toHaveFocus())
+      const options = screen.getAllByRole('option')
+      await user.keyboard(`{Control>}${key}{/Control}`)
+      expect(options[1]).toHaveAttribute('aria-selected', 'true')
+      expect(backgroundKey).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(['p', 'k'])('moves up with Ctrl+%s', async (key) => {
+    const user = userEvent.setup()
+    renderPalette()
+    const input = screen.getByRole('combobox')
+    await waitFor(() => expect(input).toHaveFocus())
+    await user.keyboard('{ArrowDown}')
+    await user.keyboard(`{Control>}${key}{/Control}`)
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('supports Meta arrows for boundaries and Alt arrows for section navigation', () => {
+    renderPalette()
+    const input = screen.getByRole('combobox')
+    const options = screen.getAllByRole('option')
+    fireEvent.keyDown(input, { key: 'ArrowDown', metaKey: true })
+    expect(options.at(-1)).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(input, { key: 'ArrowUp', metaKey: true })
+    expect(options[0]).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true })
+    expect(
+      within(screen.getByRole('group', { name: 'Pages' })).getAllByRole('option')[0]
+    ).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true })
+    expect(options[0]).toHaveAttribute('aria-selected', 'true')
   })
 
   it('Enter selects the active option and closes the palette', () => {
@@ -428,7 +559,6 @@ describe('CommandPalette', () => {
 
     const options = screen.getAllByTestId('command-palette-option')
     if (!options[0] || !options[1]) throw new Error('Expected command palette options')
-    // cmdk responds to pointermove rather than mouseenter, so simulate that event to exercise hover selection.
     fireEvent.pointerMove(options[1])
 
     expect(options[0]).toHaveAttribute('aria-selected', 'false')

@@ -98,7 +98,7 @@ export function CheckboxField({
       disabled={disabled}
       onCheckedChange={(next) => {
         markDirty()
-        onChange(next === true)
+        onChange(next)
       }}
     />
   )

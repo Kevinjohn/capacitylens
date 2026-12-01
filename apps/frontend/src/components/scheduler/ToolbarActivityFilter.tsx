@@ -50,8 +50,24 @@ export function ToolbarActivityFilter({
 
   return (
     <Select
+      items={[
+        { value: 'all', label: m.scheduler_filter_all_activities() },
+        ...(internalActivities.length
+          ? [{ value: 'kind:internal', label: m.scheduler_filter_internal_all() }]
+          : []),
+        ...(allProjectsActivities.length
+          ? [{ value: 'kind:allProjects', label: m.scheduler_filter_all_projects_all() }]
+          : []),
+        ...internalActivities.map((activity) => ({ value: activity.id, label: activity.name })),
+        ...allProjectsActivities.map((activity) => ({ value: activity.id, label: activity.name })),
+        ...(selectionUnavailable
+          ? [{ value: selectedValue, label: m.scheduler_filter_activity_unavailable() }]
+          : []),
+      ]}
       value={selectedValue}
-      onValueChange={(value) => onChange(buildActivityFilterPatch(value))}
+      onValueChange={(value) => {
+        if (value !== null) onChange(buildActivityFilterPatch(value))
+      }}
     >
       <SelectTrigger size="sm" aria-label={m.scheduler_filter_activity_aria()} className="w-auto">
         <SelectValue />

@@ -15,7 +15,7 @@ export function isTextEntryShortcutOwner(target: EventTarget | null): boolean {
   return false
 }
 
-/** Radix dialogs are portalled, so query the document rather than the shortcut event's ancestry. */
+/** Dialogs are portalled, so query the document rather than the shortcut event's ancestry. */
 export function hasOpenDialog(): boolean {
-  return document.querySelector('[aria-modal="true"]:not([data-state="closed"])') !== null
+  return document.querySelector('[aria-modal="true"]:not([data-closed])') !== null
 }

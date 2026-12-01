@@ -38,8 +38,8 @@ describe('Badge', () => {
     render(
       <>
         <Badge variant="ghost">Preview</Badge>
-        <Badge asChild variant="link">
-          <a href="/settings">Settings</a>
+        <Badge render={<a href="/settings" />} variant="link">
+          Settings
         </Badge>
       </>
     )

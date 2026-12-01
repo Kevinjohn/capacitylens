@@ -289,8 +289,8 @@ describe('AllocationDialog lifecycle', () => {
       />
     )
     fireEvent.change(screen.getByLabelText('End'), { target: { value: '2026-06-05' } })
-    fireEvent.click(screen.getByRole('combobox', { name: 'Hours / day' }))
-    fireEvent.click(screen.getByRole('option', { name: '4 h - half day' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Hours / day' }))
+    await userEvent.click(screen.getByRole('option', { name: '4 h - half day' }))
 
     view.rerender(
       <AllocationDialog

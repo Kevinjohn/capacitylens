@@ -1,4 +1,4 @@
-import { render as rtlRender, screen, fireEvent } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
 import type { RenderOptions } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
@@ -56,17 +56,16 @@ export const GEOM = buildColumnGeometry(listDaysISO('2026-06-01', '2026-06-30'),
 /** Maps a pointer x-coordinate to the test grid column. */
 export const indexAtClientX = (clientX: number): number => GEOM.indexAt(clientX)
 
-/** Opens a Radix combobox by its accessible name/label and picks the option with the given name.
+/** Opens a combobox by its accessible name/label and picks the option with the given name.
  * `label` accepts a RegExp for toolbar filters whose accessible name isn't a fixed string. */
 export async function chooseOption(
-  _user: ReturnType<typeof userEvent.setup>,
+  user: ReturnType<typeof userEvent.setup>,
   label: string | RegExp,
   optionName: string
 ): Promise<void> {
   const trigger = screen.getByRole('combobox', { name: label })
-  trigger.focus()
-  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
-  fireEvent.click(screen.getByRole('option', { name: optionName }))
+  await user.click(trigger)
+  await user.click(await screen.findByRole('option', { name: optionName }))
 }
 
 /** Builds a minimal scoped scheduler fixture; callers may replace individual table arrays. */

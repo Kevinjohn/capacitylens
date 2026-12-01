@@ -25,9 +25,8 @@ project.inlang/cache/
 project.inlang/.meta.json
 project.inlang/README.md
 
-# Lockfiles and vendored patches
+# Lockfiles
 pnpm-lock.yaml
-patches
 
 # Agent scratch space
 .claude/worktrees

@@ -86,9 +86,12 @@ function ArchivedRow({
           </Button>
         )}
         {row.ancestor?.href && (
-          <Button size="sm" variant="outline" asChild>
-            <Link to={row.ancestor.href}>{m.list_archived_restore_parent()}</Link>
-          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+
+            render={<Link to={row.ancestor.href}>{m.list_archived_restore_parent()}</Link>}
+          />
         )}
         {row.anonymisable && onAnonymise && (
           <Button

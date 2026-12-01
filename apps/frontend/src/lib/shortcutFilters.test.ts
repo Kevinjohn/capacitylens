@@ -96,7 +96,7 @@ describe('hasOpenDialog', () => {
   function appendDialog(ariaModal: string, state?: string): HTMLElement {
     const dialog = document.createElement('div')
     dialog.setAttribute('aria-modal', ariaModal)
-    if (state !== undefined) dialog.dataset.state = state
+    if (state !== undefined) dialog.setAttribute(`data-${state}`, '')
     document.body.append(dialog)
     return dialog
   }

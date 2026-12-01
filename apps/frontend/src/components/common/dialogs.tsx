@@ -26,7 +26,7 @@ import { FormDirtyContext } from './formDirty'
 function hasOpenNestedOverlay(): boolean {
   return (
     document.querySelector(
-      '[data-slot="popover-content"][data-state="open"], [data-slot="select-content"][data-state="open"]'
+      '[data-slot="popover-content"][data-open], [data-slot="select-content"][data-open]'
     ) !== null
   )
 }
@@ -65,8 +65,16 @@ export function FormDialog({
   return (
     <Dialog
       open
-      onOpenChange={(open) => {
-        if (!open) requestClose()
+      onOpenChange={(open, details) => {
+        if (open) return
+        if (
+          details.reason === 'outside-press' &&
+          (hasOpenNestedOverlay() || ('ctrlKey' in details.event && details.event.ctrlKey))
+        ) {
+          details.cancel()
+          return
+        }
+        requestClose()
       }}
     >
       <DialogContent
@@ -74,18 +82,7 @@ export function FormDialog({
         aria-modal="true"
         aria-describedby={description ? descriptionId : undefined}
         className="max-h-[90dvh] max-w-md grid-cols-[minmax(0,1fr)] gap-0 overflow-y-auto p-0"
-        onEscapeKeyDown={(event) => {
-          event.preventDefault()
-          requestClose()
-        }}
-        onPointerDownOutside={(event) => {
-          event.preventDefault()
-          if (hasOpenNestedOverlay()) return
-          const pointer = event.detail.originalEvent
-          if (pointer.button === 2 || (pointer.button === 0 && pointer.ctrlKey)) return
-          requestClose()
-        }}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        finalFocus={false}
       >
         <DialogHeader className="border-b px-4 py-3 text-left">
           <DialogTitle className="text-base">{title}</DialogTitle>
@@ -210,9 +207,7 @@ export function ConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div>{message}</div>
-          </AlertDialogDescription>
+          <AlertDialogDescription render={<div>{message}</div>} />
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.form_cancel()}</AlertDialogCancel>

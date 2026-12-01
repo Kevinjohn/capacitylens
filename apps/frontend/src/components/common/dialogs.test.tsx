@@ -1,6 +1,6 @@
 import { loadPlanningData } from '@/test/fixtures'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FormDialog, ConfirmDialog, ColorField, SegmentedControl } from './ui'
 import { useStore } from '@/store/useStore'
@@ -212,7 +212,7 @@ describe('FormDialog', () => {
     expect(group).toHaveAttribute('data-geometry', 'gapped')
     expect(group).toHaveAttribute('data-size', 'md')
     expect(group).toHaveAttribute('data-density', 'default')
-    expect(screen.getByRole('radio', { name: 'Week' })).toHaveAttribute('data-state', 'on')
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveAttribute('data-checked')
   })
 
   it('renders connected full-width intent without changing radio semantics', () => {
@@ -235,7 +235,7 @@ describe('FormDialog', () => {
     const group = screen.getByRole('radiogroup', { name: 'Positions' })
     expect(group).toHaveAttribute('data-geometry', 'connected')
     expect(screen.getAllByRole('radio')).toHaveLength(3)
-    expect(screen.getByRole('radio', { name: 'First' })).toHaveAttribute('data-state', 'on')
+    expect(screen.getByRole('radio', { name: 'First' })).toHaveAttribute('data-checked')
   })
   it('round-trips numeric and string values that have the same display text', () => {
     const onChange = vi.fn()
@@ -251,7 +251,7 @@ describe('FormDialog', () => {
       />
     )
 
-    expect(screen.getByRole('radio', { name: 'Number one' })).toHaveAttribute('data-state', 'on')
+    expect(screen.getByRole('radio', { name: 'Number one' })).toHaveAttribute('data-checked')
     fireEvent.click(screen.getByRole('radio', { name: 'String one' }))
     expect(onChange).toHaveBeenCalledWith('1')
   })
@@ -279,7 +279,7 @@ describe('FormDialog', () => {
     expect(screen.getByText('Footer content')).toBeInTheDocument()
   })
 
-  it('keeps focus stable and restores it when onClose identity churns mid-open', () => {
+  it('keeps focus stable and restores it when onClose identity churns mid-open', async () => {
     const trigger = document.createElement('button')
     document.body.appendChild(trigger)
     trigger.focus()
@@ -297,7 +297,7 @@ describe('FormDialog', () => {
     )
     const first = screen.getByRole('button', { name: 'First' })
     const second = screen.getByRole('button', { name: 'Second' })
-    expect(document.activeElement).toBe(first)
+    await waitFor(() => expect(first).toHaveFocus())
 
     second.focus()
 
@@ -309,7 +309,7 @@ describe('FormDialog', () => {
     expect(document.activeElement).toBe(second)
 
     unmount()
-    expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(trigger).toHaveFocus())
     trigger.remove()
   })
 })

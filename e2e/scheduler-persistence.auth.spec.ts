@@ -793,7 +793,7 @@ test('a stale-revision scheduler write shows server state without a toast or his
   expect((await conflict).status()).toBe(409)
 
   await expect(bar).toHaveAttribute('aria-label', /4 Jun to 4 Jun/)
-  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
+  await expect(page.locator('[data-slot="toast"]:visible')).toHaveCount(0)
   await expect(page.getByTestId('undo-button')).toBeDisabled()
   await expect(page.getByTestId('redo-button')).toBeDisabled()
   expect(await allocationFrom(request, owner.cookie, companyId, allocationId!)).toMatchObject({

@@ -22,10 +22,10 @@ describe('Toggle', () => {
     const toggle = screen.getByRole('button', { name: 'Work mode' })
     expect(toggle).toHaveClass(
       'enabled:active:scale-95',
-      'data-[state=on]:bg-accent',
-      'data-[state=on]:text-accent-foreground'
+      'data-[pressed]:bg-accent',
+      'data-[pressed]:text-accent-foreground'
     )
-    expect(toggle).toHaveAttribute('data-state', 'on')
+    expect(toggle).toHaveAttribute('data-pressed')
   })
 
   it('gates pressed feedback when disabled', () => {

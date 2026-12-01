@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import type { CSSProperties } from 'react'
 import { matchPath, Outlet, useLocation, useNavigate } from 'react-router'
 import { GettingStarted } from './GettingStarted'
-import { Toaster } from 'sonner'
+import { AppToaster } from './ui/toast'
 import { useStore } from '@/store/useStore'
 import { CommandPalette } from './CommandPalette'
 import { PermissionProvider } from '@/auth/PermissionProvider'
@@ -43,24 +43,6 @@ function AppShellLoader() {
       <Spinner role="presentation" aria-label={undefined} />
       {m.app_loading()}
     </div>
-  )
-}
-
-function AppShellToaster({ theme }: { theme: ReturnType<typeof useStore.getState>['theme'] }) {
-  return (
-    <Toaster
-      theme={theme === 'system' ? 'system' : theme}
-      position="bottom-center"
-      closeButton
-      toastOptions={{ classNames: { error: 'toast-error' } }}
-      style={
-        {
-          '--normal-bg': 'var(--color-elevated)',
-          '--normal-text': 'var(--color-ink)',
-          '--normal-border': 'var(--color-line)',
-        } as CSSProperties
-      }
-    />
   )
 }
 
@@ -204,9 +186,6 @@ export function AppShell() {
   const hydrated = useStore((state) => state.hydrated)
   const masquerade = useStore((state) => state.masquerade)
   const masqueradeBanner = buildMasqueradeBannerContent(masquerade)
-  // Delegate the system preference to Sonner so it follows live OS changes without a shell rerender;
-  // explicit light and dark preferences pass through as concrete schemes.
-  const themePreference = useStore((state) => state.theme)
   const companies = useStore((state) => state.data.companies)
   const companySummaries = useStore((state) => state.companySummaries)
   const companySummariesAmbiguous = useStore((state) => state.companySummariesAmbiguous)
@@ -224,7 +203,7 @@ export function AppShell() {
 
   return (
     <>
-      <AppShellToaster theme={themePreference} />
+      <AppToaster />
       <GatedApp
         hydrated={hydrated}
         hasActiveCompany={activeCompany !== undefined}

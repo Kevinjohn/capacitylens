@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render as rtlRender, screen } from '@testing-library/react'
+import { render as rtlRender, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import userEvent from '@testing-library/user-event'
@@ -75,7 +75,7 @@ describe('compact input dialog layouts', () => {
     expectCompact(kind)
     expect(kind).toHaveAttribute('data-geometry', 'gapped')
     expect(kind).toHaveAttribute('data-density', 'compact')
-    expect(kind.children).toHaveLength(3)
+    expect(within(kind).getAllByRole('radio')).toHaveLength(3)
     expect(screen.getAllByRole('radio').map((segment) => segment.textContent)).toEqual([
       'Internal',
       'All projects',

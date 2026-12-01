@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import 'sonner/dist/styles.css';
 
 /* ShadCN's `dark:` utilities key off `.dark` by default; CapacityLens uses
    `[data-theme="dark"]` on <html>. Point the variant at the existing theme attribute. */
@@ -78,6 +77,7 @@
   --z-index-popover: 60;
   --z-index-tooltip: 65;
   --z-index-skip-link: 70;
+  --z-index-toast: 75;
 
   /* Closure labels sit above group headers but below the sticky date header and resource column so shading cannot bury their names. */
   --z-index-scheduler-closure-label: 15;
@@ -311,7 +311,7 @@
 
 /* The global focus treatment defaults unknown controls to 4px. Segmented items retain the same
    nested radius they use at rest, sourced from the track's single per-size variable. */
-[data-segmented-control] [data-slot='toggle-group-item']:focus-visible {
+[data-segmented-control] [data-slot='radio-group-item']:focus-visible {
   position: relative;
   z-index: 20;
   border-radius: var(--segment-radius);
@@ -346,7 +346,7 @@ h3 {
 }
 
 /* One focus treatment for native controls AND composed primitives. `[tabindex]` is load-bearing:
-   Item/Sidebar/Radix primitives can render a div or content surface with their local outline
+   Item/Sidebar/Base UI primitives can render a div or content surface with their local outline
    suppressed, and their 50%-alpha utility ring is only ~2.07:1 on the light canvas. The opaque
    brand outline clears WCAG 1.4.11 (3:1) on every normal light/dark app surface; its token pairs
    are pinned in src/lib/designTokens.test.ts. Include programmatic tabindex=-1 targets too: when keyboard
@@ -388,89 +388,12 @@ input[type='radio'] {
   border-radius: 9999px;
 }
 
-/* Keep Radix dialog scroll locking in the CSP-approved stylesheet; the measured gaps stay on body. */
-/* Radix Select also injects these viewport rules at runtime, so self-host them for the CSP. */
-[data-radix-select-viewport] {
+/* Base UI's CSP mode leaves scrollbar presentation in the application stylesheet. */
+.base-ui-disable-scrollbar {
   scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
 }
-[data-radix-select-viewport]::-webkit-scrollbar {
+.base-ui-disable-scrollbar::-webkit-scrollbar {
   display: none;
-}
-.with-scroll-bars-hidden {
-  overflow: hidden;
-  padding-right: var(--removed-body-scroll-bar-size, 0px);
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-relative]) {
-  position: relative;
-}
-body[data-scroll-locked] {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-body[data-scroll-locked]:not([data-scroll-lock-gap-mode='padding']) {
-  padding-left: var(--scroll-lock-body-left, 0px);
-  padding-top: var(--scroll-lock-body-top, 0px);
-  padding-right: var(--scroll-lock-body-right, 0px);
-  margin-left: 0;
-  margin-top: 0;
-  margin-right: var(--removed-body-scroll-bar-size, 0px);
-}
-body[data-scroll-locked][data-scroll-lock-gap-mode='padding'] {
-  padding-right: var(--removed-body-scroll-bar-size, 0px);
-}
-.right-scroll-bar-position {
-  right: var(--removed-body-scroll-bar-size, 0px);
-}
-.width-before-scroll-bar {
-  margin-right: var(--removed-body-scroll-bar-size, 0px);
-}
-.right-scroll-bar-position .right-scroll-bar-position {
-  right: 0;
-}
-.width-before-scroll-bar .width-before-scroll-bar {
-  margin-right: 0;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important]) {
-  overflow: hidden !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important]):not([data-scroll-lock-no-relative]) {
-  position: relative !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important]):not(
-    [data-scroll-lock-gap-mode='padding']
-  ) {
-  margin-right: var(--removed-body-scroll-bar-size, 0px) !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important])[data-scroll-lock-gap-mode='padding'] {
-  padding-right: var(--removed-body-scroll-bar-size, 0px) !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important]) .with-scroll-bars-hidden {
-  overflow: hidden !important;
-  padding-right: var(--removed-body-scroll-bar-size, 0px) !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important]) .right-scroll-bar-position,
-body[data-scroll-locked]:not([data-scroll-lock-no-important]).right-scroll-bar-position {
-  right: var(--removed-body-scroll-bar-size, 0px) !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important]) .width-before-scroll-bar,
-body[data-scroll-locked]:not([data-scroll-lock-no-important]).width-before-scroll-bar {
-  margin-right: var(--removed-body-scroll-bar-size, 0px) !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important])
-  .right-scroll-bar-position
-  .right-scroll-bar-position,
-body[data-scroll-locked]:not([data-scroll-lock-no-important]).right-scroll-bar-position
-  .right-scroll-bar-position {
-  right: 0 !important;
-}
-body[data-scroll-locked]:not([data-scroll-lock-no-important])
-  .width-before-scroll-bar
-  .width-before-scroll-bar,
-body[data-scroll-locked]:not([data-scroll-lock-no-important]).width-before-scroll-bar
-  .width-before-scroll-bar {
-  margin-right: 0 !important;
 }
 
 [data-droptarget] {
@@ -583,21 +506,6 @@ body[data-scroll-locked]:not([data-scroll-lock-no-important]).width-before-scrol
 /* Portalled allocation popovers sit outside the inert bars layer, so time-off draw mode must hide any lingering popover through the grid attribute. */
 body:has([data-draw-mode='timeOff']) .scheduler-alloc-popover {
   display: none;
-}
-
-/* richColors stays disabled because its light error palette fails WCAG AA. The
-   accent and icon tint add a danger cue while text remains on the validated neutral
-   surface in both themes. */
-[data-sonner-toast].toast-error {
-  /* Saturated danger edge on the leading side + a hairline danger ring around the whole toast.
-     box-shadow (not border) so it doesn't shift Sonner's layout/close-button geometry. */
-  box-shadow:
-    inset 4px 0 0 0 var(--color-danger),
-    0 0 0 1px var(--color-danger);
-}
-
-[data-sonner-toast].toast-error [data-icon] {
-  color: var(--color-danger);
 }
 
 /* The vendor tour theme has fixed light colours, so the popover uses application surface and ink tokens. Its arrow borders must match that surface in both themes. */

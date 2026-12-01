@@ -185,9 +185,7 @@ function ViewFilters(props: FiltersProps) {
           <Checkbox
             id="show-unmatched"
             checked={props.filters.showUnmatched}
-            onCheckedChange={(checked) =>
-              props.setToolbarFilters({ showUnmatched: checked === true })
-            }
+            onCheckedChange={(checked) => props.setToolbarFilters({ showUnmatched: checked })}
           />
           <FieldLabel htmlFor="show-unmatched">{m.scheduler_show_unallocated()}</FieldLabel>
         </Field>
