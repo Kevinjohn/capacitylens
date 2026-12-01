@@ -39,7 +39,12 @@ describe('invitation sign-up client', () => {
     )
     await expect(readInvitationPreview('token-1')).resolves.toEqual({
       kind: 'ok',
-      preview: { email: 'diana@themyscira.example', role: 'editor', companyName: expected },
+      preview: {
+        email: 'diana@themyscira.example',
+        companyId: null,
+        role: 'editor',
+        companyName: expected,
+      },
     })
   })
 

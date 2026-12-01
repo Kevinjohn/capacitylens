@@ -6,11 +6,7 @@ import { requestApi } from '@/api/queryClient'
 export type InvitationSignUpBody = Omit<Route.Body<'api.invitation_acceptances.store'>, 'token'>
 
 /** What an invitation link shows before sign-up. */
-export interface InvitationPreview {
-  companyName: string | null
-  role: string | null
-  email: string
-}
+export type InvitationPreview = Route.Response<'api.invitation_links.show'>['data']
 
 /**
  * The preview of one invitation link. `invalid` is a not-found or rejected token; `unavailable` is
@@ -34,6 +30,7 @@ function parsePreview(body: unknown): InvitationPreview | null {
   if (!isRecord(body) || typeof body.email !== 'string') return null
   return {
     email: body.email,
+    companyId: typeof body.companyId === 'string' ? body.companyId : null,
     companyName: typeof body.companyName === 'string' ? body.companyName : null,
     role: typeof body.role === 'string' ? body.role : null,
   }
