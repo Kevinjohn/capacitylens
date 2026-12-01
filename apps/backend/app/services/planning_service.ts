@@ -228,7 +228,8 @@ export class PlanningService {
 
   /**
    * Ends the caller's history after the server refused one of its steps. A stored change that can no
-   * longer be applied would otherwise stay on top and block every change beneath it.
+   * longer be applied would otherwise stay on top and block every change beneath it. Preserve
+   * history that advanced between the refused step and this cleanup transaction.
    */
   async abandonPlanningHistory(
     {
@@ -236,7 +237,11 @@ export class PlanningService {
       actor,
       companyId,
       historyId,
-    }: Pick<PlanningHistoryStepOptions, 'trx' | 'actor' | 'companyId'> & { historyId: string },
+      expectedRevision,
+    }: Pick<PlanningHistoryStepOptions, 'trx' | 'actor' | 'companyId'> & {
+      historyId: string
+      expectedRevision: number
+    },
     readNow: () => number = Date.now
   ) {
     const planningAccess = await this.#access.resolvePlanningAccess({ actor, trx }, companyId)
@@ -247,6 +252,7 @@ export class PlanningService {
       historyId,
     }
     const revision = await this.#planningRevisions.getPlanningRevision(trx, companyId)
+    if (revision !== expectedRevision) return
     if (await this.#history.readHistory({ trx, owner, revision, readNow })) {
       await this.#history.discardHistory(trx, companyId)
     }
