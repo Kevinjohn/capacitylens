@@ -126,7 +126,7 @@ async function postSignUp(
 
 /**
  * Confirms a fixture identity's address, standing in for the confirmation email: the E2E servers
- * have no mail transport.
+ * deliver no mail.
  * @throws When the identity is absent.
  */
 function confirmFixtureAddress(email: string): void {

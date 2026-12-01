@@ -61,11 +61,13 @@ const env = {
   // Matches FIXED_NOW in e2e/browserTestKit.ts, so the server's today is the browser's.
   CAPACITYLENS_FIXED_TODAY: '2026-06-03',
   CAPACITYLENS_BACKUP_DIR: '',
-  CAPACITYLENS_MAIL_HOST: '',
-  CAPACITYLENS_MAIL_PORT: '',
-  CAPACITYLENS_MAIL_USER: '',
-  CAPACITYLENS_MAIL_PASSWORD: '',
-  CAPACITYLENS_MAIL_FROM: '',
+  // Open sign-up needs mail, so mail is configured. The port is closed: every send fails in the
+  // background and nothing leaves the machine.
+  CAPACITYLENS_MAIL_HOST: '127.0.0.1',
+  CAPACITYLENS_MAIL_PORT: '9',
+  CAPACITYLENS_MAIL_USER: 'e2e',
+  CAPACITYLENS_MAIL_PASSWORD: 'e2e-unreachable-mail',
+  CAPACITYLENS_MAIL_FROM: 'e2e@capacitylens.dev',
   CAPACITYLENS_TRUST_PROXY_HEADERS: 'false',
   // The limiter stays in the request path without throttling the suite: at 1,000 requests a
   // minute a fast local run had fixture sign-ins refused with 429 midway through.

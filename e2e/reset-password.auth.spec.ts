@@ -8,7 +8,7 @@ import {
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-// The E2E servers have no mail transport, so the operator command prints the reset link that would
+// The E2E servers deliver no mail, so the operator command prints the reset link that would
 // otherwise be emailed. The browser journey is the same: the link works without a session, a
 // consumed link explains how to recover, the new password signs in and the old one stops working.
 

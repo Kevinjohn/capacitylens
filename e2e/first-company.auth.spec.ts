@@ -41,6 +41,12 @@ test('operator setup creates the first Owner, one company and its default client
     CAPACITYLENS_ALLOW_OPEN_SIGN_UP: 'true',
     CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: '',
     CAPACITYLENS_BACKUP_DIR: '',
+    // Open sign-up needs mail; the closed port keeps every send on this machine.
+    CAPACITYLENS_MAIL_HOST: '127.0.0.1',
+    CAPACITYLENS_MAIL_PORT: '9',
+    CAPACITYLENS_MAIL_USER: 'e2e',
+    CAPACITYLENS_MAIL_PASSWORD: 'e2e-unreachable-mail',
+    CAPACITYLENS_MAIL_FROM: 'e2e@capacitylens.dev',
   }
   let child: ReturnType<typeof spawn> | undefined
   try {
