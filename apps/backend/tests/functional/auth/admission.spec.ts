@@ -127,6 +127,7 @@ test.group('admission and membership completion', (group) => {
     client: api,
     db: dbAssert,
     assert,
+    cleanup,
   }) => {
     const ownerUser = await company()
     const userId = await createIdentity(person, { password, admitted: false })
@@ -136,6 +137,16 @@ test.group('admission and membership completion', (group) => {
       role: 'editor',
       status: 'suspended',
     }).create()
+    // Not even attempted: a refused grant would be logged as a failure.
+    const grant = access.memberships.grant
+    let grants = 0
+    access.memberships.grant = async (...args) => {
+      grants += 1
+      return grant.apply(access.memberships, args)
+    }
+    cleanup(() => {
+      access.memberships.grant = grant
+    })
     const approved = await as(ownerUser).post(
       api.visit('api.admission_decisions.store', { userId }),
       { decision: 'approve' }
@@ -151,6 +162,7 @@ test.group('admission and membership completion', (group) => {
       operation: 'admission.completed',
       entity_id: userId,
     })
+    assert.equal(grants, 0)
   })
 
   test('approval grants no membership while admission still refuses the person', async ({
