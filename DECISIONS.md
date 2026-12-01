@@ -227,7 +227,8 @@ and the tests, not here.
   and revocation are enforced on the next request; nothing is pushed to the browser. An Owner or
   Admin's approval also grants the membership, with the invited role or Viewer; if that grant
   fails, the person's next session check makes it. An admitted person still without a membership
-  (operator-granted evidence or an operator approval) joins explicitly, with the invited role or
+  (operator-granted evidence, an operator approval, or an approver deleted before the retry) joins
+  explicitly, with the invited role or
   Viewer, never Owner. A suspended member
   cannot rejoin this way, and approval never restores them; only an Owner or Admin restores them. A new identity always needs a fresh approval.
 - Product invitations are emailed, with a seven-day lifetime. The product keeps the acceptance
