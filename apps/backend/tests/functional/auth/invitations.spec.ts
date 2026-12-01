@@ -90,6 +90,7 @@ test.group('company invitations', (group) => {
   test('an emailed invitation previews without spending, accepts once into its role and is admitted at once', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     using mail = captureMail()
     const ownerUser = await User.findOrFail(await company())
@@ -157,7 +158,8 @@ test.group('company invitations', (group) => {
     assert.isTrue(admitted.body().data.emailVerified)
     assert.isTrue(admitted.body().data.admission.admitted)
     assert.isFalse(admitted.body().data.membershipRequired)
-    assert.deepInclude(await db.from('account_admissions').where('user_id', userId).first(), {
+    await dbAssert.assertHas('account_admissions', {
+      user_id: userId,
       approval_status: 'approved',
       approval_actor_id: ownerUser.id,
       invited_role: 'editor',
