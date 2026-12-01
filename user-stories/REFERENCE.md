@@ -152,7 +152,9 @@ first company assigns Owner after the admission and installation checks.
 - An Owner or Admin's approval
   [grants the membership](../apps/backend/app/services/membership/admission_membership_service.ts#L61)
   after the decision commits, unless no company exists, admission still refuses the person or any
-  membership row exists. If that grant fails the approval stands.
+  membership row exists. If that grant fails the approval stands, and the person's next session read
+  [retries it](../apps/backend/app/services/membership/admission_membership_service.ts#L76) with
+  the approver from the admission record.
 - An admitted identity without a membership in the existing company can
   [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L38).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership

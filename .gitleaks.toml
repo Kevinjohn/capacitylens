@@ -33,6 +33,8 @@ regexes = [
   '''^zKXHe-Ahdb7aPK1ylAJlRgTefktEaACi$''',
   # Fixed idempotency key for the invalid multiple-owner test, not an authentication credential.
   '''^ownership-broken-owner-key-0001$''',
+  # The ownership notification test replays this exact request identifier.
+  '''^ownership-notify-key-0001$''',
   # Fictional test-account passwords in historical backend fixtures (account deletion and the
   # development bootstrap). Exact matching keeps other passwords in those files reportable.
   '''^nightwing-secret-2026$''',

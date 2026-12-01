@@ -13,7 +13,7 @@ As an eligible signed-in person, I want to request admission and check the decis
 - A person who accepted an Owner or Admin's invitation never sees this screen: acceptance records the inviter's approval.
 - The limited screen shows a domain refusal first, then a decline or withdrawal. These states offer **Sign out** and the relevant access message.
 - An eligible person sees **Ask for access** and **Check again**. Once requested, the waiting message and **Check again** remain. A failed request shows an error.
-- Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. An Owner or Admin's approval also grants the membership, so **Check again** opens the company. After an operator approval, or if that grant failed, the next step depends on their [current membership or installation setup](../account/US-ACCOUNT-09-limited-access.md#user-flow).
+- Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. An Owner or Admin's approval also grants the membership, so **Check again** opens the company; if that grant failed, **Check again** grants it. After an operator approval, the next step depends on their [current membership or installation setup](../account/US-ACCOUNT-09-limited-access.md#user-flow).
 
 ## User flow
 
@@ -48,4 +48,4 @@ flowchart TD
 
 See [Join after admission](../account/US-ACCOUNT-09-limited-access.md#code-flow) for the session gates and membership write.
 
-**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L86)
+**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L87)

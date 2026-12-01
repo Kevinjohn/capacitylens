@@ -48,8 +48,8 @@ export class AdmissionDecisionService {
    * Applies an Owner or Admin admission decision to an account. Account Admission checks the
    * caller's authority before it looks the account up, so a caller without it is refused with 403
    * whether or not the account exists. An approval also grants the company membership, after the
-   * decision has committed; if that grant fails the approval still stands and the person can join
-   * from the membership step.
+   * decision has committed; if that grant fails the approval still stands and the person's next
+   * session read grants it (`AdmissionMembershipService.grantMembershipMissedOnApproval`).
    */
   async decide(input: {
     actorId: string | number
@@ -84,7 +84,7 @@ export class AdmissionDecisionService {
         this.#admissionMemberships.grantMembershipOnApproval(userId, String(actorId), trx)
       )
     } catch (error) {
-      // The approval has committed; the person can still join from the membership step.
+      // The approval has committed; the person's next session read retries the grant.
       logger.warn(
         { code: 'ADMISSION_MEMBERSHIP_GRANT_FAILED', err: error },
         'Membership grant after approval failed'
