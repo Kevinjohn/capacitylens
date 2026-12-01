@@ -77,9 +77,12 @@ describe('Company access recovery', () => {
     expect(screen.getByText('Signed in as selina.kyle@wayne.example.')).toBeInTheDocument()
     expect(document.title).toBe('No company access · CapacityLens')
     const checkAgain = screen.getByRole('button', { name: 'Check again' })
+    const revision = useStore.getState().membershipRevision
     fireEvent.click(checkAgain)
     fireEvent.click(checkAgain)
     expect(auth.refreshAuth).toHaveBeenCalledOnce()
+    // The company list re-reads, so a restored membership leaves this screen.
+    expect(useStore.getState().membershipRevision).toBe(revision + 1)
     await waitFor(() => expect(checkAgain).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledOnce())

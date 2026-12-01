@@ -54,8 +54,9 @@ export class AdmissionMembershipService {
   /**
    * Gives a person an Owner or Admin has just approved their membership, so they enter the
    * application without a separate join step and appear in Members at once. Does nothing before
-   * the company exists, while the person is still not admitted (an unconfirmed or refused address),
-   * or when any membership row exists: a suspended one is never restored by approval.
+   * the company exists, while Account Admission still refuses the person (for example an address
+   * outside the allowed domains), or when any membership row exists: a suspended one is never
+   * restored by approval. The address confirmation is not checked here; sign-in still requires it.
    */
   async grantMembershipOnApproval(userId: string, actorId: string, trx: TransactionClientContract) {
     const companyId = await this.#installationCompany.getInstallationCompanyId(trx)

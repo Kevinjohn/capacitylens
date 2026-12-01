@@ -50,6 +50,8 @@ function CompanyAccessRecoveryCard({ message }: { message: string }) {
     inFlight.current = true
     setChecking(true)
     try {
+      // A restored membership shows only in the company list, which re-reads on a new revision.
+      useStore.getState().invalidateMemberships()
       await refreshAuth()
     } finally {
       inFlight.current = false
