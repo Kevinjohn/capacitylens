@@ -3,14 +3,15 @@
 As an eligible signed-in person, I want to request admission and check the decision so that I know when I can access the company.
 
 **Status:** Current
-**Access:** Signed-in person with a confirmed, allowed address and invitation evidence, eligible to request or waiting for approval.
+**Access:** Signed-in person with a confirmed, allowed address who joined without an Owner or Admin's invitation (open sign-up or an operator invitation), eligible to request or waiting for approval.
 **Entry:** Waiting for access → Ask for access or Check again
 **Documentation:** [Join your team](../../docs-src/using/join-your-team.md); [Sign-in and access](../../docs-src/sign-in/index.md#when-you-see-a-limited-screen)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts)
 
 ## Acceptance criteria
 
-- The limited screen shows a domain refusal first, then an invitation requirement, then a decline or withdrawal. These states offer **Sign out** and the relevant access message.
+- A person who accepted an Owner or Admin's invitation never sees this screen: acceptance records the inviter's approval.
+- The limited screen shows a domain refusal first, then a decline or withdrawal. These states offer **Sign out** and the relevant access message.
 - An eligible person sees **Ask for access** and **Check again**. Once requested, the waiting message and **Check again** remain. A failed request shows an error.
 - Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. With approval, the person's next step depends on their [current membership or installation setup](../account/US-ACCOUNT-09-limited-access.md#user-flow).
 
@@ -18,7 +19,7 @@ As an eligible signed-in person, I want to request admission and check the decis
 
 ```mermaid
 flowchart TD
-  screen["Read current status on Waiting for access"] -->|Domain refused, invitation missing, declined or withdrawn| reason["Read the relevant instruction"]
+  screen["Read current status on Waiting for access"] -->|Domain refused, declined or withdrawn| reason["Read the relevant instruction"]
   screen -->|Eligible to ask| request["Ask for access"]
   screen -->|Eligible or waiting| check["Check again"]
   request -->|Accepted| recheck["Refresh status"]
@@ -32,7 +33,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  gate["AuthProvider renders AdmissionStep using the accepted admission summary"] --> state{"Domain, invitation or approval refusal?"}
+  gate["AuthProvider renders AdmissionStep using the accepted admission summary"] --> state{"Domain or approval refusal?"}
   state -->|Yes| reason["AdmissionStep renders the first applicable refusal"]
   state -->|No| buttons["Offer Check again, and Ask for access only before request"]
   buttons -->|Ask for access| send["authApi.requestAdmission calls AdmissionRequestsController.store on the limited route"]

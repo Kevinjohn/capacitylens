@@ -18,8 +18,7 @@ export class DevelopmentBootstrapService {
       'The development bootstrap identity exists but is not admitted.',
       'Set CAPACITYLENS_CREATE_ADMIN_ADMIN=false, start the server, sign in, and inspect GET /api/v1/admission.',
       'Verify this is the identity created by the interrupted local bootstrap, then stop the server.',
-      'Run only the command for each unmet requirement before restarting normally:',
-      'node ace.js admission:grant-invitation admin@admin.admin --role admin',
+      'Approve it before restarting normally:',
       'node ace.js admission:approve admin@admin.admin',
       'Do not run operator commands while the server is running.',
       'The bootstrap never changes an existing password.',
@@ -29,7 +28,6 @@ export class DevelopmentBootstrapService {
   /** Preserves the committed identity when admission setup needs operator recovery. */
   async recordBootstrapAdmission(email: string) {
     try {
-      await admission.operator.grantInvitation({ email, role: 'admin' })
       await admission.operator.approve({ email })
     } catch (cause) {
       throw new Error(this.buildBootstrapRecoveryMessage(), { cause })

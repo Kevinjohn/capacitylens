@@ -1,5 +1,6 @@
 import type { ApiClient, ApiRequest, ApiResponse } from '@japa/api-client'
-import admission from '@kevinjohn/adonisjs-account-admission/services/main'
+import db from '@adonisjs/lucid/services/db'
+import { withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
 import User from '#models/user'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity } from '#tests/helpers/identities'
@@ -27,9 +28,15 @@ export async function company() {
   return User.findOrFail(ownerId)
 }
 
-/** A confirmed identity with operator invitation evidence for `role`, waiting for approval. */
+/**
+ * A confirmed identity with invitation evidence for `role`, waiting for approval: what an accepted
+ * invitation leaves when its inviter cannot approve, such as one whose own approval was revoked.
+ */
 export async function invitedIdentity(role: string) {
   const userId = await createIdentity(person, { password, admitted: false })
-  await admission.operator.grantInvitation({ email: person, role })
+  const invitation = { id: null, email: person, role, inviterId: null, scope: null }
+  await db.transaction((trx) =>
+    withInvitationEvidence()({ id: userId } as never, invitation as never, trx)
+  )
   return userId
 }

@@ -31,12 +31,15 @@ account service or database.
 - **Admission decisions.** CapacityLens supplies the live actor and target permission rules.
   Account Admission evaluates those rules with the actor's admission. The **Waiting for approval**
   panel offers **Approve** and **Decline**. The server decision endpoint also accepts revocation.
-  Admission needs both invitation evidence and approval, plus an allowed email domain if
-  `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` is set.
-- **Grant and join.** The operator command `admission:grant-invitation` finds an existing account by
-  email and can record evidence before address verification. A person without a membership can join
-  with the assignable role in that evidence, or Viewer, after verifying the address and meeting the
-  configured admission requirements. A suspended member needs a manager to restore their membership.
+  Admission needs approval, plus an allowed email domain if `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` is
+  set. `withInvitationEvidence(..., { approve: true })` records the inviter's approval on
+  acceptance, and the callbacks provider uses it only while Access Control's `manageInvitation`
+  still lets the inviter send that invitation; an operator invitation, or one from an inviter since
+  demoted, suspended or no longer admitted, leaves the account waiting. Invitation evidence is optional, so the package's `admission:grant-invitation` command
+  is disabled; the operator approves a waiting account with `admission:approve`.
+- **Join.** A person without a membership can join with the assignable role in recorded invitation
+  evidence, or Viewer, after verifying the address and meeting the configured admission
+  requirements. A suspended member needs a manager to restore their membership.
 - **Credential changes.** `onCredentialsChangedTransaction` records the change against every company
   the identity belongs to.
 
@@ -50,16 +53,18 @@ reset-completion and account-deletion notices carry no bearer. Sending an invita
 `CAPACITYLENS_MAIL_HOST` is refused with `E_MAIL_UNAVAILABLE`. Production links require an HTTPS
 public origin.
 
-Account Admission evaluates invitation evidence, approval and any allowed-domain restriction.
+Account Admission evaluates approval and any allowed-domain restriction. Accepting an Owner or
+Admin's invitation records invitation evidence and that inviter's approval in one transaction.
 CapacityLens configures those requirements and supplies the rules for who can make decisions.
 
 ## First identity
 
-The operator command `node ace.js admission:bootstrap <email> --role=viewer` prints a
+The operator command `node ace.js admission:bootstrap <email>` prints a
 one-time link for an unscoped invitation. Account Admission stores approval waiting for that
 invitation in the same transaction as issuance. Acceptance attaches that approval to the new
-identity, and any configured domain restriction still applies. The Viewer role is invitation
-evidence. The eligible first identity becomes Owner when they create the company.
+identity, and any configured domain restriction still applies. The invitation's default Owner role
+is evidence only and grants nothing. The eligible first identity becomes Owner when they create
+the company.
 
 ## Member-to-resource links
 

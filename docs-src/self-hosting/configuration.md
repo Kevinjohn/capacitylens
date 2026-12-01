@@ -31,14 +31,14 @@ Everyone signs in with an email address and password. Every persisted installati
 sign-in. The first identity comes from a one-time setup link printed on the server:
 
 ```bash
-node ace.js admission:bootstrap owner@example.com --role=viewer
+node ace.js admission:bootstrap owner@example.com
 ```
 
 Run it as the service user from `apps/backend/build` with the service environment. See
 [the setup-link command](/self-hosting/install-without-docker#_5-open) for the complete invocation.
 The person who accepts the link chooses a password, creates the company and becomes its Owner.
-Everyone after that needs invitation evidence and approval from an Owner or Admin. Each
-installation serves one company.
+Everyone after that needs approval from an Owner or Admin: accepting their invitation records it,
+and anyone else asks for it. Each installation serves one company.
 
 Set `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` to a comma-separated list, for example
 `example.com,example.org`, to also require one of those address domains. Unset, any invited address
@@ -47,9 +47,8 @@ may join.
 Keep `CAPACITYLENS_ALLOW_OPEN_SIGN_UP` unset unless you intentionally enable the sign-up API.
 The sign-in screen has no self-service sign-up control, and the server refuses open sign-up until
 the first company exists. A person who signs up through that API still needs a confirmed
-address, invitation evidence and approval before joining. Confirmation can accept a matching
-pending invitation and record its evidence. If evidence is still missing, the operator can
-record it after the address is confirmed.
+address and approval from an Owner or Admin before joining. When no Owner or Admin can decide,
+the operator can approve the account with `admission:approve`.
 
 SQL audit records remain active for every installation; no setting disables them.
 

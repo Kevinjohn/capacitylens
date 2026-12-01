@@ -17,7 +17,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 
 // The invitation route renders before sign-in. The server owns the token, fixes the address and
-// grants membership; an Owner or Admin still approves the new identity before it sees company data.
+// grants membership; an Owner or Admin's invitation also records their approval of the new identity.
 
 type State =
   | { kind: 'checking' }

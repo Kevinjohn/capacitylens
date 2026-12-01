@@ -80,14 +80,19 @@ function SignInView(props: SignInViewProps) {
               hadUnsavedChanges={props.hadUnsavedChanges}
               needsSetup={props.needsSetup}
             />
-            <SignInForm
-              passwordAutoFocus
-              busy={props.busy}
-              error={props.error}
-              ids={props.ids}
-              passwordSignIn={props.passwordSignIn}
-            />
-            {props.passwordResetEmail && <ForgotPassword />}
+            {/* With no identity yet nobody can sign in; the setup link is the only way forward. */}
+            {!props.needsSetup && (
+              <>
+                <SignInForm
+                  passwordAutoFocus
+                  busy={props.busy}
+                  error={props.error}
+                  ids={props.ids}
+                  passwordSignIn={props.passwordSignIn}
+                />
+                {props.passwordResetEmail && <ForgotPassword />}
+              </>
+            )}
           </CardContent>
         </Card>
       </main>

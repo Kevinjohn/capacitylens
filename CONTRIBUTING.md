@@ -64,15 +64,14 @@ The development bootstrap uses the reserved local identity `admin@admin.admin`. 
 that this identity exists but is not admitted, do not reset its password or adopt an account by email
 alone. First set `CAPACITYLENS_CREATE_ADMIN_ADMIN=false` temporarily and start the local server.
 Sign in as the reserved identity and inspect `GET /api/v1/admission`. Confirm the identity came from an
-interrupted bootstrap in this local database. Stop the development server before running only the
-command for an unmet requirement from `apps/backend/`:
+interrupted bootstrap in this local database. Stop the development server before approving it from
+`apps/backend/`:
 
 ```bash
-node ace.js admission:grant-invitation admin@admin.admin --role admin
 node ace.js admission:approve admin@admin.admin
 ```
 
-These commands preserve the existing identity and password. If you cannot verify the identity's
+This command preserves the existing identity and password. If you cannot verify the identity's
 origin, stop and use a fresh local database instead of changing its admission. Restart with
 `CAPACITYLENS_CREATE_ADMIN_ADMIN=true` after the required admission steps succeed.
 

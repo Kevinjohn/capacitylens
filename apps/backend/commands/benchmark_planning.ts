@@ -167,7 +167,6 @@ export default class BenchmarkPlanning extends OperatorCommand {
         { client: trx }
       )
     )
-    await admission.operator.grantInvitation({ email, role: 'admin' })
     await admission.operator.approve({ email })
     // The Kit runner holds the writer lock the membership write relies on.
     await new TransactionManager(db).run(async (trx) => {
