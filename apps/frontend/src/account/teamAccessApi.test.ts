@@ -19,9 +19,9 @@ vi.mock('@/api/fetchApi', () => ({
   API_BULK_TIMEOUT_MS: 120_000,
 }))
 
-import { MutationObserver, QueryClient } from '@tanstack/react-query'
+import { MutationObserver, QueryClient, onlineManager } from '@tanstack/react-query'
 import type { MutationObserverOptions } from '@tanstack/react-query'
-import { api } from '@/api/queryClient'
+import { api, queryClient } from '@/api/queryClient'
 import { resolveRefusalMessage, teamAccessApi } from './teamAccessApi'
 import type { FetchRequest } from '@/test/fetchRequests'
 
@@ -226,6 +226,22 @@ describe('teamAccessApi invitation creation', () => {
     })
     const [sent] = await mocks.requests.read()
     expect(JSON.parse(String(sent?.body))).toEqual(input)
+  })
+})
+
+describe('teamAccessApi writes while the browser reports offline', () => {
+  afterEach(() => onlineManager.setOnline(true))
+
+  it('sends the write and answers it instead of pausing until reconnection', async () => {
+    onlineManager.setOnline(false)
+    mocks.reply.mockReturnValue(json({ id: 1, emailed: true }, 201))
+    const observer = new MutationObserver(queryClient, api.api.invitations.store.mutationOptions())
+    const input = { companyId: 'a1', role: 'editor' as const, email: 'selina@wayne.test' }
+
+    await expect(
+      teamAccessApi.createInvitation((variables) => observer.mutate(variables), input)
+    ).resolves.toEqual({ kind: 'ok', status: 201, value: { emailed: true } })
+    expect(await mocks.requests.read()).toHaveLength(1)
   })
 })
 

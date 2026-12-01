@@ -20,8 +20,13 @@ export interface ApiQueryScope {
   masqueradeGeneration: number
 }
 
-/** The shared cache used by the application and its API query hooks. */
-export const queryClient = new QueryClient()
+/**
+ * The shared cache used by the application and its API query hooks. A write is sent even when the
+ * browser reports offline, so it fails visibly instead of pausing until reconnection.
+ */
+export const queryClient = new QueryClient({
+  defaultOptions: { mutations: { networkMode: 'always' } },
+})
 
 /** The session check's key. It belongs to no user or company scope, so scope clears keep it. */
 export const AUTH_STATUS_QUERY_KEY = ['auth', 'status'] as const
