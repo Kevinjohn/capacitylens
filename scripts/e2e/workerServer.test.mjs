@@ -116,6 +116,30 @@ test(
   }
 )
 
+test('retrying failed proxy cleanup does not probe a retired launcher group', async (t) => {
+  const server = await startWorkerServer()
+  const close = server.proxy.close
+  const refused = new Error('proxy cleanup unavailable')
+  const fault = t.mock.method(server.proxy, 'close', async () => {
+    await close()
+    throw refused
+  })
+  try {
+    await assert.rejects(server.stop(), (error) => error === refused)
+  } finally {
+    fault.mock.restore()
+  }
+
+  const signalGroup = t.mock.method(process, 'kill', () => {
+    assert.fail('an exited launcher group must not be signalled or probed')
+  })
+  try {
+    await server.stop()
+  } finally {
+    signalGroup.mock.restore()
+  }
+})
+
 test('auth baseline waits for the administrator to confirm their address and be approved', () => {
   const database = new DatabaseSync(':memory:')
   const email = 'bruce.wayne@dailyplanet.example'

@@ -84,13 +84,20 @@ function removeDatabase(databasePath: string, launcherPid: number | undefined) {
   if (launcherPid !== undefined) rmSync(`${databasePath}.group-${launcherPid}`, { force: true })
 }
 
-async function stopLauncher(child: ChildProcess, target: ServerTarget, graceMs?: number) {
-  await terminateProcessTree(child, graceMs === undefined ? undefined : { graceMs })
-  if (isProcessTreeRunning(child))
-    throw new Error(
-      `The E2E API process group ${child.pid} did not exit. Its database was retained.`
-    )
-  removeDatabase(target.databasePath, child.pid)
+function createLauncherCleanup(child: ChildProcess, target: ServerTarget) {
+  let exited = false
+  return async (graceMs?: number) => {
+    if (!exited) {
+      await terminateProcessTree(child, graceMs === undefined ? undefined : { graceMs })
+      if (isProcessTreeRunning(child))
+        throw new Error(
+          `The E2E API process group ${child.pid} did not exit. Its database was retained.`
+        )
+      // A file or proxy cleanup retry must never probe the retired group ID.
+      exited = true
+    }
+    removeDatabase(target.databasePath, child.pid)
+  }
 }
 
 /**
@@ -197,23 +204,24 @@ export async function startWorkerServer({
     for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
       const apiPort = await nextApiPort()
       const { child, ready } = launch(apiPort, proxy, target)
+      const stopLauncher = createLauncherCleanup(child, target)
       try {
         await ready()
       } catch (error) {
         lastError = error
-        await stopLauncher(child, target)
+        await stopLauncher()
         continue
       }
       try {
         prepareServerTemplate(target)
         configureServerTarget(target)
       } catch (error) {
-        await stopLauncher(child, target, 10_000)
+        await stopLauncher(10_000)
         throw error
       }
       let stopping: Promise<void> | undefined
       const stop = () =>
-        (stopping ??= stopLauncher(child, target, 10_000)
+        (stopping ??= stopLauncher(10_000)
           .finally(() => proxy.close())
           .catch((error: unknown) => {
             stopping = undefined
