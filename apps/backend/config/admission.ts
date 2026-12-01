@@ -17,8 +17,9 @@ const domains = (env.get('CAPACITYLENS_ALLOWED_EMAIL_DOMAINS') ?? '')
 /**
  * Every person needs an Owner or Admin approval. Accepting an Owner or Admin invitation records
  * that approval (see the callbacks provider); an open sign-up asks for it with Request admission.
- * Bootstrap records the first identity's approval. The product's rules come from the `capacitylens.admission_rules` binding the callbacks provider
- * registers. They are resolved when a callback runs, never while the container builds admission.
+ * Bootstrap records the first identity's approval. The product's rules come from the
+ * `capacitylens.admission_rules` binding the callbacks provider registers. They are resolved when
+ * a callback runs, never while the container builds admission.
  */
 export default defineConfig((app) => {
   const admissionRules = () => app.container.make('capacitylens.admission_rules')
