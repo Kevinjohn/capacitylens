@@ -404,10 +404,11 @@ removed entry retires its number.
     `/health/ready`.
 28. Retired. The root `package.json` sets `@adonisjs/prettier-config` unchanged (TOOL-2).
 29. Retired (#2550). The `dbAssertions` plugin is registered in `tests/bootstrap.ts`.
-30. `ConfigurationProvider.start` checks the database schema against the shipped migrations and
-    creates the development bootstrap credential, skipped in warmup mode and in console commands
-    (SVC-6, SVC-7). This one-off start-up database check fits neither a preload file, which opens
-    no database, nor a provider, which does no one-off setup; the conflict is
+30. **Aligning (Kevinjohn/oss-adonisjs-code-conventions#32).** `ConfigurationProvider.start`
+    checks the database schema against the shipped migrations and creates the development
+    bootstrap credential, skipped in warmup mode and in console commands (SVC-6, SVC-7). This
+    one-off start-up database check fits neither a preload file, which opens no database, nor a
+    provider, which does no one-off setup; the conflict is
     Kevinjohn/oss-adonisjs-code-conventions#32.
 31. `.env.test` holds every fixed test value (CFG-8). `bin/test.ts` sets only what each run
     computes: the port-lane address variables, the lane's database path and a generated `APP_KEY`,
@@ -416,7 +417,8 @@ removed entry retires its number.
 32. Retired. The licence file is `LICENSE.md` (TOOL-6).
 33. Retired (#2553). Controller `catch` blocks throw product exceptions so every error response
     reaches the exception handler.
-34. Retired (#2554). The health check controllers are single action controllers.
+34. Retired (#2554). HealthChecksController serving `/health/live` and `/health/ready` follows
+    `OPS-6` and `CTL-2` (Draft 16).
 35. Sessions use the database store in every environment, tests included; `.env.test` does not
     set `SESSION_DRIVER=memory`, because the Account Kit session protection in
     `config/session.ts` accepts only the database store. The `loginAsSession` test plugin signs
