@@ -71,7 +71,6 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-masquerade/account-kit/provider'),
     () => import('@kevinjohn/adonisjs-access-control/access_control_provider'),
     () => import('@kevinjohn/adonisjs-lucid-soft-delete/lucid_soft_delete_provider'),
-    () => import('#providers/configuration_provider'),
     { file: () => import('#providers/maintenance_provider'), environment: ['web'] },
     () => import('#providers/api_provider'),
     () => import('@kevinjohn/adonisjs-sqlite-backup/sqlite_backup_provider'),
@@ -94,6 +93,7 @@ export default defineConfig({
     () => import('#start/kernel'),
     () => import('#start/validator'),
     () => import('#start/events'),
+    { file: () => import('#start/startup_checks'), environment: ['web', 'test'] },
   ],
 
   /*

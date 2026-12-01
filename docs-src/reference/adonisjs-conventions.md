@@ -455,8 +455,7 @@ Source: [Dependency injection](https://docs.adonisjs.com/guides/concepts/depende
   code. The masquerade runtime is registered only under the name `masquerade.runtime`, so it is
   resolved with `app.container.make` when it is used rather than injected by class.
 - Write a provider only for container bindings, framework extensions, or work that must start and
-  stop with the application. One-off setup is a preload file. The start-up schema check in
-  `ConfigurationProvider.start` is the exception (departure 30).
+  stop with the application. One-off setup is a preload file.
 - In a provider: `register` only binds and is synchronous; `boot` configures; `start` also runs
   during codegen, so anything that connects or spawns is guarded by `app.getMode()`; long-running
   work starts in `ready` and stops in `shutdown`.
