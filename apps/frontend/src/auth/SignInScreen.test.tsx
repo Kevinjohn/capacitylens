@@ -19,6 +19,7 @@ vi.mock('./authApi', () => ({
 
 import { SignInScreen } from './SignInScreen'
 import { m } from '@/i18n'
+import { MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/')
@@ -256,9 +257,11 @@ describe('SignInScreen — open sign-up', () => {
     expect(await screen.findByTestId('sign-up-sent')).toHaveTextContent(
       m.sign_up_check_email({ email: 'clark@wayne.example' })
     )
+    expect(screen.queryByTestId('sign-in-mode')).not.toBeInTheDocument()
     expect(signUp).toHaveBeenCalledWith({ name: 'Clark Kent', email: 'clark@wayne.example' })
     fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }))
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-up-mode')).toBeInTheDocument()
   })
 
   it('says when the confirmation email could not be sent', async () => {
@@ -296,6 +299,11 @@ describe('SignInScreen — open sign-up', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'clark@wayne.example' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(screen.getByRole('alert')).toHaveTextContent(m.invite_err_name_required())
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: 'a'.repeat(MAX_NAME_LENGTH + 1) },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(m.validation_text_too_long())
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clark Kent' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-address' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
