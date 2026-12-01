@@ -5,7 +5,7 @@ import app from '@adonisjs/core/services/app'
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 
-test.group('configuration provider', () => {
+test.group('development bootstrap service', () => {
   test('git ignores the default and operator runtime database files', ({ assert }) => {
     const ignored = (path: string) => {
       try {

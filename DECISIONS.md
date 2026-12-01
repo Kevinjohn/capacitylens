@@ -404,12 +404,9 @@ removed entry retires its number.
     `/health/ready`.
 28. Retired. The root `package.json` sets `@adonisjs/prettier-config` unchanged (TOOL-2).
 29. Retired (#2550). The `dbAssertions` plugin is registered in `tests/bootstrap.ts`.
-30. **Aligning (Kevinjohn/oss-adonisjs-code-conventions#32).** `ConfigurationProvider.start`
-    checks the database schema against the shipped migrations and creates the development
-    bootstrap credential, skipped in warmup mode and in console commands (SVC-6, SVC-7). This
-    one-off start-up database check fits neither a preload file, which opens no database, nor a
-    provider, which does no one-off setup; the conflict is
-    Kevinjohn/oss-adonisjs-code-conventions#32.
+30. Retired (Kevinjohn/oss-adonisjs-code-conventions#32). Startup schema integrity and development
+    bootstrap checks run from a `start/` preload scoped to `['web', 'test']` in `adonisrc.ts` (SVC-6,
+    SVC-7, CFG-6).
 31. `.env.test` holds every fixed test value (CFG-8). `bin/test.ts` sets only what each run
     computes: the port-lane address variables, the lane's database path and a generated `APP_KEY`,
     and it drops three shell variables so the `.env.test` values win. Port lanes stay, so these
