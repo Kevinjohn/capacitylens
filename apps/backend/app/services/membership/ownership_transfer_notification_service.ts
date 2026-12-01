@@ -34,17 +34,13 @@ export class OwnershipTransferNotificationService {
     results.forEach((result, index) => {
       const notice = notices[index]
       if (result.status === 'fulfilled') return
-      const reason: unknown = result.reason
-      // The error itself is not logged: an SMTP reply can quote the recipient's address.
-      const errorCode =
-        reason instanceof Error && 'code' in reason && typeof reason.code === 'string'
-          ? reason.code
-          : undefined
+      // The logger's `err` serializer keeps the error class and code, never the message, which
+      // for an SMTP failure can quote the recipient's address.
       logger.warn(
         {
           code: 'OWNERSHIP_TRANSFER_NOTIFICATION_FAILED',
           recipientRole: notice.recipientRole,
-          errorCode,
+          err: result.reason,
         },
         'Ownership transfer notification failed'
       )
