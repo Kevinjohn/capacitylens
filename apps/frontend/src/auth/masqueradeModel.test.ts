@@ -87,6 +87,40 @@ describe('MasqueradeModel', () => {
     expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
   })
 
+  it('navigates to the schedule once the member projection is active', async () => {
+    const { model } = createHarness()
+    const navigate = vi.fn(() => {
+      expect(useStore.getState().masquerade.kind).toBe('active')
+    })
+    await expect(model.start(state.companyId, state.targetUserId, navigate)).resolves.toBe(true)
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/')
+  })
+
+  it('does not navigate when the start is refused, fails or cannot load the projection', async () => {
+    const navigate = vi.fn()
+    const busy = createHarness({ suspend: vi.fn(() => null) })
+    await expect(busy.model.start(state.companyId, state.targetUserId, navigate)).resolves.toBe(
+      false
+    )
+    const refused = createHarness({
+      api: {
+        status: vi.fn(async (): Promise<MasqueradeStatus> => inactiveStatus),
+        start: vi.fn(async () => {
+          throw new Error('denied')
+        }),
+        end: vi.fn(async () => {}),
+      },
+    })
+    await expect(refused.model.start(state.companyId, state.targetUserId, navigate)).resolves.toBe(
+      false
+    )
+    const unprojected = createHarness({ reproject: vi.fn(async () => false) })
+    await expect(
+      unprojected.model.start(state.companyId, state.targetUserId, navigate)
+    ).resolves.toBe(false)
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('stays suspended and starting when projection fails after a successful start', async () => {
     const { model, resume } = createHarness({ reproject: vi.fn(async () => false) })
     await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(false)

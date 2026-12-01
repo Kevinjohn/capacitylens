@@ -1,6 +1,7 @@
 import { requireCreated } from '@/test/requireCreated'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import type { startMasquerade } from '@/auth/companyTransition'
 import userEvent from '@testing-library/user-event'
 
 import { resetStoreWithCompany, DEFAULT_COMPANY_ID, makeResourceDraft } from '@/test/fixtures'
@@ -20,7 +21,7 @@ import {
 import type { RawMember } from '@/test/MembersSectionTestKit'
 
 const companyTransitionMocks = vi.hoisted(() => ({
-  startMasquerade: vi.fn(async () => true),
+  startMasquerade: vi.fn<typeof startMasquerade>(async () => true),
 }))
 
 vi.mock('@/auth/companyTransition', () => ({
@@ -128,8 +129,13 @@ describe('MembersSection — admin affordances', () => {
     await user.click(within(dialog).getByRole('button', { name: 'View as member' }))
     expect(companyTransitionMocks.startMasquerade).toHaveBeenCalledWith(
       DEFAULT_COMPANY_ID,
-      'theeditor'
+      'theeditor',
+      expect.any(Function)
     )
+    // The callback is the router's: starting from Team & access lands on the schedule.
+    const navigate = companyTransitionMocks.startMasquerade.mock.calls[0]?.[2]
+    act(() => navigate?.('/'))
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/$/)
   })
   it('names the member and waits for confirmation before suspending', async () => {
     const user = userEvent.setup()
