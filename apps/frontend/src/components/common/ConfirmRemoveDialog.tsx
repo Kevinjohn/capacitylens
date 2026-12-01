@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
@@ -28,13 +29,22 @@ export function ConfirmRemoveDialog<T>({
   onClose,
 }: ConfirmRemoveDialogProps<T>) {
   const setNotice = useStore((state) => state.setNotice)
+  const removalState = useRef<'idle' | 'removing'>('idle')
+  const [busy, setBusy] = useState(false)
   const confirm = async () => {
+    if (removalState.current === 'removing') return
+    removalState.current = 'removing'
+    setBusy(true)
     try {
       await remove(item)
-      onClose()
     } catch (error) {
       setNotice(resolveErrorMessage(error), 'error')
+      return
+    } finally {
+      removalState.current = 'idle'
+      setBusy(false)
     }
+    onClose()
   }
   return (
     <ConfirmDialog
@@ -49,7 +59,10 @@ export function ConfirmRemoveDialog<T>({
         void remove(item)
         onClose()
       }}
-      onCancel={onClose}
+      busy={busy}
+      onCancel={() => {
+        if (removalState.current === 'idle') onClose()
+      }}
     />
   )
 }

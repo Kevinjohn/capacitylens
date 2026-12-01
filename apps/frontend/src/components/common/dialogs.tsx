@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -20,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import { restoreFocus } from './focus'
 import { FormDirtyContext } from './formDirty'
 
@@ -187,21 +187,27 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = m.form_delete(),
+  busy = false,
   onConfirm,
   onCancel,
 }: {
   title: string
   message: ReactNode
   confirmLabel?: string
+  busy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }) {
-  const confirmingRef = useRef(false)
   return (
     <AlertDialog
       open
-      onOpenChange={(open) => {
-        if (!open && !confirmingRef.current) onCancel()
+      onOpenChange={(open, details) => {
+        if (open) return
+        if (busy) {
+          details.cancel()
+          return
+        }
+        onCancel()
       }}
     >
       <AlertDialogContent>
@@ -210,16 +216,10 @@ export function ConfirmDialog({
           <AlertDialogDescription render={<div>{message}</div>} />
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{m.form_cancel()}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="danger-soft"
-            onClick={() => {
-              confirmingRef.current = true
-              onConfirm()
-            }}
-          >
+          <AlertDialogCancel disabled={busy}>{m.form_cancel()}</AlertDialogCancel>
+          <Button type="button" variant="danger-soft" disabled={busy} onClick={onConfirm}>
             {confirmLabel}
-          </AlertDialogAction>
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

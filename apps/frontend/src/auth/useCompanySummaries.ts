@@ -160,7 +160,13 @@ export async function refreshCompanySummaries(requestOptions?: {
       completeness.value = value
     },
   })
-  if (list !== null && callerIsCurrent()) {
+  if (!callerIsCurrent()) {
+    useStore.getState().finishCompanySummariesRequest(requestId, 'idle')
+    return list
+  }
+  if (list === null) {
+    useStore.getState().finishCompanySummariesRequest(requestId, 'failed')
+  } else {
     const published = useStore
       .getState()
       .setCompanySummaries({ list, requestId, complete: completeness.value })

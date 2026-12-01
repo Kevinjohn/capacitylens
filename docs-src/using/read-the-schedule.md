@@ -157,7 +157,7 @@ With edit access, use **Undo** or **Redo** in the toolbar. The keyboard shortcut
 
 ## Open the company workspace
 
-When you open a protected page, the app checks your session first. Use **Try again** if that check fails. Once signed in, the workspace checks which company you can open. A missing or ambiguous company has its own access screen. An eligible **Account** page can open without a selected company. Schedule, Capacity Overview and Time off also wait for the company date. If the first planning read fails, the page content stays hidden and the planning alert explains the failure.
+When you open a protected page, the app checks your session first. Use **Try again** if that check fails. Once signed in, the workspace checks which company you can open. If that check fails or no company can be selected, **No company access** offers **Check again** and **Sign out**. An eligible **Account** page can open without a selected company. Schedule, Capacity Overview and Time off also wait for the company date. If the first planning read fails, the page content stays hidden and the planning alert explains the failure.
 
 ## Jump to a page with the command palette
 
