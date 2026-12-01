@@ -13,6 +13,7 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity, signUpAndInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
+import Company from '#models/company'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import type { ApiClient } from '@japa/api-client'
 import { firstError } from '#tests/helpers/http_errors'
@@ -537,7 +538,9 @@ test.group('atomic ownership transfer', (group) => {
     assert,
   }) => {
     const { ownerId, adminId, send } = await transferToAdmin(client)
-    await db.from('companies').where('id', 'a-studio').update({ name: 'Wayne <Enterprises> & Co' })
+    const company = await Company.findOrFail('a-studio')
+    company.name = 'Wayne <Enterprises> & Co'
+    await company.save()
     using mailer = mailWith('smtp.wayne.example')
 
     const completed = await send()
