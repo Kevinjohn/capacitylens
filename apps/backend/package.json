@@ -76,7 +76,7 @@
     "@adonisjs/static": "2.0.1",
     "@capacitylens/shared": "workspace:*",
     "@kevinjohn/adonisjs-access-control": "https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.7.0/kevinjohn-adonisjs-access-control-0.7.0.tgz",
-    "@kevinjohn/adonisjs-account-admission": "https://github.com/Kevinjohn/oss-adonisjs-account-admission/releases/download/v0.3.0/kevinjohn-adonisjs-account-admission-0.3.0.tgz",
+    "@kevinjohn/adonisjs-account-admission": "https://github.com/Kevinjohn/oss-adonisjs-account-admission/releases/download/v0.4.0/kevinjohn-adonisjs-account-admission-0.4.0.tgz",
     "@kevinjohn/adonisjs-account-kit": "https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.13.0/kevinjohn-adonisjs-account-kit-0.13.0.tgz",
     "@kevinjohn/adonisjs-confirm-action-with-password": "https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.9.0/kevinjohn-adonisjs-confirm-action-with-password-0.9.0.tgz",
     "@kevinjohn/adonisjs-request-deduplication": "https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.6.0/kevinjohn-adonisjs-request-deduplication-0.6.0.tgz",
