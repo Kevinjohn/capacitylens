@@ -174,6 +174,36 @@ test.group('company invitations', (group) => {
     assert.deepEqual(spent.body(), errorBody('E_INVALID_TOKEN', 'This link is invalid or expired.'))
   })
 
+  for (const change of [{ role: 'viewer' }, { status: 'suspended' }] as const) {
+    test(`an invitation from an Admin since changed to ${JSON.stringify(change)} leaves the invitee waiting`, async ({
+      client,
+      assert,
+    }) => {
+      using mail = captureMail()
+      await company()
+      const adminId = await member('diana.prince@wayne.example', 'admin')
+      const sent = await invite(client, await User.findOrFail(adminId), invitee)
+      sent.assertStatus(201)
+      await db.from('memberships').where('user_id', adminId).update(change)
+      const accepted = await accept(client, mail.tokenFor(invitee))
+      accepted.assertStatus(201)
+      const userId = (accepted.body().data as { user: { id: string } }).user.id
+      rememberSessionCookie(accepted)
+      const inviteeCookie = accepted.cookie('adonis-session')!.value as string
+      const session = await withSessionCookie(
+        client.visit('api.session.show'),
+        inviteeCookie
+      ).send()
+      assert.isFalse(session.body().data.admission.admitted)
+      const row = await db.from('account_admissions').where('user_id', userId).first()
+      assert.include(row, { invited_role: 'editor', approval_status: null })
+      await expectStatus(
+        withSessionCookie(client.visit('api.planning.show', { companyId }), inviteeCookie).send(),
+        403
+      )
+    })
+  }
+
   test('a company invitation is stored with its company and one without a company is refused', async ({
     client,
     assert,

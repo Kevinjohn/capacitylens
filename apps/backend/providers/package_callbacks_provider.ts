@@ -68,17 +68,28 @@ export default class PackageCallbacksProvider {
         onInvitationAccepted: (user, invitation, trx) =>
           membershipEffects.recordInvitationAccepted(user, invitation, trx),
       })
+      const recordEvidence = withInvitationEvidence(memberships.onInvitationAccepted)
+      const recordEvidenceAndApproval = withInvitationEvidence(memberships.onInvitationAccepted, {
+        approve: true,
+      })
       return {
         users,
         authorize: memberships.authorize,
         mapRegistrationFields: (data) => ({
           name: requireRegistrationDisplayName(data),
         }),
-        // Accepting an invitation also approves the account when the inviter's own approval stands,
-        // so an invited person enters the company without a second Request admission step.
-        onInvitationAccepted: withInvitationEvidence(memberships.onInvitationAccepted, {
-          approve: true,
-        }),
+        // Accepting an invitation also approves the account, so an invited person enters the company
+        // without a second Request admission step, but only while the inviter could still send it:
+        // an Admin demoted or suspended since sending leaves the invitee waiting for approval.
+        onInvitationAccepted: async (user, invitation, trx) => {
+          const inviter =
+            invitation.inviterId === null ? null : await users.findById(invitation.inviterId, trx)
+          const inviterMayApprove =
+            inviter !== null &&
+            (await memberships.authorize.manageInvitation(inviter, invitation, { trx }))
+          const accept = inviterMayApprove ? recordEvidenceAndApproval : recordEvidence
+          return accept(user, invitation, trx)
+        },
         onAccountDeletingTransaction: withAdmissionCleanup(
           membershipEffects.withDeletionRecords(memberships.onAccountDeletingTransaction)
         ),
