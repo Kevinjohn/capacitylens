@@ -7,11 +7,13 @@ import type {
   Page,
 } from '@playwright/test'
 import { clearAuthE2ECompanies, waitForAuthE2EBaseline } from './authTestKit'
+import { recordTestStart } from './browserTestKit'
 
 export { expect, type APIRequestContext, type Locator, type Page }
 
 type PageErrorObserver = { observePage: (page: Page) => void }
 type CapacityLensFixtures = {
+  testStart: void
   authCompanyIsolation: void
   newObservedContext: (options?: BrowserContextOptions) => Promise<BrowserContext>
   pageErrorObserver: PageErrorObserver
@@ -48,6 +50,15 @@ async function exposePlanningMutationBodies(context: BrowserContext) {
 
 /** Every browser spec fails if application code raises on any page registered with the fixture. */
 export const test = base.extend<CapacityLensFixtures>({
+  // First, so the landing wait can count the setup below against the test's timeout.
+  testStart: [
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use, testInfo) => {
+      recordTestStart(testInfo)
+      await use()
+    },
+    { auto: true },
+  ],
   authCompanyIsolation: [
     // Playwright requires a destructuring pattern for an automatic fixture with no inputs.
     // eslint-disable-next-line no-empty-pattern
