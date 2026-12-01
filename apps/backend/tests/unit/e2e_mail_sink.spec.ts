@@ -3,7 +3,12 @@ import { SMTPTransport } from '@adonisjs/mail/transports/smtp'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { mailedLinkToken, startMailSink, waitForMailedLink } from '@capacitylens/tooling/e2eMailbox'
+import {
+  mailboxCursor,
+  mailedLinkToken,
+  startMailSink,
+  waitForMailedLink,
+} from '@capacitylens/tooling/e2eMailbox'
 
 // The browser fixtures confirm open sign-up through this sink, so it must accept mail sent with
 // the transport settings in `config/mail.ts`: STARTTLS required, a verified certificate and login.
@@ -49,6 +54,38 @@ test.group('E2E mail sink', () => {
             timeout: 100,
           }),
         /No \/verify-email\/ link was mailed to bruce.wayne@wayne.example/
+      )
+      // Regex metacharacters in `destination` match literally rather than acting as wildcards.
+      await assert.rejects(
+        () =>
+          waitForMailedLink(directory, 'clark.kent@wayne.example', 'verify.email', {
+            timeout: 100,
+          }),
+        /No \/verify\.email\/ link was mailed to clark.kent@wayne.example/
+      )
+      // Passing `after` from `mailboxCursor` skips earlier messages to the same recipient.
+      const cursor = mailboxCursor(directory)
+      await assert.rejects(
+        () =>
+          waitForMailedLink(directory, 'clark.kent@wayne.example', 'verify-email', {
+            timeout: 100,
+            after: cursor,
+          }),
+        /No \/verify-email\/ link was mailed to clark.kent@wayne.example/
+      )
+      const secondLink = 'http://localhost:8887/verify-email/second-token'
+      await transport.send({
+        from: 'e2e@capacitylens.dev',
+        to: [{ address: 'Clark.Kent@wayne.example', name: 'Clark Kent' }],
+        subject: 'CapacityLens: Confirm your email address',
+        text: `Second link:\n\n${secondLink}\n`,
+      })
+      assert.equal(
+        await waitForMailedLink(directory, 'clark.kent@wayne.example', 'verify-email', {
+          timeout: 2000,
+          after: cursor,
+        }),
+        secondLink
       )
     } finally {
       await transport.close()

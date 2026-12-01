@@ -295,16 +295,19 @@ const LANDING_REPORT_MS = 5_000
 
 /** How long a page may take to show its destination before the landing wait reports what it shows
  * instead. The test's timeout also covers its setup and navigation, so the deadline is what is left
- * of it, less time for the report; a spec on the bare Playwright `test` falls back to a share of it. */
+ * of it, less time for the report; a spec on the bare Playwright `test` falls back to a share of it.
+ * A disabled test timeout (`0`, e.g. under `--debug`) stays disabled. */
 function landingTimeout(): number {
   const info = test.info()
+  if (info.timeout === 0) return 0
   const started = testStarts.get(info)
   if (started === undefined) return Math.max(info.timeout - 10_000, info.timeout / 2)
   return Math.max(1_000, info.timeout - (Date.now() - started) - LANDING_REPORT_MS)
 }
 
-/** The path, title and visible text of the page, which name the screen shown instead of the app. A
- * page that does not answer within the report's time is reported as unresponsive. */
+/** The path (with query string), title and visible text of the page, which name the screen shown
+ * instead of the app. A page that does not answer within the report's time is reported as
+ * unresponsive. */
 async function describeScreen(page: Page): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const unresponsive = new Promise<string>((resolve) => {
@@ -313,7 +316,7 @@ async function describeScreen(page: Page): Promise<string> {
   const read = page
     .evaluate(() => {
       const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim()
-      return `${location.pathname} titled "${document.title}": ${text.slice(0, 400) || '(no text)'}`
+      return `${location.pathname}${location.search} titled "${document.title}": ${text.slice(0, 400) || '(no text)'}`
     })
     .catch(
       (error: unknown) =>
