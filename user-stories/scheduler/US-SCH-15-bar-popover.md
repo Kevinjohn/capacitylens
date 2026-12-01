@@ -14,7 +14,7 @@ As an Editor, I want allocation details available on hover or focus so that I ca
 
 ## Acceptance criteria
 
-- In Work mode, hovering over or focusing an allocation bar opens its detail popover. Escape, blur, pointer leave or an editor’s pointer-down on the bar dismisses it, including a click below the drag threshold.
+- In Work mode, hovering over or focusing an allocation bar opens its detail popover. Escape, blur, pointer leave or an editor’s pointer-down on the bar dismisses it, including a click below the drag threshold. Hover and focus events during an active pointer gesture leave the popover closed through release.
 - The popover shows the activity name; **{project} · {client}** when both are available, or just the available project or client; the date range; hours per day (not in Blocks mode or for external resources); **Tentative** or **Completed** when applicable; **Series through {end}** for a repeating allocation; the Task when Show task field in schedule is on; and the Note when present.
 
 ## User flow
@@ -34,8 +34,10 @@ flowchart TD
 flowchart TD
   Layer["BarsLayer renders work bars for permitted Schedule readers"] --> Mode{"Work draw mode?"}
   Mode -->|Time off| Inert["Inert bars"]
-  Mode -->|Work| Open["AllocationBar hover or focus sets popoverOpen"]
-  Open --> View["AllocationBar gates TooltipRoot and BarPopover on open and idle"]
+  Mode -->|Work| Gesture{"Pointer gesture phase"}
+  Gesture -->|Armed or dragging| Close
+  Gesture -->|Idle| Open["AllocationBar hover or focus sets popoverOpen"]
+  Open --> View["AllocationBar opens TooltipRoot and BarPopover"]
   View --> Details["Render safe projected attribution, dates and details"]
   View -->|blur, pointer leave or Escape| Close["Clear popoverOpen"]
   View -->|Editor pointer-down before threshold| Close
@@ -47,6 +49,6 @@ Projected attribution may contain both client and project or just the one availa
 
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34)
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L113)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L420)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L487)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L227)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L434)
+- [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts)

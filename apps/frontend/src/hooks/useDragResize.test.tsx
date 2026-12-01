@@ -6,6 +6,7 @@ import type { DragMode } from '@/lib/gestureMath'
 
 interface HarnessProps {
   indexAtClientX?: (clientX: number) => number
+  onDragStart?: () => void
   onPreview?: (input: DragResizePreviewInput) => void
   onCommit: (
     mode: DragMode,
@@ -18,6 +19,7 @@ interface HarnessProps {
 
 function Harness({
   indexAtClientX = (x) => Math.floor(x / 48),
+  onDragStart,
   onPreview = vi.fn(),
   onCommit,
   onClick,
@@ -25,6 +27,7 @@ function Harness({
 }: HarnessProps) {
   const { onPointerDown } = useDragResize({
     indexAtClientX,
+    ...(onDragStart ? { onDragStart } : {}),
     onPreview,
     onCommit,
     ...(onClick ? { onClick } : {}),
@@ -63,6 +66,31 @@ beforeEach(() => {
 })
 
 describe('useDragResize', () => {
+  it('starts each drag once at the threshold before emitting any previews', () => {
+    const onDragStart = vi.fn()
+    const onPreview = vi.fn()
+    render(<Harness onCommit={vi.fn()} onDragStart={onDragStart} onPreview={onPreview} />)
+    const body = screen.getByTestId('body')
+
+    fireEvent.pointerDown(body, { clientX: 0, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 3, pointerId: 1 })
+    expect(onDragStart).not.toHaveBeenCalled()
+    expect(onPreview).not.toHaveBeenCalled()
+
+    fireEvent.pointerMove(document, { clientX: 4, pointerId: 1 })
+    expect(onDragStart).toHaveBeenCalledExactlyOnceWith()
+    expect(onDragStart).toHaveBeenCalledBefore(onPreview)
+    fireEvent.pointerMove(document, { clientX: 48, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 1, pointerId: 1 })
+    fireEvent.pointerUp(document, { clientX: 1, button: 0, pointerId: 1 })
+    expect(onDragStart).toHaveBeenCalledTimes(1)
+    expect(onPreview).toHaveBeenCalledTimes(3)
+
+    fireEvent.pointerDown(body, { clientX: 0, button: 0, pointerId: 2 })
+    fireEvent.pointerMove(document, { clientX: 4, pointerId: 2 })
+    expect(onDragStart).toHaveBeenCalledTimes(2)
+  })
+
   it('(a) pointerDown on the body + pointermove >4px + pointerup calls onCommit with mode "move" and deltaDays=1 for 48px', () => {
     const onCommit = vi.fn()
     const onClick = vi.fn()
@@ -171,6 +199,41 @@ describe('useDragResize', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onCommit).not.toHaveBeenCalled()
   })
+  it('keeps the owner drag active when the target loses another pointer', () => {
+    const onCancel = vi.fn()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} onCancel={onCancel} />)
+    const target = screen.getByTestId('drag-target')
+    const body = screen.getByTestId('body')
+
+    fireEvent.pointerDown(body, { clientX: 0, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 48, pointerId: 1 })
+    expect(target.hasPointerCapture(1)).toBe(true)
+
+    fireEvent(target, new PointerEvent('lostpointercapture', { pointerId: 2, bubbles: true }))
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(target.hasPointerCapture(1)).toBe(true)
+
+    fireEvent.pointerUp(document, { clientX: 48, button: 0, pointerId: 1 })
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('move', 1, { clientX: 48, clientY: 0 })
+    expect(target.hasPointerCapture(1)).toBe(false)
+  })
+
+  it('cancels the drag when its owner loses pointer capture', () => {
+    const onCancel = vi.fn()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} onCancel={onCancel} />)
+    const target = screen.getByTestId('drag-target')
+
+    fireEvent.pointerDown(screen.getByTestId('body'), { clientX: 0, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 48, pointerId: 1 })
+    fireEvent(target, new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }))
+    fireEvent.pointerUp(document, { clientX: 48, button: 0, pointerId: 1 })
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
   it('ignores non-primary mouse buttons', () => {
     const onCommit = vi.fn()
     const onClick = vi.fn()

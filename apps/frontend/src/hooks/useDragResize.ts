@@ -1,12 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 import type { DragMode } from '@/lib/gestureMath'
-
-// Thin DOM wrapper over the pure gestureMath. Mode comes from a `data-handle` on
-// the pressed element (resize grips) or defaults to 'move'. During the gesture it
-// reports a horizontal day-delta plus a raw vertical pixel-delta (for cross-row
-// drag preview); on pointerup it commits once and passes the drop coordinates so
-// the caller can resolve a target row. A sub-threshold gesture is a click.
-// Listeners are torn down on unmount so an interrupted drag can't commit stale.
 
 /** Viewport coordinates reported for a pointer gesture. */
 export interface Pointer {
@@ -24,43 +18,44 @@ export interface DragResizePreviewInput {
 
 /** Callbacks and coordinate mapping required to attach a drag or resize gesture. */
 export interface UseDragResizeArgs {
-  /** Maps a document clientX to a snapped day index (the ColumnGeometry inverse, applied
-   * against the live lane rect, supplied by the lane). The day delta is the difference of
-   * the two endpoints' indices, so each end snaps to a column independently, correct even
-   * when the pointer crosses narrowed weekend columns of unequal width. */
+  /** Maps a viewport x-coordinate to a day index using the current column geometry. */
   indexAtClientX: (clientX: number) => number
+  /** Runs once when the pointer first crosses the drag threshold, before its first preview. */
+  onDragStart?: () => void
   onPreview: (input: DragResizePreviewInput) => void
   onCommit: (mode: DragMode, deltaDays: number, pointer: Pointer) => void
   onClick?: () => void
-  /** Pointer was cancelled mid-gesture (e.g. the browser took over for scrolling). */
+  /** Runs when an armed or dragging pointer gesture is cancelled. */
   onCancel?: () => void
 }
 
-interface GestureState {
-  argsRef: { current: UseDragResizeArgs }
-  teardownRef: { current: (() => void) | null }
+interface ActiveGesture {
+  phase: 'armed' | 'dragging'
   mode: DragMode
-  startX: number
-  startY: number
+  start: Pointer
   pointerId: number
-  captureTarget: HTMLElement
-}
-
-interface GestureProgress {
-  dragging: boolean
-}
-
-interface GestureHandlers {
-  onMove: (event: PointerEvent) => void
-  onUp: (event: PointerEvent) => void
-  onCancel: (event: PointerEvent) => void
-  onKeyDown: (event: KeyboardEvent) => void
-  onLostPointerCapture: () => void
   detach: () => void
 }
 
+type GestureState = { phase: 'idle' } | ActiveGesture
+
+const IDLE_GESTURE: GestureState = { phase: 'idle' }
+
 // Keep the click threshold in raw pixels so narrow columns do not change gesture arming.
 const CLICK_THRESHOLD_PX = 4
+
+function advanceGesture(gesture: ActiveGesture, pointer: Pointer): ActiveGesture {
+  if (
+    gesture.phase === 'dragging' ||
+    Math.max(
+      Math.abs(pointer.clientX - gesture.start.clientX),
+      Math.abs(pointer.clientY - gesture.start.clientY)
+    ) < CLICK_THRESHOLD_PX
+  ) {
+    return gesture
+  }
+  return { ...gesture, phase: 'dragging' }
+}
 
 function isOtherPointer(event: PointerEvent, pointerId: number): boolean {
   const eventPointerId = (event as { pointerId?: number }).pointerId
@@ -74,138 +69,117 @@ function resolveDragMode(target: EventTarget | null): DragMode {
   return 'move'
 }
 
-function createPointerHandlers(
-  state: GestureState,
-  progress: GestureProgress,
-  detach: () => void
-): Pick<GestureHandlers, 'onMove' | 'onUp'> {
-  const { argsRef, mode, startX, startY, pointerId } = state
-  // Geometry owns snapping validation; this DOM wrapper relies on its total index lookup.
-  const moveDrag = (event: PointerEvent) => {
-    if (isOtherPointer(event, pointerId)) return
-    const dx = event.clientX - startX
-    const dy = event.clientY - startY
-    if (!progress.dragging && Math.max(Math.abs(dx), Math.abs(dy)) < CLICK_THRESHOLD_PX) return
-    progress.dragging = true
-    const deltaDays =
-      argsRef.current.indexAtClientX(event.clientX) - argsRef.current.indexAtClientX(startX)
+interface ArmGestureInput {
+  event: React.PointerEvent<HTMLElement>
+  argsRef: RefObject<UseDragResizeArgs>
+  gestureRef: RefObject<GestureState>
+}
+
+function armGesture({ event, argsRef, gestureRef }: ArmGestureInput) {
+  const mode = resolveDragMode(event.target)
+  const captureTarget = event.currentTarget
+  const pointerId = event.pointerId
+  const start = { clientX: event.clientX, clientY: event.clientY }
+  // Snap each endpoint independently because weekend columns may have different widths.
+  const getDeltaDays = (startX: number, endX: number) =>
+    argsRef.current.indexAtClientX(endX) - argsRef.current.indexAtClientX(startX)
+
+  const moveDrag = (next: PointerEvent) => {
+    const gesture = gestureRef.current
+    if (gesture.phase === 'idle' || isOtherPointer(next, gesture.pointerId)) return
+    const advanced = advanceGesture(gesture, next)
+    if (advanced.phase === 'armed') return
+    if (gesture.phase === 'armed') {
+      gestureRef.current = advanced
+      argsRef.current.onDragStart?.()
+      if (gestureRef.current !== advanced) return
+    }
     argsRef.current.onPreview({
-      mode,
-      deltaDays,
-      deltaY: dy,
-      pointer: { clientX: event.clientX, clientY: event.clientY },
+      mode: advanced.mode,
+      deltaDays: getDeltaDays(advanced.start.clientX, next.clientX),
+      deltaY: next.clientY - advanced.start.clientY,
+      pointer: { clientX: next.clientX, clientY: next.clientY },
     })
   }
-  const endDrag = (event: PointerEvent) => {
-    if (isOtherPointer(event, pointerId) || event.button !== 0) return
+  const endDrag = (next: PointerEvent) => {
+    const gesture = gestureRef.current
+    if (gesture.phase === 'idle' || isOtherPointer(next, gesture.pointerId) || next.button !== 0) {
+      return
+    }
     detach()
-    if (!progress.dragging) {
+    if (gesture.phase === 'armed') {
       argsRef.current.onClick?.()
       return
     }
-    const deltaDays =
-      argsRef.current.indexAtClientX(event.clientX) - argsRef.current.indexAtClientX(startX)
-    argsRef.current.onCommit(mode, deltaDays, { clientX: event.clientX, clientY: event.clientY })
+    argsRef.current.onCommit(gesture.mode, getDeltaDays(gesture.start.clientX, next.clientX), {
+      clientX: next.clientX,
+      clientY: next.clientY,
+    })
   }
-  return { onMove: moveDrag, onUp: endDrag }
-}
-
-function createGestureHandlers(state: GestureState): GestureHandlers {
-  const { argsRef, teardownRef, pointerId, captureTarget } = state
-  const progress: GestureProgress = { dragging: false }
-  const detach = () => {
-    document.removeEventListener('pointermove', handlers.onMove)
-    document.removeEventListener('pointerup', handlers.onUp)
-    document.removeEventListener('pointercancel', handlers.onCancel)
-    document.removeEventListener('keydown', handlers.onKeyDown)
-    captureTarget.removeEventListener('lostpointercapture', handlers.onLostPointerCapture)
-    if (captureTarget.hasPointerCapture(pointerId)) captureTarget.releasePointerCapture(pointerId)
-    teardownRef.current = null
-  }
-  // The abandon path, shared by all three ways a gesture can end without committing (pointer
-  // cancel, lost capture, Escape). Notify even on a sub-threshold abandon: the gesture was armed
-  // at pointerdown, so the consumer may have started a side effect (e.g. a document scroll
-  // watcher) whose only teardown signal on these paths is onCancel. Skipping it orphans that
-  // listener for every twitch-then-browser-scroll, accumulating across gestures.
+  // Even an armed gesture can already own a scroll watcher that the consumer needs to stop.
   const abort = () => {
     detach()
     argsRef.current.onCancel?.()
   }
-  const cancelDrag = (event: PointerEvent) => {
-    if (isOtherPointer(event, pointerId)) return
+  const cancelDrag = (next: PointerEvent) => {
+    if (isOtherPointer(next, pointerId)) return
     abort()
   }
-  const abandonOnLostCapture = () => abort()
-  // Keyboard escape hatch: a pointer-only gesture has no way to back out once armed (a
-  // resize/move drag has no native "cancel" gesture). Escape takes the same abandon path
-  // rather than committing whatever the last preview was.
-  const abandonOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return
+  const abandonOnEscape = (next: KeyboardEvent) => {
+    if (next.key !== 'Escape') return
     abort()
   }
-  const handlers: GestureHandlers = {
-    ...createPointerHandlers(state, progress, detach),
-    onCancel: cancelDrag,
-    onKeyDown: abandonOnEscape,
-    onLostPointerCapture: abandonOnLostCapture,
-    detach,
+  const detach = () => {
+    document.removeEventListener('pointermove', moveDrag)
+    document.removeEventListener('pointerup', endDrag)
+    document.removeEventListener('pointercancel', cancelDrag)
+    document.removeEventListener('keydown', abandonOnEscape)
+    captureTarget.removeEventListener('lostpointercapture', cancelDrag)
+    if (captureTarget.hasPointerCapture(pointerId)) captureTarget.releasePointerCapture(pointerId)
+    gestureRef.current = IDLE_GESTURE
   }
-  return handlers
+
+  captureTarget.setPointerCapture(pointerId)
+  gestureRef.current = { phase: 'armed', mode, start, pointerId, detach }
+  document.addEventListener('pointermove', moveDrag)
+  document.addEventListener('pointerup', endDrag)
+  document.addEventListener('pointercancel', cancelDrag)
+  document.addEventListener('keydown', abandonOnEscape)
+  captureTarget.addEventListener('lostpointercapture', cancelDrag)
 }
 
-/** Attaches pointer drag and resize handling to a schedule gesture target. */
+/**
+ * Attaches pointer drag and resize handling to a schedule gesture target.
+ * Pointer-down reports whether it armed a gesture, and the phase reader tracks DOM events
+ * synchronously so other event handlers can check it before React renders again.
+ */
 export function useDragResize(args: UseDragResizeArgs) {
   const argsRef = useRef(args)
   useEffect(() => {
     argsRef.current = args
   })
 
-  const teardownRef = useRef<(() => void) | null>(null)
-  useEffect(() => () => teardownRef.current?.(), [])
+  const gestureRef = useRef<GestureState>(IDLE_GESTURE)
+  useLayoutEffect(
+    () => () => {
+      const gesture = gestureRef.current
+      if (gesture.phase === 'idle') return
+      gesture.detach()
+    },
+    []
+  )
 
-  // Returns true when the gesture was armed (listeners attached), false when the
-  // pointerdown was ignored (non-left button or re-entrant). The caller uses this to
-  // avoid starting side effects (e.g. a scroll watcher) for a gesture that never runs,
-  // those have no onCommit/onCancel/onClick to tear them back down.
-  const onPointerDown = useCallback((e: React.PointerEvent<HTMLElement>): boolean => {
-    if (e.button !== 0) return false
-    // Stop propagation so the lane cannot start drawing. Reject a second pointer while
-    // a gesture is live to prevent leaked listeners and duplicate commits.
-    e.stopPropagation()
+  const onPointerDown = useCallback((event: React.PointerEvent<HTMLElement>): boolean => {
+    if (event.button !== 0) return false
+    // Stop propagation so the lane cannot start drawing, even when a gesture already owns the bar.
+    event.stopPropagation()
+    if (event.pointerType === 'touch' && !event.isPrimary) return false
+    if (gestureRef.current.phase !== 'idle') return false
 
-    if (teardownRef.current) return false
-
-    const mode = resolveDragMode(e.target)
-    const captureTarget = e.currentTarget
-    // Ignore other pointers so only the gesture owner can preview, commit or cancel it.
-    const pointerId = e.pointerId
-    const handlers = createGestureHandlers({
-      argsRef,
-      teardownRef,
-      mode,
-      startX: e.clientX,
-      startY: e.clientY,
-      pointerId,
-      captureTarget,
-    })
-    const {
-      onMove: moveDrag,
-      onUp: endDrag,
-      onCancel: cancelDrag,
-      onKeyDown: abandonOnEscape,
-      onLostPointerCapture: abandonOnLostCapture,
-      detach,
-    } = handlers
-
-    document.addEventListener('pointermove', moveDrag)
-    document.addEventListener('pointerup', endDrag)
-    document.addEventListener('pointercancel', cancelDrag)
-    document.addEventListener('keydown', abandonOnEscape)
-    captureTarget.addEventListener('lostpointercapture', abandonOnLostCapture)
-    captureTarget.setPointerCapture(pointerId)
-    teardownRef.current = detach
+    armGesture({ event, argsRef, gestureRef })
     return true
   }, [])
 
-  return { onPointerDown }
+  const getPhase = () => gestureRef.current.phase
+  return { onPointerDown, getPhase }
 }

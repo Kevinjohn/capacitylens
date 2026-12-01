@@ -18,6 +18,7 @@ As an Editor, I want to draw a date range in Time off mode so that I can start a
 - The lane’s work bars do not intercept the time-off draw.
 
 - A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
+- Changing the visible dates, column geometry or lane resource cancels an active draw and removes its preview immediately.
 
 ## User flow
 
@@ -35,7 +36,7 @@ flowchart TD
   Grid["SchedulerGridRow provides onDraw for planning writers; Time off mode makes work bars inert"] --> Down["beginGesture checks the original down day, including company closures"]
   Down -->|blocked or no callback| None["No drawing or form"]
   Down --> Preview["GestureLayers shows selected span"]
-  Preview -->|Escape, pointer cancel or geometry changes| None
+  Preview -->|Escape, pointer cancel or lane layout changes| None
   Preview --> Up["finishGesture rechecks original day, then returns click date or sorted span"]
   Up -->|blocked| None
   Up --> GridCheck["openDrawDialog checks sorted start without closures in Time off mode"]
@@ -51,7 +52,7 @@ A reverse draw can reach a closure at its sorted start if the original pointer-d
 - [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L210)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34)
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)
-- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L34)
-- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L53)
+- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L60)
+- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L79)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L39)

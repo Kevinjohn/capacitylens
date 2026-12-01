@@ -441,6 +441,12 @@ function useAllocationFocus(gridRoot: GridRoot): ScheduleAllocationFocus {
 
 // ---------------------------------------------------------------------------------------------
 
+function clearDraggingAllocation(allocationId: ID) {
+  const store = useStore.getState()
+  if (store.draggingAllocationId !== allocationId) return
+  store.setDraggingAllocation(null)
+}
+
 /**
  * Coordinates the complete allocation gesture lifecycle, including lane hit-testing,
  * drag pinning, weekend-aware previews, reassignment reconciliation and keyboard parity.
@@ -480,38 +486,34 @@ export function useAllocationGesture({
       dropElementRef.current?.removeAttribute('data-droptarget')
       dropElementRef.current = null
       stopGeometryWatch()
-      const store = useStore.getState()
-      if (store.draggingAllocationId === allocationId) store.setDraggingAllocation(null)
+      clearDraggingAllocation(allocationId)
     },
     [allocationId]
   )
 
   const [preview, setPreview] = useState<GesturePreview | null>(null)
   const scheduleFocus = useAllocationFocus(gridRoot)
-  // Read store actions at call time because handlers commit against live state.
-  const setDragging = (id: ID | null) => useStore.getState().setDraggingAllocation(id)
-  const { onPointerDown: armPointerGesture } = useDragResize({
+  const { onPointerDown: armPointerGesture, getPhase } = useDragResize({
     indexAtClientX,
+    onDragStart: () => useStore.getState().setDraggingAllocation(allocationId),
     onPreview: (input) => {
-      if (!preview) setDragging(allocationId)
       const result = previewGesture({ bar, lanes: lanesRef.current, input })
       setPreview(result.preview)
       if (result.dropTarget !== undefined) setDropTarget(result.dropTarget)
     },
     onClick: () => {
       stopGeometryWatch()
-      setDragging(null)
       onEdit?.(allocationId)
     },
     onCancel: () => {
       stopGeometryWatch()
-      setDragging(null)
+      clearDraggingAllocation(allocationId)
       setPreview(null)
       setDropTarget(null)
     },
     onCommit: (mode, deltaDays, pointer) => {
       setPreview(null)
-      setDragging(null)
+      clearDraggingAllocation(allocationId)
       // The final hit test is authoritative. Refresh move-lane geometry even if a scroll/resize
       // observer callback has not run yet, then stop its queued preview refresh.
       if (mode === 'move') lanesRef.current = readLaneSnapshots(gridRoot)
@@ -533,6 +535,7 @@ export function useAllocationGesture({
 
   return {
     isBlocks,
+    getPhase,
     dragging: preview !== null,
     left,
     width,
