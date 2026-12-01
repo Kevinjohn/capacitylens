@@ -15,6 +15,9 @@ import {
 import TargetIneligibleException from '#exceptions/target_ineligible_exception'
 import NotFoundException from '#exceptions/not_found_exception'
 import IdempotencyConflictException from '#exceptions/idempotency_conflict_exception'
+import Company from '#models/company'
+import User from '#models/user'
+import type { OwnershipTransferNotificationPayload } from '#services/membership/ownership_transfer_notification_service'
 
 /** One ownership transfer in the caller's transaction, by its verified actor. */
 export interface OwnershipTransferInput extends ActorTransactionContext {
@@ -22,6 +25,12 @@ export interface OwnershipTransferInput extends ActorTransactionContext {
   toUserId: string
   confirmationId: string
   command: AccountOperationIdentity
+}
+
+/** A transfer's receipt and, only when this request executed it, whom to notify after commit. */
+export interface OwnershipTransferOutcome {
+  receipt: OwnershipTransferReceipt
+  notification: OwnershipTransferNotificationPayload | null
 }
 
 /** Ownership transfer between a company's Owner and one of its Admins. */
@@ -47,7 +56,10 @@ export class OwnershipTransferService {
     this.#accountOperations = accountOperations
   }
 
-  /** Exchanges Owner and Admin inside one product transaction, with exact semantic replay. */
+  /**
+   * Exchanges Owner and Admin inside one product transaction, with exact semantic replay. The
+   * notification is read only by a fresh execution, so a replayed receipt notifies nobody again.
+   */
   async transfer({
     trx,
     actor,
@@ -56,9 +68,10 @@ export class OwnershipTransferService {
     toUserId,
     confirmationId,
     command,
-  }: OwnershipTransferInput): Promise<OwnershipTransferReceipt> {
+  }: OwnershipTransferInput): Promise<OwnershipTransferOutcome> {
     let currentRole: Awaited<ReturnType<AuthorizationService['getActiveCompanyRole']>>
-    return this.#accountOperations.runAccountOperation(trx, {
+    let notification: OwnershipTransferNotificationPayload | null = null
+    const completed = await this.#accountOperations.runAccountOperation(trx, {
       name: 'transfer-ownership',
       authorizeAccess: async () => {
         this.#passwordConfirmationRules.refuseWhileViewing(actor)
@@ -118,6 +131,7 @@ export class OwnershipTransferService {
           entityId: toUserId,
           fields: ['owner'],
         })
+        notification = await this.#readNotification(trx, companyId, actor.userId, toUserId)
         return { fromUserId: actor.userId, toUserId }
       },
       actorId: actor.userId,
@@ -126,5 +140,23 @@ export class OwnershipTransferService {
       requestIdentity: command,
       authorization: confirmationId,
     })
+    return { receipt: completed, notification }
+  }
+
+  async #readNotification(
+    trx: OwnershipTransferInput['trx'],
+    companyId: string,
+    fromUserId: string,
+    toUserId: string
+  ): Promise<OwnershipTransferNotificationPayload> {
+    const company = await Company.query({ client: trx }).where('id', companyId).firstOrFail()
+    const users = await User.query({ client: trx })
+      .whereIn('id', [fromUserId, toUserId])
+      .select('id', 'email', 'display_name')
+    const person = (id: string) => {
+      const user = users.find((row) => row.id === id)
+      return { email: user?.email ?? null, name: user?.displayName ?? null }
+    }
+    return { companyName: company.name, fromUser: person(fromUserId), toUser: person(toUserId) }
   }
 }
