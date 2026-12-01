@@ -124,13 +124,9 @@ test.group('admission and membership completion', (group) => {
     const pending = await as(recoveryUser).get(api.visit('api.admission.show'))
     pending.assertStatus(200)
     assert.isFalse(pending.body().data.decision.admitted)
-    assert.isFalse(pending.body().data.decision.requirements.invitation.met)
-
-    await admission.operator.grantInvitation({ email: recoveryEmail, role: 'admin' })
-    const invited = await as(recoveryUser).get(api.visit('api.admission.show'))
-    invited.assertStatus(200)
-    assert.isFalse(invited.body().data.decision.admitted)
-    assert.isTrue(invited.body().data.decision.requirements.invitation.met)
+    // Invitation evidence is not required; approval is the only unmet requirement.
+    assert.notProperty(pending.body().data.decision.requirements, 'invitation')
+    assert.isFalse(pending.body().data.decision.requirements.approval.met)
     await admission.operator.approve({ email: recoveryEmail })
 
     const secondSignIn = await signInThroughRoute(api, recoveryEmail, password)

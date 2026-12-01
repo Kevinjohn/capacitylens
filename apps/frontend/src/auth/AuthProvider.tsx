@@ -16,6 +16,7 @@ import type { AuthStatusResult } from './authStatus'
 import { fetchAuthStatus } from './fetchAuthStatus'
 import { AuthLoading } from './authScreens'
 import { AccessScreen } from './AccessScreens'
+import { SignedInInvitationGate } from './SignedInInvitationGate'
 import { useAuthContextValue } from './useAuthContextValue'
 
 // Auth gate checks GET /api/v1/auth/me at boot and on the session-recheck triggers; a 401 replaces everything with the SignInScreen. The screen is a
@@ -301,6 +302,11 @@ function AuthenticatedAppProvider({
         {children}
       </SignInGate>
     )
+  }
+  // An invitation creates a new account, so a signed-in person must sign out before accepting it,
+  // whatever limited screen or setup step would otherwise apply.
+  if (resolvePublicAuthEntry(window.location.pathname) === 'invitation') {
+    return <SignedInInvitationGate email={status.user.email ?? null} />
   }
   // The address confirmation page stays reachable from the limited screen that asks for it.
   const confirmingAddress =

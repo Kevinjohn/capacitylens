@@ -137,7 +137,7 @@ describe('AuthProvider — server mode', () => {
       window.history.pushState({}, '', '/')
     }
   })
-  it('a 401 with needsSetup:true explains the setup link above the sign-in form', async () => {
+  it('a 401 with needsSetup:true explains the setup link instead of the sign-in form', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -154,6 +154,7 @@ describe('AuthProvider — server mode', () => {
     )
     expect(await screen.findByTestId('sign-in-setup-needed')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
     expect(screen.queryByText('app-content')).not.toBeInTheDocument()
   })
   it('fail-closed: junk/non-boolean needsSetup on the 401 body shows the ORDINARY sign-in form', async () => {

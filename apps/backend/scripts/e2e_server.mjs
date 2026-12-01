@@ -106,10 +106,7 @@ if (flavour === 'db') runAce(['db:seed', '--files=database/seeders/main_seeder.t
 
 /** The operator's printed first-install invitation for the baseline Owner. */
 function bootstrapToken() {
-  const output = runAce(
-    ['admission:bootstrap', 'baseline-owner@capacitylens.dev', '--role=viewer'],
-    'pipe'
-  )
+  const output = runAce(['admission:bootstrap', 'baseline-owner@capacitylens.dev'], 'pipe')
   const url = /"url":"([^"]+)"/.exec(output)?.[1]
   if (!url) throw new Error('Auth E2E bootstrap did not print an invitation link.')
   const link = new URL(url)

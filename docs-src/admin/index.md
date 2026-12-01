@@ -47,8 +47,8 @@ the Owner or installation guides.
 5. ![Invite someone dialog with Role set to Editor, an email address and Create invite](../screenshots/steps/admin_invite_editor_dialog.png)
 
    **Invite the team.** Open **Team & access** and select **Invite someone**. Choose a role,
-   enter their email and select **Create invite**. Once they accept and select **Ask for access**, approve them
-   under **Waiting for approval**. Ask them to select **Check again**, then link them to their row. [Invite teammates](/admin/invite-teammates)
+   enter their email and select **Create invite**. Once they accept, they open the schedule with that
+   role; link them to their row. [Invite teammates](/admin/invite-teammates)
 
 </div>
 

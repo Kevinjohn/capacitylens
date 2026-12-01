@@ -1,6 +1,6 @@
 ---
 title: Join your team
-description: Accept an emailed invitation, choose your password, wait for approval and open your company's schedule.
+description: Accept an emailed invitation, choose your password and open your company's schedule.
 prev: false
 next: false
 ---
@@ -19,8 +19,8 @@ and your role.
 1. Open the link from the email and check the company and role.
 2. Enter your **Name** and choose a **Password**, then select **Accept invitation**. Your sign-in
    uses the address the invitation was sent to.
-3. Select **Ask for access**, then wait for an Owner or Admin to approve you.
-4. Select **Check again** when they have. The company's Schedule opens with the invited role.
+3. The company's Schedule opens with the invited role. Accepting an Owner or Admin's invitation
+   is your approval.
 
 ## If the invitation doesn't work
 
@@ -30,8 +30,8 @@ and your role.
 - If you already accepted the link, sign in with the account you created. Use the
   [password recovery steps](/sign-in/#passwords-and-sessions) if needed, then continue with the
   access instructions.
-- If you already had an account and still need invitation evidence, sign in and ask the installer
-  to record evidence for that account. Complete the required
+- If you already had an account and are waiting for access, sign in, select **Ask for access** and
+  ask an Owner or Admin to approve you. Complete the remaining
   [access steps](/sign-in/#when-you-see-a-limited-screen), including **Join company** if offered.
 - If approval was declined or withdrawn, contact an Owner or Admin. If your membership was
   suspended, ask them to restore it.

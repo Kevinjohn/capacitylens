@@ -143,15 +143,28 @@ describe('SignInScreen — per-control error cues (WCAG 3.3.1)', () => {
 })
 
 // Before the first company exists, the first identity arrives through the operator's setup link,
-// so the sign-in screen only explains where to go and keeps ordinary sign-in available.
+// and nobody can sign in yet, so the sign-in screen only explains where to go.
 describe('SignInScreen — before company setup (needsSetup)', () => {
-  it('points to the setup link and keeps the sign-in form', () => {
-    render(<SignInScreen needsSetup onSignedIn={vi.fn()} />)
+  it('points to the setup link and renders no unusable sign-in form', () => {
+    render(<SignInScreen needsSetup passwordResetEmail onSignedIn={vi.fn()} />)
     expect(screen.getByTestId('sign-in-setup-needed')).toHaveTextContent(
       m.sign_in_setup_link_needed({ app: 'CapacityLens' })
     )
+    expect(screen.getByRole('status')).toBe(screen.getByTestId('sign-in-setup-needed'))
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: m.sign_in_forgot_password() })
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps the sign-in form and password recovery once an identity exists', () => {
+    render(<SignInScreen passwordResetEmail onSignedIn={vi.fn()} />)
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 
   it('shows no setup notice by default', () => {

@@ -16,7 +16,7 @@ who else is busy. You don't need to install or set up anything.
 
 Before you start:
 
-- You choose a password when you accept the invitation, then ask an Owner or Admin to approve you.
+- You choose a password when you accept the invitation, and then you're in.
 - If the link has expired or you already have a sign-in, see [Join your team](/using/join-your-team).
 - CapacityLens is built for a computer screen. It opens on a phone, but isn't designed for
   scheduling there.
@@ -27,8 +27,7 @@ Before you start:
 1. ![Accept invite page showing the company, invited role, Name, Password and Accept invitation](../screenshots/flows/join_invitation_preview.jpg)
 
    **Accept the invitation.** Open the emailed link, enter your **Name** and choose a **Password**.
-   Select **Accept invitation**, then **Ask for access**. Once an Owner or Admin approves you,
-   select **Check again** to open Schedule. [Join your team](/using/join-your-team)
+   Select **Accept invitation** and Schedule opens with your invited role. [Join your team](/using/join-your-team)
 
 2. ![Bruce Wayne's schedule drawer listing his bookings with dates and hours per day, and a holiday](../screenshots/steps/using_schedule_drawer.png)
 
