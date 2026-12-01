@@ -155,7 +155,9 @@ describe('SignInScreen — before company setup (needsSetup)', () => {
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: m.sign_in_forgot_password() })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: m.sign_in_forgot_password() })
+    ).not.toBeInTheDocument()
   })
 
   it('keeps the sign-in form and password recovery once an identity exists', () => {

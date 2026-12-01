@@ -32,7 +32,9 @@ function openInvitationSignedIn(gates: object = {}) {
     assign,
   })
   const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (readRequestTarget(input, init).method === 'DELETE') return new Response(null, { status: 204 })
+    if (readRequestTarget(input, init).method === 'DELETE') {
+      return new Response(null, { status: 204 })
+    }
     return makeMeResponse(200, { user: { id: 'u1', email: 'bruce@wayne.example' }, ...gates })
   })
   vi.stubGlobal('fetch', fetchSpy)
@@ -73,9 +75,9 @@ describe('AuthProvider — signed in on an invitation link', () => {
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(reload).toHaveBeenCalledOnce())
-    expect(fetchSpy.mock.calls.map(([input, init]) => readRequestTarget(input, init))).toContainEqual(
-      { method: 'DELETE', path: '/api/v1/auth/session' }
-    )
+    expect(
+      fetchSpy.mock.calls.map(([input, init]) => readRequestTarget(input, init))
+    ).toContainEqual({ method: 'DELETE', path: '/api/v1/auth/session' })
     expect(assign).not.toHaveBeenCalled()
     expect(window.location.pathname).toBe('/invitation')
     expect(window.location.hash).toBe('#token=clark-invite-fixture')
