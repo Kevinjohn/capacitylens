@@ -2,7 +2,12 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
+import { MemoryRouter } from 'react-router'
+import type { Role } from '@capacitylens/shared/domain/access'
 import { AuthContext } from '@/auth/authContext'
+import { PermissionContext } from '@/auth/permissionContext'
+import { permissionValue } from '@/test/permissionGrants'
+import { LocationProbe } from '@/test/LocationProbe'
 import type { AuthContextValue } from '@/auth/authContext'
 import { m } from '@/i18n'
 import { SecuritySection } from './SecuritySection'
@@ -30,17 +35,25 @@ type RenderSecurityOptions = {
   overrides?: Partial<AuthContextValue>
   passwordOpen?: boolean
   deleteOpen?: boolean
+  /** The caller's role in the active company; `null` leaves no membership resolved. */
+  role?: Role | null
 }
 function renderSecurity({
   overrides = {},
   passwordOpen = false,
   deleteOpen = false,
+  role = null,
 }: RenderSecurityOptions = {}) {
   const auth: AuthContextValue = { ...passwordAuth, ...overrides }
   return render(
-    <AuthContext.Provider value={auth}>
-      <SecuritySection passwordOpen={passwordOpen} deleteOpen={deleteOpen} />
-    </AuthContext.Provider>
+    <MemoryRouter initialEntries={['/account']}>
+      <AuthContext.Provider value={auth}>
+        <PermissionContext.Provider value={permissionValue(role)}>
+          <SecuritySection passwordOpen={passwordOpen} deleteOpen={deleteOpen} />
+        </PermissionContext.Provider>
+      </AuthContext.Provider>
+      <LocationProbe />
+    </MemoryRouter>
   )
 }
 
@@ -518,4 +531,56 @@ it('returns to sign-in after a committed deletion whose follow-up failed', async
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
   vi.unstubAllGlobals()
+})
+
+it('shows an Owner the transfer step and a link to Team & access instead of the password form', async () => {
+  const onDeleteOpenChange = vi.fn()
+  render(
+    <MemoryRouter initialEntries={['/account']}>
+      <AuthContext.Provider value={passwordAuth}>
+        <PermissionContext.Provider value={permissionValue('owner')}>
+          <SecuritySection deleteOpen onDeleteOpenChange={onDeleteOpenChange} />
+        </PermissionContext.Provider>
+      </AuthContext.Provider>
+      <LocationProbe />
+    </MemoryRouter>
+  )
+  const dialog = screen.getByRole('dialog', { name: m.settings_security_delete_account() })
+  expect(dialog).toHaveTextContent(m.settings_security_err_delete_owner())
+  expect(screen.queryByLabelText(m.settings_security_current_password())).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: m.settings_security_delete_account() })
+  ).not.toBeInTheDocument()
+
+  const teamLink = screen.getByRole('link', { name: m.settings_security_go_to_team() })
+  expect(teamLink.closest('button')).toBeNull()
+  await userEvent.click(teamLink)
+  expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/team$/)
+  expect(onDeleteOpenChange).toHaveBeenCalledWith(false)
+  expect(deleteAccount).not.toHaveBeenCalled()
+})
+
+it.each(['admin', 'editor', 'viewer'] as const)(
+  'asks a %s for their password before deleting the account',
+  (role) => {
+    renderSecurity({ deleteOpen: true, role })
+    expect(screen.getByLabelText(m.settings_security_current_password())).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: m.settings_security_delete_account() })
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('security-delete-owner')).not.toBeInTheDocument()
+  }
+)
+
+it('asks an Owner for the password while their role is still pending', () => {
+  render(
+    <MemoryRouter>
+      <AuthContext.Provider value={passwordAuth}>
+        <PermissionContext.Provider value={permissionValue('owner', 'pending')}>
+          <SecuritySection deleteOpen />
+        </PermissionContext.Provider>
+      </AuthContext.Provider>
+    </MemoryRouter>
+  )
+  expect(screen.getByLabelText(m.settings_security_current_password())).toBeInTheDocument()
 })

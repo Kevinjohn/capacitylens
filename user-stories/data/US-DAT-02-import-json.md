@@ -15,8 +15,8 @@ As an Owner, I want to preview and replace company data so that I can restore a 
 | Import JSON | JSON file chooser                      | Initially no file. Chooser filters for application/json. Requires a readable, full CapacityLens beta export with schema version 2. |
 | Password    | Password input in **Confirm it’s you** | Initially blank. Required current Owner password.                                                                                  |
 
-- An unreadable file or invalid JSON shows an error notice. A readable JSON file opens **Import data?**. If the server refuses the preview, the dialog displays its error and offers no **Continue**.
-- An accepted preview shows the planning record count and the company named in the file. **Continue** opens a second **Import data?** dialog with the filename and replacement counts. **Replace data** opens **Confirm it’s you**. A password refusal stays there. **Cancel** returns to the replacement dialog, which can be closed to discard the selection.
+- An unreadable file or invalid JSON shows an error notice. A readable JSON file opens **Import data?**. If the server refuses the preview, the dialog displays its error and offers no **Replace data**.
+- An accepted preview shows, in the same **Import data?** dialog, the planning record count, the company named in the file, the filename with the replacement counts and **This cannot be undone.**, and that no data has changed yet. **Replace data** opens **Confirm it’s you**. A password refusal stays there. **Cancel** returns to the preview dialog, whose **Cancel** or close discards the selection.
 - The destination keeps its company ID, accounts, memberships, admission and sessions. Import preserves the document's planning IDs and portable settings, including company name, time zone and week start. Existing member-to-resource links must still point to imported person rows with those IDs.
 - While replacement and reconciliation are in progress, the progress dialog stays open and another import cannot start. A stale apply requires a new preview. A confirmed changed import rereads planning, while an unchanged import retains the existing revision and history. A timeout, server failure or lost reply may have committed, so the app rereads and asks the Owner to check. If rereading fails, writes stay suspended and the dialog offers **Reload**.
 
@@ -26,12 +26,10 @@ As an Owner, I want to preview and replace company data so that I can restore a 
 flowchart TD
   choose["Import JSON → Choose a file"] -->|Unreadable or invalid JSON| notice["Read error notice"]
   choose -->|Parsed| preview["Review the file's company and planning record count"]
-  preview -->|Refused| denied["Read preview error; Continue unavailable"]
-  preview -->|Continue| confirm["Review replacement counts"]
-  preview -->|Close| cancel["Discard selection"]
-  confirm -->|Cancel| cancel
-  confirm -->|Replace data| proof["Confirm it’s you → Password → Continue"]
-  proof -->|Cancel| confirm
+  preview -->|Refused| denied["Read preview error; Replace data unavailable"]
+  preview -->|Cancel or close| cancel["Discard selection"]
+  preview -->|Replace data| proof["Confirm it’s you → Password → Continue"]
+  proof -->|Cancel| preview
   proof -->|Password refused| proof
   proof -->|Confirmed| pending["Wait for import and any follow-up read"]
   pending -->|Stale| repeat["Start a new preview"]
@@ -49,12 +47,12 @@ flowchart TD
   entry["ImportExport offers file selection with company:import"] --> parse["usePendingImport reads and parses the selected JSON"]
   parse -->|Read or parse failure| notice["Show an error notice"]
   parse -->|Parsed| preview["ImportPreviewsController.store parses the v2 document, checks live Owner access, then validates full document and destination with previewCompanyImport"]
-  preview -->|Refused| refusedPreview["ImportPreview shows the reason with no Continue"]
-  preview -->|Accepted| continueButton["ImportPreview shows counts; Continue opens Replace data"]
-  continueButton -->|Cancel or close| clear["Clear selection"]
+  preview -->|Refused| refusedPreview["ImportPreview shows the reason with no Replace data"]
+  preview -->|Accepted| replaceButton["ImportPreview shows counts and the replacement; the dialog offers Replace data"]
+  replaceButton -->|Cancel or close| clear["Clear selection"]
   refusedPreview -->|Close| clear
-  continueButton -->|Replace| proof["PasswordConfirmationDialog requests proof for the document and preview revision"]
-  proof -->|Cancel| continueButton
+  replaceButton -->|Replace data| proof["PasswordConfirmationDialog requests proof for the document and preview revision"]
+  proof -->|Cancel| replaceButton
   proof -->|Refused| proofError["Keep the password dialog open with the error"]
   proof -->|confirmationId| suspend["useServerImport uses runSuspendedReplacement"]
   suspend -->|Planning not ready| notice
@@ -73,4 +71,4 @@ flowchart TD
 
 The current replacement writes the portable company settings, including the name, time zone and week start. The [ordinary company edit guard](../../apps/backend/app/services/planning/entity_rules.ts#L231) is a separate path. See [Confirm the exact import operation](US-DAT-08-preview-exact-import.md#code-flow) for how the proof binds the reviewed document and revision.
 
-**Code references:** [ImportExport.tsx](../../apps/frontend/src/components/ImportExport.tsx#L202) · [useServerImport.ts](../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L54) · [import_previews_controller.ts](../../apps/backend/app/controllers/import_previews_controller.ts#L25) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L19) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L175) · [Portable company fields](../../packages/shared/src/data/companyExport.fields.ts#L13) · [Scope rebinding](../../packages/shared/src/data/companyExport.ts#L173) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L153)
+**Code references:** [ImportExport.tsx](../../apps/frontend/src/components/ImportExport.tsx#L171) · [useServerImport.ts](../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L54) · [import_previews_controller.ts](../../apps/backend/app/controllers/import_previews_controller.ts#L25) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L19) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L175) · [Portable company fields](../../packages/shared/src/data/companyExport.fields.ts#L13) · [Scope rebinding](../../packages/shared/src/data/companyExport.ts#L173) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L153)

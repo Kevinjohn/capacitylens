@@ -69,8 +69,8 @@ it to see their own week.
   Settings downloads the company's scheduling records. The GPL lets anyone continue the code.
 - **Status.** An alpha release maintained by one person. Until beta, settings and the upgrade
   path may still change between releases; the release notes say when they do.
-- **Outside services.** Email delivery is the only one. Invitations, address confirmation and
-  password resets are sent by email.
+- **Outside services.** Email delivery is the only one. Invitations, address confirmation,
+  password resets and account and ownership notices are sent by email.
 - **Support.** Community help on a best-effort basis, with no guaranteed response time.
   [Get help](/open-source#get-help) explains where to ask.
 

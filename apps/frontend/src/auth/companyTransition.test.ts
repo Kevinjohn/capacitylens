@@ -78,8 +78,9 @@ describe('company transition boundary', () => {
     mocks.start.mockResolvedValue(true)
     const boundary = await import('./companyTransition')
 
-    await expect(boundary.startMasquerade('a-studio', 'u-viewer')).resolves.toBe(true)
-    expect(mocks.start).toHaveBeenCalledWith('a-studio', 'u-viewer')
+    const navigate = vi.fn()
+    await expect(boundary.startMasquerade('a-studio', 'u-viewer', navigate)).resolves.toBe(true)
+    expect(mocks.start).toHaveBeenCalledWith('a-studio', 'u-viewer', navigate)
   })
 
   it('adopts server status through the model boundary', async () => {

@@ -22,6 +22,7 @@ interface InviteMutationDependencies extends MemberInviteDependencies {
   invitationPreauthorizedEmail: string
   inviteRole: InvitationRole
   setInvitationPreauthorizedEmail: Dispatch<SetStateAction<string>>
+  closeInviteDialog: () => void
 }
 
 function resolveInviteMutationError(message: string, error: unknown) {
@@ -40,6 +41,7 @@ function createSubmitInvite({
   invitationPreauthorizedEmail,
   inviteRole,
   setInvitationPreauthorizedEmail,
+  closeInviteDialog,
 }: InviteMutationDependencies) {
   return async () => {
     clear()
@@ -75,6 +77,8 @@ function createSubmitInvite({
         else setNotice(m.settings_invite_not_emailed(), 'warning')
         setInvitationPreauthorizedEmail('')
         clear()
+        // Close on success only, so the notice and the new outstanding invite are both in view.
+        closeInviteDialog()
         void reloadInvites()
       } catch (e) {
         if (!isActiveCompany(companyId)) return
@@ -186,6 +190,7 @@ export function useMemberInvites() {
       invitationPreauthorizedEmail,
       inviteRole,
       setInvitationPreauthorizedEmail,
+      closeInviteDialog,
     }),
     revokeInvite: createRevokeInvite(dependencies),
     resendInvite: createResendInvite(dependencies),

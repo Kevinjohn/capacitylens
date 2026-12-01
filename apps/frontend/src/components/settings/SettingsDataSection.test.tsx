@@ -252,6 +252,10 @@ describe('Company-wide people anonymisation', () => {
     expect(request.method).toBe('POST')
     expect(JSON.parse(request.body ?? 'null')).toEqual({ confirmationId: 'proof-one' })
     expect(timeoutMs).toEqual(expect.any(Number))
+    // The commit is confirmed before anything reloads.
+    const done = await screen.findByRole('dialog', { name: 'People anonymised' })
+    expect(reloadPage).not.toHaveBeenCalled()
+    await user.click(within(done).getByRole('button', { name: 'Reload' }))
     expect(reloadPage).toHaveBeenCalledOnce()
   })
 

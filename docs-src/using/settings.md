@@ -172,7 +172,8 @@ browser preferences. A redacted export can be inspected but cannot replace compa
 fields and missing links are refused rather than repaired.
 
 Choose a file to have the server preview it without changing anything; a refused file shows the
-reason. Review the company and record count, select **Continue**, then select **Replace data**. In a signed-in installation, confirm this exact
+reason. The same dialog shows the company, the record count and what the replacement removes;
+select **Replace data**. In a signed-in installation, confirm this exact
 import with your password. A recent sign-in alone is not enough. The confirmation is bound to this
 file and company. Cancel leaves the company unchanged. If the company changed since the preview,
 preview again before retrying.
@@ -199,7 +200,8 @@ An Owner can select **Anonymise all people** to remove personal details and depe
 time-off notes across the company, including placeholders and external people. Clients, projects
 and activities stay unchanged. The company,
 its members and planning links remain. This cannot be undone. A signed-in Owner confirms the exact
-action with their password. The disposable demo requires the same password confirmation. Restarting its command resets the demo data.
+action with their password. When it finishes, the dialog says all people have been anonymised;
+select **Reload** to see the updated schedule. The disposable demo requires the same password confirmation. Restarting its command resets the demo data.
 
 ### Company details {#calendar}
 

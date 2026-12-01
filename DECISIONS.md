@@ -301,8 +301,8 @@ and the tests, not here.
   answer 422 in the same body, each Vine entry keeping its `field` and `rule` (#2457, #2490,
   #2644).
 - Authentication and the API are rate limited.
-- CapacityLens ships no analytics. Mail delivers addressed invitations, address confirmations and
-  password resets only.
+- CapacityLens ships no analytics. Mail delivers addressed invitations, address confirmations,
+  password resets, account notices and ownership-transfer notices only.
 - Errors on data paths are surfaced, not swallowed.
 
 ## Data design
@@ -363,7 +363,10 @@ removed entry retires its number.
 10. Retired (#2458). Product services are container-resolved `*Service` classes.
 11. A company permission is authorised inside the product transaction through the Access
     Control package, after the route middleware has checked membership. Controllers do not
-    call Bouncer and the product has no policies or abilities of its own.
+    call Bouncer and the product has no policies or abilities of its own. The same holds for an
+    authorisation callback a package runs inside its own transaction, such as Account Admission's
+    `authorize.decide` and `authorize.list`: the product answers it with Access Control's role
+    rules through that transaction (`AdmissionRuleService.admissionAuthorize`).
 12. Retired (#2459). Product writes go through the Lucid models. See Data design.
 13. Retired. See Data design.
 14. Retired. See Data design.

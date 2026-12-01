@@ -88,7 +88,9 @@ describe('MembersSection — member lifecycle', () => {
 
     await chooseMemberAction(user, edRow, 'member-suspend')
     const dialog = screen.getByRole('alertdialog')
-    expect(within(dialog).getByText(/cannot open this company until/i)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/signed out at once and cannot open this company until/i)
+    ).toBeInTheDocument()
     await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
     expect(within(edRow).getByTestId('member-menu')).not.toHaveFocus()
 

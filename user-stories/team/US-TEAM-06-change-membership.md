@@ -15,7 +15,7 @@ As an Owner or Admin, I want to change an eligible member's role or active statu
 | Member role | Select  | Required. Starts at the member's current role with Admin, Editor and Viewer available. Only shown for manageable active members. |
 
 - The **Edit {member}** pencil or **More actions** opens **Change member role?**, with a summary for the selected role. **Save role** closes the dialog and dispatches only a changed role. **Cancel** leaves the current role.
-- **Suspend** and **Restore membership** appear in **More actions** for the applicable active or suspended member. Each asks for explicit confirmation. Suspending stops access and keeps the role. Restoring uses that role.
+- **Suspend** and **Restore membership** appear in **More actions** for the applicable active or suspended member. Each asks for explicit confirmation. Suspending signs the member out of every session in the same change, stops access and keeps the role. Restoring uses that role and leaves sessions alone.
 - Successful changes show a notice and refresh **Members** and **No longer active**. A confirmed refusal shows its error. An uncertain reply shows an uncertainty notice and reconciles authoritative access before another action.
 
 For session revocation without a role or status change, see

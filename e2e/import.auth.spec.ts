@@ -32,8 +32,9 @@ async function chooseFile(page: Page, document: ReturnType<typeof buildCompanyEx
     mimeType: 'application/json',
     buffer: Buffer.from(serializeCompanyExport(document)),
   })
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByRole('alertdialog', { name: 'Import data?' })).toBeVisible()
+  // The preview and the replacement are one dialog; it offers Replace data once the preview loads.
+  const dialog = page.getByRole('dialog', { name: 'Import data?' })
+  await expect(dialog.getByRole('button', { name: 'Replace data' })).toBeVisible()
 }
 
 test('an Owner previews, cancels, then confirms one password-bound company import', async ({
@@ -59,7 +60,7 @@ test('an Owner previews, cancels, then confirms one password-bound company impor
 
   await chooseFile(page, document)
   await page
-    .getByRole('alertdialog', { name: 'Import data?' })
+    .getByRole('dialog', { name: 'Import data?' })
     .getByRole('button', { name: 'Cancel' })
     .click()
   expect((await companyState(request, owner.cookie, companyId)).companies[0]?.name).toBe(COMPANY)

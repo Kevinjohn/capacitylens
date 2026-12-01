@@ -39,8 +39,7 @@ const bootstrap = compose(
   'node',
   'ace.js',
   'admission:bootstrap',
-  credentials.email,
-  '--role=viewer'
+  credentials.email
 )
 // A failed run may still have printed the one-time link; never copy it into CI logs.
 assert.equal(bootstrap.status, 0, bootstrap.output.replace(/https?:\/\/\S+/g, '<redacted link>'))

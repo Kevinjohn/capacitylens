@@ -266,4 +266,47 @@ test.group('member session revocation', (group) => {
     malformed.assertStatus(422)
     await db.assertMissing('audit_entries', { operation: revocation.operation })
   })
+  test('suspending a member ends their sessions with the change; restoring one keeps sessions', async ({
+    client,
+    db,
+  }) => {
+    const people = await company()
+    const target = { companyId: 'a-studio', userId: people.editor.id }
+    const first = await signInThroughRoute(client, 'clark.kent@wayne.example')
+    const second = await signInThroughRoute(client, 'clark.kent@wayne.example')
+    const caller = await signInThroughRoute(client, 'diana.prince@wayne.example')
+
+    const suspended = await withSessionCookie(
+      client.visit('api.member_status.update', target),
+      caller.cookie
+    )
+      .json({ status: 'suspended' })
+      .send()
+    suspended.assertStatus(200)
+    for (const { cookie } of [first, second]) {
+      await assertSession(client, cookie, 401)
+    }
+    await assertSession(client, caller.cookie, 200)
+    await db.assertHas(
+      'audit_entries',
+      { company_id: 'a-studio', operation: 'member.status_changed', entity_id: people.editor.id },
+      1
+    )
+
+    // A suspended identity can still sign in; restoring its membership leaves that sign-in alone.
+    const whileSuspended = await signInThroughRoute(client, 'clark.kent@wayne.example')
+    const restored = await withSessionCookie(
+      client.visit('api.member_status.update', target),
+      caller.cookie
+    )
+      .json({ status: 'active' })
+      .send()
+    restored.assertStatus(200)
+    await assertSession(client, whileSuspended.cookie, 200)
+    const planning = await asCookie(
+      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+      whileSuspended.cookie
+    ).send()
+    planning.assertStatus(200)
+  })
 })

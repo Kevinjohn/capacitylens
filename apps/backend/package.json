@@ -27,6 +27,7 @@
     "#models/*": "./app/models/*.js",
     "#services/*": "./app/services/*.js",
     "#listeners/*": "./app/listeners/*.js",
+    "#mails/*": "./app/mails/*.js",
     "#events/*": "./app/events/*.js",
     "#generated/*": "./.adonisjs/server/*.js",
     "#generated_client/*": "./.adonisjs/client/*.js",

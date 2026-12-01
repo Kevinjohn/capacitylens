@@ -13,9 +13,15 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { createIdentity, signUpAndInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
+import Company from '#models/company'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import type { ApiClient } from '@japa/api-client'
 import { firstError } from '#tests/helpers/http_errors'
+import mail from '@adonisjs/mail/services/main'
+import type { BaseMail } from '@adonisjs/mail'
+import env from '#start/env'
+import { MailDeliveryService } from '#services/mail_delivery_service'
+import { captureLogs } from '#tests/helpers/data/log_capture'
 
 test.group('atomic ownership transfer', (group) => {
   /** The field each error of a framework validation failure names. */
@@ -492,5 +498,150 @@ test.group('atomic ownership transfer', (group) => {
         .first()
     )
     assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 0)
+  })
+
+  /** Sets the mail host and fakes the mailer; disposing restores both. */
+  function mailWith(host: string) {
+    const previous = env.get('CAPACITYLENS_MAIL_HOST')
+    env.set('CAPACITYLENS_MAIL_HOST', host)
+    const fake = mail.fake()
+    return {
+      /** The messages of every mail class sent while the fake is active. */
+      sent: () => fake.mails.sent().map((sent) => sent.message),
+      [Symbol.dispose]() {
+        mail.restore()
+        env.set('CAPACITYLENS_MAIL_HOST', previous ?? '')
+      },
+    }
+  }
+
+  /** Transfers `a-studio` from the fixture Owner to the fixture Admin under one command identity. */
+  async function transferToAdmin(client: ApiClient) {
+    const fixture = await ownershipFixture(client)
+    const confirmationId = await transferProof(client, fixture.ownerCookie, fixture.adminId)
+    const send = () =>
+      withSessionCookie(
+        client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
+        fixture.ownerCookie
+      )
+        .headers({
+          'x-account-operation-id': 'ownership-notify-command-0001',
+          'idempotency-key': 'ownership-notify-key-0001',
+        })
+        .json({ toUserId: fixture.adminId, confirmationId })
+        .send()
+    return { ...fixture, send }
+  }
+
+  test('a fresh transfer emails both Owners once, escaped, and a replay sends nothing', async ({
+    client,
+    assert,
+  }) => {
+    const { ownerId, adminId, send } = await transferToAdmin(client)
+    const company = await Company.findOrFail('a-studio')
+    company.name = 'Wayne <Enterprises> & Co'
+    await company.save()
+    using mailer = mailWith('smtp.wayne.example')
+
+    const completed = await send()
+    completed.assertStatus(200)
+    assert.deepEqual(completed.body().data, { fromUserId: ownerId, toUserId: adminId })
+    const sent = mailer.sent()
+    assert.lengthOf(sent, 2)
+    const previous = sent.find((message) => message.hasTo('bruce.wayne@wayne.example'))
+    const next = sent.find((message) => message.hasTo('clark.kent@wayne.example'))
+    assert.isTrue(previous?.hasSubject('Ownership of Wayne <Enterprises> & Co was transferred'))
+    assert.isTrue(next?.hasSubject('You are now the Owner of Wayne <Enterprises> & Co'))
+    previous!.assertTextIncludes('has been transferred to Clark Kent.')
+    previous!.assertTextIncludes('Your role in the company is now Admin.')
+    next!.assertTextIncludes(
+      'Bruce Wayne transferred ownership of Wayne <Enterprises> & Co to you.'
+    )
+    for (const message of [previous!, next!]) {
+      message.assertHtmlIncludes('Wayne &lt;Enterprises&gt; &amp; Co')
+      assert.notInclude(message.toJSON().message.html as string, '<Enterprises>')
+    }
+
+    const replay = await send()
+    replay.assertStatus(200)
+    assert.deepEqual(replay.body().data, completed.body().data)
+    assert.lengthOf(mailer.sent(), 2, 'a replayed receipt notifies nobody again')
+  })
+
+  test('without email the transfer commits and sends nothing', async ({
+    client,
+    assert,
+    db: testDb,
+  }) => {
+    const { adminId, send } = await transferToAdmin(client)
+    using mailer = mailWith('')
+    const { output, result } = await captureLogs(() => send())
+    result.assertStatus(200)
+    assert.lengthOf(mailer.sent(), 0)
+    assert.notInclude(output, 'OWNERSHIP_TRANSFER_NOTIFICATION_FAILED')
+    await testDb.assertHas(
+      'memberships',
+      { scope_id: 'a-studio', role: 'owner', user_id: adminId },
+      1
+    )
+  })
+
+  test('a failed notice is logged without addresses and leaves the transfer and the other notice', async ({
+    client,
+    assert,
+    db: testDb,
+    swap,
+  }) => {
+    /** Refuses the given delivery attempts, by order, and sends the others through the fake. */
+    class FailingDelivery extends MailDeliveryService {
+      #attempt = 0
+      #refused: number[]
+      constructor(refused: number[]) {
+        super()
+        this.#refused = refused
+      }
+      isMailConfigured() {
+        return true
+      }
+      async send(message: BaseMail) {
+        this.#attempt += 1
+        if (this.#refused.includes(this.#attempt)) {
+          throw Object.assign(new Error('550 mailbox bruce.wayne@wayne.example rejected'), {
+            code: 'EENVELOPE',
+          })
+        }
+        await super.send(message)
+      }
+    }
+
+    for (const refused of [[1], [1, 2]]) {
+      await resetState(false)
+      await db.from('adonis_sessions').delete()
+      await db.from('memberships').delete()
+      await db.from('users').delete()
+      const { adminId, send } = await transferToAdmin(client)
+      using mailer = mailWith('')
+      swap(MailDeliveryService, new FailingDelivery(refused))
+      const { output, result } = await captureLogs(() => send())
+      result.assertStatus(200)
+      await testDb.assertHas(
+        'memberships',
+        { scope_id: 'a-studio', role: 'owner', user_id: adminId },
+        1
+      )
+      assert.lengthOf(mailer.sent(), 2 - refused.length)
+      if (refused.length === 1) assert.isTrue(mailer.sent()[0]?.hasTo('clark.kent@wayne.example'))
+      const warnings = output
+        .split('\n')
+        .filter((line) => line.includes('OWNERSHIP_TRANSFER_NOTIFICATION_FAILED'))
+      assert.lengthOf(warnings, refused.length)
+      assert.include(warnings[0], '"recipientRole":"previousOwner"')
+      assert.include(
+        warnings[0],
+        '"err":{"category":"unexpected","errorName":"Error","code":"EENVELOPE"}'
+      )
+      assert.notInclude(output, 'wayne.example')
+      assert.notInclude(output, '550 mailbox')
+    }
   })
 })

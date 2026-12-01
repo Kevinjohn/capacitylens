@@ -69,8 +69,9 @@ wrong passwords in a minute, password confirmation is blocked for 20 minutes.
 
 If the connection fails and the outcome is unclear, try signing in before attempting deletion again.
 
-An Owner cannot delete their account while they own a company: transfer ownership first in
-**Team & access**, then delete.
+An Owner cannot delete their account while they own a company. For an Owner, **Delete account** asks
+for no password: it says to transfer ownership first and offers **Go to Team & access**. Transfer
+ownership there, then delete.
 
 ## If you can't sign in
 

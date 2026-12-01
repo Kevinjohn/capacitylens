@@ -10,8 +10,12 @@ export async function transitionCompany(companyId: string | null): Promise<boole
 }
 
 /** Start a server-backed read-only member projection through the transition owner. */
-export async function startMasquerade(companyId: string, targetUserId: string): Promise<boolean> {
-  return masqueradeModel.start(companyId, targetUserId)
+export async function startMasquerade(
+  companyId: string,
+  targetUserId: string,
+  navigate?: (to: string) => void
+): Promise<boolean> {
+  return masqueradeModel.start(companyId, targetUserId, navigate)
 }
 
 /** Adopt current server status unless the refresh that read it is no longer current. */

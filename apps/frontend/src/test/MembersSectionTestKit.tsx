@@ -3,6 +3,8 @@ import type userEvent from '@testing-library/user-event'
 import { expect, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import { LocationProbe } from '@/test/LocationProbe'
 import { AuthContext } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
 import type { Role } from '@capacitylens/shared/domain/access'
@@ -174,7 +176,10 @@ export function renderSection(authOverrides: Partial<AuthContextValue> = {}, rol
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={makeAuthValue(authOverrides)}>
         <PermissionContext.Provider value={permissionValue(role)}>
-          <MembersSection />
+          <MemoryRouter initialEntries={['/team']}>
+            <MembersSection />
+            <LocationProbe />
+          </MemoryRouter>
         </PermissionContext.Provider>
       </AuthContext.Provider>
     </QueryClientProvider>

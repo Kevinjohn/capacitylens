@@ -47,7 +47,7 @@ of every implementation guarantee.
 - **Membership recovery.** The
   [company entry screen](../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L29)
   can tell a suspended member to ask for an invite. They need **Restore membership** instead.
-- **View as member stop reason.** The [browser](../apps/frontend/src/auth/masqueradeModel.ts#L263)
+- **View as member stop reason.** The [browser](../apps/frontend/src/auth/masqueradeModel.ts#L270)
   can send a reason for the retained company-transition path. The
   [controller](../apps/backend/app/controllers/masquerade_controller.ts#L75) passes only the
   checked context to the package stop call. Decide if the product needs a separate audit reason.
@@ -109,7 +109,7 @@ The matrix keeps every historical story discoverable by status.
 
 - **Member sign-in tracking:** the server route and mutation support recording sign-ins, but
   [MembersSection](../apps/frontend/src/components/team/MembersSection.tsx) renders neither its
-  toggle nor its column; the [existing visibility test](../apps/frontend/src/components/team/MembersSection.lifecycle.test.tsx#L313)
+  toggle nor its column; the [existing visibility test](../apps/frontend/src/components/team/MembersSection.lifecycle.test.tsx#L315)
   explicitly expects them to be hidden. The retained team story is Hidden, not a claim of a
   current menu action.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)

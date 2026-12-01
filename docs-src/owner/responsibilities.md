@@ -28,6 +28,10 @@ list and your available company actions refresh to match the new roles. If the c
 you cannot tell whether the transfer completed, check the current roles before trying again. A retry
 of the same command returns its original result without transferring ownership twice.
 
+When the installation sends email, you and the new Owner each get an email once the transfer is
+done. Yours says your role is now Admin and what to do if you did not make the change. A retry sends
+no second email, and a failed email does not undo the transfer.
+
 ## Replace the schedule with an import
 
 Import replaces the active company's planning records and supported settings; it does not add to them. Check the
