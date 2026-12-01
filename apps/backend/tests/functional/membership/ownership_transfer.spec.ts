@@ -17,7 +17,7 @@ import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import type { ApiClient } from '@japa/api-client'
 import { firstError } from '#tests/helpers/http_errors'
 import mail from '@adonisjs/mail/services/main'
-import type { MessageComposeCallback } from '@adonisjs/mail/types'
+import type { BaseMail } from '@adonisjs/mail'
 import env from '#start/env'
 import { MailDeliveryService } from '#services/mail_delivery_service'
 import { captureLogs } from '#tests/helpers/data/log_capture'
@@ -499,16 +499,18 @@ test.group('atomic ownership transfer', (group) => {
     assert.lengthOf(await db.from('audit_entries').where({ operation: 'ownership.transferred' }), 0)
   })
 
-  /** Sets the mail host for one test, fakes the mailer, and restores both afterwards. */
-  function mailWith(host: string, cleanup: (callback: () => void) => void) {
+  /** Sets the mail host and fakes the mailer; disposing restores both. */
+  function mailWith(host: string) {
     const previous = env.get('CAPACITYLENS_MAIL_HOST')
     env.set('CAPACITYLENS_MAIL_HOST', host)
-    const mailer = mail.fake()
-    cleanup(() => {
-      mail.restore()
-      env.set('CAPACITYLENS_MAIL_HOST', previous ?? '')
-    })
-    return mailer
+    const fake = mail.fake()
+    return {
+      messages: fake.messages,
+      [Symbol.dispose]() {
+        mail.restore()
+        env.set('CAPACITYLENS_MAIL_HOST', previous ?? '')
+      },
+    }
   }
 
   /** Transfers `a-studio` from the fixture Owner to the fixture Admin under one command identity. */
@@ -532,11 +534,10 @@ test.group('atomic ownership transfer', (group) => {
   test('a fresh transfer emails both Owners once, escaped, and a replay sends nothing', async ({
     client,
     assert,
-    cleanup,
   }) => {
     const { ownerId, adminId, send } = await transferToAdmin(client)
     await db.from('companies').where('id', 'a-studio').update({ name: 'Wayne <Enterprises> & Co' })
-    const mailer = mailWith('smtp.wayne.example', cleanup)
+    using mailer = mailWith('smtp.wayne.example')
 
     const completed = await send()
     completed.assertStatus(200)
@@ -566,44 +567,46 @@ test.group('atomic ownership transfer', (group) => {
   test('without email the transfer commits and sends nothing', async ({
     client,
     assert,
-    cleanup,
+    db: testDb,
   }) => {
     const { adminId, send } = await transferToAdmin(client)
-    const mailer = mailWith('', cleanup)
+    using mailer = mailWith('')
     const { output, result } = await captureLogs(() => send())
     result.assertStatus(200)
     mailer.messages.assertNoneSent()
     assert.notInclude(output, 'OWNERSHIP_TRANSFER_NOTIFICATION_FAILED')
-    const owner = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', role: 'owner' })
-      .first()
-    assert.equal(owner?.user_id, adminId)
+    await testDb.assertHas(
+      'memberships',
+      { scope_id: 'a-studio', role: 'owner', user_id: adminId },
+      1
+    )
   })
 
   test('a failed notice is logged without addresses and leaves the transfer and the other notice', async ({
     client,
     assert,
-    cleanup,
+    db: testDb,
     swap,
   }) => {
     /** Refuses the given delivery attempts, by order, and sends the others through the fake. */
     class FailingDelivery extends MailDeliveryService {
       #attempt = 0
-      constructor(private refused: number[]) {
+      #refused: number[]
+      constructor(refused: number[]) {
         super()
+        this.#refused = refused
       }
       isMailConfigured() {
         return true
       }
-      async send(compose: MessageComposeCallback) {
+      async send(message: BaseMail) {
         this.#attempt += 1
-        if (this.refused.includes(this.#attempt)) {
+        if (this.#refused.includes(this.#attempt)) {
           throw Object.assign(new Error('550 mailbox bruce.wayne@wayne.example rejected'), {
             code: 'EENVELOPE',
           })
         }
-        await super.send(compose)
+        await super.send(message)
       }
     }
 
@@ -613,15 +616,15 @@ test.group('atomic ownership transfer', (group) => {
       await db.from('memberships').delete()
       await db.from('users').delete()
       const { adminId, send } = await transferToAdmin(client)
-      const mailer = mailWith('', cleanup)
+      using mailer = mailWith('')
       swap(MailDeliveryService, new FailingDelivery(refused))
       const { output, result } = await captureLogs(() => send())
       result.assertStatus(200)
-      const owner = await db
-        .from('memberships')
-        .where({ scope_id: 'a-studio', role: 'owner' })
-        .first()
-      assert.equal(owner?.user_id, adminId, 'the transfer stays committed')
+      await testDb.assertHas(
+        'memberships',
+        { scope_id: 'a-studio', role: 'owner', user_id: adminId },
+        1
+      )
       assert.lengthOf(mailer.messages.sent(), 2 - refused.length)
       if (refused.length === 1)
         assert.isTrue(mailer.messages.sent()[0]?.hasTo('clark.kent@wayne.example'))
@@ -633,7 +636,6 @@ test.group('atomic ownership transfer', (group) => {
       assert.include(warnings[0], '"errorCode":"EENVELOPE"')
       assert.notInclude(output, 'wayne.example')
       assert.notInclude(output, '550 mailbox')
-      mail.restore()
     }
   })
 })

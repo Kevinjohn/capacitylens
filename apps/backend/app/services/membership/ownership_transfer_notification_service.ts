@@ -1,30 +1,15 @@
 import { inject } from '@adonisjs/core'
 import type { Logger } from '@adonisjs/core/logger'
-import string from '@adonisjs/core/helpers/string'
 import { MailDeliveryService } from '#services/mail_delivery_service'
+import OwnershipTransferNotification, {
+  type OwnershipTransferPerson,
+} from '#mails/ownership_transfer_notification'
 
-/** The people and company an ownership transfer notification names, read in its transaction. */
-export interface OwnershipTransferNotificationPayload {
+/** The company and the two people an ownership transfer notifies, read in its transaction. */
+export interface OwnershipTransferParties {
   companyName: string
-  fromUser: { email: string | null; name: string | null }
-  toUser: { email: string | null; name: string | null }
-}
-
-type RecipientRole = 'previousOwner' | 'newOwner'
-
-interface Notice {
-  recipientRole: RecipientRole
-  to: string
-  subject: string
-  /** Paragraphs as plain text; each is escaped for the HTML body. */
-  paragraphs: string[]
-}
-
-/** How a person is named in a notification: their name, else their address. */
-function label(person: OwnershipTransferNotificationPayload['fromUser']): string {
-  const name = person.name?.trim()
-  if (name) return name
-  return person.email ?? 'another member'
+  fromUser: OwnershipTransferPerson
+  toUser: OwnershipTransferPerson
 }
 
 /**
@@ -40,14 +25,17 @@ export class OwnershipTransferNotificationService {
   }
 
   /** Sends both notices independently; an installation without email sends nothing. */
-  async notifyTransfer(payload: OwnershipTransferNotificationPayload, logger: Logger) {
+  async notifyTransfer(parties: OwnershipTransferParties, logger: Logger) {
     if (!this.#mailDelivery.isMailConfigured()) return
-    const notices = this.#notices(payload)
-    const results = await Promise.allSettled(notices.map((notice) => this.#send(notice)))
+    const notices = this.#notices(parties)
+    const results = await Promise.allSettled(
+      notices.map((notice) => this.#mailDelivery.send(notice))
+    )
     results.forEach((result, index) => {
       const notice = notices[index]
       if (result.status === 'fulfilled') return
       const reason: unknown = result.reason
+      // The error itself is not logged: an SMTP reply can quote the recipient's address.
       const errorCode =
         reason instanceof Error && 'code' in reason && typeof reason.code === 'string'
           ? reason.code
@@ -63,41 +51,18 @@ export class OwnershipTransferNotificationService {
     })
   }
 
-  #notices({ companyName, fromUser, toUser }: OwnershipTransferNotificationPayload): Notice[] {
-    const notices: Notice[] = []
+  #notices({ companyName, fromUser, toUser }: OwnershipTransferParties) {
+    const notices: OwnershipTransferNotification[] = []
     if (fromUser.email) {
-      notices.push({
-        recipientRole: 'previousOwner',
-        to: fromUser.email,
-        subject: `Ownership of ${companyName} was transferred`,
-        paragraphs: [
-          `Ownership of ${companyName} has been transferred to ${label(toUser)}.`,
-          'Your role in the company is now Admin.',
-          'If you did not authorise this change, contact your administrator and change your password immediately.',
-        ],
-      })
+      notices.push(
+        new OwnershipTransferNotification('previousOwner', fromUser.email, companyName, toUser)
+      )
     }
     if (toUser.email) {
-      notices.push({
-        recipientRole: 'newOwner',
-        to: toUser.email,
-        subject: `You are now the Owner of ${companyName}`,
-        paragraphs: [
-          `${label(fromUser)} transferred ownership of ${companyName} to you.`,
-          'You now have full Owner permissions for the company.',
-        ],
-      })
+      notices.push(
+        new OwnershipTransferNotification('newOwner', toUser.email, companyName, fromUser)
+      )
     }
     return notices
-  }
-
-  async #send(notice: Notice) {
-    await this.#mailDelivery.send((message) => {
-      message
-        .to(notice.to)
-        .subject(notice.subject)
-        .text(notice.paragraphs.join('\n\n'))
-        .html(notice.paragraphs.map((text) => `<p>${string.escapeHTML(text)}</p>`).join('\n'))
-    })
   }
 }

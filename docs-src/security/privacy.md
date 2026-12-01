@@ -70,6 +70,8 @@ browser fetch images from that image host.
 the operator's SMTP service. Messages contain the recipient's address and a single-use bearer
 link. Invitation links expire after seven days; address-confirmation and reset links expire after
 one hour. Password-change, reset-completion and account-deletion notices contain no bearer link.
+After an ownership transfer, the former and the new Owner each get a notice with the company name
+and the other Owner's display name, or their address when they have none; it contains no link.
 The product does
 not expose an email-change route. Unknown addresses get no reset email.
 The operator is responsible for the SMTP provider's processing and retention.

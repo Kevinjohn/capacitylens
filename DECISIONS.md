@@ -301,8 +301,8 @@ and the tests, not here.
   answer 422 in the same body, each Vine entry keeping its `field` and `rule` (#2457, #2490,
   #2644).
 - Authentication and the API are rate limited.
-- CapacityLens ships no analytics. Mail delivers addressed invitations, address confirmations and
-  password resets only.
+- CapacityLens ships no analytics. Mail delivers addressed invitations, address confirmations,
+  password resets, account notices and ownership-transfer notices only.
 - Errors on data paths are surfaced, not swallowed.
 
 ## Data design

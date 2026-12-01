@@ -17,7 +17,7 @@ import NotFoundException from '#exceptions/not_found_exception'
 import IdempotencyConflictException from '#exceptions/idempotency_conflict_exception'
 import Company from '#models/company'
 import User from '#models/user'
-import type { OwnershipTransferNotificationPayload } from '#services/membership/ownership_transfer_notification_service'
+import type { OwnershipTransferParties } from '#services/membership/ownership_transfer_notification_service'
 
 /** One ownership transfer in the caller's transaction, by its verified actor. */
 export interface OwnershipTransferInput extends ActorTransactionContext {
@@ -30,7 +30,7 @@ export interface OwnershipTransferInput extends ActorTransactionContext {
 /** A transfer's receipt and, only when this request executed it, whom to notify after commit. */
 export interface OwnershipTransferOutcome {
   receipt: OwnershipTransferReceipt
-  notification: OwnershipTransferNotificationPayload | null
+  notification: OwnershipTransferParties | null
 }
 
 /** Ownership transfer between a company's Owner and one of its Admins. */
@@ -70,7 +70,7 @@ export class OwnershipTransferService {
     command,
   }: OwnershipTransferInput): Promise<OwnershipTransferOutcome> {
     let currentRole: Awaited<ReturnType<AuthorizationService['getActiveCompanyRole']>>
-    let notification: OwnershipTransferNotificationPayload | null = null
+    let notification: OwnershipTransferParties | null = null
     const completed = await this.#accountOperations.runAccountOperation(trx, {
       name: 'transfer-ownership',
       authorizeAccess: async () => {
@@ -148,7 +148,7 @@ export class OwnershipTransferService {
     companyId: string,
     fromUserId: string,
     toUserId: string
-  ): Promise<OwnershipTransferNotificationPayload> {
+  ): Promise<OwnershipTransferParties> {
     const company = await Company.query({ client: trx }).where('id', companyId).firstOrFail()
     const users = await User.query({ client: trx })
       .whereIn('id', [fromUserId, toUserId])
