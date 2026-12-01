@@ -94,8 +94,8 @@ they should contact the installer.
 
 ## Stop access
 
-Select **Suspend** in **More actions**. It works on their next request, including on an existing
-session, and keeps their role and history. They move to **No longer active** and cannot rejoin on
+Select **Suspend** in **More actions**. It signs them out on every device at once and keeps their
+role and history. They move to **No longer active** and cannot rejoin on
 their own; **Restore membership** brings them back with the same role. You cannot suspend yourself
 or the Owner.
 

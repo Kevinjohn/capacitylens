@@ -39,9 +39,10 @@ test.describe('Beta company transfer through the server', () => {
     async ({ page }) => {
       await openApp(page)
       await importFile(page, serializeCompanyExport(restoredDocument()))
-      await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
-      await page.getByRole('button', { name: 'Continue' }).click()
-      const dialog = page.getByRole('alertdialog', { name: 'Import data?' })
+      // One dialog shows the preview and what replacement means before any password is asked.
+      const dialog = page.getByRole('dialog', { name: 'Import data?' })
+      await expect(dialog.getByRole('button', { name: 'Replace data' })).toBeVisible()
+      await expect(dialog).toContainText('No data has changed.')
       await expect(dialog).toContainText('company-transfer.json')
       await expect(dialog).toContainText(/replaces this company’s data/i)
       await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -57,7 +58,6 @@ test.describe('Beta company transfer through the server', () => {
     async ({ page }) => {
       await openApp(page)
       await importFile(page, serializeCompanyExport(restoredDocument()))
-      await page.getByRole('button', { name: 'Continue' }).click()
       await page.getByRole('button', { name: 'Replace data' }).click()
       await page.getByLabel('Password', { exact: true }).fill('auth-e2e-password-2026')
       await page.getByTestId('password-confirmation-submit').click()

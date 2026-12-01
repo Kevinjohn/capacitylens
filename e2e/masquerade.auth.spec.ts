@@ -63,6 +63,10 @@ test.describe('member masquerade', () => {
     await expect(banner).toContainText('Viewing as')
     await expect(banner).toContainText('Ends')
     await expect(banner.getByRole('button', { name: 'End now' })).toBeVisible()
+    // Starting from Team & access lands on the schedule, not the page's restriction card.
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
+    await page.getByRole('link', { name: 'Team & access' }).click()
     await expect(page.getByTestId('current-access')).toContainText('Viewer')
     await expect(page.getByTestId('members-section')).toHaveCount(0)
 
@@ -117,6 +121,10 @@ test.describe('member masquerade', () => {
 
     const banner = page.getByTestId('masquerade-banner')
     await expect(banner).toContainText('Viewing as')
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
+    await expectNoGettingStartedNoise(page, gettingStartedRequests)
+    await page.getByRole('link', { name: 'Team & access' }).click()
     await expect(page.getByTestId('current-access')).toContainText('Editor')
     await expectNoGettingStartedNoise(page, gettingStartedRequests)
 

@@ -9,6 +9,7 @@ import {
   signUpUserWithId,
   createTestMember,
   masqueradeTokenHeaders,
+  signInUser,
 } from './authTestKit'
 import { waitForAppLanding, selectShadOption } from './browserTestKit'
 
@@ -257,10 +258,11 @@ async function manageOwnerMembers(
       return members.find((member) => member.userId === editor.userId)?.status
     })
     .toBe('suspended')
+  // Suspension signs the member out of every session, so the old cookie is no longer signed in.
   const suspendedRead = await request.get(`${API}/api/v1/state?companyId=${companyId}`, {
     headers: { cookie: editor.cookie },
   })
-  expect(suspendedRead.status()).toBe(403)
+  expect(suspendedRead.status()).toBe(401)
   await inactiveTarget.getByTestId('member-menu').click()
   await expect(ownerPage.getByTestId('member-suspend')).toHaveCount(0)
   await ownerPage.getByTestId('member-restore').click()
@@ -270,7 +272,9 @@ async function manageOwnerMembers(
     .click()
   await expect(ownerTarget).not.toContainText('Suspended')
   await expect(ownerPage.getByTestId('members-inactive-toggle')).toHaveCount(0)
-  await signEditorOutEverywhere(ownerPage, request, editor)
+  // Restoring does not bring sessions back; the member signs in again.
+  const restoredEditor = { ...editor, cookie: await signInUser(request, EDITOR) }
+  await signEditorOutEverywhere(ownerPage, request, restoredEditor)
   await assertOwnershipIsNotAMemberRowAction(
     ownerContext,
     ownerPage,

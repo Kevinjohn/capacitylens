@@ -74,11 +74,15 @@ test('an Owner archives, restores and anonymises a resource, then anonymises all
     .getByRole('button', { name: 'Anonymise all people', exact: true })
     .click()
   await page.getByLabel('Password').fill(AUTH_PASSWORD)
-  const reloaded = page.waitForEvent('load')
   await page
     .getByRole('dialog', { name: "Confirm it's you" })
     .getByRole('button', { name: 'Continue' })
     .click()
+  // The commit is confirmed before the page reloads.
+  const done = page.getByRole('dialog', { name: 'People anonymised' })
+  await expect(done).toContainText('All people in this company have been anonymised.')
+  const reloaded = page.waitForEvent('load')
+  await done.getByRole('button', { name: 'Reload' }).click()
   await reloaded
   await waitForAppLanding(page, page.locator('#main'))
 

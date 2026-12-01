@@ -168,7 +168,11 @@ export class MasqueradeModel {
     return true
   }
 
-  async start(companyId: string, targetUserId: string): Promise<boolean> {
+  async start(
+    companyId: string,
+    targetUserId: string,
+    navigate?: (to: string) => void
+  ): Promise<boolean> {
     if (this.#store.masquerade.kind !== 'inactive') {
       return this.#fail('End the current View as member before starting another.')
     }
@@ -189,7 +193,10 @@ export class MasqueradeModel {
       state,
       generation,
     })
-    return this.#finishStartProjection(generation, companyId, state)
+    const started = await this.#finishStartProjection(generation, companyId, state)
+    // Leave the Team page, which shows only a restriction card while viewing as a member.
+    if (started) navigate?.('/')
+    return started
   }
 
   async retryProjection(): Promise<boolean> {

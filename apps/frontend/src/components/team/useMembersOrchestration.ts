@@ -1,6 +1,7 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { api } from '@/api/queryClient'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
@@ -77,7 +78,8 @@ function useActionStatusFocus(busy: boolean) {
 function createConfirmationActions(
   activeCompanyId: string | null,
   state: ReturnType<typeof useMemberViewState>,
-  actions: ReturnType<typeof createMemberMutations>
+  actions: ReturnType<typeof createMemberMutations>,
+  navigate: (to: string) => void
 ) {
   const chooseMemberAction = (action: MemberConfirmationAction, member: Member) => {
     state.setOpenMenuFor(null)
@@ -89,7 +91,7 @@ function createConfirmationActions(
     state.setMemberConfirmation(null)
     switch (pending.kind) {
       case 'masquerade':
-        if (activeCompanyId) void startMasquerade(activeCompanyId, pending.member.userId)
+        if (activeCompanyId) void startMasquerade(activeCompanyId, pending.member.userId, navigate)
         return
       case 'suspend':
       case 'restore':
@@ -177,6 +179,7 @@ interface MemberMutationStateInput {
   createInviteActions: ReturnType<typeof useMemberInvites>['createActions']
   directoryState: ReturnType<typeof useMemberDirectoryState>
   revokeMemberSessions: MemberMutationDependencies['revokeMemberSessions']
+  navigate: (to: string) => void
 }
 
 function createMemberMutationState(input: MemberMutationStateInput) {
@@ -199,13 +202,19 @@ function createMemberMutationState(input: MemberMutationStateInput) {
   return {
     actions,
     inviteActions,
-    confirmationActions: createConfirmationActions(input.activeCompanyId, input.viewState, actions),
+    confirmationActions: createConfirmationActions(
+      input.activeCompanyId,
+      input.viewState,
+      actions,
+      input.navigate
+    ),
   }
 }
 
 /** Coordinates member reads, invitations, and access mutations for the active company. */
 export function useMembersOrchestration(activeCompanyId: string | null) {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const setNotice = useStore((state) => state.setNotice)
   const { error, errorField, errorId, fail, clear } = useFieldError()
   const viewState = useMemberViewState()
@@ -243,6 +252,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     createInviteActions,
     directoryState,
     revokeMemberSessions: sessionRevocation.mutateAsync,
+    navigate: (to) => void navigate(to),
   })
   const getResourceLinkRequest = useMemberResourceLinkRequests({
     companyId: activeCompanyId,

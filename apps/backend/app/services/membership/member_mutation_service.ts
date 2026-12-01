@@ -79,7 +79,11 @@ export class MemberMutationService {
     return { userId: input.userId, role: input.role }
   }
 
-  /** Suspends or restores another non-Owner member; the package refuses higher-rank targets. */
+  /**
+   * Suspends or restores another non-Owner member; the package refuses higher-rank targets.
+   * Suspending also ends every sign-in of the member in the same transaction, so access stops at
+   * once; restoring leaves sessions alone.
+   */
   async changeStatus(
     trx: TransactionClientContract,
     input: { companyId: string; actorId: string; userId: string; status: MembershipStatus }
@@ -94,6 +98,9 @@ export class MemberMutationService {
       trx,
     })
     if (member.status !== input.status) {
+      if (input.status === 'suspended') {
+        await accountKit.authentication.sessions.revokeAllForUser({ userId: input.userId, trx })
+      }
       await this.#signInTracking.resetSignIn(input.companyId, input.userId, trx)
       await this.#planningRevisions.advancePlanningRevision(trx, input.companyId)
       await this.#audit.writeAudit(trx, {
