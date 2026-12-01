@@ -10,6 +10,7 @@ import type { Allocation, Weekday } from '@capacitylens/shared/types/entities'
 import {
   resetStoreWithCompany,
   DEFAULT_COMPANY_ID,
+  makeAllocation,
   makeResourceDraft,
   setPlanningAccess,
 } from '@/test/fixtures'
@@ -134,6 +135,49 @@ async function verifyWorkingDayRefusal({
 }
 
 describe('AllocationBar pointer drag and reassignment interactions', () => {
+  it.each([
+    { title: 'secondary touch', pointerType: 'touch', isPrimary: false },
+    { title: 'primary pen', pointerType: 'pen', isPrimary: true },
+  ])('keeps the owner bar pinned when a $title is cancelled on another bar', (pointer) => {
+    const owner = makeAllocation({ id: 'alloc-batman' })
+    const other = makeAllocation({ id: 'alloc-superman' })
+    const onLanePointerDown = vi.fn()
+    render(
+      <div onPointerDown={onLanePointerDown}>
+        <AllocationBar bar={barFor(owner)} geom={GEOM} indexAtClientX={indexAtClientX} />
+        <AllocationBar bar={barFor(other)} geom={GEOM} indexAtClientX={indexAtClientX} />
+      </div>
+    )
+    const [ownerBar, otherBar] = screen.getAllByTestId('allocation-bar')
+    if (!ownerBar || !otherBar) throw new Error('Expected both allocation bars to render.')
+    fireEvent.pointerDown(ownerBar, {
+      clientX: 0,
+      button: 0,
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+    })
+    fireEvent.pointerMove(document, { clientX: 4, pointerId: 1, pointerType: 'touch' })
+    expect(useStore.getState().draggingAllocationId).toBe(owner.id)
+
+    fireEvent.pointerDown(otherBar, {
+      clientX: 5,
+      button: 0,
+      pointerId: 2,
+      pointerType: pointer.pointerType,
+      isPrimary: pointer.isPrimary,
+    })
+    const otherCapturedPointer = otherBar.hasPointerCapture(2)
+    fireEvent.pointerCancel(document, { pointerId: 2, pointerType: pointer.pointerType })
+
+    expect(useStore.getState().draggingAllocationId).toBe(owner.id)
+    expect(otherCapturedPointer).toBe(pointer.isPrimary)
+    expect(onLanePointerDown).not.toHaveBeenCalled()
+
+    fireEvent.pointerUp(document, { clientX: 4, button: 0, pointerId: 1, pointerType: 'touch' })
+    expect(useStore.getState().draggingAllocationId).toBeNull()
+  })
+
   it('ignores a lane outside its own scheduler grid', async () => {
     const a = await createAllocation()
     const st = useStore.getState()

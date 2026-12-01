@@ -134,7 +134,7 @@ function armGesture({ event, argsRef, gestureRef }: ArmGestureInput) {
     document.removeEventListener('pointerup', endDrag)
     document.removeEventListener('pointercancel', cancelDrag)
     document.removeEventListener('keydown', abandonOnEscape)
-    captureTarget.removeEventListener('lostpointercapture', abort)
+    captureTarget.removeEventListener('lostpointercapture', cancelDrag)
     if (captureTarget.hasPointerCapture(pointerId)) captureTarget.releasePointerCapture(pointerId)
     gestureRef.current = IDLE_GESTURE
   }
@@ -145,7 +145,7 @@ function armGesture({ event, argsRef, gestureRef }: ArmGestureInput) {
   document.addEventListener('pointerup', endDrag)
   document.addEventListener('pointercancel', cancelDrag)
   document.addEventListener('keydown', abandonOnEscape)
-  captureTarget.addEventListener('lostpointercapture', abort)
+  captureTarget.addEventListener('lostpointercapture', cancelDrag)
 }
 
 /**
@@ -173,6 +173,7 @@ export function useDragResize(args: UseDragResizeArgs) {
     if (event.button !== 0) return false
     // Stop propagation so the lane cannot start drawing, even when a gesture already owns the bar.
     event.stopPropagation()
+    if (event.pointerType === 'touch' && !event.isPrimary) return false
     if (gestureRef.current.phase !== 'idle') return false
 
     armGesture({ event, argsRef, gestureRef })

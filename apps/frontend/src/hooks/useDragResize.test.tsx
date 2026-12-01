@@ -199,6 +199,41 @@ describe('useDragResize', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onCommit).not.toHaveBeenCalled()
   })
+  it('keeps the owner drag active when the target loses another pointer', () => {
+    const onCancel = vi.fn()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} onCancel={onCancel} />)
+    const target = screen.getByTestId('drag-target')
+    const body = screen.getByTestId('body')
+
+    fireEvent.pointerDown(body, { clientX: 0, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 48, pointerId: 1 })
+    expect(target.hasPointerCapture(1)).toBe(true)
+
+    fireEvent(target, new PointerEvent('lostpointercapture', { pointerId: 2, bubbles: true }))
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(target.hasPointerCapture(1)).toBe(true)
+
+    fireEvent.pointerUp(document, { clientX: 48, button: 0, pointerId: 1 })
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('move', 1, { clientX: 48, clientY: 0 })
+    expect(target.hasPointerCapture(1)).toBe(false)
+  })
+
+  it('cancels the drag when its owner loses pointer capture', () => {
+    const onCancel = vi.fn()
+    const onCommit = vi.fn()
+    render(<Harness onCommit={onCommit} onCancel={onCancel} />)
+    const target = screen.getByTestId('drag-target')
+
+    fireEvent.pointerDown(screen.getByTestId('body'), { clientX: 0, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 48, pointerId: 1 })
+    fireEvent(target, new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }))
+    fireEvent.pointerUp(document, { clientX: 48, button: 0, pointerId: 1 })
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
   it('ignores non-primary mouse buttons', () => {
     const onCommit = vi.fn()
     const onClick = vi.fn()
