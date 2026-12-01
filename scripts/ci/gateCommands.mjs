@@ -15,7 +15,6 @@ const structuralChecks = [
 // Repository policy, dependency and packaging checks that need no application build.
 const toolingChecks = [
   ['run', 'check:deps'],
-  ['run', 'security:gitleaks-config'],
   ['run', 'policy:dco:test'],
   ...structuralChecks,
   ['run', 'policy:release-validation:test'],

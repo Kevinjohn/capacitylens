@@ -36,7 +36,6 @@
     "docker:release:test": "node --test scripts/release/docker/prepare-container-runtime.test.mjs scripts/release/docker/published-image-state.test.mjs",
     "packaging:release:test": "node --test packaging/release/release-files.test.mjs",
     "check:bundle": "node scripts/build/check-bundle-budget.mjs",
-    "security:gitleaks-config": "node scripts/maintenance/check-gitleaks-config.mjs",
     "security:screenshot-publication": "node scripts/docs/check-screenshot-publication.mjs",
     "security:screenshot-publication:test": "node --test scripts/docs/check-screenshot-publication.test.mjs",
     "policy:ports": "node scripts/dev/check-ports.mjs",

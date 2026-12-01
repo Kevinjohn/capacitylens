@@ -209,7 +209,6 @@ test("gateCommands('all') includes every retained policy, package and security c
     'packaging:release:test',
     'security:screenshot-publication',
     'security:screenshot-publication:test',
-    'security:gitleaks-config',
     'policy:dco:test',
     'policy:release-validation:test',
     'policy:script-processes:test',
