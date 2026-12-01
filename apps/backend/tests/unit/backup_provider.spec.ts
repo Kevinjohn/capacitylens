@@ -151,6 +151,31 @@ test.group('backup provider', () => {
     }
   })
 
+  test('concurrent startup does not publish a schedule after shutdown', async (context) => {
+    const { assert, cleanup } = context
+    const clock = useClock(context)
+    const events: string[] = []
+    const backup = makeBackup(events)
+    const application = makeApplication(backup)
+    const resolution = Promise.withResolvers<BackupService>()
+    const make = mock.method(application.container, 'make', () => resolution.promise)
+    cleanup(() => make.mock.restore())
+    const provider = new LoggedProvider(application)
+    cleanup(() => provider.shutdown())
+
+    const first = provider.ready()
+    const second = provider.ready()
+    await provider.shutdown()
+    resolution.resolve(backup)
+    await Promise.all([first, second])
+    clock.tick(DAY_MS)
+    await Promise.resolve()
+
+    assert.deepEqual(events, [])
+    assert.deepEqual(provider.messages, [])
+    assert.equal(make.mock.callCount(), 1)
+  })
+
   test('startup refuses a backup directory that contains the live database', async (context) => {
     const { assert, cleanup } = context
     const root = mkdtempSync(join(tmpdir(), 'capacitylens-provider-'))

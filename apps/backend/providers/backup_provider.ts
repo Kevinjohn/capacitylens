@@ -25,6 +25,7 @@ function assertOutsideLiveDatabase(directory: string, livePath: string): void {
  */
 export default class BackupProvider {
   #backup?: SqliteBackup
+  #initializing?: Promise<void>
   #pending?: Promise<CreateResult>
   #cancelSchedule?: () => void
   #stopping = false
@@ -43,18 +44,34 @@ export default class BackupProvider {
     return () => clearInterval(timer)
   }
 
-  async ready() {
-    if (this.app.getEnvironment() !== 'web' || this.#backup || this.#stopping) return
-    const config = this.app.config.get<BackupConfig>('backup')
-    if (!config.directory) return
+  ready() {
+    if (this.#initializing) return this.#initializing
+    const initializing = this.#startBackupSchedule()
+    this.#initializing = initializing
+    const clear = () => {
+      this.#initializing = undefined
+    }
+    void initializing.then(clear, clear)
+    return initializing
+  }
+
+  #isStopping() {
+    return this.#stopping || this.app.isTerminating || this.app.isTerminated
+  }
+
+  async #startBackupSchedule() {
+    if (this.app.getEnvironment() !== 'web' || this.#backup || this.#isStopping()) return
+    const { directory } = this.app.config.get<BackupConfig>('backup')
+    if (!directory) return
     try {
       const backup = await this.app.container.make('sqlite.backup')
+      if (this.#isStopping()) return
       backup.checkSource()
-      assertOutsideLiveDatabase(config.directory, backup.livePath())
+      assertOutsideLiveDatabase(directory, backup.livePath())
       backup.prepareDirectory()
       this.#backup = backup
     } catch (error) {
-      throw new Error(formatBackupStartupFailure(config.directory, error), { cause: error })
+      throw new Error(formatBackupStartupFailure(directory, error), { cause: error })
     }
     const run = () => {
       if (this.#pending) {

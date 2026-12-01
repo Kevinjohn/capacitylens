@@ -1,6 +1,11 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { mock } from 'node:test'
+import {
+  CurrentActorService,
+  type ActorTransactionContext,
+  type RequestSignIn,
+} from '#services/auth/current_actor_service'
 import { HISTORY_LIMIT, PlanningHistoryService } from '#services/planning/planning_history_service'
 import { readState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -449,6 +454,46 @@ test.group('server-held undo and redo', (suite) => {
     assert.isBelow(refused.status, 500)
     assert.lengthOf(await histories(), 0)
     assert.deepEqual(await historyOf(page.read()), { canUndo: false, canRedo: false })
+  })
+
+  test('refused undo cleanup preserves a newer revision of the same history', async ({
+    client,
+    assert,
+    cleanup,
+    swap,
+    db: databaseAssertions,
+  }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const { id } = await createAllocation(page)
+    await setNote(page, id, 'Watchtower audit')
+    await db.from('allocations').where('id', id).delete()
+
+    let insertedNewerRevision = false
+    class InterleavingCurrentActor extends CurrentActorService {
+      override async withActor<T>(
+        signInRequest: RequestSignIn,
+        run: (context: ActorTransactionContext) => Promise<T>,
+        options?: { limited?: boolean }
+      ) {
+        try {
+          return await super.withActor(signInRequest, run, options)
+        } catch (error) {
+          if (insertedNewerRevision) throw error
+          insertedNewerRevision = true
+          const { reply } = await createAllocation(page)
+          assert.equal(reply.status, 200)
+          throw error
+        }
+      }
+    }
+    swap(CurrentActorService, new InterleavingCurrentActor())
+
+    const refused = await page.undo()
+    assert.equal(refused.status, 422)
+    assert.isTrue(insertedNewerRevision)
+    await databaseAssertions.assertCount('planning_histories', 1)
+    assert.deepEqual(await historyOf(page.read()), { canUndo: true, canRedo: false })
   })
 
   test("a refused step leaves someone else's history alone", async ({

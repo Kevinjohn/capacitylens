@@ -47,6 +47,7 @@ export class PlanningHistoryStepService {
             actor,
             companyId,
             historyId: input.historyId,
+            expectedRevision: input.baseRevision,
           })
         )
       }
