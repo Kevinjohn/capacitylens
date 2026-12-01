@@ -345,7 +345,7 @@ describe('beta import and export', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Replace data' }))
-    // Count hidden dialogs too: a modal hides whatever is open beneath it from the role tree.
+    // Count hidden dialogs too: an open dialog hides whatever is beneath it from the role tree.
     expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(1)
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Import data?', hidden: true })).toBeNull()
