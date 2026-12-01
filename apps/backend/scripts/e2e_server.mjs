@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { rmSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -43,13 +43,18 @@ if (flavour === 'auth' && (workerPort || workerPublicPort || workerDatabase || p
 const port = flavour === 'db' ? Number(workerPort) : portLane.authApi
 const publicPort = flavour === 'db' ? Number(workerPublicPort) : port
 const database = flavour === 'db' ? workerDatabase : '.auth-e2e.db'
+const serverDirectory = new URL('../', import.meta.url)
 // A Playwright worker starts this script with an IPC channel, which closes when the worker exits,
 // even when it is killed; the server then stops instead of outliving the run.
-if (process.channel) process.once('disconnect', () => process.kill(process.pid, 'SIGTERM'))
+if (process.channel) {
+  process.once('disconnect', () => process.kill(process.pid, 'SIGTERM'))
+  // Publish ownership before creating the database or mailbox, even if the worker has died.
+  if (flavour === 'db')
+    writeFileSync(resolve(fileURLToPath(serverDirectory), `${database}.group-${process.pid}`), '')
+}
 // A database worker serves the built SPA from its public port; the auth flavour's page comes from
 // its Vite server. Naming the page's port keeps the development default origins out of either list.
 const webPort = flavour === 'db' ? publicPort : portLane.authWeb
-const serverDirectory = new URL('../', import.meta.url)
 // Account mail goes to a local SMTP sink, which writes each message beside the database for the
 // fixtures to read; nothing leaves the machine.
 const mailbox = resolve(fileURLToPath(serverDirectory), `${database}-mail`)

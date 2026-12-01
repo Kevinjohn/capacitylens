@@ -31,7 +31,7 @@ function currentTarget(): ServerTarget {
 
 function assertDisposableDatabase(target: ServerTarget) {
   if (
-    !/^e2e-worker-\d+\.db$/.test(basename(target.databasePath)) ||
+    !/^e2e-worker-\d+-[a-f0-9-]{36}\.db$/.test(basename(target.databasePath)) ||
     resolve(target.databasePath, '..') !== resolve(workerDatabaseDirectory) ||
     !existsSync(target.databasePath) ||
     realpathSync(target.databasePath) !== resolve(target.databasePath)

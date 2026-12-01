@@ -5,7 +5,7 @@ import { readdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { terminateProcessTree } from '../tooling/devProcesses.mjs'
+import { isProcessTreeRunning, terminateProcessTree } from '../tooling/devProcesses.mjs'
 import { startDrainProxy } from './drainProxy.ts'
 import type { DrainProxy } from './drainProxy.ts'
 import { configureServerTarget, prepareServerTemplate } from './serverTestState.ts'
@@ -50,24 +50,47 @@ function processAlive(pid: number): boolean {
     process.kill(pid, 0)
     return true
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM'
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'ESRCH') return false
+    if (code === 'EPERM') return true
+    throw error
   }
 }
 
-/** Remove the files of workers that died before their teardown ran. */
+/** Remove files only after both the abandoned worker and the launcher group have gone. */
 function removeAbandonedDatabases() {
   const directory = join(backendDirectory, 'tmp')
   for (const name of readdirSync(directory)) {
-    const owner = /^e2e-worker-(\d+)\.db/.exec(name)?.[1]
-    if (owner && !processAlive(Number(owner)))
-      rmSync(join(directory, name), { recursive: true, force: true })
+    const ownership =
+      /^(?<database>e2e-worker-(?<workerPid>[1-9]\d*)-[a-f0-9-]{36}\.db)\.group-(?<launcherPid>[1-9]\d*)$/.exec(
+        name
+      )?.groups
+    if (!ownership) continue
+    const { database, workerPid, launcherPid } = ownership
+    if (
+      !database ||
+      processAlive(Number(workerPid)) ||
+      isProcessTreeRunning({ pid: Number(launcherPid) })
+    )
+      continue
+    removeDatabase(join(directory, database), Number(launcherPid))
   }
 }
 
-function removeDatabase(target: ServerTarget) {
-  // `-mail` is the server's captured-mail directory.
+function removeDatabase(databasePath: string, launcherPid: number | undefined) {
+  // Remove the launcher marker last, so a later worker can finish interrupted cleanup.
   for (const suffix of ['', '-wal', '-shm', '.template', '-mail'])
-    rmSync(`${target.databasePath}${suffix}`, { recursive: true, force: true })
+    rmSync(`${databasePath}${suffix}`, { recursive: true, force: true })
+  if (launcherPid !== undefined) rmSync(`${databasePath}.group-${launcherPid}`, { force: true })
+}
+
+async function stopLauncher(child: ChildProcess, target: ServerTarget, graceMs?: number) {
+  await terminateProcessTree(child, graceMs === undefined ? undefined : { graceMs })
+  if (isProcessTreeRunning(child))
+    throw new Error(
+      `The E2E API process group ${child.pid} did not exit. Its database was retained.`
+    )
+  removeDatabase(target.databasePath, child.pid)
 }
 
 /**
@@ -104,11 +127,7 @@ async function waitForReady(
   )
 }
 
-async function launch(
-  port: number,
-  proxy: DrainProxy,
-  target: ServerTarget
-): Promise<ChildProcess> {
+function launch(port: number, proxy: DrainProxy, target: ServerTarget) {
   const probeOrigin = `http://start-${randomUUID()}.invalid`
   // Its own process group, so the teardown stops the launcher and the server it starts together.
   // The IPC channel stops them when this worker dies without a teardown.
@@ -135,18 +154,17 @@ async function launch(
   child.stdout?.on('data', keep)
   child.stderr?.on('data', keep)
   child.once('error', (error) => keep(Buffer.from(`\n${error.stack ?? error.message}`)))
-  try {
-    proxy.forwardTo(port)
-    await waitForReady(
-      child,
-      `http://127.0.0.1:${proxy.port}/health/ready`,
-      probeOrigin,
-      () => output
-    )
-    return child
-  } catch (error) {
-    await terminateProcessTree(child)
-    throw error
+  return {
+    child,
+    async ready() {
+      proxy.forwardTo(port)
+      await waitForReady(
+        child,
+        `http://127.0.0.1:${proxy.port}/health/ready`,
+        probeOrigin,
+        () => output
+      )
+    },
   }
 }
 
@@ -155,10 +173,10 @@ async function launch(
  * snapshot its company.
  *
  * Nothing is shared with another worker or another run: the kernel hands out both ports and the
- * file is named after this worker's process. Another process can take the API port between the
- * probe and the bind. Its answers never prove readiness, which needs this start's own CORS origin,
- * so the launch fails when the server cannot bind and is retried on a new port. The proxy binds
- * its own port directly, and the browser only ever sees that one.
+ * database name includes this worker's PID and a unique suffix. Another process can take the API
+ * port between the probe and the bind. Readiness requires this launch's CORS origin, so a failed
+ * bind is retried on a new port. The proxy binds its own port directly, and the browser only
+ * ever sees that one.
  */
 export async function startWorkerServer({
   apiPort: nextApiPort = freePort,
@@ -167,38 +185,45 @@ export async function startWorkerServer({
   apiPort?: () => Promise<number>
 } = {}): Promise<WorkerServer> {
   removeAbandonedDatabases()
-  const databasePath = join(backendDirectory, 'tmp', `e2e-worker-${process.pid}.db`)
+  const databasePath = join(backendDirectory, 'tmp', `e2e-worker-${process.pid}-${randomUUID()}.db`)
   const proxy = await startDrainProxy()
   const target: ServerTarget = Object.freeze({
     api: `http://localhost:${proxy.port}`,
     databasePath,
     templatePath: `${databasePath}.template`,
   })
-  let lastError: unknown
-  for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
-    let child: ChildProcess
-    const apiPort = await nextApiPort()
-    try {
-      child = await launch(apiPort, proxy, target)
-    } catch (error) {
-      lastError = error
-      removeDatabase(target)
-      continue
+  try {
+    let lastError: unknown
+    for (let attempt = 1; attempt <= startAttempts; attempt += 1) {
+      const apiPort = await nextApiPort()
+      const { child, ready } = launch(apiPort, proxy, target)
+      try {
+        await ready()
+      } catch (error) {
+        lastError = error
+        await stopLauncher(child, target)
+        continue
+      }
+      try {
+        prepareServerTemplate(target)
+        configureServerTarget(target)
+      } catch (error) {
+        await stopLauncher(child, target, 10_000)
+        throw error
+      }
+      let stopping: Promise<void> | undefined
+      const stop = () =>
+        (stopping ??= stopLauncher(child, target, 10_000)
+          .finally(() => proxy.close())
+          .catch((error: unknown) => {
+            stopping = undefined
+            throw error
+          }))
+      return { target, baseURL: target.api, proxy, apiPort, launcherPid: child.pid ?? 0, stop }
     }
-    const stop = async () => {
-      await terminateProcessTree(child, { graceMs: 10_000 })
-      await proxy.close()
-      removeDatabase(target)
-    }
-    try {
-      configureServerTarget(target)
-      prepareServerTemplate(target)
-    } catch (error) {
-      await stop()
-      throw error
-    }
-    return { target, baseURL: target.api, proxy, apiPort, launcherPid: child.pid ?? 0, stop }
+    throw lastError
+  } catch (error) {
+    await proxy.close()
+    throw error
   }
-  await proxy.close()
-  throw lastError
 }

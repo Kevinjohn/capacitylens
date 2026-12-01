@@ -8,4 +8,4 @@ export function terminateProcessTree(
 ): Promise<void>
 
 /** Check the owned POSIX process group. */
-export function isProcessTreeRunning(child: ChildProcess): boolean
+export function isProcessTreeRunning(child: Pick<ChildProcess, 'pid'>): boolean
