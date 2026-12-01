@@ -37,10 +37,6 @@ export function SignInScreen({
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<Mode>('signIn')
   const [signUpSent, setSignUpSent] = useState(false)
-  const changeMode = (nextMode: Mode) => {
-    setMode(nextMode)
-    setSignUpSent(false)
-  }
   const passwordSignIn = usePasswordSignIn({
     setError,
     setBusy,
@@ -58,9 +54,9 @@ export function SignInScreen({
       passwordResetEmail={passwordResetEmail}
       signUpOffered={allowOpenSignUp && !needsSetup}
       mode={mode}
-      setMode={changeMode}
+      setMode={setMode}
       signUpSent={signUpSent}
-      onSignUpSent={() => setSignUpSent(true)}
+      onSignUpSentChange={setSignUpSent}
       degraded={degraded}
       hadUnsavedChanges={hadUnsavedChanges}
       busy={busy}
@@ -81,7 +77,7 @@ type SignInViewProps = {
   mode: Mode
   setMode: (mode: Mode) => void
   signUpSent: boolean
-  onSignUpSent: () => void
+  onSignUpSentChange: (sent: boolean) => void
   degraded: boolean
   hadUnsavedChanges: boolean
   busy: boolean
@@ -107,7 +103,7 @@ function SignInView(props: SignInViewProps) {
             {!props.needsSetup && props.signUpOffered && props.mode === 'signUp' && (
               <SignUpForm
                 onBackToSignIn={() => props.setMode('signIn')}
-                onSent={props.onSignUpSent}
+                onSentChange={props.onSignUpSentChange}
               />
             )}
             {!props.needsSetup && !(props.signUpOffered && props.mode === 'signUp') && (

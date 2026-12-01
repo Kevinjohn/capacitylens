@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
 import { countUnicodeCharacters, MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
@@ -27,15 +27,24 @@ function describeSignUpError(name: string, email: string): string | null {
  */
 export function SignUpForm({
   onBackToSignIn,
-  onSent,
+  onSentChange,
 }: {
   onBackToSignIn: () => void
-  onSent?: () => void
+  /** Told when the confirmation shows, and again when it goes, including when the form closes. */
+  onSentChange?: (sent: boolean) => void
 }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [state, setState] = useState<State>({ kind: 'form', error: null, busy: false })
   const ids = { name: useId(), email: useId(), error: useId() }
+  const sent = state.kind === 'sent'
+  // Before paint, so the mode toggle never shows beside the confirmation. A reply that lands after
+  // the form closed changes no state, so it reports nothing.
+  useLayoutEffect(() => {
+    if (!sent) return
+    onSentChange?.(true)
+    return () => onSentChange?.(false)
+  }, [sent, onSentChange])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -62,7 +71,6 @@ export function SignUpForm({
         email: address,
         verificationSent: result.data?.verificationSent !== false,
       })
-      onSent?.()
     } catch (cause) {
       console.error('SignUpForm: sign-up failed', cause)
       setState({ kind: 'form', error: m.sign_up_err_failed(), busy: false })
