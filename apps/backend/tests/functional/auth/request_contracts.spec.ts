@@ -7,12 +7,7 @@ import { E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED } from '@kevinjohn/
 import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
 import { resetState } from '#tests/helpers/state_fixture'
-import {
-  captureMail,
-  createIdentity,
-  clearIdentities,
-  signInThroughRoute,
-} from '#tests/helpers/identities'
+import { createIdentity, clearIdentities, signInThroughRoute } from '#tests/helpers/identities'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import User from '#models/user'
@@ -196,8 +191,6 @@ test.group('ordinary authentication request contracts', (group) => {
   }) => {
     const userId = await createIdentity('bruce.wayne@wayne.example', { name: 'Bruce Wayne' })
     await createFixtureCompanyForOwner(userId, 'Wayne Enterprises', 'a-studio')
-    // Open sign-up needs mail to confirm the new address.
-    cleanup(captureMail()[Symbol.dispose])
     const previousSignUp = env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP')
     const originalRegister = accountKit.registration.register
     env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', true)

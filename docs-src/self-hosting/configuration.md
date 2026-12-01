@@ -59,8 +59,7 @@ Set all of `CAPACITYLENS_MAIL_HOST`, `CAPACITYLENS_MAIL_PORT`, `CAPACITYLENS_MAI
 `CAPACITYLENS_MAIL_PASSWORD` and `CAPACITYLENS_MAIL_FROM` to enable SMTP. Port 465 uses implicit
 TLS; other ports use STARTTLS with certificate verification. Mail is required for normal use:
 invitations, address confirmation and password resets are emailed. Without a host, sending an
-invitation and open sign-up are refused, and no account notice is sent, such as the one after a
-password change, password reset or account deletion.
+invitation is refused.
 
 ## Backups
 

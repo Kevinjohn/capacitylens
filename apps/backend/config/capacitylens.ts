@@ -38,13 +38,6 @@ const capacitylens = {
   get mailHost() {
     return env.get('CAPACITYLENS_MAIL_HOST')
   },
-  /**
-   * Whether this installation can send email. `config/mail.ts` refuses to start with a host and
-   * incomplete settings, so a host is the whole answer.
-   */
-  get mailConfigured() {
-    return Boolean(this.mailHost?.trim())
-  },
   /** Marks a disposable test server whose database the tests reset; production refuses it. */
   get allowReset() {
     return env.get('CAPACITYLENS_ALLOW_RESET')
