@@ -1,10 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useCompanySummaries } from '@/auth/useCompanySummaries'
+import { createDeferred } from '@/test/createDeferred'
 import { AuthContext } from '@/auth/authContext'
 import { useStore } from '@/store/useStore'
 import { loadPlanningData } from '@/test/fixtures'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import { CompanyAccessRecovery } from './CompanyAccessRecovery'
+
+function DirectoryRecovery() {
+  useCompanySummaries()
+  return <CompanyAccessRecovery />
+}
 
 describe('Company access recovery', () => {
   beforeEach(() => {
@@ -12,12 +20,10 @@ describe('Company access recovery', () => {
     useStore.getState().setCompanySummaries({ list: [] })
   })
 
+  afterEach(() => vi.unstubAllGlobals())
+
   it('keeps loading while the company directory is unresolved', () => {
-    useStore.getState().setCompanySummaries({
-      list: [],
-      requestId: useStore.getState().companySummariesRequestId,
-      complete: false,
-    })
+    useStore.getState().beginCompanySummariesRequest()
 
     render(<CompanyAccessRecovery />)
 
@@ -60,6 +66,48 @@ describe('Company access recovery', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Ask an admin for an invite to join an existing company.'
     )
+  })
+
+  it('offers recovery after an initial directory failure and re-reads on Check again', async () => {
+    const initial = createDeferred<Response>()
+    const retry = createDeferred<Response>()
+    const fetch = vi
+      .fn()
+      .mockImplementationOnce(() => initial.promise)
+      .mockImplementationOnce(() => retry.promise)
+    vi.stubGlobal('fetch', fetch)
+    useStore.setState({ companySummariesComplete: false, companySummariesLoadState: 'idle' })
+    const client = new QueryClient()
+    const auth = {
+      user: { id: 'selina', email: 'selina.kyle@wayne.example' },
+      refreshAuth: vi.fn(async () => {}),
+      signOut: vi.fn(async () => {}),
+    }
+    render(
+      <AuthContext.Provider value={auth}>
+        <QueryClientProvider client={client}>
+          <DirectoryRecovery />
+        </QueryClientProvider>
+      </AuthContext.Provider>
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    await act(async () =>
+      initial.resolve(Response.json({ errors: [{ message: 'Unavailable' }] }, { status: 503 }))
+    )
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not verify company access.')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+    const checkAgain = screen.getByRole('button', { name: 'Check again' })
+    await waitFor(() => expect(checkAgain).toHaveFocus())
+
+    fireEvent.click(checkAgain)
+    expect(auth.refreshAuth).toHaveBeenCalledOnce()
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    await act(async () => retry.resolve(Response.json({ data: [] })))
+    expect(screen.getByRole('alert')).toHaveTextContent('Ask an admin for an invite')
+    expect(useStore.getState().companySummariesComplete).toBe(true)
   })
 
   it('names the signed-in account and offers Check again and Sign out', async () => {

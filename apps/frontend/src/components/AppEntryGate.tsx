@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { CompanyAccessRecovery } from './company/CompanyAccessRecovery'
 import { RotateHint } from './RotateHint'
@@ -12,16 +11,6 @@ function LoadingGate() {
       </p>
     </main>
   )
-}
-
-function FocusableStage({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>('main input, main button, main a[href]')?.focus()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [])
-  return children
 }
 
 interface AppEntryGateProps {
@@ -44,10 +33,10 @@ export function AppEntryGate({
 
   if (ambiguousCompanyDirectory || (!hasActiveCompany && !allowWithoutActiveCompany)) {
     return (
-      <FocusableStage>
+      <>
         <CompanyAccessRecovery />
         <RotateHint />
-      </FocusableStage>
+      </>
     )
   }
 

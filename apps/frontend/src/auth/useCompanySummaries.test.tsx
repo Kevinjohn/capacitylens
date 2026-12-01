@@ -224,6 +224,31 @@ function createOrderedRefreshTests() {
     ])
   })
 
+  it('does not let an older failure invalidate a newer directory', async () => {
+    const earlier = createDeferred<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementationOnce(() => earlier.promise)
+        .mockResolvedValueOnce(
+          json(200, [
+            { id: 'wayne', name: 'Wayne Enterprises', role: 'owner', ...grantFor('owner') },
+          ])
+        )
+    )
+
+    const earlierRefresh = refreshCompanySummaries()
+    await refreshCompanySummaries()
+    earlier.resolve(json(503, { errors: [{ message: 'Unavailable' }] }))
+    await earlierRefresh
+
+    expect(useStore.getState()).toMatchObject({
+      companySummariesComplete: true,
+      companySummariesLoadState: 'loaded',
+    })
+  })
+
   it('does not let a superseded response clear the active company or publish a removal notice', async () => {
     const earlier = createDeferred<Response>()
     const later = createDeferred<Response>()
@@ -423,6 +448,26 @@ function createYieldingHookTest() {
 }
 
 function createMalformedHookTests() {
+  it('settles an ordinary failed read without discarding the retained directory', async () => {
+    const existing = [{ id: 'wayne', name: 'Wayne Enterprises', role: 'owner' as const }]
+    useStore.getState().setCompanySummaries({ list: existing, complete: false })
+    const response = createDeferred<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => response.promise)
+    )
+
+    renderWithQuery(<HookHost />)
+    expect(useStore.getState().companySummariesLoadState).toBe('loading')
+    await act(async () => response.resolve(json(503, { errors: [{ message: 'Unavailable' }] })))
+
+    expect(useStore.getState()).toMatchObject({
+      companySummaries: existing,
+      companySummariesComplete: false,
+      companySummariesLoadState: 'failed',
+    })
+  })
+
   it('store.companySummaries is preserved when /api/v1/companies 200s with a non-array body', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const existing = [{ id: 'a1', name: 'Studio A', role: 'owner' as const }]

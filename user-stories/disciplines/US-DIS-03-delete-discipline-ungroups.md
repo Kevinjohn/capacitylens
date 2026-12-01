@@ -12,7 +12,7 @@ As an Editor, I want to remove a discipline so that its resources become ungroup
 
 - Selecting **Delete {discipline}** opens **Delete discipline?** with **Delete** and **Cancel** controls and states resources will be ungrouped, not deleted.
 - **Cancel** leaves the discipline intact. **Delete** removes the discipline and clears its resource grouping; the resources remain.
-- Eligible Schedule Undo can restore the discipline and its saved resource assignments. After a failed or uncertain Delete, the confirmation stays open for retry and its Cancel and Escape dismissal remain suppressed.
+- Eligible Schedule Undo can restore the discipline and its saved resource assignments. While the request is pending, the dialog blocks another Delete, Cancel and Escape. If the request fails or its outcome is uncertain, the dialog stays open. Use **Delete** to retry when appropriate, or **Cancel** or Escape to dismiss.
 
 ## User flow
 
@@ -25,7 +25,9 @@ flowchart TD
   Try -->|refused| Error["Read the error; prompt stays open for retry"]
   Try -->|unconfirmed| Unknown["Check whether the discipline still exists before retrying"]
   Error -->|retry| Try
+  Error -->|Cancel or Escape| Close
   Unknown -->|retry if needed| Try
+  Unknown -->|Cancel or Escape| Close
   Done -->|eligible Undo| Restore["Restore the discipline and eligible saved assignments"]
 ```
 
@@ -37,8 +39,9 @@ flowchart TD
   CHOICE -->|Cancel before confirmation| CLOSE["Dismiss dialog"]
   CHOICE -->|Delete| SEND["ConfirmRemoveDialog → deleteDiscipline → sendPlanningIntent catalogue.delete"]
   SEND --> SERVER{"mutatePlanning checks planning authorization, revision and scoped discipline"}
-  SERVER -->|refused or unconfirmed| ERROR["Show notice. Confirmation stays open for retry; dismissal remains suppressed"]
+  SERVER -->|refused or unconfirmed| ERROR["Show notice. Return the open confirmation to idle"]
   ERROR -->|Retry| SEND
+  ERROR -->|Cancel or Escape| CLOSE
   SERVER -->|Accepted| DELETE["deleteRows saves restoration group and links, clears disciplineId on linked resources, then soft-deletes discipline"]
   DELETE --> COMMIT["Commit revision, audit and history. acceptReceipt refreshes planning and ConfirmRemoveDialog closes"]
   COMMIT --> UNDO{"Schedule Undo available and selected?"}
@@ -48,6 +51,6 @@ flowchart TD
   RESTORE -->|Ownership, expiry or relink conflict| REFUSE["Refuse Undo without partially restoring links"]
 ```
 
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The route uses Use disciplines. After a failure the mounted `ConfirmDialog` has its confirmation ref set, so Cancel and Escape cannot dismiss that prompt. Undo requires the originating usable history and restoration group. A missing locally owned discipline can short-circuit deletion and close the confirmation.
+Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The route uses Use disciplines. The dialog blocks dismissal while the delete is pending. A settled failure restores Cancel and Escape. Undo requires the originating usable history and restoration group. A missing locally owned discipline can short-circuit deletion and close the confirmation.
 
 **Code references:** [DisciplineList.tsx](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L16) · [DisciplineForm.tsx](../../apps/frontend/src/components/disciplines/DisciplineForm.tsx#L44) · [router.tsx](../../apps/frontend/src/router.tsx#L115) · [ConfirmRemoveDialog.tsx](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22) · [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L151) · [restoration_service.ts](../../apps/backend/app/services/planning/restoration_service.ts#L67) · [restoration_service.ts](../../apps/backend/app/services/planning/restoration_service.ts#L161) · [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L206) · [restoration_catalogue.spec.ts](../../apps/backend/tests/functional/planning/restoration_catalogue.spec.ts#L84) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Planning route](../../apps/backend/start/routes/planning.ts#L16) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L465)

@@ -14,7 +14,7 @@ As a company member, I want to see when the requested page is still loading so t
 
 ## Acceptance criteria
 
-- The session check runs before the router and can offer **Try again** if the result is unknown. Once company access passes, a separate loading screen covers initial shell hydration and company-directory selection. An ambiguous directory, or a complete directory with no active company such as after a suspension, shows **No company access** with the signed-in email, its own message, **Check again** to recheck the session and **Sign out**. Eligible Account access can proceed without a selected company. An unresolved initial directory read can leave **Loading…** on screen with no action there.
+- The session check runs before the router and can offer **Try again** if the result is unknown. Once company access passes, a separate loading screen covers initial shell hydration and company-directory selection. An ambiguous, failed or incomplete directory read, or a complete directory with no active company such as after a suspension, shows **No company access** with the signed-in email, its own message, **Check again** to recheck the directory and session and **Sign out**. Eligible Account access can proceed without a selected company.
 - The company shell shows a loader while View as member is starting or ending and while a lazy page loads. Route-specific permission or feature checks still apply.
 - Schedule, Capacity Overview and Time off wait for the authoritative company date. An initial failed planning read leaves that content absent and the shell displays the [planning alert](US-NAV-04-persist-error-banner.md). Ordinary lazy pages follow their own guards.
 
@@ -27,8 +27,8 @@ flowchart TD
   AUTH -->|Could not check| RETRY["Select Try again to recheck the session"]
   RETRY --> AUTH
   AUTH -->|Access passes| DIR{"Company entry"}
-  DIR -->|Incomplete or still waiting| LOAD["Loading remains visible"]
-  DIR -->|Ambiguous or confirmed none| RECOVERY["Read No company access, then Check again or Sign out"]
+  DIR -->|Initial or pending read| LOAD["Loading remains visible"]
+  DIR -->|Failed, incomplete, ambiguous or confirmed none| RECOVERY["Read No company access, then Check again or Sign out"]
   RECOVERY -->|Check again| AUTH
   DIR -->|Eligible Account without a company| ACCOUNT["Open Account"]
   DIR -->|Company selected| SHELL["Requested page may wait for permissions, projection or page code"]
@@ -51,7 +51,7 @@ flowchart TD
   AUTH -->|Company access passes| ROUTE["Router mounts AppShell"]
   ROUTE --> DIRECTORY["AppShell starts useCompanySummaries. It validates and publishes the directory in store"]
   DIRECTORY -->|Incomplete, ordinary failure, ambiguity or no membership| RECOVERY["AppEntryGate renders CompanyAccessRecovery on company-required paths: Loading while unresolved, otherwise the recovery card"]
-  RECOVERY -->|Check again calls refreshAuth| AUTH
+  RECOVERY -->|Check again invalidates memberships and calls refreshAuth| AUTH
   DIRECTORY -->|Eligible Account without active company| MAIN
   DIRECTORY -->|Complete sole membership or valid joined-company handoff| SELECT["useSingleCompanyReload or useJoinedCompanyHandoff enters company"]
   SELECT --> PERM["PermissionProvider checks directory and role; planningRefresh starts company read on selection"]

@@ -46,6 +46,7 @@ function publishPlanning(
       activeCompanyId: null,
       companySummaries: [],
       companySummariesComplete: false,
+      companySummariesLoadState: 'idle',
       companySummariesRequestId: state.companySummariesRequestId + 1,
     }
   }
@@ -116,6 +117,7 @@ export function createPlanningSessionSlice(
         activeCompanyId: null,
         companySummaries: [],
         companySummariesComplete: false,
+        companySummariesLoadState: 'idle',
         companySummariesRequestId: state.companySummariesRequestId + 1,
         ...(authLost ? { planningAuthLossVersion: state.planningAuthLossVersion + 1 } : {}),
       }))

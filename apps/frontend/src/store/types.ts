@@ -74,6 +74,9 @@ export interface SchedulerUI {
   scrollToResource: { id: ID; token: number; consumed: boolean } | null
 }
 
+/** Lifecycle of the latest company directory read, independently of its retained entries. */
+export type CompanySummariesLoadState = 'idle' | 'loading' | 'loaded' | 'failed'
+
 type SetCompanySummariesOptions = {
   list: CompanySummary[]
   requestId?: number | undefined
@@ -98,6 +101,7 @@ export interface StoreState extends StoreEntityActions {
    * from the user’s memberships. Separate from `data` because `data` holds only the active set.
    * Never persisted. */
   companySummaries: CompanySummary[]
+  companySummariesLoadState: CompanySummariesLoadState
   /** Whether the published directory was wholly valid. A partial response cannot prove uniqueness.
    * Transient and never persisted. */
   companySummariesComplete: boolean
@@ -169,6 +173,8 @@ export interface StoreState extends StoreEntityActions {
   setActiveCompany: (id: ID | null) => void
   /** Start one server-directory read and return its monotonic identity. */
   beginCompanySummariesRequest: () => number
+  /** Finish a current read that could not publish a directory, retaining its entries. */
+  finishCompanySummariesRequest: (requestId: number, outcome: 'idle' | 'failed') => void
   /** Replace the company directory. A request-bound result applies only while it is still the latest;
    * an unbound direct mutation invalidates every in-flight request. Returns whether it applied. */
   setCompanySummaries: (options: SetCompanySummariesOptions) => boolean

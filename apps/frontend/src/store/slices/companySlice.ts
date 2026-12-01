@@ -12,10 +12,12 @@ type CompanySlice = Pick<
   | 'activeCompanyId'
   | 'companySummaries'
   | 'companySummariesComplete'
+  | 'companySummariesLoadState'
   | 'companySummariesAmbiguous'
   | 'companySummariesRequestId'
   | 'setActiveCompany'
   | 'beginCompanySummariesRequest'
+  | 'finishCompanySummariesRequest'
   | 'setCompanySummaries'
 >
 
@@ -77,21 +79,15 @@ function createSetCompanySummariesAction(
   get: CompanySliceGet
 ): StoreState['setCompanySummaries'] {
   return ({ list, requestId, complete = true, ambiguous = false }) => {
-    if (requestId !== undefined) {
-      if (requestId !== get().companySummariesRequestId) return false
-      set({
-        companySummaries: list,
-        companySummariesComplete: complete,
-        companySummariesAmbiguous: ambiguous,
-      })
-      return true
-    }
-    set((state) => ({
+    const latestRequestId = get().companySummariesRequestId
+    if (requestId !== undefined && requestId !== latestRequestId) return false
+    set({
       companySummaries: list,
       companySummariesComplete: complete,
       companySummariesAmbiguous: ambiguous,
-      companySummariesRequestId: state.companySummariesRequestId + 1,
-    }))
+      companySummariesLoadState: ambiguous ? 'failed' : 'loaded',
+      companySummariesRequestId: requestId ?? latestRequestId + 1,
+    })
     return true
   }
 }
@@ -104,6 +100,7 @@ export function createCompanySlice(): StateCreator<StoreState, [], [], CompanySl
       activeCompanyId: null,
       companySummaries: [],
       companySummariesComplete: false,
+      companySummariesLoadState: 'idle',
       companySummariesAmbiguous: false,
       companySummariesRequestId: 0,
       setActiveCompany: createSetActiveCompanyAction(set, get),
@@ -111,8 +108,15 @@ export function createCompanySlice(): StateCreator<StoreState, [], [], CompanySl
       // Directory state is transient and never part of AppData/export.
       beginCompanySummariesRequest: () => {
         const requestId = get().companySummariesRequestId + 1
-        set({ companySummariesRequestId: requestId })
+        set({ companySummariesRequestId: requestId, companySummariesLoadState: 'loading' })
         return requestId
+      },
+      finishCompanySummariesRequest: (requestId, outcome) => {
+        if (requestId !== get().companySummariesRequestId) return
+        set({
+          companySummariesLoadState: outcome,
+          ...(outcome === 'failed' ? { companySummariesComplete: false } : {}),
+        })
       },
       setCompanySummaries: createSetCompanySummariesAction(set, get),
     }

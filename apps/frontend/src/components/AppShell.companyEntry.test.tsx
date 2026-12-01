@@ -146,7 +146,7 @@ it('loads until the directory is complete, then opens its sole company', async (
   await waitFor(() => expect(useStore.getState().activeCompanyId).toBe('only-valid-row'))
 })
 
-it('waits when the sole membership role is unavailable', async () => {
+it('offers recovery when the sole membership role is unavailable', async () => {
   companyDirectory.response = [
     {
       id: 'unavailable-company',
@@ -170,8 +170,10 @@ it('waits when the sole membership role is unavailable', async () => {
 
   renderAppShell({})
 
-  await waitFor(() => expect(useStore.getState().activeCompanyId).toBeNull())
-  expect(screen.getByRole('status')).toHaveTextContent('Loading')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not verify company access.')
+  expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+  expect(useStore.getState().activeCompanyId).toBeNull()
 })
 
 it('opens the sole server-selected company after a reload even when an invite handoff is present', async () => {

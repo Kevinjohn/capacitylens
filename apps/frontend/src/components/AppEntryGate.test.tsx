@@ -7,6 +7,7 @@ beforeEach(() => {
   useStore.setState({
     companySummaries: [],
     companySummariesComplete: false,
+    companySummariesLoadState: 'idle',
     companySummariesAmbiguous: false,
   })
 })
@@ -28,6 +29,7 @@ describe('AppEntryGate', () => {
   })
 
   it('cancels a stale stage focus frame when the application mounts', () => {
+    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
     const request = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(23)
     const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined)
     try {
