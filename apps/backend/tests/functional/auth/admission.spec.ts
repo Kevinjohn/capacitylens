@@ -185,10 +185,14 @@ test.group('admission and membership completion', (group) => {
   }) => {
     const ownerUser = await company()
     const userId = await createIdentity(person, { password, admitted: false })
-    // The grant's own audit entry fails, so its transaction rolls back after the approval committed.
+    // The grant's own audit entry fails once, so its transaction rolls back after the approval
+    // committed; the membership step afterwards writes normally.
+    let failures = 1
     class FailingAudit extends AuditService {
       async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
-        if (args[1].action === 'admission.completed') throw new Error('audit unavailable')
+        if (args[1].action === 'admission.completed' && failures-- > 0) {
+          throw new Error('audit unavailable')
+        }
         return super.writeAudit(...args)
       }
     }
@@ -200,7 +204,6 @@ test.group('admission and membership completion', (group) => {
     approved.assertStatus(200)
     assert.equal(approved.body().data.approval.status, 'approved')
     await dbAssert.assertMissing('memberships', { user_id: userId })
-    app.container.restore(AuditService)
     const user = await User.findOrFail(userId)
     const completed = await as(user).post(api.visit('api.memberships.store'))
     assert.deepEqual(completed.body().data, { companyId, role: 'viewer', created: true })
