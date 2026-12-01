@@ -3,8 +3,10 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { existsSync } from 'node:fs'
+import { Server } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
+import { readBaselineAdministrator } from '../../e2e/authBaseline.ts'
 import { portInUse } from '../../tooling/devProcesses.mjs'
 import { resetServer } from '../../e2e/serverTestState.ts'
 import { startWorkerServer } from '../../e2e/workerServer.ts'
@@ -60,19 +62,162 @@ async function apiStopped({ apiPort, launcherPid }) {
   return !processGroupAlive(launcherPid) && !(await portInUse(apiPort))
 }
 
+test('a rejected API port supplier closes the bound proxy', async (t) => {
+  const listen = Server.prototype.listen
+  const refused = new Error('API port unavailable')
+  let proxy
+  t.mock.method(Server.prototype, 'listen', function (...args) {
+    proxy = this
+    return listen.apply(this, args)
+  })
+  let proxyPort
+  try {
+    await assert.rejects(
+      startWorkerServer({
+        apiPort: async () => {
+          proxyPort = proxy.address().port
+          assert.equal(await portInUse(proxyPort), true)
+          throw refused
+        },
+      }),
+      (error) => error === refused
+    )
+    assert.equal(await portInUse(proxyPort), false)
+  } finally {
+    if (proxy?.listening) await new Promise((resolve) => proxy.close(resolve))
+  }
+})
+
 test(
-  'a killed worker takes its server down, and the next worker removes the files it left',
+  'worker teardown closes the proxy and retains files until the launcher group exits',
   { timeout: 180_000 },
-  async () => {
+  async (t) => {
+    const server = await startWorkerServer()
+    const signals = []
+    const kill = process.kill
+    const signalGroup = t.mock.method(process, 'kill', (pid, signal) => {
+      assert.equal(pid, -server.launcherPid)
+      if (signal !== 0) signals.push(signal)
+      return true
+    })
+    try {
+      await assert.rejects(server.stop(), /did not exit. Its database was retained/)
+      assert.deepEqual(signals, ['SIGTERM', 'SIGKILL'])
+      assert.equal(existsSync(server.target.databasePath), true)
+      assert.equal(existsSync(server.target.templatePath), true)
+      assert.equal(await portInUse(server.proxy.port), false)
+    } finally {
+      signalGroup.mock.restore()
+      assert.equal(process.kill, kill)
+      await server.stop()
+    }
+    assert.equal(await portInUse(server.proxy.port), false)
+    assert.equal(existsSync(server.target.databasePath), false)
+  }
+)
+
+test('retrying failed proxy cleanup does not probe a retired launcher group', async (t) => {
+  const server = await startWorkerServer()
+  const close = server.proxy.close
+  const refused = new Error('proxy cleanup unavailable')
+  const fault = t.mock.method(server.proxy, 'close', async () => {
+    await close()
+    throw refused
+  })
+  try {
+    await assert.rejects(server.stop(), (error) => error === refused)
+  } finally {
+    fault.mock.restore()
+  }
+
+  const signalGroup = t.mock.method(process, 'kill', () => {
+    assert.fail('an exited launcher group must not be signalled or probed')
+  })
+  try {
+    await server.stop()
+  } finally {
+    signalGroup.mock.restore()
+  }
+})
+
+test('auth baseline waits for the administrator to confirm their address and be approved', () => {
+  const database = new DatabaseSync(':memory:')
+  const email = 'bruce.wayne@dailyplanet.example'
+  try {
+    database.exec(`
+      CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT, email_verified_at TEXT);
+      CREATE TABLE account_admissions (user_id TEXT PRIMARY KEY, approval_status TEXT);
+      CREATE TABLE memberships (id TEXT PRIMARY KEY, user_id TEXT);
+    `)
+    database.prepare('INSERT INTO users VALUES (?, ?, NULL)').run('bruce-wayne', email)
+    assert.equal(readBaselineAdministrator(database, email), undefined)
+
+    database.exec("INSERT INTO account_admissions VALUES ('bruce-wayne', 'approved')")
+    assert.equal(
+      readBaselineAdministrator(database, email),
+      undefined,
+      'approval without confirmation'
+    )
+
+    database.exec("UPDATE users SET email_verified_at = '2026-06-03'")
+    database.exec("UPDATE account_admissions SET approval_status = 'pending'")
+    assert.equal(
+      readBaselineAdministrator(database, email),
+      undefined,
+      'confirmation without approval'
+    )
+
+    database.exec("UPDATE account_admissions SET approval_status = 'approved'")
+    assert.deepEqual(
+      { ...readBaselineAdministrator(database, email) },
+      {
+        id: 'bruce-wayne',
+        email,
+        memberships: 0,
+      }
+    )
+  } finally {
+    database.close()
+  }
+})
+
+test(
+  'a killed worker takes its server down, and a later worker removes files only after group exit',
+  { timeout: 180_000 },
+  async (t) => {
     const worker = startInWorker()
     const killed = await worker.started
     const abandoned = killed.target
+    let groupExited = false
     try {
       assert.equal(await portInUse(killed.apiPort), true)
       assert.equal(processGroupAlive(killed.launcherPid), true)
       worker.child.kill('SIGKILL')
-      await waitUntil(() => apiStopped(killed), 'the killed worker’s API stopped')
+      await waitUntil(async () => {
+        if (!groupExited) groupExited = !processGroupAlive(killed.launcherPid)
+        return groupExited && !(await portInUse(killed.apiPort))
+      }, 'the killed worker’s API stopped')
       assert.equal(existsSync(abandoned.databasePath), true, 'a killed worker runs no teardown')
+
+      const group = t.mock.method(process, 'kill', (pid, signal) => {
+        assert.equal(signal, 0)
+        // Simulate an exited owner with a live launcher and leave other markers alone.
+        if (pid === worker.child.pid)
+          throw Object.assign(new Error('The worker exited'), { code: 'ESRCH' })
+        return true
+      })
+      const interrupt = new Error('stop after the abandoned group check')
+      try {
+        await assert.rejects(
+          startWorkerServer({ apiPort: () => Promise.reject(interrupt) }),
+          (error) => error === interrupt
+        )
+        assert.ok(group.mock.calls.some(({ arguments: [pid] }) => pid === -killed.launcherPid))
+        assert.equal(existsSync(abandoned.databasePath), true)
+        assert.equal(existsSync(abandoned.templatePath), true)
+      } finally {
+        group.mock.restore()
+      }
 
       const server = await startWorkerServer()
       try {
@@ -89,7 +234,8 @@ test(
     } finally {
       worker.child.kill('SIGKILL')
       // A server left behind by a failed run must not outlive the test.
-      if (processGroupAlive(killed.launcherPid)) process.kill(-killed.launcherPid, 'SIGKILL')
+      if (!groupExited && processGroupAlive(killed.launcherPid))
+        process.kill(-killed.launcherPid, 'SIGKILL')
     }
   }
 )

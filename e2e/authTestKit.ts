@@ -9,6 +9,7 @@ import { mailedLinkToken, waitForMailedLink } from '../tooling/e2eMailbox.mjs'
 import { ports } from '../tooling/ports.mjs'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
+import { readBaselineAdministrator } from './authBaseline.ts'
 
 // Keep password-server fixture setup in one place so bootstrap credentials and request shapes remain consistent.
 
@@ -392,14 +393,7 @@ export function readAuthE2EBaselineSnapshot(): {
          WHERE memberships.scope_id = ? AND users.email = 'baseline-owner@capacitylens.dev'`
       )
       .get(company.id) as { id: string; email: string; role: string; status: string } | undefined
-    const administrator = db
-      .prepare(
-        `SELECT users.id, users.email, COUNT(memberships.id) AS memberships
-         FROM users LEFT JOIN memberships ON memberships.user_id = users.id
-         WHERE users.email = 'admin@admin.admin'
-         GROUP BY users.id, users.email`
-      )
-      .get() as { id: string; email: string; memberships: number } | undefined
+    const administrator = readBaselineAdministrator(db, BOOTSTRAP_ADMIN.email)
     const history = db
       .prepare(
         "SELECT COUNT(*) AS count FROM audit_entries WHERE company_id = ? AND operation = 'company.initialized'"
