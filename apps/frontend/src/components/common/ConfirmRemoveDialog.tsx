@@ -61,7 +61,8 @@ export function ConfirmRemoveDialog<T>({
       }}
       busy={busy}
       onCancel={() => {
-        if (removalState.current === 'idle') onClose()
+        if (removalState.current === 'removing') return
+        onClose()
       }}
     />
   )

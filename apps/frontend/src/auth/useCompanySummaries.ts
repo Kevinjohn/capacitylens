@@ -166,23 +166,23 @@ export async function refreshCompanySummaries(requestOptions?: {
   }
   if (list === null) {
     useStore.getState().finishCompanySummariesRequest(requestId, 'failed')
-  } else {
-    const published = useStore
-      .getState()
-      .setCompanySummaries({ list, requestId, complete: completeness.value })
-    const activeCompanyId = useStore.getState().activeCompanyId
-    if (
-      published &&
-      completeness.value &&
-      requestOptions?.preserveActiveCompanyIfMissing !== true &&
-      activeCompanyId !== null &&
-      !list.some((company) => company.id === activeCompanyId)
-    ) {
-      // Internal membership repair: the authoritative directory proved this company is no longer
-      // accessible, so close it synchronously before publishing the explanatory notice.
-      useStore.getState().setActiveCompany(null)
-      useStore.getState().setNotice(m.notice_company_access_removed(), 'warning')
-    }
+    return null
+  }
+  const published = useStore
+    .getState()
+    .setCompanySummaries({ list, requestId, complete: completeness.value })
+  const activeCompanyId = useStore.getState().activeCompanyId
+  if (
+    published &&
+    completeness.value &&
+    requestOptions?.preserveActiveCompanyIfMissing !== true &&
+    activeCompanyId !== null &&
+    !list.some((company) => company.id === activeCompanyId)
+  ) {
+    // Internal membership repair: the authoritative directory proved this company is no longer
+    // accessible, so close it synchronously before publishing the explanatory notice.
+    useStore.getState().setActiveCompany(null)
+    useStore.getState().setNotice(m.notice_company_access_removed(), 'warning')
   }
   return list
 }
