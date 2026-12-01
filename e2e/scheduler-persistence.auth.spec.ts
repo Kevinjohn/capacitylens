@@ -13,6 +13,7 @@ import {
 } from './authTestKit'
 import {
   boundingBoxOrThrow,
+  expectEditableBar,
   goToSeedWeek,
   resetSchedulerScroll,
   selectShadOption,
@@ -437,6 +438,8 @@ test('a remote allocation deletion invalidates keyboard history after refresh', 
   await signIn(page, ownerEmail)
   const bar = page.getByTestId('allocation-bar').filter({ hasText: 'City planning' })
   await expect(bar).toHaveCount(1)
+  // The bar ignores keys until the membership role makes it editable.
+  await expectEditableBar(bar)
   await bar.focus()
   await expect(bar).toBeFocused()
   const resizeRefresh = page.waitForResponse((response) =>

@@ -6,7 +6,7 @@ import {
   AUTH_PASSWORD as PASSWORD,
   BOOTSTRAP_ADMIN,
   bootstrapOrg,
-  setFixturePassword,
+  confirmFixtureIdentity,
   signUpUser,
 } from './authTestKit'
 
@@ -19,8 +19,9 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } })
 const EMAIL = 'tester@capacitylens.dev'
 const ORG_NAME = `Sign-in Studio ${Date.now()}`
 
-// This unconfirmed identity uses its own anonymous request context, separate from any session used
-// to create the control company. The test tolerates E_EMAIL_IN_USE (409) on a reused server.
+// This unadmitted identity uses its own anonymous request context, separate from any session used
+// to create the control company. The test tolerates E_EMAIL_IN_USE (409) on a reused server, where
+// an earlier run already confirmed the address with PASSWORD.
 async function createUser(email = EMAIL) {
   const anonymousRequest = await playwrightRequest.newContext()
   try {
@@ -29,8 +30,8 @@ async function createUser(email = EMAIL) {
       headers: { 'sec-fetch-site': 'same-origin' },
     })
     if (!res.ok()) expect(res.status()).toBe(409)
-    // Sign-up chooses no password; give the unconfirmed identity one so it can sign in.
-    setFixturePassword(email)
+    // Sign-up chooses no password; the mailed confirmation link sets it.
+    else await confirmFixtureIdentity(anonymousRequest, email)
   } finally {
     await anonymousRequest.dispose()
   }
@@ -210,7 +211,7 @@ test.describe('sign-in screen (password sign-in)', () => {
     page,
     request,
   }, testInfo) => {
-    // An unconfirmed, unadmitted identity sees only the address-confirmation step, never company data.
+    // A confirmed identity awaiting admission sees only the admission step, never company data.
     const isolationSuffix = `${Date.now()}-${testInfo.workerIndex}`
     const controlOrgName = `Isolation Control ${isolationSuffix}`
     const controlOwner = await signUpUser(`isolation-owner-${isolationSuffix}@capacitylens.dev`)
@@ -223,7 +224,7 @@ test.describe('sign-in screen (password sign-in)', () => {
     await page.getByLabel('Password').fill(PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
 
-    await expect(page.getByTestId('access-verify-email')).toBeVisible()
+    await expect(page.getByTestId('access-admission')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Choose a company' })).toHaveCount(0)
     await expect(page.getByText(controlOrgName)).toHaveCount(0)
     await expect(page.getByRole('button', { name: controlOrgName, exact: true })).toHaveCount(0)

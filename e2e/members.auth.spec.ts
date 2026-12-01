@@ -91,8 +91,8 @@ async function setupMembersApi(request: APIRequestContext) {
 
 /**
  * Without mail delivery the server refuses to invite, and the dialog says why instead of saving a
- * link. The E2E server's mail points at a closed port, so the refusal is the server's own 503 body,
- * stubbed here; the functional tests cover the server gate.
+ * link. The E2E server has mail configured, so the refusal is the server's own 503 body, stubbed
+ * here; the functional tests cover the server gate.
  */
 async function refuseInviteWithoutMail(page: Page): Promise<void> {
   await page.route('**/api/v1/invitations', (route) =>

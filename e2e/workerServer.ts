@@ -59,13 +59,15 @@ function removeAbandonedDatabases() {
   const directory = join(backendDirectory, 'tmp')
   for (const name of readdirSync(directory)) {
     const owner = /^e2e-worker-(\d+)\.db/.exec(name)?.[1]
-    if (owner && !processAlive(Number(owner))) rmSync(join(directory, name), { force: true })
+    if (owner && !processAlive(Number(owner)))
+      rmSync(join(directory, name), { recursive: true, force: true })
   }
 }
 
 function removeDatabase(target: ServerTarget) {
-  for (const suffix of ['', '-wal', '-shm', '.template'])
-    rmSync(`${target.databasePath}${suffix}`, { force: true })
+  // `-mail` is the server's captured-mail directory.
+  for (const suffix of ['', '-wal', '-shm', '.template', '-mail'])
+    rmSync(`${target.databasePath}${suffix}`, { recursive: true, force: true })
 }
 
 /**

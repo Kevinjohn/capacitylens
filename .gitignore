@@ -56,7 +56,8 @@ coverage/
 *.db-shm
 # Isolated browser databases also own templates and reset-test locks.
 /apps/backend/.e2e-l*-w*.db*
-server/.auth-e2e-mailbox.jsonl
+# The auth E2E server writes captured mail beside its database.
+/apps/backend/.auth-e2e.db-mail/
 # Server audit logs are runtime artifacts written beside the database.
 *-audit.jsonl
 

@@ -2,9 +2,8 @@ import { test, expect } from './fixtures'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-// Invitations are emailed, and the E2E servers deliver no mail, so the emailed journey is
-// covered by the server functional tests. The bootstrap link in first-company.auth.spec exercises
-// the same acceptance page against a real server.
+// The emailed invitation journey is covered by the server functional tests. The bootstrap link in
+// first-company.auth.spec exercises the same acceptance page against a real server.
 test.describe('invitation page', () => {
   test('an unknown link explains that the invitation is invalid', async ({ page }) => {
     const previewUrl = '**/api/v1/invitations/preview'

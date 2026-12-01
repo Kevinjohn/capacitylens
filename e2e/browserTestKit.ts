@@ -1,5 +1,5 @@
-import { expect } from '@playwright/test'
-import type { JSHandle, Locator, Page, Request } from '@playwright/test'
+import { errors, expect, test } from '@playwright/test'
+import type { JSHandle, Locator, Page, Request, TestInfo } from '@playwright/test'
 import { WEEK_SNAP_IDLE_MS } from '../apps/frontend/src/lib/schedulerConfig'
 
 // Freeze browser Date inside the June seed window so scheduler tests remain independent of the wall clock.
@@ -282,9 +282,64 @@ export async function resetSchedulerScroll(page: Page): Promise<void> {
   })
 }
 
-/** Wait for a destination inside the application shell and clear first-use guidance when present. */
+/** When each running test started, recorded by the shared fixtures before any other setup. */
+const testStarts = new WeakMap<TestInfo, number>()
+
+/** Records that `testInfo`'s test starts now; its setup counts against its timeout from here. */
+export function recordTestStart(testInfo: TestInfo): void {
+  testStarts.set(testInfo, Date.now())
+}
+
+/** Time the landing report itself may take: reading the page, then building the error. */
+const LANDING_REPORT_MS = 5_000
+
+/** How long a page may take to show its destination before the landing wait reports what it shows
+ * instead. The test's timeout also covers its setup and navigation, so the deadline is what is left
+ * of it, less time for the report; a spec on the bare Playwright `test` falls back to a share of it. */
+function landingTimeout(): number {
+  const info = test.info()
+  const started = testStarts.get(info)
+  if (started === undefined) return Math.max(info.timeout - 10_000, info.timeout / 2)
+  return Math.max(1_000, info.timeout - (Date.now() - started) - LANDING_REPORT_MS)
+}
+
+/** The path, title and visible text of the page, which name the screen shown instead of the app. A
+ * page that does not answer within the report's time is reported as unresponsive. */
+async function describeScreen(page: Page): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const unresponsive = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve('an unresponsive page'), LANDING_REPORT_MS / 2)
+  })
+  const read = page
+    .evaluate(() => {
+      const text = (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim()
+      return `${location.pathname} titled "${document.title}": ${text.slice(0, 400) || '(no text)'}`
+    })
+    .catch(
+      (error: unknown) =>
+        `an unreadable page (${error instanceof Error ? error.message : String(error)})`
+    )
+  try {
+    return await Promise.race([read, unresponsive])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Wait for a destination inside the application shell and clear first-use guidance when present.
+ * @throws When the destination does not appear, naming the screen the page shows instead: a
+ * session check, sign-in, an access step or an error. */
 export async function waitForAppLanding(page: Page, landedOn: Locator): Promise<void> {
-  await landedOn.waitFor()
+  const timeout = landingTimeout()
+  try {
+    await landedOn.waitFor({ timeout })
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error
+    throw new Error(
+      `The app did not show ${landedOn} within ${timeout} ms; the page shows ${await describeScreen(page)}`,
+      { cause: error }
+    )
+  }
   const orientation = page.getByTestId('product-orientation')
   if (await orientation.isVisible()) {
     await orientation.getByRole('button', { name: 'Got it' }).click()
