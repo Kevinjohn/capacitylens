@@ -73,6 +73,7 @@ export class ExampleDataService {
       companyId,
       referenceDate: today.date,
       weekStartsOn: company.weekStartsOn ?? 1,
+      now: new Date().toISOString(),
     })
     for (const key of INSERT_ORDER) {
       const Model: LucidModel = productModels[key]

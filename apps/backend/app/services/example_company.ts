@@ -39,8 +39,8 @@ export interface ExampleCompanyInput {
   referenceDate: ISODate
   /** The company's first weekday; defaults to Monday. The example bookings sit inside that week. */
   weekStartsOn?: 0 | 1
-  /** Timestamp for generated rows; defaults to the current time. */
-  now?: ISOTimestamp
+  /** Timestamp for generated rows. */
+  now: ISOTimestamp
 }
 
 type Stamp = { companyId: ID; createdAt: ISOTimestamp; updatedAt: ISOTimestamp }
@@ -191,12 +191,12 @@ function buildBookings({ stamp, buildWorkday, dickId, barbaraId, work }: BuildBo
   ]
 }
 
-/** Build one company's example rows with fresh ids and a shared timestamp; omitted `now` is anchored to the current process time. */
+/** Build one company's example rows with fresh ids and the shared timestamp `now`. */
 export function buildExampleCompany({
   companyId,
   referenceDate,
   weekStartsOn = 1,
-  now = new Date().toISOString(),
+  now,
 }: ExampleCompanyInput): ExampleCompanyData {
   const weekStart = startOfWeekISO(referenceDate, weekStartsOn)
   const monday = weekStartsOn === 0 ? addDaysISO(weekStart, 1) : weekStart
