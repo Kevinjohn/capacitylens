@@ -58,34 +58,35 @@ describe('member directory presentation', () => {
   })
 
   it('orders invitations by role, email, creation time, then id', () => {
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     const invitations = [
       {
         id: 'viewer',
         role: 'viewer',
         preauthEmail: 'a@example.com',
         createdAt: '2026-01-01',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt,
       },
       {
         id: 'admin-b',
         role: 'admin',
         preauthEmail: 'same@example.com',
         createdAt: '2026-01-01',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt,
       },
       {
         id: 'admin-a',
         role: 'admin',
         preauthEmail: 'same@example.com',
         createdAt: '2026-01-01',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt,
       },
       {
         id: 'editor',
         role: 'editor',
         preauthEmail: 'editor@example.com',
         createdAt: '2026-01-01',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt,
       },
     ] satisfies TeamInvitation[]
 

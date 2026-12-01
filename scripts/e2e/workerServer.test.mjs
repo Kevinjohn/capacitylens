@@ -105,7 +105,7 @@ test(
       database.exec('PRAGMA busy_timeout = 5000')
       const admin = database.prepare("SELECT id FROM users WHERE email='admin@admin.admin'").get()
       const now = new Date().toISOString()
-      const expires = '2030-01-01T00:00:00.000Z'
+      const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
       database
         .prepare('INSERT INTO adonis_sessions (id, data, user_id, expires_at) VALUES (?, ?, ?, ?)')
         .run('preserved-session', '{}', admin.id, expires)

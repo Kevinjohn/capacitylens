@@ -17,6 +17,7 @@ test.group('membership control-data isolation', (group) => {
   }) => {
     const owner = await seedDataOwner(true)
     const stamp = '2026-10-15T00:00:00.000Z'
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     await db.from('account_invitations').where('email', 'diana.prince@wayne.example').delete()
     await db.from('account_member_resources').where('id', 'link-control-isolation').delete()
     await db.from('memberships').where('user_id', 'u-control-isolation').delete()
@@ -52,7 +53,7 @@ test.group('membership control-data isolation', (group) => {
       email: 'diana.prince@wayne.example',
       role: 'viewer',
       token_hash: 'secret-control-token-hash',
-      expires_at: stamp,
+      expires_at: expiresAt,
       created_at: stamp,
       updated_at: stamp,
     })
@@ -70,7 +71,7 @@ test.group('membership control-data isolation', (group) => {
       tokenable_id: 'u-control-isolation',
       email: 'clark.kent@wayne.example',
       hash: 'secret-reset-token-hash',
-      expires_at: stamp,
+      expires_at: expiresAt,
       created_at: stamp,
     })
 
