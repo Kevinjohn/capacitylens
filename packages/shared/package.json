@@ -209,9 +209,7 @@
       "default": "./dist/api/httpErrors.js"
     }
   },
-  "dependencies": {
-    "date-fns": "^4.4.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@types/node": "^24.19.2",
     "fast-check": "^4.10.2",

@@ -37,9 +37,9 @@ export function PersonScheduleSheet({
           aria-modal="true"
           data-testid="person-schedule-sheet"
           className="w-full max-w-[400px] gap-0 p-0 sm:max-w-[400px]"
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
+          finalFocus={() => {
             onRestoreFocus()
+            return false
           }}
         >
           <SheetHeader

@@ -149,6 +149,18 @@ async function manageAdminMembers(
   await expect(page.locator('[data-testid="invite-role"] option[value="owner"]')).toHaveCount(0)
   await expect(page.getByTestId('member-make-owner')).toHaveCount(0)
   const editorRow = rows.filter({ hasText: EDITOR })
+  for (const action of ['member-menu', 'member-resource-menu']) {
+    const trigger = editorRow.getByTestId(action)
+    for (const dismissal of ['Escape', 'Close']) {
+      await trigger.click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toBeVisible()
+      if (dismissal === 'Escape') await page.keyboard.press('Escape')
+      else await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(trigger).toBeFocused()
+    }
+  }
   await editorRow.getByTestId('member-edit').click()
   await selectShadOption(
     page.getByRole('dialog').getByTestId('member-role-select').getByRole('combobox'),
@@ -237,6 +249,9 @@ async function manageOwnerMembers(
   const ownerTarget = ownerPage.getByTestId('member-row').filter({ hasText: EDITOR })
   await ownerTarget.getByTestId('member-menu').click()
   await ownerPage.getByTestId('member-suspend').click()
+  await expect(
+    ownerPage.getByRole('alertdialog').getByRole('button', { name: 'Cancel' })
+  ).toBeFocused()
   await ownerPage.getByRole('alertdialog').getByRole('button', { name: 'Suspend' }).click()
   await expect(
     ownerPage.getByTestId('members-table').getByTestId('member-row').filter({ hasText: EDITOR })

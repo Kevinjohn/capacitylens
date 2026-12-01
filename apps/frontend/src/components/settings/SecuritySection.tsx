@@ -3,7 +3,7 @@ import { m } from '@/i18n'
 import { FormButtons, FormDialog, RequiredLegend, TextField } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { usePermissionStatus, useRole } from '@/auth/permissionContext'
 import { useSecurityViewModel } from './useSecurityViewModel'
 
@@ -132,11 +132,14 @@ function OwnerDeletionDialog({ onClose }: { onClose: () => void }) {
           <Button size="sm" type="button" variant="outline" onClick={onClose}>
             {m.form_cancel()}
           </Button>
-          <Button asChild size="sm">
-            <Link to="/team" onClick={onClose}>
-              {m.settings_security_go_to_team()}
-            </Link>
-          </Button>
+          <Button
+            size="sm"
+            render={
+              <Link to="/team" onClick={onClose}>
+                {m.settings_security_go_to_team()}
+              </Link>
+            }
+          />
         </>
       }
     >

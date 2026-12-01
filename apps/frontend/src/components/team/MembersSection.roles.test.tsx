@@ -180,7 +180,7 @@ describe('MembersSection — admin affordances', () => {
         .querySelector('[data-product-layout="label-control"]')
     ).toBeInTheDocument()
     fireEvent.keyDown(within(dialog).getByRole('combobox'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: 'Viewer' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Viewer' }))
 
     expect(within(dialog).getByTestId('member-role-summary')).toHaveTextContent(
       /Read-only schedule access/

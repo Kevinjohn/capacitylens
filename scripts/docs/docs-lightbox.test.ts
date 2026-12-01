@@ -1,17 +1,14 @@
 import { describe, it, expect, vi } from 'vitest'
 import { runInNewContext } from 'node:vm'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-// This test reads the built site off disk, so it is type-checked under
-// tsconfig.node.json (which carries the node types) and excluded from the
-// browser-only tsconfig.app.json. It is listed in both, like its siblings.
-import { cwd } from 'node:process'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // Inspect the built standalone site because its script stripping can break a
 // JavaScript-driven lightbox that appears to work in development. The site is not
 // committed: run `pnpm run docs:build`, then `pnpm run docs:test`.
 
-const ROOT = resolve(cwd(), '../..')
+const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const SITE = join(ROOT, 'docs')
 
 const htmlPages = (dir: string): string[] =>

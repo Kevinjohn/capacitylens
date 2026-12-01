@@ -1,4 +1,4 @@
-import { matchPath } from 'react-router-dom'
+import { matchPath } from 'react-router'
 
 /** Public authentication route that can take precedence over the sign-in screen. */
 export type PublicAuthEntry = 'password-reset' | 'invitation' | 'email-verification' | null

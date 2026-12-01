@@ -26,6 +26,8 @@ import { getStubPlanningTransport } from '@/test/planningTransportHandle'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { permissionValue } from '@/test/permissionGrants'
 
+const realUpdateTimeOff = useStore.getState().updateTimeOff
+
 const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
   renderTestingLibrary(ui, { wrapper: OwnerPermissions })
 
@@ -64,6 +66,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
+  useStore.setState({ updateTimeOff: realUpdateTimeOff })
 })
 
 it('shows an error when saving without selecting a resource', async () => {
@@ -92,7 +95,7 @@ it('shows an error when end date is before start date', async () => {
   const dialog = screen.getByRole('dialog', { name: 'Add time off' })
 
   fireEvent.keyDown(within(dialog).getByLabelText('Resource'), { key: 'ArrowDown' })
-  fireEvent.click(screen.getByRole('option', { name: resource.name }))
+  await userEvent.click(screen.getByRole('option', { name: resource.name }))
 
   fireEvent.change(within(dialog).getByLabelText('Start'), { target: { value: '2026-06-10' } })
   fireEvent.change(within(dialog).getByLabelText('End'), { target: { value: '2026-06-01' } })
@@ -115,7 +118,7 @@ it('lists the time-off entry after a valid save', async () => {
   const dialog = screen.getByRole('dialog', { name: 'Add time off' })
 
   fireEvent.keyDown(within(dialog).getByLabelText('Resource'), { key: 'ArrowDown' })
-  fireEvent.click(screen.getByRole('option', { name: resource.name }))
+  await userEvent.click(screen.getByRole('option', { name: resource.name }))
   fireEvent.change(within(dialog).getByLabelText('Start'), { target: { value: '2026-07-01' } })
   fireEvent.change(within(dialog).getByLabelText('End'), { target: { value: '2026-07-05' } })
 

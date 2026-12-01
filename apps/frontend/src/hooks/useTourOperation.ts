@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { usePermissionStatus, useRole } from '@/auth/permissionContext'
 import { m } from '@/i18n'
 import { startTour } from '@/lib/tour'

@@ -28,35 +28,35 @@ if (!registryDir || !mcpArgs.includes('--cwd') || registryDir !== mcpDir) {
 
 const sourceOwnedPrimitives = {
   'apps/frontend/src/components/ui/alert-dialog.tsx':
-    'df6ef9f59f9bba02e5e27ba29e7e6d849a99d452e56864d2963e991f4d1d9557',
+    '7a500801b9b1ebc90aa13a0dc8d5d142639d53f00ba487a363b2ce3cb2f70b85',
   'apps/frontend/src/components/ui/alert.tsx':
     '4c7c85d4a4ebd42a60a4dc9e593e239148e51b270f91735e1bcb2a121dfc9112',
   'apps/frontend/src/components/ui/avatar.tsx':
-    '7ec0e9769bff93291e5ba183083da4bcd8a1fdb6e52aff741662968f1e97b3e6',
+    '9c6d5b4531f0724be9d8393937d974bd7b536a799f33a3c27ec675a5e83b3f81',
   'apps/frontend/src/components/ui/badge.tsx':
-    'ede9ea884977d12498318e08d137a567e20998c2d7bde3f843825a316e1bf117',
+    'b854d041510041c8927b6bef71dad6fb91a015e0b650a53dadb3aeda374fc57e',
   'apps/frontend/src/components/ui/button.tsx':
-    '0d41cca452c61d19d617f26117f5425dc9b8e477be31d996a59a61242e3e7c04',
+    '1d3f68bba3ec922840dabab7b4dd05502df9650ba036347aa43c3eb59c88a673',
   'apps/frontend/src/components/ui/dialog.tsx':
-    '4c155ed86c359ccffa383134d5fea0acc0e9750f321b96daa9ea55a3da2608a0',
+    'af12339798233d6d843004779d1523335404cdfd1c7d25f7ec21e11c62cace29',
   'apps/frontend/src/components/ui/empty.tsx':
     '47e92681544bd611fce2b8667899e09ab2c32d07ffc4222d709ac658a4638dc9',
   'apps/frontend/src/components/ui/item.tsx':
-    'a2f573abe7d8537de1d8f01fa54c86d09915badefd27ccfce41f3e7148aefe1d',
+    '075f0ca2d4edec48bd702c0acd6252a1d2bd565a1468d660a5cee54425ffce44',
   'apps/frontend/src/components/ui/popover.tsx':
-    '5c742c67d72b8a26a275144592b5bbf0d6fc4433e30b33c19ca71e4157987424',
+    'fe1ccc102bcd8b9561eaa305aace5543e8a921f210579040b8e77b658fc59c05',
   'apps/frontend/src/components/ui/select.tsx':
-    '618ae776ffa34349963e4b2c76220972573e09af845b1200716b372ff0a75ea0',
+    'c04c33434971275df855b683c32a3a472425fea023ca72ae767152f1c5c1de2b',
   'apps/frontend/src/components/ui/sheet.tsx':
-    '4bc09a5108a12f30c30eed288f05b8a790662370f8c8d102adc760dcae0a531d',
+    '0936ba6fcee801028d817e8b397f33074d8a8abb5544112c6af2fbd33479dc4a',
   'apps/frontend/src/components/ui/sidebar.tsx':
-    'bade775c7e22a8eab3f1d68ac7f7e41a671c7b80e7339b7233507af0d8eed058',
+    '209d340e7510189c2f02c73eaf0005241af28ff7892acf23cef876f9075c45c5',
   'apps/frontend/src/components/ui/toggle.tsx':
-    '597d708bda32c5cad5ac15a3e718a5c510c696f09e3af45366de73a96b27ae00',
+    'f7a9aa9bc252a21d3c152fb30ff8db146acc238d9287e97009adc3c26070a727',
   'apps/frontend/src/components/ui/toggle-group.tsx':
-    'dead1904882ce8287b0087f250d1e3a12cb5d957e2b37ddf0a430ad26306bff7',
+    'b87b4018deb5060b7edfde814c243317847c2218bb157f8be6db37ea6b116daf',
   'apps/frontend/src/components/ui/tooltip.tsx':
-    'e625bb8f5ad8c024426d0cbf51c2ee1480db47bc999374899957670291e05795',
+    '6a448f6cbd7594844f21339ab37687c78a8347f192386c58c7a029805978b55d',
 }
 
 const changed = []

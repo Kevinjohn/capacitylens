@@ -1,16 +1,7 @@
-import { loadPlanningData } from '@/test/fixtures'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button } from '@/components/ui/button'
-import { useStore } from '@/store/useStore'
-import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-
-beforeEach(() => {
-  loadPlanningData(createEmptyAppData())
-  useStore.getState().clearFilters()
-  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
-})
 
 describe('Button', () => {
   it('renders children', () => {
@@ -52,11 +43,7 @@ describe('Button', () => {
   })
 
   it('signals enabled buttons and links as clickable without making disabled controls look enabled', () => {
-    const { rerender } = render(
-      <Button asChild>
-        <a href="/archived">Archived</a>
-      </Button>
-    )
+    const { rerender } = render(<Button render={<a href="/archived" />}>Archived</Button>)
     expect(screen.getByRole('link', { name: 'Archived' })).toHaveClass(
       '[&:not(:disabled)]:cursor-pointer'
     )

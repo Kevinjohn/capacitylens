@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react'
-import { format } from 'date-fns/format'
+import { formatCalendarField } from '@/lib/calendarDateFormat'
 import { m } from '@/i18n'
 import { formatDayMonth, formatMonthYear } from '@/lib/dateDisplay'
 import { useDateStyle } from '@/store/useDateStyle'
@@ -82,12 +82,12 @@ function DateDayTier({
             })}
             style={{ width: geometry.widthOf(index) }}
           >
-            <span className="font-medium">{format(date, 'd')}</span>
+            <span className="font-medium">{formatCalendarField(date, 'day', 'numeric')}</span>
             {geometry.showWeekdayLabels && (
               <span className="text-2xs uppercase">
                 {geometry.minimiseActive && weekend
                   ? m.scheduler_weekday_narrow_weekend()
-                  : format(date, 'EEE')}
+                  : formatCalendarField(date, 'weekday', 'short')}
               </span>
             )}
           </div>

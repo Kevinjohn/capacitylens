@@ -21,11 +21,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  // Filesystem tests belong to the Node project so ambient Node globals cannot enter the browser program.
-  // Project membership controls type-checking; Vitest’s discovery glob still collects the tests.
-  "include": [
-    "vite.config.ts",
-    "src/test/docs-lightbox.test.ts",
-    "src/test/privacy-posture.test.ts"
-  ]
+  "include": ["vite.config.ts"]
 }

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { m } from '@/i18n'
 import { FormDialog } from '@/components/common/ui'
@@ -21,23 +20,10 @@ export function MemberMenuDialog({
   onOpenChange(open: boolean): void
   children: ReactNode
 }) {
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const wasOpen = useRef(false)
-  useEffect(() => {
-    if (wasOpen.current && !open) {
-      requestAnimationFrame(() => {
-        const confirmation = document.querySelector<HTMLElement>('[role="alertdialog"]')
-        if (confirmation) confirmation.focus()
-        else triggerRef.current?.focus()
-      })
-    }
-    wasOpen.current = open
-  }, [open])
   if (!hasExistingActions) return null
   return (
     <>
       <Button
-        ref={triggerRef}
         size="icon-sm"
         variant="outline"
         title={m.settings_member_settings_aria({ member: memberLabel })}

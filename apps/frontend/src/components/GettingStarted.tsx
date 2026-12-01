@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, scopedQueryOptions } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router'
 import { Check } from 'lucide-react'
 import { useCan, useRole } from '@/auth/permissionContext'
 import { useTourOperation } from '@/hooks/useTourOperation'
@@ -13,7 +13,6 @@ import { useStore } from '@/store/useStore'
 import { Button } from './ui/button'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -150,15 +149,9 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>{m.gs_no()}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={saving}
-              onClick={(event) => {
-                event.preventDefault()
-                void dismiss()
-              }}
-            >
+            <Button disabled={saving} onClick={() => void dismiss()}>
               {m.gs_yes()}
-            </AlertDialogAction>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

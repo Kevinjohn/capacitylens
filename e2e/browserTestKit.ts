@@ -172,14 +172,13 @@ export async function selectShadOption(
   option: string | { label: string }
 ): Promise<void> {
   await trigger.click()
-  const content = trigger.page().locator('[data-slot="select-content"][data-state="open"]')
+  const content = trigger.page().locator('[data-slot="select-content"][data-open]')
   if (typeof option === 'string') {
     await content.locator(`[role="option"][data-value="${option}"]`).click()
   } else {
     await content.getByRole('option', { name: option.label, exact: true }).click()
   }
-  // Don't hand back control until the popup has actually gone: while it is open Radix puts
-  // `pointer-events: none` on the body, so the caller's very next click can silently miss.
+  // Wait for the listbox to close before the caller starts another interaction.
   await expect(content).toHaveCount(0)
 }
 

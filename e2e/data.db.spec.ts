@@ -105,7 +105,7 @@ test.describe('Beta company transfer through the server', () => {
           await page.keyboard.press('Escape')
           await expect(preview).toHaveCount(0)
         } else {
-          await expect(page.locator('[data-sonner-toast]')).toContainText(message)
+          await expect(page.locator('[data-slot="toast"]:visible')).toContainText(message)
           await expect(page.getByRole('dialog', { name: 'Import data?' })).toHaveCount(0)
         }
         await page.getByRole('link', { name: 'Schedule', exact: true }).click()

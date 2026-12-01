@@ -1,7 +1,7 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { api } from '@/api/queryClient'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'

@@ -1,12 +1,10 @@
 import * as React from 'react'
-import { Command as CommandPrimitive } from 'cmdk'
-
 import { cn } from '@/lib/cn'
 
-/** Renders the command menu root. */
-function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
+/** Renders the command menu surface. */
+function Command({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <CommandPrimitive
+    <div
       data-slot="command"
       className={cn('flex h-full w-full flex-col overflow-hidden bg-elevated text-ink', className)}
       {...props}
@@ -14,14 +12,14 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
   )
 }
 
-/** Renders the command menu search input. */
-function CommandInput({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+/** Renders the command search combobox. */
+function CommandInput({ className, ...props }: React.ComponentProps<'input'>) {
   return (
-    <CommandPrimitive.Input
+    <input
       data-slot="command-input"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="true"
       className={cn(
         'min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-faint disabled:cursor-not-allowed disabled:opacity-50',
         className
@@ -31,56 +29,53 @@ function CommandInput({
   )
 }
 
-/** Renders the filtered command results. */
-function CommandList({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) {
+/** Renders the command results listbox. */
+function CommandList({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <CommandPrimitive.List
+    <div
       data-slot="command-list"
+      role="listbox"
       className={cn('overflow-x-hidden overflow-y-auto py-1', className)}
       {...props}
     />
   )
 }
 
-/** Renders content when no command results match. */
-function CommandEmpty({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
-  return (
-    <CommandPrimitive.Empty
-      data-slot="command-empty"
-      className={cn('py-6 text-center text-sm text-muted-foreground', className)}
-      {...props}
-    />
-  )
-}
-
-/** Groups related commands with an optional heading. */
+/** Groups commands under an accessible heading. */
 function CommandGroup({
+  heading,
+  children,
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Group>) {
+}: React.ComponentProps<'div'> & { heading: string }) {
+  const headingId = React.useId()
   return (
-    <CommandPrimitive.Group
+    <div
       data-slot="command-group"
-      className={cn(
-        'overflow-hidden text-ink [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-faint',
-        className
-      )}
+      role="group"
+      aria-labelledby={headingId}
+      className={cn('overflow-hidden text-ink', className)}
       {...props}
-    />
+    >
+      <div
+        id={headingId}
+        className="px-3 pt-3 pb-1 text-2xs font-semibold tracking-wide text-faint uppercase"
+      >
+        {heading}
+      </div>
+      {children}
+    </div>
   )
 }
 
-/** Renders an actionable command result. */
-function CommandItem({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Item>) {
+/** Renders a command option while keeping keyboard focus on the combobox. */
+function CommandItem({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <CommandPrimitive.Item
+    <div
       data-slot="command-item"
+      role="option"
       className={cn(
-        // Local colour deviation: selected commands use the paired brand tint and ink. Avoid a separate hover fill because cmdk already changes selection on pointer movement and its paired text colour must change together.
-        'relative flex cursor-pointer items-center gap-3 px-4 py-2 text-sm text-ink outline-none transition-colors select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-brand-soft data-[selected=true]:text-ink',
+        'relative flex cursor-pointer items-center gap-3 px-4 py-2 text-sm text-ink outline-none transition-colors select-none aria-selected:bg-brand-soft aria-selected:text-ink',
         className
       )}
       {...props}
@@ -88,4 +83,4 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
   )
 }
 
-export { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem }
+export { Command, CommandInput, CommandList, CommandGroup, CommandItem }

@@ -19,7 +19,7 @@
     { "phrase": "modal dialog", "reason": "the WAI-ARIA term for a dialog that traps focus" },
     {
       "phrase": "non modal",
-      "reason": "the WAI-ARIA and Radix term for a dialog that does not trap focus"
+      "reason": "the WAI-ARIA and Base UI term for a dialog that does not trap focus"
     },
     {
       "phrase": "account command id",

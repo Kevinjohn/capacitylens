@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { useNavigate } from 'react-router-dom'
+import type { useNavigate } from 'react-router'
 import { clearJoinedCompanyHandoff, readJoinedCompanyHandoff } from '@/lib/joinedCompanyHandoff'
 import { transitionCompany } from '@/auth/companyTransition'
 import type { StoreState } from '@/store/types'

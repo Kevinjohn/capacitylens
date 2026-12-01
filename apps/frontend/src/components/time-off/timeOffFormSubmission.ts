@@ -1,4 +1,4 @@
-import { format } from 'date-fns/format'
+import { formatCalendarField } from '@/lib/calendarDateFormat'
 import { parseDate } from '@capacitylens/shared/lib/dateMath'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import {
@@ -8,7 +8,7 @@ import {
 import { buildRepeatedTimeOffDrafts } from '@capacitylens/shared/lib/repeatingOccurrences'
 import { isExternalResource } from '@capacitylens/shared/types/entities'
 import type { ISODate, Resource, TimeOff, TimeOffType } from '@capacitylens/shared/types/entities'
-import { readActiveDateLocale, m } from '@/i18n'
+import { m } from '@/i18n'
 import type { EntitySave } from '@/hooks/useEditSubmit'
 import { resolveTimeOffRepeatPattern } from '@/lib/repeatingTimeOff'
 import type { TimeOffRepeatSelection } from '@/lib/repeatingTimeOff'
@@ -128,7 +128,7 @@ function resolveRepeatFailure(startDate: ISODate, error: unknown, fail: Fail): n
   if (error instanceof RepeatingDateError) {
     const messages: Partial<Record<RepeatingDateError['code'], () => void>> = {
       'invalid-last-weekday-start': () => {
-        const weekday = format(parseDate(startDate), 'EEEE', { locale: readActiveDateLocale() })
+        const weekday = formatCalendarField(parseDate(startDate), 'weekday', 'long')
         fail('dates', m.form_time_off_err_repeat_last_weekday({ weekday }))
       },
       'no-repeat': () => fail('repeatUntil', m.form_time_off_err_repeat_until_no_occurrence()),

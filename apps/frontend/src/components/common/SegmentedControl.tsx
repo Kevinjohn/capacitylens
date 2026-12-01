@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { useMarkFormDirty } from './formDirty'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 /** One selectable segment: the value it sets and the label shown on its button. */
 export type SegmentedOption<T> = { value: T; label: ReactNode; title?: string }
@@ -46,9 +46,9 @@ function encodeValue(value: string | number): string {
 
 // Outline selection needs an opaque border in addition to its tint so the active state remains visible. Preserve selected colours on hover because the unselected hover rule would otherwise override them.
 const selectedSegmentClass = [
-  'data-[state=on]:bg-brand-soft data-[state=on]:text-brand-soft-ink',
-  'data-[state=on]:hover:bg-brand-soft data-[state=on]:hover:text-brand-soft-ink',
-  'data-[state=on]:border-brand',
+  'data-[checked]:bg-brand-soft data-[checked]:text-brand-soft-ink',
+  'data-[checked]:hover:bg-brand-soft data-[checked]:hover:text-brand-soft-ink',
+  'data-[checked]:border-brand',
 ].join(' ')
 
 // Nested-radius contract: padding is always 2px; the item radius is therefore exactly the track
@@ -63,16 +63,16 @@ const sizeClasses: Record<SegmentedSize, { radius: string; item: string }> = {
 // Connected segments clear adjacent inset separators around the active border to prevent doubled edges.
 const connectedItemClass = [
   'not-first:shadow-[inset_1px_0_0_var(--color-line)]',
-  'data-[state=on]:shadow-none [[data-state=on]+&]:shadow-none',
+  'data-[checked]:shadow-none [[data-checked]+&]:shadow-none',
 ].join(' ')
 
 // Use the item's real border for the recessed hairline: combining an inset hairline with the reserved transparent border would expose a white ring.
 const recessedTrackClass = 'border-line bg-muted shadow-none'
 const recessedSegmentClass = [
   'font-medium text-muted-foreground hover:bg-transparent hover:text-ink',
-  'data-[state=on]:bg-surface data-[state=on]:text-brand-soft-ink data-[state=on]:border-line',
-  'data-[state=on]:hover:bg-surface data-[state=on]:hover:text-brand-soft-ink',
-  'data-[state=on]:shadow-[0_1px_2px_rgba(20,22,26,0.10)]',
+  'data-[checked]:bg-surface data-[checked]:text-brand-soft-ink data-[checked]:border-line',
+  'data-[checked]:hover:bg-surface data-[checked]:hover:text-brand-soft-ink',
+  'data-[checked]:shadow-[0_1px_2px_rgba(20,22,26,0.10)]',
 ].join(' ')
 
 function buildSegmentClass({
@@ -86,7 +86,7 @@ function buildSegmentClass({
   'size' | 'density' | 'geometry' | 'fullWidth' | 'variant'
 >) {
   return cn(
-    'min-w-0 shrink-0 rounded-(--segment-radius) border border-transparent leading-none shadow-none data-[state=on]:relative data-[state=on]:z-10',
+    'min-w-0 shrink-0 rounded-(--segment-radius) border border-transparent leading-none shadow-none data-[checked]:relative data-[checked]:z-10',
     sizeClasses[size].item,
     density === 'compact' && 'px-1.5 tracking-tighter',
     variant === 'recessed' ? recessedSegmentClass : selectedSegmentClass,
@@ -98,7 +98,7 @@ function buildSegmentClass({
   )
 }
 
-/** Single-select option group backed by ShadCN ToggleGroup. */
+/** Single-select option group backed by ShadCN RadioGroup. */
 export function SegmentedControl<T extends string | number>({
   value,
   onChange,
@@ -117,9 +117,7 @@ export function SegmentedControl<T extends string | number>({
   const markDirty = useMarkFormDirty()
   const recessed = variant === 'recessed'
   return (
-    <ToggleGroup
-      type="single"
-      variant={recessed ? 'default' : 'outline'}
+    <RadioGroup
       data-segmented-control
       data-geometry={geometry}
       data-density={density}
@@ -139,7 +137,6 @@ export function SegmentedControl<T extends string | number>({
       value={encodeValue(value)}
       disabled={disabled}
       onValueChange={(next) => {
-        if (!next) return
         const option = options.find((candidate) => encodeValue(candidate.value) === next)
         if (!option) return
         if (value !== option.value) markDirty()
@@ -147,7 +144,7 @@ export function SegmentedControl<T extends string | number>({
       }}
     >
       {options.map((option) => (
-        <ToggleGroupItem
+        <RadioGroupItem
           key={encodeValue(option.value)}
           value={encodeValue(option.value)}
           title={option.title}
@@ -155,8 +152,8 @@ export function SegmentedControl<T extends string | number>({
           className={buildSegmentClass({ size, density, geometry, fullWidth, variant })}
         >
           {option.label}
-        </ToggleGroupItem>
+        </RadioGroupItem>
       ))}
-    </ToggleGroup>
+    </RadioGroup>
   )
 }

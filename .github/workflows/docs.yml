@@ -4,9 +4,7 @@ on:
   pull_request:
     paths:
       - 'docs-src/**'
-      - 'scripts/docs/docs-standalone.mjs'
-      - 'scripts/docs/check-docs-navigation.mjs'
-      - 'scripts/docs/docs-lightbox.js'
+      - 'scripts/docs/**'
       - 'tooling/ports.mjs'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -19,9 +17,7 @@ on:
     branches: [main]
     paths:
       - 'docs-src/**'
-      - 'scripts/docs/docs-standalone.mjs'
-      - 'scripts/docs/check-docs-navigation.mjs'
-      - 'scripts/docs/docs-lightbox.js'
+      - 'scripts/docs/**'
       - 'tooling/ports.mjs'
       - 'package.json'
       - 'pnpm-lock.yaml'

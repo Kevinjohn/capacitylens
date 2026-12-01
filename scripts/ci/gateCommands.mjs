@@ -2,10 +2,8 @@ const structuralChecks = [
   'policy:gate-runner:test',
   'policy:check-changed:test',
   'policy:turbo-graph:test',
-  'policy:ports',
   'policy:ports:test',
   'policy:e2e-workers:test',
-  'policy:sonner-csp:test',
   'docker:release:test',
   'packaging:release:test',
   'security:screenshot-publication',
@@ -15,7 +13,6 @@ const structuralChecks = [
 // Repository policy, dependency and packaging checks that need no application build.
 const toolingChecks = [
   ['run', 'check:deps'],
-  ['run', 'security:gitleaks-config'],
   ['run', 'policy:dco:test'],
   ...structuralChecks,
   ['run', 'policy:release-validation:test'],

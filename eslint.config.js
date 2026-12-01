@@ -7,6 +7,9 @@ import unicorn from 'eslint-plugin-unicorn'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import { readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
+import { portsForPortLane } from './tooling/ports.mjs'
+
+const laneZeroPorts = Object.values(portsForPortLane(0))
 
 // Standard web types preserve the existing Headers contract and UTF-8/UUID/URL capabilities.
 // Their ambient declarations must not grant shared production access to a browser or Node runtime.
@@ -33,14 +36,6 @@ const sharedTestFiles = [
 // and each may import only the specifiers listed against it.
 const parentImportAllowances = {
   'apps/frontend/src/data/buildInfo.ts': ['../../../../package.json'],
-  'apps/frontend/src/csp.test.ts': [
-    '../../../nginx.conf?raw',
-    '../../../nginx-security-headers.conf?raw',
-  ],
-  'apps/frontend/src/test/generateDocumentationComponentId.test.ts': [
-    '../../../../docs-src/.vitepress/generateDocumentationComponentId.mts',
-    '../../../../docs-src/.vitepress/config.mts',
-  ],
 }
 
 const inlineTypeImportGuard = {
@@ -104,10 +99,11 @@ export default defineConfig([
     // Paraglide generates this runtime from committed sources, so linting skips it.
     'apps/frontend/src/paraglide',
     'reports',
-    // Linters skip both documentation trees: docs/ is local build output, and docs-src/ contains
-    // prose and the VitePress config.
+    // Lint the guarded VitePress config; the remaining documentation tree is prose.
     'docs',
-    'docs-src',
+    'docs-src/**/*',
+    '!docs-src/.vitepress/',
+    '!docs-src/.vitepress/config.mts',
     'scripts/docs/docs-lightbox.js',
     'scripts/docs/docs-standalone.mjs',
   ]),
@@ -150,6 +146,42 @@ export default defineConfig([
     },
   },
 
+  {
+    files: ['e2e/**/*.spec.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'browser',
+          property: 'newContext',
+          message:
+            'Use the page-error-observing fixture instead of calling browser.newContext() directly.',
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      'apps/frontend/vite.config.ts',
+      'playwright.config.ts',
+      'scripts/dev/dev-fullstack.mjs',
+      'scripts/e2e/serve-dist.mjs',
+      'docs-src/.vitepress/config.mts',
+      'e2e/authTestKit.ts',
+      'apps/backend/scripts/e2e_server.mjs',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        inlineTypeImportGuard,
+        ...laneZeroPorts.map((port) => ({
+          selector: `Literal[value=${port}]`,
+          message: `Do not hardcode lane-0 port ${port}. Derive it from tooling/ports.mjs.`,
+        })),
+      ],
+    },
+  },
+
   // React/Fast-Refresh rules and browser globals apply only to the web app; shared/ and
   // server/ stay DOM-free.
   {
@@ -160,7 +192,12 @@ export default defineConfig([
 
   // Node packages: Node globals (process, etc.).
   {
-    files: ['apps/backend/**/*.ts', ...sharedTestFiles, 'packages/shared/vitest.config.ts'],
+    files: [
+      'apps/backend/**/*.ts',
+      'scripts/docs/**/*.ts',
+      ...sharedTestFiles,
+      'packages/shared/vitest.config.ts',
+    ],
     languageOptions: { globals: globals.node },
   },
 
@@ -229,29 +266,6 @@ export default defineConfig([
         { globals: forbiddenSharedGlobals, checkGlobalObject: true },
       ],
       'no-restricted-imports': ['error', { paths: builtinModules, patterns: ['node:*'] }],
-    },
-  },
-
-  // The date-fns barrels load every function and every locale: about three seconds for each test
-  // file that reaches them.
-  {
-    files: [
-      'apps/frontend/src/**/*.{ts,tsx}',
-      'packages/shared/src/**/*.{ts,tsx,mts,cts}',
-      'packages/shared/tests/**/*.{ts,tsx,mts,cts}',
-    ],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          paths: ['date-fns', 'date-fns/locale'].map((name) => ({
-            name,
-            allowTypeImports: true,
-            message:
-              'Import each function or locale from its own path, such as date-fns/format or date-fns/locale/en-GB.',
-          })),
-        },
-      ],
     },
   },
 

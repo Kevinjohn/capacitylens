@@ -1,4 +1,4 @@
-# Generated docs and hand-maintained documentation sources are excluded; source wording is pinned by documentation tests.
+# Generated docs and hand-maintained documentation sources are excluded.
 docs
 docs-src
 
@@ -25,9 +25,8 @@ project.inlang/cache/
 project.inlang/.meta.json
 project.inlang/README.md
 
-# Lockfiles and vendored patches
+# Lockfiles
 pnpm-lock.yaml
-patches
 
 # Agent scratch space
 .claude/worktrees
@@ -36,3 +35,10 @@ to-my-siblings/reference-kit
 
 # The licence text is kept verbatim.
 LICENSE.md
+
+# Keep documentation source tests in the normal formatting gate.
+!scripts/docs/
+scripts/docs/*
+!scripts/docs/*.test.ts
+!scripts/docs/vitest.config.ts
+!scripts/docs/tsconfig.json

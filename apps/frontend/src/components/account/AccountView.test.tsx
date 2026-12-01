@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AUTH_INVALIDATION_STORAGE_KEY, signOutAndReload } from '@/auth/signOut'
@@ -50,6 +51,7 @@ function renderAccount() {
 
 describe('AccountView', () => {
   it('uses separate single-line table cells and reveals the full truncated email on focus', async () => {
+    const user = userEvent.setup()
     renderAccount()
     expect(
       screen.getByRole('heading', { level: 1, name: 'Account' }).parentElement?.parentElement
@@ -80,7 +82,10 @@ describe('AccountView', () => {
     const email = screen.getByLabelText('diana@example.test')
     expect(email).toHaveAttribute('tabindex', '0')
     expect(email).toHaveClass('truncate')
-    fireEvent.focus(email)
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'About Your identity' })).toHaveFocus()
+    await user.tab()
+    expect(email).toHaveFocus()
     expect(await screen.findByRole('tooltip')).toHaveTextContent('diana@example.test')
     expect(screen.queryByText('Signed in')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }))

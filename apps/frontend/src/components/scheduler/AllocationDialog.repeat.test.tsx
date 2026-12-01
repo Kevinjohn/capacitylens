@@ -55,7 +55,7 @@ describe('AllocationDialog repeat creation', { timeout: 15_000 }, () => {
     ]) {
       expect(screen.getByRole('option', { name: option })).toBeInTheDocument()
     }
-    fireEvent.click(screen.getByRole('option', { name: 'Weekly' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Weekly' }))
     const repeatUntil = screen.getByLabelText('Repeat until')
     expect(repeatUntil).toHaveValue('2099-08-31')
     expect(repeatUntil).toHaveAttribute('aria-required', 'true')

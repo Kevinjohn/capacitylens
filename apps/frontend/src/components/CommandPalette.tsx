@@ -1,5 +1,5 @@
-import { useId, useMemo, useState, useLayoutEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useId, useMemo, useState, useRef, useEffect } from 'react'
+import { useNavigate } from 'react-router'
 import { useStore } from '@/store/useStore'
 import { hasExternalResourcesEnabled, hasPlaceholdersEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
@@ -24,26 +24,6 @@ function groupPaletteItems(items: PaletteItem[]) {
     section.items.push(item)
   }
   return sections
-}
-
-function useActiveDescendant(input: HTMLInputElement | null, list: HTMLDivElement | null) {
-  useLayoutEffect(() => {
-    if (!input || !list) return
-    const sync = () => {
-      const activeId = list.querySelector<HTMLElement>('[cmdk-item=""][aria-selected="true"]')?.id
-      if (activeId) input.setAttribute('aria-activedescendant', activeId)
-      else input.removeAttribute('aria-activedescendant')
-    }
-    const observer = new MutationObserver(sync)
-    observer.observe(list, {
-      attributes: true,
-      attributeFilter: ['aria-selected'],
-      childList: true,
-      subtree: true,
-    })
-    sync()
-    return () => observer.disconnect()
-  }, [input, list])
 }
 
 function usePaletteItems(query: string, onClose: () => void) {
@@ -95,17 +75,26 @@ function PaletteResults({
   items,
   sections,
   activeValue,
-  setListElement,
+  listId,
+  optionId,
+  onActivate,
   query,
 }: {
   items: PaletteItem[]
   sections: { title: string; items: PaletteItem[] }[]
   activeValue: string
-  setListElement: (element: HTMLDivElement | null) => void
+  listId: string
+  optionId: (id: string) => string
+  onActivate: (id: string) => void
   query: string
 }) {
+  const activeRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [activeValue])
+
   return (
-    <CommandList ref={setListElement} label={m.palette_results_label()}>
+    <CommandList id={listId} aria-label={m.palette_results_label()}>
       {items.length === 0 && (
         <div className="px-4 py-6 text-center text-sm text-faint">
           {m.palette_no_results({ query })}
@@ -116,8 +105,12 @@ function PaletteResults({
           {section.items.map((item) => (
             <CommandItem
               key={item.id}
-              value={item.id}
-              onSelect={() => item.onSelect()}
+              id={optionId(item.id)}
+              ref={item.id === activeValue ? activeRef : undefined}
+              aria-selected={item.id === activeValue}
+              onPointerMove={() => onActivate(item.id)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => item.onSelect()}
               data-testid="command-palette-option"
             >
               <span className="flex-1 truncate">{item.label}</span>
@@ -149,20 +142,39 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [queryTooLong, setQueryTooLong] = useState(false)
   const queryErrorId = useId()
-  // cmdk owns highlight/selection by item `value` (we pass each item's id). Controlling it lets us
-  // know which row is active so we can drive the input's `aria-activedescendant` (see below); cmdk
-  // routes its own pointer/keyboard moves through onValueChange back into this state.
   const [activeValue, setActiveValue] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+  const listId = useId()
+  const optionId = (id: string) => `${listId}-${id}`
+  const items = usePaletteItems(query, onClose)
+  const activeItem = items.find((item) => item.id === activeValue) ?? items[0]
 
-  // Portal-backed cmdk nodes arrive after this component's first commit. Callback-ref state makes
-  // their availability an explicit effect dependency for the active-descendant repair below.
-  const [inputElement, setInputElement] = useState<HTMLInputElement | null>(null)
-  const [listElement, setListElement] = useState<HTMLDivElement | null>(null)
-  // Palette filtering depends on data and the query, not the changing active-result value, so pointer navigation must not rebuild search results.
-  const items: PaletteItem[] = usePaletteItems(query, onClose)
-
-  // Controlled cmdk selection does not reliably publish aria-activedescendant. Mirror the selected option's actual DOM id onto the focused input, observing list selection changes because cmdk can update without rendering this component.
-  useActiveDescendant(inputElement, listElement)
+  function navigateResults(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      event.stopPropagation()
+      activeItem?.onSelect()
+      return
+    }
+    const down = event.key === 'ArrowDown' || (event.ctrlKey && ['n', 'j'].includes(event.key))
+    const up = event.key === 'ArrowUp' || (event.ctrlKey && ['p', 'k'].includes(event.key))
+    if (!down && !up && event.key !== 'Home' && event.key !== 'End') return
+    event.preventDefault()
+    // Ctrl+K also belongs to the shell's palette toggle, which must receive the event.
+    if (!(event.ctrlKey && event.key === 'k')) event.stopPropagation()
+    const index = items.findIndex((item) => item.id === activeItem?.id)
+    let next = index + (down ? 1 : -1)
+    if (event.key === 'Home' || (up && event.metaKey)) next = 0
+    else if (event.key === 'End' || (down && event.metaKey)) next = items.length - 1
+    else if (event.altKey) {
+      const sections = groupPaletteItems(items)
+      const sectionIndex = sections.findIndex((section) => section.title === activeItem?.section)
+      const firstInSection = sections[sectionIndex + (down ? 1 : -1)]?.items[0]
+      if (firstInSection) next = items.findIndex((item) => item.id === firstInSection.id)
+    }
+    setActiveValue(items[Math.max(0, Math.min(items.length - 1, next))]?.id ?? '')
+  }
 
   return (
     <Dialog
@@ -180,17 +192,13 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             onClose()
           },
         }}
+        initialFocus={inputRef}
         showCloseButton={false}
         aria-describedby={undefined}
         className="top-[15svh] max-h-[60dvh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0"
       >
         <DialogTitle className="sr-only">{m.palette_dialog_label()}</DialogTitle>
-        <Command
-          shouldFilter={false}
-          loop={false}
-          value={activeValue}
-          onValueChange={setActiveValue}
-        >
+        <Command>
           <div className="flex items-center gap-3 border-b px-4 py-3">
             <svg
               className="size-4 shrink-0 text-faint"
@@ -209,13 +217,17 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             <div className="flex min-w-0 flex-1 flex-col">
               <CommandInput
                 maxLength={MAX_LOCAL_QUERY_CODE_UNITS}
-                ref={setInputElement}
-                autoFocus
+                ref={inputRef}
+                aria-controls={listId}
+                aria-activedescendant={activeItem ? optionId(activeItem.id) : undefined}
+                onKeyDown={navigateResults}
                 aria-label={m.palette_search_aria()}
                 placeholder={m.palette_search_placeholder()}
                 value={query}
-                onValueChange={(value) => {
+                onChange={(event) => {
+                  const value = event.target.value
                   setQuery(value)
+                  setActiveValue('')
                   if (value.length <= MAX_LOCAL_QUERY_CODE_UNITS) setQueryTooLong(false)
                 }}
                 onPaste={(event) => {
@@ -234,12 +246,13 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             </kbd>
           </div>
 
-          {/* Results: cmdk uses its `label` prop (not aria-label) for the listbox's accessible name. */}
           <PaletteResults
             items={items}
             sections={groupPaletteItems(items)}
-            activeValue={activeValue}
-            setListElement={setListElement}
+            activeValue={activeItem?.id ?? ''}
+            listId={listId}
+            optionId={optionId}
+            onActivate={setActiveValue}
             query={query}
           />
         </Command>

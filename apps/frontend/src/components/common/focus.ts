@@ -1,5 +1,5 @@
 // Focus restoration for FormDialog lives outside dialogs.tsx because react-refresh forbids exporting
-// non-component helpers from a component module. Radix owns focus containment for all dialogs.
+// non-component helpers from a component module. Base UI owns focus containment for all dialogs.
 
 /** Restores focus to the opener, or to main when an action removed that opener. This fallback keeps keyboard focus in content after deletion. */
 export function restoreFocus(previousValue: HTMLElement | null) {

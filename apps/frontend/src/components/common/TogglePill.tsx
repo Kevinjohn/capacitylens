@@ -22,7 +22,7 @@ export function TogglePill({
     <button
       type="button"
       aria-pressed={pressed}
-      data-state={pressed ? 'on' : 'off'}
+      data-pressed={pressed ? '' : undefined}
       onClick={() => onPressedChange(!pressed)}
       className={cn(
         'inline-flex cursor-pointer items-center gap-[7px] rounded-[9px] border border-line px-[11px] py-[7px] text-[12.5px] font-medium leading-4 whitespace-nowrap transition-colors outline-none',

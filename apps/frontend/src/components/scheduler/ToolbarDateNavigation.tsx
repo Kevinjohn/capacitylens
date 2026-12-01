@@ -57,8 +57,11 @@ export function ToolbarDateNavigation({
       </Button>
       {/* The accessible zoom name includes the visible span so speech input can target the words shown on screen. */}
       <Select
+        items={ZOOM_LEVELS.map((weeks) => ({ value: String(weeks), label: buildZoomLabel(weeks) }))}
         value={String(zoom)}
-        onValueChange={(value) => onZoomChange(Number(value) as WeeksZoom)}
+        onValueChange={(value) => {
+          if (value !== null) onZoomChange(Number(value) as WeeksZoom)
+        }}
       >
         <SelectTrigger
           size="sm"
@@ -67,7 +70,7 @@ export function ToolbarDateNavigation({
         >
           <SelectValue />
         </SelectTrigger>
-        <SelectContent position="popper">
+        <SelectContent alignItemWithTrigger={false}>
           <SelectGroup>
             {ZOOM_LEVELS.map((w) => (
               <SelectItem key={w} value={String(w)}>

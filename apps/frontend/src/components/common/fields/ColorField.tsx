@@ -52,22 +52,24 @@ function resolveSwatchDelta(key: string): number | null {
 
 function ColorTrigger({ label, value, invalid, describedById, disabled }: ColorTriggerProps) {
   return (
-    <PopoverTrigger asChild>
-      <Button
-        type="button"
-        disabled={disabled}
-        variant="outline"
-        aria-label={m.swatch_trigger_label({ label, color: resolveColorName(value) })}
-        aria-invalid={invalid ? true : undefined}
-        aria-describedby={invalid ? describedById : undefined}
-        className="w-full justify-between"
-      >
-        <span
-          className="size-4 shrink-0 rounded ring-1 ring-inset ring-black/10"
-          style={{ backgroundColor: value }}
-        />
-      </Button>
-    </PopoverTrigger>
+    <PopoverTrigger
+      render={
+        <Button
+          type="button"
+          disabled={disabled}
+          variant="outline"
+          aria-label={m.swatch_trigger_label({ label, color: resolveColorName(value) })}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={invalid ? describedById : undefined}
+          className="w-full justify-between"
+        >
+          <span
+            className="size-4 shrink-0 rounded ring-1 ring-inset ring-black/10"
+            style={{ backgroundColor: value }}
+          />
+        </Button>
+      }
+    />
   )
 }
 

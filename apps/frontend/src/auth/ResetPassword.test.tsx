@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH } from '@capacitylens/shared/domain/password'
 import { m } from '@/i18n'
 import { resolveResetPasswordFailureMessage } from './resetPasswordFailure'
@@ -90,6 +90,9 @@ describe('ResetPassword — one-shot request outcomes', () => {
     expect(screen.queryByTestId('reset-new-password')).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(inspect).not.toHaveBeenCalled()
+    const signInLink = screen.getByRole('link', { name: m.reset_go_signin() })
+    expect(signInLink).toHaveAttribute('href', '/')
+    expect(signInLink.closest('button')).toBeNull()
   })
 
   it.each([
@@ -222,7 +225,9 @@ describe('ResetPassword — link inspection on load', () => {
     inspect.mockResolvedValue(answer as Inspection)
     renderForm()
     expect(await screen.findByTestId('reset-invalid')).toHaveTextContent(m.reset_err_invalid())
-    expect(screen.getByRole('link', { name: m.reset_go_signin() })).toHaveAttribute('href', '/')
+    const signInLink = screen.getByRole('link', { name: m.reset_go_signin() })
+    expect(signInLink).toHaveAttribute('href', '/')
+    expect(signInLink.closest('button')).toBeNull()
     expect(screen.queryByTestId('reset-new-password')).not.toBeInTheDocument()
   })
 

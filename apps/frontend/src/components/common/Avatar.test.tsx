@@ -45,7 +45,7 @@ describe('Avatar', () => {
     expect(container.firstChild).toHaveTextContent('AS')
   })
   it('keeps the initials fallback while an imageUrl is still loading', () => {
-    // jsdom never resolves the Radix image load, so the primitive stays on its fallback, the
+    // jsdom never resolves the Base UI image load, so the primitive stays on its fallback, the
     // signed-in user sees initials (never an empty circle) until the photo resolves.
     const { container } = render(
       <Avatar name="Alice Smith" color="#111" imageUrl="https://cdn.example/a.png" />
@@ -55,7 +55,7 @@ describe('Avatar', () => {
   })
 
   it('renders the photo <img> from imageUrl once it loads', () => {
-    // Stub Image as loaded (complete + non-zero naturalWidth) so Radix mounts the photo in jsdom.
+    // Stub Image as loaded (complete + non-zero naturalWidth) so Base UI mounts the photo in jsdom.
     class LoadedImage {
       complete = true
       naturalWidth = 1

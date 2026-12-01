@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import {
   MAX_PASSWORD_LENGTH,
@@ -180,9 +180,11 @@ export function VerifyEmail() {
                   </p>
                 )}
                 <div className="flex justify-end">
-                  <Button asChild size="sm">
-                    <a href="/">{m.verify_go_signin()}</a>
-                  </Button>
+                  <Button
+                    size="sm"
+
+                    render={<a href="/">{m.verify_go_signin()}</a>}
+                  />
                 </div>
               </>
             )}

@@ -245,7 +245,7 @@ test.describe('Navigation & shell', () => {
     await expect(page.getByTestId('scheduler-grid')).toBeVisible()
     await expect(page.getByText('Bruce Wayne', { exact: true }).first()).toBeVisible()
   })
-  // The sidebar rail uses a Radix tooltip; cross-browser coverage must exercise real hover behaviour.
+  // The sidebar rail uses a Base UI tooltip; cross-browser coverage must exercise real hover behaviour.
   test(
     'the collapse toggle reveals its shadcn Tooltip on hover',
     { tag: '@engine' },
@@ -258,6 +258,53 @@ test.describe('Navigation & shell', () => {
       await expect(page.getByRole('tooltip', { name: 'Collapse menu' })).toHaveCount(0)
       await toggle.hover()
       await expect(page.getByRole('tooltip', { name: 'Collapse menu' })).toBeVisible()
+      const headerTooltip = page.getByRole('tooltip', { name: 'Collapse menu' })
+      const headerArrow = headerTooltip.locator('[data-slot="tooltip-arrow"]')
+      await expect(headerArrow).toHaveAttribute('data-side', 'bottom')
+      await expect
+        .poll(async () => {
+          const popupBounds = await headerTooltip.boundingBox()
+          const arrowBounds = await headerArrow.boundingBox()
+          if (!popupBounds || !arrowBounds) return Infinity
+          return Math.abs(arrowBounds.y + arrowBounds.height / 2 - popupBounds.y)
+        })
+        .toBeLessThan(2)
+
+      await toggle.click()
+      const link = page.getByRole('link', { name: 'Help', exact: true })
+      await link.hover()
+      const tooltip = page.getByRole('tooltip', { name: 'Help', exact: true })
+      await expect(tooltip).toBeVisible()
+      const arrow = tooltip.locator('[data-slot="tooltip-arrow"]')
+      await expect(arrow).toHaveAttribute('data-side', 'right')
+      await expect
+        .poll(async () => {
+          const popupBounds = await tooltip.boundingBox()
+          const arrowBounds = await arrow.boundingBox()
+          if (!popupBounds || !arrowBounds) return Infinity
+          return Math.abs(arrowBounds.x + arrowBounds.width / 2 - popupBounds.x)
+        })
+        .toBeLessThan(2)
+
+      // Move only this fixture's trigger to force the requested right placement to flip left.
+      await page.mouse.move(0, 0)
+      await expect(tooltip).toHaveCount(0)
+      await link.evaluate((element) => {
+        Object.assign(element.style, { position: 'fixed', right: '0', left: 'auto', top: '100px' })
+        const sidebar = element.closest<HTMLElement>('[data-slot="sidebar-container"]')
+        if (sidebar) sidebar.style.zIndex = '100'
+      })
+      await link.hover()
+      await expect(tooltip).toBeVisible()
+      await expect(arrow).toHaveAttribute('data-side', 'left')
+      await expect
+        .poll(async () => {
+          const popupBounds = await tooltip.boundingBox()
+          const arrowBounds = await arrow.boundingBox()
+          if (!popupBounds || !arrowBounds) return Infinity
+          return Math.abs(arrowBounds.x + arrowBounds.width / 2 - popupBounds.x - popupBounds.width)
+        })
+        .toBeLessThan(2)
     }
   )
   test('Diagnostics is reached from Help and keeps the Help row active', async ({ page }) => {

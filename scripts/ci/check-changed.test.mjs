@@ -395,34 +395,21 @@ test('documentation sources build and check the site and end-to-end specs are re
   ])
 })
 
-test('the built-site lightbox test runs through the docs steps, never as a frontend test file', () => {
-  const lightbox = 'apps/frontend/src/test/docs-lightbox.test.ts'
-  for (const options of [{}, staticOnly]) {
-    const steps = planChecks([lightbox], everything, noImporters, options)
-    assert.ok(!labels(steps).some((label) => label.startsWith('test: ')), labels(steps).join())
-    assert.deepEqual(labels(steps).slice(-2), [
-      'docs: build the documentation site',
-      'docs: check the built site',
-    ])
-  }
-})
-
-test('deleted files and documentation policy inputs run the documentation policy spec', () => {
-  const policy = 'apps/backend/tests/functional/conventions/documentation.spec.ts'
-  for (const [paths, exists] of [
-    [['apps/frontend/src/components/a.test.tsx'], (path) => path === policy],
-    [['user-stories/navigation/US-NAV-15.md'], everything],
-    [['README.md'], everything],
-  ]) {
-    const files = step(planChecks(paths, exists), 'test: 1 backend spec').args
-    assert.deepEqual(files.slice(-2), ['--files', policy.slice('apps/backend/'.length)], paths[0])
-  }
-  const both = planChecks([policy, 'user-stories/a.md'], everything)
-  assert.ok(step(both, 'test: 1 backend spec'))
-  assert.equal(
-    step(planChecks(['apps/frontend/src/a.ts'], everything), 'test: 1 backend spec'),
-    undefined
-  )
+test('documentation tests and config run through docs steps, never frontend test files', () => {
+  for (const path of [
+    'scripts/docs/docs-lightbox.test.ts',
+    'scripts/docs/generateDocumentationComponentId.test.ts',
+    'scripts/docs/vitest.config.ts',
+    'scripts/docs/tsconfig.json',
+  ])
+    for (const options of [{}, staticOnly]) {
+      const steps = planChecks([path], everything, noImporters, options)
+      assert.ok(!labels(steps).some((label) => label.startsWith('test: ')), labels(steps).join())
+      assert.deepEqual(labels(steps).slice(-2), [
+        'docs: build the documentation site',
+        'docs: check the built site',
+      ])
+    }
 })
 
 test('prepare steps run before every check', () => {
@@ -693,14 +680,14 @@ test('--tests-only leaves format, lint, the type-check and the docs build to the
   assert.ok(step(steps, 'test: 1 script test').args)
 })
 
-test('a documentation-only change formats, runs the documentation policy spec and needs no build', () => {
+test('a documentation-only change formats and needs no application build', () => {
   const missingBuild = (path) => path !== 'apps/backend/public/assets'
   const steps = planChecks(['README.md'], missingBuild, noImporters, testsOnly)
   assert.deepEqual(
     steps
       .filter((candidate) => candidate.args && !candidate.prepare)
       .map((candidate) => candidate.label),
-    ['test: 1 backend spec file(s)']
+    []
   )
   assert.equal(step(steps, 'prepare: build application'), undefined)
   assert.ok(step(steps, 'format').skip)
@@ -836,7 +823,12 @@ test('main validation skips tooling checks only for application source, tests an
       'apps/backend/app/services/planning/planning_execution_service.ts',
       'apps/backend/tests/unit/a.spec.ts',
     ],
-    ['apps/frontend/src/App.tsx', 'apps/frontend/messages/en.json', 'packages/shared/src/a.ts'],
+    [
+      'apps/frontend/src/App.tsx',
+      'apps/frontend/src/index.css',
+      'apps/frontend/messages/en.json',
+      'packages/shared/src/a.ts',
+    ],
     ['README.md', 'user-stories/a.md', 'apps/backend/database/migrations/a.ts'],
   ])
     assert.equal(toolingScope(paths).scope, 'skip', paths.join())
@@ -845,7 +837,6 @@ test('main validation skips tooling checks only for application source, tests an
     '.github/workflows/gate.yml',
     'pnpm-lock.yaml',
     'package.json',
-    'apps/frontend/src/index.css',
     'apps/frontend/vite.config.ts',
     'apps/backend/scripts/e2e_server.mjs',
     'docs-src/screenshots/publication-review.json',

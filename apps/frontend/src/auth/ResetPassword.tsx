@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -103,9 +103,7 @@ function LinkStatus({ state, hasToken, retryInspection }: ResetPasswordViewProps
         {hasToken ? m.reset_err_invalid() : m.reset_err_missing_token()}
       </p>
       <div className="flex justify-end">
-        <Button asChild size="sm">
-          <a href="/">{m.reset_go_signin()}</a>
-        </Button>
+        <Button size="sm" render={<a href="/">{m.reset_go_signin()}</a>} />
       </div>
     </div>
   )
@@ -213,9 +211,11 @@ function ResetPasswordView(props: ResetPasswordViewProps) {
                   {state.kind === 'done' ? m.reset_success() : m.reset_unknown_outcome()}
                 </p>
                 <div className="flex justify-end">
-                  <Button asChild size="sm">
-                    <a href="/">{m.reset_go_signin()}</a>
-                  </Button>
+                  <Button
+                    size="sm"
+
+                    render={<a href="/">{m.reset_go_signin()}</a>}
+                  />
                 </div>
               </div>
             )}

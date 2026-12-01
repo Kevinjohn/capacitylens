@@ -1,5 +1,6 @@
+import type { StyledProps } from './primitiveProps'
 import * as React from 'react'
-import { Avatar as AvatarPrimitive } from 'radix-ui'
+import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar'
 
 import { cn } from '@/lib/cn'
 
@@ -8,7 +9,7 @@ function Avatar({
   className,
   size = 'default',
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Root> & {
+}: StyledProps<typeof AvatarPrimitive.Root> & {
   size?: 'default' | 'sm' | 'lg'
 }) {
   return (
@@ -26,7 +27,7 @@ function Avatar({
 
 // Local shadcn deviation: crop supplied portraits to the circular frame instead of distorting them.
 /** Renders the avatar image when it is available. */
-function AvatarImage({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+function AvatarImage({ className, ...props }: StyledProps<typeof AvatarPrimitive.Image>) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
@@ -37,10 +38,7 @@ function AvatarImage({ className, ...props }: React.ComponentProps<typeof Avatar
 }
 
 /** Renders fallback content when the avatar image is unavailable. */
-function AvatarFallback({
-  className,
-  ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+function AvatarFallback({ className, ...props }: StyledProps<typeof AvatarPrimitive.Fallback>) {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"

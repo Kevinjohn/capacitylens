@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import { useCompanySummaries } from '@/auth/useCompanySummaries'
 import { useStore } from '@/store/useStore'
 import { useJoinedCompanyHandoff, useSingleCompanyReload } from './app-shell/companyEntry'

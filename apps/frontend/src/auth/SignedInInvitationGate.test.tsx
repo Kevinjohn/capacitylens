@@ -50,7 +50,9 @@ describe('SignedInInvitationGate', () => {
       await screen.findByRole('heading', { name: "This invitation can't be used" })
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Go to CapacityLens' })).toHaveAttribute('href', '/')
+    const appLink = screen.getByRole('link', { name: 'Go to CapacityLens' })
+    expect(appLink).toHaveAttribute('href', '/')
+    expect(appLink.closest('button')).toBeNull()
   })
 
   it('still offers sign-out when the invitation cannot be checked', async () => {

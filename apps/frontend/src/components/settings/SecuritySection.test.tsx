@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import type { Role } from '@capacitylens/shared/domain/access'
 import { AuthContext } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
@@ -552,7 +552,9 @@ it('shows an Owner the transfer step and a link to Team & access instead of the 
     screen.queryByRole('button', { name: m.settings_security_delete_account() })
   ).not.toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('link', { name: m.settings_security_go_to_team() }))
+  const teamLink = screen.getByRole('link', { name: m.settings_security_go_to_team() })
+  expect(teamLink.closest('button')).toBeNull()
+  await userEvent.click(teamLink)
   expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/team$/)
   expect(onDeleteOpenChange).toHaveBeenCalledWith(false)
   expect(deleteAccount).not.toHaveBeenCalled()

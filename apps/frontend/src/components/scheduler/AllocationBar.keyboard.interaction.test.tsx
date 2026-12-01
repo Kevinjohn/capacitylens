@@ -54,7 +54,7 @@ describe('AllocationBar keyboard focus and popover interactions', () => {
     const bar = screen.getByTestId('allocation-bar')
 
     expect(screen.queryByTestId('allocation-popover')).toBeNull()
-    fireEvent.mouseEnter(bar)
+    await userEvent.hover(bar)
     const pop = screen.getByTestId('allocation-popover')
     expect(pop).toHaveTextContent('Project Watchtower')
     expect(pop).toHaveTextContent('Ferris')
@@ -62,7 +62,7 @@ describe('AllocationBar keyboard focus and popover interactions', () => {
     expect(bar).toHaveAccessibleDescription(
       'Drag to move · edges to resize · drop on another row to reassign'
     )
-    fireEvent.mouseLeave(bar)
+    await userEvent.unhover(bar)
     expect(screen.queryByTestId('allocation-popover')).toBeNull()
   })
 

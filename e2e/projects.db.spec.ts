@@ -21,6 +21,7 @@ test.describe('Projects', () => {
       await expect(separator).toHaveCount(1)
       await expect(separator).toHaveAttribute('aria-hidden', 'true')
       await expect(separator).not.toHaveAttribute('data-value')
+      await expect(page.getByRole('option', { name: 'Internal', exact: true })).toBeFocused()
       await page.keyboard.press('ArrowDown')
       await expect(page.getByRole('option', { name: 'LexCorp' })).toHaveAttribute(
         'data-highlighted',

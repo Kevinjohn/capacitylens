@@ -1,6 +1,6 @@
 import type { PlanningPendingMutation } from '@/data/planning/planningCacheTypes'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { screen, act, waitFor } from '@testing-library/react'
+import { screen, act, waitFor, fireEvent } from '@testing-library/react'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
@@ -119,21 +119,45 @@ describe('AppShell planning problems', () => {
 })
 
 describe('AppShell transient notice', () => {
-  // Sonner renders notices asynchronously in its own polite live region, so this suite awaits its portal markup.
-  it('renders a Sonner toast for an info store notice and clears it on dismiss', async () => {
+  it.each([undefined, 'warning', 'error'] as const)(
+    'injects no style elements for %s notices, including an initial notice',
+    async (tone) => {
+      const before = document.querySelectorAll('style').length
+      useStore.getState().setNotice('Initial notice', tone)
+      const { unmount } = renderAppShell({})
+      const message = await screen.findByText('Initial notice', {
+        selector: '[data-slot="toast"] *',
+      })
+      expect(message.closest('[data-slot="toast"]')).toHaveAttribute('data-tone', tone ?? 'info')
+      expect(document.querySelectorAll('style')).toHaveLength(before)
+      unmount()
+      expect(document.querySelectorAll('style')).toHaveLength(before)
+    }
+  )
+
+  it('dismisses the focused notice with Escape', async () => {
+    renderAppShell({})
+    act(() => useStore.getState().setNotice('Dismiss with Escape', 'warning'))
+    const close = await screen.findByRole('button', { name: 'Close toast' })
+    act(() => close.focus())
+    fireEvent.keyDown(close, { key: 'Escape' })
+    await waitFor(() => expect(useStore.getState().notice).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Dismiss with Escape')).not.toBeInTheDocument())
+  })
+
+  it('renders a Base UI toast for an info store notice and clears it on dismiss', async () => {
     renderAppShell({})
     expect(screen.queryByText(/could not be moved/)).not.toBeInTheDocument()
 
     act(() => {
       useStore.getState().setNotice('That allocation could not be moved there.')
     })
-    // Wait for Sonner's portal before asserting the notification live region.
     const message = await screen.findByText(/could not be moved/)
-    expect(message.closest('[data-sonner-toast]')).not.toBeNull()
+    expect(message.closest('[data-slot="toast"]')).not.toBeNull()
     expect(message.closest('[aria-live="polite"]')).not.toBeNull()
 
     act(() => {
-      screen.getByRole('button', { name: 'Close toast' }).click()
+      screen.getByLabelText('Close toast').click()
     })
     await waitFor(() => expect(useStore.getState().notice).toBeNull())
     await waitFor(() => expect(screen.queryByText(/could not be moved/)).not.toBeInTheDocument())
@@ -150,7 +174,6 @@ describe('AppShell transient notice', () => {
         useStore.getState().setNotice('Info that should auto-dismiss.')
       })
       await act(async () => {
-        // Sonner needs a tick to mount the toast portal.
         await vi.advanceTimersByTimeAsync(50)
       })
       expect(screen.getByText(/auto-dismiss/)).toBeInTheDocument()
@@ -161,29 +184,40 @@ describe('AppShell transient notice', () => {
 
       expect(useStore.getState().notice).toBeNull()
 
-      // Error: created with duration: Infinity, so the same 4500ms advance must not dismiss it.
+      // Error: created with timeout: 0, so the same 4500ms advance must not dismiss it.
       act(() => {
         useStore.getState().setNotice('That allocation could not be moved.', 'error')
       })
       await act(async () => {
         await vi.advanceTimersByTimeAsync(50)
       })
-      const message = screen.getByText(/could not be moved/)
-      expect(message.closest('[data-sonner-toast]')).not.toBeNull()
+      const message = screen.getByText(/could not be moved/, { selector: '[data-slot="toast"] *' })
+      expect(message.closest('[data-slot="toast"]')).not.toBeNull()
 
-      expect(message.closest('[data-sonner-toast]')).toHaveClass('toast-error')
+      expect(message.closest('[data-slot="toast"]')).toHaveAttribute('data-tone', 'error')
+      expect(message.closest('[data-slot="toast"]')).toHaveClass(
+        'bg-(--color-elevated)',
+        'text-(--color-ink)',
+        'shadow-[inset_4px_0_0_0_var(--color-danger),0_0_0_1px_var(--color-danger)]'
+      )
+      expect(
+        screen.getByText('That allocation could not be moved.', {
+          selector: '[role="alert"] > div',
+        })
+      ).toBeInTheDocument()
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(4500)
       })
-      expect(screen.getByText(/could not be moved/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/could not be moved/, { selector: '[data-slot="toast"] *' })
+      ).toBeInTheDocument()
       expect(useStore.getState().notice?.tone).toBe('error')
 
       act(() => {
-        screen.getByRole('button', { name: 'Close toast' }).click()
+        screen.getByLabelText('Close toast').click()
       })
       await act(async () => {
-        // Let the exit animation finish so onDismiss can clear the notice.
         await vi.advanceTimersByTimeAsync(500)
       })
       expect(useStore.getState().notice).toBeNull()
@@ -204,10 +238,14 @@ describe('AppShell transient notice', () => {
         await vi.advanceTimersByTimeAsync(50)
       })
       const message = screen.getByText(/capped at 24h\/day/)
-      const toastEl = message.closest('[data-sonner-toast]')
+      const toastEl = message.closest('[data-slot="toast"]')
       expect(toastEl).not.toBeNull()
 
-      expect(toastEl).not.toHaveClass('toast-error')
+      expect(toastEl).toHaveAttribute('data-tone', 'warning')
+      expect(toastEl).toHaveClass('bg-(--color-elevated)', 'text-(--color-ink)')
+      expect(toastEl).not.toHaveClass(
+        'shadow-[inset_4px_0_0_0_var(--color-danger),0_0_0_1px_var(--color-danger)]'
+      )
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(4500)
@@ -216,7 +254,7 @@ describe('AppShell transient notice', () => {
       expect(useStore.getState().notice?.tone).toBe('warning')
 
       act(() => {
-        screen.getByRole('button', { name: 'Close toast' }).click()
+        screen.getByLabelText('Close toast').click()
       })
       await act(async () => {
         await vi.advanceTimersByTimeAsync(500)
@@ -227,18 +265,16 @@ describe('AppShell transient notice', () => {
     }
   })
   it('rapidly replacing notice A with B leaves B intact (no stale-clear race)', async () => {
-    // Dismissing an old Sonner toast can invoke its callback after the replacement is shown. The callback must clear only its own notice; fake timers exercise that ordering before the new notice auto-dismisses.
+    // Dismissing an old Base UI toast can invoke its callback after the replacement is shown. The callback must clear only its own notice; fake timers exercise that ordering before the new notice auto-dismisses.
     vi.useFakeTimers()
     try {
       renderAppShell({})
 
-      // A mounts first (its bridge effect runs, Sonner portals toast A). The swap must dismiss a
-      // *real* live toast for the race to exist at all.
+      // Mount the first notice before replacing it so its close callback participates in the race.
       act(() => {
         useStore.getState().setNotice('First notice')
       })
       await act(async () => {
-        // Sonner needs a tick to mount the first toast portal.
         await vi.advanceTimersByTimeAsync(50)
       })
       expect(screen.getByText('First notice')).toBeInTheDocument()
@@ -246,10 +282,6 @@ describe('AppShell transient notice', () => {
       act(() => {
         useStore.getState().setNotice('Second notice')
       })
-      // Pump A's deferred dismiss rAF, then its exit-animation removal, in two steps, Sonner
-      // chains those across rAF/flush boundaries, so a single big advance can leave A's node
-      // mid-animation. Total here (~250ms post-swap) stays well under the 4000ms auto-dismiss,
-      // so B never auto-closes.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(50)
       })
@@ -261,7 +293,7 @@ describe('AppShell transient notice', () => {
       expect(useStore.getState().notice?.message).toBe('Second notice')
 
       const message = screen.getByText('Second notice')
-      expect(message.closest('[data-sonner-toast]')).not.toBeNull()
+      expect(message.closest('[data-slot="toast"]')).not.toBeNull()
       expect(screen.queryByText('First notice')).not.toBeInTheDocument()
     } finally {
       vi.useRealTimers()

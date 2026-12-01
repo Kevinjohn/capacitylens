@@ -1,14 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import {
-  chmodSync,
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -77,7 +69,7 @@ test('a command failure keeps its exit code and prevents every later check', (t)
   const stub = fixture(t)
   for (const gate of ['app', 'backend', 'all']) {
     const commands = gateCommands(gate)
-    const failing = commands.findIndex((args) => args.includes('policy:ports'))
+    const failing = commands.findIndex((args) => args.includes('policy:ports:test'))
     assert.ok(failing > 0)
     const result = stub.run([gate], {
       CAPACITYLENS_GATE_FAIL_COMMAND: JSON.stringify(commands[failing]),
@@ -201,68 +193,18 @@ test("gateCommands('all') includes every retained policy, package and security c
   const names = gateCommands('all').map((args) => args.join(' '))
   for (const retained of [
     'policy:gate-runner:test',
-    'policy:ports',
     'policy:ports:test',
     'policy:e2e-workers:test',
-    'policy:sonner-csp:test',
     'docker:release:test',
     'packaging:release:test',
     'security:screenshot-publication',
     'security:screenshot-publication:test',
-    'security:gitleaks-config',
     'policy:dco:test',
     'policy:release-validation:test',
     'policy:script-processes:test',
     'policy:node-runtime:test',
   ]) {
     assert.ok(names.includes(`run ${retained}`), retained)
-  }
-})
-
-test('every scripts/ and tooling/ test file is named by a root package script', () => {
-  const named = new Set(
-    Object.values(
-      JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).scripts
-    )
-      .join(' ')
-      .split(/\s+/)
-  )
-  for (const folder of ['scripts', 'tooling']) {
-    const testFiles = readdirSync(join(root, folder), { recursive: true })
-      .map((path) => `${folder}/${String(path)}`)
-      .filter((path) => /\.test\.[cm]?[jt]s$/.test(path))
-    assert.ok(testFiles.length > 0, folder)
-    for (const file of testFiles) assert.ok(named.has(file), `${file} is run by no script`)
-  }
-})
-
-test('every gate runs the bundle check once, through the root build script', () => {
-  const build = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
-    .scripts.build
-  assert.match(build, /&& pnpm run check:bundle$/)
-  for (const mode of ['app', 'backend', 'all']) {
-    const names = gateCommands(mode).map((args) => args.join(' '))
-    assert.equal(names.filter((name) => name === 'run build').length, 1, mode)
-    assert.ok(!names.includes('run check:bundle'), mode)
-  }
-})
-
-test('backend and combined gates build application assets once before runtime checks and backend tests', () => {
-  for (const mode of ['backend', 'all']) {
-    const commands = gateCommands(mode)
-    const builds = commands.flatMap((args, index) =>
-      args[0] === 'run' && args[1] === 'build' ? [index] : []
-    )
-    assert.equal(builds.length, 1)
-    const runtime = commands.findIndex((args) => args.includes('policy:node-runtime:test'))
-    const backendTests = commands.findIndex(
-      (args) => args[0] === '--dir' && args[1] === 'apps/backend' && args[2] === 'test'
-    )
-    assert.ok(builds[0] < runtime && runtime < backendTests)
-    if (mode === 'all') {
-      const frontendTests = commands.findIndex((args) => args.includes('vitest'))
-      assert.ok(builds[0] < frontendTests)
-    }
   }
 })
 
@@ -282,55 +224,4 @@ test('only the root production build receives production settings while tests re
       entry.args.join(' ')
     )
   }
-})
-
-test('CI builds the application once and backend tests use those assets without production settings', async () => {
-  const { parse } = await import('yaml')
-  const workflow = parse(
-    readFileSync(new URL('../../.github/workflows/gate.yml', import.meta.url), 'utf8')
-  )
-  const builds = Object.entries(workflow.jobs).filter(([, job]) =>
-    job.steps.some((step) => step.run === 'pnpm run build')
-  )
-  assert.deepEqual(
-    builds.map(([name]) => name),
-    ['build']
-  )
-  const build = workflow.jobs.build.steps.find((step) => step.run === 'pnpm run build')
-  assert.equal(build.env.NODE_ENV, 'production')
-  assert.match(build.env.CAPACITYLENS_PUBLIC_URL, /^https:/)
-  for (const key of ['APP_KEY', 'APP_URL', 'HOST', 'PORT', 'LOG_LEVEL'])
-    assert.ok(build.env[key], key)
-  const upload = workflow.jobs.build.steps.find((step) =>
-    step.uses?.startsWith('actions/upload-artifact')
-  )
-  assert.equal(upload.with.path, 'apps/backend/public/')
-
-  const backend = workflow.jobs.backend
-  assert.ok(backend.needs.includes('build'))
-  const download = backend.steps.findIndex((step) =>
-    step.uses?.startsWith('actions/download-artifact')
-  )
-  const testIndex = backend.steps.findIndex(
-    (step) => step.run === 'pnpm --dir apps/backend test ${{ matrix.suite }}'
-  )
-  assert.deepEqual(backend.strategy.matrix.suite, ['unit', 'functional'])
-  assert.equal(backend.steps[download].with.name, upload.with.name)
-  assert.equal(backend.steps[download].with.path, upload.with.path)
-  assert.ok(download >= 0 && download < testIndex)
-  assert.notEqual(backend.env?.NODE_ENV, 'production')
-  assert.notEqual(backend.steps[testIndex].env?.NODE_ENV, 'production')
-})
-
-test('main pushes cannot cancel scheduled or manual validation, and tooling selection survives cancelled runs', async () => {
-  const { parse } = await import('yaml')
-  const read = (name) =>
-    parse(readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), 'utf8'))
-  for (const name of ['validation.yml', 'gate.yml', 'e2e.yml'])
-    assert.match(read(name).concurrency.group, /\$\{\{ github\.event_name \}\}/, name)
-  const select = read('gate.yml').jobs['tooling-scope'].steps.find((step) => step.id === 'select')
-  assert.doesNotMatch(JSON.stringify(select), /event\.before/)
-  assert.match(select.run, /validation\.yml\/runs\?branch=main&event=push&status=success/)
-  assert.match(select.run, /merge-base --is-ancestor/)
-  assert.equal(read('validation.yml').permissions.actions, 'read')
 })

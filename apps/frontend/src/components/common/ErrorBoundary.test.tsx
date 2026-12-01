@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { flushSync } from 'react-dom'
 import { ErrorBoundary, ErrorFallback, RouteError } from './ErrorBoundary'
 
 const reloadMock = vi.hoisted(() => ({ reloadPage: vi.fn() }))
@@ -58,7 +59,14 @@ describe('RouteError (React Router errorElement)', () => {
       { path: '/', element: <Boom />, errorElement: <RouteError /> },
     ])
 
-    render(<RouterProvider router={router} />)
+    render(
+      <RouterProvider
+        router={router}
+        flushSync={(callback) => {
+          flushSync(callback)
+        }}
+      />
+    )
 
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
     expect(screen.getByText('boom')).toBeInTheDocument()

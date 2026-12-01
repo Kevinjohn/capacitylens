@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, within } from '@testing-library/react'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router'
 import { GettingStarted } from './GettingStarted'
 import { resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
@@ -112,6 +112,36 @@ describe('Getting started', () => {
     await user.click(screen.getByRole('button', { name: 'Yes' }))
     expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
   })
+
+  it.each([200, 503])(
+    'keeps dismissal confirmation pending until a %s response',
+    async (status) => {
+      let finishSave!: (response: Response) => void
+      const pendingSave = new Promise<Response>((resolve) => {
+        finishSave = resolve
+      })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(new Response(readReply(false)))
+        .mockReturnValueOnce(pendingSave)
+      const user = userEvent.setup()
+      renderChecklist('owner')
+      await user.click(await screen.findByTestId('getting-started-dismiss'))
+      const confirmation = screen.getByRole('alertdialog')
+      await user.click(within(confirmation).getByRole('button', { name: 'Yes' }))
+      expect(confirmation).toBeVisible()
+      expect(within(confirmation).getByRole('button', { name: 'Yes' })).toBeDisabled()
+      expect(within(confirmation).getByRole('button', { name: 'No' })).toBeDisabled()
+      await act(async () => finishSave(new Response(readReply(true), { status })))
+      await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      if (status === 200) {
+        expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
+      } else {
+        expect(screen.getByTestId('getting-started-progress')).toBeVisible()
+        expect(useStore.getState().notice?.tone).toBe('error')
+      }
+    }
+  )
 
   it('renders nothing once the server reports all five steps done', async () => {
     const all = { person: true, client: true, project: true, activity: true, scheduled: true }

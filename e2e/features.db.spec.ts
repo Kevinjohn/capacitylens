@@ -155,7 +155,9 @@ test.describe('Feature flows', () => {
       await page.mouse.up()
 
       await expect(
-        page.getByText('That allocation cannot start there because it is not a working day.')
+        page
+          .locator('[data-slot="toast"]:visible')
+          .getByText('That allocation cannot start there because it is not a working day.')
       ).toBeVisible()
       await expect(
         dianaLane.getByRole('button', { name: /Brand System.*5 Jun to 5 Jun/ })
@@ -189,7 +191,9 @@ test.describe('Feature flows', () => {
         barryLane.getByRole('button', { name: /Brand System.*5 Jun to 5 Jun/ })
       ).toBeVisible()
       await expect(
-        page.getByText('That allocation cannot start there because it is not a working day.')
+        page
+          .locator('[data-slot="toast"]:visible')
+          .getByText('That allocation cannot start there because it is not a working day.')
       ).toBeHidden({ timeout: 15_000 })
       await page.mouse.move(0, 0)
       await page.screenshot({ path: testInfo.outputPath('reassignment_working_day_after.png') })

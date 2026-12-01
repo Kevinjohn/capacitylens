@@ -26,9 +26,9 @@ describe('SegmentedControl variants', () => {
     // that would cancel the selected item's drop shadow.
     const middle = screen.getByRole('radio', { name: 'Middle' })
     expect(middle.className).not.toContain('not-first:shadow-[inset_1px_0_0_var(--color-line)]')
-    expect(middle.className).not.toContain('data-[state=on]:shadow-none')
+    expect(middle.className).not.toContain('data-[checked]:shadow-none')
     expect(screen.getByRole('radio', { name: 'First' }).className).toContain(
-      'data-[state=on]:shadow-[0_1px_2px_rgba(20,22,26,0.10)]'
+      'data-[checked]:shadow-[0_1px_2px_rgba(20,22,26,0.10)]'
     )
   })
 

@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { resolveLifecycleStatus } from '@capacitylens/shared/domain/lifecycle'
 import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
 import type { Resource } from '@capacitylens/shared/types/entities'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useArchiveRecovery } from '@/hooks/useArchiveRecovery'
 import { useInactiveCompanyData } from '@/hooks/useInactiveCompanyData'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
@@ -86,9 +86,12 @@ function ArchivedRow({
           </Button>
         )}
         {row.ancestor?.href && (
-          <Button size="sm" variant="outline" asChild>
-            <Link to={row.ancestor.href}>{m.list_archived_restore_parent()}</Link>
-          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+
+            render={<Link to={row.ancestor.href}>{m.list_archived_restore_parent()}</Link>}
+          />
         )}
         {row.anonymisable && onAnonymise && (
           <Button

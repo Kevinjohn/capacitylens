@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { makeActivity } from '@/test/fixtures'
@@ -28,29 +29,29 @@ function openActivityFilter() {
 }
 
 describe('ToolbarActivityFilter', () => {
-  it('selects the "Internal — All" activity group', () => {
+  it('selects the "Internal — All" activity group', async () => {
     const onChange = renderFilter()
     openActivityFilter()
 
-    fireEvent.click(screen.getByRole('option', { name: 'Internal — All' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Internal — All' }))
 
     expect(onChange).toHaveBeenCalledWith({ activityKind: 'internal', activityId: null })
   })
 
-  it('selects a specific activity', () => {
+  it('selects a specific activity', async () => {
     const onChange = renderFilter()
     openActivityFilter()
 
-    fireEvent.click(screen.getByRole('option', { name: 'Admin' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Admin' }))
 
     expect(onChange).toHaveBeenCalledWith({ activityId: 'act-admin', activityKind: null })
   })
 
-  it('clears a specific activity by selecting "All activities"', () => {
+  it('clears a specific activity by selecting "All activities"', async () => {
     const onChange = renderFilter({ activityId: 'act-admin' })
     openActivityFilter()
 
-    fireEvent.click(screen.getByRole('option', { name: 'All activities' }))
+    await userEvent.click(screen.getByRole('option', { name: 'All activities' }))
 
     expect(onChange).toHaveBeenCalledWith({ activityId: null, activityKind: null })
   })
@@ -63,7 +64,7 @@ describe('ToolbarActivityFilter', () => {
     )
   })
 
-  it('keeps an archived activity selection readable and clearable', () => {
+  it('keeps an archived activity selection readable and clearable', async () => {
     const onChange = renderFilter({ activityId: 'act-archived' })
 
     expect(screen.getByRole('combobox', { name: 'Filter by activity' })).toHaveTextContent(
@@ -74,7 +75,7 @@ describe('ToolbarActivityFilter', () => {
       'aria-disabled',
       'true'
     )
-    fireEvent.click(screen.getByRole('option', { name: 'All activities' }))
+    await userEvent.click(screen.getByRole('option', { name: 'All activities' }))
     expect(onChange).toHaveBeenCalledWith({ activityId: null, activityKind: null })
   })
 

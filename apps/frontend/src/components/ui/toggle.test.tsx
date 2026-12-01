@@ -1,15 +1,6 @@
-import { loadPlanningData } from '@/test/fixtures'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Toggle } from '@/components/ui/toggle'
-import { useStore } from '@/store/useStore'
-import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-
-beforeEach(() => {
-  loadPlanningData(createEmptyAppData())
-  useStore.getState().clearFilters()
-  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
-})
 
 describe('Toggle', () => {
   it('shares the transient pressed feedback without replacing persistent selection', () => {
@@ -22,10 +13,10 @@ describe('Toggle', () => {
     const toggle = screen.getByRole('button', { name: 'Work mode' })
     expect(toggle).toHaveClass(
       'enabled:active:scale-95',
-      'data-[state=on]:bg-accent',
-      'data-[state=on]:text-accent-foreground'
+      'data-[pressed]:bg-accent',
+      'data-[pressed]:text-accent-foreground'
     )
-    expect(toggle).toHaveAttribute('data-state', 'on')
+    expect(toggle).toHaveAttribute('data-pressed')
   })
 
   it('gates pressed feedback when disabled', () => {

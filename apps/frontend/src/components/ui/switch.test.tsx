@@ -1,23 +1,14 @@
-import { loadPlanningData } from '@/test/fixtures'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Switch } from '@/components/ui/switch'
-import { useStore } from '@/store/useStore'
-import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-
-beforeEach(() => {
-  loadPlanningData(createEmptyAppData())
-  useStore.getState().clearFilters()
-  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
-})
 
 describe('Switch', () => {
   it('uses the semantic non-text-contrast tokens instead of theme-specific overrides', () => {
     render(<Switch aria-label="Availability" />)
 
     const control = screen.getByRole('switch', { name: 'Availability' })
-    expect(control).toHaveClass('data-[state=unchecked]:bg-switch-track')
-    expect(control).not.toHaveClass('data-[state=unchecked]:bg-input')
+    expect(control).toHaveClass('data-[unchecked]:bg-switch-track')
+    expect(control).not.toHaveClass('data-[unchecked]:bg-input')
     expect(control.firstElementChild).toHaveClass('bg-switch-thumb')
   })
 
@@ -37,7 +28,7 @@ describe('Switch', () => {
     )
     expect(defaultSwitch.firstElementChild).toHaveClass(
       'group-data-[size=default]/switch:size-5',
-      'group-data-[size=default]/switch:data-[state=checked]:translate-x-4'
+      'group-data-[size=default]/switch:data-[checked]:translate-x-4'
     )
 
     const smallSwitch = screen.getByRole('switch', { name: 'Small size' })
@@ -49,7 +40,7 @@ describe('Switch', () => {
     )
     expect(smallSwitch.firstElementChild).toHaveClass(
       'group-data-[size=sm]/switch:size-3',
-      'group-data-[size=sm]/switch:data-[state=checked]:translate-x-3'
+      'group-data-[size=sm]/switch:data-[checked]:translate-x-3'
     )
   })
 })

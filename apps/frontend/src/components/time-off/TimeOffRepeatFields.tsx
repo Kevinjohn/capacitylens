@@ -1,8 +1,8 @@
-import { format } from 'date-fns/format'
+import { formatCalendarField } from '@/lib/calendarDateFormat'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { parseDate } from '@capacitylens/shared/lib/dateMath'
 import type { ISODate, TimeOff } from '@capacitylens/shared/types/entities'
-import { readActiveDateLocale, m } from '@/i18n'
+import { m } from '@/i18n'
 import { formatScheduleDateRange } from '@/lib/dateDisplay'
 import { useDateStyle } from '@/store/useDateStyle'
 import type { TimeOffRepeatChoice } from './useTimeOffRepeat'
@@ -28,9 +28,7 @@ interface TimeOffRepeatFieldsProps {
 function buildRepeatOptions(startDate: ISODate | ''): Option[] {
   const hasDate = isValidISODate(startDate)
   const day = hasDate ? Number(startDate.slice(8, 10)) : undefined
-  const weekday = hasDate
-    ? format(parseDate(startDate), 'EEEE', { locale: readActiveDateLocale() })
-    : undefined
+  const weekday = hasDate ? formatCalendarField(parseDate(startDate), 'weekday', 'long') : undefined
   return [
     { value: 'none', label: m.form_time_off_repeat_none() },
     { value: 'weekly', label: m.form_time_off_repeat_weekly() },

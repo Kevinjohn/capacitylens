@@ -94,9 +94,10 @@ export function SignedInInvitationGate({
                 <SignOutButton onSignOut={signOut}>{m.limited_sign_out()}</SignOutButton>
               </>
             )}
-            <Button asChild variant={linkState === 'spent' ? 'default' : 'link'}>
-              <a href="/">{m.signed_in_invitation_go_to_app({ app: APP_NAME })}</a>
-            </Button>
+            <Button
+              variant={linkState === 'spent' ? 'default' : 'link'}
+              render={<a href="/">{m.signed_in_invitation_go_to_app({ app: APP_NAME })}</a>}
+            />
           </CardContent>
         </Card>
       </main>

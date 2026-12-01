@@ -62,6 +62,23 @@ describe('MembersSection — member lifecycle', () => {
     expect(screen.queryByRole('button', { name: /transfer ownership/i })).not.toBeInTheDocument()
   })
 
+  it.each(['Escape', 'Close'] as const)(
+    'restores the member menu trigger after %s',
+    async (dismissal) => {
+      const user = userEvent.setup()
+      vi.stubGlobal('fetch', mockApi(lifecycleMembers))
+      renderSection()
+      const row = await waitForMemberRow(/ed@x\.io/)
+      const trigger = within(row).getByTestId('member-menu')
+      await user.click(trigger)
+      const dialog = await screen.findByRole('dialog')
+      if (dismissal === 'Escape') await user.keyboard('{Escape}')
+      else await user.click(within(dialog).getByRole('button', { name: /^Close$/ }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await waitFor(() => expect(trigger).toHaveFocus())
+    }
+  )
+
   it('confirms Suspend before PATCHing the new status', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi(lifecycleMembers)
@@ -74,6 +91,8 @@ describe('MembersSection — member lifecycle', () => {
     expect(
       within(dialog).getByText(/signed out at once and cannot open this company until/i)
     ).toBeInTheDocument()
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+    expect(within(edRow).getByTestId('member-menu')).not.toHaveFocus()
 
     expect(fetchMock.requests.map((request) => request.path)).not.toContainEqual(
       expect.stringContaining('/status')
@@ -414,7 +433,7 @@ describe('MembersSection — member lifecycle', () => {
     await user.click(within(row).getByTestId('member-resource-menu'))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('combobox', { name: /choose Resource/i }))
-    await user.click(screen.getByRole('option', { name: 'Bruce Wayne' }))
+    await user.click(await screen.findByRole('option', { name: 'Bruce Wayne' }))
     expect(
       await within(dialog).findByText(m.settings_member_resource_unknown())
     ).toBeInTheDocument()
@@ -502,7 +521,7 @@ describe('MembersSection — member lifecycle', () => {
     await user.click(within(row).getByTestId('member-resource-menu'))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('combobox', { name: /choose Resource/i }))
-    await user.click(screen.getByRole('option', { name: 'Bruce Wayne' }))
+    await user.click(await screen.findByRole('option', { name: 'Bruce Wayne' }))
     expect(await within(dialog).findByRole('status')).toHaveTextContent('Resource link updated.')
   })
 
@@ -611,7 +630,8 @@ describe('MembersSection — member lifecycle', () => {
     const dialog = await screen.findByRole('dialog')
     const selector = within(dialog).getByTestId('member-resource-link')
     await userEvent.click(selector)
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+    const options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
       m.settings_member_resource_unlinked(),
       'Bruce Wayne',
       'Diana Prince',

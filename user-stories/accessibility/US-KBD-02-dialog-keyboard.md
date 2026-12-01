@@ -36,15 +36,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  OPEN["Owner opens a Radix Dialog, AlertDialog or Sheet"] --> OWNER{"Which dialog owns dismissal?"}
-  OWNER -->|Trigger-backed primitive| RADIX["Primitive focus scope contains focus and restores an available trigger on close"]
+  OPEN["Owner opens a Base UI Dialog, AlertDialog or Sheet"] --> OWNER{"Which dialog owns dismissal?"}
+  OWNER -->|Trigger-backed primitive| BASE["Primitive focus scope contains focus and restores an available trigger on close"]
   OWNER -->|FormDialog Escape or regular outside pointer| POLICY["requestClose checks warnOnDirty and live dirtyRef; ignore nested overlay and context clicks"]
   POLICY -->|Dirty and warned| KEEP["Publish unsaved-changes notice"]
   POLICY -->|Clean or warning disabled| CLOSE["Call onClose"]
   OWNER -->|FormDialog footer Cancel| CLOSE
   CLOSE --> RETURN["FormDialog prevents default close focus restoration; unmount calls restoreFocus on opener or main"]
   OWNER -->|ConfirmDialog| ALERT["AlertDialog Cancel requests onCancel; confirmation calls onConfirm and delegates close to owner"]
-  OWNER -->|PersonScheduleSheet| SHEET["Controlled Sheet calls onOpenChange and onCloseAutoFocus invokes onRestoreFocus"]
+  OWNER -->|PersonScheduleSheet| SHEET["Controlled Sheet calls onOpenChange and finalFocus invokes onRestoreFocus"]
   OWNER -->|Mobile Sheet or command palette| EXTERNAL["Controlled owner sets open state; no shared custom focus restoration"]
 ```
 

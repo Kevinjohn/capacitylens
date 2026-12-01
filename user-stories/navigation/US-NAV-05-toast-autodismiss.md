@@ -14,7 +14,7 @@ As a company member, I want action feedback announced without blocking the page 
 
 ## Acceptance criteria
 
-- Notices appear at the bottom centre and are announced in a polite live region. Informational notices close after 4 seconds; warnings and errors have no timer. **Close toast** can dismiss any notice. A replacement notice or leaving the shell also removes the toast from display.
+- Notices appear at the bottom centre. Informational notices and warnings use polite announcements; errors use assertive announcements. Informational notices close after 4 seconds; warnings and errors have no timer. **Close toast** can dismiss any notice. A replacement notice or leaving the shell also removes the toast from display.
 
 ## User flow
 
@@ -36,8 +36,8 @@ flowchart TD
 flowchart TD
   notice["setNotice publishes the current notice"] --> bridge["useNoticeBridge captures its identity"]
   bridge --> tone{"showNoticeToast chooses tone"}
-  tone -->|info| timed["Sonner toast has a 4000 ms duration"]
-  tone -->|warning or error| manual["Sonner toast has no automatic timeout"]
+  tone -->|info| timed["Base UI toast has a 4000 ms timeout"]
+  tone -->|warning or error| manual["Base UI toast has timeout 0 and stays until closed"]
   timed --> done["Dismiss or auto-close calls clear"]
   manual --> done
   done --> guard["clear calls setNotice(null) only if the same notice is current"]

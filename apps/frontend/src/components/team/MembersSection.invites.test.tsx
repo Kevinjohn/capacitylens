@@ -90,7 +90,7 @@ describe('MembersSection — invite mint', () => {
 
     expect(screen.getByTestId('invite-role-summary')).toHaveTextContent(/Can edit scheduling data/)
     fireEvent.keyDown(screen.getByTestId('invite-role'), { key: 'ArrowDown' })
-    fireEvent.click(screen.getByRole('option', { name: 'Viewer' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Viewer' }))
     expect(screen.getByTestId('invite-role-summary')).toHaveTextContent(/Read-only schedule access/)
   })
   it('renders outstanding invite expiry on the viewer local calendar date', async () => {

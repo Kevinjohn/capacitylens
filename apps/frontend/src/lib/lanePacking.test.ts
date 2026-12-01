@@ -190,3 +190,20 @@ describe('row geometry', () => {
     expect(resolveLaneTop(2, layout)).toBe(6 + 56)
   })
 })
+
+describe('calendar boundary lane packing', () => {
+  it.each([
+    ['2026-03-07', '2026-03-08', '2026-03-09'],
+    ['2026-10-31', '2026-11-01', '2026-11-02'],
+  ])('keeps inclusive overlap and next-day reuse across %s', (before, boundary, after) => {
+    const result = packLanes([
+      iv('a', before, boundary),
+      iv('b', boundary, boundary),
+      iv('c', after, after),
+    ])
+    expect(result.laneCount).toBe(2)
+    expect(laneOf(result, 'a')).toBe(0)
+    expect(laneOf(result, 'b')).toBe(1)
+    expect(laneOf(result, 'c')).toBe(0)
+  })
+})

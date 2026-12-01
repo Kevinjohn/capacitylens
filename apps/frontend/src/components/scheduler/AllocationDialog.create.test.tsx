@@ -54,7 +54,7 @@ describe('AllocationDialog create', () => {
       'Ferris / Other',
       'Zeta / Alpha',
     ])
-    fireEvent.click(screen.getByRole('option', { name: 'Internal' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Internal' }))
 
     const activity = screen.getByRole('combobox', { name: 'Activity' })
     fireEvent.keyDown(activity, { key: 'ArrowDown' })
@@ -62,7 +62,7 @@ describe('AllocationDialog create', () => {
       'Admin',
       'Support',
     ])
-    fireEvent.click(screen.getByRole('option', { name: 'Admin' }))
+    await userEvent.click(screen.getByRole('option', { name: 'Admin' }))
 
     await chooseOption(user, 'Project', 'No specific project')
     fireEvent.keyDown(activity, { key: 'ArrowDown' })
@@ -306,7 +306,7 @@ describe('AllocationDialog create', () => {
     ).toBeTruthy()
     expect(within(allProjectsGroup).getByRole('option', { name: 'Planning' })).toBeInTheDocument()
     expect(within(projectGroup).getByRole('option', { name: 'Wireframes' })).toBeInTheDocument()
-    fireEvent.click(within(allProjectsGroup).getByRole('option', { name: 'Planning' }))
+    await userEvent.click(within(allProjectsGroup).getByRole('option', { name: 'Planning' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onClose).toHaveBeenCalled()

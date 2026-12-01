@@ -1,6 +1,6 @@
-import { format } from 'date-fns/format'
+import { formatCalendarField, formatCalendarOrdinal } from './calendarDateFormat'
 import { countDaysInclusive, parseDate } from '@capacitylens/shared/lib/dateMath'
-import { readActiveDateLocale, m } from '@/i18n'
+import { m } from '@/i18n'
 import { DATE_STYLES, DEFAULT_DATE_STYLE } from '@capacitylens/shared/types/entities'
 import type { DateStyle, ISODate } from '@capacitylens/shared/types/entities'
 
@@ -14,7 +14,7 @@ import type { DateStyle, ISODate } from '@capacitylens/shared/types/entities'
 interface DateStyleDescriptor {
   /** Day-then-month ("9 Sep") when false, month-then-day ("Sep 9") when true. */
   monthFirst: boolean
-  /** Whether the day number carries a `do`-token ordinal suffix ("9th" vs "9"). */
+  /** Whether the day number carries an ordinal suffix ("9th" vs "9"). */
   ordinal: boolean
 }
 
@@ -38,14 +38,17 @@ interface DateParts {
   year: boolean
 }
 
-function buildPattern(descriptor: DateStyleDescriptor, parts: DateParts): string {
-  const weekday = parts.weekday ? 'EEE ' : ''
-  const day = parts.ordinal ? 'do' : 'd'
+function renderDate(date: Date, descriptor: DateStyleDescriptor, parts: DateParts): string {
+  const weekday = parts.weekday ? `${formatCalendarField(date, 'weekday', 'short')} ` : ''
+  const day = parts.ordinal
+    ? formatCalendarOrdinal(date)
+    : formatCalendarField(date, 'day', 'numeric')
   if (!parts.month) return `${weekday}${day}`
-  const core = descriptor.monthFirst ? `${weekday}MMM ${day}` : `${weekday}${day} MMM`
+  const month = formatCalendarField(date, 'month', 'short')
+  const core = descriptor.monthFirst ? `${weekday}${month} ${day}` : `${weekday}${day} ${month}`
   if (!parts.year) return core
-  // A month-first style needs the comma an English reader expects before a trailing year.
-  return descriptor.monthFirst ? `${core}, yyyy` : `${core} yyyy`
+  const year = String(date.getFullYear()).padStart(4, '0')
+  return descriptor.monthFirst ? `${core}, ${year}` : `${core} ${year}`
 }
 
 type PartsFor = (descriptor: DateStyleDescriptor) => DateParts
@@ -65,9 +68,7 @@ interface RangeInput {
 
 function formatSingle(date: ISODate, style: DateStyle, partsFor: PartsFor): string {
   const descriptor = resolveDescriptor(style)
-  return format(parseDate(date), buildPattern(descriptor, partsFor(descriptor)), {
-    locale: readActiveDateLocale(),
-  })
+  return renderDate(parseDate(date), descriptor, partsFor(descriptor))
 }
 
 // Collapse repeated month and year context within a range, but preserve both years
@@ -76,13 +77,12 @@ function formatRange({ startDate, endDate, style, partsFor, options = {} }: Rang
   if (startDate === endDate) return formatSingle(startDate, style, partsFor)
   const descriptor = resolveDescriptor(style)
   const parts = partsFor(descriptor)
-  const locale = readActiveDateLocale()
   const start = parseDate(startDate)
   const end = parseDate(endDate)
-  const render = (date: Date, pattern: string) => format(date, pattern, { locale })
+  const render = (date: Date, fields: DateParts) => renderDate(date, descriptor, fields)
 
   if (start.getFullYear() !== end.getFullYear() && !options.collapseYearBoundary) {
-    const full = buildPattern(descriptor, { ...parts, year: true })
+    const full = { ...parts, year: true }
     return `${render(start, full)} – ${render(end, full)}`
   }
 
@@ -91,20 +91,22 @@ function formatRange({ startDate, endDate, style, partsFor, options = {} }: Rang
   // put it (leading for a month-first style, trailing otherwise).
   const sameMonth = start.getMonth() === end.getMonth()
   const leading = { ...parts, year: false }
-  const startPattern = buildPattern(descriptor, {
+  const startParts = {
     ...leading,
     month: !(sameMonth && !descriptor.monthFirst),
-  })
+  }
   const endCarriesMonth = !(sameMonth && descriptor.monthFirst)
-  const endPattern = buildPattern(descriptor, {
+  const endParts = {
     ...(endCarriesMonth ? parts : leading),
     month: endCarriesMonth,
-  })
-  const rendered = `${render(start, startPattern)} – ${render(end, endPattern)}`
+  }
+  const rendered = `${render(start, startParts)} – ${render(end, endParts)}`
 
   // A collapsed month-first end ("Sep 9 – 14") has no month left to hang the year on, so the year
   // joins the range itself rather than an endpoint.
-  if (parts.year && !endCarriesMonth) return `${rendered}, ${render(end, 'yyyy')}`
+  if (parts.year && !endCarriesMonth) {
+    return `${rendered}, ${String(end.getFullYear()).padStart(4, '0')}`
+  }
   return rendered
 }
 
@@ -224,7 +226,7 @@ export function formatShortDateEndpoint(
 
 function isCrossYear(date: ISODate, counterpart: ISODate): boolean {
   const counterpartYear = parseDate(counterpart).getFullYear()
-  // `date` itself reaches date-fns `format`, which surfaces an invalid one as a RangeError. The
+  // `date` itself reaches the Intl formatter, which surfaces an invalid one as a RangeError. The
   // counterpart never does, so an unvalidated one would silently decide "different year" through a
   // NaN comparison and print a year nobody asked for, the same upstream bug, made invisible.
   if (!Number.isFinite(counterpartYear)) {
@@ -255,7 +257,8 @@ export function formatScheduleDateRange(
 
 /** A month and year with no day, no style: "Sep 2026". Used for calendar-header-style context. */
 export function formatMonthYear(date: ISODate): string {
-  return format(parseDate(date), 'MMM yyyy', { locale: readActiveDateLocale() })
+  const parsed = parseDate(date)
+  return `${formatCalendarField(parsed, 'month', 'short')} ${String(parsed.getFullYear()).padStart(4, '0')}`
 }
 
 /**

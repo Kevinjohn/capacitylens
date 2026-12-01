@@ -101,7 +101,11 @@ test.describe('Scheduler pending write overlay', () => {
       body: { errors: [{ message: 'Gotham Rebrand cannot take this booking.' }] },
     })
 
-    await expect(page.getByText('Gotham Rebrand cannot take this booking.')).toBeVisible()
+    await expect(
+      page
+        .locator('[data-slot="toast"]:visible')
+        .getByText('Gotham Rebrand cannot take this booking.')
+    ).toBeVisible()
     await expect(bar).not.toHaveAttribute('data-pending')
     await expect.poll(async () => (await box(bar)).x).toBeCloseTo(before.x, 0)
     expect(await readAllocation(request, id)).toEqual(confirmed)
