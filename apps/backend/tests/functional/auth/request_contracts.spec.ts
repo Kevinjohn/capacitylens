@@ -63,12 +63,7 @@ test.group('ordinary authentication request contracts', (group) => {
   test('registration accepts 100 Unicode code points and refuses 101 at both boundaries', async ({
     assert,
   }) => {
-    const input = {
-      email: 'clark@wayne.example',
-      password: 'krypton-password-2026',
-      name: '𐐀'.repeat(100),
-      headers: {},
-    }
+    const input = { email: 'clark@wayne.example', name: '𐐀'.repeat(100), headers: {} }
     const validated = await signUpValidator.validate(input)
     assert.equal(validated.name, input.name)
     assert.equal(requireRegistrationDisplayName(input), input.name)
@@ -168,25 +163,19 @@ test.group('ordinary authentication request contracts', (group) => {
     }
   })
 
-  test('sign-up keeps Unicode code-point passwords and trimmed names before the password rules', async ({
+  test('sign-up validates an address and a trimmed name, then refuses while closed', async ({
     client,
     assert,
   }) => {
-    for (const password of ['a'.repeat(15), '😀'.repeat(15), '😀'.repeat(128)]) {
-      const response = await client
-        .visit('api.new_account.store')
-        .header('sec-fetch-site', 'same-origin')
-        .json({
-          email: '  Clark.Kent@Wayne.example  ',
-          password,
-          name: '  Clark Kent  ',
-        })
-        .send()
-      response.assertStatus(403)
-      assert.deepEqual(response.body(), {
-        errors: [{ code: 'E_SIGN_UP_CLOSED', message: 'Sign-up is closed.' }],
-      })
-    }
+    const response = await client
+      .visit('api.new_account.store')
+      .header('sec-fetch-site', 'same-origin')
+      .json({ email: '  Clark.Kent@Wayne.example  ', name: '  Clark Kent  ' })
+      .send()
+    response.assertStatus(403)
+    assert.deepEqual(response.body(), {
+      errors: [{ code: 'E_SIGN_UP_CLOSED', message: 'Sign-up is closed.' }],
+    })
   })
 
   test('open sign-up keeps the product 409 response for an existing email', async ({
@@ -212,11 +201,7 @@ test.group('ordinary authentication request contracts', (group) => {
     const response = await client
       .visit('api.new_account.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({
-        email: 'clark.kent@wayne.example',
-        password: 'account-password-2026',
-        name: 'Clark Kent',
-      })
+      .json({ email: 'clark.kent@wayne.example', name: 'Clark Kent' })
       .send()
 
     response.assertStatus(409)
@@ -235,13 +220,13 @@ test.group('ordinary authentication request contracts', (group) => {
     assert,
   }) => {
     for (const body of [
-      { email: 'clark@wayne.example', password: 'a'.repeat(15), name: 'Clark Kent', extra: 1 },
+      { email: 'clark@wayne.example', name: 'Clark Kent', extra: 1 },
+      // The password is chosen on the confirmation page, never at sign-up.
+      { email: 'clark@wayne.example', password: 'a'.repeat(15), name: 'Clark Kent' },
       [],
-      { email: 'clark@wayne.example', password: 'a'.repeat(15) },
-      { email: 'invalid', password: 'a'.repeat(15), name: 'Clark Kent' },
-      { email: 'clark@wayne.example', password: '😀'.repeat(14), name: 'Clark Kent' },
-      { email: 'clark@wayne.example', password: '😀'.repeat(129), name: 'Clark Kent' },
-      { email: 'clark@wayne.example', password: 'a'.repeat(15), name: '  ' },
+      { email: 'clark@wayne.example' },
+      { email: 'invalid', name: 'Clark Kent' },
+      { email: 'clark@wayne.example', name: '  ' },
     ] as const) {
       const response = await client
         .visit('api.new_account.store')

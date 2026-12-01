@@ -21,13 +21,11 @@ test.group('ordinary request validator normalization', () => {
     assert.deepEqual(
       await signUpValidator.validate({
         email: ' Clark.Kent@Wayne.example ',
-        password,
         name: '  Clark Kent  ',
         headers: {},
       }),
       {
         email: 'clark.kent@wayne.example',
-        password,
         name: 'Clark Kent',
         headers: {},
       }
@@ -49,10 +47,10 @@ test.group('ordinary request validator normalization', () => {
   })
 
   test('bounds names by code points and opaque cursors by code units', async ({ assert }) => {
-    const credentials = { email: 'clark@wayne.example', password: '😀'.repeat(15), headers: {} }
-    const allowed = await signUpValidator.validate({ ...credentials, name: '😀'.repeat(100) })
+    const details = { email: 'clark@wayne.example', headers: {} }
+    const allowed = await signUpValidator.validate({ ...details, name: '😀'.repeat(100) })
     assert.equal([...allowed.name].length, 100)
-    await assert.rejects(() => signUpValidator.validate({ ...credentials, name: '😀'.repeat(101) }))
+    await assert.rejects(() => signUpValidator.validate({ ...details, name: '😀'.repeat(101) }))
     assert.deepEqual(
       await admissionQueryValidator.validate({ cursor: '😀'.repeat(256), extra: true }),
       { cursor: '😀'.repeat(256) }

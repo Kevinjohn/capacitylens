@@ -51,10 +51,12 @@ import { errorBody } from '#tests/helpers/http_errors'
 
 const signUp = {
   email: 'diana.prince@themyscira.example',
-  password: 'lasso-of-truth-26',
   name: 'Diana',
   headers: {},
 }
+
+/** The password an invitation sign-up chooses. */
+const invitationPassword = 'lasso-of-truth-26'
 
 /** The invitation bearer and request headers shared by the sign-up fixtures. */
 const invitationRequest = { token: 'invitation-token', headers: {} }
@@ -215,10 +217,13 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
     errorBody('E_VALIDATION_ERROR', 'Invalid name.'),
   ],
   [
-    'invalid password',
-    () => routeValidationAnswer(() => signUpValidator.validate({ ...signUp, password: 'short' })),
+    'a password, which open sign-up never takes',
+    () =>
+      routeValidationAnswer(() =>
+        signUpValidator.validate({ ...signUp, password: invitationPassword })
+      ),
     422,
-    errorBody('E_VALIDATION_ERROR', 'Invalid password.'),
+    errorBody('E_VALIDATION_ERROR', 'Unsupported field.'),
   ],
   // Invitation sign-up and invitation creation read the same sentences as sign-up.
   [
@@ -241,7 +246,7 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         acceptInvitationSignUpValidator.validate({
           ...invitationRequest,
           name: 'Diana Prince',
-          password: signUp.password,
+          password: invitationPassword,
           role: 'owner',
         })
       ),

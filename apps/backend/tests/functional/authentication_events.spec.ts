@@ -1,11 +1,10 @@
 import { test } from '@japa/runner'
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import type { AccountUser } from '@kevinjohn/adonisjs-account-kit/types'
 import { CompanySettingFactory } from '#database/factories/company_setting_factory'
 import { captureAuthenticationLogs } from '#tests/helpers/data/log_capture'
 import env from '#start/env'
 import db from '@adonisjs/lucid/services/db'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
-import type { AccountUser } from '@kevinjohn/adonisjs-account-kit/types'
-import { DateTime } from 'luxon'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { captureMail, createIdentity, clearIdentities } from '#tests/helpers/identities'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
@@ -124,31 +123,27 @@ test.group('authentication outcome events', (group) => {
     assert.notInclude(lines.join('\n'), 'never-store-this-password')
   })
 
-  test('records the sign-in event for automatic sign-in after sign-up', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
+  test('open sign-up signs nobody in and logs no address', async ({ client, assert, cleanup }) => {
     const ownerId = await createIdentity('bruce.wayne@wayne.example', {
       name: 'Bruce Wayne',
       password,
     })
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
     const signUpEmail = 'clark.kent@wayne.example'
-    await createIdentity(signUpEmail, { name: 'Clark Kent', password })
 
     // Open sign-up needs mail to confirm the new address.
     cleanup(captureMail()[Symbol.dispose])
     const previousSignUp = env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP')
-    const originalRegister = accountKit.registration.register
     env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', true)
+    // The kit's registration availability is fixed at boot, where open sign-up is off.
+    const originalRegister = accountKit.registration.register
     accountKit.registration.register = async () =>
       ({
         id: 'test-registration',
         email: signUpEmail,
-        unverifiedEmail: null,
+        unverifiedEmail: signUpEmail,
         hasPassword: true,
-        emailVerifiedAt: DateTime.now(),
+        emailVerifiedAt: null,
       }) satisfies AccountUser
     cleanup(() => {
       env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', previousSignUp)
@@ -159,26 +154,17 @@ test.group('authentication outcome events', (group) => {
       client
         .visit('api.new_account.store')
         .header('sec-fetch-site', 'same-origin')
-        .json({ email: signUpEmail, password, name: 'Clark Kent' })
+        .json({ email: signUpEmail, name: 'Clark Kent' })
         .send()
     )
 
-    result.assertStatus(201)
+    result.assertStatus(202)
     const entries = lines.map((line) => JSON.parse(line))
-    const authEvent = entries.find((entry) => entry.event === 'auth.sign_in')
-    assert.isDefined(authEvent)
-    assert.equal(authEvent.outcome, 'success')
-    assert.match(authEvent.request_id, UUID)
+    assert.isUndefined(entries.find((entry) => entry.event === 'auth.sign_in'))
     assert.isTrue(
-      entries.some(
-        (entry) =>
-          entry.event === 'http.request.completed' &&
-          entry.request_id === authEvent.request_id &&
-          entry.status === 201
-      )
+      entries.some((entry) => entry.event === 'http.request.completed' && entry.status === 202)
     )
     assert.notInclude(lines.join('\n'), signUpEmail)
-    assert.notInclude(lines.join('\n'), password)
   })
 
   test('logs a fixed-field fallback line when the outcome line fails, keeping the refusal', async ({
