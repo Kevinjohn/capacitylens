@@ -93,9 +93,10 @@ describe('textEntryOwnsShortcut', () => {
 })
 
 describe('hasOpenDialog', () => {
-  function appendDialog(ariaModal: string, state?: string): HTMLElement {
+  function appendDialog(ariaModal: string | null, state?: string, role = 'dialog'): HTMLElement {
     const dialog = document.createElement('div')
-    dialog.setAttribute('aria-modal', ariaModal)
+    dialog.setAttribute('role', role)
+    if (ariaModal !== null) dialog.setAttribute('aria-modal', ariaModal)
     if (state !== undefined) dialog.setAttribute(`data-${state}`, '')
     document.body.append(dialog)
     return dialog
@@ -112,6 +113,16 @@ describe('hasOpenDialog', () => {
     document.body.replaceChildren()
     appendDialog('true')
     expect(hasOpenDialog()).toBe(true)
+  })
+
+  it.each(['dialog', 'alertdialog'])('finds an open %s without an aria-modal attribute', (role) => {
+    appendDialog(null, 'open', role)
+    expect(hasOpenDialog()).toBe(true)
+  })
+
+  it('excludes an explicitly nonmodal toast', () => {
+    appendDialog('false', 'open', 'alertdialog')
+    expect(hasOpenDialog()).toBe(false)
   })
 
   it('excludes closed dialogs and elements that are not aria dialogs', () => {

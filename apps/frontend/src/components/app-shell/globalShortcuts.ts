@@ -24,7 +24,9 @@ function handlePaletteShortcut(event: KeyboardEvent, input: PaletteShortcutInput
     if (!event.repeat) useStore.getState().setNotice(m.dialog_unsaved_changes())
     return true
   }
-  if (hasOpenDialog()) return true
+  // The palette owns its own toggle; every other dialog keeps the shortcut.
+  const palette = document.querySelector('[data-testid="command-palette"]')
+  if (hasOpenDialog(palette)) return true
   event.preventDefault()
   if (!event.repeat) input.setPaletteOpen((open) => !open)
   return true

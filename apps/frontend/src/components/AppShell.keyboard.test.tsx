@@ -1,6 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import type { Mock } from 'vitest'
-import { screen, act, waitFor } from '@testing-library/react'
+import { screen, act, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { useStore } from '@/store/useStore'
 import { setUpAppShellTests, renderAppShell } from '@/test/AppShellTestKit'
@@ -101,6 +102,71 @@ describe('AppShell undo/redo keyboard', () => {
     } finally {
       useStore.setState({ undoPlanning })
     }
+  })
+
+  it('leaves sidebar, history and palette shortcuts to the mounted setup confirmation', async () => {
+    const originalFetch = fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input)
+        if (url.includes('/getting-started')) {
+          return Response.json({
+            data: {
+              dismissed: false,
+              steps: {
+                person: false,
+                client: false,
+                project: false,
+                activity: false,
+                scheduled: false,
+              },
+            },
+          })
+        }
+        return originalFetch(input, init)
+      })
+    )
+    const { undoPlanning, redoPlanning } = useStore.getState()
+    const undo = vi.fn(async () => true)
+    const redo = vi.fn(async () => true)
+    useStore.setState({ undoPlanning: undo, redoPlanning: redo })
+    useStore.getState().setSidebarOpen(true)
+    const user = userEvent.setup()
+    renderAppShell({})
+    try {
+      await user.click(await screen.findByTestId('getting-started-dismiss'))
+      const dialog = screen.getByRole('alertdialog')
+      within(dialog).getByRole('button', { name: 'No' }).focus()
+      await user.keyboard(
+        '{Control>}b{/Control}{Control>}z{/Control}{Control>}{Shift>}z{/Shift}{/Control}{Control>}k{/Control}'
+      )
+      expect(useStore.getState().sidebarOpen).toBe(true)
+      expect(undo).not.toHaveBeenCalled()
+      expect(redo).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument()
+      expect(dialog).toBeVisible()
+      await user.click(within(dialog).getByRole('button', { name: 'No' }))
+      await user.keyboard(
+        '{Control>}z{/Control}{Control>}{Shift>}z{/Shift}{/Control}{Control>}b{/Control}'
+      )
+      expect(undo).toHaveBeenCalledOnce()
+      expect(redo).toHaveBeenCalledOnce()
+      expect(useStore.getState().sidebarOpen).toBe(false)
+    } finally {
+      useStore.setState({ undoPlanning, redoPlanning })
+    }
+  })
+
+  it('allows the palette shortcut while a nonmodal toast is visible', async () => {
+    renderAppShell({})
+    act(() => useStore.getState().setNotice('A persistent warning', 'warning'))
+    await waitFor(() => expect(document.querySelector('[data-slot="toast"]')).toBeVisible())
+    const user = userEvent.setup()
+    await user.keyboard('{Control>}k{/Control}')
+    expect(screen.getByTestId('command-palette')).toBeVisible()
+    await user.keyboard('{Control>}k{/Control}')
+    expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument()
   })
 
   it('ignores undo and redo while a clean dialog has focus on a non-text control', () => {

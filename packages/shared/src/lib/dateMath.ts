@@ -58,6 +58,11 @@ export function assertFourDigitISODate(candidate: string): ISODate {
   return candidate
 }
 
+/** Serialize the UTC representation used for date-only arithmetic. */
+function formatCalendarDate(date: Date): ISODate {
+  return assertFourDigitISODate(date.toISOString().replace(/T.*$/, ''))
+}
+
 /** Format a Date back to a date-only ISO string within the four-digit product year domain. */
 export function formatISODate(date: Date): ISODate {
   const year = date.getFullYear()
@@ -83,11 +88,11 @@ export function calculateDayIndex(date: ISODate, origin: ISODate): number {
 
 /** Add (or subtract, with a negative `days`) whole days to a date-only ISO string.
  * `date` must be a validated `ISODate` (see the module precondition), an invalid one
- * produces an Invalid Date and the inner `formatISODate` throws RangeError. */
+ * produces an Invalid Date and serialisation throws RangeError. */
 export function addDaysISO(date: ISODate, days: number): ISODate {
-  const result = parseDate(date)
-  result.setDate(result.getDate() + Math.trunc(days))
-  return formatISODate(result)
+  const result = parseCalendarDate(date, true)
+  result.setUTCDate(result.getUTCDate() + Math.trunc(days))
+  return formatCalendarDate(result)
 }
 
 /** Inclusive day count of [start, end]: end - start + 1. Can be <= 0 if reversed. */
@@ -108,17 +113,17 @@ export function listDaysISO(start: ISODate, end: ISODate): ISODate[] {
   }
   const out: ISODate[] = []
   // Parse once because capacity-window calculations materialize many dates on the render path.
-  const cursor = parseDate(start)
+  const cursor = parseCalendarDate(start, true)
   for (let i = 0; i < count; i++) {
-    out.push(formatISODate(cursor))
-    cursor.setDate(cursor.getDate() + 1)
+    out.push(formatCalendarDate(cursor))
+    cursor.setUTCDate(cursor.getUTCDate() + 1)
   }
   return out
 }
 
 /** Weekday (0=Sun … 6=Sat) of a date-only ISO string. */
 export function getWeekday(date: ISODate): Weekday {
-  return parseCalendarDate(date, false).getDay() as Weekday
+  return parseCalendarDate(date, true).getUTCDay() as Weekday
 }
 
 /** The start of the week containing `date`.

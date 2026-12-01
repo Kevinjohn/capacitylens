@@ -15,7 +15,11 @@ export function isTextEntryShortcutOwner(target: EventTarget | null): boolean {
   return false
 }
 
-/** Dialogs are portalled, so query the document rather than the shortcut event's ancestry. */
-export function hasOpenDialog(): boolean {
-  return document.querySelector('[aria-modal="true"]:not([data-closed])') !== null
+/** Finds open modal dialogs across portals, excluding an optional owner and nonmodal toasts. */
+export function hasOpenDialog(excludedDialog?: Element | null): boolean {
+  return Array.from(
+    document.querySelectorAll(
+      ':is([role="dialog"], [role="alertdialog"]):not([aria-modal="false"]):not([data-closed])'
+    )
+  ).some((dialog) => dialog !== excludedDialog)
 }

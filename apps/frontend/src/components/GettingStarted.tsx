@@ -13,7 +13,6 @@ import { useStore } from '@/store/useStore'
 import { Button } from './ui/button'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -150,15 +149,9 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>{m.gs_no()}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={saving}
-              onClick={(event) => {
-                event.preventDefault()
-                void dismiss()
-              }}
-            >
+            <Button disabled={saving} onClick={() => void dismiss()}>
               {m.gs_yes()}
-            </AlertDialogAction>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

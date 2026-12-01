@@ -135,6 +135,31 @@ describe('dateMath range predicates', () => {
 })
 
 describe('native calendar boundaries', () => {
+  it('preserves literal calendar dates when Pacific/Apia skips a local day', () => {
+    const previous = process.env.TZ
+    process.env.TZ = 'Pacific/Apia'
+    try {
+      expect(parseDate('2011-12-29').getTimezoneOffset()).toBe(600)
+      expect(parseDate('2011-12-31').getTimezoneOffset()).toBe(-840)
+      expect.soft(listDaysISO('2011-12-30', '2011-12-31')).toEqual(['2011-12-30', '2011-12-31'])
+      expect.soft(addDaysISO('2011-12-29', 1)).toBe('2011-12-30')
+      expect.soft(addDaysISO('2011-12-30', 1)).toBe('2011-12-31')
+      expect.soft(addDaysISO('2011-12-31', -1)).toBe('2011-12-30')
+      expect.soft(getWeekday('2011-12-30')).toBe(5)
+      expect.soft(startOfWeekISO('2011-12-30')).toBe('2011-12-26')
+      expect.soft(startOfWeekISO('2012-01-01')).toBe('2011-12-26')
+      expect.soft(startOfWeekISO('2012-01-01', 0)).toBe('2012-01-01')
+      expect(calculateDayIndex('2011-12-31', '2011-12-30')).toBe(1)
+      expect(listDaysISO('9999-12-31', '9999-12-31')).toEqual(['9999-12-31'])
+      expect(() => addDaysISO('9999-12-31', 1)).toThrow(/four-digit ISO year range/i)
+      expect(() => addDaysISO('0000-01-01', -1)).toThrow(/four-digit ISO year range/i)
+      expect(() => addDaysISO('invalid', 1)).toThrow(RangeError)
+    } finally {
+      if (previous === undefined) delete process.env.TZ
+      else process.env.TZ = previous
+    }
+  })
+
   it.each(['UTC', 'America/New_York', 'Europe/London', 'Pacific/Auckland'])(
     'preserves date-only arithmetic and local midnight in %s',
     (zone) => {

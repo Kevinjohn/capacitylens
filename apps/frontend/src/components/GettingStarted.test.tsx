@@ -113,6 +113,36 @@ describe('Getting started', () => {
     expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
   })
 
+  it.each([200, 503])(
+    'keeps dismissal confirmation pending until a %s response',
+    async (status) => {
+      let finishSave!: (response: Response) => void
+      const pendingSave = new Promise<Response>((resolve) => {
+        finishSave = resolve
+      })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(new Response(readReply(false)))
+        .mockReturnValueOnce(pendingSave)
+      const user = userEvent.setup()
+      renderChecklist('owner')
+      await user.click(await screen.findByTestId('getting-started-dismiss'))
+      const confirmation = screen.getByRole('alertdialog')
+      await user.click(within(confirmation).getByRole('button', { name: 'Yes' }))
+      expect(confirmation).toBeVisible()
+      expect(within(confirmation).getByRole('button', { name: 'Yes' })).toBeDisabled()
+      expect(within(confirmation).getByRole('button', { name: 'No' })).toBeDisabled()
+      await act(async () => finishSave(new Response(readReply(true), { status })))
+      await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      if (status === 200) {
+        expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
+      } else {
+        expect(screen.getByTestId('getting-started-progress')).toBeVisible()
+        expect(useStore.getState().notice?.tone).toBe('error')
+      }
+    }
+  )
+
   it('renders nothing once the server reports all five steps done', async () => {
     const all = { person: true, client: true, project: true, activity: true, scheduled: true }
     vi.mocked(fetch).mockImplementation(async () => new Response(readReply(false, all)))
