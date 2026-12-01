@@ -6,8 +6,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 // and the per-control describedby wires up.
 const signInEmail = vi.fn()
 const requestPasswordReset = vi.fn()
+const signUp = vi.fn()
 vi.mock('./authApi', () => ({
   authApi: {
+    signUp: (...args: unknown[]) => signUp(...args),
     signIn: {
       email: (...args: unknown[]) => signInEmail(...args),
     },
@@ -22,6 +24,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/')
   signInEmail.mockReset()
   requestPasswordReset.mockReset()
+  signUp.mockReset()
 })
 
 function setsDescriptiveTitleOutsideAppShell() {
@@ -223,4 +226,80 @@ it('reveals email password recovery and shows a neutral confirmation', async () 
     "If an account uses that address, we've emailed a reset link."
   )
   expect(requestPasswordReset).toHaveBeenCalledWith('bruce@example.test')
+})
+
+describe('SignInScreen — open sign-up', () => {
+  it('offers no account creation unless the server allows it', () => {
+    render(<SignInScreen onSignedIn={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Create one' })).not.toBeInTheDocument()
+  })
+
+  it('offers no account creation while setup is needed, even when allowed', () => {
+    render(<SignInScreen needsSetup allowOpenSignUp onSignedIn={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Create one' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('sign-up-form')).not.toBeInTheDocument()
+  })
+
+  it('switches to a name-and-email form, sends no password and confirms by email', async () => {
+    signUp.mockResolvedValue({ data: { verificationSent: true }, error: null })
+    render(<SignInScreen allowOpenSignUp passwordResetEmail onSignedIn={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create one' }))
+    expect(screen.getByRole('heading', { name: 'Create account' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toHaveAttribute('type', 'button')
+    expect(
+      screen.queryByRole('button', { name: m.sign_in_forgot_password() })
+    ).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '  Clark Kent ' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: ' Clark@Wayne.example ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByTestId('sign-up-sent')).toHaveTextContent(
+      m.sign_up_check_email({ email: 'clark@wayne.example' })
+    )
+    expect(signUp).toHaveBeenCalledWith({ name: 'Clark Kent', email: 'clark@wayne.example' })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }))
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+  })
+
+  it('says when the confirmation email could not be sent', async () => {
+    signUp.mockResolvedValue({ data: { verificationSent: false }, error: null })
+    render(<SignInScreen allowOpenSignUp onSignedIn={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create one' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clark Kent' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'clark@wayne.example' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByTestId('sign-up-sent')).toHaveTextContent(m.sign_up_email_not_sent())
+  })
+
+  it.each([
+    [
+      'an address in use',
+      'E_EMAIL_IN_USE',
+      'An account already uses this email. Sign in or reset your password.',
+    ],
+    ['closed sign-up', 'E_SIGN_UP_CLOSED', 'Sign-up is closed.'],
+    ['unconfigured mail', 'E_MAIL_UNAVAILABLE', 'Email is not configured.'],
+  ])('shows %s inline and keeps the form', async (_label, code, message) => {
+    signUp.mockResolvedValue({ data: null, error: { status: 409, code, message } })
+    render(<SignInScreen allowOpenSignUp onSignedIn={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create one' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clark Kent' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'clark@wayne.example' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByTestId('sign-up-form')).toBeInTheDocument()
+  })
+
+  it('checks the name and address before sending', () => {
+    render(<SignInScreen allowOpenSignUp onSignedIn={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create one' }))
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'clark@wayne.example' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(m.invite_err_name_required())
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Clark Kent' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-address' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(m.identity_err_email())
+    expect(signUp).not.toHaveBeenCalled()
+  })
 })

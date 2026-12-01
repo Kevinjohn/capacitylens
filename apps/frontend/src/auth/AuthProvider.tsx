@@ -208,6 +208,7 @@ function SignInGate({
       <SignInScreen
         needsSetup={status.needsSetup}
         passwordResetEmail={status.passwordResetEmail}
+        allowOpenSignUp={status.allowOpenSignUp}
         degraded={status.degraded}
         hadUnsavedChanges={status.hadUnsavedChanges}
         onSignedIn={() => {
