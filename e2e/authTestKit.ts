@@ -142,9 +142,18 @@ async function postSignUp(
   expect(res.status(), `sign-up ${email}`).toBe(202)
   setFixturePassword(email)
   admitTestUser(email)
+  return signInUser(ctx, email)
+}
+
+/** Signs an existing fixture identity in through the product route and returns its cookie. */
+export async function signInUser(
+  ctx: APIRequestContext,
+  email: string,
+  password = AUTH_PASSWORD
+): Promise<string> {
   const signIn = await ctx.post(`${AUTH_API}/api/v1/auth/session`, {
-    data: { email, password: AUTH_PASSWORD },
-    headers,
+    data: { email, password },
+    headers: { 'sec-fetch-site': 'same-origin' },
   })
   expect(signIn.ok(), `sign-in ${email}`).toBeTruthy()
   return cookiesOf(signIn.headers()['set-cookie'] ?? '')
