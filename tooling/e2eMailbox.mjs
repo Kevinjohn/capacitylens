@@ -19,7 +19,18 @@ import { setTimeout as delay } from 'node:timers/promises'
 // offers STARTTLS with a throwaway certificate for 127.0.0.1 that the server trusts through
 // NODE_EXTRA_CA_CERTS. It accepts any credentials and keeps nothing but the files.
 
-const messageFile = /^message-\d+\.json$/
+const messageFile = /^message-(\d+)\.json$/
+
+/** The sequence number of a captured message file, or 0 for anything else. */
+function messageNumber(name) {
+  const match = messageFile.exec(name)
+  return match ? Number(match[1]) : 0
+}
+
+/** Escapes regex metacharacters so `value` matches literally inside a pattern. */
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 /** A self-signed certificate for 127.0.0.1; the private key never touches the mailbox. */
 function createCertificate() {
@@ -168,17 +179,30 @@ function decodeQuotedPrintable(text) {
     .replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)))
 }
 
-/** The link to `/<destination>/…` in the newest captured message to `recipient`, if any. */
-function findMailedLink(directory, recipient, destination) {
+/**
+ * The highest captured message sequence number in `directory`, or 0 when empty. Pass to
+ * `waitForMailedLink`'s `after` option before triggering another mail to the same recipient.
+ */
+export function mailboxCursor(directory) {
+  let highest = 0
+  for (const name of readdirSync(directory)) {
+    const sequence = messageNumber(name)
+    if (sequence > highest) highest = sequence
+  }
+  return highest
+}
+
+/** The link to `/<destination>/…` in the newest captured message to `recipient` after `after`, if any. */
+function findMailedLink(directory, recipient, destination, after = 0) {
   const address = recipient.toLowerCase()
   const names = readdirSync(directory)
-    .filter((name) => messageFile.test(name))
+    .filter((name) => messageNumber(name) > after)
     .sort()
     .reverse()
+  const pattern = new RegExp(`https?://[^\\s"'<>]+/${escapeRegExp(destination)}/[^\\s"'<>]+`)
   for (const name of names) {
     const { recipients, message } = JSON.parse(readFileSync(join(directory, name), 'utf8'))
     if (!recipients.includes(address)) continue
-    const pattern = new RegExp(`https?://[^\\s"'<>]+/${destination}/[^\\s"'<>]+`)
     const link = pattern.exec(decodeQuotedPrintable(message))?.[0]
     if (link) return link.replaceAll('&amp;', '&')
   }
@@ -187,19 +211,19 @@ function findMailedLink(directory, recipient, destination) {
 
 /**
  * Waits for a captured message to `recipient` that carries a `/<destination>/…` link, and returns
- * the newest such link.
+ * the newest such link. Pass `after` (from `mailboxCursor`) to ignore earlier messages.
  * @throws When none arrives within `timeout` milliseconds, or when `signal` aborts.
  */
 export async function waitForMailedLink(
   directory,
   recipient,
   destination,
-  { timeout = 10_000, signal } = {}
+  { timeout = 10_000, signal, after = 0 } = {}
 ) {
   const deadline = Date.now() + timeout
   for (;;) {
     signal?.throwIfAborted()
-    const link = findMailedLink(directory, recipient, destination)
+    const link = findMailedLink(directory, recipient, destination, after)
     if (link) return link
     if (Date.now() >= deadline)
       throw new Error(`No /${destination}/ link was mailed to ${recipient} within ${timeout} ms.`)

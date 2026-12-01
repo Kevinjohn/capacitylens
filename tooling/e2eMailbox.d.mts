@@ -15,15 +15,21 @@ export interface MailSink {
 export function startMailSink(directory: string): Promise<MailSink>
 
 /**
+ * The highest captured message sequence number in `directory`, or 0 when empty. Pass to
+ * `waitForMailedLink`'s `after` option before triggering another mail to the same recipient.
+ */
+export function mailboxCursor(directory: string): number
+
+/**
  * Waits for a captured message to `recipient` that carries a `/<destination>/…` link, and returns
- * the newest such link.
+ * the newest such link. Pass `after` (from `mailboxCursor`) to ignore earlier messages.
  * @throws When none arrives within `timeout` milliseconds, or when `signal` aborts.
  */
 export function waitForMailedLink(
   directory: string,
   recipient: string,
   destination: string,
-  options?: { timeout?: number; signal?: AbortSignal }
+  options?: { timeout?: number; signal?: AbortSignal; after?: number }
 ): Promise<string>
 
 /** The token a mailed action link carries as its last path segment. */
