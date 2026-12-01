@@ -106,13 +106,13 @@ export class RestorationService {
         deleted_batch_id: groupId,
         entity: table,
         row_id: row.id,
-        payload_json: JSON.stringify({ kind: 'row' } satisfies SavedRow),
+        row_json: JSON.stringify({ kind: 'row' } satisfies SavedRow),
       })),
       ...links.map((link) => ({
         deleted_batch_id: groupId,
         entity: link.entity,
         row_id: link.rowId,
-        payload_json: JSON.stringify({ kind: 'link', parentId: link.parentId } satisfies SavedLink),
+        row_json: JSON.stringify({ kind: 'link', parentId: link.parentId } satisfies SavedLink),
       })),
     ]
     // SQLite bounds compound inserts and variables; all slices remain in the caller's transaction.
@@ -198,11 +198,11 @@ export class RestorationService {
     const saved = await trx
       .from('deleted_rows')
       .where({ deleted_batch_id: groupId })
-      .select('entity', 'row_id', 'payload_json')
+      .select('entity', 'row_id', 'row_json')
     const entries: Array<{ entity: RetainedTable; id: string }> = []
     const links: Array<{ entity: 'activities' | 'resources'; rowId: string; parentId: string }> = []
     for (const item of saved) {
-      const payload = JSON.parse(String(item.payload_json)) as SavedRow | SavedLink
+      const payload = JSON.parse(String(item.row_json)) as SavedRow | SavedLink
       if (payload.kind === 'row') {
         const entity = item.entity as RetainedTable
         if (!isRetainedTable(entity)) refuseRestorationConflict()
@@ -393,7 +393,7 @@ export class RestorationService {
       .where('deleted_batches.company_id', companyId)
       .whereNull('deleted_batches.consumed_at')
       .where('account_sessions.expires_at', '>', now)
-      .whereRaw("json_extract(deleted_rows.payload_json, '$.kind') = ?", ['row'])
+      .whereRaw("json_extract(deleted_rows.row_json, '$.kind') = ?", ['row'])
       .select('deleted_rows.entity', 'deleted_rows.row_id', 'deleted_rows.deleted_batch_id')
     const entries = markers
       .filter((marker) => isRetainedTable(marker.entity))

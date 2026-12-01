@@ -112,10 +112,10 @@ test.group('session-bound allocation restoration', (suite) => {
       assert.isNotNull(retained.deleted_at)
       assert.equal(retained.deleted_batch_id, groupId)
       const ledger = await db.from('deleted_rows').where('deleted_batch_id', groupId).first()
-      assert.deepEqual(JSON.parse(ledger.payload_json), { kind: 'row' })
+      assert.deepEqual(JSON.parse(ledger.row_json), { kind: 'row' })
       assert.equal(ledger.entity, 'allocations')
       assert.equal(ledger.row_id, id)
-      assert.notInclude(ledger.payload_json, note)
+      assert.notInclude(ledger.row_json, note)
       mutations.push({ mutationId: deleteId, action: 'allocation.delete' })
 
       const restoreId = randomUUID()

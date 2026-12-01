@@ -354,7 +354,7 @@ export class DeletedBatchSchema extends BaseModel {
 }
 
 export class DeletedRowSchema extends BaseModel {
-  static $columns = ['deletedBatchId', 'entity', 'id', 'payloadJson', 'rowId'] as const
+  static $columns = ['deletedBatchId', 'entity', 'id', 'rowId', 'rowJson'] as const
   $columns = DeletedRowSchema.$columns
   @column()
   declare deletedBatchId: string
@@ -363,9 +363,9 @@ export class DeletedRowSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare payloadJson: string
-  @column()
   declare rowId: string
+  @column()
+  declare rowJson: string
 }
 
 export class DisciplineSchema extends BaseModel {
