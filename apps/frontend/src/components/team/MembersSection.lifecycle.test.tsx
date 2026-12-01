@@ -62,6 +62,23 @@ describe('MembersSection — member lifecycle', () => {
     expect(screen.queryByRole('button', { name: /transfer ownership/i })).not.toBeInTheDocument()
   })
 
+  it.each(['Escape', 'Close'] as const)(
+    'restores the member menu trigger after %s',
+    async (dismissal) => {
+      const user = userEvent.setup()
+      vi.stubGlobal('fetch', mockApi(lifecycleMembers))
+      renderSection()
+      const row = await waitForMemberRow(/ed@x\.io/)
+      const trigger = within(row).getByTestId('member-menu')
+      await user.click(trigger)
+      const dialog = await screen.findByRole('dialog')
+      if (dismissal === 'Escape') await user.keyboard('{Escape}')
+      else await user.click(within(dialog).getByRole('button', { name: /^Close$/ }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      await waitFor(() => expect(trigger).toHaveFocus())
+    }
+  )
+
   it('confirms Suspend before PATCHing the new status', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi(lifecycleMembers)
@@ -72,6 +89,8 @@ describe('MembersSection — member lifecycle', () => {
     await chooseMemberAction(user, edRow, 'member-suspend')
     const dialog = screen.getByRole('alertdialog')
     expect(within(dialog).getByText(/cannot open this company until/i)).toBeInTheDocument()
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+    expect(within(edRow).getByTestId('member-menu')).not.toHaveFocus()
 
     expect(fetchMock.requests.map((request) => request.path)).not.toContainEqual(
       expect.stringContaining('/status')

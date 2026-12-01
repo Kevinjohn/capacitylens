@@ -4,6 +4,7 @@ import { downloadTextFile } from './download'
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  document.querySelectorAll('a[download="out.json"]').forEach((anchor) => anchor.remove())
 })
 
 describe('downloadTextFile', () => {

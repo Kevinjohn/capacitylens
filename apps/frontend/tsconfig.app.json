@@ -36,8 +36,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  // These filesystem-backed tests are type-checked under tsconfig.node.json (which carries
-  // `"types": ["node"]`) instead, keeping Node globals out of this browser-only program.
-  "exclude": ["src/test/docs-lightbox.test.ts", "src/test/privacy-posture.test.ts"],
   "references": [{ "path": "../backend/tsconfig.client.json" }]
 }

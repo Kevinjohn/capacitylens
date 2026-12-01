@@ -36,10 +36,6 @@ const sharedTestFiles = [
 // and each may import only the specifiers listed against it.
 const parentImportAllowances = {
   'apps/frontend/src/data/buildInfo.ts': ['../../../../package.json'],
-  'apps/frontend/src/test/generateDocumentationComponentId.test.ts': [
-    '../../../../docs-src/.vitepress/generateDocumentationComponentId.mts',
-    '../../../../docs-src/.vitepress/config.mts',
-  ],
 }
 
 const inlineTypeImportGuard = {
@@ -196,7 +192,12 @@ export default defineConfig([
 
   // Node packages: Node globals (process, etc.).
   {
-    files: ['apps/backend/**/*.ts', ...sharedTestFiles, 'packages/shared/vitest.config.ts'],
+    files: [
+      'apps/backend/**/*.ts',
+      'scripts/docs/**/*.ts',
+      ...sharedTestFiles,
+      'packages/shared/vitest.config.ts',
+    ],
     languageOptions: { globals: globals.node },
   },
 

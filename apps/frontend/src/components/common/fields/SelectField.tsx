@@ -186,7 +186,6 @@ function SelectFieldControl({
       <SelectTrigger
         id={id}
         autoFocus={autoFocus}
-        data-autofocus={autoFocus ? '' : undefined}
         className="w-full"
         data-placeholder={selectedValue === null ? '' : undefined}
         aria-required={normalizeFlag(required)}

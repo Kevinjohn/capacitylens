@@ -26,6 +26,8 @@ import { getStubPlanningTransport } from '@/test/planningTransportHandle'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { permissionValue } from '@/test/permissionGrants'
 
+const realUpdateTimeOff = useStore.getState().updateTimeOff
+
 const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
   renderTestingLibrary(ui, { wrapper: OwnerPermissions })
 
@@ -64,6 +66,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
+  useStore.setState({ updateTimeOff: realUpdateTimeOff })
 })
 
 it('shows an error when saving without selecting a resource', async () => {

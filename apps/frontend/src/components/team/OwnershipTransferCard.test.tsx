@@ -103,6 +103,7 @@ async function selectNextOwner(): Promise<void> {
 }
 
 beforeEach(async () => {
+  useStore.setState({ masquerade: { kind: 'inactive' } })
   vi.clearAllMocks()
   client.listMembers.mockResolvedValue({
     kind: 'ok',

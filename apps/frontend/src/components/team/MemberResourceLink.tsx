@@ -1,5 +1,5 @@
 import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { TeamMember } from '@/account/teamAccessApi'
@@ -166,18 +166,11 @@ export function MemberResourceDialog({
   busy: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const wasOpen = useRef(false)
-  useEffect(() => {
-    if (wasOpen.current && !open) requestAnimationFrame(() => triggerRef.current?.focus())
-    wasOpen.current = open
-  }, [open])
   if (!isOwnerOrAdmin(myRole)) return null
   const memberLabel = member.name ?? member.email ?? member.userId
   return (
     <>
       <Button
-        ref={triggerRef}
         type="button"
         size="icon-sm"
         variant="outline"

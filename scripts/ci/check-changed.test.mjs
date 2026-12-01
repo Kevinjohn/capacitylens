@@ -395,16 +395,21 @@ test('documentation sources build and check the site and end-to-end specs are re
   ])
 })
 
-test('the built-site lightbox test runs through the docs steps, never as a frontend test file', () => {
-  const lightbox = 'apps/frontend/src/test/docs-lightbox.test.ts'
-  for (const options of [{}, staticOnly]) {
-    const steps = planChecks([lightbox], everything, noImporters, options)
-    assert.ok(!labels(steps).some((label) => label.startsWith('test: ')), labels(steps).join())
-    assert.deepEqual(labels(steps).slice(-2), [
-      'docs: build the documentation site',
-      'docs: check the built site',
-    ])
-  }
+test('documentation tests and config run through docs steps, never frontend test files', () => {
+  for (const path of [
+    'scripts/docs/docs-lightbox.test.ts',
+    'scripts/docs/generateDocumentationComponentId.test.ts',
+    'scripts/docs/vitest.config.ts',
+    'scripts/docs/tsconfig.json',
+  ])
+    for (const options of [{}, staticOnly]) {
+      const steps = planChecks([path], everything, noImporters, options)
+      assert.ok(!labels(steps).some((label) => label.startsWith('test: ')), labels(steps).join())
+      assert.deepEqual(labels(steps).slice(-2), [
+        'docs: build the documentation site',
+        'docs: check the built site',
+      ])
+    }
 })
 
 test('prepare steps run before every check', () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import { screen, act, waitFor } from '@testing-library/react'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
@@ -14,6 +14,10 @@ vi.mock('@/i18n', async (importOriginal) => ({
 setUpAppShellTests(i18nMocks.syncLocaleFromCompany)
 
 const testDirtySource = Symbol('test dirty form')
+
+beforeEach(() => {
+  useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: false })
+})
 
 describe('AppShell undo/redo keyboard', () => {
   // The shortcuts drive the planning cache's typed history.

@@ -1,16 +1,7 @@
-import { loadPlanningData } from '@/test/fixtures'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button } from '@/components/ui/button'
-import { useStore } from '@/store/useStore'
-import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-
-beforeEach(() => {
-  loadPlanningData(createEmptyAppData())
-  useStore.getState().clearFilters()
-  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
-})
 
 describe('Button', () => {
   it('renders children', () => {

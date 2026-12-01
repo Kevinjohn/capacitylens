@@ -279,6 +279,23 @@ describe('FormDialog', () => {
     expect(screen.getByText('Footer content')).toBeInTheDocument()
   })
 
+  it('returns focus to main when the opening control has been removed', async () => {
+    const trigger = document.createElement('button')
+    const main = document.createElement('main')
+    document.body.append(trigger, main)
+    trigger.focus()
+    const { unmount } = render(
+      <FormDialog title="Removed opener" onClose={() => {}}>
+        <button>Close form</button>
+      </FormDialog>
+    )
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close form' })).toHaveFocus())
+    trigger.remove()
+    unmount()
+    await waitFor(() => expect(main).toHaveFocus())
+    main.remove()
+  })
+
   it('keeps focus stable and restores it when onClose identity churns mid-open', async () => {
     const trigger = document.createElement('button')
     document.body.appendChild(trigger)

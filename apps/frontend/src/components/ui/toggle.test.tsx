@@ -1,15 +1,6 @@
-import { loadPlanningData } from '@/test/fixtures'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Toggle } from '@/components/ui/toggle'
-import { useStore } from '@/store/useStore'
-import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-
-beforeEach(() => {
-  loadPlanningData(createEmptyAppData())
-  useStore.getState().clearFilters()
-  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
-})
 
 describe('Toggle', () => {
   it('shares the transient pressed feedback without replacing persistent selection', () => {

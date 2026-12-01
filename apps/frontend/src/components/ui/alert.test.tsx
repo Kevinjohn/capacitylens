@@ -1,15 +1,6 @@
-import { loadPlanningData } from '@/test/fixtures'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { useStore } from '@/store/useStore'
-import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-
-beforeEach(() => {
-  loadPlanningData(createEmptyAppData())
-  useStore.getState().clearFilters()
-  useStore.setState({ dirtyForm: false, dirtyFormSources: new Set() })
-})
 
 describe('Alert', () => {
   it('keeps destructive body copy on the opaque danger token', () => {
