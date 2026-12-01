@@ -50,13 +50,32 @@ function PasswordForm({ viewModel }: { viewModel: ViewModel }) {
         describedById={fieldError.errorId}
       />
       <FieldError id={fieldError.errorId}>{fieldError.error}</FieldError>
-      {viewModel.message && (
-        <p role="status" className="text-sm text-ok">
-          {viewModel.message}
-        </p>
-      )}
       <RequiredLegend />
     </>
+  )
+}
+
+/**
+ * The outcome of a committed password change or account deletion. The session has already ended,
+ * so continuing, or dismissing the dialog, reloads into sign-in.
+ */
+function CompletedDialog({ title, viewModel }: { title: string; viewModel: ViewModel }) {
+  return (
+    <FormDialog
+      title={title}
+      onClose={viewModel.continueToSignIn}
+      onSubmit={viewModel.continueToSignIn}
+      warnOnDirty={false}
+      footer={
+        <Button size="sm" type="submit" autoFocus>
+          {m.reset_go_signin()}
+        </Button>
+      }
+    >
+      <p role="status" className="text-sm text-ok" data-testid="security-completed">
+        {viewModel.completed?.message}
+      </p>
+    </FormDialog>
   )
 }
 
@@ -71,6 +90,9 @@ function PasswordDialog({
 }) {
   const close = () => onOpenChange(false)
   const password = viewModel.password
+  if (open && viewModel.completed?.kind === 'password') {
+    return <CompletedDialog title={m.settings_security_change_password()} viewModel={viewModel} />
+  }
   return (
     open && (
       <FormDialog
@@ -108,6 +130,9 @@ function DeleteAccountDialog({
 }) {
   const close = () => onOpenChange(false)
   const { deletion, fieldError } = viewModel
+  if (open && viewModel.completed?.kind === 'deletion') {
+    return <CompletedDialog title={m.settings_security_delete_account()} viewModel={viewModel} />
+  }
   return (
     open && (
       <FormDialog

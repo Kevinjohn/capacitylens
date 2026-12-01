@@ -157,4 +157,38 @@ describe('AuthProvider — server mode', () => {
       expect(onCompanyAccessReady).not.toHaveBeenCalled()
     }
   )
+  it.each([
+    [{ emailVerified: false, admission: { admitted: false, requirements: {} } }],
+    [{ emailVerified: true, admission: { admitted: false, requirements: {} } }],
+    [
+      {
+        emailVerified: true,
+        admission: { admitted: true, requirements: {} },
+        companySetupRequired: true,
+      },
+    ],
+  ])('opens an emailed password-reset link past every limited screen (%o)', async (gates) => {
+    window.history.replaceState(null, '', '/reset-password/single-use-token')
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValue(
+            makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' }, ...gates })
+          )
+      )
+      const onCompanyAccessReady = vi.fn()
+      const { AuthProvider } = await renderFreshProvider()
+      render(
+        <AuthProvider onCompanyAccessReady={onCompanyAccessReady}>
+          <div>reset-page</div>
+        </AuthProvider>
+      )
+      expect(await screen.findByText('reset-page')).toBeInTheDocument()
+      expect(onCompanyAccessReady).not.toHaveBeenCalled()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
 })

@@ -97,7 +97,6 @@ test('operator setup creates the first Owner, one company and its default client
     const additionalIdentity = {
       name: 'Clark Kent',
       email: 'clark@wayne.example',
-      password: 'first-company-teammate-password-2026',
     }
     const prematureSignUp = await request.post(`${origin}/api/v1/auth/account`, {
       data: additionalIdentity,
@@ -151,7 +150,7 @@ test('operator setup creates the first Owner, one company and its default client
       data: additionalIdentity,
       headers: { 'sec-fetch-site': 'same-origin' },
     })
-    expect(permittedSignUp.status()).toBe(201)
+    expect(permittedSignUp.status()).toBe(202)
     await page.reload()
     await expect(page.getByTestId('app-sidebar')).toBeVisible()
     await expect(page.getByTestId('company-setup')).toHaveCount(0)

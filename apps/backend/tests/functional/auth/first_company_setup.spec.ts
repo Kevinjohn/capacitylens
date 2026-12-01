@@ -211,7 +211,7 @@ test.group('authenticated first company setup', (group) => {
     const route = await client
       .visit('api.new_account.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({ email: 'joker@wayne.example', password, name: 'Jack Napier' })
+      .json({ email: 'joker@wayne.example', name: 'Jack Napier' })
       .send()
     route.assertStatus(403)
     assert.equal(firstError(route).code, 'E_SIGN_UP_CLOSED')

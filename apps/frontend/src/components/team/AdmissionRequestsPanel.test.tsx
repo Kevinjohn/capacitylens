@@ -3,7 +3,9 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type { AdmissionRequest } from '@/account/teamAccessApi'
+import { QueryClient } from '@tanstack/react-query'
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
+import { teamMembersQueryKey } from './useTeamDirectory'
 
 const pendingRequest: AdmissionRequest = {
   userId: 'u1',
@@ -31,7 +33,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
       .mockReturnValueOnce(firstRead)
       .mockReturnValueOnce(retryRead)
 
-    render(<AdmissionRequestsPanel />)
+    render(<AdmissionRequestsPanel companyId="acme" />)
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
     expect(screen.getByTestId('admission-requests')).toHaveAttribute('aria-busy', 'true')
 
@@ -65,7 +67,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
       value: true,
     })
 
-    render(<AdmissionRequestsPanel />)
+    render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
     fireEvent.click(screen.getByTestId('admission-approve'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load')
@@ -85,13 +87,13 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
       .mockResolvedValueOnce({ kind: 'ok', status: 200, value: [] })
       .mockResolvedValueOnce({ kind: 'ok', status: 200, value: [pendingRequest] })
 
-    const first = render(<AdmissionRequestsPanel />)
+    const first = render(<AdmissionRequestsPanel companyId="acme" />)
     expect(await screen.findByText('Nobody is waiting for approval.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument()
     expect(screen.queryByText(/People who signed in and asked for access/)).not.toBeInTheDocument()
     first.unmount()
 
-    render(<AdmissionRequestsPanel />)
+    render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
     expect(screen.getByText(/People who signed in and asked for access/)).toBeInTheDocument()
     expect(list).toHaveBeenCalledTimes(2)
@@ -105,7 +107,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
       .spyOn(teamAccessApi, 'decideAdmission')
       .mockResolvedValue({ kind: 'rejected', status: 403, message: 'Approval is unavailable.' })
 
-    render(<AdmissionRequestsPanel />)
+    render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
     fireEvent.click(screen.getByTestId('admission-approve'))
 
@@ -128,7 +130,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
       .mockResolvedValue({ kind: 'ok', status: 200, value: [pendingRequest] })
     vi.spyOn(teamAccessApi, 'decideAdmission').mockReturnValueOnce(decision)
 
-    const view = render(<AdmissionRequestsPanel />)
+    const view = render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
     fireEvent.click(screen.getByTestId('admission-approve'))
     view.unmount()
@@ -181,7 +183,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
       return Response.json({ data: [], metadata: { nextCursor: null } })
     })
 
-    const view = render(<AdmissionRequestsPanel />)
+    const view = render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
     fireEvent.click(screen.getByTestId('admission-approve'))
     await refreshStarted
@@ -199,4 +201,45 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
     expect(calls.some((call) => call.cursor === 'next-page')).toBe(false)
     expect(fetch).toHaveBeenCalledTimes(5)
   })
+})
+
+describe('AdmissionRequestsPanel members refresh', () => {
+  const membersKey = teamMembersQueryKey(
+    { userId: null, companyId: null, masqueradeGeneration: 0 },
+    'acme'
+  )
+  const refreshedMembers = (invalidate: { mock: { calls: unknown[][] } }) =>
+    invalidate.mock.calls.some(
+      ([filters]) =>
+        JSON.stringify((filters as { queryKey?: unknown }).queryKey) === JSON.stringify(membersKey)
+    )
+
+  it.each([
+    ['approve', 'ok', true],
+    ['reject', 'ok', false],
+    ['approve', 'rejected', false],
+  ] as const)(
+    'a %s decision answered %s refreshes Members: %s',
+    async (decision, kind, refreshed) => {
+      const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+      vi.spyOn(teamAccessApi, 'listAdmissionRequests').mockResolvedValue({
+        kind: 'ok',
+        status: 200,
+        value: [pendingRequest],
+      })
+      vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue(
+        kind === 'ok'
+          ? { kind: 'ok', status: 204, value: true }
+          : { kind: 'rejected', status: 403, message: 'Forbidden' }
+      )
+      render(<AdmissionRequestsPanel companyId="acme" />)
+      await screen.findByTestId('admission-request')
+      fireEvent.click(
+        screen.getByTestId(decision === 'approve' ? 'admission-approve' : 'admission-reject')
+      )
+      await waitFor(() => expect(teamAccessApi.decideAdmission).toHaveBeenCalledOnce())
+      await waitFor(() => expect(invalidate).toHaveBeenCalled())
+      expect(refreshedMembers(invalidate)).toBe(refreshed)
+    }
+  )
 })

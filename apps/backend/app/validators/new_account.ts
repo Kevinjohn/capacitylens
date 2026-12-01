@@ -5,21 +5,22 @@ import {
   accountEmail,
   allowedFields,
   displayName,
-  passwordLength,
   userAgentHeaders,
 } from '#validators/request_rules'
 
-/** Counts password code points and display-name code points, matching the established boundaries. */
+/**
+ * Open sign-up takes only the address and display name; the password is chosen once, on the
+ * address confirmation page. Display-name code points match the established boundaries.
+ */
 export const signUpValidator = vine.create(
   vine
     .object({
       email: vine.string().use(accountEmail()).transform(normalizeAccountEmail),
-      password: vine.string().use(passwordLength()),
       name: vine
         .string()
         .use(displayName())
         .transform((value) => value.trim()),
       headers: userAgentHeaders(),
     })
-    .use(allowedFields({ fields: ['email', 'password', 'name', ...REQUEST_CONTEXT_FIELDS] }))
+    .use(allowedFields({ fields: ['email', 'name', ...REQUEST_CONTEXT_FIELDS] }))
 )

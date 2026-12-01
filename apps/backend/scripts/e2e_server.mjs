@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ports } from '@capacitylens/tooling/ports'
-import { admitIdentity } from './e2e_identity.mjs'
+import { admitIdentity, setIdentityPassword } from './e2e_identity.mjs'
 
 const flavour = process.argv[2]
 if (flavour !== 'db' && flavour !== 'auth') {
@@ -203,17 +203,16 @@ async function establishAuthFixtureBaseline(signal) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
     signal,
-    body: JSON.stringify({
-      email: 'admin@admin.admin',
-      name: 'Bruce Wayne',
-      password: 'auth-e2e-password-2026',
-    }),
+    body: JSON.stringify({ email: 'admin@admin.admin', name: 'Bruce Wayne' }),
   })
-  if (administrator.status !== 201)
+  // Open sign-up takes no password and signs nobody in; the confirmation page would set it.
+  if (administrator.status !== 202)
     throw new Error(
       `Auth E2E membership-free administrator setup failed (${administrator.status}).`
     )
-  admitIdentity(fileURLToPath(new URL(`../${database}`, import.meta.url)), 'admin@admin.admin')
+  const databasePath = fileURLToPath(new URL(`../${database}`, import.meta.url))
+  setIdentityPassword(databasePath, 'admin@admin.admin', 'auth-e2e-password-2026')
+  admitIdentity(databasePath, 'admin@admin.admin')
 }
 
 async function waitForAuthFixtureBaseline(signal) {

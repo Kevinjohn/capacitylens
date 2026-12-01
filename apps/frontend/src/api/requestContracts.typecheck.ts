@@ -10,7 +10,7 @@ export function checkOrdinaryRequestContracts() {
     body: { email: 'clark@wayne.example', password: 'secret' },
   }
   const signUp: RequestArgs<Routes['api.new_account.store']> = {
-    body: { email: 'clark@wayne.example', password: 'secret', name: 'Clark Kent' },
+    body: { email: 'clark@wayne.example', name: 'Clark Kent' },
   }
   const admission: RequestArgs<Routes['api.admission_requests.index']> = {
     query: { status: 'approved', cursor: 'opaque' },
@@ -24,7 +24,11 @@ export function checkOrdinaryRequestContracts() {
   }
   const missingName: RequestArgs<Routes['api.new_account.store']> = {
     // @ts-expect-error The generated sign-up body requires the display name.
-    body: { email: 'clark@wayne.example', password: 'secret' },
+    body: { email: 'clark@wayne.example' },
+  }
+  const signUpPassword: RequestArgs<Routes['api.new_account.store']> = {
+    // @ts-expect-error Open sign-up never takes a password; it is chosen on the confirmation page.
+    body: { email: 'clark@wayne.example', name: 'Clark Kent', password: 'secret' },
   }
   const invalidStatus: RequestArgs<Routes['api.admission_requests.index']> = {
     // @ts-expect-error Admission status is a generated finite union.
@@ -51,6 +55,7 @@ export function checkOrdinaryRequestContracts() {
     state,
     missingPassword,
     missingName,
+    signUpPassword,
     invalidStatus,
     invalidInactive,
   }

@@ -24,12 +24,27 @@ address. If you already accepted the link, sign in with the account you created 
 
 An invitation creates a new sign-in. If you already have an account, or signed up without an
 invitation, select **Ask for access**. An Owner or Admin approves new people in **Team & access**
-under **Waiting for approval**; select **Check again** once they tell you it's done. If nobody can
-approve you, the installer can with `admission:approve`. If you have no membership, select **Join
+under **Waiting for approval**; select **Check again** once they tell you it's done, and the company
+opens. If nobody can approve you, the installer can with `admission:approve`; then select **Join
 company** when offered.
 
 An invitation does not put you on the schedule. An Owner or Admin links your membership to a
 scheduled person after you join.
+
+## Create an account
+
+Some installations let you create an account without an invitation. The sign-in page then shows
+**Need an account? Create one**.
+
+1. Select **Create one**, enter your **Name** and **Email**, then select **Create account**. No
+   password is needed yet.
+2. Open the link in the confirmation email, choose a password and select **Confirm address**.
+3. Sign in with that password, select **Ask for access** and wait for an Owner or Admin to approve
+   you.
+
+If the address already has an account, or sign-up is closed, the form says so. If the confirmation
+email could not be sent, or its link has expired, select **Forgot password?** on the sign-in page: a
+password reset also confirms your address.
 
 ## When you see a limited screen
 
@@ -41,13 +56,14 @@ Before the app opens, the sign-in checks show the first step that applies.
   Select **Check again** after their decision. The same heading appears with a refusal message if
   your address is outside an allowed domain, you lack invitation evidence, or an Owner or Admin
   declined or withdrew approval. Follow the message or ask an Owner or Admin about their decision.
-- **Join the company.** You are approved but not yet a member, for example after the installer recorded
-  an invitation for an existing sign-in. Select **Join company** to join with the invited role, or
+- **Join the company.** You are approved but not yet a member, for example after the installer
+  approved you or recorded an invitation for an existing sign-in. Select **Join company** to join with the invited role, or
   as a Viewer when none was recorded.
 
 Approval, refusal and withdrawal take effect on your next request. A suspended membership is
-retained. If you are still admitted, a company page can show **Ask an admin for an invite to join an
-existing company.** Ask an Owner or Admin to restore your membership.
+retained. If you are still admitted, a company page can show **No company access** with your email
+and **Ask an admin for an invite to join an existing company.** Ask an Owner or Admin to restore
+your membership, then select **Check again**, or select **Sign out** to use another account.
 
 ## Passwords and sessions
 

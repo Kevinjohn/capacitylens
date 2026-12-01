@@ -49,7 +49,7 @@ it('keeps password controls hidden until the password dialog is opened', () => {
   expect(screen.queryByLabelText(m.settings_security_current_password())).not.toBeInTheDocument()
 })
 
-it('changes a password through the dialog and returns to sign-in', async () => {
+it('changes a password, confirms it, and returns to sign-in only when asked', async () => {
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   changePassword.mockResolvedValue({ data: { ok: true, signedOut: true }, error: null })
@@ -73,7 +73,32 @@ it('changes a password through the dialog and returns to sign-in', async () => {
   expect(await screen.findByRole('status')).toHaveTextContent(
     m.settings_security_password_changed()
   )
+  // The outcome stays readable: nothing reloads until the person continues.
+  expect(assign).not.toHaveBeenCalled()
+  expect(screen.queryByLabelText(m.settings_security_current_password())).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: m.reset_go_signin() }))
   expect(assign).toHaveBeenCalledWith('/')
+  vi.unstubAllGlobals()
+})
+
+it('dismissing a completed password change also returns to sign-in', async () => {
+  const assign = vi.fn()
+  vi.stubGlobal('location', { ...window.location, assign })
+  changePassword.mockResolvedValue({ data: { ok: true, signedOut: true }, error: null })
+  renderSecurity({ passwordOpen: true })
+  fireEvent.change(screen.getByLabelText(m.settings_security_current_password()), {
+    target: { value: 'current-password' },
+  })
+  fireEvent.change(screen.getByLabelText(m.settings_security_new_password()), {
+    target: { value: 'a-strong-new-password' },
+  })
+  fireEvent.change(screen.getByLabelText(m.settings_security_confirm_password()), {
+    target: { value: 'a-strong-new-password' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: m.settings_security_change_password() }))
+  await screen.findByTestId('security-completed')
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
   vi.unstubAllGlobals()
 })
 
@@ -101,9 +126,9 @@ it('clears obsolete inputs and reports a committed password change when follow-u
   expect(await screen.findByRole('status')).toHaveTextContent(
     m.settings_security_password_changed_warning()
   )
-  expect(screen.getByLabelText(m.settings_security_current_password())).toHaveValue('')
-  expect(screen.getByLabelText(m.settings_security_new_password())).toHaveValue('')
-  expect(screen.getByLabelText(m.settings_security_confirm_password())).toHaveValue('')
+  // The obsolete inputs are gone with the form.
+  expect(screen.queryByLabelText(m.settings_security_current_password())).not.toBeInTheDocument()
+  expect(screen.queryByLabelText(m.settings_security_new_password())).not.toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
@@ -408,7 +433,7 @@ it.each(['Escape', 'backdrop'] as const)(
   }
 )
 
-it('deletes the account through its dialog and returns to sign-in', async () => {
+it('deletes the account, confirms it, and returns to sign-in only when asked', async () => {
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   deleteAccount.mockResolvedValue({ data: { ok: true, signedOut: true }, error: null })
@@ -425,7 +450,10 @@ it('deletes the account through its dialog and returns to sign-in', async () => 
   await waitFor(() =>
     expect(deleteAccount).toHaveBeenCalledWith({ currentPassword: 'current-password' })
   )
-  await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
+  expect(await screen.findByRole('status')).toHaveTextContent(m.settings_security_account_deleted())
+  expect(assign).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: m.reset_go_signin() }))
+  expect(assign).toHaveBeenCalledWith('/')
   expect(changePassword).not.toHaveBeenCalled()
   vi.unstubAllGlobals()
 })
@@ -485,7 +513,9 @@ it('returns to sign-in after a committed deletion whose follow-up failed', async
     target: { value: 'current-password' },
   })
   fireEvent.click(screen.getByRole('button', { name: m.settings_security_delete_account() }))
-  await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
+  expect(await screen.findByRole('status')).toHaveTextContent(m.settings_security_account_deleted())
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
   vi.unstubAllGlobals()
 })

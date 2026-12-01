@@ -12,14 +12,22 @@ import { m } from '@/i18n'
 
 type Fail = ReturnType<typeof useFieldError>['fail']
 
+/** A committed password change or account deletion; the session it ran in has ended. */
+export type Completion = { kind: 'password' | 'deletion'; message: string }
+
+/** Reloads into the sign-in wall once the person has read the outcome. */
+function continueToSignIn() {
+  window.location.assign('/')
+}
+
 interface PasswordChangeInput {
   fail: Fail
   clear: () => void
-  setMessage: (message: string | null) => void
+  setCompleted: (completed: Completion | null) => void
   setBusy: (busy: boolean) => void
 }
 
-function usePasswordChange({ fail, clear, setMessage, setBusy }: PasswordChangeInput) {
+function usePasswordChange({ fail, clear, setCompleted, setBusy }: PasswordChangeInput) {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -31,12 +39,12 @@ function usePasswordChange({ fail, clear, setMessage, setBusy }: PasswordChangeI
     setNewPassword('')
     setConfirmPassword('')
     clear()
-    setMessage(null)
+    setCompleted(null)
   }
 
   const submit = async () => {
     clear()
-    setMessage(null)
+    setCompleted(null)
     if (currentPassword.length > MAX_PASSWORD_INPUT_CODE_UNITS) {
       fail('current', m.sign_in_password_input_too_long())
       return
@@ -79,19 +87,21 @@ function usePasswordChange({ fail, clear, setMessage, setBusy }: PasswordChangeI
         }
         return
       }
-      // Completion is authoritative even after dismissal; only the current dialog may receive feedback.
-      if (requestGeneration === generation.current) {
-        setCurrentPassword('')
-        setNewPassword('')
-        setConfirmPassword('')
-        setMessage(
-          committedWithWarning
-            ? m.settings_security_password_changed_warning()
-            : m.settings_security_password_changed()
-        )
+      // The change ended every sign-in, this one included. The open dialog shows the outcome until
+      // the person continues to sign in; a dismissed one has nobody to tell, so it reloads now.
+      if (requestGeneration !== generation.current) {
+        continueToSignIn()
+        return
       }
-      // The change ended every sign-in, this one included; reload to sign in with the new password.
-      window.location.assign('/')
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setCompleted({
+        kind: 'password',
+        message: committedWithWarning
+          ? m.settings_security_password_changed_warning()
+          : m.settings_security_password_changed(),
+      })
     } catch (cause) {
       // Log authentication-service failure, but publish it only while the password-change request owns the form.
       console.error('SecuritySection: password change failed', cause)
@@ -115,7 +125,7 @@ function usePasswordChange({ fail, clear, setMessage, setBusy }: PasswordChangeI
   }
 }
 
-function useAccountDeletion({ fail, clear, setMessage, setBusy }: PasswordChangeInput) {
+function useAccountDeletion({ fail, clear, setCompleted, setBusy }: PasswordChangeInput) {
   const [currentPassword, setCurrentPassword] = useState('')
   const generation = useRef(0)
 
@@ -123,12 +133,12 @@ function useAccountDeletion({ fail, clear, setMessage, setBusy }: PasswordChange
     generation.current += 1
     setCurrentPassword('')
     clear()
-    setMessage(null)
+    setCompleted(null)
   }
 
   const submit = async () => {
     clear()
-    setMessage(null)
+    setCompleted(null)
     if (currentPassword.length > MAX_PASSWORD_INPUT_CODE_UNITS) {
       fail('current', m.sign_in_password_input_too_long())
       return
@@ -147,8 +157,14 @@ function useAccountDeletion({ fail, clear, setMessage, setBusy }: PasswordChange
         }
         return
       }
-      // The identity is gone and the server ended this sign-in; reload to reach the sign-in wall.
-      window.location.assign('/')
+      // The identity is gone and the server ended this sign-in. The open dialog confirms it until
+      // the person continues to sign in; a dismissed one reloads now.
+      if (requestGeneration !== generation.current) {
+        continueToSignIn()
+        return
+      }
+      setCurrentPassword('')
+      setCompleted({ kind: 'deletion', message: m.settings_security_account_deleted() })
     } catch (cause) {
       console.error('SecuritySection: account deletion failed', cause)
       if (requestGeneration === generation.current) {
@@ -165,21 +181,21 @@ function useAccountDeletion({ fail, clear, setMessage, setBusy }: PasswordChange
 /** Coordinates password, deletion and session controls with their busy and error states. */
 export function useSecurityViewModel() {
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const [completed, setCompleted] = useState<Completion | null>(null)
   const fieldError = useFieldError()
   const password = usePasswordChange({
     fail: fieldError.fail,
     clear: fieldError.clear,
-    setMessage,
+    setCompleted,
     setBusy,
   })
 
   const deletion = useAccountDeletion({
     fail: fieldError.fail,
     clear: fieldError.clear,
-    setMessage,
+    setCompleted,
     setBusy,
   })
 
-  return { busy, setBusy, message, fieldError, password, deletion }
+  return { busy, setBusy, completed, continueToSignIn, fieldError, password, deletion }
 }

@@ -6,6 +6,7 @@ import {
   AUTH_PASSWORD as PASSWORD,
   BOOTSTRAP_ADMIN,
   bootstrapOrg,
+  setFixturePassword,
   signUpUser,
 } from './authTestKit'
 
@@ -24,10 +25,12 @@ async function createUser(email = EMAIL) {
   const anonymousRequest = await playwrightRequest.newContext()
   try {
     const res = await anonymousRequest.post(`${API}/api/v1/auth/account`, {
-      data: { email, password: PASSWORD, name: 'Tester' },
+      data: { email, name: 'Tester' },
       headers: { 'sec-fetch-site': 'same-origin' },
     })
     if (!res.ok()) expect(res.status()).toBe(409)
+    // Sign-up chooses no password; give the unconfirmed identity one so it can sign in.
+    setFixturePassword(email)
   } finally {
     await anonymousRequest.dispose()
   }

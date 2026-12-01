@@ -18,6 +18,7 @@ import { CurrentActorService, type RequestSignIn } from '#services/auth/current_
 import { FirstCompanySetupService } from '#services/first_company_setup_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { MailDeliveryService } from '#services/mail_delivery_service'
+import capacitylens from '#config/capacitylens'
 
 /** The caller's sign-in: who is signed in, signing in with a password, and signing out. */
 @inject()
@@ -76,9 +77,17 @@ export class SessionService {
       // A missing session reads whether any identity exists for the 401 body.
       if (!(error instanceof E_ACCOUNT_KIT_INVALID_SESSION)) throw error
       const hasUsers = await this.#installationCompany.hasAnyIdentity()
+      const mailConfigured = this.#mailDelivery.isMailConfigured()
+      // Offered only when sign-up can complete: it needs mail and refuses until a company exists.
+      const allowOpenSignUp =
+        capacitylens.allowOpenSignUp &&
+        mailConfigured &&
+        hasUsers &&
+        !(await this.#installationCompany.hasNoCompany())
       throw new SignInRequiredException({
-        passwordResetEmail: this.#mailDelivery.isMailConfigured(),
+        passwordResetEmail: mailConfigured,
         needsSetup: !hasUsers,
+        allowOpenSignUp,
       })
     }
   }

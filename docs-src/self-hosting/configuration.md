@@ -44,10 +44,12 @@ Set `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` to a comma-separated list, for example
 `example.com,example.org`, to also require one of those address domains. Unset, any invited address
 may join.
 
-Keep `CAPACITYLENS_ALLOW_OPEN_SIGN_UP` unset unless you intentionally enable the sign-up API.
-The sign-in screen has no self-service sign-up control, and the server refuses open sign-up until
-the first company exists. A person who signs up through that API still needs a confirmed
-address and approval from an Owner or Admin before joining. When no Owner or Admin can decide,
+Keep `CAPACITYLENS_ALLOW_OPEN_SIGN_UP` unset unless you want people to create their own accounts.
+When it is on, email delivery is configured and the company exists, the sign-in screen offers
+**Need an account? Create one**. The person enters a name and email address, then chooses a
+password from the confirmation email; nobody is signed in until then. The server refuses open
+sign-up until the first company exists. A person who signs up still needs a confirmed address and
+approval from an Owner or Admin before joining. When no Owner or Admin can decide,
 the operator can approve the account with `admission:approve`.
 
 SQL audit records remain active for every installation; no setting disables them.

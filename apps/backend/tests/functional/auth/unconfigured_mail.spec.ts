@@ -60,7 +60,7 @@ test.group('unconfigured mail', (group) => {
     const response = await client
       .visit('api.new_account.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({ email: member.email, password, name: member.name })
+      .json({ email: member.email, name: member.name })
       .send()
 
     response.assertStatus(503)

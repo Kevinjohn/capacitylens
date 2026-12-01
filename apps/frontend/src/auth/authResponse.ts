@@ -7,6 +7,7 @@ import { parseAuthUser } from './validateAuthUser'
 
 interface AuthResponseFields {
   admission: unknown
+  allowOpenSignUp: unknown
   emailVerified: unknown
   membershipRequired: unknown
   companySetupRequired: unknown
@@ -23,6 +24,7 @@ function parseAuthResponseFields(value: unknown): AuthResponseFields | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
   return {
     admission: readField(value, 'admission'),
+    allowOpenSignUp: readField(value, 'allowOpenSignUp'),
     emailVerified: readField(value, 'emailVerified'),
     membershipRequired: readField(value, 'membershipRequired'),
     companySetupRequired: readField(value, 'companySetupRequired'),
@@ -42,6 +44,7 @@ function parseSignInResult(body: unknown): AuthStatusResult {
     hadUnsavedChanges: useStore.getState().planning.phase.kind === 'writing',
     needsSetup: fields?.needsSetup === true,
     passwordResetEmail: fields?.passwordResetEmail === true,
+    allowOpenSignUp: fields?.allowOpenSignUp === true,
   }
 }
 

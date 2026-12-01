@@ -3,7 +3,7 @@
 As an eligible signed-in person, I want to request admission and check the decision so that I know when I can access the company.
 
 **Status:** Current
-**Access:** Signed-in person with a confirmed, allowed address who joined without an Owner or Admin's invitation (open sign-up or an operator invitation), eligible to request or waiting for approval.
+**Access:** Signed-in person with a confirmed, allowed address who joined without an Owner or Admin's invitation ([open sign-up](../account/US-ACCOUNT-10-open-sign-up.md) or an operator invitation), eligible to request or waiting for approval.
 **Entry:** Waiting for access → Ask for access or Check again
 **Documentation:** [Join your team](../../docs-src/using/join-your-team.md); [Sign-in and access](../../docs-src/sign-in/index.md#when-you-see-a-limited-screen)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts)
@@ -13,7 +13,7 @@ As an eligible signed-in person, I want to request admission and check the decis
 - A person who accepted an Owner or Admin's invitation never sees this screen: acceptance records the inviter's approval.
 - The limited screen shows a domain refusal first, then a decline or withdrawal. These states offer **Sign out** and the relevant access message.
 - An eligible person sees **Ask for access** and **Check again**. Once requested, the waiting message and **Check again** remain. A failed request shows an error.
-- Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. With approval, the person's next step depends on their [current membership or installation setup](../account/US-ACCOUNT-09-limited-access.md#user-flow).
+- Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. An Owner or Admin's approval also grants the membership, so **Check again** opens the company. After an operator approval, or if that grant failed, the next step depends on their [current membership or installation setup](../account/US-ACCOUNT-09-limited-access.md#user-flow).
 
 ## User flow
 
@@ -26,7 +26,8 @@ flowchart TD
   request -->|Refused or failed| error["Show request error"]
   check --> recheck
   recheck -->|Still limited| screen
-  recheck -->|Admitted| next["Continue to the next access step"]
+  recheck -->|Approved by an Owner or Admin| app["Open the company"]
+  recheck -->|Admitted without a membership| next["Continue to the next access step"]
 ```
 
 ## Code flow
@@ -47,4 +48,4 @@ flowchart TD
 
 See [Join after admission](../account/US-ACCOUNT-09-limited-access.md#code-flow) for the session gates and membership write.
 
-**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L305) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L81)
+**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L86)

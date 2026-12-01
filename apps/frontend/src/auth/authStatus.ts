@@ -31,6 +31,8 @@ export type AuthStatusResult =
       kind: 'signIn'
       passwordResetEmail: boolean
       needsSetup: boolean
+      /** The server offers open sign-up: it is enabled and can complete (mail and a company). */
+      allowOpenSignUp: boolean
       /** True when the 401 body itself was untrustworthy (non-JSON or an HTML proxy page). The sign-in
        * wall then shows a non-terminal "configuration couldn't be loaded" notice above the password
        * form. */
