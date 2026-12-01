@@ -123,19 +123,22 @@ function useAuthStatus() {
       queryKey: AUTH_STATUS_QUERY_KEY,
     })
     if (!query) return null
+    const joiningBootRead = query.state.data === undefined && query.state.fetchStatus === 'fetching'
     let result: { next: AuthStatusResult | null } | undefined
     try {
-      const joined = await query.fetch(
-        {
-          ...authQueryOptions,
-          queryFn: async ({ signal }) => {
-            const checked = await runAuthCheck(signal, { mode, revalidatePlanning: false })
-            result = checked
-            return checked.published
-          },
-        },
-        { cancelRefetch: true }
-      )
+      const joined = joiningBootRead
+        ? await query.fetch(undefined, { cancelRefetch: false })
+        : await query.fetch(
+            {
+              ...authQueryOptions,
+              queryFn: async ({ signal }) => {
+                const checked = await runAuthCheck(signal, { mode, revalidatePlanning: false })
+                result = checked
+                return checked.published
+              },
+            },
+            { cancelRefetch: true }
+          )
       if (requestId !== checkSeq.current) return null
       return result ? result.next : joined.kind === 'checking' ? null : joined
     } catch (error) {

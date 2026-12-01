@@ -190,4 +190,35 @@ describe('AuthProvider session check', () => {
       session.unmountClient()
     }
   })
+
+  it('joins an in-flight boot read when a refresh fires before boot settles', async () => {
+    const fresh = await renderFreshProvider()
+    const queries = await import('@/api/queryClient')
+    const boot = createDeferred<Response>()
+    fetchSpy.mockReturnValueOnce(boot.promise)
+    queries.queryClient.mount()
+    try {
+      render(
+        <fresh.AuthProvider>
+          <div>app-content</div>
+        </fresh.AuthProvider>
+      )
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce())
+
+      await act(async () => {
+        fresh.useStore.setState((state) => ({
+          planningAuthLossVersion: state.planningAuthLossVersion + 1,
+        }))
+      })
+      expect(fetchSpy).toHaveBeenCalledOnce()
+
+      await act(async () => {
+        boot.resolve(makeMeResponse(200, { user: { id: 'u1', email: 'clark@example.test' } }))
+      })
+      expect(await screen.findByText('app-content')).toBeInTheDocument()
+      expect(fetchSpy).toHaveBeenCalledOnce()
+    } finally {
+      queries.queryClient.unmount()
+    }
+  })
 })

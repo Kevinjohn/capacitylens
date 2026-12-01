@@ -19,7 +19,7 @@ export function AllocationFooter({
   onClose,
 }: AllocationFooterProps) {
   let deleteDialog = null
-  if (confirmDelete && editing?.seriesId) {
+  if (!pending && confirmDelete && editing?.seriesId) {
     deleteDialog = (
       <RepeatedAllocationDeleteDialog
         onDeleteOne={() => onDelete('one')}
@@ -27,7 +27,7 @@ export function AllocationFooter({
         onCancel={() => setConfirmDelete(false)}
       />
     )
-  } else if (confirmDelete) {
+  } else if (!pending && confirmDelete) {
     deleteDialog = (
       <ConfirmDialog
         title={m.form_allocation_delete_title()}
