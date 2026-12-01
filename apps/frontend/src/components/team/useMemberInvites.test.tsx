@@ -9,7 +9,10 @@ function renderInvites(email: string) {
   const reloadInvites = vi.fn(async () => {})
   const reconcileUnknownMutation = vi.fn(async () => {})
   const { result } = renderHook(() => useMemberInvites())
-  act(() => result.current.setInvitationPreauthorizedEmail(email))
+  act(() => {
+    result.current.setInvitationPreauthorizedEmail(email)
+    result.current.openInviteDialog()
+  })
   const submit = () =>
     result.current
       .createActions({
@@ -23,7 +26,8 @@ function renderInvites(email: string) {
         reconcileUnknownMutation,
       })
       .submitInvite()
-  return { fail, setNotice, reloadInvites, reconcileUnknownMutation, submit }
+  const dialogOpen = () => result.current.inviteDialogOpen
+  return { fail, setNotice, reloadInvites, reconcileUnknownMutation, submit, dialogOpen }
 }
 
 describe('useMemberInvites', () => {
@@ -31,12 +35,13 @@ describe('useMemberInvites', () => {
 
   it('refuses an invitation without an address', async () => {
     const createInvitation = vi.spyOn(teamAccessApi, 'createInvitation')
-    const { fail, submit } = renderInvites('  ')
+    const { fail, submit, dialogOpen } = renderInvites('  ')
 
     await act(async () => submit())
 
     expect(fail).toHaveBeenCalledWith('invite', "Enter the invitee's email address.")
     expect(createInvitation).not.toHaveBeenCalled()
+    expect(dialogOpen()).toBe(true)
   })
 
   it.each([
@@ -50,7 +55,7 @@ describe('useMemberInvites', () => {
     const createInvitation = vi
       .spyOn(teamAccessApi, 'createInvitation')
       .mockResolvedValue({ kind: 'ok', status: emailed ? 201 : 202, value: { emailed } })
-    const { setNotice, submit } = renderInvites(' diana@example.com ')
+    const { setNotice, submit, dialogOpen } = renderInvites(' diana@example.com ')
 
     await act(async () => submit())
 
@@ -60,6 +65,7 @@ describe('useMemberInvites', () => {
       email: 'diana@example.com',
     })
     expect(setNotice).toHaveBeenCalledWith(notice, ...(tone ? [tone] : []))
+    expect(dialogOpen()).toBe(false)
   })
 
   it('says the address already has a pending invitation and reloads the list', async () => {
@@ -67,7 +73,7 @@ describe('useMemberInvites', () => {
       kind: 'alreadyInvited',
       status: 409,
     })
-    const { fail, setNotice, reloadInvites, reconcileUnknownMutation, submit } =
+    const { fail, setNotice, reloadInvites, reconcileUnknownMutation, submit, dialogOpen } =
       renderInvites('diana@example.com')
 
     await act(async () => submit())
@@ -79,5 +85,21 @@ describe('useMemberInvites', () => {
     expect(reloadInvites).toHaveBeenCalledOnce()
     expect(reconcileUnknownMutation).not.toHaveBeenCalled()
     expect(setNotice).not.toHaveBeenCalled()
+    expect(dialogOpen()).toBe(true)
+  })
+
+  it('keeps the dialog open when the invitation is refused or its outcome is unknown', async () => {
+    const createInvitation = vi.spyOn(teamAccessApi, 'createInvitation')
+    createInvitation.mockResolvedValueOnce({ kind: 'rejected', status: 422, message: 'Refused.' })
+    const refused = renderInvites('diana@example.com')
+    await act(async () => refused.submit())
+    expect(refused.fail).toHaveBeenCalledWith('invite', 'Refused.')
+    expect(refused.dialogOpen()).toBe(true)
+
+    createInvitation.mockRejectedValueOnce(new Error('offline'))
+    const thrown = renderInvites('diana@example.com')
+    await act(async () => thrown.submit())
+    expect(thrown.reconcileUnknownMutation).toHaveBeenCalledOnce()
+    expect(thrown.dialogOpen()).toBe(true)
   })
 })

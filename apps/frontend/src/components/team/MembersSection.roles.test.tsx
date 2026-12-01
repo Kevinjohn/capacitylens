@@ -147,7 +147,9 @@ describe('MembersSection — admin affordances', () => {
     await chooseMemberAction(user, editorRow, 'member-suspend')
 
     const dialog = screen.getByRole('alertdialog')
-    expect(within(dialog).getByText(/theeditor@x\.io cannot open this company/)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/theeditor@x\.io is signed out at once and cannot open this company/)
+    ).toBeInTheDocument()
     expect(fetchMock.requests.map((request) => request.path)).not.toContainEqual(
       expect.stringContaining('/members/theeditor/status')
     )
