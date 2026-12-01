@@ -3,6 +3,8 @@ import { m } from '@/i18n'
 import { FormButtons, FormDialog, RequiredLegend, TextField } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
+import { Link } from 'react-router-dom'
+import { usePermissionStatus, useRole } from '@/auth/permissionContext'
 import { useSecurityViewModel } from './useSecurityViewModel'
 
 type ViewModel = ReturnType<typeof useSecurityViewModel>
@@ -119,6 +121,32 @@ function PasswordDialog({
   )
 }
 
+function OwnerDeletionDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <FormDialog
+      title={m.settings_security_delete_account()}
+      onClose={onClose}
+      warnOnDirty={false}
+      footer={
+        <>
+          <Button size="sm" type="button" variant="outline" onClick={onClose}>
+            {m.form_cancel()}
+          </Button>
+          <Button asChild size="sm">
+            <Link to="/team" onClick={onClose}>
+              {m.settings_security_go_to_team()}
+            </Link>
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm" data-testid="security-delete-owner">
+        {m.settings_security_err_delete_owner()}
+      </p>
+    </FormDialog>
+  )
+}
+
 function DeleteAccountDialog({
   open,
   onOpenChange,
@@ -130,8 +158,15 @@ function DeleteAccountDialog({
 }) {
   const close = () => onOpenChange(false)
   const { deletion, fieldError } = viewModel
+  const role = useRole()
+  const permissionStatus = usePermissionStatus()
   if (open && viewModel.completed?.kind === 'deletion') {
     return <CompletedDialog title={m.settings_security_delete_account()} viewModel={viewModel} />
+  }
+  // The server still refuses a sole Owner (E_ACCESS_CONTROL_LAST_OWNER); this only saves the
+  // Owner a password confirmation that could not succeed.
+  if (open && permissionStatus === 'resolved' && role === 'owner') {
+    return <OwnerDeletionDialog onClose={close} />
   }
   return (
     open && (

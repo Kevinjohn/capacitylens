@@ -17,6 +17,7 @@ As a signed-in person, I want to delete my account so that my sign-in and compan
 - Deletion permanently removes the sign-in, admission records, memberships and member-to-resource links. Planning resources and past schedules remain, and audit history retains the former user ID.
 - **Delete account** is disabled with a blank password or during the request. **Cancel** clears the draft and suppresses late errors in that dialog. A confirmed deletion, including a committed warning, shows **Your account has been deleted.** with **Go to sign in**; selecting it or dismissing the dialog reloads into sign-in. A dialog dismissed before the reply reloads into sign-in as soon as the deletion is confirmed. A lost reply leaves the outcome unknown.
 - The password is checked through a single-use `delete-account` password confirmation, with the same wrong-password limit as ownership transfer, import and company anonymisation. A wrong password shows **Incorrect password.** against the field and deletes nothing. The proof is spent before the separate deletion transaction. An Owner refusal appears at form level and requires a fresh confirmation on a later attempt.
+- Once the caller's role resolves as Owner, **Delete account** shows **You own a company. Transfer ownership first, then delete your account.** with **Go to Team & access** (to `/team`, closing the dialog) and **Cancel**, and no password field or delete button. The server refusal stays the authority, for example while the role is still loading.
 
 ## User flow
 

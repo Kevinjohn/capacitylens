@@ -172,6 +172,7 @@
   "settings_security_delete_account": "Delete account",
   "settings_security_delete_account_description": "Deleting your account removes your sign-in and your company memberships. Your name stays on past schedules and audit entries. This cannot be undone.",
   "settings_security_err_delete_owner": "You own a company. Transfer ownership first, then delete your account.",
+  "settings_security_go_to_team": "Go to Team & access",
   "settings_security_err_delete_outcome_unknown": "We couldn't confirm whether your account was deleted. Try signing in again before retrying.",
   "settings_invite_email_required": "Enter the invitee's email address.",
   "settings_members_heading": "Members",
