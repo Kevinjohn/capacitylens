@@ -160,11 +160,7 @@ function InviteAcceptForToken({ token }: { token: string | undefined }) {
                   {m.invite_uncertain()}
                 </p>
                 <div className="flex justify-end">
-                  <Button
-                    size="sm"
-
-                    render={<a href="/">{m.invite_go_to_app()}</a>}
-                  />
+                  <Button size="sm" render={<a href="/">{m.invite_go_to_app()}</a>} />
                 </div>
               </>
             )}
@@ -177,7 +173,6 @@ function InviteAcceptForToken({ token }: { token: string | undefined }) {
                   <Button
                     size="sm"
                     variant="outline"
-
                     render={<a href="/">{m.invite_go_to_app()}</a>}
                   />
                 </div>
