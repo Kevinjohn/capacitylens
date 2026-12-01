@@ -2,6 +2,7 @@ import { MemberResourceFactory } from '#database/factories/member_resource_facto
 import { CompanyPlanningRevisionFactory } from '#database/factories/company_planning_revision_factory'
 import { test } from '@japa/runner'
 import { randomUUID } from 'node:crypto'
+import { mock } from 'node:test'
 import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport, type CompanyExport } from '@capacitylens/shared/data/companyExport'
 import { readState } from '#tests/helpers/state_fixture'
@@ -649,25 +650,28 @@ test.group('beta import apply', (group) => {
   test('credential replacement during verification cannot mint a proof', async ({
     client,
     assert,
+    cleanup,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const full = await document()
     const baseRevision = await revision()
     const { default: kit } = await import('@kevinjohn/adonisjs-account-kit/services/main')
-    const originalVerify = hash.verify
+    const originalVerify = hash.verify.bind(hash)
     const checking = Promise.withResolvers<void>()
     const pending = Promise.withResolvers<void>()
     let held = false
     let changed = false
-    hash.verify = async function (...args: Parameters<typeof hash.verify>) {
-      const result = await originalVerify.apply(this, args)
+    // The hash fake cannot hold a real verification open, so the method is mocked and restored.
+    const verify = mock.method(hash, 'verify', async (...args: Parameters<typeof hash.verify>) => {
+      const result = await originalVerify(...args)
       if (!held) {
         held = true
         checking.resolve()
         await pending.promise
       }
       return result
-    }
+    })
+    cleanup(() => verify.mock.restore())
     try {
       const request = withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
         .json({
@@ -691,7 +695,6 @@ test.group('beta import apply', (group) => {
       assert.lengthOf(await db.from('password_confirmations').where('user_id', userId), 0)
     } finally {
       pending.resolve()
-      hash.verify = originalVerify
       if (changed)
         await kit.emailPasswordManagement.changePassword({
           actorId: userId,

@@ -214,10 +214,10 @@ test.group('backup diagnostics', (group) => {
     client,
     assert,
     cleanup,
+    swap,
   }) => {
     const warnings: unknown[][] = []
     const originalChild = logger.child
-    const originalFrom = db.from
     logger.child = ((...args: Parameters<typeof logger.child>) => {
       const child = originalChild.apply(logger, args)
       child.warn = ((...warnArgs: unknown[]) => {
@@ -225,14 +225,16 @@ test.group('backup diagnostics', (group) => {
       }) as typeof child.warn
       return child
     }) as typeof logger.child
-    db.from = ((...args: Parameters<typeof db.from>) => {
-      if (args[0] === 'adonis_schema') throw new Error('PRIVATE_DATABASE_PATH_TOKEN')
-      return originalFrom.apply(db, args)
-    }) as typeof db.from
     cleanup(() => {
       logger.child = originalChild
-      db.from = originalFrom
     })
+    // The migration record read fails with a message that carries a private database path.
+    class UnreadableSchemaRecord extends SchemaIntegrityService {
+      override async assertSchemaIntegrity(): Promise<void> {
+        throw new Error('PRIVATE_DATABASE_PATH_TOKEN')
+      }
+    }
+    swap(SchemaIntegrityService, new UnreadableSchemaRecord())
     const response = await signedInAs(client.visit('api.diagnostics.show'), owner)
     assert.equal(response.status(), 503)
     assert.deepEqual(response.body(), {
