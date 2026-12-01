@@ -16,7 +16,7 @@ As an Editor, I want to confirm before deleting time off so that an accidental r
 
 - **Delete {name} time off from {start} to {end}** opens **Delete time off?** (“Remove this time-off entry?”) with **Delete** and **Cancel**; Cancel preserves the entry.
 - An accepted Delete removes the entry from the list and Schedule. Eligible Undo can restore that entry.
-- On a refused or uncertain Delete, the confirmation stays mounted for retry. Its Cancel and Escape dismissal remain suppressed after confirmation.
+- While the request is pending, the dialog blocks another Delete, Cancel and Escape. A refused or uncertain Delete leaves the dialog open. Use **Delete** to retry when appropriate, or **Cancel** or Escape to dismiss.
 
 ## User flow
 
@@ -29,7 +29,9 @@ flowchart TD
   Send -->|refused| Error["Read error; prompt stays open for retry"]
   Send -->|unconfirmed| Unknown["Check whether removal took effect before retrying"]
   Error -->|retry| Send
+  Error -->|Cancel or Escape| Closed
   Unknown -->|retry if needed| Send
+  Unknown -->|Cancel or Escape| Closed
 ```
 
 ## Code flow
@@ -42,14 +44,14 @@ flowchart TD
   Send -->|row already missing locally or viewer guard| Close
   Send --> Commit["timeOff.delete checks live write access and revision; deleteRows retains one restoration group"]
   Commit -->|accepted receipt| Close
-  Commit -->|known refusal| Error["Error notice; prompt stays mounted"]
+  Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
   Commit -->|lost or invalid reply| Uncertain["Canonical read can remove row; request still reports error"]
   Uncertain --> Error
   Error -->|confirm again| Send
-  Error -->|Cancel or Escape| Held["confirmingRef suppresses onCancel"]
+  Error -->|Cancel or Escape| Close
 ```
 
-An eligible Undo restores that individual row. The mounted prompt suppresses dismissal after a failed confirmed request, including a stale refusal that caused a refetch.
+An eligible Undo restores that individual row. The dialog blocks dismissal while the delete is pending. A settled failure restores Cancel and Escape.
 
 **Code references:**
 

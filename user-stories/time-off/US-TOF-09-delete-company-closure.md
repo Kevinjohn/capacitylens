@@ -16,7 +16,7 @@ As an Editor, I want to remove a company closure so that its dates no longer red
 
 - **Delete {name} closure, {range}** opens **Delete closure?** (“Remove this company closure?”) with **Delete** and **Cancel**; Cancel keeps the closure.
 - An accepted Delete removes that closure’s band. Capacity still accounts for other closures, personal absences and working days. Overlapping unavailable dates can stay unavailable. Eligible **Undo** restores the removed closure.
-- On a refused or uncertain Delete, the confirmation stays mounted for retry. Its Cancel and Escape dismissal remain suppressed after confirmation.
+- While the request is pending, the dialog blocks another Delete, Cancel and Escape. A refused or uncertain Delete leaves the dialog open. Use **Delete** to retry when appropriate, or **Cancel** or Escape to dismiss.
 
 ## User flow
 
@@ -30,7 +30,9 @@ flowchart TD
   Send -->|refused| Error["Read error; prompt stays open for retry"]
   Send -->|unconfirmed| Unknown["Check whether removal took effect before retrying"]
   Error -->|retry| Send
+  Error -->|Cancel or Escape| Closed
   Unknown -->|retry if needed| Send
+  Unknown -->|Cancel or Escape| Closed
 ```
 
 ## Code flow
@@ -44,11 +46,11 @@ flowchart TD
   Send --> Commit["closure.delete checks live write access and revision; deleteRows retains one restoration group"]
   Commit -->|accepted receipt| Capacity["Close and recompute capacity for remaining closures, absences and working days"]
   Capacity -->|eligible Undo| Restore["Apply the restoration group inverse"]
-  Commit -->|known refusal| Error["Show error notice; prompt stays mounted"]
+  Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
   Commit -->|lost or invalid reply| Uncertain["Canonical read can remove closure; request still reports error"]
   Uncertain --> Error
   Error -->|confirm again| Send
-  Error -->|Cancel or Escape| Held["confirmingRef suppresses onCancel"]
+  Error -->|Cancel or Escape| Close
 ```
 
 [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers the history control and recovery.

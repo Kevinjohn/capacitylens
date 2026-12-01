@@ -224,8 +224,7 @@ Your signed-in identity, password controls and **Sign out** are on the
 
 ## If a company won't load
 
-An initial failure to read the company directory can leave the app on **Loading**. Reload the page to
-start a new directory read. An ambiguous directory, or no active membership, shows **No company
-access** with your email and the reason. Select **Check again** after the problem is fixed, or
-**Sign out**. If the company is
-selected but its planning data fails to load, the app shows a planning error in the shell.
+If the company directory fails to load, is ambiguous, or shows no active membership, the app shows
+**No company access** with your email and the reason. Select **Check again** to retry, or **Sign
+out**. If the company is selected and its planning data fails to load, the app shows a planning
+error in the shell.
