@@ -1,6 +1,6 @@
 import type { ClientMasqueradeEndReason, MasqueradeState, MasqueradeStatus } from './masqueradeApi'
 import type { masqueradeApi } from './masqueradeApi'
-import type { StoreState } from '@/store/types'
+import type { MasqueradeRuntimeState, StoreState } from '@/store/types'
 import {
   publishMasqueradeCompany,
   restoreMasqueradeProjection,
@@ -26,6 +26,8 @@ type ResumeWrites = () => void
 type EndProjectionResult =
   { kind: 'inactive' } | { kind: 'superseded' } | { kind: 'noop' } | { kind: 'failed' }
 type NoStateMode = 'succeed' | 'wait'
+type EndingRuntime = Extract<MasqueradeRuntimeState, { kind: 'ending' }>
+type ProjectionMode = EndingRuntime['projection']
 
 function isSwitchSuccessful(outcome: RefreshOutcome): boolean {
   return outcome.kind === 'reloaded'
@@ -73,6 +75,13 @@ export class MasqueradeModel {
     if (this.#resumeWrites) return true
     this.#resumeWrites = this.#dependencies.suspend()
     return this.#resumeWrites !== null
+  }
+
+  #suspendForProjection(projection: ProjectionMode): boolean {
+    // Cold bootstrap has no planning context to suspend until a company is selected.
+    return (
+      (projection === 'cold' && this.#store.activeCompanyId === null) || this.#acquireSuspension()
+    )
   }
 
   #releaseSuspension(): void {
@@ -129,6 +138,7 @@ export class MasqueradeModel {
       kind: 'starting',
       pending: { companyId, targetUserId },
       generation,
+      projection: 'warm',
     })
     return true
   }
@@ -164,7 +174,7 @@ export class MasqueradeModel {
       )
     }
     publishMasqueradeCompany(this.#store, state)
-    this.#store.setMasquerade({ kind: 'active', state, generation })
+    this.#store.setMasquerade({ kind: 'active', state, generation, projection: 'warm' })
     return true
   }
 
@@ -192,6 +202,7 @@ export class MasqueradeModel {
       pending: { companyId, targetUserId },
       state,
       generation,
+      projection: 'warm',
     })
     const started = await this.#finishStartProjection(generation, companyId, state)
     // Leave the Team page, which shows only a restriction card while viewing as a member.
@@ -205,10 +216,10 @@ export class MasqueradeModel {
     const state = runtime.state
     if (!state) return false
     const generation = runtime.generation
-    if (this.#store.activeCompanyId === null) {
-      return this.#loadColdProjection(state, generation)
+    if (runtime.projection === 'cold' && this.#store.activeCompanyId === null) {
+      return runtime.kind === 'starting' && this.#loadColdProjection(state, generation)
     }
-    if (!this.#acquireSuspension()) {
+    if (!this.#suspendForProjection(runtime.projection)) {
       return this.#fail(
         'Finish loading or resolving company changes before retrying View as member.'
       )
@@ -226,7 +237,7 @@ export class MasqueradeModel {
       return this.#fail('View as member could not be loaded.')
     }
     publishMasqueradeCompany(this.#store, state)
-    this.#store.setMasquerade({ kind: 'active', state, generation })
+    this.#store.setMasquerade({ kind: 'active', state, generation, projection: 'warm' })
     return true
   }
 
@@ -237,20 +248,12 @@ export class MasqueradeModel {
     const runtime = this.#store.masquerade
     // A selected company can still lack a trustworthy projection after its first canonical read fails.
     // Once End is confirmed, show company recovery rather than expose that unread projection.
-    const cold =
-      this.#store.activeCompanyId === null || (runtime.kind === 'starting' && !this.#resumeWrites)
+    const cold = runtime.kind !== 'inactive' && runtime.projection === 'cold'
     const ended = await this.#endProjection({
       reason,
       finish: async (state) => {
         if (cold) {
-          const outcome = await this.#dependencies.switchCompany(null)
-          return isSwitchSuccessful(outcome)
-            ? { kind: 'finished' }
-            : {
-                kind: 'failed',
-                message:
-                  'The real account view could not be restored. Retry ending View as member.',
-              }
+          return this.#restoreColdProjection()
         }
         if (!(await this.#dependencies.reproject(state.companyId))) {
           return {
@@ -297,24 +300,28 @@ export class MasqueradeModel {
     options,
   }: EndProjectionInput): Promise<EndProjectionResult> {
     const runtime = this.#store.masquerade
-    const state = runtime.kind === 'inactive' ? null : runtime.state
-    if (!state) {
+    if (runtime.kind === 'inactive' || !runtime.state) {
       if (options.onNoState === 'succeed') return { kind: 'noop' }
       this.#fail('Wait for the current View as member change to finish.')
       return { kind: 'failed' }
     }
-    const cold =
-      runtime.kind !== 'inactive' && this.#store.activeCompanyId === null && !this.#resumeWrites
-    if (!cold && !this.#acquireSuspension()) {
+    const { state } = runtime
+    if (!this.#suspendForProjection(runtime.projection)) {
       this.#fail('Finish loading or resolving company changes before ending View as member.')
       return { kind: 'failed' }
     }
     const generation = ++this.#generation
-    this.#store.setMasquerade({ kind: 'ending', state, generation })
+    const ending: EndingRuntime = {
+      kind: 'ending',
+      state,
+      generation,
+      projection: runtime.projection,
+    }
+    this.#store.setMasquerade(ending)
     try {
       await this.#dependencies.api.end(state.token, reason)
       if (!this.#ownsRuntime(generation, 'ending')) return { kind: 'superseded' }
-      const projection = await this.#restoreEndingProjection(state, generation, finish)
+      const projection = await this.#restoreEndingProjection(ending, finish)
       if (projection.kind === 'active') {
         await this.retryProjection()
         return { kind: 'superseded' }
@@ -329,7 +336,7 @@ export class MasqueradeModel {
       if (!this.#ownsRuntime(generation, 'ending')) return { kind: 'superseded' }
       this.#fail(error instanceof Error ? error.message : failureMessage)
       try {
-        const projection = await this.#restoreEndingProjection(state, generation, finish)
+        const projection = await this.#restoreEndingProjection(ending, finish)
         if (projection.kind === 'superseded') return { kind: 'superseded' }
         if (projection.kind === 'failed') return { kind: 'failed' }
         if (projection.kind === 'active') {
@@ -348,33 +355,39 @@ export class MasqueradeModel {
 
   /** Adopt status before PermissionProvider publishes an effective role, preventing a writable frame. */
   async adoptStatus(status: MasqueradeStatus): Promise<void> {
-    this.#dependencies.setMasqueradeToken(status.masqueradeToken)
-    if (!status.active) {
-      const current = this.#store.masquerade
-      if (current.kind === 'starting' && current.state && this.#store.activeCompanyId === null) {
-        ++this.#generation
-        this.#store.setMasquerade({ kind: 'inactive' })
-        return
-      }
-      if (current.kind === 'active' || current.kind === 'starting') {
-        this.restoreServerEndedProjection()
-      }
+    const current = this.#store.masquerade
+    // The ending transition owns its authoritative status check and the proof it publishes.
+    if (current.kind === 'ending') return
+    if (status.active) {
+      await this.#adoptActiveStatus(status, current)
       return
     }
-    await this.#adoptActiveStatus(status)
+    if (current.kind === 'inactive') {
+      this.#dependencies.setMasqueradeToken(status.masqueradeToken)
+      return
+    }
+    // While the start request is in flight, it owns the next proof.
+    if (!current.state) return
+    if (current.projection === 'cold' && this.#store.activeCompanyId === null) {
+      ++this.#generation
+      this.#dependencies.setMasqueradeToken(status.masqueradeToken)
+      this.#store.setMasquerade({ kind: 'inactive' })
+      return
+    }
+    this.#dependencies.setMasqueradeToken(status.masqueradeToken)
+    this.restoreServerEndedProjection()
   }
 
-  async #adoptActiveStatus(status: Extract<MasqueradeStatus, { active: true }>): Promise<void> {
-    const current = this.#store.masquerade
-    // The model already owns these transitions. A membership invalidation triggered by its
-    // own reproject must not publish `active` before that authoritative reload has completed.
-    if (current.kind === 'starting') {
-      if (current.state?.token === status.token) {
-        if (!this.#resumeWrites) await this.retryProjection()
-        return
-      }
+  async #adoptActiveStatus(
+    status: Extract<MasqueradeStatus, { active: true }>,
+    current: Exclude<MasqueradeRuntimeState, { kind: 'ending' }>
+  ): Promise<void> {
+    // A membership invalidation triggered by our own reproject cannot publish active before
+    // its canonical read completes.
+    if (current.kind === 'starting' && current.state?.token === status.token) {
+      if (!this.#resumeWrites) await this.retryProjection()
+      return
     }
-    if (current.kind === 'ending') return
     if (
       current.kind === 'active' &&
       current.state.token === status.token &&
@@ -385,24 +398,27 @@ export class MasqueradeModel {
       return
     }
     const generation = ++this.#generation
-    if (this.#store.activeCompanyId === null) {
-      this.#store.setMasquerade({
-        kind: 'starting',
-        pending: { companyId: status.companyId, targetUserId: status.targetUserId },
-        state: status,
-        generation,
-      })
-      await this.#loadColdProjection(status, generation)
-      return
-    }
+    const projection =
+      current.kind === 'starting'
+        ? current.projection
+        : this.#store.activeCompanyId === null
+          ? 'cold'
+          : 'warm'
     this.#store.setMasquerade({
       kind: 'starting',
       pending: { companyId: status.companyId, targetUserId: status.targetUserId },
       state: status,
       generation,
+      projection,
     })
-    if (!this.#acquireSuspension()) {
+    if (!this.#ownsRuntime(generation, 'starting')) return
+    this.#dependencies.setMasqueradeToken(status.masqueradeToken)
+    if (!this.#suspendForProjection(projection)) {
       this.#fail('Finish loading or resolving company changes before entering View as member.')
+      return
+    }
+    if (projection === 'cold') {
+      await this.#loadColdProjection(status, generation)
       return
     }
     await this.#finishStartProjection(generation, status.companyId, status)
@@ -437,7 +453,7 @@ export class MasqueradeModel {
         list: [{ id: state.companyId, name: loadedName, role: state.effectiveRole }],
         complete: true,
       })
-      this.#store.setMasquerade({ kind: 'active', state, generation })
+      this.#store.setMasquerade({ kind: 'active', state, generation, projection: 'warm' })
       return true
     } catch (error) {
       if (!this.#ownsRuntime(generation, 'starting')) return false
@@ -456,16 +472,27 @@ export class MasqueradeModel {
     if (runtime.kind === 'ending') return
     const state = runtime.state
     if (!state) return
-    if (!this.#acquireSuspension()) return
+    const { projection } = runtime
+    if (!this.#suspendForProjection(projection)) return
     const generation = ++this.#generation
-    this.#store.setMasquerade({ kind: 'ending', state, generation })
-    void this.#restoreAfterServerEnd(state, generation)
+    const ending: EndingRuntime = { kind: 'ending', state, generation, projection }
+    this.#store.setMasquerade(ending)
+    void this.#restoreAfterServerEnd(ending)
+  }
+
+  async #restoreColdProjection(): Promise<FinishProjectionResult> {
+    const outcome = await this.#dependencies.switchCompany(null)
+    return isSwitchSuccessful(outcome)
+      ? { kind: 'finished' }
+      : {
+          kind: 'failed',
+          message: 'The real account view could not be restored. Retry ending View as member.',
+        }
   }
 
   /** Reconcile an ending mode with the server; callers differ only in how they restore the real view. */
   #restoreEndingProjection(
-    state: MasqueradeState,
-    generation: number,
+    { state, generation, projection }: EndingRuntime,
     restoreProjection: (state: MasqueradeState) => Promise<FinishProjectionResult>
   ) {
     return restoreMasqueradeProjection({
@@ -479,22 +506,26 @@ export class MasqueradeModel {
           pending: { companyId: status.companyId, targetUserId: status.targetUserId },
           state: status,
           generation,
+          projection,
         }),
       restoreProjection,
       onProjectionFailure: (message) => this.#fail(message),
     })
   }
 
-  async #restoreAfterServerEnd(state: MasqueradeState, generation: number): Promise<void> {
+  async #restoreAfterServerEnd(ending: EndingRuntime): Promise<void> {
+    const { generation } = ending
     try {
-      const projection = await this.#restoreEndingProjection(state, generation, async (current) =>
-        (await this.#dependencies.reproject(current.companyId))
-          ? { kind: 'finished' }
-          : {
-              kind: 'failed',
-              message:
-                'View as member ended, but the real account view could not be restored. Retry.',
-            }
+      const projection = await this.#restoreEndingProjection(ending, async (current) =>
+        ending.projection === 'cold'
+          ? this.#restoreColdProjection()
+          : (await this.#dependencies.reproject(current.companyId))
+            ? { kind: 'finished' }
+            : {
+                kind: 'failed',
+                message:
+                  'View as member ended, but the real account view could not be restored. Retry.',
+              }
       )
       if (projection.kind === 'active') {
         await this.retryProjection()

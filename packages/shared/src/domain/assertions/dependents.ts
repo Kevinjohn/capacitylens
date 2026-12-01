@@ -51,13 +51,7 @@ interface AssertResourceExistsOptions {
   existing?: Pick<TimeOff, 'resourceId'> | undefined
 }
 
-// A resource edit must not turn an allocation that is valid for the stored resource into one that
-// violates the placeholder project rule. This covers both rebinding an existing placeholder and
-// converting another resource kind into a placeholder after work has already been assigned.
-// Only newly introduced invalidity is rejected. Corrupt assignments therefore do not make
-// an unrelated edit the repair boundary, while a project/kind edit that repairs them remains
-// available. Import retains its separate reconciling contract.
-/** Reject a resource project/kind edit that newly invalidates an existing allocation’s placeholder assignment.
+/** Reject a placeholder project change that newly invalidates an existing allocation’s assignment.
  * @throws DomainError; unrelated pre-existing invalidity is tolerated. */
 function assertResourceProjectAllowsDependents({
   data,
@@ -66,13 +60,7 @@ function assertResourceProjectAllowsDependents({
   merged,
   existing,
 }: AssertResourceProjectAllowsDependentsOptions): void {
-  // The resource side short-circuits only when neither kind nor projectId moved: both feed the
-  // placeholder rule, so either one changing can newly invalidate an allocation.
-  if (
-    existing !== undefined &&
-    merged.kind === existing.kind &&
-    merged.projectId === existing.projectId
-  ) {
+  if (merged.kind !== 'placeholder' || (existing && merged.projectId === existing.projectId)) {
     return
   }
   assertAllocationPairStaysValid({

@@ -235,6 +235,12 @@ const writeCases: Array<[string, Resource['kind'], Record<string, unknown>, stri
     'lastAvailableDate is only used by people.',
   ],
   [
+    'a placeholder favourite',
+    'placeholder',
+    { isFavourite: true },
+    'isFavourite is not used by placeholders.',
+  ],
+  [
     'a placeholder avatar',
     'placeholder',
     { avatarUrl: 'https://example.com/avatar.png' },

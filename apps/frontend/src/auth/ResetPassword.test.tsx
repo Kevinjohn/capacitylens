@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createDeferred } from '@/test/createDeferred'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH } from '@capacitylens/shared/domain/password'
 import { m } from '@/i18n'
 import { resolveResetPasswordFailureMessage } from './resetPasswordFailure'
@@ -18,6 +19,7 @@ beforeEach(() => {
 function renderForm(path = '/reset-password/single-use-token', route = '/reset-password/:token') {
   render(
     <MemoryRouter initialEntries={[path]}>
+      <Link to="/reset-password/replacement-token">Open replacement link</Link>
       <Routes>
         <Route path={route} element={<ResetPassword />} />
       </Routes>
@@ -79,6 +81,23 @@ describe('ResetPassword — maps native API error codes to recovery guidance', (
 })
 
 describe('ResetPassword — one-shot request outcomes', () => {
+  it('clears the previous link result while a replacement token is inspected', async () => {
+    const next = createDeferred<Inspection>()
+    inspect
+      .mockResolvedValueOnce({ data: { valid: false }, error: null })
+      .mockReturnValueOnce(next.promise)
+    renderForm()
+    expect(await screen.findByTestId('reset-invalid')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open replacement link' }))
+
+    expect(inspect).toHaveBeenLastCalledWith('replacement-token')
+    expect(screen.queryByTestId('reset-invalid')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    await act(async () => next.resolve(validLink))
+    expect(await screen.findByTestId('reset-new-password')).toHaveValue('')
+  })
+
   it('reports a link with no token without fetching or offering the form', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

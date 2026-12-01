@@ -24,6 +24,10 @@ type State = 'checking' | 'unavailable' | 'form' | 'working' | 'done' | 'invalid
  */
 export function VerifyEmail() {
   const { token } = useParams<{ token: string }>()
+  return <VerifyEmailView key={token} token={token} />
+}
+
+function VerifyEmailView({ token }: { token: string | undefined }) {
   const [state, setState] = useState<State>(token ? 'checking' : 'invalid')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)

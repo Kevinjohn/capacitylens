@@ -14,6 +14,7 @@ export type {
   CompanySummary,
   Draft,
   DrawMode,
+  FilterPatch,
   Filters,
   MasqueradeRuntimeState,
   Notice,

@@ -122,7 +122,9 @@ function withAttributedAllProjects(): AppData {
 }
 
 describe('all-projects allocation effective project', () => {
-  const buildAttributed = (filters = buildEmptyFilters()) =>
+  const buildAttributed = (
+    filters: Parameters<typeof buildSchedulerModel>[0]['filters'] = buildEmptyFilters()
+  ) =>
     buildSchedulerModel({
       data: withAttributedAllProjects(),
       geom,
@@ -150,9 +152,15 @@ describe('all-projects allocation effective project', () => {
   })
 
   it('matches attributed work through either project/client lenses or its activity lens', () => {
-    const projectBars = listBarIds(buildAttributed({ ...buildEmptyFilters(), projectId: 'p1' }))
-    const clientBars = listBarIds(buildAttributed({ ...buildEmptyFilters(), clientId: 'c1' }))
-    const activityBars = listBarIds(buildAttributed({ ...buildEmptyFilters(), activityId: 'tRep' }))
+    const projectBars = listBarIds(
+      buildAttributed({ ...buildEmptyFilters(), lens: 'clientProject' as const, projectId: 'p1' })
+    )
+    const clientBars = listBarIds(
+      buildAttributed({ ...buildEmptyFilters(), lens: 'clientProject' as const, clientId: 'c1' })
+    )
+    const activityBars = listBarIds(
+      buildAttributed({ ...buildEmptyFilters(), lens: 'activity' as const, activityId: 'tRep' })
+    )
 
     expect(projectBars).toContain('aRepAttributed')
     expect(clientBars).toContain('aRepAttributed')
@@ -166,7 +174,9 @@ type BuildDanglingOptions = { filters?: ReturnType<typeof buildEmptyFilters> }
 describe('built-in Internal client bucketing + filter', () => {
   const internalId = 'c-internal'
 
-  const buildInternal = (filters = buildEmptyFilters()) =>
+  const buildInternal = (
+    filters: Parameters<typeof buildSchedulerModel>[0]['filters'] = buildEmptyFilters()
+  ) =>
     buildSchedulerModel({
       data: withInternal(),
       geom,
@@ -189,13 +199,21 @@ describe('built-in Internal client bucketing + filter', () => {
       .sort()
 
   it('filtering by the Internal client shows BOTH the project-less activity AND the Internal-owned project activity', () => {
-    const model = buildInternal({ ...buildEmptyFilters(), clientId: internalId })
+    const model = buildInternal({
+      ...buildEmptyFilters(),
+      lens: 'clientProject' as const,
+      clientId: internalId,
+    })
 
     expect(internalBarIds(model)).toEqual(['aIntNoProj', 'aIntProj'])
   })
 
   it('a project-less activity is NOT shown when filtering by a different (non-Internal) client', () => {
-    const model = buildInternal({ ...buildEmptyFilters(), clientId: 'c1' })
+    const model = buildInternal({
+      ...buildEmptyFilters(),
+      lens: 'clientProject' as const,
+      clientId: 'c1',
+    })
 
     expect(internalBarIds(model)).not.toContain('aIntNoProj')
     expect(internalBarIds(model)).not.toContain('aIntProj')
@@ -210,7 +228,7 @@ describe('built-in Internal client bucketing + filter', () => {
       days,
       visibleWindow: { start, end },
       capacity: null,
-      filters: { ...buildEmptyFilters(), clientId: internalId },
+      filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, clientId: internalId },
       preferences: { disciplinesEnabled: true, placeholdersEnabled: true, externalEnabled: true },
     })
 
@@ -264,22 +282,42 @@ describe('built-in Internal client bucketing + filter', () => {
       })
 
     expect(
-      listBarIds(buildDangling({ filters: { ...buildEmptyFilters(), clientId: internalId } }))
+      listBarIds(
+        buildDangling({
+          filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, clientId: internalId },
+        })
+      )
     ).not.toContain('dangling-unattributed')
     expect(
-      listBarIds(buildDangling({ filters: { ...buildEmptyFilters(), clientId: 'c1' } }))
+      listBarIds(
+        buildDangling({
+          filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, clientId: 'c1' },
+        })
+      )
     ).not.toContain('dangling-unattributed')
     expect(
-      listBarIds(buildDangling({ filters: { ...buildEmptyFilters(), projectId: 'p1' } }))
+      listBarIds(
+        buildDangling({
+          filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, projectId: 'p1' },
+        })
+      )
     ).not.toContain('dangling-unattributed')
     expect(listBarIds(buildDangling({ filters: buildEmptyFilters() }))).toContain(
       'dangling-unattributed'
     )
     expect(
-      listBarIds(buildDangling({ filters: { ...buildEmptyFilters(), clientId: 'c1' } }))
+      listBarIds(
+        buildDangling({
+          filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, clientId: 'c1' },
+        })
+      )
     ).toContain('dangling-attributed')
     expect(
-      listBarIds(buildDangling({ filters: { ...buildEmptyFilters(), projectId: 'p1' } }))
+      listBarIds(
+        buildDangling({
+          filters: { ...buildEmptyFilters(), lens: 'clientProject' as const, projectId: 'p1' },
+        })
+      )
     ).toContain('dangling-attributed')
   })
 })

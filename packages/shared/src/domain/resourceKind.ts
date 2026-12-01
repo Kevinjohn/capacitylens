@@ -16,7 +16,12 @@ export type KindFixedField =
 
 /** Fields a resource kind can leave unused, so they stay empty. */
 export type KindUnusedField =
-  'disciplineId' | 'projectId' | 'firstAvailableDate' | 'lastAvailableDate' | 'avatarUrl'
+  | 'disciplineId'
+  | 'projectId'
+  | 'firstAvailableDate'
+  | 'lastAvailableDate'
+  | 'avatarUrl'
+  | 'isFavourite'
 
 /** What a resource kind requires of a resource row. */
 export interface ResourceKindRule {
@@ -46,7 +51,7 @@ const RESOURCE_KIND_RULES: Record<ResourceKind, () => ResourceKindRule> = {
     return {
       requiresName: false,
       fixed: { workingDays, halfDays, engagement: 'studio' },
-      unused: ['firstAvailableDate', 'lastAvailableDate', 'avatarUrl'],
+      unused: ['firstAvailableDate', 'lastAvailableDate', 'avatarUrl', 'isFavourite'],
     }
   },
   // An external party has no capacity, so every capacity field holds its silent default.

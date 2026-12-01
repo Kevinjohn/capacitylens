@@ -1,6 +1,6 @@
 import type { StateCreator } from 'zustand'
 import { addDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
-import { resolveLifecycleStatus } from '@capacitylens/shared/domain/lifecycle'
+import { applyFilterPatch } from '@/store/filters'
 import { isExternalResource } from '@capacitylens/shared/types/entities'
 import {
   DEFAULT_RANGE_DAYS,
@@ -71,55 +71,6 @@ function recenterOn(state: StoreState, weekStart: ISODate): { ui: SchedulerUI } 
       recenterToken: state.ui.recenterToken + 1,
     },
   }
-}
-
-function hasSuppliedValue(value: ID | Filters['activityKind'] | undefined): boolean {
-  return value !== null && value !== undefined
-}
-
-function applyFilterPatch(
-  filters: Filters,
-  patch: Partial<Filters>,
-  projects: AppData['projects']
-): Filters {
-  const normalizedPatch = { ...patch }
-  // If an invalid patch supplies both lenses, the kind wins consistently with the toolbar.
-  // Normalize before merging so the two branches cannot clear both requested values.
-  if (hasSuppliedValue(patch.activityKind)) normalizedPatch.activityId = null
-  else if (hasSuppliedValue(patch.activityId)) normalizedPatch.activityKind = null
-
-  const nextFilters: Filters = { ...filters, ...normalizedPatch }
-  // A project is always subordinate to its selected client. Property presence matters here:
-  // explicitly clearing the client must clear its stale project even though null is falsy. When
-  // selecting a client, retain an existing project only when it belongs to that client.
-  if (patch.clientId !== undefined && patch.projectId === undefined) {
-    if (patch.clientId === null) {
-      nextFilters.projectId = null
-    } else if (
-      nextFilters.projectId !== null &&
-      !projects.some(
-        (project) =>
-          project.id === nextFilters.projectId &&
-          project.clientId === patch.clientId &&
-          resolveLifecycleStatus(project) === 'active'
-      )
-    ) {
-      nextFilters.projectId = null
-    }
-  }
-
-  const patchesActivityLens =
-    hasSuppliedValue(patch.activityId) || hasSuppliedValue(patch.activityKind)
-  const patchesProjectLens = hasSuppliedValue(patch.clientId) || hasSuppliedValue(patch.projectId)
-  // A malformed bulk patch spanning both lens families resolves to the activity family.
-  if (patchesActivityLens) {
-    nextFilters.clientId = null
-    nextFilters.projectId = null
-  } else if (patchesProjectLens) {
-    nextFilters.activityId = null
-    nextFilters.activityKind = null
-  }
-  return nextFilters
 }
 
 function resolveResourceGroupKey(state: StoreState, id: ID): string | null {

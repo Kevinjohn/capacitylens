@@ -1,3 +1,4 @@
+import { createDeferred } from '@/test/createDeferred'
 import { requireCreated } from '@/test/requireCreated'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, screen, fireEvent } from '@testing-library/react'
@@ -111,6 +112,44 @@ describe('AllocationDialog Enter key submission', () => {
 })
 
 describe('AllocationDialog submit exclusion', () => {
+  it('disables competing write controls until a submitted edit settles', async () => {
+    const resource = await addPerson()
+    const allocation = requireCreated(
+      await useStore.getState().addAllocation({
+        resourceId: resource.id,
+        activityId: 't1',
+        startDate: '2026-06-01',
+        endDate: '2026-06-03',
+        hoursPerDay: 8,
+        status: 'confirmed',
+      })
+    )
+    const original = useStore.getState().updateAllocation
+    const write = createDeferred<Awaited<ReturnType<typeof original>>>()
+    const updateAllocation = vi.fn(() => write.promise)
+    useStore.setState({ updateAllocation })
+    renderAsOwner(<AllocationDialog kind="edit" allocationId={allocation.id} onClose={vi.fn()} />)
+    const controls = ['Save', 'Duplicate', 'Delete'].map((name) =>
+      screen.getByRole('button', { name })
+    )
+
+    try {
+      fireEvent.submit(closestForm(screen.getByRole('button', { name: 'Save' })))
+      expect(updateAllocation).toHaveBeenCalledOnce()
+      for (const control of controls) expect(control).toBeDisabled()
+    } finally {
+      await act(async () =>
+        write.reject(new Error('Wayne Enterprises could not save the allocation.'))
+      )
+      useStore.setState({ updateAllocation: original })
+    }
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Wayne Enterprises could not save the allocation.'
+    )
+    for (const control of controls) expect(control).toBeEnabled()
+  })
+
   it('saves once when two real submit events target a form closed by the first', async () => {
     const resource = await addPerson()
     const addAllocation = vi.spyOn(useStore.getState(), 'addAllocation')

@@ -50,6 +50,15 @@ describe('private-name projection safeguards', () => {
     expect(redactPrivateName(once).name).toBe('"Nightwing"')
   })
 
+  it('keeps the quoted code name when a spread copy is projected', () => {
+    const projectedCopy = { ...redactPrivateName(privateClient) }
+    expect(redactPrivateName(projectedCopy).name).toBe('"Nightwing"')
+    expect(JSON.parse(JSON.stringify(projectedCopy))).toMatchObject({
+      name: '"Nightwing"',
+      codeName: null,
+    })
+  })
+
   it('fails closed to a neutral code name when a private row has no usable code name', () => {
     const malformed = { ...privateClient, name: 'Secret Real Name' }
     malformed.codeName = null

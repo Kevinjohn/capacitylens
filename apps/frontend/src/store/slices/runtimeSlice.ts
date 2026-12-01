@@ -123,7 +123,7 @@ function createRestorationCleanupActions(set: SetRuntime): RestorationCleanupAct
       hosts += 1
       return () => {
         hosts -= 1
-        completeRestorationCleanup(false)
+        if (hosts === 0) completeRestorationCleanup(false)
       }
     },
   }

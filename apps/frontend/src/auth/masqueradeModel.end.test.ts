@@ -99,6 +99,7 @@ describe('MasqueradeModel', () => {
       pending: { companyId: state.companyId, targetUserId: state.targetUserId },
       state,
       generation: 0,
+      projection: 'warm',
     })
     await expect(model.end()).resolves.toBe(false)
     expect(dependencies.api.end).not.toHaveBeenCalled()

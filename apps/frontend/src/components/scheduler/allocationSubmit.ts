@@ -37,6 +37,7 @@ type IntentContext = AllocationDraftContext &
     setConfirmDelete: (value: boolean) => void
     /** True while this dialog's typed write is in flight; a second submit is ignored. */
     writing: { current: boolean }
+    setPending: (pending: boolean) => void
   }
 type IntentInput = {
   target: AllocationDraftTarget
@@ -268,10 +269,12 @@ export function createAllocationIntents(input: IntentInput) {
   const runExclusive = async (intentRequest: () => Promise<void>) => {
     if (context.writing.current) return
     context.writing.current = true
+    context.setPending(true)
     try {
       await intentRequest()
     } finally {
       context.writing.current = false
+      context.setPending(false)
     }
   }
   return {

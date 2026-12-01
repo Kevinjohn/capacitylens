@@ -358,6 +358,7 @@ function createYieldingHookTest() {
       activeCompanyId: null,
       masquerade: {
         kind: 'active',
+        projection: 'warm',
         generation: 1,
         state: {
           companyId: 'a1',

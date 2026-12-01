@@ -59,7 +59,8 @@ export function buildQuotedContextName(value: string): string {
 }
 
 type PrivateNamedEntity = Client | Project
-const projectedPrivateNames = new WeakMap<object, string>()
+const projectedPrivateName = Symbol('projectedPrivateName')
+type ProjectedPrivateName = { [projectedPrivateName]?: string }
 
 /**
  * Replace one private entity's real name with its quoted code name and clear the raw `codeName`
@@ -68,12 +69,12 @@ const projectedPrivateNames = new WeakMap<object, string>()
  */
 export function redactPrivateName<T extends PrivateNamedEntity>(entity: T): T {
   if (!entity.isPrivate) return entity
-  // Only this module can establish that an object with a cleared codeName is already projected. Quotation
-  // marks are not provenance: malformed persisted input may itself contain a quoted private name.
-  if (entity.codeName === null && projectedPrivateNames.get(entity) === entity.name) return entity
+  // The symbol survives a row spread and stays out of JSON. Checking its original value also
+  // prevents a mutated projection from exposing a subsequently assigned private name.
+  const priorProjection = (entity as ProjectedPrivateName)[projectedPrivateName]
+  if (entity.codeName === null && priorProjection === entity.name) return entity
   const codeName = typeof entity.codeName === 'string' ? entity.codeName : ''
-  const redacted = { ...entity, name: buildQuotedCodeName(codeName, entity.id) }
-  redacted.codeName = null
-  projectedPrivateNames.set(redacted, redacted.name)
-  return redacted
+  const name = buildQuotedCodeName(codeName, entity.id)
+  const projected = { ...entity, name, codeName: null, [projectedPrivateName]: name }
+  return projected
 }

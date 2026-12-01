@@ -245,8 +245,9 @@ describe('Getting started', () => {
               kind,
               pending: { companyId: state.companyId, targetUserId: state.targetUserId },
               generation: 1,
+              projection: 'warm',
             }
-          : { kind, state, generation: 1 }
+          : { kind, state, generation: 1, projection: 'warm' }
       )
 
       renderChecklist('editor', '/resources')
@@ -279,6 +280,7 @@ describe('Getting started', () => {
         kind: 'starting',
         pending: { companyId: 'a-studio', targetUserId: 'u-editor' },
         generation: 1,
+        projection: 'warm',
       })
     )
     await act(async () => rejectRead(new Error('projection forbids the earlier read')))

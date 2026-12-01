@@ -700,7 +700,7 @@ describe('CommandPalette', () => {
 
     const filters = useStore.getState().ui.filters
     if (!projectId) throw new Error('Expected Project Alpha id')
-    expect(filters).toEqual({ ...buildEmptyFilters(), projectId })
+    expect(filters).toEqual({ ...buildEmptyFilters(), lens: 'clientProject' as const, projectId })
   })
 
   it('client selection REPLACES stale filters with only clientId set', async () => {
@@ -738,6 +738,6 @@ describe('CommandPalette', () => {
 
     const filters = useStore.getState().ui.filters
     if (!clientId) throw new Error('Expected Client Zeta id')
-    expect(filters).toEqual({ ...buildEmptyFilters(), clientId })
+    expect(filters).toEqual({ ...buildEmptyFilters(), lens: 'clientProject' as const, clientId })
   })
 })

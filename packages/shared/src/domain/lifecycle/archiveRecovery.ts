@@ -8,16 +8,18 @@ import { LIFECYCLE_ENTITY_KEYS, resolveLifecycleStatus } from './types.js'
 
 /** The identity of the first archived ancestor preventing visibility. */
 export type ArchivedParent = { entity: 'clients' | 'projects'; id: string; label: string }
+// The archived flag and parent together discriminate the three recovery states on the wire.
+type ArchiveRecoveryState =
+  | { archived: true; parent: null } // Archived directly
+  | { archived: false; parent: ArchivedParent } // Hidden by a parent
+  | { archived: true; parent: ArchivedParent } // Archived under a parent
+
 /** Identity-only archive discovery; deliberately excludes inactive entity details. */
-export type ArchiveRecoveryRow = {
-  id: string
-  label: string
-  archived: boolean
-  parent: ArchivedParent | null
-} & (
-  | { entity: 'resources'; group: 'studio' | 'supplementary' | 'external' | 'placeholders' }
-  | { entity: 'clients' | 'projects' | 'activities' }
-)
+export type ArchiveRecoveryRow = { id: string; label: string } & ArchiveRecoveryState &
+  (
+    | { entity: 'resources'; group: 'studio' | 'supplementary' | 'external' | 'placeholders' }
+    | { entity: 'clients' | 'projects' | 'activities' }
+  )
 /** A company-scoped list of recoverable identities. */
 export type ArchiveRecovery = { companyId: string; rows: ArchiveRecoveryRow[] }
 
@@ -51,7 +53,6 @@ export function archiveRecovery(data: AppData, companyId: string, role: Role): A
       const state = resolveLifecycleStatus(row)
       if (entity === 'clients' && row.builtin === true) continue
       const ancestry = inspectLifecycleAncestry(entity, row, lookup)
-      if (state !== 'archived' && ancestry.kind === 'visible') continue
       let parent: ArchivedParent | null = null
       if (ancestry.kind === 'hidden') {
         const ancestor = ancestry.inactiveAncestor
@@ -66,12 +67,16 @@ export function archiveRecovery(data: AppData, companyId: string, role: Role): A
           }
         }
       }
-      const identity = {
-        id: row.id,
-        label: label(entity, row),
-        archived: state === 'archived',
-        parent,
-      }
+      const archived = state === 'archived'
+      const recovery: ArchiveRecoveryState | null = archived
+        ? parent === null
+          ? { archived, parent: null }
+          : { archived, parent }
+        : parent === null
+          ? null
+          : { archived, parent }
+      if (!recovery) continue
+      const identity = { id: row.id, label: label(entity, row), ...recovery }
       if (entity === 'resources') {
         const group =
           row.kind === 'placeholder'

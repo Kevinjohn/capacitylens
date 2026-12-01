@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { createDeferred } from '@/test/createDeferred'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { authApi } from './authApi'
 import { VerifyEmail } from './VerifyEmail'
 
@@ -9,6 +10,7 @@ const chosen = 'chosen-password-2026'
 function renderPage() {
   render(
     <MemoryRouter initialEntries={['/verify-email/single-use-token']}>
+      <Link to="/verify-email/replacement-token">Open replacement link</Link>
       <Routes>
         <Route path="/verify-email/:token" element={<VerifyEmail />} />
       </Routes>
@@ -28,6 +30,24 @@ describe('VerifyEmail outcomes', () => {
     expect(screen.queryByTestId('verify-invalid')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByTestId('verify-password')).toBeInTheDocument()
+  })
+
+  it('clears the previous link result while a replacement token is inspected', async () => {
+    const next = createDeferred<Awaited<ReturnType<typeof authApi.inspectEmailVerification>>>()
+    const inspect = vi
+      .spyOn(authApi, 'inspectEmailVerification')
+      .mockResolvedValueOnce({ data: { valid: false }, error: null })
+      .mockReturnValueOnce(next.promise)
+    renderPage()
+    expect(await screen.findByTestId('verify-invalid')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open replacement link' }))
+
+    expect(inspect).toHaveBeenLastCalledWith('replacement-token')
+    expect(screen.queryByTestId('verify-invalid')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    await act(async () => next.resolve({ data: { valid: true }, error: null }))
+    expect(await screen.findByTestId('verify-password')).toHaveValue('')
   })
 
   it('still reports a link the server rejected as invalid', async () => {

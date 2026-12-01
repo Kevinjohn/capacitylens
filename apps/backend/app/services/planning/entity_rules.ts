@@ -113,6 +113,7 @@ function describeFixedRefusal(kind: ResourceKind, field: KindFixedField) {
 
 /** Refuses a requested value in a field its resource kind leaves unused. */
 function refuseUnusedField(kind: ResourceKind, field: KindUnusedField): never {
+  if (field === 'isFavourite') reject(field, 'is not used by placeholders')
   if (field === 'avatarUrl') {
     throw new EntityWriteException('Only a person can have an avatar URL.')
   }

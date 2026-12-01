@@ -129,6 +129,12 @@ describe('archive — active → archived (immutable, fail-loud)', () => {
   it('from archived: throws (no re-archive)', () => {
     expectLifecycleError(() => archive(makeArchived(), NOW), 'already_inactive', /already archived/)
   })
+  it('refuses to archive the built-in client', () => {
+    const internal = { ...makeActive(), builtin: true }
+    expect(canArchive(internal)).toBe(false)
+    expectLifecycleError(() => archive(internal, NOW), 'invalid_transition', /Internal client/)
+  })
+
   it('rejects an invalid archive timestamp and canonicalizes an explicit offset', () => {
     expect(() => archive(makeActive(), 'not-a-timestamp')).toThrow(/valid ISO timestamp/)
     expect(archive(makeActive(), '2026-06-01T01:00:00+01:00').archivedAt).toBe(NOW)

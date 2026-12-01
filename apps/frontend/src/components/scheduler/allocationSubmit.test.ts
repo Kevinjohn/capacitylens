@@ -83,6 +83,7 @@ function validInput(overrides: Partial<FlatIntentInput> = {}): IntentInput {
     onClose: vi.fn(),
     setConfirmDelete: vi.fn(),
     writing: { current: false },
+    setPending: vi.fn(),
     ...overrides,
   }
   // The flat baseline carries every target, schedule and context field the intents read.

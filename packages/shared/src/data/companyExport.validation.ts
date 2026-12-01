@@ -17,7 +17,8 @@ import type { Row } from './companyExport.fields.js'
 // only the rules that join fields of one row: kind-dependent resource fields, the Internal client's
 // privacy, activity references and date ranges.
 
-/** The import's refusal for each field a resource kind leaves unused, in the order it checks them. */
+// The import keeps accepting placeholder favourites written by earlier releases.
+/** The import's unused-field refusals, in the order it checks them. */
 const UNUSED_FIELD_REFUSALS: ReadonlyArray<[KindUnusedField, string]> = [
   ['projectId', 'only a placeholder may be bound to a project'],
   ['avatarUrl', 'only a person may have an avatar URL'],

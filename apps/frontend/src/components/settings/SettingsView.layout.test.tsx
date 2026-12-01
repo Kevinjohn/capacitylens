@@ -108,6 +108,7 @@ describe('SettingsView — grouped information architecture', () => {
       kind: 'starting',
       pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
       generation: 1,
+      projection: 'warm',
     })
     try {
       render(
