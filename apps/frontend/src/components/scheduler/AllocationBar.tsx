@@ -194,7 +194,8 @@ function useBarLabelText(bar: BarLayout) {
  * One draggable/resizable allocation bar in a resource lane.
  *
  * Gesture lifecycle: arming snapshots lane geometry and starts a scroll watcher; commit, cancel,
- * click and unmount tear those effects down. The first move pins virtualisation until teardown.
+ * click and unmount tear those effects down. Crossing the drag threshold pins virtualisation
+ * until teardown.
  * `onEdit` must remain stable so memoisation can skip untouched sibling bars during a drag.
  */
 export const AllocationBar = memo(function AllocationBarComponent(props: AllocationBarProps) {
@@ -223,6 +224,10 @@ export const AllocationBar = memo(function AllocationBarComponent(props: Allocat
     viewerLabel: viewerLabelText,
   })
   const hidePopover = () => setPopoverOpen(false)
+  const openPopover = () => {
+    if (gesture.getPhase() !== 'idle') return
+    setPopoverOpen(true)
+  }
   const beginPointerGesture: PointerEventHandler<HTMLDivElement> | undefined = canEdit
     ? (event) => startBarGesture(event, hidePopover, gesture.onPointerDown)
     : undefined
@@ -254,9 +259,9 @@ export const AllocationBar = memo(function AllocationBarComponent(props: Allocat
     showTaskFieldInSchedule,
     translateY: gesture.translateY,
     onBlur: hidePopover,
-    onFocus: () => setPopoverOpen(true),
+    onFocus: openPopover,
     onKeyDown: dispatchKeyboardAction,
-    onMouseEnter: () => setPopoverOpen(true),
+    onMouseEnter: openPopover,
     onMouseLeave: hidePopover,
     onPointerDown: beginPointerGesture,
   }

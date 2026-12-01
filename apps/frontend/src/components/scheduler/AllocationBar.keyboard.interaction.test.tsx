@@ -66,6 +66,44 @@ describe('AllocationBar keyboard focus and popover interactions', () => {
     expect(screen.queryByTestId('allocation-popover')).toBeNull()
   })
 
+  it.each([
+    ['hover', 'armed', (bar: HTMLElement) => fireEvent.mouseEnter(bar)],
+    ['focus', 'armed', (bar: HTMLElement) => fireEvent.focus(bar)],
+    ['hover', 'dragging', (bar: HTMLElement) => fireEvent.mouseEnter(bar)],
+    ['focus', 'dragging', (bar: HTMLElement) => fireEvent.focus(bar)],
+  ])('suppresses %s while a pointer gesture is %s', async (_, phase, openPopover) => {
+    const allocation = await createAllocation()
+    render(
+      <AllocationBar
+        bar={barFor(allocation)}
+        geom={GEOM}
+        indexAtClientX={indexAtClientX}
+        onEdit={vi.fn()}
+      />
+    )
+    const bar = screen.getByTestId('allocation-bar')
+    openPopover(bar)
+    expect(screen.getByTestId('allocation-popover')).toBeInTheDocument()
+
+    fireEvent.pointerDown(bar, { clientX: 5, button: 0, pointerId: 1 })
+    const releaseX = phase === 'dragging' ? 9 : 5
+    fireEvent.pointerMove(document, { clientX: releaseX, pointerId: 1 })
+    expect(useStore.getState().draggingAllocationId).toBe(
+      phase === 'dragging' ? allocation.id : null
+    )
+    openPopover(bar)
+
+    // During a drag, the preview hides the popover even if it was reopened.
+    // Releasing the pointer proves the hover or focus did not leave it open.
+    expect(screen.queryByTestId('allocation-popover')).toBeNull()
+    fireEvent.pointerUp(document, { clientX: releaseX, button: 0, pointerId: 1 })
+    expect(useStore.getState().draggingAllocationId).toBeNull()
+    expect(screen.queryByTestId('allocation-popover')).toBeNull()
+
+    openPopover(bar)
+    expect(screen.getByTestId('allocation-popover')).toBeInTheDocument()
+  })
+
   describe('Escape closes the focus popover (keyboard accessibility)', () => {
     it('gets visible popover separators from the message catalogue', async () => {
       const projectClientMessage = vi.spyOn(m, 'scheduler_bar_pop_project_client')

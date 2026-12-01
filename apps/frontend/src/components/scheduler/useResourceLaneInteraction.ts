@@ -1,11 +1,38 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import type { ID, ISODate } from '@capacitylens/shared/types/entities'
 import type { ColumnGeometry } from './columnGeometry'
 import type { DayState } from './schedulerModel'
 
 const DRAW_THRESHOLD_PX = 4
-type DrawSpan = { a: number; b: number }
+interface Drawing {
+  phase: 'drawing'
+  a: number
+  b: number
+  startX: number
+  pointerId: number
+}
+
+type DrawState = { phase: 'idle' } | Drawing
+
+type DrawAction =
+  { type: 'start'; drawing: Drawing } | { type: 'move'; end: number } | { type: 'end' }
+
+const IDLE_DRAW: DrawState = { phase: 'idle' }
+
+function reduceDraw(state: DrawState, action: DrawAction): DrawState {
+  switch (action.type) {
+    case 'start':
+      return action.drawing
+    case 'move':
+      return state.phase === 'drawing' && state.b !== action.end
+        ? { ...state, b: action.end }
+        : state
+    case 'end':
+      return IDLE_DRAW
+  }
+}
+
 interface LaneInput {
   resourceId: ID
   days: ISODate[]
@@ -17,8 +44,7 @@ interface GestureInput {
   event: ReactPointerEvent
   laneRef: RefObject<HTMLDivElement | null>
   latestInputRef: RefObject<LaneInput>
-  semanticGenerationRef: RefObject<number>
-  setDraw: (value: DrawSpan | null | ((previous: DrawSpan | null) => DrawSpan | null)) => void
+  dispatchDraw: (action: DrawAction) => void
   teardownRef: RefObject<(() => void) | null>
 }
 
@@ -51,21 +77,25 @@ function finishGesture(
 }
 
 function beginGesture(input: GestureInput) {
-  const { event, laneRef, latestInputRef, semanticGenerationRef, setDraw, teardownRef } = input
+  const { event, laneRef, latestInputRef, dispatchDraw, teardownRef } = input
   const laneInput = latestInputRef.current
   if (!laneInput.onDraw || event.button !== 0 || teardownRef.current) return
-  const isOtherPointer = (next: PointerEvent) =>
-    Number.isFinite(next.pointerId) && next.pointerId !== event.pointerId
-  const startX = event.clientX
-  const startGeneration = semanticGenerationRef.current
-  const startIndex = resolveCurrentIndex(laneInput, laneRef, startX)
+  const startIndex = resolveCurrentIndex(laneInput, laneRef, event.clientX)
   if (laneInput.dayStates[startIndex]?.creationBlocked) return
-  setDraw({ a: startIndex, b: startIndex })
+  const drawing: Drawing = {
+    phase: 'drawing',
+    a: startIndex,
+    b: startIndex,
+    startX: event.clientX,
+    pointerId: event.pointerId,
+  }
+  dispatchDraw({ type: 'start', drawing })
+  const isOtherPointer = (next: PointerEvent) =>
+    Number.isFinite(next.pointerId) && next.pointerId !== drawing.pointerId
   const moveDraw = (next: PointerEvent) => {
     if (isOtherPointer(next)) return
-    if (semanticGenerationRef.current !== startGeneration) return cancel()
     const end = resolveCurrentIndex(latestInputRef.current, laneRef, next.clientX)
-    setDraw((previous) => (previous?.b === end ? previous : { a: startIndex, b: end }))
+    dispatchDraw({ type: 'move', end })
   }
   const detach = () => {
     document.removeEventListener('pointermove', moveDraw)
@@ -76,13 +106,12 @@ function beginGesture(input: GestureInput) {
   }
   const cancel = () => {
     detach()
-    setDraw(null)
+    dispatchDraw({ type: 'end' })
   }
   const endDraw = (next: PointerEvent) => {
     if (isOtherPointer(next)) return
     cancel()
-    if (semanticGenerationRef.current !== startGeneration) return
-    finishGesture(latestInputRef.current, { laneRef, startX, event: next })
+    finishGesture(latestInputRef.current, { laneRef, startX: drawing.startX, event: next })
   }
   const cancelDraw = (next: PointerEvent) => {
     if (!isOtherPointer(next)) cancel()
@@ -100,18 +129,20 @@ function beginGesture(input: GestureInput) {
 /** Coordinates lane drawing gestures and drag state for one resource. */
 export function useResourceLaneInteraction(input: LaneInput) {
   const laneRef = useRef<HTMLDivElement>(null)
-  const [draw, setDraw] = useState<DrawSpan | null>(null)
+  const [draw, dispatchDraw] = useReducer(reduceDraw, IDLE_DRAW)
   const [hoverDay, setHoverDay] = useState<number | null>(null)
   const teardownRef = useRef<(() => void) | null>(null)
   const latestInputRef = useRef(input)
-  const semanticGenerationRef = useRef(0)
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestInputRef.current = input
   }, [input])
-  useEffect(() => {
-    semanticGenerationRef.current += 1
+  useLayoutEffect(() => {
+    // The span indexes the previous calendar, so remove it before the new layout paints.
+    if (!teardownRef.current) return
+    teardownRef.current()
+    dispatchDraw({ type: 'end' })
   }, [input.days, input.geometry, input.resourceId])
-  useEffect(() => () => teardownRef.current?.(), [])
+  useLayoutEffect(() => () => teardownRef.current?.(), [])
   const indexAt = useCallback(
     (clientX: number) => {
       const rect = laneRef.current?.getBoundingClientRect()
@@ -120,7 +151,7 @@ export function useResourceLaneInteraction(input: LaneInput) {
     [input.geometry]
   )
   const startDraw = (event: ReactPointerEvent) =>
-    beginGesture({ event, laneRef, latestInputRef, semanticGenerationRef, setDraw, teardownRef })
+    beginGesture({ event, laneRef, latestInputRef, dispatchDraw, teardownRef })
   const trackHoverDay = (event: ReactPointerEvent) => {
     if (!input.onDraw || event.pointerType !== 'mouse' || event.buttons !== 0) return
     const index = indexAt(event.clientX)
@@ -135,7 +166,7 @@ export function useResourceLaneInteraction(input: LaneInput) {
   }
   return {
     laneRef,
-    draw,
+    draw: draw.phase === 'drawing' ? draw : null,
     hoverDay,
     indexAt,
     onPointerDown: startDraw,

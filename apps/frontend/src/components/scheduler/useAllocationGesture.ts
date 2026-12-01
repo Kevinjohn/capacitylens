@@ -490,10 +490,10 @@ export function useAllocationGesture({
   const scheduleFocus = useAllocationFocus(gridRoot)
   // Read store actions at call time because handlers commit against live state.
   const setDragging = (id: ID | null) => useStore.getState().setDraggingAllocation(id)
-  const { onPointerDown: armPointerGesture } = useDragResize({
+  const { onPointerDown: armPointerGesture, getPhase } = useDragResize({
     indexAtClientX,
+    onDragStart: () => setDragging(allocationId),
     onPreview: (input) => {
-      if (!preview) setDragging(allocationId)
       const result = previewGesture({ bar, lanes: lanesRef.current, input })
       setPreview(result.preview)
       if (result.dropTarget !== undefined) setDropTarget(result.dropTarget)
@@ -533,6 +533,7 @@ export function useAllocationGesture({
 
   return {
     isBlocks,
+    getPhase,
     dragging: preview !== null,
     left,
     width,

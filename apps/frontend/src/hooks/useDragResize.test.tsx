@@ -6,6 +6,7 @@ import type { DragMode } from '@/lib/gestureMath'
 
 interface HarnessProps {
   indexAtClientX?: (clientX: number) => number
+  onDragStart?: () => void
   onPreview?: (input: DragResizePreviewInput) => void
   onCommit: (
     mode: DragMode,
@@ -18,6 +19,7 @@ interface HarnessProps {
 
 function Harness({
   indexAtClientX = (x) => Math.floor(x / 48),
+  onDragStart,
   onPreview = vi.fn(),
   onCommit,
   onClick,
@@ -25,6 +27,7 @@ function Harness({
 }: HarnessProps) {
   const { onPointerDown } = useDragResize({
     indexAtClientX,
+    ...(onDragStart ? { onDragStart } : {}),
     onPreview,
     onCommit,
     ...(onClick ? { onClick } : {}),
@@ -63,6 +66,31 @@ beforeEach(() => {
 })
 
 describe('useDragResize', () => {
+  it('starts each drag once at the threshold before emitting any previews', () => {
+    const onDragStart = vi.fn()
+    const onPreview = vi.fn()
+    render(<Harness onCommit={vi.fn()} onDragStart={onDragStart} onPreview={onPreview} />)
+    const body = screen.getByTestId('body')
+
+    fireEvent.pointerDown(body, { clientX: 0, button: 0, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 3, pointerId: 1 })
+    expect(onDragStart).not.toHaveBeenCalled()
+    expect(onPreview).not.toHaveBeenCalled()
+
+    fireEvent.pointerMove(document, { clientX: 4, pointerId: 1 })
+    expect(onDragStart).toHaveBeenCalledExactlyOnceWith()
+    expect(onDragStart).toHaveBeenCalledBefore(onPreview)
+    fireEvent.pointerMove(document, { clientX: 48, pointerId: 1 })
+    fireEvent.pointerMove(document, { clientX: 1, pointerId: 1 })
+    fireEvent.pointerUp(document, { clientX: 1, button: 0, pointerId: 1 })
+    expect(onDragStart).toHaveBeenCalledTimes(1)
+    expect(onPreview).toHaveBeenCalledTimes(3)
+
+    fireEvent.pointerDown(body, { clientX: 0, button: 0, pointerId: 2 })
+    fireEvent.pointerMove(document, { clientX: 4, pointerId: 2 })
+    expect(onDragStart).toHaveBeenCalledTimes(2)
+  })
+
   it('(a) pointerDown on the body + pointermove >4px + pointerup calls onCommit with mode "move" and deltaDays=1 for 48px', () => {
     const onCommit = vi.fn()
     const onClick = vi.fn()

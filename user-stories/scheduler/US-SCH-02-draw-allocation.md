@@ -18,6 +18,7 @@ As an Editor, I want to draw a date range on an empty resource lane so that I ca
 - The form uses that resource. Hours and external-party forms retain the literal **Start Date** and **End**. For tracked resources in Days or Blocks, **Days over** counts working days in the drawn span and the form computes the end. That can shorten a span drawn through a trailing non-working day.
 
 - A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
+- Changing the visible dates, column geometry or lane resource cancels an active draw and removes its preview immediately.
 
 ## User flow
 
@@ -35,7 +36,7 @@ flowchart TD
   Grid["SchedulerGridRow supplies onDraw for planning writers"] --> Down["beginGesture checks primary pointer and creationBlocked"]
   Down -->|blocked or no callback| None["No drawing or form"]
   Down --> Preview["GestureLayers shows selected span"]
-  Preview -->|Escape, pointer cancel or geometry changes| None
+  Preview -->|Escape, pointer cancel or lane layout changes| None
   Preview --> Up["finishGesture rechecks pointer-down day and returns click date or sorted inclusive span"]
   Up -->|blocked| None
   Up --> Open["openDrawDialog checks the proposed first Work date"]
@@ -51,8 +52,8 @@ This flow ends at the seeded `AllocationDialog`. [US-ALL-01](../allocation/US-AL
 
 - [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L174)
 - [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L210)
-- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L34)
-- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L53)
+- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L60)
+- [useResourceLaneInteraction.ts](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L79)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L138)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L39)
