@@ -22,6 +22,7 @@ import type { BaseMail } from '@adonisjs/mail'
 import env from '#start/env'
 import { MailDeliveryService } from '#services/mail_delivery_service'
 import { captureLogs } from '#tests/helpers/data/log_capture'
+import { withdrawApproval } from '#tests/helpers/auth/admission'
 
 test.group('atomic ownership transfer', (group) => {
   /** The field each error of a framework validation failure names. */
@@ -264,7 +265,7 @@ test.group('atomic ownership transfer', (group) => {
     )
   })
 
-  test('an Admin whose admission was revoked is neither offered nor accepted as the next Owner', async ({
+  test('an Admin whose approval was withdrawn is neither offered nor accepted as the next Owner', async ({
     client,
     assert,
     db: dbAssert,
@@ -283,14 +284,8 @@ test.group('atomic ownership transfer', (group) => {
       return members.find((member) => member.userId === adminId)?.ownershipCandidate
     }
     assert.isTrue(await candidate())
-    const revoked = await withSessionCookie(
-      client.visit('api.admission_decisions.store', { userId: adminId }),
-      ownerCookie
-    )
-      .json({ decision: 'revoke' })
-      .send()
-    revoked.assertStatus(200)
-    // Revocation leaves the active Admin membership in place.
+    await withdrawApproval('clark.kent@wayne.example')
+    // A withdrawn approval leaves the active Admin membership in place.
     await dbAssert.assertHas('memberships', {
       scope_id: 'a-studio',
       user_id: adminId,

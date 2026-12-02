@@ -4,8 +4,8 @@ import { AdmissionDecisionService } from '#services/admission/admission_decision
 import { decideAdmissionValidator } from '#validators/admission'
 
 /**
- * An Owner or Admin approves, rejects or revokes a person's admission. The Account Kit authorises
- * every decision; it sends no notification.
+ * An Owner or Admin approves or rejects a person's admission. The Account Kit authorises every
+ * decision; it sends no notification.
  */
 @inject()
 export default class AdmissionDecisionsController {

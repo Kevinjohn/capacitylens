@@ -45,7 +45,7 @@ export class AdmissionDecisionService {
   }
 
   /**
-   * Applies an Owner or Admin admission decision to an account. Account Admission checks the
+   * Applies an Owner or Admin admission decision, approve or decline, to a person asking to join. Account Admission checks the
    * caller's authority before it looks the account up, so a caller without it is refused with 403
    * whether or not the account exists. An approval also grants the company membership, after the
    * decision has committed; if that grant fails the approval still stands and the person's next
@@ -54,7 +54,7 @@ export class AdmissionDecisionService {
   async decide(input: {
     actorId: string | number
     userId: string
-    decision: 'approve' | 'reject' | 'revoke'
+    decision: 'approve' | 'reject'
     /** The request's logger, so a failed grant is reported with its request id. */
     logger: Logger
   }) {

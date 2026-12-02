@@ -223,8 +223,11 @@ and the tests, not here.
   person enters directly. An operator invitation, or one whose inviter could no longer send it
   (demoted, suspended or no longer admitted), leaves the person to request admission; an uninvited
   sign-up always does. A person who is signed in but not
-  admitted reaches only the limited screens, which show the step that applies. Approval, rejection
-  and revocation are enforced on the next request; nothing is pushed to the browser. An Owner or
+  admitted reaches only the limited screens, which show the step that applies. Approval and
+  rejection are enforced on the next request; nothing is pushed to the browser. Approval is for
+  joining: nobody withdraws a member's approval, and Suspend is the one way to cut off a member.
+  The decision route has no `revoke`, and CapacityLens does not register Account Admission's
+  `admission:revoke` command (#2744). An Owner or
   Admin's approval also grants the membership, with the invited role or Viewer; if that grant
   fails, the person's next session check makes it. An admitted person still without a membership
   (operator-granted evidence, an operator approval, or an approver deleted before the retry) joins
@@ -318,8 +321,8 @@ does not inherit them.
   `POST` and `DELETE /api/v1/auth/session`, sign-up and account deletion are `POST` and
   `DELETE /api/v1/auth/account`. The verb-path URLs were removed before the first beta, with no
   redirects or aliases (#2644 K2). An Owner or Admin's admission decision is one route,
-  `POST /api/v1/admission/requests/:userId/decisions`, whose body names `approve`, `reject` or
-  `revoke`: the three share one service call and one refusal set, and a person's record takes
+  `POST /api/v1/admission/requests/:userId/decisions`, whose body names `approve` or `reject`:
+  the two share one service call and one refusal set, and a person's record takes
   more than one decision over time. Undo, redo and preview keep their paths: each names the
   thing the request creates.
 - Planning entities, companies and users have string primary keys; the browser mints the id of

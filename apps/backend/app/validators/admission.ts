@@ -16,8 +16,11 @@ export const admissionQueryValidator = vine.create({
     .optional(),
 })
 
-/** An admission decision names the account in its route and the decision in its body. */
+/**
+ * An admission decision names the account in its route and the decision in its body. Approval is
+ * for joining: there is no withdrawal, because Suspend is the one way to cut off a member.
+ */
 export const decideAdmissionValidator = vine.create({
-  decision: vine.enum(['approve', 'reject', 'revoke']),
+  decision: vine.enum(['approve', 'reject']),
   params: vine.object({ userId: userIdParam() }),
 })

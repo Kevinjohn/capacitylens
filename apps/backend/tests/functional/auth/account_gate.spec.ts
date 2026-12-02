@@ -207,7 +207,7 @@ test.group('account gate', (group) => {
     const listed = await get(client.visit('api.admission_requests.index'))
     listed.assertStatus(403)
     const limited = [listed]
-    for (const decision of ['approve', 'reject', 'revoke'] as const) {
+    for (const decision of ['approve', 'reject'] as const) {
       limited.push(
         await signedInAs(client.visit('api.admission_decisions.store', { userId: ownerId }), user)
           .json({ decision })
