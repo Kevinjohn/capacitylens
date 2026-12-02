@@ -39,7 +39,7 @@ export interface TableSchema {
 /** One way a table built by the app migrations differs from the same table built by the stubs. */
 export interface SchemaDifference {
   table: string
-  aspect: 'table' | 'column' | 'index' | 'foreign key' | 'check'
+  aspect: 'table' | 'column' | 'index' | 'foreign key' | 'check' | 'option'
   item: string
   /** The stub side's value, or `null` when the stub side lacks the item. */
   stub: string | null
