@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -146,18 +147,12 @@ test.group('password sign-in and sessions', (group) => {
     })
     await expectStatus(planning(client, unconfirmed.cookie), 200)
 
-    await db
-      .from('account_admissions')
-      .where('user_id', userId)
-      .update({ approval_status: 'revoked' })
+    await admission.operator.revoke({ email })
     await expectStatus(planning(client, unconfirmed.cookie), 403)
     const limited = await signedInAs(client.visit('api.session.show'), user).send()
     assert.isFalse(limited.body().data.admission.admitted)
 
-    await db
-      .from('account_admissions')
-      .where('user_id', userId)
-      .update({ approval_status: 'approved' })
+    await admission.operator.approve({ email })
     await db.from('memberships').where('user_id', userId).update({ status: 'suspended' })
     await expectStatus(planning(client, unconfirmed.cookie), 403)
     assert.lengthOf(await dismissals(), 0)

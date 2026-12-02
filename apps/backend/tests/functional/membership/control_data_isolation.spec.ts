@@ -7,6 +7,7 @@ import { seed } from '@capacitylens/shared/data/seed'
 import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { UserFactory } from '#database/factories/user_factory'
 import { DateTime } from 'luxon'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 
 test.group('membership control-data isolation', (group) => {
   group.setup(() => freshDatabase())
@@ -57,18 +58,18 @@ test.group('membership control-data isolation', (group) => {
       created_at: stamp,
       updated_at: stamp,
     })
+    // Invitation evidence is written directly: this installation's admission config refuses it
+    // through admission.operator, and the test needs it present to prove export leaves it out.
     await db.table('account_admissions').insert({
       user_id: 'u-control-isolation',
       invited_email: 'clark.kent@wayne.example',
       invited_role: 'viewer',
       invitation_source: 'operator',
       invitation_recorded_at: stamp,
-      approval_status: 'approved',
-      approval_actor_kind: 'operator',
-      approval_decided_at: stamp,
       created_at: stamp,
       updated_at: stamp,
     })
+    await admission.operator.approve({ email: 'clark.kent@wayne.example' })
     await db.table('password_reset_tokens').insert({
       tokenable_id: 'u-control-isolation',
       email: 'clark.kent@wayne.example',
