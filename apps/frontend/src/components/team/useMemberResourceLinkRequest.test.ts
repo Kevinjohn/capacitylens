@@ -17,6 +17,7 @@ const member: TeamMember = {
   signInConfirmed: null,
   isSelf: false,
   ownershipCandidate: false,
+  needsApproval: false,
   manage: true,
   resourceLink: null,
 }

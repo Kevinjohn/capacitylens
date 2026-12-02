@@ -55,6 +55,7 @@ function member({
     signInConfirmed: null,
     isSelf: userId === 'bruce',
     ownershipCandidate,
+    needsApproval: false,
     resourceLink: null,
   }
 }

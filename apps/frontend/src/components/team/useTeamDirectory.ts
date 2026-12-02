@@ -62,6 +62,11 @@ export function teamMembersQueryKey(scope: ApiQueryScope, companyId: string | nu
   )
 }
 
+/** The Waiting for approval query key for a scope; Members refreshes it after Approve access. */
+export function admissionRequestsQueryKey(scope: ApiQueryScope) {
+  return buildScopeQueryKey(scope, api.api.admissionRequests.index.queryOptions().queryKey)
+}
+
 /** Shared query options for the company members list, scoped to the active identity. */
 export function teamMembersQueryOptions(
   scope: ApiQueryScope,

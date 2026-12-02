@@ -55,7 +55,7 @@ Before the app opens, the sign-in checks show the first step that applies.
 - **Waiting for access.** If **Ask for access** is offered, select it and wait for an Owner or Admin.
   Select **Check again** after their decision. The same heading appears with a refusal message if
   your address is outside an allowed domain, you lack invitation evidence, or an Owner or Admin
-  declined or withdrew approval. Follow the message or ask an Owner or Admin about their decision.
+  declined your request or paused your access. Follow the message or ask an Owner or Admin about their decision.
 - **Join the company.** You are approved but not yet a member, for example after the installer
   approved you or recorded an invitation for an existing sign-in. Select **Join company** to join with the invited role, or
   as a Viewer when none was recorded.

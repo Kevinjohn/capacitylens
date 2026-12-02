@@ -39,6 +39,7 @@ function makeMember(
     signInConfirmed: null,
     isSelf: userId === 'me',
     ownershipCandidate: false,
+    needsApproval: false,
     resourceLink: normalizeLink(resourceLink),
   }
 }

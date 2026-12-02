@@ -30,6 +30,7 @@ function makeDirectory(
         signInConfirmed: null,
         isSelf: false,
         ownershipCandidate: false,
+        needsApproval: false,
         resourceLink: resourceLink
           ? { resourceName: null, resourceStatus: 'active', ...resourceLink }
           : null,

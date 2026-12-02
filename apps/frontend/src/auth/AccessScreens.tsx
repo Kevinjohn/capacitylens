@@ -152,9 +152,12 @@ function AdmissionStep({
   if (admission?.invitationMissing) {
     return <p className="text-sm">{m.limited_admission_invitation()}</p>
   }
-  const refused =
-    admission?.approvalStatus === 'rejected' || admission?.approvalStatus === 'revoked'
-  if (refused) return <p className="text-sm">{m.limited_admission_refused()}</p>
+  if (admission?.approvalStatus === 'rejected') {
+    return <p className="text-sm">{m.limited_admission_declined()}</p>
+  }
+  if (admission?.approvalStatus === 'revoked') {
+    return <p className="text-sm">{m.limited_admission_paused()}</p>
+  }
   return (
     <>
       <p className="text-sm">

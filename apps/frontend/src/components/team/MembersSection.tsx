@@ -99,6 +99,7 @@ type MemberTableDependencies = Pick<
   | 'setOpenMenuFor'
   | 'setRoleEdit'
   | 'chooseMemberAction'
+  | 'approveAccess'
   | 'getResourceLinkRequest'
   | 'activeCompanyId'
   | 'resourceCandidates'
@@ -189,6 +190,7 @@ function MembersTable({
               setOpenMenuFor={memberActions.setOpenMenuFor}
               setRoleEdit={memberActions.setRoleEdit}
               chooseMemberAction={memberActions.chooseMemberAction}
+              approveAccess={memberActions.approveAccess}
               linkedResourceIds={linkedResourceIds}
               resourceCandidates={memberActions.resourceCandidates}
               companyId={memberActions.activeCompanyId}

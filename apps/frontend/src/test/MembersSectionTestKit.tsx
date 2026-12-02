@@ -28,7 +28,7 @@ interface ConfirmMemberActionInput {
 /** A member response as the access tests send it: the registry's member, any field but the id and role optional. */
 export type RawMember = Partial<TeamMember> & Pick<TeamMember, 'userId' | 'role'>
 
-/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin. */
+/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin; `needsApproval` to false. */
 export function makeRawMember(
   overrides: Partial<RawMember> & { userId: string; role: RawMember['role'] }
 ): RawMember {
@@ -41,6 +41,8 @@ export function makeRawMember(
     manage: overrides.isSelf !== true && overrides.role !== 'owner',
     // The server's answer for an admitted member: every active Admin may receive ownership.
     ownershipCandidate: overrides.role === 'admin' && (overrides.status ?? 'active') === 'active',
+    // The server's answer while the member's admission approval stands.
+    needsApproval: false,
     ...overrides,
   }
 }

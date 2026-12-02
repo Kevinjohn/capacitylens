@@ -11,7 +11,7 @@ As an eligible signed-in person, I want to request admission and check the decis
 ## Acceptance criteria
 
 - A person who accepted an Owner or Admin's invitation never sees this screen: acceptance records the inviter's approval.
-- The limited screen shows a domain refusal first, then a decline or withdrawal. These states offer **Sign out** and the relevant access message.
+- The limited screen shows a domain refusal first, then a decline or withdrawal. These states offer **Sign out** and the relevant access message. A decline reads **Your request to join this company was declined. Ask an Owner or Admin if you think this is a mistake.** A withdrawn approval reads **Your access to this company is paused. Ask an Owner or Admin to approve it again.**
 - An eligible person sees **Ask for access** and **Check again**. Once requested, the waiting message and **Check again** remain. A failed request shows an error.
 - Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. An Owner or Admin's approval also grants the membership, so **Check again** opens the company; if that grant failed, **Check again** grants it. After an operator approval, the next step depends on their [current membership or installation setup](../account/US-ACCOUNT-09-limited-access.md#user-flow).
 
