@@ -1060,7 +1060,7 @@
   "ownership_transfer_close": "Close",
   "ownership_transfer_nominee_label": "Next Owner",
   "ownership_transfer_nominee_placeholder": "Choose an active Admin",
-  "ownership_transfer_no_candidates": "There is no other Admin to hand the company to. Make someone an Admin first.",
+  "ownership_transfer_no_candidates": "No Admin can take ownership. Make someone an Admin, or approve an Admin whose access was revoked.",
   "ownership_transfer_submit": "Transfer ownership",
   "ownership_transfer_working": "Transferring ownership…",
   "ownership_transfer_confirmation": "This takes effect immediately: the selected Admin becomes Owner, and you become an Admin.",

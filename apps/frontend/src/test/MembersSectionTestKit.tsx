@@ -13,6 +13,7 @@ import type { AuthContextValue } from '@/auth/authContext'
 import { DEFAULT_COMPANY_ID, jsonResponse } from '@/test/fixtures'
 import { readFetchRequest } from '@/test/fetchRequests'
 import type { FetchRequest } from '@/test/fetchRequests'
+import type { TeamMember } from '@/account/teamAccessTypes'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
 import { MembersSection } from '@/components/team/MembersSection'
@@ -24,26 +25,10 @@ interface ConfirmMemberActionInput {
   confirmationName: RegExp | string
 }
 
-/** Unnormalized member response used by access tests. */
-export interface RawMember {
-  userId: string
-  role: 'owner' | 'admin' | 'editor' | 'viewer'
-  status?: string
-  manage?: boolean
-  createdAt?: string
-  signInConfirmed?: boolean | null
-  name?: string | null
-  email?: string | null
-  isSelf?: boolean
-  resourceLink?: {
-    resourceId: string
-    revision: string
-    resourceName?: string | null
-    resourceStatus: 'active' | 'archived'
-  } | null
-}
+/** A member response as the access tests send it: the registry's member, any field but the id and role optional. */
+export type RawMember = Partial<TeamMember> & Pick<TeamMember, 'userId' | 'role'>
 
-/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner. */
+/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin. */
 export function makeRawMember(
   overrides: Partial<RawMember> & { userId: string; role: RawMember['role'] }
 ): RawMember {
@@ -54,6 +39,8 @@ export function makeRawMember(
     email: `${overrides.userId}@x.io`,
     isSelf: false,
     manage: overrides.isSelf !== true && overrides.role !== 'owner',
+    // The server's answer for an admitted member: every active Admin may receive ownership.
+    ownershipCandidate: overrides.role === 'admin' && (overrides.status ?? 'active') === 'active',
     ...overrides,
   }
 }

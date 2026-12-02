@@ -502,7 +502,12 @@ describe('MembersSection — member lifecycle', () => {
                   role: 'editor',
                   name: 'Clark Kent',
                   resourceLink: linked
-                    ? { resourceId: resource.id, revision: 'rev-2', resourceStatus: 'active' }
+                    ? {
+                        resourceId: resource.id,
+                        revision: 'rev-2',
+                        resourceName: null,
+                        resourceStatus: 'active',
+                      }
                     : null,
                 }),
               ],

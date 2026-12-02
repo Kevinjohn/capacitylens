@@ -46,11 +46,7 @@ function useOwnerDirectory({
   const query = useQuery(teamMembersQueryOptions(scope, companyId, available && companyId !== null))
   const members = query.isSuccess ? query.data.members : EMPTY_MEMBERS
   const candidates = useMemo(
-    () =>
-      members.filter(
-        (member) =>
-          member.role === 'admin' && member.status === 'active' && member.userId !== userId
-      ),
+    () => members.filter((member) => member.ownershipCandidate && member.userId !== userId),
     [members, userId]
   )
   const error = readDirectoryError(query.error)
