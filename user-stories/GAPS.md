@@ -112,7 +112,8 @@ The matrix keeps every historical story discoverable by status.
   current menu action.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
-  describe those rendered actions rather than inventing a button from the admission record’s revoked state.
+  describe those rendered actions. **Members** offers **Approve access** for a member whose approval is
+  not granted ([US-TEAM-06](team/US-TEAM-06-change-membership.md)); nothing withdraws an approval.
 
 ## Coverage omissions addressed
 
