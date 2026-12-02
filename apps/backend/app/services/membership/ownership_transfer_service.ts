@@ -105,7 +105,7 @@ export class OwnershipTransferService {
         // A revoked Admin keeps the membership but is refused on every admitted route, so as Owner
         // they could not act and the former Owner could not re-approve them.
         if (!(await admission.isAdmitted(toUserId, trx))) {
-          throw new TargetIneligibleException('Target is no longer an active Admin.')
+          throw new TargetIneligibleException("Target's access is not approved.")
         }
         // The package checks only the actor and nominee, so a second stored Owner would survive it.
         const owners = await trx

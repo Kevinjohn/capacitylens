@@ -311,6 +311,7 @@ test.group('atomic ownership transfer', (group) => {
       .json({ toUserId: adminId, confirmationId })
       .send()
     refused.assertStatus(409)
+    assert.equal(firstError(refused).message, "Target's access is not approved.")
     await dbAssert.assertHas('memberships', {
       scope_id: 'a-studio',
       user_id: ownerId,
