@@ -7,6 +7,7 @@ import type { TestContext } from '@japa/runner/core'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import app from '@adonisjs/core/services/app'
+import logger from '@adonisjs/core/services/logger'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import { AuditService } from '#services/audit_service'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
@@ -260,6 +261,44 @@ test.group('admission and membership completion', (group) => {
     )
     assert.equal(await planningRevision(), before + 1)
     await expectStatus(planning(api, user), 200)
+  })
+
+  test('a missed grant whose approving Admin was deleted is logged and left to the membership step', async ({
+    client: api,
+    db: dbAssert,
+    assert,
+    swap,
+    cleanup,
+  }) => {
+    await company()
+    const adminId = await createIdentity('diana.prince@wayne.example')
+    await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
+    const userId = await invitedIdentity('editor')
+    const adminUser = await User.findOrFail(adminId)
+    await approveWithFailedGrant({ client: api, assert, swap, db: dbAssert }, adminUser, userId)
+    // The Admin leaves the company and deletes their account before the person signs in again.
+    await db.from('memberships').where('user_id', adminId).delete()
+    await db.from('users').where('id', adminId).delete()
+    await dbAssert.assertHas('account_admissions', {
+      user_id: userId,
+      approval_actor_kind: 'user',
+      approval_actor_id: null,
+    })
+    // An operator approval records no approver either, and is not a missed grant.
+    const operatorApprovedId = await createIdentity('barry.allen@wayne.example')
+    const warn = mock.method(logger, 'warn')
+    cleanup(() => warn.mock.restore())
+
+    for (const id of [operatorApprovedId, userId]) {
+      const me = await as(await User.findOrFail(id)).get(api.visit('api.session.show'))
+      me.assertStatus(200)
+      assert.isTrue(me.body().data.membershipRequired)
+      await dbAssert.assertMissing('memberships', { user_id: id })
+    }
+    assert.deepEqual(
+      warn.mock.calls.map((call) => (call.arguments[0] as { code?: string }).code),
+      ['ADMISSION_MEMBERSHIP_RETRY_APPROVER_DELETED']
+    )
   })
 
   test('concurrent session reads after a failed grant create one membership', async ({
