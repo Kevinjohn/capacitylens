@@ -21,8 +21,8 @@ export default class extends BaseSchema {
         .defaultTo('activation')
         .checkIn(['activation', 'email_change'], 'email_verification_tokens_purpose_check')
       table.string('hash', 64).notNullable().unique()
-      table.timestamp('expires_at', { useTz: true }).notNullable()
-      table.timestamp('created_at', { useTz: true }).notNullable()
+      table.timestamp('expires_at', { useTz: true, precision: 3 }).notNullable()
+      table.timestamp('created_at', { useTz: true, precision: 3 }).notNullable()
     })
   }
 

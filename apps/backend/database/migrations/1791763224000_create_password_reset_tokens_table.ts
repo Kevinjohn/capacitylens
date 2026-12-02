@@ -15,8 +15,8 @@ export default class extends BaseSchema {
         .onDelete('CASCADE')
       table.string('email', 254).notNullable()
       table.string('hash', 64).notNullable().unique()
-      table.timestamp('expires_at', { useTz: true }).notNullable()
-      table.timestamp('created_at', { useTz: true }).notNullable()
+      table.timestamp('expires_at', { useTz: true, precision: 3 }).notNullable()
+      table.timestamp('created_at', { useTz: true, precision: 3 }).notNullable()
     })
   }
 
