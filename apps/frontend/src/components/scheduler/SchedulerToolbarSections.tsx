@@ -26,9 +26,8 @@ interface ChromeProps {
   canEdit: boolean
   canUndo: boolean
   canRedo: boolean
-  undo: StoreState['undoPlanning']
-  redo: StoreState['redoPlanning']
-  runHistoryAction: (action: () => Promise<unknown>) => void
+  undo: () => void
+  redo: () => void
   filtersOpen: boolean
   setFiltersOpen: (value: boolean | ((open: boolean) => boolean)) => void
 }
@@ -69,7 +68,7 @@ export function SchedulerToolbarChrome(props: ChromeProps) {
               <Button
                 size="icon-sm"
                 variant="outline"
-                onClick={() => props.runHistoryAction(props.undo)}
+                onClick={props.undo}
                 disabled={!props.canUndo}
                 aria-label={m.scheduler_undo()}
                 title={m.scheduler_undo_title({ shortcut: buildUndoShortcut() })}
@@ -80,7 +79,7 @@ export function SchedulerToolbarChrome(props: ChromeProps) {
               <Button
                 size="icon-sm"
                 variant="outline"
-                onClick={() => props.runHistoryAction(props.redo)}
+                onClick={props.redo}
                 disabled={!props.canRedo}
                 aria-label={m.scheduler_redo()}
                 title={m.scheduler_redo_title({ shortcut: buildRedoShortcut() })}

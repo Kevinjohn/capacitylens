@@ -104,6 +104,37 @@ describe('AppShell undo/redo keyboard', () => {
     }
   })
 
+  it('announces a completed shortcut undo and warns when the step has expired', async () => {
+    useStore.getState().setHydrated(true)
+    renderAppShell({})
+    const { undoPlanning } = useStore.getState()
+    try {
+      act(() => useStore.setState({ undoPlanning: async () => true }))
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true }))
+      })
+      await waitFor(() =>
+        expect(useStore.getState().notice).toEqual({ message: 'Change undone.', tone: 'info' })
+      )
+
+      act(() =>
+        useStore.setState({
+          undoPlanning: () =>
+            Promise.reject(
+              new PlanningCacheError('There is nothing to undo.', 'E_EMPTY_HISTORY', 409)
+            ),
+        })
+      )
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true }))
+      })
+      await waitFor(() => expect(useStore.getState().notice?.tone).toBe('warning'))
+      expect(useStore.getState().notice?.message).toMatch(/^Nothing was undone\. .* two hours/)
+    } finally {
+      useStore.setState({ undoPlanning })
+    }
+  })
+
   it('leaves sidebar, history and palette shortcuts to the mounted setup confirmation', async () => {
     const originalFetch = fetch
     vi.stubGlobal(

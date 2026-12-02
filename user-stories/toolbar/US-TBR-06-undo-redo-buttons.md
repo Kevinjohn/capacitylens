@@ -17,7 +17,9 @@ As an Editor, I want toolbar Undo and Redo controls so that I can reverse or rea
 - **Undo** and **Redo** reverse and reapply eligible acknowledged planning changes. They are shown only for writers. A direction is enabled when planning is ready and the server last reported an available step for this page’s history.
 - Each history entry is available for two hours after its change is committed. Undo creates a fresh redo entry with its own two-hour lifetime. Expired entries, older entries without a commit timestamp and every entry beneath one of them in the same direction are silently omitted when the server reads history; the fresh entries above them stay available.
 - History belongs to the current page, signed-in session and company revision. Up to 50 entries are retained for the last writer. A same-revision re-read can keep them. Reloading, a different writer or lost acknowledgement can end the sequence. Client history availability can disappear while an obsolete server record remains. The server discards history for changes it cannot reverse, privacy, code-name or activity-kind changes that clear recovery, anonymisation and import.
-- A 401 drops planning scope and rechecks sign-in. Other definite refusals start a read to reconcile history availability. A stale revision, 409 or 403 can reconcile without a visible notice: the toolbar suppresses its toast and the refresh can clear the shell refusal. Other errors can have a caller notice. Only eligible refused steps trigger server-side cleanup. A lost/invalid receipt or reused mutation identity can leave the result uncertain, so the application reads without replay and asks the user to check the current plan.
+- A completed step shows a short toast: “Change undone.” or “Change redone.”
+- When the server no longer holds the step (`E_EMPTY_HISTORY`, usually because the entry is more than two hours old), a warning toast says nothing was undone or redone and that a change can be undone for up to two hours; the button then greys out after the refresh.
+- A 401 drops planning scope and rechecks sign-in. Other definite refusals start a read to reconcile history availability. A stale revision, other 409 or 403 can reconcile without a visible notice: the toolbar suppresses its toast and the refresh can clear the shell refusal. Other errors can have a caller notice. Only eligible refused steps trigger server-side cleanup. A lost/invalid receipt or reused mutation identity can leave the result uncertain, so the application reads without replay and asks the user to check the current plan.
 
 ## User flow
 
@@ -26,8 +28,9 @@ flowchart TD
   OPEN["Inspect Undo and Redo on Schedule"] --> READY{"Is that direction available?"}
   READY -->|No, including expired history| DISABLED["Button stays disabled"]
   READY -->|Yes| SELECT["Select Undo or Redo"]
-  SELECT -->|Acknowledged| RESULT["The reversed or reapplied change can appear"]
-  SELECT -->|Stale revision, 409 or 403| SILENT["The latest data and history availability can return silently"]
+  SELECT -->|Acknowledged| RESULT["The reversed or reapplied change can appear with a Change undone or redone toast"]
+  SELECT -->|Step expired| EXPIRED["Warning toast: nothing was undone or redone; two-hour limit"]
+  SELECT -->|Stale revision, other 409 or 403| SILENT["The latest data and history availability can return silently"]
   SELECT -->|Other surfaced refusal| REPORT["The shell or toolbar can show the error. Refreshed data supplies history availability"]
   SELECT -->|Session lost| SIGNIN["App rechecks sign-in"]
   SELECT -->|Unconfirmed| CHECK["Check current planning data before trying again"]
@@ -59,7 +62,9 @@ flowchart TD
   ACCESS -->|Other definite refusal| CACHE["Client reconciles history availability"]
   INPUT --> CACHE
   REFUSE -->|Definite current refusal| CACHE
-  CACHE -->|Stale revision, 409 or 403 and refresh succeeds| QUIET["History availability returns without caller toast"]
+  CACHE -->|E_EMPTY_HISTORY| EXPIRED["runHistoryStepWithNotice shows the expiry warning"]
+  CACHE -->|Stale revision, other 409 or 403 and refresh succeeds| QUIET["History availability returns without caller toast"]
+  ACK --> DONE["runHistoryStepWithNotice shows Change undone or redone"]
   REFUSE -->|Reused identity| UNKNOWN["settleUnconfirmed switches history ID and reads without replay"]
   COMMIT -->|Invalid receipt| UNKNOWN
   UNDO -->|No answer, timeout or server failure| UNKNOWN
@@ -70,7 +75,8 @@ A failed cleanup can itself return a failure after the primary step rolled back.
 
 **Code references:** [planning_undo_controller.ts:15](../../apps/backend/app/controllers/planning_undo_controller.ts#L15) · [planning_redo_controller.ts:15](../../apps/backend/app/controllers/planning_redo_controller.ts#L15) · [planning_history_step_service.ts:23](../../apps/backend/app/services/planning/planning_history_step_service.ts#L23) · [planning_history_service.ts:62](../../apps/backend/app/services/planning/planning_history_service.ts#L62) · [planning_history_service.ts:107](../../apps/backend/app/services/planning/planning_history_service.ts#L107) · [planningCache.ts:622](../../apps/frontend/src/data/planning/planningCache.ts#L622)
 
-- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L14)
+- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L12)
+- [planningHistoryNotice.ts](../../apps/frontend/src/store/planningHistoryNotice.ts#L10)
 - [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L54)
 - [planningReadiness.ts](../../apps/frontend/src/data/planning/planningReadiness.ts#L14)
 - [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L219)

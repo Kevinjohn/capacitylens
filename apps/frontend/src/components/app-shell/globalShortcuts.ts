@@ -2,8 +2,7 @@ import { useEffect } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { m } from '@/i18n'
 import { hasOpenDialog, isTextEntryShortcutOwner } from '@/lib/shortcutFilters'
-import { isShownByPlanningState } from '@/data/planning/planningNotices'
-import { resolveErrorMessage } from '@/lib/errorMessage'
+import { runHistoryStepWithNotice } from '@/store/planningHistoryNotice'
 import { useStore } from '@/store/useStore'
 import type { StoreState } from '@/store/types'
 
@@ -37,11 +36,8 @@ function handleHistoryShortcut(event: KeyboardEvent, input: HistoryShortcutInput
   if (event.isComposing || isTextEntryShortcutOwner(event.target) || hasOpenDialog()) return
   if (useStore.getState().dirtyForm) return
   event.preventDefault()
-  ;(event.shiftKey ? input.redo() : input.undo()).catch((error: unknown) => {
-    if (!isShownByPlanningState(error)) {
-      useStore.getState().setNotice(resolveErrorMessage(error), 'error')
-    }
-  })
+  if (event.shiftKey) runHistoryStepWithNotice('redo', input.redo)
+  else runHistoryStepWithNotice('undo', input.undo)
 }
 
 /** Binds the command-palette and undo/redo keyboard shortcuts. */

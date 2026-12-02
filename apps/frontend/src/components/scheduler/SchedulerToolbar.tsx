@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
 import { useCanEdit } from '@/auth/permissionContext'
 import { isPlanningHistoryReady } from '@/data/planning/planningReadiness'
-import { isShownByPlanningState } from '@/data/planning/planningNotices'
-import { resolveErrorMessage } from '@/lib/errorMessage'
+import { runHistoryStepWithNotice } from '@/store/planningHistoryNotice'
 import { hasActiveFilters, useStore } from '@/store/useStore'
 import { hasDisciplinesEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
@@ -11,18 +10,13 @@ import { buildFilterOptions } from './toolbarFilterOptions'
 import { useToolbarSearch } from './useToolbarSearch'
 
 function useToolbarHistory() {
-  const undo = useStore((state) => state.undoPlanning)
-  const redo = useStore((state) => state.redoPlanning)
+  const undoPlanning = useStore((state) => state.undoPlanning)
+  const redoPlanning = useStore((state) => state.redoPlanning)
   const canUndo = useStore((state) => isPlanningHistoryReady(state.planning, 'undo'))
   const canRedo = useStore((state) => isPlanningHistoryReady(state.planning, 'redo'))
-  const setNotice = useStore((state) => state.setNotice)
-  const runHistoryAction = (action: () => Promise<unknown>) => {
-    action().catch((error: unknown) => {
-      // Surface a rejected toolbar mutation instead of letting it escape its event handler.
-      if (!isShownByPlanningState(error)) setNotice(resolveErrorMessage(error), 'error')
-    })
-  }
-  return { undo, redo, canUndo, canRedo, runHistoryAction }
+  const undo = () => runHistoryStepWithNotice('undo', undoPlanning)
+  const redo = () => runHistoryStepWithNotice('redo', redoPlanning)
+  return { undo, redo, canUndo, canRedo }
 }
 
 /** Exposes date navigation, search, filters, and drawing controls. */
