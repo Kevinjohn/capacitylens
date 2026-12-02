@@ -106,8 +106,10 @@ its next request; they keep their membership and sign in with their password. Yo
 yourself or the Owner this way.
 
 A member whose earlier approval was withdrawn cannot open the company, even with an active
-membership. Their row in **Members** shows **Blocked — needs approval** with an **Approve access**
-button; select it to let them in again. Approving does not restore a suspended membership, and
+membership. Their row in **Members** shows **Blocked — needs approval**. On the row of a member you
+can manage, select **Approve access** to let them in again. Nobody can approve the Owner this way:
+if the Owner's approval was withdrawn, the installer approves them with the `admission:approve`
+command. Approving does not restore a suspended membership, and
 restoring does not approve: a suspended member whose approval was withdrawn shows both
 **Suspended** and **Blocked — needs approval** and needs both **Restore membership** and **Approve
 access**.
