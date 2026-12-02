@@ -64,6 +64,8 @@ function MemberMenuItem({
 interface MemberRowActions {
   busy: boolean
   chooseMemberAction(action: MemberConfirmationAction, member: TeamMember): void
+  /** Approves a member whose admission approval is not granted; never lifts a suspension. */
+  approveAccess(member: TeamMember): Promise<void>
   setRoleEdit: Dispatch<SetStateAction<MemberRoleEdit | null>>
 }
 
@@ -72,7 +74,11 @@ function MemberIdentity({ member }: { member: TeamMember }) {
   let name = member.userId
   if (trimmedName) name = trimmedName
 
-  const statusLabels = member.status === 'suspended' ? [m.settings_member_status_suspended()] : []
+  // Suspension and an approval not granted are separate lockouts; a member may show both.
+  const statusLabels = [
+    ...(member.status === 'suspended' ? [m.settings_member_status_suspended()] : []),
+    ...(member.needsApproval ? [m.settings_member_status_needs_approval()] : []),
+  ]
 
   return (
     <td className="py-2 px-4">
@@ -102,6 +108,7 @@ function MemberPrimaryActions({
   mayTouch,
   busy,
   chooseMemberAction,
+  approveAccess,
   setRoleEdit,
   resourceLink,
   settingsMenu,
@@ -116,6 +123,18 @@ function MemberPrimaryActions({
   return (
     <td className="w-auto py-2 px-4 text-right whitespace-nowrap">
       <div className="flex justify-end gap-1">
+        {member.needsApproval && member.manage && (
+          <Button
+            size="sm"
+            variant="outline"
+            aria-label={m.settings_member_approve_aria({ member: memberLabel })}
+            data-testid="member-approve-access"
+            disabled={busy}
+            onClick={() => void approveAccess(member)}
+          >
+            {m.settings_member_approve()}
+          </Button>
+        )}
         {mayMasquerade && (
           <Button
             size="icon-sm"
@@ -194,18 +213,16 @@ export function MemberRow({
   setOpenMenuFor,
   setRoleEdit,
   chooseMemberAction,
+  approveAccess,
   linkedResourceIds,
   resourceCandidates,
   companyId,
   resourceLinkRequest,
-}: {
+}: MemberRowActions & {
   member: TeamMember
   myRole: Role | undefined
-  busy: boolean
   openMenuFor: string | null
   setOpenMenuFor(value: string | null): void
-  setRoleEdit: Dispatch<SetStateAction<MemberRoleEdit | null>>
-  chooseMemberAction(action: MemberConfirmationAction, member: TeamMember): void
   linkedResourceIds: ReadonlySet<string>
   resourceCandidates: readonly { resourceId: string; label: string }[]
   companyId: string | null
@@ -242,6 +259,7 @@ export function MemberRow({
         mayTouch={affordances.mayTouch}
         busy={busy}
         chooseMemberAction={chooseMemberAction}
+        approveAccess={approveAccess}
         setRoleEdit={setRoleEdit}
         resourceLink={
           <MemberResourceDialog

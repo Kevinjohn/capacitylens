@@ -41,6 +41,12 @@ export interface MemberDirectoryEntry {
   isSelf: boolean
   /** Whether ownership may pass to this member: an active Admin whose admission stands. */
   ownershipCandidate: boolean
+  /**
+   * Whether the member's admission approval is not granted (waiting, declined or withdrawn), so
+   * every admitted route refuses them until an Owner or Admin approves them. Independent of
+   * `status`.
+   */
+  needsApproval: boolean
   resourceLink: MemberResourceLinkProjection | null
 }
 
@@ -122,6 +128,7 @@ export class MemberDirectoryService {
       if (!isMembershipStatus(row.status)) throw new Error('Membership has an invalid status.')
       // The lookup producer seeds every requested member ID before applying any links.
       const memberResourceFields = resourceFields.get(userId) as MemberResourceFields
+      const admissionRecord = await admission.record(userId, trx)
       members.push({
         userId,
         role: row.role,
@@ -140,6 +147,7 @@ export class MemberDirectoryService {
           row.role === 'admin' &&
           row.status === 'active' &&
           (await admission.isAdmitted(userId, trx)),
+        needsApproval: admissionRecord?.approval?.status !== 'approved',
         ...memberResourceFields,
       })
     }

@@ -16,6 +16,8 @@ As an Owner or Admin, I want to change an eligible member's role or active statu
 
 - The **Edit {member}** pencil or **More actions** opens **Change member role?**, with a summary for the selected role. **Save role** closes the dialog and dispatches only a changed role. **Cancel** leaves the current role.
 - **Suspend** and **Restore membership** appear in **More actions** for the applicable active or suspended member. Each asks for explicit confirmation. Suspending signs the member out of every session in the same change, stops access and keeps the role. Restoring uses that role and leaves sessions alone.
+- A member whose admission approval is not granted (waiting, declined or withdrawn) shows **Blocked — needs approval** and is never presented as a plain active member. A manageable one also offers **Approve access** (**Approve access for {member}**), which approves through the [admission decision](../settings/US-SET-19-company-admission.md) without a confirmation, shows **Access approved.** and refreshes **Members** and **Waiting for approval**. A refusal or failure shows the Waiting for approval error.
+- Suspension and approval are independent. A suspended member whose approval is not granted shows **Suspended** and **Blocked — needs approval** with both **Restore membership** and **Approve access**. Restoring leaves **Blocked — needs approval** until they are approved, and approving never lifts a suspension.
 - Successful changes show a notice and refresh **Members** and **No longer active**. A confirmed refusal shows its error. An uncertain reply shows an uncertainty notice and reconciles authoritative access before another action.
 
 For session revocation without a role or status change, see
@@ -28,6 +30,8 @@ flowchart TD
   open["Open a manageable member's row"] --> action{"Role or access?"}
   action -->|Edit active member| edit["Choose Member role and select Save role"]
   action -->|More actions| status["Confirm Suspend or Restore membership"]
+  action -->|Blocked — needs approval| approve["Select Approve access"]
+  approve --> request
   edit -->|Unchanged| close["Close without saving"]
   edit -->|Cancel| close
   status -->|Cancel| close
@@ -44,6 +48,9 @@ flowchart TD
 flowchart TD
   row["MemberRow uses manage flag and active status to offer actions"] --> role["MemberConfirmations preselects current role"]
   row --> status["MemberConfirmations shows status confirmation"]
+  row -->|needsApproval and manage| approve["createAccessApproval sends teamAccessApi.decideAdmission approve"]
+  approve --> admission["AdmissionDecisionService approves; a suspended membership stays suspended"]
+  admission --> refreshAll["Refresh Members and Waiting for approval"]
   role -->|Save role| check["createRoleMutation skips unchanged roles"]
   status -->|Confirm status| checkStatus["createStatusMutation skips unchanged status"]
   check -->|Changed| roleApi["teamAccessApi.changeMemberRole sends role request"]

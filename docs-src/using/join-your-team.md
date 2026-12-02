@@ -36,7 +36,7 @@ and your role.
   ask an Owner or Admin to approve you. Once they approve, **Check again** opens the company.
   Complete any remaining [access steps](/sign-in/#when-you-see-a-limited-screen), including
   **Join company** if offered.
-- If approval was declined or withdrawn, contact an Owner or Admin. If your membership was
+- If your request was declined or your access is paused, contact an Owner or Admin. If your membership was
   suspended, ask them to restore it.
 
 ## Check your access after joining

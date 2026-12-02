@@ -60,7 +60,8 @@ role or link them to a Resource. They see the result the next time they select *
 Approval does not restore a suspended membership; use **Restore membership** instead. Nobody can reach company data before an Owner or Admin invites or approves them.
 
 A declined person stays in the list, marked **Declined**, so you can still select **Approve** if
-you declined by mistake.
+you declined by mistake. A person whose earlier approval was withdrawn is marked **Needs
+re-approval**.
 
 ## Revoke an invitation
 
@@ -103,6 +104,16 @@ To end a member's sessions without changing their access, select **Sign out ever
 **More actions** and confirm. Every browser they are signed in on asks them to sign in again on
 its next request; they keep their membership and sign in with their password. You cannot sign out
 yourself or the Owner this way.
+
+A member whose approval is not granted (still waiting, declined or withdrawn) cannot open the
+company, even with an active membership. That happens, for example, when someone accepts an
+invitation after the Admin who sent it lost the right to invite. Their row in **Members** shows **Blocked — needs approval**. On the row of a member you
+can manage, select **Approve access** to let them in again. Nobody can approve the Owner this way:
+if the Owner's approval is not granted, the installer approves them with the `admission:approve`
+command. Approving does not restore a suspended membership, and
+restoring does not approve: a suspended member whose approval is not granted shows both
+**Suspended** and **Blocked — needs approval** and needs both **Restore membership** and **Approve
+access**.
 
 Use **Restore membership** for a suspended member. For an existing account without a membership,
 follow the [existing-account steps](/sign-in/#join-through-an-invitation).

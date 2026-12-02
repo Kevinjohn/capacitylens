@@ -11,6 +11,7 @@ const validMember: MemberDirectoryEntry = {
   signInConfirmed: null,
   isSelf: false,
   ownershipCandidate: false,
+  needsApproval: false,
   resourceLink: null,
 }
 

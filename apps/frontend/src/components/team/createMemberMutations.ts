@@ -24,6 +24,10 @@ export interface MemberMutationDependencies extends Pick<
   setMemberSignInTracking: RouteMutation<'api.member_sign_in_tracking.update'>
   changeMemberRole: RouteMutation<'api.members.update'>
   changeMemberStatus: RouteMutation<'api.member_status.update'>
+  /** The generated admission decision mutation, which Approve access sends. */
+  decideAdmission: RouteMutation<'api.admission_decisions.store'>
+  /** Marks the Waiting for approval list stale, refetching it if it is shown. */
+  refreshAdmissionRequests: () => void
 }
 
 function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
@@ -180,6 +184,34 @@ function createSessionRevocation(dependencies: MemberMutationDependencies) {
   }
 }
 
+/**
+ * Approves a member whose admission approval is not granted, through the same decision route as
+ * Waiting for approval. Approval never lifts a suspension; the server keeps the membership as is.
+ */
+function createAccessApproval(dependencies: MemberMutationDependencies) {
+  return async (member: Member) => {
+    await dependencies.withMemberAction(async (companyId) => {
+      try {
+        const result = await teamAccessApi.decideAdmission(
+          dependencies.decideAdmission,
+          member.userId,
+          'approve'
+        )
+        if (!dependencies.isActiveCompany(companyId)) return
+        if (result.kind === 'ok') dependencies.setNotice(m.settings_members_access_approved())
+        else dependencies.fail(null, resolveRefusalMessage(result, m.settings_admission_failed()))
+      } catch (cause) {
+        if (!dependencies.isActiveCompany(companyId)) return
+        console.warn('Member access approval failed', cause)
+        dependencies.fail(null, m.settings_admission_failed())
+      }
+      // A refused or failed decision may still reflect a change made elsewhere; reread both lists.
+      dependencies.reload()
+      dependencies.refreshAdmissionRequests()
+    })
+  }
+}
+
 /** Builds role, invitation, and lifecycle actions for team members. */
 export function createMemberMutations(dependencies: MemberMutationDependencies) {
   return {
@@ -187,5 +219,6 @@ export function createMemberMutations(dependencies: MemberMutationDependencies) 
     changeRole: createRoleMutation(dependencies),
     changeStatus: createStatusMutation(dependencies),
     revokeSessions: createSessionRevocation(dependencies),
+    approveAccess: createAccessApproval(dependencies),
   }
 }
