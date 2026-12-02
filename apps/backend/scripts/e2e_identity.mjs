@@ -19,12 +19,14 @@ export function admitIdentityInDatabase(db, email, { invitedRole = null } = {}) 
      VALUES (?, ?, ?, 'operator', ?, 'approved', 'operator', ?, ?, ?)
      ON CONFLICT (user_id) DO UPDATE SET
        invited_email = coalesce(invited_email, excluded.invited_email),
+       invited_role = iif(invitation_recorded_at IS NULL, excluded.invited_role, invited_role),
        invitation_source = coalesce(invitation_source, excluded.invitation_source),
        invitation_recorded_at = coalesce(invitation_recorded_at, excluded.invitation_recorded_at),
        approval_status = 'approved',
        approval_actor_kind = 'operator',
        approval_actor_id = NULL,
-       approval_decided_at = excluded.approval_decided_at`
+       approval_decided_at = excluded.approval_decided_at,
+       updated_at = excluded.updated_at`
   ).run(user.id, user.email, invitedRole, now, now, now, now)
 }
 

@@ -28,24 +28,33 @@ test.group('e2e identity admission', (group) => {
 
     // The script opens its own SQLite copy; closing it inside this process would drop the
     // process's file locks under the test database, so it runs in a child as the E2E server runs it.
-    const admitIdentity = (email: string) =>
+    // With a role it calls the shared writer on an open database, as the test helpers do.
+    const admitIdentity = (email: string, role?: string) =>
       spawnSync(
         process.execPath,
         [
           '--input-type=module',
           '-e',
-          `const [script, file, email] = process.argv.slice(1)
-const { admitIdentity } = await import(script)
-admitIdentity(file, email)`,
+          `const [script, file, email, role] = process.argv.slice(1)
+const { admitIdentity, admitIdentityInDatabase } = await import(script)
+const { DatabaseSync } = await import('node:sqlite')
+if (!role) admitIdentity(file, email)
+else {
+  const database = new DatabaseSync(file)
+  try { admitIdentityInDatabase(database, email, { invitedRole: role }) } finally { database.close() }
+}`,
           app.makeURL('scripts/e2e_identity.mjs').href,
           databasePath,
           email,
+          ...(role ? [role] : []),
         ],
         { stdio: ['ignore', 'ignore', 'inherit'] }
       ).status
     for (const userId of [fresh, pending]) assert.isFalse(await admission.isAdmitted(userId))
     assert.equal(admitIdentity('bruce.wayne@wayne.example'), 0)
-    assert.equal(admitIdentity('clark.kent@wayne.example'), 0)
+    assert.equal(admitIdentity('clark.kent@wayne.example', 'editor'), 0)
+    // A pending request has no invitation yet, so the role is recorded with the operator's.
+    await dbAssert.assertHas('account_admissions', { user_id: pending, invited_role: 'editor' })
 
     for (const userId of [fresh, pending]) {
       await dbAssert.assertHas('account_admissions', {
@@ -55,6 +64,8 @@ admitIdentity(file, email)`,
         approval_actor_kind: 'operator',
         approval_actor_id: null,
       })
+      const row = await db.from('account_admissions').where('user_id', userId).firstOrFail()
+      assert.equal(row.updated_at, row.approval_decided_at, 'the decision updates the row')
       // The package's own reading of the row, so a rule it adds fails here before E2E.
       assert.isTrue(await admission.isAdmitted(userId))
     }
