@@ -28,7 +28,7 @@ test.group('company member access and tracking', (group) => {
 
   test('an existing company prevents sole-user setup even without memberships', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -49,7 +49,8 @@ test.group('company member access and tracking', (group) => {
       .send()
     response.assertStatus(409)
     response.assertBodyContains({ errors: [{ code: 'E_COMPANY_SETUP_UNAVAILABLE' }] })
-    assert.deepEqual(await db.from('companies').select('id'), [{ id: 'a-studio' }])
+    await dbAssert.assertCount('companies', 1)
+    await dbAssert.assertHas('companies', { id: 'a-studio' })
   })
 
   test('suspension blocks the company until restored and clears the sign-in confirmation', async ({
@@ -158,7 +159,7 @@ test.group('company member access and tracking', (group) => {
 
   test('global sign-in does not confirm tracking in a company that suspended the member', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -176,7 +177,7 @@ test.group('company member access and tracking', (group) => {
     await insertProductRows('companies', [otherCompany])
     await insertProductRows('clients', [buildInternalClient('a-loft', now)])
     const ownerMembership = await db.from('memberships').where({ scope_id: 'a-studio' }).first()
-    assert.isNotNull(ownerMembership)
+    await dbAssert.assertHas('memberships', { scope_id: 'a-studio' })
     await MembershipFactory.merge({ scopeId: 'a-loft', userId: ownerMembership.user_id }).create()
     await createUser({
       email: 'clark.kent@wayne.example',
@@ -213,19 +214,17 @@ test.group('company member access and tracking', (group) => {
       .json({ email: 'clark.kent@wayne.example', password })
       .send()
     signedIn.assertStatus(200)
-    const observations = await db
-      .from('company_settings')
-      .where('key', `member-sign-in:${editorId}`)
-      .select('company_id')
-    assert.deepEqual(
-      observations.map((row) => row.company_id),
-      ['a-loft']
+    await dbAssert.assertHas('company_settings', { key: `member-sign-in:${editorId}` }, 1)
+    await dbAssert.assertHas(
+      'company_settings',
+      { key: `member-sign-in:${editorId}`, company_id: 'a-loft' },
+      1
     )
   })
 
   test('an Admin cannot create another company once the first company exists', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -257,7 +256,8 @@ test.group('company member access and tracking', (group) => {
       .send()
     refusedWhileActive.assertStatus(409)
     refusedWhileActive.assertBodyContains({ errors: [{ code: 'E_COMPANY_SETUP_UNAVAILABLE' }] })
-    assert.deepEqual(await db.from('companies').select('id'), [{ id: 'a-studio' }])
+    await dbAssert.assertCount('companies', 1)
+    await dbAssert.assertHas('companies', { id: 'a-studio' })
     const suspended = await signedInAs(
       client.visit('api.member_status.update', { companyId: 'a-studio', userId: adminId }),
       ownerUser
@@ -286,6 +286,7 @@ test.group('company member access and tracking', (group) => {
       .send()
     refused.assertStatus(409)
     refused.assertBodyContains({ errors: [{ code: 'E_COMPANY_SETUP_UNAVAILABLE' }] })
-    assert.deepEqual(await db.from('companies').select('id'), [{ id: 'a-studio' }])
+    await dbAssert.assertCount('companies', 1)
+    await dbAssert.assertHas('companies', { id: 'a-studio' })
   })
 })

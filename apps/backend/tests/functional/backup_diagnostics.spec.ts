@@ -78,8 +78,7 @@ test.group('backup diagnostics', (group) => {
     assert,
     cleanup,
   }) => {
-    const record = await db.from('adonis_schema').orderBy('id').first()
-    assert.isDefined(record)
+    const record = await db.from('adonis_schema').orderBy('id').firstOrFail()
     await db.from('adonis_schema').where('id', record!.id).delete()
     let restored = false
     const restoreSchema = async () => {

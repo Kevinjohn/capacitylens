@@ -368,6 +368,7 @@ test.group('admission and membership completion', (group) => {
   test('operator admission recovery preserves credentials after bootstrap stops partway', async ({
     client: api,
     assert,
+    db: dbAssert,
   }) => {
     const recoveryEmail = 'admin@admin.admin'
     const recoveryUserId = await createIdentity(recoveryEmail, {
@@ -391,8 +392,7 @@ test.group('admission and membership completion', (group) => {
     ).send()
     admitted.assertStatus(200)
     assert.isTrue(admitted.body().data.decision.admitted)
-    const recoveryUsers = await db.from('users').where('email', recoveryEmail).select('id')
-    assert.equal(recoveryUsers.length, 1)
+    await dbAssert.assertHas('users', { email: recoveryEmail }, 1)
   })
 
   test('evidence without an assignable role is granted as Viewer, never as Owner', async ({
@@ -426,7 +426,11 @@ test.group('admission and membership completion', (group) => {
     await expectStatus(planningOnSession(), 403)
   })
 
-  test('completion never restores a suspended membership', async ({ client: api, assert }) => {
+  test('completion never restores a suspended membership', async ({
+    client: api,
+    assert,
+    db: dbAssert,
+  }) => {
     await company()
     const userId = await createIdentity(person, { password })
     await MembershipFactory.merge({
@@ -439,8 +443,7 @@ test.group('admission and membership completion', (group) => {
     const refused = await as(user).post(api.visit('api.memberships.store'))
     refused.assertStatus(409)
     assert.equal(firstError(refused).code, 'E_MEMBERSHIP_SUSPENDED')
-    const membership = await db.from('memberships').where('user_id', userId).first()
-    assert.equal(membership?.status, 'suspended')
+    await dbAssert.assertHas('memberships', { user_id: userId, status: 'suspended' })
   })
 
   test('an Admin whose admission was revoked can no longer list or decide admission', async ({

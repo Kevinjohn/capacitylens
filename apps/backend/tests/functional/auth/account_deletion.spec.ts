@@ -115,9 +115,8 @@ test.group('account deletion', (group) => {
     // The company and its Owner are untouched.
     await dbAssert.assertHas('memberships', { scope_id: companyId }, 1)
     // Invitations the person sent stay acceptable without naming them.
-    const invitations = await db.from('account_invitations').select('inviter_id')
-    assert.lengthOf(invitations, 1)
-    assert.isNull(invitations[0].inviter_id)
+    await dbAssert.assertCount('account_invitations', 1)
+    await dbAssert.assertHas('account_invitations', { inviter_id: null })
   })
 
   test('an Owner is refused until ownership is transferred', async ({

@@ -15,6 +15,7 @@ test.group('planning deletion ownership', (suite) => {
 
   test('package deletion, association and restore work for all five row types', async ({
     assert,
+    db: dbAssert,
   }) => {
     const sessionId = await fixtureSession('u-bruce')
     await ClosureFactory.merge({
@@ -43,8 +44,8 @@ test.group('planning deletion ownership', (suite) => {
       assert.isUndefined(deleted.serialize().deletedBatchId)
       await db.from(table).where('id', id).update({ deleted_batch_id: null })
       await deleted.restore()
-      assert.isNull((await db.from(table).where('id', id).first())!.deleted_at)
-      assert.isNull((await db.from(table).where('id', id).first())!.deleted_batch_id)
+      await dbAssert.assertHas(table, { id, deleted_at: null })
+      await dbAssert.assertHas(table, { id, deleted_batch_id: null })
     }
   })
 
@@ -78,7 +79,7 @@ test.group('planning deletion ownership', (suite) => {
   })
 
   test('session cleanup removes attached trash but preserves a newer deletion generation', async ({
-    assert,
+    db: dbAssert,
   }) => {
     const sessionId = await fixtureSession('u-bruce')
     const oldGroup = await createDeletionBatch('a-studio', sessionId)
@@ -97,14 +98,15 @@ test.group('planning deletion ownership', (suite) => {
       .where('id', oldGroup)
       .update({ consumed_at: new Date().toISOString() })
     await db.from('deleted_batches').where('id', oldGroup).delete()
-    assert.exists(await db.from('allocations').where('id', first.id).first())
+    await dbAssert.assertHas('allocations', { id: first.id })
     await db.from('account_sessions').where('id', sessionId).delete()
-    assert.isNull(await db.from('allocations').where('id', first.id).first())
-    assert.isNull(await db.from('deleted_batches').where('id', currentGroup).first())
+    await dbAssert.assertMissing('allocations', { id: first.id })
+    await dbAssert.assertMissing('deleted_batches', { id: currentGroup })
   })
 
   test('active-row group guard aborts cleanup and rolls back earlier deletions', async ({
     assert,
+    db: dbAssert,
   }) => {
     const sessionId = await fixtureSession('u-bruce')
     const cleanGroup = await createDeletionBatch('a-studio', sessionId)
@@ -129,8 +131,8 @@ test.group('planning deletion ownership', (suite) => {
         }),
       /active row cannot belong to deletion group/
     )
-    assert.exists(await db.from('deleted_batches').where('id', cleanGroup).first())
-    assert.exists(await db.from('allocations').where('id', rows[0]!.id).first())
-    assert.isNull((await db.from('allocations').where('id', rows[1]!.id).first())!.deleted_batch_id)
+    await dbAssert.assertHas('deleted_batches', { id: cleanGroup })
+    await dbAssert.assertHas('allocations', { id: rows[0]!.id })
+    await dbAssert.assertHas('allocations', { id: rows[1]!.id, deleted_batch_id: null })
   })
 })

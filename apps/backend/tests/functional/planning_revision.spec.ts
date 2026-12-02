@@ -36,7 +36,10 @@ test.group('company planning revision storage', (group) => {
     )
   })
 
-  test('rolls back a revision advance with the caller transaction', async ({ assert }) => {
+  test('rolls back a revision advance with the caller transaction', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     await assert.rejects(
       () =>
         db.transaction(async (trx) => {
@@ -49,8 +52,6 @@ test.group('company planning revision storage', (group) => {
       await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, 'a-studio')),
       0
     )
-    assert.isNull(
-      await db.from('company_planning_revisions').where('company_id', 'a-studio').first()
-    )
+    await dbAssert.assertMissing('company_planning_revisions', { company_id: 'a-studio' })
   })
 })

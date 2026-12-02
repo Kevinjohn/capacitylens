@@ -219,11 +219,11 @@ test.group('direct member resource association', (group) => {
       .where('company_id', 'a-studio')
       .first()
     const revisionBeforeLink = Number(revisionRowBeforeLink?.revision)
-    const auditCountBeforeLink = await db
-      .from('audit_entries')
-      .where({ company_id: 'a-studio', operation: 'member-resource.linked', entity_id: ownerId })
-      .count('* as total')
-    assert.equal(Number(auditCountBeforeLink[0].total), 0)
+    await dbAssert.assertMissing('audit_entries', {
+      company_id: 'a-studio',
+      operation: 'member-resource.linked',
+      entity_id: ownerId,
+    })
     const createLinkOperation = () =>
       signedInAs(
         client
@@ -249,11 +249,11 @@ test.group('direct member resource association', (group) => {
       .first()
     const revisionAfterLink = Number(revisionRowAfterLink?.revision)
     assert.equal(revisionAfterLink, revisionBeforeLink + 1)
-    const auditCountAfterLink = await db
-      .from('audit_entries')
-      .where({ company_id: 'a-studio', operation: 'member-resource.linked', entity_id: ownerId })
-      .count('* as total')
-    assert.equal(Number(auditCountAfterLink[0].total), 1)
+    await dbAssert.assertHas(
+      'audit_entries',
+      { company_id: 'a-studio', operation: 'member-resource.linked', entity_id: ownerId },
+      1
+    )
     const repeatLink = () =>
       signedInAs(
         client
@@ -273,16 +273,15 @@ test.group('direct member resource association', (group) => {
     const replay = await repeatLink()
     replay.assertStatus(200)
     assert.deepEqual(replay.body().data, linked.body().data)
-    const revisionRowAfterNoop = await db
-      .from('company_planning_revisions')
-      .where('company_id', 'a-studio')
-      .first()
-    assert.equal(Number(revisionRowAfterNoop?.revision), revisionAfterLink)
-    const auditCountAfterNoop = await db
-      .from('audit_entries')
-      .where({ company_id: 'a-studio', operation: 'member-resource.linked', entity_id: ownerId })
-      .count('* as total')
-    assert.equal(Number(auditCountAfterNoop[0].total), Number(auditCountAfterLink[0].total))
+    await dbAssert.assertHas('company_planning_revisions', {
+      company_id: 'a-studio',
+      revision: revisionAfterLink,
+    })
+    await dbAssert.assertHas(
+      'audit_entries',
+      { company_id: 'a-studio', operation: 'member-resource.linked', entity_id: ownerId },
+      1
+    )
     const stale = await put(ownerId, 'r-barry', null)
     stale.assertStatus(409)
     await db.from('resources').where('id', 'r-clark').update({ archived_at: now })
@@ -305,11 +304,10 @@ test.group('direct member resource association', (group) => {
     cleared.assertStatus(204)
     const replayCleared = await unlink()
     replayCleared.assertStatus(204)
-    const revisionRowAfterClear = await db
-      .from('company_planning_revisions')
-      .where('company_id', 'a-studio')
-      .first()
-    assert.equal(Number(revisionRowAfterClear?.revision), revisionAfterLink + 1)
+    await dbAssert.assertHas('company_planning_revisions', {
+      company_id: 'a-studio',
+      revision: revisionAfterLink + 1,
+    })
     await dbAssert.assertHas(
       'audit_entries',
       { company_id: 'a-studio', operation: 'member-resource.unlinked', entity_id: ownerId },

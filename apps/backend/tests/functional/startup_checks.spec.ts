@@ -31,22 +31,19 @@ test.group('start-up checks bootstrap recovery', (group) => {
   test('empty installation creates one admitted identity and restart keeps its password', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', bootstrapPassword)
     await runStartupChecks()
+    await dbAssert.assertHas('users', { email: bootstrapEmail }, 1)
     const rows = await db.from('users').where('email', bootstrapEmail)
-    assert.lengthOf(rows, 1)
     const passwordHash = rows[0]!.password
     assert.isTrue(await admission.isAdmitted(rows[0]!.id))
 
     await runStartupChecks()
-    const restartedUsers = await db.from('users').where('email', bootstrapEmail)
-    assert.equal(restartedUsers.length, 1)
-    assert.equal(
-      (await db.from('users').where('email', bootstrapEmail).first())!.password,
-      passwordHash
-    )
+    await dbAssert.assertHas('users', { email: bootstrapEmail }, 1)
+    await dbAssert.assertHas('users', { email: bootstrapEmail, password: passwordHash })
     await signInThroughRoute(client, bootstrapEmail, bootstrapPassword)
     const status = await signedInAs(
       client.visit('api.admission.show'),
@@ -58,6 +55,7 @@ test.group('start-up checks bootstrap recovery', (group) => {
 
   test('an unrelated existing identity at the configured address is never adopted or changed', async ({
     assert,
+    db: dbAssert,
   }) => {
     const identityId = await createIdentity(bootstrapEmail, {
       name: 'Bruce Wayne',
@@ -69,18 +67,16 @@ test.group('start-up checks bootstrap recovery', (group) => {
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', 'different-local-password-2026')
     await assert.rejects(() => runStartupChecks(), /Verify this is the identity/)
 
-    const after = await db.from('users').where('id', identityId).first()
-    assert.equal(after.id, before.id)
-    assert.equal(after.password, before.password)
+    await dbAssert.assertHas('users', { id: identityId, password: before.password })
     const identityAdmitted = await admission.isAdmitted(identityId)
-    const usersAfterRefusal = await db.from('users')
     assert.isFalse(identityAdmitted)
-    assert.equal(usersAfterRefusal.length, 1)
+    await dbAssert.assertCount('users', 1)
   })
 
   test('an interrupted admission completes only through verified operator recovery and restart', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const identityId = await createIdentity(bootstrapEmail, {
       name: 'Bruce Wayne',
@@ -115,15 +111,14 @@ test.group('start-up checks bootstrap recovery', (group) => {
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     await runStartupChecks()
     assert.isTrue(await admission.isAdmitted(identityId))
-    const after = await db.from('users').where('id', identityId).first()
-    assert.equal(after.password, before.password)
-    const usersAfterRecovery = await db.from('users')
-    assert.equal(usersAfterRecovery.length, 1)
+    await dbAssert.assertHas('users', { id: identityId, password: before.password })
+    await dbAssert.assertCount('users', 1)
   })
 
   test('the supported operator command recovers an identity left before approval', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const identityId = await createIdentity(bootstrapEmail, {
       name: 'Bruce Wayne',
@@ -160,10 +155,8 @@ test.group('start-up checks bootstrap recovery', (group) => {
     await runStartupChecks()
     const identityAdmitted = await admission.isAdmitted(identityId)
     assert.isTrue(identityAdmitted)
-    const after = await db.from('users').where('id', identityId).first()
-    assert.equal(after.password, before.password)
-    const usersAfterRecovery = await db.from('users')
-    assert.equal(usersAfterRecovery.length, 1)
+    await dbAssert.assertHas('users', { id: identityId, password: before.password })
+    await dbAssert.assertCount('users', 1)
   })
 
   test('another-address and populated installations remain untouched', async ({
@@ -179,9 +172,8 @@ test.group('start-up checks bootstrap recovery', (group) => {
     env.set('CAPACITYLENS_CREATE_ADMIN_ADMIN', true)
     setSecretSetting('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD', bootstrapPassword)
     await runStartupChecks()
-    const usersAfterOtherAddress = await db.from('users')
-    assert.equal(usersAfterOtherAddress.length, 1)
-    assert.equal((await db.from('users').where('id', otherId).first())!.password, before.password)
+    await dbAssert.assertCount('users', 1)
+    await dbAssert.assertHas('users', { id: otherId, password: before.password })
     await dbAssert.assertMissing('account_admissions', { user_id: otherId })
     assert.lengthOf(await db.from('account_admissions').whereNotNull('user_id'), 0)
 
@@ -192,12 +184,8 @@ test.group('start-up checks bootstrap recovery', (group) => {
     })
     const secondBefore = await db.from('users').where('id', secondId).first()
     await runStartupChecks()
-    const usersAfterPopulatedStart = await db.from('users')
-    assert.equal(usersAfterPopulatedStart.length, 2)
-    assert.equal(
-      (await db.from('users').where('id', secondId).first())!.password,
-      secondBefore.password
-    )
+    await dbAssert.assertCount('users', 2)
+    await dbAssert.assertHas('users', { id: secondId, password: secondBefore.password })
     assert.lengthOf(await db.from('account_admissions').whereNotNull('user_id'), 0)
   })
 })

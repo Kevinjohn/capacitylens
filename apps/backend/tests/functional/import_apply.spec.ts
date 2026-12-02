@@ -287,11 +287,10 @@ test.group('beta import apply', (group) => {
     const after = await readState(companyId, true)
     assert.deepEqual(after, full.data)
     assert.equal(after.resources.find((row) => row.id === linkedPerson.id)?.id, linkedPerson.id)
-    const memberResource = await db
-      .from('account_member_resources')
-      .where('company_id', companyId)
-      .first()
-    assert.equal(memberResource?.resource_id, linkedPerson.id)
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: companyId,
+      resource_id: linkedPerson.id,
+    })
     await dbAssert.assertHas('audit_entries', { company_id: companyId, operation: 'import' }, 1)
     assert.equal(await revision(), baseRevision + 1)
   })
@@ -331,24 +330,19 @@ test.group('beta import apply', (group) => {
     const result = await apply(client, cookie, selected, baseRevision, confirmationId)
     result.assertStatus(200)
     assert.deepInclude(result.body().data, { changed: true, revision: baseRevision + 1 })
-    assert.isNull(await db.from('deleted_batches').where('id', selectedDelete.groupId).first())
+    await dbAssert.assertMissing('deleted_batches', { id: selectedDelete.groupId })
     await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: selectedDelete.groupId })
     await dbAssert.assertMissing('planning_histories', { company_id: companyId })
     await dbAssert.assertHas('planning_histories', { company_id: 'a-loft' }, 1)
-    assert.isDefined(await db.from('deleted_batches').where('id', foreignDelete.groupId).first())
+    await dbAssert.assertHas('deleted_batches', { id: foreignDelete.groupId })
     assert.deepEqual(await readState('a-loft', true), foreignBefore)
     for (const [index, table] of preservedTables.entries())
       assert.deepEqual(await db.from(table).select('*'), before[index])
-    assert.isDefined(
-      await db
-        .from('planning_mutations')
-        .where({
-          company_id: companyId,
-          mutation_id: selectedDelete.mutationId,
-          actor_id: userId,
-        })
-        .first()
-    )
+    await dbAssert.assertHas('planning_mutations', {
+      company_id: companyId,
+      mutation_id: selectedDelete.mutationId,
+      actor_id: userId,
+    })
     const restore = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
@@ -365,13 +359,11 @@ test.group('beta import apply', (group) => {
       selectedAfter.allocations.find((row) => row.id === selectedDelete.allocationId),
       selected.data.allocations.find((row) => row.id === selectedDelete.allocationId)
     )
-    const importedRow = await db
-      .from('allocations')
-      .where('id', selectedDelete.allocationId)
-      .first()
-    assert.isDefined(importedRow)
-    assert.isNull(importedRow.deleted_at)
-    assert.isNull(importedRow.deleted_batch_id)
+    await dbAssert.assertHas('allocations', {
+      id: selectedDelete.allocationId,
+      deleted_at: null,
+      deleted_batch_id: null,
+    })
   })
 
   test('wrong document, revision, company and action cannot spend the proof', async ({
@@ -444,6 +436,7 @@ test.group('beta import apply', (group) => {
   test('stale revision, redaction and dangling member links leave data unchanged', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const full = await document()
@@ -457,8 +450,7 @@ test.group('beta import apply', (group) => {
     )
     const stale = await apply(client, cookie, full, baseRevision, staleProof)
     stale.assertStatus(409)
-    const staleProofRow = await db.from('password_confirmations').where('id', staleProof).first()
-    assert.isNull(staleProofRow?.consumed_at)
+    await dbAssert.assertHas('password_confirmations', { id: staleProof, consumed_at: null })
     const redacted = buildCompanyExport(before, { companyId, completeness: 'redacted' })
     const redactedProof = await proof(client, cookie, {
       baseRevision: baseRevision + 1,
@@ -542,7 +534,10 @@ test.group('beta import apply', (group) => {
       .first()
     const baseRevision = await revision()
     assert.isNotNull(retainedBefore.deleted_at)
-    assert.equal(retainedBefore.deleted_batch_id, deletion.groupId)
+    await dbAssert.assertHas('allocations', {
+      id: deletion.allocationId,
+      deleted_batch_id: deletion.groupId,
+    })
     const confirmationId = await proof(client, cookie, {
       baseRevision,
       document: full,
@@ -578,11 +573,7 @@ test.group('beta import apply', (group) => {
       )
       assert.equal(await revision(), baseRevision)
       await dbAssert.assertMissing('audit_entries', { company_id: companyId, operation: 'import' })
-      const failedProofRow = await db
-        .from('password_confirmations')
-        .where('id', confirmationId)
-        .first()
-      assert.isNull(failedProofRow?.consumed_at)
+      await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null })
     } finally {
       await db.rawQuery('DROP TRIGGER IF EXISTS fail_transfer_audit')
     }
@@ -621,8 +612,7 @@ test.group('beta import apply', (group) => {
       .send()
     previewDenied.assertStatus(403)
     assert.notProperty(previewDenied.body(), 'companyName')
-    const roleProofRow = await db.from('password_confirmations').where('id', roleProof).first()
-    assert.isNull(roleProofRow?.consumed_at)
+    await dbAssert.assertHas('password_confirmations', { id: roleProof, consumed_at: null })
 
     await db
       .from('memberships')
@@ -636,7 +626,7 @@ test.group('beta import apply', (group) => {
     const sessionDenied = await apply(client, cookie, full, baseRevision, sessionProof)
     sessionDenied.assertStatus(401)
     // A proof belongs to its sign-in and is removed with it.
-    assert.isNull(await db.from('password_confirmations').where('id', sessionProof).first())
+    await dbAssert.assertMissing('password_confirmations', { id: sessionProof })
     assert.equal(await revision(), baseRevision)
   })
 
@@ -701,6 +691,7 @@ test.group('beta import apply', (group) => {
   test('another live session and an expired proof cannot spend the same import confirmation', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
     const full = await document()
@@ -716,8 +707,7 @@ test.group('beta import apply', (group) => {
     )
     const wrongSession = await apply(client, secondCookie, full, baseRevision, confirmationId)
     wrongSession.assertStatus(403)
-    const unspent = await db.from('password_confirmations').where('id', confirmationId).first()
-    assert.isNull(unspent?.consumed_at)
+    await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null })
     await db
       .from('password_confirmations')
       .where('id', confirmationId)

@@ -322,7 +322,11 @@ test.group('data routes', (group) => {
     missing.assertStatus(403)
   })
 
-  test('example data inserts once and refuses a second request', async ({ client, assert }) => {
+  test('example data inserts once and refuses a second request', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
     const dataOwner = await seedDataOwner(false)
     const company = { ...seed().companies[0]!, id: 'a-example' }
     await insertProductRows('companies', [company])
@@ -352,10 +356,11 @@ test.group('data routes', (group) => {
       .json({})
       .send()
     second.assertStatus(409)
-    const audit = await db
-      .from('audit_entries')
-      .where({ company_id: company.id, operation: 'exampleData' })
-    assert.lengthOf(audit, 1)
+    await dbAssert.assertHas(
+      'audit_entries',
+      { company_id: company.id, operation: 'exampleData' },
+      1
+    )
   })
 
   test('example data refuses an existing active resource without changing it', async ({

@@ -291,6 +291,7 @@ test.group('authenticated planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -315,7 +316,7 @@ test.group('authenticated planning operations', (group) => {
     refused.assertStatus(422)
     assert.isNotEmpty(validationErrors(refused))
     assert.deepEqual(await readState(companyId, true), before)
-    assert.isNull(await db.from('closures').where({ id, company_id: companyId }).first())
+    await dbAssert.assertMissing('closures', { id, company_id: companyId })
     assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditBefore)
     assert.deepEqual(
       await db.from('planning_mutations').where('company_id', companyId),

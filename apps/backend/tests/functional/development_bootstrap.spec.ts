@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
-import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
 import env from '#start/env'
 import { setSecretSetting } from '#tests/helpers/secret_settings'
@@ -23,13 +22,15 @@ test.group('development bootstrap credential', (group) => {
     }
   })
 
-  test('creates one confirmed administrator through the User model', async ({ assert }) => {
+  test('creates one confirmed administrator through the User model', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     const developmentBootstrap = await app.container.make(DevelopmentBootstrapService)
     await developmentBootstrap.bootstrapDevelopmentCredential()
     await developmentBootstrap.bootstrapDevelopmentCredential()
 
-    const rows = await db.from('users')
-    assert.lengthOf(rows, 1)
+    await dbAssert.assertCount('users', 1)
     const user = await User.findByOrFail('email', 'admin@admin.admin')
     assert.equal(user.displayName, 'admin')
     assert.isNull(user.unverifiedEmail)

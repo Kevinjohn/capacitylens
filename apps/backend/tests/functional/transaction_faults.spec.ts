@@ -87,6 +87,7 @@ test.group('SQLite transaction faults', (group) => {
 
   test('quarantines a connection after native rollback fails before a queued root read', async ({
     assert,
+    db: dbAssert,
   }) => {
     const connection = (db.manager.get('sqlite') as any).connection
     const pool = connection.pool as { validate: (resource: any) => boolean }
@@ -126,7 +127,7 @@ test.group('SQLite transaction faults', (group) => {
         dirtyNativeConnection?.open,
         'the failed-rollback connection must be destroyed before pool reuse'
       )
-      assert.isNull(await db.from('clients').where('id', 'm2a-rollback-fault').first())
+      await dbAssert.assertMissing('clients', { id: 'm2a-rollback-fault' })
     } finally {
       pool.validate = originalValidate
       if (queuedRead) await queuedRead.catch(() => undefined)
@@ -135,7 +136,7 @@ test.group('SQLite transaction faults', (group) => {
     }
   })
 
-  test('does not report rollback when an after-commit callback fails', async ({ assert }) => {
+  test('does not report rollback when an after-commit callback fails', async ({ db: dbAssert }) => {
     await db.transaction(async (trx) => {
       await ClientFactory.client(trx).merge({ id: 'm2a-after-commit', companyId }).create()
       trx.after('commit', () => {
@@ -143,6 +144,6 @@ test.group('SQLite transaction faults', (group) => {
       })
     })
 
-    assert.isNotNull(await db.from('clients').where('id', 'm2a-after-commit').first())
+    await dbAssert.assertHas('clients', { id: 'm2a-after-commit' })
   })
 })

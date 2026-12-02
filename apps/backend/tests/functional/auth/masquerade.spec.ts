@@ -336,6 +336,7 @@ test.group('native read-only masquerade', (group) => {
   test('keeps a captured active projection read-only after a concurrent stop', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie: sessionCookie, targetId, owner } = await fixture(client)
     const started = await startView(client, sessionCookie, targetId)
@@ -379,9 +380,7 @@ test.group('native read-only masquerade', (group) => {
       const refused = await pendingWrite
       refused.assertStatus(403)
       assert.equal(firstError(refused).code, 'E_MASQUERADE_ACTION_BLOCKED')
-      assert.isNull(
-        await db.from('company_getting_started_dismissals').where('company_id', 'a-studio').first()
-      )
+      await dbAssert.assertMissing('company_getting_started_dismissals', { company_id: 'a-studio' })
     } finally {
       gate.release()
       serviceWithTestGate.resolve = originalResolve
@@ -501,11 +500,7 @@ test.group('native read-only masquerade', (group) => {
     const directory = await asUser(client.visit('api.companies.index'), owner).send()
     directory.assertStatus(403)
     assert.equal(firstError(directory).code, 'E_MASQUERADE_ACTION_BLOCKED')
-    const audit = await db
-      .from('masquerade_events')
-      .where({ kind: 'started', actor_id: ownerId })
-      .first()
-    assert.equal(audit.actor_id, ownerId)
+    await dbAssert.assertHas('masquerade_events', { kind: 'started', actor_id: ownerId })
 
     const ended = await asUser(
       client.visit('api.masquerade.destroy').header('sec-fetch-site', 'same-origin'),
@@ -529,16 +524,13 @@ test.group('native read-only masquerade', (group) => {
     assert.equal(firstError(capturedActiveStart).code, 'E_MASQUERADE_CONTEXT_CHANGED')
     const after = await asUser(client.visit('api.companies.index'), owner).send()
     after.assertStatus(200)
-    const endAudit = await db
-      .from('masquerade_events')
-      .where({ kind: 'stopped', actor_id: ownerId })
-      .first()
-    assert.equal(endAudit.actor_id, ownerId)
+    await dbAssert.assertHas('masquerade_events', { kind: 'stopped', actor_id: ownerId })
   })
 
   test('refuses unsafe and auth routes while viewing, and answers unknown routes with 404', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie, targetId, owner } = await fixture(client, 'editor')
     const started = await startView(client, cookie, targetId)
@@ -606,9 +598,7 @@ test.group('native read-only masquerade', (group) => {
     })
     // The body parser runs before the masquerade route rules, so a malformed write is refused as malformed.
     malformed.assertStatus(400)
-    assert.notExists(
-      await db.from('company_getting_started_dismissals').where('company_id', 'a-studio').first()
-    )
+    await dbAssert.assertMissing('company_getting_started_dismissals', { company_id: 'a-studio' })
     const signedOut = await asSession(
       client.visit('api.session.destroy').header('sec-fetch-site', 'same-origin'),
       cookie
@@ -616,16 +606,12 @@ test.group('native read-only masquerade', (group) => {
       .json({})
       .send()
     signedOut.assertStatus(200)
-    assert.equal(
-      await db
-        .from('masquerade_modes')
-        .where({
-          actor_id: (started.body().data as { actor: { id: string } }).actor?.id,
-          state: 'active',
-        })
-        .count('* as total')
-        .first()
-        .then((row) => row?.total),
+    await dbAssert.assertHas(
+      'masquerade_modes',
+      {
+        actor_id: (started.body().data as { actor: { id: string } }).actor?.id,
+        state: 'active',
+      },
       1
     )
   })
@@ -761,7 +747,7 @@ test.group('native read-only masquerade', (group) => {
 
   test('the scheduled prune deletes events older than the configured retention', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     const { cookie, ownerId, targetId } = await fixture(client)
     const started = await startView(client, cookie, targetId)
@@ -773,7 +759,7 @@ test.group('native read-only masquerade', (group) => {
 
     await storageMaintenance.pruneExpiredMasquerades()
 
-    assert.isEmpty(await db.from('masquerade_events').where({ actor_id: ownerId, kind: 'started' }))
+    await dbAssert.assertMissing('masquerade_events', { actor_id: ownerId, kind: 'started' })
   })
 
   test('ends the view when the target changes credentials', async ({ client, assert }) => {
@@ -914,7 +900,11 @@ test.group('native read-only masquerade', (group) => {
     }
   })
 
-  test("ends an Admin's view when the target is promoted to Owner", async ({ client, assert }) => {
+  test("ends an Admin's view when the target is promoted to Owner", async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
     const { cookie, adminId, companyOwnerId, targetId, owner } = await adminFixture(client)
     await insertPrivateClient()
     // The first refused read ends the mode, so each read gets its own view.
@@ -937,10 +927,11 @@ test.group('native read-only masquerade', (group) => {
       started.assertStatus(200)
       await promoteToOwner(targetId, companyOwnerId)
       const read = await asUser(request(), owner).send()
-      const ended = await db
-        .from('masquerade_events')
-        .where({ actor_id: adminId, kind: 'invalidated', outcome_code: 'policy_denied' })
-      assert.lengthOf(ended, index + 1, path)
+      await dbAssert.assertHas(
+        'masquerade_events',
+        { actor_id: adminId, kind: 'invalidated', outcome_code: 'policy_denied' },
+        index + 1
+      )
       read.assertStatus(409)
       assert.notInclude(read.text(), privateClientName, path)
       const status = await asUser(

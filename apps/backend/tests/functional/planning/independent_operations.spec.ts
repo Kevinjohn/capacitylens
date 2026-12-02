@@ -207,20 +207,23 @@ test.group('independent typed planning operations', (group) => {
       // Only a catalogue archive reports what it hid.
       if (transition.operation !== 'catalogue.archive')
         assert.notProperty((response.body() as { data: unknown }).data as object, 'archived')
-      const row = await db.from(transition.entityTable).where({ id: transition.id }).first()
-      assert.isDefined(row)
-      assert.equal(row!.id, transition.id)
-      assert.equal(Boolean(row!.archived_at), index === 0 || index === 2)
-      const marker = await db
-        .from('planning_mutations')
-        .where({ company_id: companyId, mutation_id: mutationId })
-        .first()
-      assert.equal(Number(marker?.revision), index + 1)
-      const audit = await db
-        .from('audit_entries')
-        .where({ company_id: companyId, entity: 'planning', entity_id: marker!.mutation_id })
-        .first()
-      assert.equal(audit?.operation, transition.operation)
+      await dbAssert.assertHas(transition.entityTable, { id: transition.id })
+      await dbAssert.assertHas(
+        transition.entityTable,
+        { id: transition.id, archived_at: null },
+        index === 0 || index === 2 ? 0 : 1
+      )
+      await dbAssert.assertHas('planning_mutations', {
+        company_id: companyId,
+        mutation_id: mutationId,
+        revision: index + 1,
+      })
+      await dbAssert.assertHas('audit_entries', {
+        company_id: companyId,
+        entity: 'planning',
+        entity_id: mutationId,
+        operation: transition.operation,
+      })
     }
 
     const final = await readState(companyId, true)
@@ -365,7 +368,7 @@ test.group('independent typed planning operations', (group) => {
     const { cookie } = await loginAsMember()
     const internal = data.clients.find((row) => row.companyId === companyId && row.builtin)!
     const before = await db.from('clients').where({ id: internal.id }).first()
-    assert.isDefined(before)
+    await dbAssert.assertHas('clients', { id: internal.id })
 
     for (const operation of ['catalogue.archive', 'catalogue.restore'] as const) {
       const response = await signedInAs<ApiRequest>(
@@ -403,7 +406,7 @@ test.group('independent typed planning operations', (group) => {
     const { cookie } = await loginAsMember()
     const internal = data.clients.find((row) => row.companyId === companyId && row.builtin)!
     const before = await db.from('clients').where({ id: internal.id }).first()
-    assert.isDefined(before)
+    await dbAssert.assertHas('clients', { id: internal.id })
 
     const renamed = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
@@ -470,16 +473,23 @@ test.group('independent typed planning operations', (group) => {
       createdClients.filter((row) => row.builtin).map((row) => row.id),
       [internal.id]
     )
-    const createdMarker = await db.from('planning_mutations').where('company_id', companyId)
-    assert.lengthOf(createdMarker, 1)
-    assert.equal(createdMarker[0].mutation_id, createInput.mutationId)
-    assert.equal(Number(createdMarker[0].revision), 1)
-    const createdAudit = await db
-      .from('audit_entries')
-      .where({ company_id: companyId, entity: 'planning' })
-    assert.lengthOf(createdAudit, 1)
-    assert.equal(createdAudit[0].entity_id, createInput.mutationId)
-    assert.equal(createdAudit[0].operation, 'catalogue.create')
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
+    await dbAssert.assertHas(
+      'planning_mutations',
+      { company_id: companyId, mutation_id: createInput.mutationId, revision: 1 },
+      1
+    )
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 1)
+    await dbAssert.assertHas(
+      'audit_entries',
+      {
+        company_id: companyId,
+        entity: 'planning',
+        entity_id: createInput.mutationId,
+        operation: 'catalogue.create',
+      },
+      1
+    )
 
     const renameInput = mutationInput(1, {
       operation: 'catalogue.update',
@@ -500,8 +510,7 @@ test.group('independent typed planning operations', (group) => {
     assert.equal(replyBody(normalRename).mutationId, renameInput.mutationId)
     assert.equal(replyBody(normalRename).revision, 2)
     const ordinaryRenamed = await db.from('clients').where({ id: spoofedId }).first()
-    assert.equal(ordinaryRenamed!.name, 'Ordinary renamed')
-    assert.isNull(ordinaryRenamed!.builtin)
+    await dbAssert.assertHas('clients', { id: spoofedId, name: 'Ordinary renamed', builtin: null })
 
     const flagOnlyInput = mutationInput(2, {
       operation: 'catalogue.update',
@@ -530,24 +539,24 @@ test.group('independent typed planning operations', (group) => {
       canonicalClients.filter((row) => row.builtin).map((row) => row.id),
       [internal.id]
     )
-    const markers = await db.from('planning_mutations').where('company_id', companyId)
-    assert.lengthOf(markers, 2)
-    assert.sameMembers(
-      markers.map((row) => row.mutation_id),
-      [createInput.mutationId, renameInput.mutationId]
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 2)
+    await dbAssert.assertHas(
+      'planning_mutations',
+      { company_id: companyId, mutation_id: createInput.mutationId },
+      1
     )
-    const renamedMarker = markers.find((row) => row.mutation_id === renameInput.mutationId)
-    assert.equal(Number(renamedMarker!.revision), 2)
-    const audits = await db
-      .from('audit_entries')
-      .where({ company_id: companyId, entity: 'planning' })
-    assert.lengthOf(audits, 2)
-    assert.deepInclude(
-      audits.find((row) => row.entity_id === renameInput.mutationId)!,
-      {
-        operation: 'catalogue.update',
-      }
+    await dbAssert.assertHas(
+      'planning_mutations',
+      { company_id: companyId, mutation_id: renameInput.mutationId, revision: 2 },
+      1
     )
+    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 2)
+    await dbAssert.assertHas('audit_entries', {
+      company_id: companyId,
+      entity: 'planning',
+      entity_id: renameInput.mutationId,
+      operation: 'catalogue.update',
+    })
   })
 
   test('refuses to archive a row owned by another company without changing it', async ({
@@ -561,7 +570,7 @@ test.group('independent typed planning operations', (group) => {
     const allCompanies = await readState()
     const foreignProject = allCompanies.projects.find((row) => row.companyId === 'a-loft')!
     const before = await db.from('projects').where({ id: foreignProject.id }).first()
-    assert.isDefined(before)
+    await dbAssert.assertHas('projects', { id: foreignProject.id })
 
     const refused = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
@@ -616,6 +625,7 @@ test.group('independent typed planning operations', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
@@ -641,7 +651,6 @@ test.group('independent typed planning operations', (group) => {
       .send()
     response.assertStatus(200)
     assert.equal(replyBody(response).status, 'committed')
-    const stored = await db.from('clients').where({ id }).first()
-    assert.equal(stored?.name, 'Daily Planet Press')
+    await dbAssert.assertHas('clients', { id, name: 'Daily Planet Press' })
   })
 })

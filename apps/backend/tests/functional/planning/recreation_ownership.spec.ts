@@ -1,5 +1,4 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import { readState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import {
@@ -24,6 +23,7 @@ test.group('retained id recreation ownership', (suite) => {
       client,
       assert,
       cleanup,
+      db: dbAssert,
     }) => {
       configureAuth(cleanup)
       const owner = await signIn(client, 'editor')
@@ -78,9 +78,11 @@ test.group('retained id recreation ownership', (suite) => {
       })
       restored.assertStatus(200)
       assert.equal(restored.body().data.revision, 3)
-      const row = await db.from('allocations').where('id', allocation.id).first()
-      assert.isNull(row.deleted_at)
-      assert.equal(Number(row.hours_per_day), allocation.hoursPerDay)
+      await dbAssert.assertHas('allocations', {
+        id: allocation.id,
+        deleted_at: null,
+        hours_per_day: allocation.hoursPerDay,
+      })
     })
   }
 
@@ -88,6 +90,7 @@ test.group('retained id recreation ownership', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client, 'editor')
@@ -115,9 +118,11 @@ test.group('retained id recreation ownership', (suite) => {
     })
     recreated.assertStatus(200)
     assert.equal(recreated.body().data.revision, 3)
-    const replacement = await db.from('allocations').where('id', allocation.id).first()
-    assert.isNull(replacement.deleted_at)
-    assert.equal(Number(replacement.hours_per_day), 6)
+    await dbAssert.assertHas('allocations', {
+      id: allocation.id,
+      deleted_at: null,
+      hours_per_day: 6,
+    })
     const before = await readPlanningStorage()
     const restored = await sendPlanning({
       client,

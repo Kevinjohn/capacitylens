@@ -74,36 +74,40 @@ test.group('disposable development demo', (group) => {
     await dbAssert.assertCount('companies', 0)
     await dbAssert.assertCount('memberships', 0)
     await disposableDemo.seedDisposableDemo(app)
-    const companies = await db.from('companies')
-    assert.deepEqual(
-      companies.map((row) => row.id),
-      ['a-studio']
-    )
+    await dbAssert.assertCount('companies', 1)
+    await dbAssert.assertHas('companies', { id: 'a-studio' }, 1)
     const graph = await readState('a-studio', true)
     assert.deepEqual(
       graph.companies,
       seedForCurrentWeek().companies.filter((row) => row.id === 'a-studio')
     )
     assert.deepEqual(graph.companies[0]!.workingDays, [1, 2, 3, 4, 5])
-    const membership = await db.from('memberships').firstOrFail()
-    assert.equal(membership.scope_id, 'a-studio')
-    assert.equal(membership.user_id, owner.id)
-    assert.equal(membership.role, 'owner')
-    assert.equal(membership.status, 'active')
-    const revision = await db.from('company_planning_revisions').firstOrFail()
-    assert.equal(revision.revision, 1)
-    const audit = await db.from('audit_entries').firstOrFail()
-    assert.equal(audit.operation, 'company.initialized')
-    assert.equal(audit.actor_id, owner.id)
+    await dbAssert.assertCount('memberships', 1)
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: owner.id,
+      role: 'owner',
+      status: 'active',
+    })
+    await dbAssert.assertCount('company_planning_revisions', 1)
+    await dbAssert.assertHas('company_planning_revisions', { revision: 1 })
+    await dbAssert.assertCount('audit_entries', 1)
+    await dbAssert.assertHas('audit_entries', {
+      operation: 'company.initialized',
+      actor_id: owner.id,
+    })
     await dbAssert.assertHas('clients', { company_id: 'a-studio', builtin: true }, 1)
-    const allocations = await db.from('allocations').orderBy('id')
-    assert.deepEqual(
-      allocations.map((row) => [row.id, row.start_date, row.end_date]),
-      seedForCurrentWeek()
-        .allocations.filter((row) => row.companyId === 'a-studio')
-        .sort((a, b) => a.id.localeCompare(b.id))
-        .map((row) => [row.id, row.startDate, row.endDate])
+    const seededAllocations = seedForCurrentWeek().allocations.filter(
+      (row) => row.companyId === 'a-studio'
     )
+    await dbAssert.assertCount('allocations', seededAllocations.length)
+    for (const row of seededAllocations) {
+      await dbAssert.assertHas(
+        'allocations',
+        { id: row.id, start_date: row.startDate, end_date: row.endDate },
+        1
+      )
+    }
     await assert.rejects(() => disposableDemo.seedDisposableDemo(app), /companies already exist/)
     await assert.rejects(() => disposableDemo.prepareDisposableDemo(app), /companies already exist/)
     await dbAssert.assertCount('memberships', 1)
@@ -119,6 +123,7 @@ test.group('disposable development demo', (group) => {
   test('existing membership independently refuses preparation and seed', async ({
     assert,
     swap,
+    db: dbAssert,
   }) => {
     const owner = await createIdentity(email, { password })
     await disposableDemo.seedDisposableDemo(app)
@@ -133,8 +138,8 @@ test.group('disposable development demo', (group) => {
     const demo = await app.container.make(DisposableDemoService)
     await assert.rejects(() => demo.prepareDisposableDemo(app), /memberships already exist/)
     await assert.rejects(() => demo.seedDisposableDemo(app), /memberships already exist/)
-    const membership = await db.from('memberships').firstOrFail()
-    assert.equal(membership.user_id, owner)
+    await dbAssert.assertCount('memberships', 1)
+    await dbAssert.assertHas('memberships', { user_id: owner })
   })
 
   test('access failure rolls back demo rows, membership and revision together', async ({

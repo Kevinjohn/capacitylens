@@ -78,11 +78,12 @@ test.group('password sign-in and sessions', (group) => {
   test('a late request cannot recreate its database session after sign-out', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     await owner()
     const { cookie } = await signInThroughRoute(client, email, password)
-    const session = await db.from('adonis_sessions').select('id').first()
-    assert.isNotNull(session, 'sign-in creates a database-backed AdonisJS session')
+    // Sign-in creates a database-backed AdonisJS session.
+    const session = await db.from('adonis_sessions').select('id').firstOrFail()
 
     const service = await masqueradeAdmission()
     const original = service.resolve.bind(service)
@@ -106,10 +107,8 @@ test.group('password sign-in and sessions', (group) => {
       await barrier.entered()
       const signedOut = await withSessionCookie(client.visit('api.session.destroy'), cookie).send()
       signedOut.assertStatus(200)
-      assert.isNull(
-        await db.from('adonis_sessions').where('id', session!.id).first(),
-        'sign-out removes the old framework session before the pending request resumes'
-      )
+      // Sign-out removes the old framework session before the pending request resumes.
+      await dbAssert.assertMissing('adonis_sessions', { id: session.id })
 
       barrier.release()
       const late = await pending
@@ -118,10 +117,8 @@ test.group('password sign-in and sessions', (group) => {
         200,
         'the request was authorized before sign-out and reaches its response'
       )
-      assert.isNull(
-        await db.from('adonis_sessions').where('id', session!.id).first(),
-        'the late framework-session write does not recreate the destroyed row'
-      )
+      // The late framework-session write does not recreate the destroyed row.
+      await dbAssert.assertMissing('adonis_sessions', { id: session.id })
       await expectStatus(companies(client, cookie), 401)
     } finally {
       barrier.release()

@@ -33,6 +33,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -120,13 +121,14 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     confirmed.assertStatus(200)
     assert.isNull(await restorationBatch(groupId))
     assert.isNotNull(await restorationBatch(foreignGroup))
-    assert.isNull(await db.from('allocations').where('id', allocationId!).first())
+    await dbAssert.assertMissing('allocations', { id: allocationId! })
   })
 
   test('only an actual activity-kind change clears pending groups', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -184,13 +186,14 @@ test.group('typed catalogue and time-off restoration', (suite) => {
       .send()
     confirmed.assertStatus(200)
     assert.isNull(await restorationBatch(groupId))
-    assert.isNull(await db.from('allocations').where('id', allocationId!).first())
+    await dbAssert.assertMissing('allocations', { id: allocationId! })
   })
 
   test('cleanup counts pending deleted rows of live sign-ins, excludes links and consumed groups, and rejects stale consent', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie, userId } = await signIn(client)
@@ -283,7 +286,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     assert.equal(firstError(refused).restorableItemCount, 3)
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await currentRevision(client, cookie), 2)
-    assert.isNull(await db.from('planning_mutations').where('mutation_id', mutationId).first())
+    await dbAssert.assertMissing('planning_mutations', { mutation_id: mutationId })
     // An expired sign-in's groups stop counting before pruning removes them, and neither changes
     // the planning revision.
     const otherGroup = await db.from('deleted_batches').where('id', other).first()

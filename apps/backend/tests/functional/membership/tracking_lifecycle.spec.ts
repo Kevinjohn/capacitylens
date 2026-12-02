@@ -22,6 +22,7 @@ test.group('member sign-in tracking lifecycle', (group) => {
   test('keeps observations off by default, and scopes fresh windows by company', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const owner = await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -82,11 +83,11 @@ test.group('member sign-in tracking lifecycle', (group) => {
       .json({ enabled: true })
       .send()
     repeatedEnable.assertStatus(200)
-    const repeatedWindow = await db
-      .from('company_settings')
-      .where({ company_id: 'a-studio', key: 'member-sign-in-tracking' })
-      .first()
-    assert.equal(repeatedWindow.created_at, firstWindow.created_at)
+    await dbAssert.assertHas('company_settings', {
+      company_id: 'a-studio',
+      key: 'member-sign-in-tracking',
+      created_at: firstWindow.created_at,
+    })
     assert.isNotNull(await signInObservation('a-studio', memberId))
 
     const enableLoft = await signedInAs(tracking('a-loft'), owner).json({ enabled: true }).send()
@@ -101,12 +102,10 @@ test.group('member sign-in tracking lifecycle', (group) => {
       .send()
     disableStudio.assertStatus(200)
     assert.isNull(await signInObservation('a-studio', memberId))
-    assert.isNull(
-      await db
-        .from('company_settings')
-        .where({ company_id: 'a-studio', key: 'member-sign-in-tracking' })
-        .first()
-    )
+    await dbAssert.assertMissing('company_settings', {
+      company_id: 'a-studio',
+      key: 'member-sign-in-tracking',
+    })
     assert.isNotNull(await signInObservation('a-loft', memberId))
     const disabledSignIn = await signIn()
     disabledSignIn.assertStatus(200)

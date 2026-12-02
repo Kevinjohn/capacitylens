@@ -144,6 +144,7 @@ test.group('native authorization and role projections', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { user, userId } = await createMember('editor')
@@ -173,14 +174,14 @@ test.group('native authorization and role projections', (group) => {
       .send()
     concealed.assertStatus(404)
     assert.notInclude(JSON.stringify(concealed.body()), foreignClient!.name)
-    const foreignRow = await db.from('clients').where({ id: foreignClient!.id }).first()
-    assert.equal(foreignRow?.company_id, otherCompanyId)
+    await dbAssert.assertHas('clients', { id: foreignClient!.id, company_id: otherCompanyId })
   })
 
   test('four roles separate read, ordinary write, resource anonymisation, and whole-slice import access', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { user, userId } = await createMember('viewer')
@@ -227,11 +228,11 @@ test.group('native authorization and role projections', (group) => {
         role === 'admin' || role === 'owner' ? 200 : 403,
         `${role} checklist dismissal`
       )
-      const dismissalCount = await db
-        .from('company_getting_started_dismissals')
-        .where('company_id', companyId)
-        .count('* as total')
-      assert.equal(dismissalCount[0]?.total, role === 'admin' || role === 'owner' ? 1 : 0)
+      await dbAssert.assertHas(
+        'company_getting_started_dismissals',
+        { company_id: companyId },
+        role === 'admin' || role === 'owner' ? 1 : 0
+      )
       if (role === 'admin' || role === 'owner') {
         await db.from('company_getting_started_dismissals').delete()
       }
@@ -338,8 +339,8 @@ test.group('native authorization and role projections', (group) => {
 
   test('a current role downgrade takes effect on the next data transaction', async ({
     client,
-    assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { user, userId } = await createMember('admin')
@@ -362,19 +363,14 @@ test.group('native authorization and role projections', (group) => {
     denied.assertStatus(403)
     const stillReadable = await stateOnSession()
     stillReadable.assertStatus(200)
-    assert.deepEqual(
-      await db
-        .from('company_getting_started_dismissals')
-        .where('company_id', companyId)
-        .count('* as total'),
-      [{ total: 1 }]
-    )
+    await dbAssert.assertHas('company_getting_started_dismissals', { company_id: companyId }, 1)
   })
 
   test('an invalid getting-started dismissal is refused and records nothing', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { user } = await createMember('owner')
@@ -383,12 +379,6 @@ test.group('native authorization and role projections', (group) => {
       refused.assertStatus(422)
       assert.isNotEmpty((refused.body() as { errors?: unknown[] }).errors, JSON.stringify(body))
     }
-    assert.deepEqual(
-      await db
-        .from('company_getting_started_dismissals')
-        .where('company_id', companyId)
-        .count('* as total'),
-      [{ total: 0 }]
-    )
+    await dbAssert.assertMissing('company_getting_started_dismissals', { company_id: companyId })
   })
 })

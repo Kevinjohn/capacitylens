@@ -84,6 +84,7 @@ test.group('session-bound allocation restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -108,13 +109,15 @@ test.group('session-bound allocation restoration', (suite) => {
       assert.notInclude(deleted.text(), note)
       assert.isUndefined(await stored(id!))
       const retained = await db.from('allocations').where('id', id!).first()
-      assert.isDefined(retained)
       assert.isNotNull(retained.deleted_at)
-      assert.equal(retained.deleted_batch_id, groupId)
+      await dbAssert.assertHas('allocations', { id: id!, deleted_batch_id: groupId }, 1)
       const ledger = await db.from('deleted_rows').where('deleted_batch_id', groupId).first()
       assert.deepEqual(JSON.parse(ledger.row_json), { kind: 'row' })
-      assert.equal(ledger.entity, 'allocations')
-      assert.equal(ledger.row_id, id)
+      await dbAssert.assertHas(
+        'deleted_rows',
+        { deleted_batch_id: groupId, entity: 'allocations', row_id: id! },
+        1
+      )
       assert.notInclude(ledger.row_json, note)
       mutations.push({ mutationId: deleteId, action: 'allocation.delete' })
 
@@ -128,9 +131,11 @@ test.group('session-bound allocation restoration', (suite) => {
         replacementGroupId: null,
       })
       assert.deepEqual(await stored(id!), original)
-      const restoredRow = await db.from('allocations').where('id', id!).first()
-      assert.isNull(restoredRow.deleted_at)
-      assert.isNull(restoredRow.deleted_batch_id)
+      await dbAssert.assertHas(
+        'allocations',
+        { id: id!, deleted_at: null, deleted_batch_id: null },
+        1
+      )
       mutations.push({ mutationId: restoreId, action: 'planning.restoreGroup' })
     }
     assert.equal(await currentRevision(client, cookie), 5)
@@ -343,7 +348,7 @@ test.group('session-bound allocation restoration', (suite) => {
     )
     await dbAssert.assertCount('deleted_batches', 1)
     const saved = await db.from('deleted_rows').where('deleted_batch_id', groupId).select('row_id')
-    assert.lengthOf(saved, listedCount)
+    await dbAssert.assertHas('deleted_rows', { deleted_batch_id: groupId }, listedCount)
     const listedIds = new Set(listed)
     assert.isTrue(saved.every((row) => listedIds.has(String(row.row_id))))
     const remaining = await readState(companyId, true)
@@ -419,8 +424,7 @@ test.group('session-bound allocation restoration', (suite) => {
       /can no longer be restored/
     )
     assert.deepEqual(await db.from('resources').orderBy('id'), resourcesBefore)
-    const discipline = await db.from('disciplines').where('id', disciplineId).first()
-    assert.isNull(discipline.deleted_at)
+    await dbAssert.assertHas('disciplines', { id: disciplineId, deleted_at: null }, 1)
     await dbAssert.assertCount('deleted_batches', 0)
   })
 
@@ -454,6 +458,7 @@ test.group('session-bound allocation restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -464,7 +469,7 @@ test.group('session-bound allocation restoration', (suite) => {
     const before = await readState(companyId, true)
     const retainedBefore = await db.from('allocations').where('id', second!).first()
     assert.isNotNull(retainedBefore.deleted_at)
-    assert.equal(retainedBefore.deleted_batch_id, groupId)
+    await dbAssert.assertHas('allocations', { id: second!, deleted_batch_id: groupId }, 1)
     await db.rawQuery(`CREATE TEMP TRIGGER restore_constraint_failure
       BEFORE UPDATE OF deleted_at ON allocations
       WHEN NEW.id = '${second}' AND NEW.deleted_at IS NULL
@@ -480,14 +485,16 @@ test.group('session-bound allocation restoration', (suite) => {
     assert.isNull(await consumedAt(groupId))
     const retainedAfterFailure = await db.from('allocations').where('id', second!).first()
     assert.isNotNull(retainedAfterFailure.deleted_at)
-    assert.equal(retainedAfterFailure.deleted_batch_id, groupId)
+    await dbAssert.assertHas('allocations', { id: second!, deleted_batch_id: groupId }, 1)
     assert.equal(await currentRevision(client, cookie), 2)
     const restored = await restore(client, cookie, groupId, 2)
     restored.assertStatus(200)
     assert.isDefined(await stored(first!))
     assert.isDefined(await stored(second!))
-    const restoredSecond = await db.from('allocations').where('id', second!).first()
-    assert.isNull(restoredSecond.deleted_at)
-    assert.isNull(restoredSecond.deleted_batch_id)
+    await dbAssert.assertHas(
+      'allocations',
+      { id: second!, deleted_at: null, deleted_batch_id: null },
+      1
+    )
   })
 })
