@@ -32,26 +32,6 @@ function asProductRefusal(error: unknown) {
   return error
 }
 
-/**
- * The live credential Account Admission rechecks inside its own transaction, under the account
- * lock. It writes only through that transaction, so a retried transaction repeats it safely; an
- * expired or revoked sign-in throws `E_ACCOUNT_KIT_INVALID_SESSION`, which reaches the caller's
- * sign-in recovery.
- */
-function liveCredential(
-  actorId: string | number,
-  current: CurrentAccountInput
-): AdmissionActorInput {
-  return {
-    actorId,
-    credential: 'live',
-    current: async ({ trx }) => {
-      const account = await accountKit.authentication.currentInTransaction(current, trx)
-      return account.id
-    },
-  }
-}
-
 /** Owner and Admin admission decisions and the queue they decide, applied through Account Admission. */
 @inject()
 export class AdmissionDecisionService {
@@ -79,7 +59,7 @@ export class AdmissionDecisionService {
   }) {
     try {
       const record = await admission[input.decision]({
-        ...liveCredential(input.actorId, input.current),
+        ...this.#liveCredential(input.actorId, input.current),
         userId: input.userId,
       })
       if (input.decision === 'approve') await this.#grantMembership(input)
@@ -111,6 +91,23 @@ export class AdmissionDecisionService {
     }
   }
 
+  /**
+   * The live credential Account Admission rechecks inside its own transaction, under the account
+   * lock. It writes only through that transaction, so a retried transaction repeats it safely; an
+   * expired or revoked sign-in throws `E_ACCOUNT_KIT_INVALID_SESSION`, which reaches the caller's
+   * sign-in recovery.
+   */
+  #liveCredential(actorId: string | number, current: CurrentAccountInput): AdmissionActorInput {
+    return {
+      actorId,
+      credential: 'live',
+      current: async ({ trx }) => {
+        const account = await accountKit.authentication.currentInTransaction(current, trx)
+        return account.id
+      },
+    }
+  }
+
   /** One page of the admission requests the actor may decide. */
   async listRequests(input: {
     actorId: string | number
@@ -122,7 +119,7 @@ export class AdmissionDecisionService {
   }) {
     const { actorId, current, ...query } = input
     try {
-      return await admission.list({ ...query, ...liveCredential(actorId, current) })
+      return await admission.list({ ...query, ...this.#liveCredential(actorId, current) })
     } catch (error) {
       throw asProductRefusal(error)
     }

@@ -1,6 +1,8 @@
 import { test } from '@japa/runner'
 import type { ApiClient, ApiResponse } from '@japa/api-client'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import app from '@adonisjs/core/services/app'
+import type accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
 import { E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit/errors'
 import type { AccountUser } from '@kevinjohn/adonisjs-account-kit/types'
 import limiter from '@adonisjs/limiter/services/main'
@@ -82,10 +84,9 @@ test.group('email-first open sign-up', (group) => {
    * boots, where open sign-up is off, so the route's call into it is observed rather than run. The
    * product's admission callback still runs, in a transaction as the kit runs it.
    */
-  function recordRegistrations(cleanup: (fn: () => void) => void, failure?: Error) {
+  async function recordRegistrations(cleanup: (fn: () => void) => void, failure?: Error) {
     const calls: Array<Parameters<typeof accountKit.registration.register>[0]> = []
-    const original = accountKit.registration.register
-    accountKit.registration.register = async (input, admit) => {
+    const register: typeof accountKit.registration.register = async (input, admit) => {
       calls.push(input)
       if (typeof admit !== 'function') throw new Error('Open sign-up needs an admission callback')
       await db.transaction((trx) => admit({ email: input.email }, trx))
@@ -98,9 +99,8 @@ test.group('email-first open sign-up', (group) => {
         emailVerifiedAt: null,
       } satisfies AccountUser
     }
-    cleanup(() => {
-      accountKit.registration.register = original
-    })
+    const fake = await fakeAccountKit(app, { registration: { register } })
+    cleanup(() => fake.restore())
     return calls
   }
 
@@ -124,7 +124,7 @@ test.group('email-first open sign-up', (group) => {
     await company()
     openSignUp(cleanup)
     cleanup(captureMail()[Symbol.dispose])
-    const calls = recordRegistrations(cleanup)
+    const calls = await recordRegistrations(cleanup)
     const first = await signUp(client, visitor)
     const second = await signUp(client, { email: 'diana.prince@wayne.example', name: 'Diana' })
     for (const response of [first, second]) {
@@ -147,7 +147,7 @@ test.group('email-first open sign-up', (group) => {
     await company()
     openSignUp(cleanup)
     cleanup(captureMail()[Symbol.dispose])
-    recordRegistrations(cleanup, new E_ACCOUNT_KIT_POST_COMMIT('A follow-up failed.'))
+    await recordRegistrations(cleanup, new E_ACCOUNT_KIT_POST_COMMIT('A follow-up failed.'))
     const response = await signUp(client, visitor)
     response.assertStatus(202)
     assert.deepEqual(response.body(), { data: { verificationSent: false } })
@@ -159,7 +159,7 @@ test.group('email-first open sign-up', (group) => {
     cleanup,
   }) => {
     // The route checks first; the admission closes the race inside the registration transaction.
-    const calls = recordRegistrations(cleanup)
+    const calls = await recordRegistrations(cleanup)
     const accountRequests = new AccountRequestService()
     const register = () =>
       accountRequests.registerAccount({ email: visitor.email, password: 'unused-placeholder' })

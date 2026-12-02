@@ -17,16 +17,6 @@ import Company from '#models/company'
 
 type Kit = typeof accountKit
 
-/**
- * Admits an open sign-up only once the first company exists, read in the registration
- * transaction so the check and the insert see the same companies.
- */
-async function admitOnceFirstCompanyExists(_candidate: { email: string }, trx: Trx) {
-  if (!(await Company.query({ client: trx }).select('id').first())) {
-    throw new FirstCompanyPendingException()
-  }
-}
-
 function refuseWrongPassword(error: unknown) {
   if (error instanceof E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED) {
     return new CurrentPasswordIncorrectException()
@@ -70,7 +60,9 @@ export class AccountRequestService {
    */
   registerAccount(input: Parameters<Kit['registration']['register']>[0]) {
     return this.#answerRefusals(
-      accountKit.registration.register(input, admitOnceFirstCompanyExists),
+      accountKit.registration.register(input, (_candidate, trx) =>
+        this.#admitOnceFirstCompanyExists(trx)
+      ),
       (error) => {
         if (error instanceof FirstCompanyPendingException) return new SignUpClosedException()
         if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
@@ -88,6 +80,16 @@ export class AccountRequestService {
         return new EmailInUseException()
       }
     })
+  }
+
+  /**
+   * Admits an open sign-up only once the first company exists, read in the registration
+   * transaction so the check and the insert see the same companies.
+   */
+  async #admitOnceFirstCompanyExists(trx: Trx) {
+    if (!(await Company.query({ client: trx }).select('id').first())) {
+      throw new FirstCompanyPendingException()
+    }
   }
 
   /**
