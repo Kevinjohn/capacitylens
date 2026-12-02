@@ -40,20 +40,28 @@ export function buildProjectionChanges(before: AppData, after: AppData) {
  * before and after the write is left out, so a write to already-hidden rows names no table.
  */
 export function listAuditedEntities(written: WrittenRow[], before: AppData, after: AppData) {
-  const visibleBefore = buildActiveData(before)
-  const visibleAfter = buildActiveData(after)
-  const isVisible = (state: AppData, entity: AppDataKey, id: string) =>
-    state[entity].some((row: { id: string }) => row.id === id)
+  const visibleBefore = indexVisibleIds(buildActiveData(before))
+  const visibleAfter = indexVisibleIds(buildActiveData(after))
   return [
     ...new Set(
       written
-        .filter(
-          ({ entity, id }) =>
-            isVisible(visibleBefore, entity, id) || isVisible(visibleAfter, entity, id)
-        )
+        .filter(({ entity, id }) => visibleBefore(entity, id) || visibleAfter(entity, id))
         .map(({ entity }) => entity)
     ),
   ]
+}
+
+/** Whether a table of `state` holds a row id; each table is indexed once, on its first lookup. */
+function indexVisibleIds(state: AppData) {
+  const tables = new Map<AppDataKey, Set<string>>()
+  return (entity: AppDataKey, id: string) => {
+    let ids = tables.get(entity)
+    if (!ids) {
+      ids = new Set(state[entity].map((row: { id: string }) => row.id))
+      tables.set(entity, ids)
+    }
+    return ids.has(id)
+  }
 }
 
 /**

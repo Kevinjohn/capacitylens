@@ -24,4 +24,13 @@ test.group('requireExistingRows', () => {
       'The record was not found.'
     )
   })
+
+  test('resolves tens of thousands of ids in linear time', ({ assert }) => {
+    // A per-id scan of the table is quadratic: about 1.8e9 comparisons here, many seconds.
+    const ids = Array.from({ length: 60_000 }, (_, index) => `allocation-${index}`)
+    const large = { allocations: ids.map((id) => ({ id })) } as unknown as AppData
+    const started = performance.now()
+    assert.lengthOf(requireExistingRows(large, 'allocations', ids), ids.length)
+    assert.isBelow(performance.now() - started, 1500)
+  }).timeout(60_000)
 })
