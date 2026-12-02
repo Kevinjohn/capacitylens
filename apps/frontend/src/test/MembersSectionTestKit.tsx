@@ -35,6 +35,7 @@ export interface RawMember {
   name?: string | null
   email?: string | null
   isSelf?: boolean
+  ownershipCandidate?: boolean
   resourceLink?: {
     resourceId: string
     revision: string
@@ -43,7 +44,7 @@ export interface RawMember {
   } | null
 }
 
-/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner. */
+/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin. */
 export function makeRawMember(
   overrides: Partial<RawMember> & { userId: string; role: RawMember['role'] }
 ): RawMember {
@@ -54,6 +55,8 @@ export function makeRawMember(
     email: `${overrides.userId}@x.io`,
     isSelf: false,
     manage: overrides.isSelf !== true && overrides.role !== 'owner',
+    // The server's answer for an admitted member: every active Admin may receive ownership.
+    ownershipCandidate: overrides.role === 'admin' && (overrides.status ?? 'active') === 'active',
     ...overrides,
   }
 }

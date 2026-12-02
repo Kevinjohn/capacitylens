@@ -10,10 +10,10 @@ As an Owner, I want to transfer company ownership so that another active Admin c
 
 ## Acceptance criteria
 
-| Field      | Control        | Required/default/conditions                                                                                                                      |
-| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Next Owner | Member picker  | Initially blank on a fresh card mount, with **Choose an active Admin**. Requires another active Admin from the current company member directory. |
-| Password   | Password input | Initially blank. Current Owner's password, required in the confirmation dialog.                                                                  |
+| Field      | Control        | Required/default/conditions                                                                                                                                                                                                          |
+| ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Next Owner | Member picker  | Initially blank on a fresh card mount, with **Choose an active Admin**. Requires another active Admin from the current company member directory whose admission approval stands; an Admin whose approval was revoked is not offered. |
+| Password   | Password input | Initially blank. Current Owner's password, required in the confirmation dialog.                                                                                                                                                      |
 
 - **Manage ownership** refreshes the shared member directory. The picker retains its selection when reopened while the card stays mounted. It shows **Try again** if the list cannot be read and explains when there is no eligible Admin. **Transfer ownership** becomes available with an eligible selection. **Cancel** in the password dialog returns to the chooser. **Close** in the chooser dismisses it.
 - **Continue** submits the transfer. The new Owner and former Owner's Admin role take effect together.
@@ -50,7 +50,7 @@ flowchart TD
   request --> guard["OwnershipTransfersController validates and uses withActor; OwnershipTransferService.transfer requires current active company access"]
   api["Direct API request may carry X-Account-Operation-Id and Idempotency-Key together"] --> guard
   guard -->|Exact match for the paired operation identity| replay["Return stored receipt when actor, target and operation match"]
-  guard -->|New operation| checks["Check live Owner, eligible active Admin and one-Owner rule before consuming proof"]
+  guard -->|New operation| checks["Check live Owner, eligible active admitted Admin and one-Owner rule before consuming proof"]
   guard -->|Access or operation refused| refusal["Show transfer refusal"]
   checks -->|Refused| refusal
   checks -->|Proof checked and spent| swap["Commit role swap, revision, audit and operation receipt"]

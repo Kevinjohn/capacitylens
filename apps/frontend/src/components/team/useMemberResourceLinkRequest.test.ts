@@ -16,6 +16,7 @@ const member: TeamMember = {
   email: 'ed@x.io',
   signInConfirmed: null,
   isSelf: false,
+  ownershipCandidate: false,
   manage: true,
   resourceLink: null,
 }

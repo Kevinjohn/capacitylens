@@ -264,6 +264,65 @@ test.group('atomic ownership transfer', (group) => {
     )
   })
 
+  test('an Admin whose admission was revoked is neither offered nor accepted as the next Owner', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
+    const candidate = async () => {
+      const directory = await withSessionCookie(
+        client.visit('api.members.index', { companyId: 'a-studio' }),
+        ownerCookie
+      ).send()
+      directory.assertStatus(200)
+      const members = directory.body().data.members as Array<{
+        userId: string
+        ownershipCandidate: boolean
+      }>
+      return members.find((member) => member.userId === adminId)?.ownershipCandidate
+    }
+    assert.isTrue(await candidate())
+    const revoked = await withSessionCookie(
+      client.visit('api.admission_decisions.store', { userId: adminId }),
+      ownerCookie
+    )
+      .json({ decision: 'revoke' })
+      .send()
+    revoked.assertStatus(200)
+    // Revocation leaves the active Admin membership in place.
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: adminId,
+      role: 'admin',
+      status: 'active',
+    })
+    assert.isFalse(await candidate())
+
+    const confirmationId = await transferProof(client, ownerCookie, adminId)
+    const refused = await withSessionCookie(
+      client.visit('api.ownership_transfers.store', { companyId: 'a-studio' }),
+      ownerCookie
+    )
+      .headers({
+        'x-account-operation-id': 'ownership-revoked-command-0001',
+        'idempotency-key': 'ownership-revoked-key-0001',
+      })
+      .json({ toUserId: adminId, confirmationId })
+      .send()
+    refused.assertStatus(409)
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: ownerId,
+      role: 'owner',
+    })
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: adminId,
+      role: 'admin',
+    })
+  })
+
   test('masquerade is read-only and command identities are scoped to each actor', async ({
     client,
     assert,

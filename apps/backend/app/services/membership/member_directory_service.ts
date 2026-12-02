@@ -7,6 +7,7 @@ import {
   type MembershipStatus,
   type Role,
 } from '@capacitylens/shared/account/types'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
@@ -38,6 +39,8 @@ export interface MemberDirectoryEntry {
   email: string | null
   signInConfirmed: boolean | null
   isSelf: boolean
+  /** Whether ownership may pass to this member: an active Admin whose admission stands. */
+  ownershipCandidate: boolean
   resourceLink: MemberResourceLinkProjection | null
 }
 
@@ -133,6 +136,10 @@ export class MemberDirectoryService {
         email: row.email ?? null,
         signInConfirmed: tracking.enabled ? tracking.confirmations.has(userId) : null,
         isSelf: actorId === userId,
+        ownershipCandidate:
+          row.role === 'admin' &&
+          row.status === 'active' &&
+          (await admission.isAdmitted(userId, trx)),
         ...memberResourceFields,
       })
     }
