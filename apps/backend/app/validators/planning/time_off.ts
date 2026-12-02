@@ -60,7 +60,8 @@ export const timeOffIntent = vine.union([
     vine
       .object({
         operation: vine.literal('timeOff.deleteGroup'),
-        ids: vine.array(entityId()).minLength(1),
+        // A group is at most one repeat series, which is what undoing a repeat deletes.
+        ids: vine.array(entityId()).minLength(1).maxLength(TIME_OFF_REPEAT_RULES.maxOccurrences),
       })
       .use(uniqueArrayIds('ids'))
   ),

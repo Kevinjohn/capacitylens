@@ -20,7 +20,7 @@ import {
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { createServerRevision } from '#services/planning/server_timestamp'
-import { asRecord, requireExistingRow } from '#services/planning/writer'
+import { asRecord, requireExistingRow, requireExistingRows } from '#services/planning/writer'
 import type { PlanningChangeSet } from '#services/planning/planning_change_set'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
@@ -72,7 +72,7 @@ export class RestorationService {
     now = new Date().toISOString()
   ) {
     const { trx, data, companyId, identity } = changes
-    const rows = ids.map((id) => requireExistingRow(data, table, id))
+    const rows = requireExistingRows(data, table, ids)
     const groupId = randomUUID()
     await DeletedBatch.create(
       rowAttributes(DeletedBatch, {

@@ -31,3 +31,23 @@ export function requireExistingRow<K extends AppDataKey>(
   // Indexing the snapshot by a generic key loses the element type, so restore it here.
   return row as AppData[K][number]
 }
+
+/**
+ * Resolves several stored rows of the named table, in the order of `ids`, refusing any missing
+ * target. The snapshot is indexed once, so the lookup stays linear in the table size.
+ */
+export function requireExistingRows<K extends AppDataKey>(
+  data: AppData,
+  table: K,
+  ids: readonly string[]
+): AppData[K][number][] {
+  const rows: readonly { id: string }[] = data[table]
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  return ids.map((id) => {
+    const row = byId.get(id)
+    if (!row) {
+      throw new ValidationRefusalException('The record was not found.')
+    }
+    return row as AppData[K][number]
+  })
+}
