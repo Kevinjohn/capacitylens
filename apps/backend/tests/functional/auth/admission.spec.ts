@@ -803,7 +803,7 @@ test.group('address confirmation', (group) => {
       { decision: 'approve' }
     )
 
-    // The Kit's own 401: the browser offers sign-in on any 401, whatever its code.
+    // The Kit's own 401: the Team panel shows it, and the next session check offers sign-in.
     for (const response of [listed, decided]) {
       response.assertStatus(401)
       assert.equal(firstError(response).code, 'E_INVALID_CREDENTIALS')
