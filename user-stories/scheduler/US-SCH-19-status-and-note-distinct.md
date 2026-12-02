@@ -36,7 +36,9 @@ flowchart TD
   Status -->|Tentative| Tentative["Render hatching and dashed inline border"]
   Status -->|Completed| Completed["Put check glyph in truncatable label"]
   Status -->|Confirmed| Standard["Render standard bar"]
-  Model --> Note["AllocationBar includes a bullet in the truncatable label when a note exists"]
+  Model --> Note{"Note present?"}
+  Note -->|yes| Bullet["BarContents appends a bullet in the truncatable label"]
+  Note -->|no| Plain["No note bullet"]
   Model --> Name["AllocationBar builds role-specific accessible name"]
   Name -->|editable| Presence["Announce Note presence"]
   Name -->|read-only| Text["Include Note text"]

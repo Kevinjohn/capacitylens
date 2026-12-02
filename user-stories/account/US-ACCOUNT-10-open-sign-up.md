@@ -19,7 +19,7 @@ As a person without an invitation, I want to create my own account from the sign
 - **Need an account? Create one** appears only when the signed-out answer carries `allowOpenSignUp`, and never while the first identity is still to be set up. It switches the card to **Create account** without the password fields or **Forgot password?**. **Already have an account? Sign in** switches back.
 - The form never asks for a password and never signs anyone in. **Create account** is disabled during the request and **Creating your account…** is shown. A blank name or an invalid address is reported before sending. An address that already has an account, a closed sign-up, unavailable mail and other refusals appear inline and leave the form open.
 - An accepted request shows **Check your email. We've sent a link to {email} to confirm your address and choose your password.** with **Back to sign in**. If the account was created but the email could not be sent, the panel says so and points the person to **Forgot password?** on the sign-in screen; a password reset also confirms the address.
-- The emailed link opens [Confirm my email address](US-ACCOUNT-07-confirm-email.md), where the person chooses their password for the first time. They then sign in and [request admission](../team/US-TEAM-05-request-admission.md); an Owner or Admin's approval lets them in.
+- The emailed link opens [Confirm my email address](US-ACCOUNT-07-confirm-email.md), where the person chooses their password for the first time. They then sign in and [request admission](../team/US-TEAM-05-request-admission.md) if still required. Confirmation can claim an unexpired invitation already waiting for that address and apply its admission and membership effects.
 
 ## User flow
 
@@ -33,7 +33,8 @@ flowchart TD
   form -->|Created but email not sent| forgot["Use Forgot password? on the sign-in screen"]
   sent --> confirm["Open the emailed link and choose a password"]
   confirm --> again["Sign in with the chosen password"]
-  again --> admission["Ask for access and wait for an Owner or Admin"]
+  again -->|Approval still needed| admission["Ask for access and wait for an Owner or Admin"]
+  again -->|Already approved and admitted| continue["Continue to the company or remaining setup step"]
 ```
 
 ## Code flow
@@ -50,7 +51,9 @@ flowchart TD
   api --> validate["signUpValidator accepts only email and name"]
   validate --> closed{"Open sign-up allowed, company exists and mail configured?"}
   closed -->|No| refusal["E_SIGN_UP_CLOSED or E_MAIL_UNAVAILABLE"]
-  closed -->|Yes| register["AccountRequestService.registerAccount creates the unconfirmed identity with a discarded random password and Account Kit emails the confirmation link"]
+  closed -->|Yes| checkAgain["Account Kit invokes the first-company check in the registration transaction"]
+  checkAgain -->|Company missing| refusal
+  checkAgain -->|Company exists| register["Account Kit creates the unconfirmed identity with a discarded random password and attempts confirmation email after commit"]
   register -->|Address already registered| refusal
   register -->|Created, HTTP 202 verificationSent true| sent["SignUpForm shows Check your email"]
   register -->|Committed follow-up failed, HTTP 202 verificationSent false| unsent["SignUpForm shows the email-not-sent message"]

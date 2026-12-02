@@ -38,11 +38,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Row["TimeOffList Delete for planning writers"] --> Prompt["ConfirmDialog for selected entry"]
+  Row["TimeOffList Delete for planning writers"] --> Prompt["ConfirmRemoveDialog renders ConfirmDialog for selected entry"]
   Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
-  Prompt -->|confirm| Send["ConfirmRemoveDialog awaits deleteTimeOff"]
+  Prompt -->|confirm| Send["Confirm action awaits deleteTimeOff"]
   Send -->|row already missing locally or viewer guard| Close
-  Send --> Commit["timeOff.delete checks live write access and revision; deleteRows retains one restoration group"]
+  Send -->|row still owned and write allowed| Commit["timeOff.delete checks live write access and revision; deleteRows retains one restoration group"]
   Commit -->|accepted receipt| Close
   Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
   Commit -->|lost or invalid reply| Uncertain["Canonical read can remove row; request still reports error"]
@@ -52,6 +52,8 @@ flowchart TD
 ```
 
 An eligible Undo restores that individual row. The dialog blocks dismissal while the delete is pending. A settled failure restores Cancel and Escape.
+
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write authority and response recovery.
 
 **Code references:**
 

@@ -29,7 +29,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  form["ClientForm or ProjectForm omits protected controls for non-Owners"] --> mutate["mutatePlanning checks live planning access"]
+  form["ClientForm or ProjectForm omits protected controls and disables Name for an existing private row"] --> check{"Is the draft valid in the browser?"}
+  check -->|Quoted Name exceeds the limit| local["Show the field error without sending"]
+  check -->|Valid| mutate["mutatePlanning checks live planning access"]
   mutate -->|Allowed| write["writeEntity checks restricted field presence before preparing the row"]
   mutate -->|Refused| denied["Refuse without persisting"]
   write -->|Forbidden privacy field| denied

@@ -14,6 +14,7 @@ As an Owner or Admin, I want to control Overview access so that the page is avai
 | --------------- | ----------------- | --------------------------------------------------------------------------------------- |
 | Overview access | Segmented control | Admins, Admins & Editors, Everyone. Defaults to Admins; only Owner/Admin can change it. |
 
+- During a read-only **View as member** session, the control can appear enabled for an Admin projection. Attempting to change it shows a read-only notice without sending a write.
 - The selection controls who sees and can open Overview. Each member still receives their authorised planning allocations and resource data through the ordinary planning read.
 
 ## User flow

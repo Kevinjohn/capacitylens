@@ -45,7 +45,8 @@ flowchart TD
   FORM -->|Prepared| CREATE{"addResource → buildResourceCreate"}
   CREATE -->|Blocked| HOLD["Keep form open"]
   CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
-  SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  SEND --> WRITE["ResourceIntentService.save → writeEntity. Validate external fields and fixed capacity defaults, then insert the scoped resource"]
+  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
   SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
   SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
@@ -53,3 +54,6 @@ flowchart TD
 The patch supplies neutral grey and fixed external-kind defaults. The server validates the external kind. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
 **Code references:** [Company feature gate](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ExternalResourceSection.tsx](../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L20) · [ExternalForm.tsx](../../apps/frontend/src/components/external/ExternalForm.tsx#L76) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315)
+
+- [ResourceIntentService.save](../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
+- [EntityWriteService.writeEntity](../../apps/backend/app/services/planning/entity_write_service.ts#L116)

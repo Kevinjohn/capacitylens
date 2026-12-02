@@ -45,11 +45,13 @@ flowchart TD
 ```mermaid
 flowchart TD
   shell["AppShell renders GettingStarted for an active company with planning write permission outside View as member"] --> read["useCompanyDismissal uses scoped Query with planning revision. Path changes join or refetch the read"]
-  read --> server["GettingStartedController.show verifies planning:read and reads server milestones"]
+  read --> access{"Admitted web_effective, company scope and sensitive GET admit the session?"}
+  access -->|refused| retry
+  access -->|admitted| server["GettingStartedController.show verifies planning:read and reads company dismissal and active-data milestones in the actor transaction"]
   server -->|Dismissed or all milestones complete| hidden["Hide the checklist"]
   server -->|Incomplete| panel["Render progress; open by default on Schedule"]
   read -->|Revision changes| old["keepPreviousData retains prior milestones while the new key reads"]
-  old --> server
+  old --> access
   read -->|Read failed| retry["Show Retry. Use previous data or initial 0/5"]
   retry --> read
   panel -->|Show or hide| toggle["Store the one most recent path-tagged open choice"]
@@ -58,8 +60,8 @@ flowchart TD
   panel -->|Eligible Owner or Admin chooses dismissal| dialog["Open AlertDialog before saving"]
   dialog -->|No| panel
   dialog -->|Yes| save["dismiss calls GettingStartedController.update"]
-  save -->|Live Owner/Admin with planning:write| stored["Persist company dismissal and hide card"]
+  save -->|Admitted company route and live Owner/Admin with planning:write| stored["GettingStartedService inserts the dismissal or keeps the existing one. The browser hides the card"]
   save -->|Failed| restore["Close confirmation, show error and keep checklist"]
 ```
 
-**Code references:** [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L53) · [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L142) · [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L198) · [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L219) · [gettingStarted.ts](../../packages/shared/src/domain/gettingStarted.ts#L14) · [getting_started_controller.ts](../../apps/backend/app/controllers/getting_started_controller.ts#L11) · [getting_started_service.ts](../../apps/backend/app/services/getting_started_service.ts#L32) · [GettingStarted.test.tsx](../../apps/frontend/src/components/GettingStarted.test.tsx#L231)
+**Code references:** [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L53) · [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L142) · [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L198) · [GettingStarted.tsx](../../apps/frontend/src/components/GettingStarted.tsx#L219) · [gettingStarted.ts](../../packages/shared/src/domain/gettingStarted.ts#L14) · [Getting Started route](../../apps/backend/start/routes/getting_started.ts#L12) · [getting_started_controller.ts](../../apps/backend/app/controllers/getting_started_controller.ts#L11) · [getting_started_service.ts](../../apps/backend/app/services/getting_started_service.ts#L32) · [GettingStarted.test.tsx](../../apps/frontend/src/components/GettingStarted.test.tsx#L231)

@@ -10,7 +10,7 @@ As a company member, I want internal work to use neutral grey so that it uses a 
 
 ## Acceptance criteria
 
-- Internal work uses neutral grey; no internal-work colour control is available.
+- Internal activities and bookings whose effective project belongs to the built-in Internal client use neutral grey. There is no internal-work colour control. An All projects allocation with no named attribution can use the resource colour even when the Internal filter includes it.
 
 ## User flow
 

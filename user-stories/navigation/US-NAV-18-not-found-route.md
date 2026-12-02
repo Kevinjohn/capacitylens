@@ -51,8 +51,9 @@ flowchart TD
   RETRY --> AUTH
   AUTH -->|Signed out on ordinary address| SIGN["SignInGate shows SignInScreen"]
   AUTH -->|Limited or setup required| GATE["Show applicable gate"]
-  AUTH -->|Permitted public entry or admitted| ROUTE{"Router matches page?"}
-  ROUTE -->|Known| MATCH["Render specific route"]
+  AUTH -->|Exact public entry permitted| MATCH["Render specific recovery or invitation route"]
+  AUTH -->|Admitted workspace access| ROUTE{"Router matches page?"}
+  ROUTE -->|Known| MATCH
   ROUTE -->|Unknown| MISS["NotFound renders outside AppShell"]
   MISS --> LINK["Go to schedule navigates to /"]
   LINK --> LOAD["AppShell and CompanyDateRoute gate SchedulerView"]

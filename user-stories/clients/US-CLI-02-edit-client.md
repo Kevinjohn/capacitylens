@@ -17,7 +17,7 @@ As an Editor, I want to edit a client name and colour so that the updated detail
 | Code name     | Text field      | Owner only; shown and required when Use code name is on; prefilled with the current code name when present; up to 100 characters after normalization |
 | Colour        | Preset swatches | Current colour preselected                                                                                                                           |
 
-- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - Members with ordinary edit access see a disabled quoted Name on a private client. A 99- or 100-character code name makes the quoted Name exceed the form limit and blocks ordinary edits before dispatch. See [Decision gaps](../GAPS.md).
 - If privacy or code name changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt declines the confirmed resend and keeps the draft open.
 
@@ -59,8 +59,12 @@ flowchart TD
   Commit -->|refused or unconfirmed| Reply["useEditSubmit keeps the draft with error"]
   Commit -->|actual change to existing privacy or code name| Consent["PlanningService checks restoration consent before committing"]
   Commit -->|ordinary accepted update| Done["Close after accepted receipt; show projected update"]
-  Consent -->|accepted| Done
-  Consent -->|declined or refused| Keep["Keep the draft open"]
+  Consent -->|No items or matching confirmed count| Done
+  Consent -->|Confirmation required| Prompt["Roll back. Cache opens the restoration confirmation"]
+  Prompt -->|Cancel| Keep["Keep the draft open"]
+  Prompt -->|Save change| SendConfirmed["Cache resends with the confirmed count and opening tokens"]
+  SendConfirmed -->|Acknowledge| Done
+  SendConfirmed -->|Refused or unconfirmed| Reply
 ```
 
 [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. Server restrictions preserve protected stored values during an ordinary allowed edit. The disabled quoted Name can fail `parseName` before that server check. [Restoration consent](../REFERENCE.md#restoration-consent) covers actual updates to the privacy fields.

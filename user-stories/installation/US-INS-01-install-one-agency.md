@@ -13,7 +13,7 @@ As a hosting operator, I want to install and upgrade the release so that one age
 - In the native guide, the operator builds the tagged release, configures its private environment, SQLite path and HTTPS origin, and runs `app:upgrade` using the service environment. A fresh database is initialised. For an existing database, the command verifies a pre-migration backup before running pending migrations.
 - A backup, migration or migration-record failure stops the upgrade and the operator keeps the service stopped for recovery. The migration check confirms that the running build's migration names are recorded.
 - After startup, `/health/ready` returns 200 on a ready database or 503 on a failed readiness check. Check startup or scheduled backup outcomes separately. Scheduling requires a configured local backup directory.
-- To start a new installation, the registered Account Admission command `admission:bootstrap` takes the first identity's email; its invitation role defaults to Owner. The command issues an unscoped invitation and records approval awaiting that recipient in the same transaction. The operator gives the printed link to the recipient privately. The recipient [opens the link](../team/US-TEAM-04-accept-invitation.md), [accepts it](../account/US-ACCOUNT-06-sign-up.md) and signs in if prompted. Acceptance attaches the stored approval to the new identity. The optional domain restriction still applies. That role is invitation evidence only; company setup is what grants Owner. The recipient then follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
+- To start a new installation, the registered Account Admission command `admission:bootstrap` takes the first identity's email and an optional `--role` (defaults to Owner). Running it again for the same unregistered address replaces the waiting approval and invitation. `--cancel` removes the waiting approval; the invitation link can still be accepted without it. The command issues an unscoped invitation and records approval awaiting that recipient in the same transaction. The operator gives the printed link to the recipient privately. The recipient [opens the link](../team/US-TEAM-04-accept-invitation.md), [accepts it](../account/US-ACCOUNT-06-sign-up.md) and signs in if prompted. Acceptance attaches the stored approval to the new identity. The optional domain restriction still applies. That role is invitation evidence only; company setup is what grants Owner. The recipient then follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
 
 ## User flow
 
@@ -39,7 +39,12 @@ flowchart TD
 flowchart TD
   operator["Run AppUpgrade with service environment"] --> delegate["AppUpgrade.run calls db:upgrade with --no-schema-generate"]
   delegate -->|Failed| stopped["Exit with failure; operator keeps the service stopped"]
-  delegate -->|Succeeded| journal["SchemaIntegrityService.assertSchemaIntegrity checks shipped migration names against recorded names"]
+  delegate -->|Non-empty file database| preMigration["DbUpgrade creates and verifies a pre-migration bundle"]
+  delegate -->|Empty database| migrate["Run forward migrations through Lucid"]
+  preMigration -->|Verified| migrate
+  preMigration -->|Failed| stopped
+  migrate -->|Failed| stopped
+  migrate -->|Succeeded| journal["SchemaIntegrityService.assertSchemaIntegrity checks shipped migration names against recorded names"]
   journal -->|Failure| stopped
   journal -->|Success| service["Start the web service"]
   service --> ready["HealthChecksController.ready runs DatabaseReadinessCheck"]
@@ -47,9 +52,12 @@ flowchart TD
   ready -->|Failed| fail["Return 503 if the service is reachable"]
   service -->|Local backup directory configured| scheduler["BackupProvider starts backup and daily scheduling separately"]
   okay -->|New installation| bootstrap["Ace runs the registered Account Admission admission:bootstrap command with the documented inputs"]
-  bootstrap --> issued["Account Admission issues an unscoped invitation and saves its waiting approval atomically"]
+  bootstrap -->|Issue or replace| issued["Account Admission issues an unscoped invitation and saves its waiting approval atomically"]
+  bootstrap -->|Cancel| cancelled["Remove only the waiting approval and report cancelled or none"]
+  bootstrap -->|Refused| invalid["Report the operator error"]
   issued --> handoff["Deliver the printed link privately; acceptance attaches approval to the new identity"]
-  handoff --> setup["Apply configured admission rules, then hand off to first-company setup for Owner grant"]
+  handoff -->|Admitted| setup["Hand off to first-company setup for Owner grant"]
+  handoff -->|Admission incomplete| limited["Show the applicable limited access step"]
 ```
 
 The [tagged container guide](../../docs-src/self-hosting/install-with-docker.md) covers the container route. The [disposable demo](../data/US-DAT-06-seed-and-no-reseed.md) covers evaluation on temporary storage.

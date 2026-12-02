@@ -11,6 +11,7 @@ As an Owner or Admin, I want to copy diagnostics so that I can share useful trou
 ## Acceptance criteria
 
 - Diagnostics is not in the left menu. Owners and Admins open it from the **Diagnostics** link on Help or from the command palette; Editors and Viewers see neither, and `/diagnostics` redirects them to the schedule.
+- An Admin **View as member** projection can open Diagnostics. The sensitive server read is refused, so the report shows server observations as unavailable.
 - **Copy diagnostics** is available while server facts are still unknown and if the read fails. It copies the current displayed report and shows confirmation or a clipboard error. Reopening Diagnostics starts a fresh observation.
 
 ## User flow
@@ -19,6 +20,8 @@ As an Owner or Admin, I want to copy diagnostics so that I can share useful trou
 flowchart TD
 A["Open Help and select Diagnostics, or choose Diagnostics in the command palette"] --> A2["Diagnostics opens"]
 A2 --> B["Copy diagnostics, even while server facts are unknown"]
+A2 -->|Viewing as an Admin| unavailable["Server observations stay unavailable"]
+unavailable --> B
 B --> C{"Clipboard copy succeeds?"}
 C -->|yes| D["Paste the support report where needed"]
 C -->|no| E["Read the clipboard error and retry when available"]

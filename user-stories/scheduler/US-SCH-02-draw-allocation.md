@@ -18,7 +18,7 @@ As an Editor, I want to draw a date range on an empty resource lane so that I ca
 - The form uses that resource. Hours and external-party forms retain the literal **Start Date** and **End**. For tracked resources in Days or Blocks, **Days over** counts working days in the drawn span and the form computes the end. That can shorten a span drawn through a trailing non-working day.
 
 - A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
-- Changing the visible dates, column geometry or lane resource cancels an active draw and removes its preview immediately.
+- Changing the materialized timeline dates, column geometry or lane resource cancels an active draw and removes its preview immediately.
 
 ## User flow
 
@@ -33,7 +33,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Grid["SchedulerGridRow supplies onDraw for planning writers"] --> Down["beginGesture checks primary pointer and creationBlocked"]
+  Grid["SchedulerGridRow supplies onDraw for planning writers"] --> Down["beginGesture checks the left pointer button, draw callback and creationBlocked"]
   Down -->|blocked or no callback| None["No drawing or form"]
   Down --> Preview["GestureLayers shows selected span"]
   Preview -->|Escape, pointer cancel or lane layout changes| None

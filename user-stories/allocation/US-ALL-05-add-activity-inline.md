@@ -14,7 +14,7 @@ As an Editor, I want to add an activity from the allocation form so that I can a
 | ----------------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
 | New activity name | Text input | Required, up to 100 characters after normalization. Available only when the company enables inline activity creation. |
 
-- **Add activity** (or Enter in the field) creates an activity matching the selected Project: Internal creates an internal activity, No specific project an all-projects activity, and a project a project-specific activity. The new option is available in matching Project scopes. It is selected only if the user has made no change to Project, Assignee or Activity while the request was pending. Any newer inline name stays in the form. The activity is saved separately from the allocation.
+- The name starts blank. **Add activity** (or Enter in the field) creates an activity matching the selected Project: Internal creates an internal activity, No specific project an all-projects activity, and a project a project-specific activity. The new option is available in matching Project scopes. It is selected only if the user has made no change to Project, Assignee or Activity while the request was pending. An acknowledged creation may leave the allocation draft stale when another revision also advanced. Any newer inline name stays in the form. The activity is saved separately from the allocation.
 
 ## User flow
 

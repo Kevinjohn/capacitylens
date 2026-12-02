@@ -23,7 +23,11 @@ As a signed-in person, I want to delete my account so that my sign-in and compan
 
 ```mermaid
 flowchart TD
-  open["Account → Delete account"] --> password["Enter current password"]
+  open["Account → Delete account"] --> checks{"Current role resolved as Owner?"}
+  checks -->|Yes| warning["Transfer ownership first"]
+  warning -->|Go to Team & access| team["Open Team & access"]
+  warning -->|Cancel| cancel
+  checks -->|No| password["Enter current password"]
   password --> submit["Delete account"]
   submit --> denied["Wrong password: Incorrect password. shown on the field"]
   submit --> success["Success: Your account has been deleted. Go to sign in or close the dialog"]
@@ -36,8 +40,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  dialog["AccountView opens SecuritySection DeleteAccountDialog"] -->|Cancel| clear["Clear the draft; a dispatched request continues"]
-  dialog -->|Submit| api["useAccountDeletion checks password length and calls authApi.deleteAccount"]
+  dialog["AccountView opens SecuritySection DeleteAccountDialog"] --> role{"Resolved Owner?"}
+  role -->|Yes| conflict["Render transfer-ownership warning with Go to Team & access and Cancel"]
+  conflict -->|Go to Team & access| team["Navigate to the team page"]
+  conflict -->|Cancel| clear
+  role -->|No, cancel| clear["Clear the draft; a dispatched request continues"]
+  role -->|No, submit| api["useAccountDeletion checks password length and calls authApi.deleteAccount"]
   api --> guard["Auth route refuses own-account writes in View as member"]
   guard -->|Allowed| current["AccountController.destroy validates the request and reads the current sign-in through the raw web guard"]
   current -->|Verified| proof["Issue and spend delete-account proof scoped to this user ID before the Kit deletion transaction"]

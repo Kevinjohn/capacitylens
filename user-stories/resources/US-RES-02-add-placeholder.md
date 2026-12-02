@@ -48,7 +48,8 @@ flowchart TD
   FORM -->|Prepared| CREATE{"addResource → buildResourceCreate"}
   CREATE -->|Blocked| HOLD["Keep form open"]
   CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
-  SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  SEND --> WRITE["ResourceIntentService.save → writeEntity. Validate the placeholder and required project reference, then insert the scoped resource"]
+  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
   SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
   SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
@@ -56,3 +57,6 @@ flowchart TD
 The server validates kind and project scope. The active roster uses one Placeholders section. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
 **Code references:** [Project options](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L24) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [workingWeek.ts](../../packages/shared/src/lib/workingWeek.ts#L87) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L216) · [resources.db.spec.ts](../../e2e/resources.db.spec.ts#L188) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315)
+
+- [ResourceIntentService.save](../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
+- [EntityWriteService.writeEntity](../../apps/backend/app/services/planning/entity_write_service.ts#L116)

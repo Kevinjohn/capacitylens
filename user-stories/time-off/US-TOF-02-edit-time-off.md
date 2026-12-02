@@ -18,6 +18,7 @@ As an Editor, I want to edit one time-off entry so that its dates and type stay 
 | Type     | Select     | Prefilled with the saved type; options Holiday, Sick, Unpaid or Other                                                                                                                          |
 | Note     | Text input | Optional, up to 1,000 characters. Effective Owners and Admins receive the current value and can clear it. Editor saves preserve the stored note.                                               |
 
+- **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled. A dispatched request can still settle.
 - An accepted Save changes this entry only. Start and End are inclusive calendar dates. Working days, other time off and closures leave them as entered. An edit that ends before the current company week can leave the forward list.
 
 ## User flow
@@ -40,6 +41,9 @@ flowchart TD
 ```mermaid
 flowchart TD
   Row["TimeOffList date-specific Edit for planning writers"] --> Form["TimeOffForm captures opening row and prefills draft"]
+  Form -->|Escape or outside| Dirty{"Draft dirty?"}
+  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
+  Dirty -->|no| Close
   Form -->|Cancel| Close["Dismiss form"]
   Form --> Prep["useEditSubmit runs prepareTimeOffSave"]
   Prep -->|invalid| Field["Field error, draft stays open"]

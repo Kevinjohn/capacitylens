@@ -35,10 +35,11 @@ flowchart TD
   Entry["ClientList opens ConfirmRemoveDialog for archive"] --> Confirm{"Confirmation action"}
   Confirm -->|Cancel| Close["Close without dispatch"]
   Confirm -->|Archive| Send["useLifecycleOperations.archive queues catalogue.archive with endsHistory"]
-  Send --> Srv["transitionLifecycle requires an active scoped client and sets archivedAt"]
+  Send -->|company no longer current| Skip["Skip dispatch"]
+  Send -->|same company| Srv["transitionLifecycle requires an active scoped client and sets archivedAt"]
   Srv -->|accepted receipt| Done["acceptReceipt applies the active projection; dependent projects, phases, activities, placeholders and bookings leave active views"]
   Done --> Refresh["useLifecycleOperations calls invalidateInactiveReads; receipt can show newly hidden counts"]
-  Srv -->|refused or unconfirmed| Error["Shared planning flow reports the outcome"]
+  Srv -->|write rejects| Error["Planning cache reconciles when applicable. useLifecycleOperations raises an error notice"]
 ```
 
 Only the client row gets `archivedAt`. Its active projection hides dependent projects, phases, activities, placeholders and bookings without removing the stored links. The queued callback checks that the active company still matches before dispatch. The confirmation closes immediately. Restore is available from the archive. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the acknowledged, refused and unconfirmed write outcomes. [Archived records](../REFERENCE.md#archived-records) traces the role-specific archive reads.

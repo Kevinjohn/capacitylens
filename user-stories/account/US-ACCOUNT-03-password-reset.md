@@ -14,7 +14,7 @@ As a person with an account, I want to reset a forgotten password so that I can 
 | ----- | ----------- | --------------------------------------------------------------------------------------------- |
 | Email | Email input | Required and initially blank. Trim and lowercase; a valid address is at most 254 UTF-8 bytes. |
 
-- **Email reset link** requests a link. An accepted request says **If an account uses that address, we've emailed a reset link.** even when the address has no account or delivery fails. Syntax, unavailable mail, throttling and transport failure show an error and allow retry.
+- **Email reset link** requests a link. An accepted request says **If an account uses that address, we've emailed a reset link.** even when the address has no account or delivery fails. Invalid syntax, unavailable mail, throttling and failure to reach the server show an error and allow retry.
 
 | Field            | Control        | Required/default/conditions                               |
 | ---------------- | -------------- | --------------------------------------------------------- |
@@ -22,7 +22,7 @@ As a person with an account, I want to reset a forgotten password so that I can 
 | Confirm password | Password input | Required and initially blank; must match New password.    |
 
 - Opening the emailed link shows **Checking link…** while the server inspects it without spending it. A valid link shows the form. A used, expired or malformed link, or one without a token, shows the invalid-link message and **Go to sign in** with no password fields. If the check fails because the server or network is unavailable, **Could not check this reset link right now. Try again in a moment.** offers **Try again**.
-- **Set new password** uses the emailed link. A successful reset asks the person to sign in with the new password; a link refused on submission leaves the form open with an inline link error. A new password that is too common, or contains the person's full email address, an email local part of at least four Unicode characters or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
+- **Set new password** uses the emailed link. A successful reset ends existing sessions and asks the person to sign in with the new password. When it confirms an unconfirmed address, it also consumes any unexpired invitation already waiting there and applies its admission and membership effects. A link refused on submission leaves the form open with an inline link error. A new password that is too common, or contains the person's full email address, an email local part of at least four Unicode characters or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.
 
 ## User flow
 
@@ -59,7 +59,7 @@ flowchart TD
   unavailable --> inspect
   link -->|Valid submit| apply["authApi.resetPassword sends token and new password"]
   link -->|Invalid draft| field["Show field or link error"]
-  apply --> kit["PasswordResetsController.update validates token and newPassword, then calls AccountRequestService to reset through Account Kit and end all sessions"]
+  apply --> kit["PasswordResetsController.update validates token and newPassword, then calls AccountRequestService to reset through Account Kit and end existing sessions; first-time address confirmation can also claim its live invitations"]
   kit -->|Success| done["Show completion"]
   kit -->|Invalid token or other ordinary refusal| field
   kit -->|408 or 5xx, including committed warning| unknown["Ask the person to try the new password before seeking another link"]

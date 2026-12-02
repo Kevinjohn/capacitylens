@@ -84,8 +84,9 @@ These apply across stories without repeating a technical checklist in every form
 - Private client/project names are Owner-only; other members receive code names. Personal time-off
   notes are Owner/Admin-only. Editing unrelated fields must preserve hidden values.
 - Ordinary writes refuse invalid supplied input. The planning cache supports a fresh read after a
-  failure. See [decision gaps](GAPS.md#differences-requiring-reconciliation) for the initial company
-  directory. Planning data stays in memory and the browser never automatically replays a write.
+  failure. [Decision gaps](GAPS.md#differences-requiring-reconciliation) records the current
+  refusal and recovery limitations. Planning data stays in memory and the browser never
+  automatically replays a write.
 - Import accepts only this product's own full export, with preview and action-specific password
   confirmation. Identity and membership data are outside scheduling exports.
 - Changes to privacy, code name or activity kind can clear saved deleted-item recovery data.
@@ -132,7 +133,7 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 [The account boundary](../docs-src/decisions/account-boundary.md) describes ownership.
 [Package callbacks](../apps/backend/providers/package_callbacks_provider.ts#L47) register the
 Account Kit user adapter and registration fields. On invitation acceptance the Account Admission
-wrapper records evidence and, when the inviter's own approval stands, the inviter's approval; the Access Control callback creates a membership for a scoped invitation,
+wrapper records evidence and, when the inviter still qualifies to approve, the inviter's approval; the Access Control callback creates a membership for a scoped invitation even when that approval cannot be recorded,
 and CapacityLens records the resulting audit and planning revision. These effects share the Kit's
 acceptance transaction. The bootstrap command records an approval for the recipient with its
 unscoped invitation. Acceptance attaches that approval and creates no membership. Creating the
@@ -154,7 +155,8 @@ first company assigns Owner after the admission and installation checks.
   after the decision commits, unless no company exists, admission still refuses the person or any
   membership row exists. If that grant fails the approval stands, and the person's next session read
   [retries it](../apps/backend/app/services/membership/admission_membership_service.ts#L78) with
-  the approver from the admission record.
+  the approver from the admission record. An operator approval or a deleted approver does not
+  trigger this automatic grant; the admitted identity completes the explicit join step.
 - An admitted identity without a membership in the existing company can
   [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L39).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
@@ -248,8 +250,9 @@ groups and ends previous history in the commit.
 - [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) shares
   rendering, with a Restore action for an archived row and ancestor links where applicable.
   [Lifecycle operations](../apps/frontend/src/hooks/useLifecycleOperations.ts) send a typed write
-  and then invalidate inactive reads. The ordinary Activities list sends its own undoable archive
-  intent. The changed revision refreshes its archive query.
+  and invalidate inactive reads after the sender resolves, including a local no-op. A rejected
+  send reaches the lifecycle caller's error notice. The ordinary Activities list sends its own
+  undoable archive intent. The changed revision refreshes its archive query.
 
 ### Company setting writes
 

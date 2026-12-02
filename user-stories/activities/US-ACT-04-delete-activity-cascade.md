@@ -24,7 +24,7 @@ flowchart TD
   C -->|Archive| Send["Close confirmation and request archive"]
   Send -->|accepted| Done["Row leaves active list; see hidden allocations notice when applicable"]
   Done --> Read["Find the archived activity when the archive read is available"]
-  Send -->|refused| Error["See the refusal notice"]
+  Send -->|refused| Error["See the refusal, or see the current list after a conflict refresh"]
   Send -->|unconfirmed| Unknown["Check whether the row was archived"]
 ```
 
@@ -35,7 +35,8 @@ flowchart TD
   Entry["ActivityList opens ConfirmRemoveDialog for archive"] --> Confirm{"Confirmation action"}
   Confirm -->|Cancel| Close["Close without dispatch"]
   Confirm -->|Archive| Send["ActivityList calls deleteActivity, which sends catalogue.archive for the current row"]
-  Send --> Srv["transitionLifecycle requires an active scoped activity and sets archivedAt"]
+  Send -->|viewer guard or missing row| Skip["No archive request"]
+  Send -->|dispatch| Srv["transitionLifecycle requires an active scoped activity and sets archivedAt"]
   Srv -->|accepted receipt| Done["acceptReceipt applies the active projection; linked bookings leave active views"]
   Done --> Refresh["Revision-keyed archive queries can reload; receipt can show hidden allocation count"]
   Srv -->|refused or unconfirmed| Error["Shared planning flow reports the outcome"]

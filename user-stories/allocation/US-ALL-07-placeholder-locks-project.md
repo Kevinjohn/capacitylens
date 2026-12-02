@@ -31,7 +31,7 @@ flowchart TD
   Ordinary -->|Save| Check
   Locked -->|Cancel| Close["Discard unsent draft"]
   Ordinary -->|Cancel| Close
-  Check -->|no| Error["Correct the marked field"]
+  Check -->|no| Error["Read the form error, correct the draft and retry"]
   Check -->|yes| Save["Follow New allocation or Edit allocation Save"]
   Save -->|accepted| Saved["See the saved booking"]
   Save -->|refused| Refused["See the error and keep the draft"]
@@ -49,7 +49,8 @@ flowchart TD
   Choice --> Check
   Match --> Check["parseAllocationIntentDraft → validateAllocationAssignment"]
   Check -->|project mismatch or unbound with attributed project| Field["Activity error; no request"]
-  Check -->|valid changed draft| Commit["commit checks live write access and revision; writeEntity independently checks assertAllocationRefs"]
+  Check -->|valid unchanged edit| Closed["Close without dispatch"]
+  Check -->|valid create or changed edit| Commit["commit checks live write access and revision; writeEntity independently checks assertAllocationRefs"]
   Commit -->|committed receipt| Saved["Reconcile projection and close form"]
   Commit -->|refused| Error["Form error, stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Fetch canonical state with fresh history context"]

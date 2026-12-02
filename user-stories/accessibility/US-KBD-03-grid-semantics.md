@@ -15,7 +15,7 @@ As a screen-reader user, I want schedule rows and capacity summaries exposed sem
 ## Acceptance criteria
 
 - Schedule exposes a two-column grid, with indexed header, group and resource rows. The resource identity uses a row header and its lane uses a grid cell. Scrolling brings virtualized rows into the accessibility tree.
-- Text in the row header includes a two-week overbooked cue when applicable, materialised timeline counts for conflicts, half-day capacity and time off, and optional personal utilisation for the visible date window on capacity-tracked rows.
+- Text in the row header includes a two-week overbooked cue when applicable, materialised timeline counts for conflicts, half-day capacity and overlapping personal time-off entries, and optional personal utilisation for the visible date window on capacity-tracked rows.
 - Work mode includes an allocation count for the rendered row. Time off mode omits the allocation count.
 
 ## User flow
@@ -45,4 +45,4 @@ flowchart TD
   rows --> cell["ResourceLane provides gridcell in column two"]
 ```
 
-**Code references:** [SchedulerGridHeader.tsx:31](../../apps/frontend/src/components/scheduler/SchedulerGridHeader.tsx#L31) · [SchedulerGridGroupHeader.tsx:45](../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L45) · [SchedulerGridRows.tsx:87](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L87) · [SchedulerGrid.tsx:349](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L349) · [SchedulerGridRows.tsx:87](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L87) · [SchedulerGridRow.tsx:187](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L187) · [buildRowScreenReaderSummary.ts:17](../../apps/frontend/src/components/scheduler/buildRowScreenReaderSummary.ts#L17) · [ResourceLane.tsx:218](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L218)
+**Code references:** [SchedulerGridHeader.tsx:31](../../apps/frontend/src/components/scheduler/SchedulerGridHeader.tsx#L31) · [SchedulerGridGroupHeader.tsx:45](../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L45) · [SchedulerGridRows.tsx:87](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L87) · [SchedulerGrid.tsx:276](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L276) · [SchedulerGridRows.tsx:87](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L87) · [SchedulerGridRow.tsx:187](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L187) · [buildRowScreenReaderSummary.ts:17](../../apps/frontend/src/components/scheduler/buildRowScreenReaderSummary.ts#L17) · [ResourceLane.tsx:218](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L218)

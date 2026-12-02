@@ -1,6 +1,6 @@
 # US-TEAM-02 — Invite a teammate
 
-As an Owner or Admin, I want to email a teammate an invitation with a role so that they can request company access.
+As an Owner or Admin, I want to email a teammate an invitation with a role so that they can create their account and join the company.
 
 **Status:** Current
 **Access:** Owner or Admin with current invitation-management authority.
@@ -17,7 +17,7 @@ As an Owner or Admin, I want to email a teammate an invitation with a role so th
 
 - The **Invite someone** section is its heading, the **Invite someone** button and any outstanding invitations; it has no intro paragraph. The explanation of email delivery and approval is the description of the invitation dialog.
 - **Create invite** emails a link that expires after seven days. The ordinary invite sends the bearer by email. Missing mail configuration prevents creation. If delivery fails after the invitation was saved, the page explains that it was saved but not emailed and it can be resent.
-- An existing account is refused. If the address already has a pending invitation, no new invitation is saved or emailed. The form points to **Resend** and refreshes the list. An unconfirmed creation shows a warning and reconciles the directory. Revoke any unexpected new invitation before creating another. A confirmed creation clears the email and leaves the dialog open. **Cancel** closes the dialog and retains the draft while the section is mounted.
+- An existing account is refused. If the address already has a pending invitation, no new invitation is saved or emailed. The form points to **Resend** and refreshes the list. An unconfirmed creation shows a warning and reconciles the directory. Revoke any unexpected new invitation before creating another. A confirmed creation clears the email and closes the dialog, including when the invitation was saved and mail failed. **Cancel** closes the dialog and retains the draft while the section is mounted.
 
 ## User flow
 
@@ -53,8 +53,8 @@ flowchart TD
   kit -->|Existing account or other refusal| error
   kit -->|Address already has a pending invitation| pending["Say it is already invited and point to Resend"]
   pending --> reload
-  kit -->|Saved and emailed| completed["Show emailed notice; clear the email draft"]
-  kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email draft"]
+  kit -->|Saved and emailed| completed["Show emailed notice; clear the email and close the dialog"]
+  kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email and close the dialog"]
   completed --> reload["Reload invitations"]
   warning --> reload
   request -->|Unknown outcome| reconcile["Show warning and reconcile directory before inviting again"]

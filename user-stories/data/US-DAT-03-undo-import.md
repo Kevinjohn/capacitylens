@@ -10,7 +10,7 @@ As an Owner, I want imports to stay outside undo history so that an accidental u
 
 ## Acceptance criteria
 
-- A changed import clears Undo/Redo history and archived-record restoration state. Undo and Redo are unavailable after the app reads the replacement, so neither can reverse it or reach earlier changes. An unchanged import spends the confirmation while retaining the prior revision and history.
+- A changed import clears Undo/Redo history and retained deletion/recovery groups. Undo and Redo are unavailable after the app reads the replacement, so neither can reverse it or reach earlier changes. An unchanged import spends the confirmation while retaining the prior revision and history.
 
 ## User flow
 
@@ -27,7 +27,7 @@ flowchart TD
 flowchart TD
   submit["useServerImport sends the reviewed document, revision and proof"] --> tx["ImportsController.store checks the current Owner and consumes proof in the apply transaction"]
   tx --> check["applyCompanyImport checks base revision, destination and portable fingerprint"]
-  check -->|Rejected| refused["Roll back; proof and history stay available"]
+  check -->|Stale or invalid destination| refused["Roll back the proof spend and keep history"]
   check -->|Unchanged| noop["Commit proof spend and return existing revision without changing history"]
   noop --> resume["runSuspendedReplacement resumes writes without a replacement refresh"]
   check -->|Changed| remove["discardRestorationGroups and discardHistory for the company"]

@@ -3,7 +3,7 @@
 As a signed-in person with an unconfirmed address, I want to confirm my email so that I can continue toward company access.
 
 **Status:** Current
-**Access:** Signed-in person can request a link at the email-confirmation gate. The inspection and completion API is public with the bearer. The browser link is available while signed out and through the email-confirmation gate. Another limited gate or first-company setup takes precedence.
+**Access:** Signed-in person can request a link at the email-confirmation gate. The inspection and completion API is public with the bearer. The browser link is available while signed out, through the email-confirmation gate and when the app router is open. Another limited gate or first-company setup takes precedence.
 **Entry:** Confirm your email address → Email me a confirmation link; emailed link, including the one sent by [open sign-up](US-ACCOUNT-10-open-sign-up.md)
 **Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx); [en.json](../../apps/frontend/messages/en.json)
@@ -16,6 +16,7 @@ As a signed-in person with an unconfirmed address, I want to confirm my email so
 | ----------------- | -------------- | --------------------------------------------------------- |
 | Choose a password | Password input | Required and initially blank; 15–128 Unicode code points. |
 
+- If an unexpired invitation was already waiting for this address, confirmation consumes it and applies the same admission and scoped membership effects as invitation acceptance.
 - The page asks the person to confirm their address and choose a password to finish setting up the account; after open sign-up this is the first password they choose. **Confirm address** submits the password after the non-consuming link check. An invalid password keeps the form open. Confirmation changes the credentials and asks the person to sign in with the chosen password. **Try again** rechecks an unavailable link status. Invalid or expired links point the person to **Forgot password?** on the sign-in screen, since a password reset also confirms the address. An uncertain completion clears the draft and asks the person to try the chosen password, then the previous password if needed.
 
 ## User flow
@@ -47,14 +48,14 @@ flowchart TD
   kitMail -->|Accepted, including recent issue or already verified| sent["Show inbox acknowledgement"]
   kitMail -->|Committed delivery failure| admin
   send -->|Other error| sendError["Show request error"]
-  link["VerifyEmail opens the bearer URL from sign-in or the confirmation gate"] --> inspect["authApi.inspectEmailVerification calls EmailVerificationsController.show for non-consuming inspection"]
+  link["VerifyEmail opens the bearer URL when AuthProvider permits that route"] --> inspect["authApi.inspectEmailVerification calls EmailVerificationsController.show for non-consuming inspection"]
   inspect -->|Unavailable| retry["Try again reruns inspection"]
   retry --> inspect
   inspect -->|Invalid or expired| invalid["Show invalid link"]
   inspect -->|Valid| form["Show password form"]
   form -->|Invalid password| form
   form -->|Valid submit| complete["authApi.completeEmailVerification calls EmailVerificationsController.update"]
-  complete --> kit["EmailVerificationsController calls AccountRequestService; Account Kit spends the proof and confirms the address with the supplied password"]
+  complete --> kit["EmailVerificationsController calls AccountRequestService; Account Kit spends the proof, sets the password, claims live invitations for the address and revokes existing sessions in the transaction"]
   kit -->|Success or E_VERIFICATION_COMMITTED| done["Clear password and show completion with sign-in"]
   kit -->|E_INVALID_TOKEN| invalid
   kit -->|Ordinary refusal| form

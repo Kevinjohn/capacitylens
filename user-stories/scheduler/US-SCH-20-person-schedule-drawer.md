@@ -15,7 +15,7 @@ As a company member, I want to open a resource’s read-only schedule so that I 
 ## Acceptance criteria
 
 - The avatar opens a read-only side sheet listing dated allocations and, for tracked resources, personal time off overlapping the 28 days from the start of the current company week. Schedule can open enabled placeholders and external parties. Overview can open enabled placeholders and people.
-- The heading is **{name}’s schedule**, followed by the date range. Entries sort by start, then end, with an allocation before time off if both dates tie. Work entries show activity, dates and available project/client labels, plus daily hours for Hours or Days on tracked resources. **Task** appears when present and enabled; **Note** appears when present. Time off shows type, dates and a note if permitted. Status, series and company closures do not appear.
+- The heading is **{name}’s schedule**, followed by the date range. Entries sort by start, then end, with an allocation before time off if both dates tie. Work entries show activity, dates and available project/client labels, plus daily hours for Hours or Days on tracked resources. Task text appears when present and enabled. Note text appears when present. Time off shows type, dates and a note if permitted. Status, series and company closures do not appear.
 - An empty range shows **Nothing scheduled in these four weeks.** Use **Close**, Escape or the backdrop to dismiss. Loss of the relevant feature, resource visibility in the scoped data or permission closes the sheet. A Schedule filter may remove just the opener. Dismissal returns focus to the connected avatar or the owning view’s fallback.
 
 ## User flow
@@ -37,16 +37,18 @@ flowchart TD
   Overview["CapacityOverviewTableGrid person or enabled placeholder avatar on permitted Overview page"] --> Open
   Open --> Access["usePersonSchedule checks live permission, company and resource visibility"]
   Access -->|available| Build["buildPersonSchedule projects overlaps by date, with work first on a full tie"]
-  Access -->|unavailable or access lost| Unavailable["PersonScheduleSheet stays closed or closes on access loss"]
+  Access -->|unavailable at entry| Unavailable["PersonScheduleSheet stays closed"]
+  Access -->|eligibility lost while open| Close["Close the sheet and restore focus to the connected avatar or view fallback"]
   Build -->|none in window| Empty["PersonScheduleSheet shows empty state"]
   Build -->|entries| Rows["Show dated work and personal time-off details with permitted fields"]
-  Rows --> Close["Dismiss sheet and restore focus to connected opener or fallback"]
-  Empty --> Close
-  Unavailable --> Close
-  Rows -->|Filters remove the opener| OPEN["Keep drawer open. Close returns focus to view fallback"]
+  Rows -->|dismiss| Close
+  Empty -->|dismiss| Close
+  Rows -->|Filters remove the opener| OPEN["Keep drawer open"]
+  Empty -->|Filters remove the opener| OPEN
+  OPEN -->|dismiss| Close
 ```
 
-The projection is independent of Schedule zoom or filters and Overview horizon. Tracked resources can have personal time off. Personal time-off note visibility follows the effective grant checked in `usePersonSchedule`.
+The sheet uses authorized, role-projected [planning rows](../REFERENCE.md#planning-reads-and-writes) already in the current page. Its date window is independent of Schedule zoom and filters and the Overview horizon. Tracked resources can have personal time off. Personal time-off note visibility follows the effective grant checked in `usePersonSchedule`.
 
 **Code references:**
 

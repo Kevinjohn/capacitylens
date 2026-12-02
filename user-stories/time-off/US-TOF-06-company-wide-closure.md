@@ -16,6 +16,7 @@ As an Editor, I want to record a company-wide closure so that people and placeho
 | Start | Date input | Required. Defaults to company Today.                              |
 | End   | Date input | Required. Defaults to company Today and cannot precede Start.     |
 
+- **Save** and the editors are disabled while a save is pending. Footer **Cancel** stays enabled, and a dispatched request can still settle.
 - A closure is one inclusive company-calendar span. The form has no Resource or Repeat fields.
 - The Schedule band and capacity change apply to people and placeholders, including dates with personal absences. Closure appears in the forward list when its end reaches the company week.
 
@@ -38,6 +39,9 @@ flowchart TD
 ```mermaid
 flowchart TD
   List["CompanyClosureSection Add closure with planning write access"] --> Form["ClosureForm seeds blank name and company Today dates"]
+  Form -->|Escape or outside| Dirty{"Draft dirty?"}
+  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
+  Dirty -->|no| Close
   Form -->|Cancel| Close["Dismiss form"]
   Form --> Check["useEditSubmit calls prepareSave"]
   Check -->|invalid| Field["Form error, no request"]
@@ -45,7 +49,7 @@ flowchart TD
   Prepare -->|read-only| Keep["useEditSubmit keeps draft open"]
   Prepare -->|write access| Send["Prepare closure.create and pass it to sendPlanningIntent"]
   Send -->|local readiness error| LocalError["Form error, no request"]
-  Send --> Commit["commit checks live write access and revision; writeEntity persists one literal inclusive span"]
+  Send -->|dispatched| Commit["commit checks live write access and revision; writeEntity persists one literal inclusive span"]
   Commit -->|accepted receipt| Project["Dismiss form; recompute closure band and capacity for people and placeholders"]
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show closure; reset history without replay"]

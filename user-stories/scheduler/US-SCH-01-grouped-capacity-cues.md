@@ -41,11 +41,12 @@ flowchart TD
   Group -->|disciplines disabled| Engagement["Staffing or default grouping"]
   Discipline --> Filter["Apply feature visibility and row filters; omit empty groups"]
   Engagement --> Filter
-  Filter --> View["applyVisibleUtilisation samples current visible dates"]
+  Filter -->|rows available| View["applyVisibleUtilisation samples current visible dates"]
+  Filter -->|no groups| Empty["SchedulerEmptyRow offers Clear filters or Go to Resources"]
   View --> Row["SchedulerGridRow renders utilisation cues and ResourceLane day cues"]
 ```
 
-Supplementary people can introduce staffing subgroups. Placeholder and External visibility apply independently. An empty projected schedule can offer Clear filters or a Resources action depending on committed filters, available to any Schedule reader.
+Supplementary people can introduce staffing subgroups. Placeholder and External visibility apply independently. The Schedule uses the authorized company [planning read](../REFERENCE.md#planning-reads-and-writes) for its rows and company Today. An empty projected schedule can offer Clear filters or a Resources action depending on committed filters, available to any Schedule reader.
 
 **Code references:**
 
@@ -53,5 +54,6 @@ Supplementary people can introduce staffing subgroups. Placeholder and External 
 - [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L102)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L132)
 - [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208)
+- [SchedulerEmptyRow](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L69)
 - [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L128)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L167)

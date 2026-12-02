@@ -44,4 +44,4 @@ flowchart TD
   watch -->|no| keep["Keep the explicit scheme"]
 ```
 
-**Code references:** [index.css:654](../../apps/frontend/src/index.css#L654) · [SettingsAppearanceSection.tsx:55](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L55) · [readRuntimeInitialState](../../apps/frontend/src/store/slices/runtimeSlice.ts#L73) · [setTheme](../../apps/frontend/src/store/slices/runtimeSlice.ts#L151) · [main.tsx:21](../../apps/frontend/src/main.tsx#L21) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [theme.ts:49](../../apps/frontend/src/lib/theme.ts#L49)
+**Code references:** [index.css:562](../../apps/frontend/src/index.css#L562) · [SettingsAppearanceSection.tsx:55](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L55) · [readRuntimeInitialState](../../apps/frontend/src/store/slices/runtimeSlice.ts#L73) · [setTheme](../../apps/frontend/src/store/slices/runtimeSlice.ts#L151) · [main.tsx:21](../../apps/frontend/src/main.tsx#L21) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [theme.ts:49](../../apps/frontend/src/lib/theme.ts#L49)

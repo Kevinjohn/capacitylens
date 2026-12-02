@@ -10,7 +10,7 @@ As an Editor, I want to restore an archived activity so that its allocations ret
 
 ## Acceptance criteria
 
-- A directly archived activity has an accessible **Restore** control. Selecting it clears the archive status. The activity returns to active views when its parent and other requirements are active.
+- A directly archived activity has an accessible **Restore** control. The Owner/Admin list disables its Restore controls during the operation. The Editor list is hidden while planning is writing and returns when planning is ready and its archive read supplies rows. Selecting it clears the archive status. The activity returns to active views when its parent and other requirements are active.
 - A row hidden only by an archived parent reads **Hidden because {type} {name} is archived.** and offers **View archived parent**, which opens the parent’s archived row; restoring the parent reveals descendants that remain active.
 
 ## User flow
@@ -37,18 +37,18 @@ flowchart TD
   Entry["ActivityList mounts ArchivedEntitySection"] --> Role{"Effective archive access"}
   Role -->|Editor| EditorGate{"useArchiveRecovery: ready planning context for real identity with planning:write?"}
   EditorGate -->|yes| Recovery["Read revision-keyed GET planning/archive"]
-  EditorGate -->|no| Absent
+  EditorGate -->|no| Absent["Recovery section absent"]
   Role -->|Owner or Admin| PrivGate{"useInactiveCompanyData: active company and members:manage?"}
   PrivGate -->|yes| Full["Read revision-keyed GET state includeInactive"]
   PrivGate -->|no| Absent
-  Role -->|Viewer or view as member| Absent["Recovery section absent"]
+  Role -->|Viewer or view as member| Absent
   Recovery -->|failed| Inline["Render inline alert"]
   Full -->|403| Hide["Hide section without a notice"]
   Full -->|other error| Notice["Hide section and raise error notice"]
   Recovery -->|recoverable identities| Rows["ArchivedList renders returned rows"]
   Full -->|full projected inactive data| Rows
   Rows -->|hidden by ancestor, or parent link on direct archive| Parent["Available parent link opens its archived row"]
-  Rows -->|directly archived, Restore clicked| Send["useLifecycleOperations.restore queues the change"]
+  Rows -->|directly archived, Restore clicked| Send["useExclusiveOperation prevents a second restore; useLifecycleOperations.restore queues the change and Editor rows hide when planning leaves ready"]
   Send -->|company changed| Skip["Skip dispatch"]
   Send -->|same current company| Writer["Send catalogue.restore with endsHistory; transitionLifecycle checks a scoped archived row and clears archivedAt"]
   Writer -->|accepted receipt| Refresh["invalidateInactiveReads starts reload; eligible records return through projection"]

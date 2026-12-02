@@ -43,8 +43,8 @@ flowchart TD
   Total -->|Total enabled| All["SchedulerGridHeader renders mean or 0% without tracked rows"]
   Total -->|Total disabled| Hidden["No total"]
   Group -->|collapsed| Count["Show hidden row count"]
-  Group -->|expanded, Discipline enabled and tracked rows| Mean["Render group mean"]
-  Group -->|expanded, preference off or no tracked rows| Omit["No group percentage"]
+  Group -->|expanded, Show Discipline Utilisation on and tracked rows| Mean["Render group mean"]
+  Group -->|expanded external, preference off or no tracked rows| Omit["No group percentage"]
 ```
 
 **Code references:**

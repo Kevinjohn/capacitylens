@@ -45,14 +45,17 @@ flowchart TD
   Save -->|invalid| Field["Field error, draft remains"]
   Save -->|valid| Ready["addRepeatedAllocation checks local read-only access"]
   Ready -->|read-only| Blocked["Keep form open without an advisory or request"]
-  Ready -->|write access| Send["Send first allocation and repeat in allocation.createGroup"]
-  Send -->|local readiness error| LocalError["Form error, no request"]
+  Ready -->|write access| Prepare["Build allocation.createGroup and check sender readiness"]
+  Prepare -->|local refusal| LocalError["Form error, no request"]
+  Prepare -->|ready| Send["Send first allocation and repeat in allocation.createGroup"]
   Send --> Wait["No single-allocation visual overlay for createGroup"]
   Send --> Commit["commit checks live write access, identity and base revision"]
-  Commit --> First["executePlanningIntent mints series ID and writes first row with create checks"]
+  Commit --> First["AllocationIntentService.createGroup mints series ID; writeRepeat writes first row with create checks"]
   First --> Later["Expand repeat; mint later IDs and write with permissiveRepeatStart in same transaction"]
   Later -->|committed receipt| Reconcile["acceptReceipt applies eligible rows and starts canonical refresh"]
   Reconcile --> Done["Close, then show any advisory for the whole written group"]
+  First -->|known refusal| Error
+  Later -->|known refusal| Error
   Commit -->|known refusal| Error["Form error; transaction rolls back and stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may contain batch; reset history without replay"]
 ```

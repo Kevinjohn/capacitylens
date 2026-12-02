@@ -12,6 +12,8 @@ As an Owner or Admin, I want to read the build details so that I can identify wh
 
 - With a configured build SHA, Build details shows `build {SHA} · server` as plain text. Without a SHA the stamp is absent, and Build details is omitted when there is also no feedback address.
 
+These values come from the browser build configuration. They remain available on the Diagnostics page when an Admin View as member projection can open it but the live server report is unavailable. See [Copy diagnostics](US-SET-16-diagnostics.md#code-flow).
+
 ## User flow
 
 ```mermaid

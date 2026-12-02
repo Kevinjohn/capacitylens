@@ -27,13 +27,13 @@ As an Editor, I want to create a project so that the team can schedule work agai
 
 ## Acceptance criteria
 
-| Field         | Control         | Required/default/conditions                                                                     |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------- |
-| Name          | Text input      | Required, initially blank, at most 100 characters after trimming.                               |
-| Client        | Client picker   | Required, initially unset. Internal first and other active clients by name.                     |
-| Colour        | Preset swatches | Starts at the project palette default. Hidden for Internal, which displays in neutral grey.     |
-| Use code name | Switch          | Owner only, off by default.                                                                     |
-| Code name     | Text input      | Required when Use code name is on. Initially blank, at most 100 characters after normalisation. |
+| Field         | Control         | Required/default/conditions                                                                             |
+| ------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
+| Name          | Text input      | Required, initially blank, at most 100 Unicode characters after normalisation.                          |
+| Client        | Client picker   | Required, initially unset. Internal first and other active clients by name.                             |
+| Colour        | Preset swatches | Starts at the project palette default (`#da2d92`). Hidden for Internal, which displays in neutral grey. |
+| Use code name | Switch          | Owner only, off by default.                                                                             |
+| Code name     | Text input      | Required when Use code name is on. Initially blank, at most 100 Unicode characters after normalisation. |
 
 - **Save** submits valid details. The form closes on success and stays open on refusal.
 - **Cancel** closes the draft. During submission, **Save** and the form fields are disabled.
@@ -65,6 +65,7 @@ flowchart TD
     B -->|Invalid| C["useFieldError keeps the form open"]
     B -->|Valid| D["useEditSubmit runs the returned callback to call addProject"]
     D --> E["Shared planning write"]
+    E -->|Blocked create| H["Keep the form open without calling onSaved"]
     E -->|Accepted| F["useEditSubmit calls onSaved"]
     E -->|Refused or unconfirmed| G["Report the error and keep the form available"]
 ```

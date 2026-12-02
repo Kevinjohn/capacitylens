@@ -16,7 +16,7 @@ As an Editor, I want to add an activity as Project-specific, Internal or All pro
 | Kind    | Segmented choice | Defaults to Project-specific; options in order: Internal, All projects, Project-specific                                                           |
 | Project | Picker           | Shown and required for Project-specific. Offers active projects, labeled with the client where available. Changing to another kind clears Project. |
 
-- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- **Save** and the editors are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 
 ## User flow
 
@@ -24,10 +24,13 @@ As an Editor, I want to add an activity as Project-specific, Internal or All pro
 flowchart TD
   Open["Open Add activity"] --> Form["Fill in the required fields"]
   Form -->|Footer Cancel| Close["Dismiss the form; a dispatched save may finish"]
+  Form -->|Escape or outside| Dirty{"Form dirty?"}
+  Dirty -->|yes| Warn["See unsaved-changes warning and keep the form open"]
+  Dirty -->|no| Close
   Form -->|Save| Save["Check inputs and submit"]
   Save -->|invalid| Field["Correct the marked field"]
   Save -->|blocked| Remain["Keep the form open"]
-  Save -->|accepted| Done["Activity appears in the matching kind section"]
+  Save -->|accepted| Done["Activity appears in the matching kind section, under its client and project when project-specific"]
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
@@ -38,11 +41,14 @@ flowchart TD
 flowchart TD
   Open["ActivityList opens ActivityForm from Add activity"] --> Action{"Form action"}
   Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
+  Action -->|Escape or outside| Dirty{"Form dirty?"}
+  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
+  Dirty -->|no| Close
   Action -->|Save| Prepare["useEditSubmit prepares and validates draft"]
   Prepare -->|invalid| Field["Show field error; keep draft"]
   Prepare -->|valid| Send["addActivity → buildCatalogueCreate → catalogue.create"]
   Send -->|blocked| OpenForm["Keep form open"]
-  Send --> Commit["CatalogueIntentService.save checks scoped fields and writes via the planning transaction"]
+  Send -->|dispatched| Commit["CatalogueIntentService.save checks scoped fields and writes via the planning transaction"]
   Commit -->|accepted receipt| Done["Close form; render current projection"]
   Commit -->|refused or unconfirmed| Error["Show error through useEditSubmit"]
 ```

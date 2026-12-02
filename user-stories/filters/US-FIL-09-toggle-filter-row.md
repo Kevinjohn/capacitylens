@@ -32,7 +32,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  CHROME["SchedulerToolbarChrome renders Show filters with aria-expanded"] --> TOGGLE["useToolbarSearch.setFiltersOpen toggles local state, initially closed"]
+  CHROME["SchedulerToolbarChrome renders Show filters with aria-expanded"] --> TOGGLE["SchedulerToolbarChrome toggles the local filtersOpen state, initially closed"]
   TOGGLE --> OPEN{"SchedulerToolbar sees filtersOpen?"}
   OPEN -->|No| HIDE["Unmount SchedulerToolbarFilters and keep useToolbarSearch and its timer mounted"]
   OPEN -->|Yes| SHOW["Mount SchedulerToolbarFilters using existing ui.filters"]
@@ -43,4 +43,4 @@ flowchart TD
 
 These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The row toggle changes component state only. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity. Discipline and activity controls depend on settings or active options and retained selections. Show unallocated requires a work lens.
 
-**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L100) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L23) · [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L80) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L111) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L127)
+**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L100) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L23) · [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L72) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L111) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L127)

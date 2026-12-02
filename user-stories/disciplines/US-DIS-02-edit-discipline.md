@@ -10,12 +10,12 @@ As an Editor, I want to edit a discipline name or colour so that schedule group 
 
 ## Acceptance criteria
 
-| Field  | Control         | Required/default/conditions                                                 |
-| ------ | --------------- | --------------------------------------------------------------------------- |
-| Name   | Text field      | Required; current value prefilled; up to 100 characters after normalization |
-| Colour | Preset swatches | Current colour preselected                                                  |
+| Field  | Control         | Required/default/conditions                                                               |
+| ------ | --------------- | ----------------------------------------------------------------------------------------- |
+| Name   | Text field      | Required; current value prefilled; up to 100 characters after normalization               |
+| Colour | Preset swatches | Stored colour preselected, or the default discipline colour if the stored colour is unset |
 
-- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - An accepted edit preserves the stored order.
 
 ## User flow
