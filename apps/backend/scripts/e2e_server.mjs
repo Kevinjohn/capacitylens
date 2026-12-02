@@ -71,6 +71,8 @@ const env = {
   // Matches FIXED_NOW in e2e/browserTestKit.ts, so the server's today is the browser's.
   CAPACITYLENS_FIXED_TODAY: '2026-06-03',
   CAPACITYLENS_BACKUP_DIR: '',
+  // A domain limit from the developer's shell would refuse fixture identities the baseline admits.
+  CAPACITYLENS_ALLOWED_EMAIL_DOMAINS: '',
   // The mailer requires STARTTLS with a trusted certificate; the sink's own is trusted here only.
   NODE_EXTRA_CA_CERTS: mailSink.caPath,
   CAPACITYLENS_MAIL_HOST: '127.0.0.1',
