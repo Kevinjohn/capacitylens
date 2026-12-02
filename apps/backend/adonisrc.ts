@@ -31,7 +31,8 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-sqlite-backup/commands'),
     () => import('@adonisjs/session/commands'),
     defineCommands({ exclude: ['account-kit:reset-link'] }),
-    () => import('@kevinjohn/adonisjs-account-admission/commands'),
+    // Account Admission's commands, less approval withdrawal (#2744).
+    () => import('#commands/_admission_commands'),
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@kevinjohn/adonisjs-masquerade/commands'),
   ],

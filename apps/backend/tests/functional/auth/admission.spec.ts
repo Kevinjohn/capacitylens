@@ -28,6 +28,7 @@ import {
   person,
   password,
   decisions,
+  withdrawApproval,
   as,
   planning,
   company,
@@ -407,7 +408,7 @@ test.group('admission and membership completion', (group) => {
     await dbAssert.assertHas('memberships', { user_id: userId, role: 'viewer', status: 'active' })
   })
 
-  test('rejection and revocation deny company data on the next request', async ({
+  test('rejection and a withdrawn approval deny company data on the next request', async ({
     client: api,
   }) => {
     const ownerUser = await company()
@@ -422,7 +423,7 @@ test.group('admission and membership completion', (group) => {
     await expectStatus(planningOnSession(), 403)
     await expectStatus(decide('approve'), 200)
     await expectStatus(planningOnSession(), 200)
-    await expectStatus(decide('revoke'), 200)
+    await withdrawApproval(person)
     await expectStatus(planningOnSession(), 403)
   })
 
@@ -446,10 +447,10 @@ test.group('admission and membership completion', (group) => {
     await dbAssert.assertHas('memberships', { user_id: userId, status: 'suspended' })
   })
 
-  test('an Admin whose admission was revoked can no longer list or decide admission', async ({
+  test('an Admin whose approval was withdrawn can no longer list or decide admission', async ({
     client: api,
   }) => {
-    const ownerUser = await company()
+    await company()
     const userId = await invitedIdentity('viewer')
     const adminId = await createIdentity('diana.prince@wayne.example', { password })
     await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
@@ -459,12 +460,7 @@ test.group('admission and membership completion', (group) => {
       withSessionCookie(api.visit('api.admission_requests.index'), cookie).send(),
       200
     )
-    await expectStatus(
-      as(ownerUser).post(api.visit('api.admission_decisions.store', { userId: adminId }), {
-        decision: 'revoke',
-      }),
-      200
-    )
+    await withdrawApproval('diana.prince@wayne.example')
     await expectStatus(
       withSessionCookie(api.visit('api.admission_requests.index'), cookie).send(),
       403
@@ -496,13 +492,15 @@ test.group('admission and membership completion', (group) => {
     }
   })
 
-  test('a decision outside approve, reject and revoke answers the framework validation failure', async ({
+  test('a decision outside approve and reject, withdrawal included, answers the framework validation failure', async ({
     client: api,
     assert,
   }) => {
     const ownerUser = await company()
     const userId = await invitedIdentity('viewer')
     for (const [body, rule] of [
+      // Approval is for joining: Suspend is the one way to cut off a member (#2744).
+      [{ decision: 'revoke' }, 'enum'],
       [{ decision: 'promote' }, 'enum'],
       [{}, 'required'],
     ] as const) {
@@ -572,7 +570,7 @@ test.group('admission and membership completion', (group) => {
     assert.deepEqual(
       refusal(
         await as(editorUser).post(api.visit('api.admission_decisions.store', { userId }), {
-          decision: 'revoke',
+          decision: 'reject',
         })
       ),
       {
