@@ -231,7 +231,7 @@ describe('OwnershipTransferCard', () => {
     client.listMembers.mockResolvedValue({
       kind: 'ok',
       status: 200,
-      value: { members: [OWNER, INACTIVE_ADMIN] },
+      value: { members: [OWNER, INACTIVE_ADMIN, REVOKED_ADMIN] },
     })
     renderAs()
     await openOwnershipDialog()
