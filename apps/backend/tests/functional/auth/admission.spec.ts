@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { mock } from 'node:test'
 import type { ApiResponse } from '@japa/api-client'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
@@ -728,5 +729,48 @@ test.group('address confirmation', (group) => {
         },
       ],
     })
+  })
+  test('a sign-in revoked after the account gate cannot list or decide admissions', async ({
+    client: api,
+    assert,
+    db: dbAssert,
+    cleanup,
+  }) => {
+    const ownerUser = await company()
+    const userId = await invitedIdentity('editor')
+    await expectStatus(
+      as(await User.findOrFail(userId)).post(api.visit('api.admission_requests.store')),
+      200
+    )
+    // Ends the Owner's sign-ins once the gate has passed, just before Account Admission's own
+    // transaction, where only the live credential recheck can still see it.
+    const revokeFirst = <T extends (...args: never[]) => Promise<unknown>>(original: T) =>
+      (async (...args: Parameters<T>) => {
+        await db.from('account_sessions').where('user_id', String(ownerUser.id)).delete()
+        return original.apply(admission, args)
+      }) as T
+    const list = mock.method(admission, 'list', revokeFirst(admission.list))
+    const approve = mock.method(admission, 'approve', revokeFirst(admission.approve))
+    cleanup(() => {
+      list.mock.restore()
+      approve.mock.restore()
+    })
+
+    const listed = await as(ownerUser).get(
+      api.visit('api.admission_requests.index').qs({ status: 'pending' })
+    )
+    const decided = await as(ownerUser).post(
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
+    )
+
+    // The Kit's own 401: the browser offers sign-in on any 401, whatever its code.
+    for (const response of [listed, decided]) {
+      response.assertStatus(401)
+      assert.equal(firstError(response).code, 'E_INVALID_CREDENTIALS')
+    }
+    assert.equal(list.mock.callCount(), 1)
+    assert.equal(approve.mock.callCount(), 1)
+    await dbAssert.assertHas('account_admissions', { user_id: userId, approval_status: null })
   })
 })
