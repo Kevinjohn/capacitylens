@@ -1,6 +1,9 @@
 import { afterEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
+
+// A lazy component's first import can outlast the default one-second findBy wait under full-suite load.
+configure({ asyncUtilTimeout: 3000 })
 
 // Store tests own their transport; a test of the real server transport unmocks this module.
 vi.mock('@/data/planning/planningTransport', async () => {
