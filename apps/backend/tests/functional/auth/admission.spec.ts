@@ -450,7 +450,7 @@ test.group('admission and membership completion', (group) => {
   test('an Admin whose approval was withdrawn can no longer list or decide admission', async ({
     client: api,
   }) => {
-    const ownerUser = await company()
+    await company()
     const userId = await invitedIdentity('viewer')
     const adminId = await createIdentity('diana.prince@wayne.example', { password })
     await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
