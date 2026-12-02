@@ -30,7 +30,8 @@ account service or database.
   Company setup separately grants Owner to the eligible first identity.
 - **Admission decisions.** CapacityLens supplies the live actor and target permission rules.
   Account Admission evaluates those rules with the actor's admission. The **Waiting for approval**
-  panel offers **Approve** and **Decline**. The server decision endpoint also accepts revocation.
+  panel offers **Approve** and **Decline**, and the server decision endpoint accepts only those two:
+  Suspend is the one way to cut off a member (#2744).
   Admission needs approval, plus an allowed email domain if `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` is
   set. `withInvitationEvidence(..., { approve: true })` records the inviter's approval on
   acceptance, and the callbacks provider uses it only while Access Control's `manageInvitation`

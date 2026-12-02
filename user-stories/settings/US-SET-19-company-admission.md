@@ -59,6 +59,6 @@ flowchart TD
   submit -->|Throws| error["Show action error"]
 ```
 
-See [Account admission](../REFERENCE.md#account-admission) for route details and the retained API revocation operation.
+See [Account admission](../REFERENCE.md#account-admission) for route details.
 
 **Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L29) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L175) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L24) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts#L18) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L54) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L61) · [admission rule callbacks](../../apps/backend/config/admission.ts#L22) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L54) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L67)
