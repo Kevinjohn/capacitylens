@@ -46,4 +46,27 @@ test.group('schema comparator', () => {
       ]
     )
   })
+
+  test('reports an index predicate and an autoincrement difference', ({ assert }) => {
+    const [stub, appSchema] = [
+      `CREATE TABLE villains (id integer primary key autoincrement, alias varchar(64));
+       CREATE UNIQUE INDEX villains_alias ON villains (alias) WHERE alias IS NOT NULL`,
+      `CREATE TABLE villains (id integer primary key, alias varchar(64));
+       CREATE UNIQUE INDEX villains_alias ON villains (alias) WHERE alias <> 'Joker'`,
+    ].map((sql) => {
+      const database = new DatabaseSync(':memory:')
+      try {
+        database.exec(sql)
+        return readTableSchema(database, 'villains')
+      } finally {
+        database.close()
+      }
+    })
+
+    assert.deepEqual(compareTableSchemas('villains', stub, appSchema).map(formatSchemaDifference), [
+      'villains index unique (alias) (alias) where alias is not null: stub present, app absent',
+      "villains index unique (alias) (alias) where alias <> 'joker': stub absent, app present",
+      'villains option autoincrement: stub present, app absent',
+    ])
+  })
 })

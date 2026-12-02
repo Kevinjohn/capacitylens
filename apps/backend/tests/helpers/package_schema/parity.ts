@@ -32,6 +32,8 @@ export interface TableSchema {
   indexes: string[]
   foreignKeys: string[]
   checks: string[]
+  /** Table-level settings no pragma lists, such as `autoincrement`. */
+  options: string[]
 }
 
 /** One way a table built by the app migrations differs from the same table built by the stubs. */
@@ -58,8 +60,8 @@ function isMapped(entry: MappedStub | ExcludedStub): entry is MappedStub {
 }
 
 /**
- * Lists every migration stub (a `.stub` file under a `migration` or `migrations` directory) that
- * the installed `@kevinjohn/*` packages ship, sorted by id.
+ * Lists every migration stub (a `.stub` file that renders a `BaseSchema` class) that the installed
+ * `@kevinjohn/*` packages ship, sorted by id.
  */
 export async function listMigrationStubs(): Promise<MigrationStub[]> {
   const scope = app.makePath('node_modules', '@kevinjohn')
@@ -69,14 +71,13 @@ export async function listMigrationStubs(): Promise<MigrationStub[]> {
     const packageName = `@kevinjohn/${name}`
     const directory = await realpath(join(scope, name))
     const packageFiles = await readdir(directory, { recursive: true })
-    const files = packageFiles.filter((file) => {
-      const segments = file.split(sep)
-      return (
-        file.endsWith('.stub') &&
-        !segments.includes('node_modules') &&
-        segments.some((segment) => segment === 'migration' || segment === 'migrations')
-      )
-    })
+    const files: string[] = []
+    for (const file of packageFiles) {
+      if (!file.endsWith('.stub') || file.split(sep).includes('node_modules')) continue
+      // A migration stub is known by what it renders, wherever the package keeps it.
+      if (/extends\s+BaseSchema\b/.test(await readFile(join(directory, file), 'utf8')))
+        files.push(file)
+    }
     if (files.length === 0) continue
     const exported: { stubsRoot?: unknown } = await import(packageName)
     for (const file of files.sort()) {
@@ -204,6 +205,20 @@ export function listCheckConstraints(sql: string) {
   return checks.sort()
 }
 
+/** The text of an index definition after its table name, with quoting and spacing normalised. */
+function readIndexBody(database: DatabaseSync, index: string) {
+  const row = database
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?")
+    .get(index)
+  const sql = String(row?.sql ?? '')
+    .replace(/["`]/g, '')
+    .replace(/\s+/g, ' ')
+  return sql
+    .replace(/^.*?\bon \S+ ?/i, '')
+    .trim()
+    .toLowerCase()
+}
+
 /** Reads one table's columns, indexes, foreign keys and checks, or `null` when it does not exist. */
 export function readTableSchema(database: DatabaseSync, table: string): TableSchema | null {
   const definition = database
@@ -230,7 +245,12 @@ export function readTableSchema(database: DatabaseSync, table: string): TableSch
         .all(String(index.name))
         .map((column) => String(column.name))
       const kind = index.unique ? 'unique' : 'index'
-      return `${kind} (${names.join(', ')})${index.partial ? ' partial' : ''}`
+      // A partial or expression index differs in text the pragmas do not return.
+      const shape =
+        index.partial || names.includes('null')
+          ? ` ${readIndexBody(database, String(index.name))}`
+          : ''
+      return `${kind} (${names.join(', ')})${shape}`
     })
   // A composite key is several rows sharing one id, in `seq` order.
   const keysById = new Map<number, Record<string, SQLOutputValue>[]>()
@@ -249,6 +269,7 @@ export function readTableSchema(database: DatabaseSync, table: string): TableSch
     indexes: indexes.sort(),
     foreignKeys: foreignKeys.sort(),
     checks: listCheckConstraints(String(definition.sql)),
+    options: /\bautoincrement\b/i.test(String(definition.sql)) ? ['autoincrement'] : [],
   }
 }
 
@@ -319,6 +340,7 @@ export function compareTableSchemas(
     ['index', 'indexes'],
     ['foreign key', 'foreignKeys'],
     ['check', 'checks'],
+    ['option', 'options'],
   ] as const) {
     for (const item of subtract(stub[key], appSchema[key]))
       differences.push({ table, aspect, item, stub: 'present', app: null })
