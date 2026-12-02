@@ -9,7 +9,7 @@ import { createUser } from '#tests/helpers/identities'
 import { password } from '#tests/helpers/membership/members'
 import type User from '#models/user'
 
-test.group('members whose approval was withdrawn', (group) => {
+test.group('members whose approval is not granted', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
@@ -113,5 +113,35 @@ test.group('members whose approval was withdrawn', (group) => {
     assert.deepInclude(members.get(dianaId), { status: 'suspended', needsApproval: false })
     // Approving one member leaves the other's withdrawn approval in place.
     assert.deepInclude(members.get(clarkId), { status: 'active', needsApproval: true })
+  })
+
+  test('the directory flags a member still waiting for approval or declined, until approved', async ({
+    client,
+    assert,
+  }) => {
+    // An invitee whose inviter lost the right to invite before acceptance joins still waiting.
+    const { owner, clarkId, dianaId } = await withdrawnApprovalFixture()
+    await db.from('account_admissions').where('user_id', clarkId).update({ approval_status: null })
+    await db
+      .from('account_admissions')
+      .where('user_id', dianaId)
+      .update({ approval_status: 'rejected' })
+    await db
+      .from('memberships')
+      .where({ scope_id: 'a-studio', user_id: dianaId })
+      .update({ status: 'active' })
+    const blocked = await readDirectory(client, owner)
+    assert.deepInclude(blocked.get(clarkId), { status: 'active', needsApproval: true })
+    assert.deepInclude(blocked.get(dianaId), { status: 'active', needsApproval: true })
+    const approved = await signedInAs(
+      client.visit('api.admission_decisions.store', { userId: clarkId }),
+      owner
+    )
+      .json({ decision: 'approve' })
+      .send()
+    approved.assertStatus(200)
+    const members = await readDirectory(client, owner)
+    assert.deepInclude(members.get(clarkId), { status: 'active', needsApproval: false })
+    assert.deepInclude(members.get(dianaId), { status: 'active', needsApproval: true })
   })
 })

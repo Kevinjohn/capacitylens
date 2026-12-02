@@ -185,7 +185,7 @@ function createSessionRevocation(dependencies: MemberMutationDependencies) {
 }
 
 /**
- * Approves a member whose admission approval was withdrawn, through the same decision route as
+ * Approves a member whose admission approval is not granted, through the same decision route as
  * Waiting for approval. Approval never lifts a suspension; the server keeps the membership as is.
  */
 function createAccessApproval(dependencies: MemberMutationDependencies) {

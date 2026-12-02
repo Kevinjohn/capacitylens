@@ -64,7 +64,7 @@ function MemberMenuItem({
 interface MemberRowActions {
   busy: boolean
   chooseMemberAction(action: MemberConfirmationAction, member: TeamMember): void
-  /** Approves a member whose admission approval was withdrawn; never lifts a suspension. */
+  /** Approves a member whose admission approval is not granted; never lifts a suspension. */
   approveAccess(member: TeamMember): Promise<void>
   setRoleEdit: Dispatch<SetStateAction<MemberRoleEdit | null>>
 }
@@ -74,7 +74,7 @@ function MemberIdentity({ member }: { member: TeamMember }) {
   let name = member.userId
   if (trimmedName) name = trimmedName
 
-  // Suspension and a withdrawn approval are separate lockouts; a member may show both.
+  // Suspension and an approval not granted are separate lockouts; a member may show both.
   const statusLabels = [
     ...(member.status === 'suspended' ? [m.settings_member_status_suspended()] : []),
     ...(member.needsApproval ? [m.settings_member_status_needs_approval()] : []),

@@ -42,8 +42,9 @@ export interface MemberDirectoryEntry {
   /** Whether ownership may pass to this member: an active Admin whose admission stands. */
   ownershipCandidate: boolean
   /**
-   * Whether the member's admission approval was withdrawn (`revoked`), so every admitted route
-   * refuses them until an Owner or Admin approves them again. Independent of `status`.
+   * Whether the member's admission approval is not granted (waiting, declined or withdrawn), so
+   * every admitted route refuses them until an Owner or Admin approves them. Independent of
+   * `status`.
    */
   needsApproval: boolean
   resourceLink: MemberResourceLinkProjection | null
@@ -146,7 +147,7 @@ export class MemberDirectoryService {
           row.role === 'admin' &&
           row.status === 'active' &&
           (await admission.isAdmitted(userId, trx)),
-        needsApproval: admissionRecord?.approval?.status === 'revoked',
+        needsApproval: admissionRecord?.approval?.status !== 'approved',
         ...memberResourceFields,
       })
     }

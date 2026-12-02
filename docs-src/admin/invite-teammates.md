@@ -105,12 +105,13 @@ To end a member's sessions without changing their access, select **Sign out ever
 its next request; they keep their membership and sign in with their password. You cannot sign out
 yourself or the Owner this way.
 
-A member whose earlier approval was withdrawn cannot open the company, even with an active
-membership. Their row in **Members** shows **Blocked — needs approval**. On the row of a member you
+A member whose approval is not granted (still waiting, declined or withdrawn) cannot open the
+company, even with an active membership. That happens, for example, when someone accepts an
+invitation after the Admin who sent it lost the right to invite. Their row in **Members** shows **Blocked — needs approval**. On the row of a member you
 can manage, select **Approve access** to let them in again. Nobody can approve the Owner this way:
-if the Owner's approval was withdrawn, the installer approves them with the `admission:approve`
+if the Owner's approval is not granted, the installer approves them with the `admission:approve`
 command. Approving does not restore a suspended membership, and
-restoring does not approve: a suspended member whose approval was withdrawn shows both
+restoring does not approve: a suspended member whose approval is not granted shows both
 **Suspended** and **Blocked — needs approval** and needs both **Restore membership** and **Approve
 access**.
 
