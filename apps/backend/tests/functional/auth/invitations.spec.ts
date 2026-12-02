@@ -24,7 +24,7 @@ import { captureMail, clearIdentities, expectStatus } from '#tests/helpers/ident
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
-import { errorBody } from '#tests/helpers/http_errors'
+import { errorBody, firstError } from '#tests/helpers/http_errors'
 
 /** The 503 an invitation send or resend answers while mail is not configured. */
 const invitationMailUnavailable = errorBody(
@@ -425,6 +425,32 @@ test.group('company invitations', (group) => {
     revoked.assertStatus(204)
     await expectStatus(accept(client, second), 400)
     await dbAssert.assertMissing('users', { email: invitee })
+  })
+
+  test('an expired invitation is not resent, whatever its row still holds', async ({
+    client,
+    assert,
+  }) => {
+    using mail = captureMail()
+    const ownerUser = await User.findOrFail(await company())
+    const sent = await invite(client, ownerUser, invitee)
+    const first = mail.tokenFor(invitee)
+    const { id } = sent.body().data as { id: number }
+    // Expires the stored row in its own timestamp format, as the clock would.
+    await db
+      .from('account_invitations')
+      .where('id', id)
+      .update({ expires_at: db.raw('created_at') })
+
+    const resent = await signedInAs(
+      client.visit('api.invitation_deliveries.store', { companyId, id }),
+      ownerUser
+    ).send()
+
+    resent.assertStatus(404)
+    assert.equal(firstError(resent).code, 'E_ACCOUNT_KIT_INVITATION_NOT_FOUND')
+    assert.equal(mail.count(invitee), 1)
+    assert.equal(mail.tokenFor(invitee), first)
   })
 
   test('concurrent acceptances of one link create one identity and one membership', async ({

@@ -193,20 +193,21 @@ function OutstandingInvites({
                   </td>
                   <td className="py-2 px-4">{resolveRoleLabel(invitation.role)}</td>
                   <td className="py-2 px-4 text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        data-testid="invite-resend"
-                        aria-label={m.settings_invite_resend_aria({
-                          email: invitation.preauthEmail,
-                        })}
-                        disabled={busy}
-                        onClick={() => void resendInvite(invitation)}
-                      >
-                        {m.settings_invite_resend()}
-                      </Button>
-                      {!expired && (
+                    {/* An expired invitation can only be replaced by a new one, so it offers no action. */}
+                    {!expired && (
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          data-testid="invite-resend"
+                          aria-label={m.settings_invite_resend_aria({
+                            email: invitation.preauthEmail,
+                          })}
+                          disabled={busy}
+                          onClick={() => void resendInvite(invitation)}
+                        >
+                          {m.settings_invite_resend()}
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -216,8 +217,8 @@ function OutstandingInvites({
                         >
                           {m.settings_invite_revoke()}
                         </Button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </td>
                 </tr>
               )

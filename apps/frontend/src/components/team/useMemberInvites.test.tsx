@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
+import type { TeamInvitation } from '@/account/teamAccessApi'
 import { useMemberInvites } from './useMemberInvites'
 
 function renderInvites(email: string) {
@@ -24,21 +25,21 @@ function renderInvites(email: string) {
     }
   )
   act(() => result.current.setInvitationPreauthorizedEmail(email))
-  const submit = () =>
-    result.current
-      .createActions({
-        clear: vi.fn(),
-        requestCompanyId: () => 'company-1',
-        isActiveCompany: () => true,
-        withMemberAction: async (body) => body('company-1'),
-        fail,
-        setNotice,
-        reloadInvites,
-        reconcileUnknownMutation,
-      })
-      .submitInvite()
+  const actions = () =>
+    result.current.createActions({
+      clear: vi.fn(),
+      requestCompanyId: () => 'company-1',
+      isActiveCompany: () => true,
+      withMemberAction: async (body) => body('company-1'),
+      fail,
+      setNotice,
+      reloadInvites,
+      reconcileUnknownMutation,
+    })
+  const submit = () => actions().submitInvite()
+  const resend = (invitation: TeamInvitation) => actions().resendInvite(invitation)
   const dialogOpen = () => result.current.inviteDialogOpen
-  return { fail, setNotice, reloadInvites, reconcileUnknownMutation, submit, dialogOpen }
+  return { fail, setNotice, reloadInvites, reconcileUnknownMutation, submit, resend, dialogOpen }
 }
 
 describe('useMemberInvites', () => {
@@ -112,5 +113,30 @@ describe('useMemberInvites', () => {
     await act(async () => thrown.submit())
     expect(thrown.reconcileUnknownMutation).toHaveBeenCalledOnce()
     expect(thrown.dialogOpen()).toBe(true)
+  })
+  it('rereads the list when a resend finds the invitation gone, and only then', async () => {
+    const invitation: TeamInvitation = {
+      id: '7',
+      preauthEmail: 'diana@example.com',
+      role: 'editor',
+      expiresAt: '2026-01-01T00:00:00.000Z',
+      createdAt: '2025-12-25T00:00:00.000Z',
+    }
+    const resendInvitation = vi.spyOn(teamAccessApi, 'resendInvitation')
+    resendInvitation.mockResolvedValueOnce({
+      kind: 'rejected',
+      status: 404,
+      message: 'Invitation not found.',
+    })
+    const gone = renderInvites('')
+    await act(async () => gone.resend(invitation))
+    expect(gone.fail).toHaveBeenCalledWith(null, 'Invitation not found.')
+    expect(gone.reloadInvites).toHaveBeenCalledOnce()
+
+    resendInvitation.mockResolvedValueOnce({ kind: 'rejected', status: 403, message: 'Refused.' })
+    const refused = renderInvites('')
+    await act(async () => refused.resend(invitation))
+    expect(refused.fail).toHaveBeenCalledWith(null, 'Refused.')
+    expect(refused.reloadInvites).not.toHaveBeenCalled()
   })
 })

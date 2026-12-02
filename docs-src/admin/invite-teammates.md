@@ -69,9 +69,9 @@ re-approval**.
 <span id="pending-invites"></span>
 
 A fresh **Outstanding invites** list shows unexpired invitations. Select **Revoke** to cancel one
-or **Resend** to email a fresh link. If a row expires while the list is open, **Resend** can still
-replace the link while that row is stored. If an unused expired row is gone, create a new
-invitation for the unregistered address. Acceptance removes the row. Someone who already
+or **Resend** to email a fresh link. A row that expires while the list is open shows as expired
+and offers neither action: create a new invitation for the unregistered address, which replaces
+the expired one. Acceptance removes the row. Someone who already
 accepted should sign in and [check their access](/sign-in/#when-you-see-a-limited-screen).
 
 <span id="change-a-members-role-or-schedule-row"></span>
