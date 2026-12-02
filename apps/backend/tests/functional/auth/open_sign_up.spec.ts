@@ -160,7 +160,7 @@ test.group('email-first open sign-up', (group) => {
   }) => {
     // The route checks first; the admission closes the race inside the registration transaction.
     const calls = await recordRegistrations(cleanup)
-    const accountRequests = new AccountRequestService()
+    const accountRequests = await app.container.make(AccountRequestService)
     const register = () =>
       accountRequests.registerAccount({ email: visitor.email, password: 'unused-placeholder' })
     await assert.rejects(register, SignUpClosedException)

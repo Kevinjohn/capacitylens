@@ -1,3 +1,4 @@
+import { inject } from '@adonisjs/core'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import {
@@ -13,7 +14,7 @@ import FirstCompanyPendingException from '#exceptions/first_company_pending_exce
 import InvalidLinkException from '#exceptions/invalid_link_exception'
 import SignUpClosedException from '#exceptions/sign_up_closed_exception'
 import VerificationCommittedException from '#exceptions/verification_committed_exception'
-import Company from '#models/company'
+import { InstallationCompanyService } from '#services/installation_company_service'
 
 type Kit = typeof accountKit
 
@@ -24,7 +25,14 @@ function refuseWrongPassword(error: unknown) {
 }
 
 /** Account Kit requests whose refusals the product answers with its own exceptions. */
+@inject()
 export class AccountRequestService {
+  #installationCompany: InstallationCompanyService
+
+  constructor(installationCompany: InstallationCompanyService) {
+    this.#installationCompany = installationCompany
+  }
+
   /** Changes a signed-in identity's password; a wrong current password is the product's refusal. */
   changePassword(input: Parameters<Kit['emailPasswordManagement']['changePassword']>[0]) {
     return this.#answerRefusals(
@@ -87,9 +95,7 @@ export class AccountRequestService {
    * transaction so the check and the insert see the same companies.
    */
   async #admitOnceFirstCompanyExists(trx: Trx) {
-    if (!(await Company.query({ client: trx }).select('id').first())) {
-      throw new FirstCompanyPendingException()
-    }
+    if (await this.#installationCompany.hasNoCompany(trx)) throw new FirstCompanyPendingException()
   }
 
   /**
