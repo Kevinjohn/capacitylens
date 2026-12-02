@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import db from '@adonisjs/lucid/services/db'
-import { admitIdentityInDatabase } from '../../../scripts/e2e_identity.mjs'
+import { admitIdentityInDatabase } from '#scripts/e2e_identity'
 import type { operatorFixture } from '#tests/helpers/operator_command_helpers'
 
 /** The number of rows in a table of an operator database. */
