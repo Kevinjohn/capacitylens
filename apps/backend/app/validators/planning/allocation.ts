@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { writableFields } from '@capacitylens/shared/types/entityFields'
+import { ALLOCATION_REPEAT_RULES } from '@capacitylens/shared/lib/repeatingDates'
 import {
   calendarDate,
   dateRange,
@@ -104,7 +105,11 @@ export const allocationIntent = vine
       vine
         .object({
           operation: vine.literal('allocation.deleteGroup'),
-          ids: vine.array(entityId()).minLength(1),
+          // A group is at most one repeat series, which is what undoing a repeat deletes.
+          ids: vine
+            .array(entityId())
+            .minLength(1)
+            .maxLength(ALLOCATION_REPEAT_RULES.maxOccurrences),
         })
         .use(uniqueArrayIds('ids'))
     ),

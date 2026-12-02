@@ -21,6 +21,7 @@ import {
   note,
   deleteOne,
   deleteAllocationBatch,
+  send,
   restore,
   createAllocations,
   stored,
@@ -256,7 +257,7 @@ test.group('session-bound allocation restoration', (suite) => {
     )
   })
 
-  test('a group larger than one SQLite compound select deletes and restores as one mutation', async ({
+  test('a series larger than one SQLite compound select deletes and restores as one mutation', async ({
     client,
     assert,
     cleanup,
@@ -265,15 +266,21 @@ test.group('session-bound allocation restoration', (suite) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
     const [kept] = await createAllocations(client, cookie, 1)
-    // Seed an existing large series so this exercises the delete and restore request limits.
+    // Seed an existing large series so this exercises the delete and restore request limits. A
+    // listed delete group holds at most one generated series; "this and later" reaches any length.
     const allocation = (await stored(kept!))!
     const listed = Array.from({ length: 501 }, () => randomUUID())
+    const seriesId = randomUUID()
     await insertProductRows(
       'allocations',
-      listed.map((id) => ({ ...allocation, id }))
+      listed.map((id) => ({ ...allocation, id, seriesId }))
     )
     const before = await readState(companyId, true)
-    const deleted = await deleteAllocationBatch(client, cookie, listed, 1)
+    const deleted = await send(client, cookie, companyId, 1, {
+      operation: 'allocation.delete',
+      id: listed[0]!,
+      scope: 'future',
+    })
     deleted.assertStatus(200)
     assert.equal(deleted.body().data.revision, 2)
     const readIds = await readAllocationIds(client, cookie)

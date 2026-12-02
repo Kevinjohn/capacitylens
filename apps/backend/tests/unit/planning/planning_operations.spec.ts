@@ -1,4 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
+import {
+  ALLOCATION_REPEAT_RULES,
+  TIME_OFF_REPEAT_RULES,
+} from '@capacitylens/shared/lib/repeatingDates'
 import {
   buildExternalCapacityDefaults,
   buildPlaceholderCapacityDefaults,
@@ -469,6 +474,28 @@ test.group('planning operation contracts', () => {
       consumedGroupId: otherUuid,
       replacementGroupId: null,
     })
+  })
+
+  test('a delete group holds at most one repeat series', async ({ assert }) => {
+    for (const [operation, limit] of [
+      ['allocation.deleteGroup', ALLOCATION_REPEAT_RULES.maxOccurrences],
+      ['timeOff.deleteGroup', TIME_OFF_REPEAT_RULES.maxOccurrences],
+    ] as const) {
+      const body = (count: number) => ({
+        mutationId: otherUuid,
+        baseRevision: 0,
+        intent: { operation, ids: Array.from({ length: count }, () => randomUUID()) },
+      })
+      const accepted = await validateMutation(body(limit))
+      assert.equal(accepted.intent.operation, operation)
+      let error: unknown
+      try {
+        await validateMutation(body(limit + 1))
+      } catch (caught) {
+        error = caught
+      }
+      assert.equal((error as { code?: string })?.code, 'E_VALIDATION_ERROR', operation)
+    }
   })
 
   test('malformed repeat ids fail as validation errors, not rule exceptions', async ({
