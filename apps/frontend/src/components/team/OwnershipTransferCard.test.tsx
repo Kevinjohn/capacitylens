@@ -36,11 +36,13 @@ function member({
   role,
   name,
   status = 'active',
+  ownershipCandidate = role === 'admin' && status === 'active',
 }: {
   userId: string
   role: TeamMember['role']
   name: string
   status?: TeamMember['status']
+  ownershipCandidate?: boolean
 }): TeamMember {
   return {
     userId,
@@ -52,6 +54,7 @@ function member({
     email: `${userId}@wayne.test`,
     signInConfirmed: null,
     isSelf: userId === 'bruce',
+    ownershipCandidate,
     resourceLink: null,
   }
 }
@@ -63,6 +66,13 @@ const INACTIVE_ADMIN = member({
   role: 'admin',
   name: 'Alfred Pennyworth',
   status: 'suspended',
+})
+// An active Admin whose admission an Owner revoked: the server reports them ineligible.
+const REVOKED_ADMIN = member({
+  userId: 'harvey',
+  role: 'admin',
+  name: 'Harvey Dent',
+  ownershipCandidate: false,
 })
 
 function renderAs({
@@ -203,11 +213,25 @@ describe('OwnershipTransferCard', () => {
     expect(screen.queryByRole('option', { name: INACTIVE_ADMIN.name ?? '' })).toBeNull()
   })
 
+  it('excludes an active Admin the server reports ineligible', async () => {
+    client.listMembers.mockResolvedValue({
+      kind: 'ok',
+      status: 200,
+      value: { members: [OWNER, ADMIN, REVOKED_ADMIN] },
+    })
+    renderAs()
+    await openOwnershipDialog()
+    fireEvent.click(screen.getByRole('combobox', { name: m.ownership_transfer_nominee_label() }))
+
+    expect(await screen.findByRole('option', { name: ADMIN.name ?? '' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: REVOKED_ADMIN.name ?? '' })).toBeNull()
+  })
+
   it('shows a clear empty state when there are no eligible Admins', async () => {
     client.listMembers.mockResolvedValue({
       kind: 'ok',
       status: 200,
-      value: { members: [OWNER, INACTIVE_ADMIN] },
+      value: { members: [OWNER, INACTIVE_ADMIN, REVOKED_ADMIN] },
     })
     renderAs()
     await openOwnershipDialog()

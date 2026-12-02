@@ -10,6 +10,7 @@ const validMember: MemberDirectoryEntry = {
   email: null,
   signInConfirmed: null,
   isSelf: false,
+  ownershipCandidate: false,
   resourceLink: null,
 }
 

@@ -38,6 +38,7 @@ function makeMember(
     email: `${userId}@x.io`,
     signInConfirmed: null,
     isSelf: userId === 'me',
+    ownershipCandidate: false,
     resourceLink: normalizeLink(resourceLink),
   }
 }
