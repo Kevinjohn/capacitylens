@@ -285,9 +285,20 @@ test(
         )
       database
         .prepare(
-          'INSERT INTO request_receipts (id, scope_id, command_id, operation, request_key, payload_hash, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          'INSERT INTO request_receipts (id, scope_id, command_id, operation, request_key, payload_hash, state, result, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )
-        .run('receipt', 'a-studio', 'command', 'operation', 'key', 'hash', 'committed', now, now)
+        .run(
+          'receipt',
+          'a-studio',
+          'command',
+          'operation',
+          'key',
+          'hash',
+          'completed',
+          '{}',
+          now,
+          now
+        )
 
       resetServer({ target })
       assert.deepEqual(database.prepare('SELECT * FROM clients ORDER BY id').all(), clients)
