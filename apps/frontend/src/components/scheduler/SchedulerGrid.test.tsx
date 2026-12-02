@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
@@ -71,6 +71,11 @@ function dataset(): AppData {
     ],
   })
 }
+
+// The grid's dialogs are lazy: a cold first import under full-suite load outlasts a findBy wait.
+beforeAll(async () => {
+  await Promise.all([import('./AllocationDialog'), import('@/components/time-off/TimeOffForm')])
+})
 
 beforeEach(async () => {
   await resetStoreWithData(dataset(), ACC)
