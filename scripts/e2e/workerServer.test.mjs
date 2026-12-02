@@ -143,16 +143,25 @@ test('retrying failed proxy cleanup does not probe a retired launcher group', as
 test('auth baseline waits for the administrator to confirm their address and be approved', () => {
   const database = new DatabaseSync(':memory:')
   const email = 'bruce.wayne@dailyplanet.example'
+  const approved = `approval_status = 'approved', approval_actor_kind = 'operator',
+    approval_actor_id = NULL, approval_decided_at = '2026-06-03T09:00:00.000Z'`
   try {
+    // The account_admissions columns the baseline reads, as the real table names them: a
+    // pending approval is NULL, never a status.
     database.exec(`
       CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT, email_verified_at TEXT);
-      CREATE TABLE account_admissions (user_id TEXT PRIMARY KEY, approval_status TEXT);
+      CREATE TABLE account_admissions (
+        user_id TEXT PRIMARY KEY, invited_email TEXT, invitation_source TEXT,
+        invitation_recorded_at TEXT, approval_status TEXT, approval_actor_kind TEXT,
+        approval_actor_id TEXT, approval_decided_at TEXT
+      );
       CREATE TABLE memberships (id TEXT PRIMARY KEY, user_id TEXT);
     `)
     database.prepare('INSERT INTO users VALUES (?, ?, NULL)').run('bruce-wayne', email)
     assert.equal(readBaselineAdministrator(database, email), undefined)
 
-    database.exec("INSERT INTO account_admissions VALUES ('bruce-wayne', 'approved')")
+    database.exec("INSERT INTO account_admissions (user_id) VALUES ('bruce-wayne')")
+    database.exec(`UPDATE account_admissions SET ${approved}`)
     assert.equal(
       readBaselineAdministrator(database, email),
       undefined,
@@ -160,14 +169,28 @@ test('auth baseline waits for the administrator to confirm their address and be 
     )
 
     database.exec("UPDATE users SET email_verified_at = '2026-06-03'")
-    database.exec("UPDATE account_admissions SET approval_status = 'pending'")
+    database.exec(`UPDATE account_admissions SET approval_status = NULL,
+      approval_actor_kind = NULL, approval_decided_at = NULL`)
     assert.equal(
       readBaselineAdministrator(database, email),
       undefined,
       'confirmation without approval'
     )
 
-    database.exec("UPDATE account_admissions SET approval_status = 'approved'")
+    for (const [missing, column] of [
+      ['decision time', 'approval_decided_at = NULL'],
+      ['actor kind', 'approval_actor_kind = NULL'],
+      ['operator without a null actor', "approval_actor_id = 'clark-kent'"],
+    ]) {
+      database.exec(`UPDATE account_admissions SET ${approved}, ${column}`)
+      assert.equal(
+        readBaselineAdministrator(database, email),
+        undefined,
+        `approval without its ${missing}`
+      )
+    }
+
+    database.exec(`UPDATE account_admissions SET ${approved}`)
     assert.deepEqual(
       { ...readBaselineAdministrator(database, email) },
       {
@@ -176,6 +199,9 @@ test('auth baseline waits for the administrator to confirm their address and be 
         memberships: 0,
       }
     )
+    database.exec(`UPDATE account_admissions SET ${approved},
+      approval_actor_kind = 'user', approval_actor_id = 'diana-prince'`)
+    assert.equal(readBaselineAdministrator(database, email)?.id, 'bruce-wayne', 'a user approval')
   } finally {
     database.close()
   }

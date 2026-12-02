@@ -10,6 +10,7 @@ import { ports } from '../tooling/ports.mjs'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
 import { readBaselineAdministrator } from './authBaseline.ts'
+import { admitIdentityInDatabase } from '../apps/backend/scripts/e2e_identity.mjs'
 
 // Keep password-server fixture setup in one place so bootstrap credentials and request shapes remain consistent.
 
@@ -173,25 +174,7 @@ export async function signInUser(
 export function admitTestUser(email: string): void {
   const db = openAuthE2EDatabase()
   try {
-    const user = db
-      .prepare('SELECT id, email FROM users WHERE lower(email) = ?')
-      .get(email.toLowerCase()) as { id: string; email: string } | undefined
-    if (!user) throw new Error(`Missing E2E fixture identity for ${email}`)
-    const now = new Date().toISOString()
-    db.prepare(
-      `INSERT INTO account_admissions
-         (user_id, invited_email, invitation_source, invitation_recorded_at, approval_status,
-          approval_actor_kind, approval_decided_at, created_at, updated_at)
-       VALUES (?, ?, 'operator', ?, 'approved', 'operator', ?, ?, ?)
-       ON CONFLICT (user_id) DO UPDATE SET
-         invited_email = coalesce(invited_email, excluded.invited_email),
-         invitation_source = coalesce(invitation_source, excluded.invitation_source),
-         invitation_recorded_at = coalesce(invitation_recorded_at, excluded.invitation_recorded_at),
-         approval_status = 'approved',
-         approval_actor_kind = 'operator',
-         approval_actor_id = NULL,
-         approval_decided_at = excluded.approval_decided_at`
-    ).run(user.id, user.email, now, now, now, now)
+    admitIdentityInDatabase(db, email)
   } finally {
     db.close()
   }

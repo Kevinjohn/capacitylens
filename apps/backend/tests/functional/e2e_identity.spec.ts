@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
 import { clearIdentities, createIdentity } from '#tests/helpers/identities'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -42,6 +43,7 @@ admitIdentity(file, email)`,
         ],
         { stdio: ['ignore', 'ignore', 'inherit'] }
       ).status
+    for (const userId of [fresh, pending]) assert.isFalse(await admission.isAdmitted(userId))
     assert.equal(admitIdentity('bruce.wayne@wayne.example'), 0)
     assert.equal(admitIdentity('clark.kent@wayne.example'), 0)
 
@@ -53,6 +55,8 @@ admitIdentity(file, email)`,
         approval_actor_kind: 'operator',
         approval_actor_id: null,
       })
+      // The package's own reading of the row, so a rule it adds fails here before E2E.
+      assert.isTrue(await admission.isAdmitted(userId))
     }
   })
 })
