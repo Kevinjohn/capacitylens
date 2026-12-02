@@ -16,7 +16,7 @@ As an Editor, I want keyboard shortcuts for Undo and Redo so that I can reverse 
 
 - ⌘Z (Mac) or Ctrl+Z (Windows/Linux) requests Undo. Add Shift to request Redo. The handler also matches with Alt held or on repeated keydown.
 - The handler follows pages mounted inside the company shell. Sign-in, limited access and the unmatched page are outside that shell. It yields to inputs, textareas, native selects, editable content, IME composition, an open explicit `aria-modal="true"` element or a dirty form.
-- When the chord is captured, the browser’s default is prevented before the store checks permission and history, including for a Viewer. An unavailable direction sends no request. See [Undo / Redo toolbar buttons](US-TBR-06-undo-redo-buttons.md) for history results.
+- When the chord is captured, the browser’s default is prevented before the store checks permission and history, including for a Viewer. An unavailable direction sends no request. The shortcut shows the same toasts as the toolbar; see [Undo / Redo toolbar buttons](US-TBR-06-undo-redo-buttons.md) for history results.
 
 ## User flow
 
@@ -42,8 +42,10 @@ flowchart TD
   STORE -->|No| CACHE{"planningCache.step: context, revision and server history ready?"}
   CACHE -->|No| NO
   CACHE -->|Yes| CALL["Send api.planning_undo.store or api.planning_redo.store"]
-  CALL -->|Stale revision, 409 or 403| SUPPRESS["isShownByPlanningState suppresses caller toast"]
-  CALL -->|Other rejection| ERROR["Shortcut handler sets a shell notice"]
+  CALL -->|Acknowledged| DONE["runHistoryStepWithNotice shows Change undone or redone"]
+  CALL -->|E_EMPTY_HISTORY| EXPIRED["runHistoryStepWithNotice shows the two-hour expiry warning"]
+  CALL -->|Stale revision, other 409 or 403| SUPPRESS["isShownByPlanningState suppresses caller toast"]
+  CALL -->|Other rejection| ERROR["runHistoryStepWithNotice sets a shell notice"]
 ```
 
 FormDialog and PersonScheduleSheet have the `aria-modal` marker. The shared AlertDialog, mobile Sheet and command palette content omit it. The request hands off to the [history controllers and result paths](US-TBR-06-undo-redo-buttons.md#code-flow).
@@ -51,7 +53,8 @@ FormDialog and PersonScheduleSheet have the `aria-modal` marker. The shared Aler
 **Code references:**
 
 - [useAppShellViewModel.ts](../../apps/frontend/src/components/useAppShellViewModel.ts#L49)
-- [globalShortcuts.ts](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L33)
+- [globalShortcuts.ts](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L34)
+- [planningHistoryNotice.ts](../../apps/frontend/src/store/planningHistoryNotice.ts#L10)
 - [shortcutFilters.ts](../../apps/frontend/src/lib/shortcutFilters.ts#L19)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L74)
 - [alert-dialog.tsx](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61)
