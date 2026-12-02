@@ -146,17 +146,17 @@ first company assigns Owner after the admission and installation checks.
   effective guard. Listing is sensitive, and the package callback checks live invitation
   authority and admission. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
-  [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L54)
+  [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L51)
   checks decision authority before looking up the target. Without authority, real and unknown
   account IDs both receive 403; an authorised manager still receives 404 for a missing account.
 - An Owner or Admin's approval
-  [grants the membership](../apps/backend/app/services/membership/admission_membership_service.ts#L61)
+  [grants the membership](../apps/backend/app/services/membership/admission_membership_service.ts#L62)
   after the decision commits, unless no company exists, admission still refuses the person or any
   membership row exists. If that grant fails the approval stands, and the person's next session read
-  [retries it](../apps/backend/app/services/membership/admission_membership_service.ts#L76) with
+  [retries it](../apps/backend/app/services/membership/admission_membership_service.ts#L78) with
   the approver from the admission record.
 - An admitted identity without a membership in the existing company can
-  [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L38).
+  [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L39).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
   needs restoration and the first company uses its own setup journey.
 - The hosting operator can [approve an existing account](../docs-src/sign-in/index.md) by email

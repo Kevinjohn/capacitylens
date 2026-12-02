@@ -360,19 +360,20 @@ Backend test paths are relative to `apps/backend/`.
 
 ## Account-operation replay policy on dependency upgrades
 
-The backend currently pins Duplicate Request Guard v0.6.0. When taking the
+The backend pins Duplicate Request Guard v0.8.0. Since the
 [explicit replay-policy change](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/pull/135),
-each operation passed to `AccountOperationService.runAccountOperation` must select exactly one replay policy.
-`OwnershipTransferService.transfer` already supplies `authorizeReplay`. Member mutations go
-through `MemberMutationRequestService.run`, which currently supplies the live `members:manage`
-check. At upgrade, use `replayVisibility: 'covered-by-access'` only if that check authorises the
-entire stored response for the caller. Supply `authorizeReplay` when the response needs a narrower
-visibility check. Keep the policy with the operation that produces the receipt.
+each operation passed to `AccountOperationService.runAccountOperation` selects exactly one replay policy.
+`OwnershipTransferService.transfer` supplies `authorizeReplay`. Member mutations go through
+`MemberMutationRequestService.run`, which supplies the live `members:manage` check and selects
+`replayVisibility: 'covered-by-access'`: that check authorises the entire stored response, because
+every member operation answers only with inputs, counts or revisions the caller already received.
+A new operation whose response needs a narrower visibility check supplies `authorizeReplay`
+instead. Keep the policy with the operation that produces the receipt.
 
 ## Lucid soft-delete integration
 
-The backend pins `@kevinjohn/adonisjs-lucid-soft-delete` version `0.6.0` by the asset URL of its
-[tagged GitHub release](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/tag/v0.6.0).
+The backend pins `@kevinjohn/adonisjs-lucid-soft-delete` version `0.8.0` by the asset URL of its
+[tagged GitHub release](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/tag/v0.8.0).
 The backend consumes each `@kevinjohn/*` runtime dependency from its own release asset and
 the lockfile records its integrity. The conventions development tool is pinned to a Git commit.
 Change a runtime package URL and its lockfile together.
