@@ -21,6 +21,7 @@ test.group('storage maintenance', (group) => {
 
   test('one pass deletes completed receipts past the window and keeps pending and recent ones', async ({
     assert,
+    db: dbAssert,
   }) => {
     const now = new Date('2026-11-13T12:00:00.000Z')
     const past = new Date(now.getTime() - REQUEST_RECEIPT_RETENTION_MS - 1).toISOString()
@@ -49,11 +50,9 @@ test.group('storage maintenance', (group) => {
 
     assert.equal(await storageMaintenance.pruneRequestReceipts(now), 1)
 
-    const kept = await db.from('request_receipts').orderBy('id').select('id')
-    assert.deepEqual(
-      kept.map((row) => row.id),
-      ['completed-at-window', 'pending-past-window']
-    )
+    await dbAssert.assertCount('request_receipts', 2)
+    await dbAssert.assertHas('request_receipts', { id: 'completed-at-window' }, 1)
+    await dbAssert.assertHas('request_receipts', { id: 'pending-past-window' }, 1)
   })
   test('planning-mutation markers past the window go unless their restoration group is pending', async ({
     assert,

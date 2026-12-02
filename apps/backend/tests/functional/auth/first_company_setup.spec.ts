@@ -90,21 +90,16 @@ test.group('authenticated first company setup', (group) => {
     const setup = await setUp(client, cookie, '  Wayne   Enterprises ')
     setup.assertStatus(201)
     const companyId = setup.body().data.companyId
-    assert.equal((await db.from('companies').first())!.name, 'Wayne Enterprises')
+    await dbAssert.assertHas('companies', { id: companyId, name: 'Wayne Enterprises' })
     assert.deepInclude((await db.from('memberships').first())!, {
       scope_id: companyId,
       user_id: userId,
       role: 'owner',
       status: 'active',
     })
-    const clients = await db.from('clients')
-    assert.lengthOf(clients, 1)
-    assert.deepInclude(clients[0]!, {
-      company_id: companyId,
-      name: 'Internal',
-      builtin: 1,
-    })
-    assert.equal((await db.from('company_planning_revisions').first())!.revision, 1)
+    await dbAssert.assertCount('clients', 1)
+    await dbAssert.assertHas('clients', { company_id: companyId, name: 'Internal', builtin: 1 })
+    await dbAssert.assertHas('company_planning_revisions', { company_id: companyId, revision: 1 })
     assert.deepInclude((await db.from('audit_entries').first())!, {
       actor_id: userId,
       operation: 'company.initialized',
@@ -156,7 +151,6 @@ test.group('authenticated first company setup', (group) => {
   ]) {
     test(`keeps omitted calendar fields compatible for a ${choice.description}`, async ({
       client,
-      assert,
       db: dbAssert,
     }) => {
       const { user } = await acceptBootstrap(client)
@@ -164,16 +158,16 @@ test.group('authenticated first company setup', (group) => {
         .json({ name: 'Wayne Enterprises', ...choice.fields } as never)
         .send()
       result.assertStatus(201)
-      const company = await db.from('companies').first()
-      assert.equal(company.week_starts_on, choice.weekStart)
-      assert.equal(company.timezone, choice.timezone)
+      await dbAssert.assertHas('companies', {
+        week_starts_on: choice.weekStart,
+        timezone: choice.timezone,
+      })
       for (const table of companyTables) await dbAssert.assertCount(table, 1)
     })
   }
 
   test('initial calendar choices are validated before any company rows and persisted atomically', async ({
     client,
-    assert,
     db: dbAssert,
   }) => {
     const { user } = await acceptBootstrap(client)
@@ -199,15 +193,14 @@ test.group('authenticated first company setup', (group) => {
       .json({ name: 'Wayne Enterprises', weekStartsOn: 0, timeZone: 'America/New_York' })
       .send()
     response.assertStatus(201)
-    const company = await db.from('companies').first()
-    assert.equal(company.week_starts_on, '0')
-    assert.equal(company.timezone, 'America/New_York')
+    await dbAssert.assertHas('companies', { week_starts_on: '0', timezone: 'America/New_York' })
   })
 
   test('ordinary sign-up cannot take the first identity, before or racing the bootstrap', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     const prior = env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP')
     env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', true)
@@ -237,11 +230,8 @@ test.group('authenticated first company setup', (group) => {
     ])
     assert.equal(signedUp.status, 'rejected')
     assert.equal(accepted.status === 'fulfilled' && accepted.value.status(), 201)
-    const identities = await db.from('users').select('email')
-    assert.deepEqual(
-      identities.map((row) => row.email),
-      [email]
-    )
+    await dbAssert.assertCount('users', 1)
+    await dbAssert.assertHas('users', { email })
   })
 
   test('admits one invited identity until the first company exists, only in a transaction', async ({
@@ -263,11 +253,10 @@ test.group('authenticated first company setup', (group) => {
     await CompanyFactory.create()
     await create('alfred@wayne.example', null)
     await create('lucius@wayne.example', 'lucius@wayne.example')
-    const identities = await db.from('users').orderBy('email').select('email')
-    assert.deepEqual(
-      identities.map((row) => row.email),
-      ['alfred@wayne.example', email, 'lucius@wayne.example']
-    )
+    await dbAssert.assertCount('users', 3)
+    for (const address of ['alfred@wayne.example', email, 'lucius@wayne.example']) {
+      await dbAssert.assertHas('users', { email: address })
+    }
   })
 
   test('refuses anonymous setup and malformed or owner-nominating payloads without writes', async ({

@@ -95,17 +95,18 @@ test.group('atomic ownership transfer', (group) => {
     assert.deepEqual(response.body(), {
       errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
-    const owner = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', user_id: ownerId })
-      .firstOrFail()
-    assert.equal(owner.role, 'owner')
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: ownerId,
+      role: 'owner',
+    })
     await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
   })
 
   test('swaps exactly one Owner, keeps both recovery links and replays the same receipt after demotion', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { ownerId, adminId, ownerCookie, now } = await ownershipFixture(client)
     const otherCompany = { ...seed().companies[0]!, id: 'a-loft', name: 'Stark Industries' }
@@ -142,13 +143,17 @@ test.group('atomic ownership transfer', (group) => {
     const completed = await transfer(adminId)
     completed.assertStatus(200)
     assert.deepEqual(completed.body().data, { fromUserId: ownerId, toUserId: adminId })
-    const roles = await db
-      .from('memberships')
-      .where('scope_id', 'a-studio')
-      .select('user_id', 'role')
-    assert.equal(roles.find((row) => row.user_id === ownerId)?.role, 'admin')
-    assert.equal(roles.find((row) => row.user_id === adminId)?.role, 'owner')
-    assert.equal(roles.filter((row) => row.role === 'owner').length, 1)
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: ownerId,
+      role: 'admin',
+    })
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: adminId,
+      role: 'owner',
+    })
+    await dbAssert.assertHas('memberships', { scope_id: 'a-studio', role: 'owner' }, 1)
     assert.lengthOf(
       await db.from('password_reset_tokens').whereIn('tokenable_id', [ownerId, adminId]),
       2,
@@ -167,17 +172,27 @@ test.group('atomic ownership transfer', (group) => {
       .json({ toUserId: adminId })
       .send()
     differentCompany.assertStatus(409)
-    const audits = await db
-      .from('audit_entries')
-      .where({ company_id: 'a-studio', operation: 'ownership.transferred' })
-    assert.lengthOf(audits, 1)
-    assert.equal(audits[0].actor_id, ownerId)
-    assert.equal(audits[0].entity_id, adminId)
+    await dbAssert.assertHas(
+      'audit_entries',
+      { company_id: 'a-studio', operation: 'ownership.transferred' },
+      1
+    )
+    await dbAssert.assertHas(
+      'audit_entries',
+      {
+        company_id: 'a-studio',
+        operation: 'ownership.transferred',
+        actor_id: ownerId,
+        entity_id: adminId,
+      },
+      1
+    )
   })
 
   test('refuses stale, non-Owner, self, ineligible and out-of-company requests', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { ownerId, adminId, ownerCookie, adminCookie } = await ownershipFixture(client)
     const ownerUser = await User.findOrFail(ownerId)
@@ -236,11 +251,11 @@ test.group('atomic ownership transfer', (group) => {
       .update({ status: 'suspended' })
     const inactive = await post(ownerCookie, 'a-studio', adminId)
     inactive.assertStatus(409)
-    const ownerAfterRefusal = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', user_id: ownerId })
-      .first()
-    assert.equal(ownerAfterRefusal.role, 'owner')
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: ownerId,
+      role: 'owner',
+    })
     assert.lengthOf(
       await db
         .from('request_receipts')
@@ -354,33 +369,28 @@ test.group('atomic ownership transfer', (group) => {
         .json({ toUserId: adminId, confirmationId })
         .send()
     const assertions = async (suffix: string) => {
-      const owner = await db
-        .from('memberships')
-        .where({ scope_id: 'a-studio', user_id: ownerId })
-        .first()
-      const admin = await db
-        .from('memberships')
-        .where({ scope_id: 'a-studio', user_id: adminId })
-        .first()
-      assert.equal(owner.role, 'owner')
-      assert.equal(admin.role, 'admin')
+      await dbAssert.assertHas('memberships', {
+        scope_id: 'a-studio',
+        user_id: ownerId,
+        role: 'owner',
+      })
+      await dbAssert.assertHas('memberships', {
+        scope_id: 'a-studio',
+        user_id: adminId,
+        role: 'admin',
+      })
       assert.deepEqual(
         await db.from('company_planning_revisions').where('company_id', 'a-studio').first(),
         revisionBefore
       )
-      const proof = await db.from('password_confirmations').where('id', confirmationId).first()
-      assert.isNotNull(proof)
-      assert.isNull(proof.consumed_at)
+      await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null })
       assert.lengthOf(
         await db.from('password_reset_tokens').whereIn('tokenable_id', [ownerId, adminId]),
         2
       )
-      assert.isNull(
-        await db
-          .from('request_receipts')
-          .where('command_id', `ownership-fault-command-${suffix}`)
-          .first()
-      )
+      await dbAssert.assertMissing('request_receipts', {
+        command_id: `ownership-fault-command-${suffix}`,
+      })
       await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
     }
     await db.rawQuery(
@@ -443,16 +453,16 @@ test.group('atomic ownership transfer', (group) => {
       { scope_id: 'a-studio', role: 'owner', status: 'active' },
       1
     )
-    const formerOwner = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', user_id: ownerId })
-      .first()
-    const newOwner = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', user_id: adminId })
-      .first()
-    assert.equal(formerOwner.role, 'admin')
-    assert.equal(newOwner.role, 'owner')
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: ownerId,
+      role: 'admin',
+    })
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: adminId,
+      role: 'owner',
+    })
     await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 1)
     assert.lengthOf(
       await db
@@ -485,19 +495,25 @@ test.group('atomic ownership transfer', (group) => {
       .json({ toUserId: adminId, confirmationId })
       .send()
     assert.isAtLeast(rejected.status(), 500)
-    const owners = await db.from('memberships').where({ scope_id: 'a-studio', role: 'owner' })
-    assert.deepEqual(new Set(owners.map((row) => row.user_id)), new Set([ownerId, extraOwnerId]))
-    const nominee = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', user_id: adminId })
-      .first()
-    assert.equal(nominee.role, 'admin')
-    assert.isNull(
-      await db
-        .from('request_receipts')
-        .where('command_id', 'ownership-broken-owner-command-0001')
-        .first()
-    )
+    await dbAssert.assertHas('memberships', { scope_id: 'a-studio', role: 'owner' }, 2)
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      role: 'owner',
+      user_id: ownerId,
+    })
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      role: 'owner',
+      user_id: extraOwnerId,
+    })
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: adminId,
+      role: 'admin',
+    })
+    await dbAssert.assertMissing('request_receipts', {
+      command_id: 'ownership-broken-owner-command-0001',
+    })
     await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
   })
 

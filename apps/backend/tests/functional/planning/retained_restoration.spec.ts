@@ -33,6 +33,7 @@ test.group('retained restoration reads', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -84,22 +85,25 @@ test.group('retained restoration reads', (suite) => {
         updatedAt: now,
       },
     ])
-    const insertedAllocation = await db.from('allocations').where('id', ids.allocations).first()
-    assert.exists(insertedAllocation)
+    await dbAssert.assertHas('allocations', { id: ids.allocations })
 
     const order: Target[] = ['allocations', 'timeOff', 'closures', 'phases', 'disciplines']
     for (const [index, target] of order.entries()) {
       const deleted = await deleteTarget(client, cookie, target, ids[target], index)
       deleted.assertStatus(200)
-      const row = await db.from(targetTables[target]).where('id', ids[target]).first()
-      assert.exists(row, `${target} must remain physically present for Undo`)
+      // The row must remain physically present for Undo.
+      const row = await db.from(targetTables[target]).where('id', ids[target]).firstOrFail()
       assert.isNotNull(row.deleted_at)
       assert.isString(row.deleted_batch_id)
       const ledger = await db
         .from('deleted_rows')
         .where({ deleted_batch_id: row.deleted_batch_id, entity: target, row_id: ids[target] })
         .first()
-      assert.exists(ledger)
+      await dbAssert.assertHas('deleted_rows', {
+        deleted_batch_id: row.deleted_batch_id,
+        entity: target,
+        row_id: ids[target],
+      })
       assert.deepEqual(JSON.parse(ledger.row_json), { kind: 'row' })
 
       const locallyRead = await readState(companyId, true)
@@ -129,6 +133,7 @@ test.group('retained restoration reads', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -149,9 +154,7 @@ test.group('retained restoration reads', (suite) => {
     deleted.assertStatus(200)
     const groupId = (deleted.body().data as { restoration: { replacementGroupId: string } })
       .restoration.replacementGroupId
-    const restoredRowBeforeReuse = await db.from('allocations').where('id', allocation.id).first()
-    assert.exists(restoredRowBeforeReuse)
-    assert.equal(restoredRowBeforeReuse.deleted_batch_id, groupId)
+    await dbAssert.assertHas('allocations', { id: allocation.id, deleted_batch_id: groupId }, 1)
 
     assert.equal(await db.transaction((trx) => restoration.countRestorableItems(trx, companyId)), 1)
     const reused = await withSessionCookie(
@@ -165,11 +168,12 @@ test.group('retained restoration reads', (suite) => {
       })
       .send()
     reused.assertStatus(200)
-    const active = await db.from('allocations').where('id', allocation.id).first()
-    assert.exists(active)
-    assert.isNull(active.deleted_at)
-    assert.isNull(active.deleted_batch_id)
-    assert.exists(await db.from('deleted_batches').where('id', groupId).first())
+    await dbAssert.assertHas(
+      'allocations',
+      { id: allocation.id, deleted_at: null, deleted_batch_id: null },
+      1
+    )
+    await dbAssert.assertHas('deleted_batches', { id: groupId })
     const ledgerAfterReuse = await db
       .from('deleted_rows')
       .where('deleted_batch_id', groupId)
@@ -190,8 +194,7 @@ test.group('retained restoration reads', (suite) => {
       .send()
     refused.assertStatus(409)
     assert.deepEqual(await readState(companyId, true), beforeRefusal)
-    const unconsumedGroup = await db.from('deleted_batches').where('id', groupId).first()
-    assert.isNull(unconsumedGroup.consumed_at)
+    await dbAssert.assertHas('deleted_batches', { id: groupId, consumed_at: null }, 1)
     assert.equal(await revision(), 3)
   })
 
@@ -199,6 +202,7 @@ test.group('retained restoration reads', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -251,11 +255,10 @@ test.group('retained restoration reads', (suite) => {
         .select('*'),
       auditBefore
     )
-    const group = await db.from('deleted_batches').where('id', groupId).first()
     const retained = await db.from('allocations').where('id', allocation.id).first()
-    assert.isNull(group.consumed_at)
+    await dbAssert.assertHas('deleted_batches', { id: groupId, consumed_at: null }, 1)
     assert.isNotNull(retained.deleted_at)
-    assert.equal(retained.deleted_batch_id, groupId)
+    await dbAssert.assertHas('allocations', { id: allocation.id, deleted_batch_id: groupId }, 1)
     assert.equal(await revision(), 1)
   })
 })

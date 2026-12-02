@@ -127,8 +127,7 @@ test.group('database contract', (group) => {
       { table: 'allocations', id: 'm1-dc-allocation', values: { ignore_working_days: 2 } },
     ])
     .run(async ({ assert }, { table, id, values }) => {
-      const source = await db.from(table).where('id', id).first()
-      assert.isDefined(source)
+      const source = await db.from(table).where('id', id).firstOrFail()
       const copy = { ...source, id: `${id}-check-copy` }
       const error = await db
         .table(table)
@@ -169,7 +168,6 @@ test.group('database contract', (group) => {
     })
 
   test('physical account deletion cascades only its idempotency receipts', async ({
-    assert,
     db: dbAssert,
   }) => {
     const receipts = [companyIds.dc, companyIds.marvel].map((scopeId) => ({
@@ -188,13 +186,12 @@ test.group('database contract', (group) => {
     await dbAssert.assertHas('request_receipts', { id: receipts[0]!.id }, 1)
     await dbAssert.assertHas('request_receipts', { id: receipts[1]!.id }, 1)
     await db.from('companies').where('id', companyIds.dc).delete()
-    assert.isNull(await db.from('request_receipts').where('id', receipts[0]!.id).first())
-    assert.isNotNull(await db.from('request_receipts').where('id', receipts[1]!.id).first())
+    await dbAssert.assertMissing('request_receipts', { id: receipts[0]!.id })
+    await dbAssert.assertHas('request_receipts', { id: receipts[1]!.id })
   })
 
   test('readiness refuses a database with a shipped migration unrecorded', async ({ assert }) => {
-    const record = await db.from('adonis_schema').orderBy('id').first()
-    assert.isDefined(record)
+    const record = await db.from('adonis_schema').orderBy('id').firstOrFail()
     await db.from('adonis_schema').where('id', record!.id).delete()
     try {
       const unrecorded = new RegExp(`Database schema drift: .*${String(record!.name)}`)
@@ -439,6 +436,7 @@ test.group('database contract', (group) => {
 
   test('rejects cross-company relationship updates while allowing NULL optional references', async ({
     assert,
+    db: dbAssert,
   }) => {
     await assert.rejects(
       () =>
@@ -452,9 +450,11 @@ test.group('database contract', (group) => {
       .from('resources')
       .where('id', 'm1-dc-resource')
       .update({ project_id: null, discipline_id: null })
-    const resource = await db.from('resources').where('id', 'm1-dc-resource').first()
-    assert.isNull(resource.project_id)
-    assert.isNull(resource.discipline_id)
+    await dbAssert.assertHas('resources', {
+      id: 'm1-dc-resource',
+      project_id: null,
+      discipline_id: null,
+    })
   })
 
   test('keeps company identifiers immutable on every scoped entity table', async ({ assert }) => {
@@ -578,19 +578,15 @@ test.group('database contract', (group) => {
 
   test('project deletion cascades descendants and clears surviving optional bindings', async ({
     assert,
+    db: dbAssert,
   }) => {
     await db.from('projects').where('id', 'm1-dc-project').delete()
     assert.equal(await rowCount('projects', { id: 'm1-dc-project' }), 0)
     assert.equal(await rowCount('phases', { id: 'm1-dc-phase' }), 0)
     assert.equal(await rowCount('activities', { id: 'm1-dc-activity' }), 0)
     assert.equal(await rowCount('allocations', { id: 'm1-dc-allocation' }), 0)
-    const resource = await db.from('resources').where('id', 'm1-dc-resource').first()
-    assert.isNull(resource.project_id)
-    const phaseSurvivor = await db
-      .from('activities')
-      .where('id', 'm1-dc-cross-phase-survivor')
-      .first()
-    assert.isNull(phaseSurvivor.phase_id)
+    await dbAssert.assertHas('resources', { id: 'm1-dc-resource', project_id: null })
+    await dbAssert.assertHas('activities', { id: 'm1-dc-cross-phase-survivor', phase_id: null })
     assert.equal(await rowCount('projects', { id: 'm1-marvel-project' }), 1)
   })
 
@@ -615,15 +611,18 @@ test.group('database contract', (group) => {
     assert.equal(await rowCount('allocations', { id: 'm1-marvel-allocation' }), 1)
   })
 
-  test('discipline deletion clears the optional resource binding', async ({ assert }) => {
+  test('discipline deletion clears the optional resource binding', async ({
+    assert,
+    db: dbAssert,
+  }) => {
     await db.from('disciplines').where('id', 'm1-dc-discipline').delete()
-    const resource = await db.from('resources').where('id', 'm1-dc-resource').first()
-    assert.isNull(resource.discipline_id)
+    await dbAssert.assertHas('resources', { id: 'm1-dc-resource', discipline_id: null })
     assert.equal(await rowCount('resources', { id: 'm1-dc-resource' }), 1)
   })
 
   test('phase deletion clears bindings while activities and allocations survive', async ({
     assert,
+    db: dbAssert,
   }) => {
     await db.from('phases').where('id', 'm1-dc-phase').delete()
     for (const id of [
@@ -632,8 +631,7 @@ test.group('database contract', (group) => {
       'm1-dc-cross-phase-survivor',
     ]) {
       assert.equal(await rowCount('activities', { id }), 1)
-      const activity = await db.from('activities').where('id', id).first()
-      assert.isNull(activity.phase_id)
+      await dbAssert.assertHas('activities', { id, phase_id: null })
     }
     assert.equal(await rowCount('allocations', { id: 'm1-dc-allocation' }), 1)
   })

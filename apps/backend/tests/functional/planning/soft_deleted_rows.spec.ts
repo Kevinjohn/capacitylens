@@ -62,6 +62,7 @@ test.group('soft-deleted rows', (group) => {
 
   test('retained-row builders soft delete and purge only the selected company rows', async ({
     assert,
+    db: dbAssert,
   }) => {
     await seedDataOwner(true)
     const state = await readState(undefined, true)
@@ -80,9 +81,8 @@ test.group('soft-deleted rows', (group) => {
     assert.equal(softDeleted, 1)
     const deleted = await db.from('allocations').where('id', deletedLocal!.id).first()
     assert.isNotNull(deleted.deleted_at)
-    assert.equal(deleted.updated_at, before.updated_at)
-    const untouched = await db.from('allocations').where('id', otherCompanyAllocation.id).first()
-    assert.isNull(untouched.deleted_at)
+    await dbAssert.assertHas('allocations', { id: deletedLocal!.id, updated_at: before.updated_at })
+    await dbAssert.assertHas('allocations', { id: otherCompanyAllocation.id, deleted_at: null })
 
     await db
       .from('allocations')
@@ -96,7 +96,7 @@ test.group('soft-deleted rows', (group) => {
     )
 
     assert.equal(purged, 1)
-    assert.isNull(await db.from('allocations').where('id', deletedLocal!.id).first())
+    await dbAssert.assertMissing('allocations', { id: deletedLocal!.id })
     assert.isObject(await db.from('allocations').where('id', activeLocal!.id).first())
     assert.isObject(await db.from('allocations').where('id', otherCompanyAllocation.id).first())
   })

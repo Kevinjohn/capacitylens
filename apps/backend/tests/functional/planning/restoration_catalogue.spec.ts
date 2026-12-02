@@ -29,6 +29,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -43,8 +44,10 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     deleted.assertStatus(200)
     const afterDelete = await readState(companyId, true)
     assert.isNull(afterDelete.resources.find((row) => row.id === resource.id)?.disciplineId)
-    const detachedResource = await db.from('resources').where('id', resource.id).first()
-    assert.equal(detachedResource.updated_at, storedResource.updated_at)
+    await dbAssert.assertHas('resources', {
+      id: resource.id,
+      updated_at: storedResource.updated_at,
+    })
     await db.from('resources').where('id', resource.id).update({ job_title: 'Updated Gotham role' })
     const restored = await restore(
       client,
@@ -101,6 +104,7 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await signIn(client)
@@ -117,8 +121,10 @@ test.group('typed catalogue and time-off restoration', (suite) => {
     const groupId = deleted.body().data.restoration.replacementGroupId
     const afterDelete = await readState(companyId, true)
     assert.isNull(afterDelete.activities.find((row) => row.id === activity.id)?.phaseId)
-    const detachedActivity = await db.from('activities').where('id', activity.id).first()
-    assert.equal(detachedActivity.updated_at, storedActivity.updated_at)
+    await dbAssert.assertHas('activities', {
+      id: activity.id,
+      updated_at: storedActivity.updated_at,
+    })
     const otherProject = before.projects.find((row) => row.id !== activity.projectId)!
     await db.from('activities').where('id', activity.id).update({ project_id: otherProject.id })
     const refused = await restore(client, cookie, groupId, 1)

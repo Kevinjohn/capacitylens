@@ -7,7 +7,6 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { LoggerFactory } from '@adonisjs/logger/factories'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import db from '@adonisjs/lucid/services/db'
 import Company from '#models/company'
 import env from '#start/env'
 import loggerConfig from '#config/logger'
@@ -180,6 +179,7 @@ test.group('general HTTP logging privacy', (group) => {
   test('preserves committed writes and emits a safe signal if completion logging fails', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const owner = await seedDataOwner(false)
     await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises', 'a-studio')
@@ -198,12 +198,7 @@ test.group('general HTTP logging privacy', (group) => {
         }) as typeof child.log
       }
     )
-    const committed = await db
-      .from('audit_entries')
-      .where({ company_id: 'a-studio', operation: 'exampleData' })
-      .first()
-
-    assert.isDefined(committed)
+    await dbAssert.assertHas('audit_entries', { company_id: 'a-studio', operation: 'exampleData' })
     assert.equal(result.status(), 201)
     assert.isUndefined(result.header('x-capacitylens-audit-warning'))
     assert.include(output, '"event":"http.request.logging_failed"')

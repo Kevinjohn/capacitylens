@@ -1,5 +1,4 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -122,12 +121,10 @@ test.group('password recovery', (group) => {
     const reused = await post(client.visit('api.password_resets.update'), { token, newPassword })
     reused.assertStatus(400)
     assert.equal(firstError(reused).code, 'E_INVALID_TOKEN')
-    assert.isNotNull(
-      await db
-        .from('audit_entries')
-        .where({ operation: 'identity.credentials_changed', actor_id: editorId })
-        .first()
-    )
+    await dbAssert.assertHas('audit_entries', {
+      operation: 'identity.credentials_changed',
+      actor_id: editorId,
+    })
   })
 
   test('a role change leaves a pending reset link usable', async ({ client }) => {

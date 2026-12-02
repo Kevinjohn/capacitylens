@@ -152,6 +152,7 @@ test.group('package proof adoption boundaries', (group) => {
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
     const original = proofs.prune
@@ -169,11 +170,10 @@ test.group('package proof adoption boundaries', (group) => {
     response.assertStatus(200)
     assert.deepEqual(Object.keys(response.body().data), ['confirmationId'])
     assert.equal(called, 1)
-    const row = await db
-      .from('password_confirmations')
-      .where('id', response.body().data.confirmationId)
-      .firstOrFail()
-    assert.isNull(row.consumed_at)
+    await dbAssert.assertHas('password_confirmations', {
+      id: response.body().data.confirmationId,
+      consumed_at: null,
+    })
   })
 
   test('admission revoked while password verification is pending refuses issuance', async ({

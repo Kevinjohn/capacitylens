@@ -27,6 +27,7 @@ test.group('company member administration', (group) => {
   test('role operation replays its semantic result, binds payload and keeps recovery links', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -39,11 +40,7 @@ test.group('company member administration', (group) => {
       'Wayne Enterprises',
       'a-studio'
     )
-    const setupRevision = await db
-      .from('company_planning_revisions')
-      .where('company_id', 'a-studio')
-      .first()
-    assert.equal(Number(setupRevision?.revision), 1)
+    await dbAssert.assertHas('company_planning_revisions', { company_id: 'a-studio', revision: 1 })
     await createUser({
       email: 'clark.kent@wayne.example',
       password,
@@ -79,15 +76,9 @@ test.group('company member administration', (group) => {
       userId: editorId,
       role: 'admin',
     })
-    const changedRevision = await db
-      .from('company_planning_revisions')
-      .where('company_id', 'a-studio')
-      .first()
-    assert.equal(Number(changedRevision?.revision), 2)
-    assert.isNotNull(
-      await db.from('password_reset_tokens').where('tokenable_id', editorId).first(),
-      'a role change never cancels identity recovery'
-    )
+    await dbAssert.assertHas('company_planning_revisions', { company_id: 'a-studio', revision: 2 })
+    // A role change never cancels identity recovery.
+    await dbAssert.assertHas('password_reset_tokens', { tokenable_id: editorId })
     const replay = await requestRole('admin')
     replay.assertStatus(200)
     assert.deepEqual(
@@ -99,10 +90,11 @@ test.group('company member administration', (group) => {
     assert.deepEqual(mismatch.body(), {
       errors: [{ code: 'E_IDEMPOTENCY_CONFLICT', message: 'Operation id already used.' }],
     })
-    const audits = await db
-      .from('audit_entries')
-      .where({ company_id: 'a-studio', operation: 'member.role_changed', entity_id: editorId })
-    assert.lengthOf(audits, 1)
+    await dbAssert.assertHas(
+      'audit_entries',
+      { company_id: 'a-studio', operation: 'member.role_changed', entity_id: editorId },
+      1
+    )
     const unchanged = await signedInAs(client.visit('api.members.update', target), ownerUser)
       .headers({
         'x-account-operation-id': 'member-role-command-noop-0001',
@@ -111,11 +103,7 @@ test.group('company member administration', (group) => {
       .json({ role: 'admin' })
       .send()
     unchanged.assertStatus(200)
-    const unchangedRevision = await db
-      .from('company_planning_revisions')
-      .where('company_id', 'a-studio')
-      .first()
-    assert.equal(Number(unchangedRevision?.revision), 2)
+    await dbAssert.assertHas('company_planning_revisions', { company_id: 'a-studio', revision: 2 })
     const ownerId = await userIdByEmail('bruce.wayne@wayne.example')
     const refused = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: ownerId }),
@@ -315,17 +303,11 @@ test.group('company member administration', (group) => {
       .where({ scope_id: 'a-studio', user_id: editorId })
       .first()
     assert.include(member, { role: 'editor', status: 'active' })
-    const revision = await db
-      .from('company_planning_revisions')
-      .where('company_id', 'a-studio')
-      .first()
-    assert.equal(Number(revision?.revision), 1)
-    assert.isNull(
-      await db
-        .from('company_settings')
-        .where({ company_id: 'a-studio', key: 'member-sign-in-tracking' })
-        .first()
-    )
+    await dbAssert.assertHas('company_planning_revisions', { company_id: 'a-studio', revision: 1 })
+    await dbAssert.assertMissing('company_settings', {
+      company_id: 'a-studio',
+      key: 'member-sign-in-tracking',
+    })
     await dbAssert.assertMissing('audit_entries', { company_id: 'a-studio' })
     assert.deepEqual(
       await db.from('request_receipts').where('scope_id', 'a-studio').orderBy('id'),
@@ -389,11 +371,11 @@ test.group('company member administration', (group) => {
       .json({ role: 'editor' })
       .send()
     selfDemotion.assertStatus(403)
-    const unchangedAdmin = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', user_id: adminId })
-      .first()
-    assert.equal(unchangedAdmin.role, 'admin')
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: adminId,
+      role: 'admin',
+    })
     const unauthorized = await signedInAs(
       client.visit('api.members.update', { companyId: 'a-studio', userId: editorId }),
       await User.findOrFail(editorId)
@@ -401,17 +383,17 @@ test.group('company member administration', (group) => {
       .json({ role: 'owner' })
       .send()
     unauthorized.assertStatus(403)
-    const unchangedMember = await db
-      .from('memberships')
-      .where({ scope_id: 'a-studio', user_id: editorId })
-      .first()
-    assert.equal(unchangedMember.role, 'editor')
+    await dbAssert.assertHas('memberships', {
+      scope_id: 'a-studio',
+      user_id: editorId,
+      role: 'editor',
+    })
     await dbAssert.assertMissing('audit_entries', { operation: 'member.role_changed' })
   })
 
   test('a stale but valid Admin session cannot create another company', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     const owner = await createUser({
       email: 'bruce.wayne@wayne.example',
@@ -438,7 +420,8 @@ test.group('company member administration', (group) => {
         .send()
       second.assertStatus(409)
       second.assertBodyContains({ errors: [{ code: 'E_COMPANY_SETUP_UNAVAILABLE' }] })
-      assert.deepEqual(await db.from('companies').select('id'), [{ id: 'a-studio' }])
+      await dbAssert.assertCount('companies', 1)
+      await dbAssert.assertHas('companies', { id: 'a-studio' })
     } finally {
       Date.now = realNow
     }

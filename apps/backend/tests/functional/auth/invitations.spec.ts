@@ -144,12 +144,10 @@ test.group('company invitations', (group) => {
       status: 'active',
     })
     assert.equal(await revision(), before + 1)
-    assert.isNotNull(
-      await db
-        .from('audit_entries')
-        .where({ operation: 'invitation.accepted', actor_id: userId })
-        .first()
-    )
+    await dbAssert.assertHas('audit_entries', {
+      operation: 'invitation.accepted',
+      actor_id: userId,
+    })
     // Acceptance confirms the address and records the inviting Owner's approval, so the invitee
     // reaches company data at once without a separate Request admission step.
     rememberSessionCookie(accepted)
@@ -215,9 +213,12 @@ test.group('company invitations', (group) => {
     const sent = await invite(client, ownerUser, invitee)
     sent.assertStatus(201)
     assert.equal(mail.count(invitee), 1)
-    const stored = await db.from('account_invitations').where('email', invitee)
-    assert.lengthOf(stored, 1)
-    assert.include(stored[0], { scope: companyId, role: 'editor' })
+    await dbAssert.assertHas('account_invitations', { email: invitee }, 1)
+    await dbAssert.assertHas('account_invitations', {
+      email: invitee,
+      scope: companyId,
+      role: 'editor',
+    })
     // Only the operator issues an invitation without a company; a member's send needs one.
     await assert.rejects(() =>
       accountKit.invitations.send({
@@ -239,7 +240,6 @@ test.group('company invitations', (group) => {
 
   test('acceptance joins the invitation company with the invited role; an operator invitation adds nothing', async ({
     client,
-    assert,
     db: dbAssert,
   }) => {
     using mail = captureMail()
@@ -253,25 +253,30 @@ test.group('company invitations', (group) => {
     const accepted = await accept(client, token)
     accepted.assertStatus(201)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
-    const memberships = await db.from('memberships').where('user_id', userId)
-    assert.lengthOf(memberships, 1)
-    assert.include(memberships[0], { scope_id: companyId, role: 'admin', status: 'active' })
-    assert.isEmpty(await db.from('account_invitations').where('email', invitee))
+    await dbAssert.assertHas('memberships', { user_id: userId }, 1)
+    await dbAssert.assertHas('memberships', {
+      user_id: userId,
+      scope_id: companyId,
+      role: 'admin',
+      status: 'active',
+    })
+    await dbAssert.assertMissing('account_invitations', { email: invitee })
     await expectStatus(accept(client, token), 400)
   })
 
   test('the operator invitation alone creates no membership once the company exists', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     await company()
     const accepted = await accept(client, await bootstrapInvitation(invitee))
     accepted.assertStatus(201)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
-    assert.isEmpty(await db.from('memberships').where('user_id', userId))
-    assert.isEmpty(
-      await db.from('audit_entries').where({ actor_id: userId, operation: 'invitation.accepted' })
-    )
+    await dbAssert.assertMissing('memberships', { user_id: userId })
+    await dbAssert.assertMissing('audit_entries', {
+      actor_id: userId,
+      operation: 'invitation.accepted',
+    })
   })
 
   test('only Owners and Admins invite, never as Owner, and never without mail', async ({

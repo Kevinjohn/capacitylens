@@ -6,7 +6,7 @@ import db from '@adonisjs/lucid/services/db'
 test.group('transaction helper', (group) => {
   group.setup(() => freshDatabase())
 
-  test('rolls back every write when transactional work fails', async ({ assert }) => {
+  test('rolls back every write when transactional work fails', async ({ assert, db: dbAssert }) => {
     await assert.rejects(
       () =>
         db.transaction(async (trx) => {
@@ -17,7 +17,6 @@ test.group('transaction helper', (group) => {
         }),
       /force rollback/
     )
-    const row = await db.from('companies').where('id', 'rollback-company').first()
-    assert.isNull(row)
+    await dbAssert.assertMissing('companies', { id: 'rollback-company' })
   })
 })

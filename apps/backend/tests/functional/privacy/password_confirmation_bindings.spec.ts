@@ -77,6 +77,7 @@ test.group('password confirmation bindings', (group) => {
   test('a proof issued for one protected action cannot authorize another route', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
     const before = await readState(companyId, true)
@@ -107,7 +108,6 @@ test.group('password confirmation bindings', (group) => {
     })
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await readPlanningRevision(), baseRevision)
-    const unspent = await db.from('password_confirmations').where('id', importProof).first()
-    assert.isNull(unspent?.consumed_at)
+    await dbAssert.assertHas('password_confirmations', { id: importProof, consumed_at: null })
   })
 })

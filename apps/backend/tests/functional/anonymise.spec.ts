@@ -145,13 +145,13 @@ test.group('company anonymisation', (group) => {
       .from('allocations')
       .where({ company_id: companyId, resource_id: target.id })
       .first()
-    assert.isDefined(allocation)
+    await dbAssert.assertHas('allocations', { company_id: companyId, resource_id: target.id })
     await db.from('allocations').where({ id: allocation!.id }).update({ note: 'Private note' })
     const timeOff = await db
       .from('time_off')
       .where({ company_id: companyId, resource_id: target.id })
       .first()
-    assert.isDefined(timeOff)
+    await dbAssert.assertHas('time_off', { company_id: companyId, resource_id: target.id })
     await db.from('time_off').where({ id: timeOff!.id }).update({ note: 'Private time off note' })
     const deleted = await deleteAllocation(
       signedInAs(client.visit('api.planning_mutations.store', { companyId }), user),
@@ -170,15 +170,13 @@ test.group('company anonymisation', (group) => {
       .send()
     changed.assertStatus(204)
     assert.deepEqual(await readState(otherCompanyId, true), otherBefore)
-    const scrubbed = await db.from('resources').where('id', target.id).first()
-    assert.equal(
-      scrubbed.name,
-      `Removed person #${target.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`
-    )
-    assert.equal(scrubbed.job_title, 'Removed resource')
-    assert.isNull(scrubbed.avatar_url)
-    const untouched = await db.from('resources').where('id', other.id).first()
-    assert.equal(untouched.name, other.name)
+    await dbAssert.assertHas('resources', {
+      id: target.id,
+      name: `Removed person #${target.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`,
+      job_title: 'Removed resource',
+      avatar_url: null,
+    })
+    await dbAssert.assertHas('resources', { id: other.id, name: other.name })
     assert.lengthOf(
       await db
         .from('allocations')
@@ -206,7 +204,7 @@ test.group('company anonymisation', (group) => {
 
   test('resource anonymisation also scrubs the notes of soft-deleted rows outside any group', async ({
     client,
-    assert,
+    db: dbAssert,
   }) => {
     const user = await seedDataOwner(true)
     // A soft-delete marker as the package stores it, in Lucid's date-time format.
@@ -218,7 +216,10 @@ test.group('company anonymisation', (group) => {
       .from('time_off')
       .where({ company_id: companyId, resource_id: allocation.resource_id })
       .first()
-    assert.isDefined(timeOff)
+    await dbAssert.assertHas('time_off', {
+      company_id: companyId,
+      resource_id: allocation.resource_id,
+    })
     await db.from('time_off').where('id', timeOff.id).update(noted)
     const changed = await signedInAs(
       client.visit('api.resource_anonymisations.store', {
@@ -234,13 +235,15 @@ test.group('company anonymisation', (group) => {
       ['allocations', allocation.id],
       ['time_off', timeOff.id],
     ]) {
-      const row = await db.from(table).where('id', id).first()
-      assert.equal(row.deleted_at, deletedAt, table)
-      assert.isNull(row.note, table)
+      await dbAssert.assertHas(table, { id, deleted_at: deletedAt, note: null })
     }
   })
 
-  test('an Editor cannot anonymise an individual resource', async ({ client, assert }) => {
+  test('an Editor cannot anonymise an individual resource', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
     const user = await seedDataOwner(true)
     const target = await db.from('resources').where('company_id', companyId).first()
     const missing = await signedInAs(
@@ -262,8 +265,7 @@ test.group('company anonymisation', (group) => {
       .json({})
       .send()
     refused.assertStatus(403)
-    const unchanged = await db.from('resources').where('id', target.id).first()
-    assert.equal(unchanged.name, target.name)
+    await dbAssert.assertHas('resources', { id: target.id, name: target.name })
   })
 
   test('requires proof and scrubs all resources in one audited revision while retaining company identity', async ({
@@ -290,7 +292,7 @@ test.group('company anonymisation', (group) => {
       .from('allocations')
       .where({ company_id: companyId, resource_id: resource.id })
       .first()
-    assert.isDefined(allocation)
+    await dbAssert.assertHas('allocations', { company_id: companyId, resource_id: resource.id })
     await db
       .from('allocations')
       .where({ id: allocation!.id })
@@ -299,7 +301,7 @@ test.group('company anonymisation', (group) => {
       .from('time_off')
       .where({ company_id: companyId, resource_id: resource.id })
       .first()
-    assert.isDefined(timeOff)
+    await dbAssert.assertHas('time_off', { company_id: companyId, resource_id: resource.id })
     await db.from('time_off').where({ id: timeOff!.id }).update({ note: 'Sensitive time off note' })
     const selectedDelete = await deleteAllocation(
       withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie),
@@ -331,7 +333,7 @@ test.group('company anonymisation', (group) => {
       .from('request_receipts')
       .where('scope_id', companyId)
       .select('*')
-    assert.lengthOf(commandCommitmentsBefore, 1)
+    await dbAssert.assertHas('request_receipts', { scope_id: companyId }, 1)
     const auditBefore = await db.from('audit_entries').where('company_id', companyId).select('*')
     const foreignGroupBefore = await db
       .from('deleted_batches')
@@ -388,14 +390,12 @@ test.group('company anonymisation', (group) => {
     await dbAssert.assertMissing('deleted_batches', { company_id: companyId })
     await dbAssert.assertMissing('planning_histories', { company_id: companyId })
     await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: selectedDelete.groupId })
-    assert.isNull(await db.from('allocations').where('id', selectedDelete.allocation.id).first())
-    assert.isDefined(
-      await db
-        .from('planning_mutations')
-        .where({ company_id: companyId, mutation_id: selectedDelete.mutationId })
-        .first()
-    )
-    assert.isDefined(await db.from('deleted_batches').where('id', foreignDelete.groupId).first())
+    await dbAssert.assertMissing('allocations', { id: selectedDelete.allocation.id })
+    await dbAssert.assertHas('planning_mutations', {
+      company_id: companyId,
+      mutation_id: selectedDelete.mutationId,
+    })
+    await dbAssert.assertHas('deleted_batches', { id: foreignDelete.groupId })
     assert.deepEqual(
       await db.from('deleted_batches').where('id', foreignDelete.groupId).first(),
       foreignGroupBefore
@@ -435,7 +435,7 @@ test.group('company anonymisation', (group) => {
     const memberships = await db.from('memberships').where('scope_id', companyId)
     assert.isAbove(memberships.length, 0)
     assert.deepEqual(memberships, membershipBefore)
-    assert.equal(memberships.find((membership) => membership.user_id === userId)?.role, 'owner')
+    await dbAssert.assertHas('memberships', { scope_id: companyId, user_id: userId, role: 'owner' })
     assert.deepEqual(
       await db.from('account_member_resources').where('company_id', companyId).select('*'),
       memberLinksBefore
@@ -449,7 +449,7 @@ test.group('company anonymisation', (group) => {
       commandCommitmentsBefore
     )
     const auditAfter = await db.from('audit_entries').where('company_id', companyId).select('*')
-    assert.lengthOf(auditAfter, auditBefore.length + 1)
+    await dbAssert.assertHas('audit_entries', { company_id: companyId }, auditBefore.length + 1)
     assert.deepEqual(auditAfter.slice(0, auditBefore.length), auditBefore)
     assert.equal(auditAfter.at(-1)?.operation, 'anonymise')
     assert.equal(auditAfter.at(-1)?.entity_id, companyId)
@@ -470,7 +470,7 @@ test.group('company anonymisation', (group) => {
       .from('allocations')
       .where({ company_id: companyId, resource_id: resource.id })
       .first()
-    assert.isDefined(allocation)
+    await dbAssert.assertHas('allocations', { company_id: companyId, resource_id: resource.id })
     await db.from('allocations').where({ id: allocation!.id }).update({ note: 'Private note' })
     const deleted = await deleteAllocation(
       withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie),
@@ -486,9 +486,12 @@ test.group('company anonymisation', (group) => {
       .from('planning_mutations')
       .where({ company_id: companyId, mutation_id: deleted.mutationId })
       .first()
-    assert.isDefined(groupBefore)
+    await dbAssert.assertHas('deleted_batches', { id: groupId })
     assert.isAbove(payloadBefore.length, 0)
-    assert.isDefined(commitmentBefore)
+    await dbAssert.assertHas('planning_mutations', {
+      company_id: companyId,
+      mutation_id: deleted.mutationId,
+    })
     const before = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, companyId)
     )
@@ -506,8 +509,7 @@ test.group('company anonymisation', (group) => {
     } finally {
       await db.rawQuery('DROP TRIGGER fail_anonymise_audit')
     }
-    const restoredResource = await db.from('resources').where('id', resource.id).first()
-    assert.equal(restoredResource.name, resource.name)
+    await dbAssert.assertHas('resources', { id: resource.id, name: resource.name })
     assert.deepEqual(await db.from('deleted_batches').where('id', groupId).first(), groupBefore)
     assert.deepEqual(
       await db.from('deleted_rows').where('deleted_batch_id', groupId).select('*'),
@@ -527,8 +529,7 @@ test.group('company anonymisation', (group) => {
     )
     const restored = await restoreAllocation(client, cookie, groupId)
     restored.assertStatus(200)
-    const restoredAllocation = await db.from('allocations').where('id', allocation!.id).first()
-    assert.equal(restoredAllocation?.note, 'Private note')
+    await dbAssert.assertHas('allocations', { id: allocation!.id, note: 'Private note' })
     const consumedGroup = await db.from('deleted_batches').where('id', groupId).first()
     assert.isDefined(consumedGroup?.consumed_at)
     assert.deepEqual(
@@ -546,7 +547,6 @@ test.group('company anonymisation', (group) => {
 
   test('wrong-company and spent proofs do not mutate another company', async ({
     client,
-    assert,
     db: dbAssert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client, true)
@@ -559,8 +559,7 @@ test.group('company anonymisation', (group) => {
       .json({ confirmationId })
       .send()
     mismatch.assertStatus(403)
-    const unchangedBefore = await db.from('resources').where('id', before.id).first()
-    assert.equal(unchangedBefore.name, before.name)
+    await dbAssert.assertHas('resources', { id: before.id, name: before.name })
     const first = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
       cookie
@@ -575,14 +574,12 @@ test.group('company anonymisation', (group) => {
       .json({ confirmationId })
       .send()
     replay.assertStatus(403)
-    const unchangedAfter = await db.from('resources').where('id', before.id).first()
-    assert.equal(unchangedAfter.name, before.name)
+    await dbAssert.assertHas('resources', { id: before.id, name: before.name })
     await dbAssert.assertHas('audit_entries', { company_id: companyId, operation: 'anonymise' }, 1)
   })
 
   test('an Editor cannot anonymise the company with a previously issued Owner proof', async ({
     client,
-    assert,
     db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client, true)
@@ -599,8 +596,7 @@ test.group('company anonymisation', (group) => {
       .json({ confirmationId })
       .send()
     denied.assertStatus(403)
-    const unchanged = await db.from('resources').where('id', resource.id).first()
-    assert.equal(unchanged.name, resource.name)
+    await dbAssert.assertHas('resources', { id: resource.id, name: resource.name })
     await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null }, 1)
   })
 
