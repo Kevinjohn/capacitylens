@@ -32,9 +32,12 @@ export default class extends BaseSchema {
       // The deadline returned at issuance; a later change to the window does not move it.
       table.bigInteger('expires_at').notNullable()
       table.bigInteger('consumed_at').nullable()
+      table.check('expires_at > verified_at')
+      table.check('issued_at >= verified_at')
+      table.check('consumed_at IS NULL OR consumed_at >= verified_at')
       table.index(['user_id'])
       table.index(['account_session_id'])
-      // prune(): expired by expires_at, spent by consumed_at.
+      // Deadline and spend-time indexes for the scheduled prune.
       table.index(['expires_at'])
       table.index(['consumed_at'])
     })

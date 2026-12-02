@@ -28,6 +28,7 @@ export default class AdmissionRequestsController {
     const actor = auth.getUserOrFail()
     const page = await this.#decisions.listRequests({
       actorId: actor.id,
+      current: await auth.use('web').current(),
       status,
       cursor,
       limit: 100,

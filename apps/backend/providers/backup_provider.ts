@@ -5,7 +5,7 @@ import { existsSync, realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import type { ApplicationService } from '@adonisjs/core/types'
 import logger from '@adonisjs/core/services/logger'
-import type { CreateResult, SqliteBackup } from '@kevinjohn/adonisjs-sqlite-backup'
+import { errors, type CreateResult, type SqliteBackup } from '@kevinjohn/adonisjs-sqlite-backup'
 import { formatBackupStartupFailure, type BackupConfig } from '#config/backup'
 
 const DAY_MS = 24 * 60 * 60_000
@@ -80,7 +80,7 @@ export default class BackupProvider {
       }
       void this.runBackup().catch((error) => {
         this.log(`backup FAILED — ${String(error)}`, 'error', error)
-        const cleanupError = (error as { cleanupError?: unknown } | null)?.cleanupError
+        const cleanupError = errors.BackupErrorDetails.get(error)?.cleanupError
         if (cleanupError !== undefined) {
           this.log(`backup temp cleanup failed: ${String(cleanupError)}`, 'error', cleanupError)
         }

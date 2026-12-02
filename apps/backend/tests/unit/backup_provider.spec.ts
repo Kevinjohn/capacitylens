@@ -12,6 +12,7 @@ import {
   defineConfig,
   BackupArchive,
   SqliteBackup,
+  errors as backupErrors,
   type CreateResult,
 } from '@kevinjohn/adonisjs-sqlite-backup'
 import BackupProvider from '#providers/backup_provider'
@@ -268,11 +269,14 @@ test.group('backup provider', () => {
     const clock = useClock(context)
     const events: string[] = []
     const backup = makeBackup(events)
+    const createFailure = new Error('copy unavailable')
+    const details = mock.method(backupErrors.BackupErrorDetails, 'get', (error: unknown) =>
+      error === createFailure ? { cleanupError: new Error('cleanup unavailable') } : undefined
+    )
+    cleanup(() => details.mock.restore())
     backup.create = async () => {
       events.push('create')
-      throw Object.assign(new Error('copy unavailable'), {
-        cleanupError: new Error('cleanup unavailable'),
-      })
+      throw createFailure
     }
     const provider = new LoggedProvider(makeApplication(backup))
     cleanup(() => provider.shutdown())

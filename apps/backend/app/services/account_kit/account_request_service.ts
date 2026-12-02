@@ -1,4 +1,5 @@
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import {
   E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED,
   E_ACCOUNT_KIT_INVALID_TOKEN,
@@ -12,8 +13,19 @@ import FirstCompanyPendingException from '#exceptions/first_company_pending_exce
 import InvalidLinkException from '#exceptions/invalid_link_exception'
 import SignUpClosedException from '#exceptions/sign_up_closed_exception'
 import VerificationCommittedException from '#exceptions/verification_committed_exception'
+import Company from '#models/company'
 
 type Kit = typeof accountKit
+
+/**
+ * Admits an open sign-up only once the first company exists, read in the registration
+ * transaction so the check and the insert see the same companies.
+ */
+async function admitOnceFirstCompanyExists(_candidate: { email: string }, trx: Trx) {
+  if (!(await Company.query({ client: trx }).select('id').first())) {
+    throw new FirstCompanyPendingException()
+  }
+}
 
 function refuseWrongPassword(error: unknown) {
   if (error instanceof E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED) {
@@ -57,12 +69,15 @@ export class AccountRequestService {
    * rather than naming the invited first Owner; a committed failure reaches the caller as it is.
    */
   registerAccount(input: Parameters<Kit['registration']['register']>[0]) {
-    return this.#answerRefusals(accountKit.registration.register(input), (error) => {
-      if (error instanceof FirstCompanyPendingException) return new SignUpClosedException()
-      if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
-        return new EmailInUseException()
+    return this.#answerRefusals(
+      accountKit.registration.register(input, admitOnceFirstCompanyExists),
+      (error) => {
+        if (error instanceof FirstCompanyPendingException) return new SignUpClosedException()
+        if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
+          return new EmailInUseException()
+        }
       }
-    })
+    )
   }
 
   /** Accepts an invitation by creating its identity; a committed failure reaches the caller as it is. */

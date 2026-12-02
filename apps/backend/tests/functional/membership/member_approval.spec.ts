@@ -121,7 +121,12 @@ test.group('members whose approval is not granted', (group) => {
   }) => {
     // An invitee whose inviter lost the right to invite before acceptance joins still waiting.
     const { owner, clarkId, dianaId } = await withdrawnApprovalFixture()
-    await db.from('account_admissions').where('user_id', clarkId).update({ approval_status: null })
+    await db.from('account_admissions').where('user_id', clarkId).update({
+      approval_status: null,
+      approval_decided_at: null,
+      approval_actor_id: null,
+      approval_actor_kind: null,
+    })
     await db
       .from('account_admissions')
       .where('user_id', dianaId)

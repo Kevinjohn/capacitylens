@@ -8,10 +8,12 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class AccountAdmissionSchema extends BaseModel {
-  static $columns = ['approvalActorId', 'approvalDecidedAt', 'approvalStatus', 'bootstrapEmail', 'createdAt', 'id', 'invitationId', 'invitationRecordedAt', 'invitationSource', 'invitedEmail', 'invitedRole', 'requestedAt', 'updatedAt', 'userId'] as const
+  static $columns = ['approvalActorId', 'approvalActorKind', 'approvalDecidedAt', 'approvalStatus', 'bootstrapEmail', 'createdAt', 'id', 'invitationId', 'invitationRecordedAt', 'invitationSource', 'invitedEmail', 'invitedRole', 'requestedAt', 'updatedAt', 'userId'] as const
   $columns = AccountAdmissionSchema.$columns
   @column()
   declare approvalActorId: string | null
+  @column()
+  declare approvalActorKind: string | null
   @column.dateTime()
   declare approvalDecidedAt: DateTime | null
   @column()
@@ -463,7 +465,7 @@ export class MasqueradeEventSchema extends BaseModel {
 }
 
 export class MasqueradeModeSchema extends BaseModel {
-  static $columns = ['access', 'actorId', 'actorIncarnation', 'actorStampHash', 'authorityNamespace', 'expiresAt', 'lastTransitionId', 'modeId', 'reason', 'revision', 'revisionNonce', 'startedAt', 'state', 'targetId', 'targetIncarnation', 'targetStampHash', 'updatedAt'] as const
+  static $columns = ['access', 'actorId', 'actorIncarnation', 'actorStampHash', 'authorityNamespace', 'endedModeFingerprint', 'expiresAt', 'lastTransitionId', 'modeId', 'reason', 'revision', 'revisionNonce', 'startedAt', 'state', 'targetId', 'targetIncarnation', 'targetStampHash', 'updatedAt'] as const
   $columns = MasqueradeModeSchema.$columns
   @column()
   declare access: string | null
@@ -476,11 +478,13 @@ export class MasqueradeModeSchema extends BaseModel {
   @column({ isPrimary: true })
   declare authorityNamespace: string
   @column()
+  declare endedModeFingerprint: string | null
+  @column()
   declare expiresAt: string | null
   @column()
   declare lastTransitionId: string
   @column()
-  declare modeId: string
+  declare modeId: string | null
   @column()
   declare reason: string | null
   @column()

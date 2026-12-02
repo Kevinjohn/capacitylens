@@ -180,7 +180,7 @@ test.group('native read-only masquerade', (group) => {
         .visit('api.masquerade.store', { companyId: 'a-studio' })
         .header('sec-fetch-site', 'same-origin'),
       owner,
-      '0.00000000000000000000000000000000'
+      `0.${'0'.repeat(64)}`
     )
       .json({ targetUserId: targetId })
       .send()

@@ -4,6 +4,9 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit/errors'
 import type { AccountUser } from '@kevinjohn/adonisjs-account-kit/types'
 import limiter from '@adonisjs/limiter/services/main'
+import db from '@adonisjs/lucid/services/db'
+import SignUpClosedException from '#exceptions/sign_up_closed_exception'
+import { AccountRequestService } from '#services/account_kit/account_request_service'
 import env from '#start/env'
 import { resetState } from '#tests/helpers/state_fixture'
 import { firstError } from '#tests/helpers/http_errors'
@@ -76,13 +79,16 @@ test.group('email-first open sign-up', (group) => {
 
   /**
    * Records each registration. The kit's registration availability is fixed when the application
-   * boots, where open sign-up is off, so the route's call into it is observed rather than run.
+   * boots, where open sign-up is off, so the route's call into it is observed rather than run. The
+   * product's admission callback still runs, in a transaction as the kit runs it.
    */
   function recordRegistrations(cleanup: (fn: () => void) => void, failure?: Error) {
     const calls: Array<Parameters<typeof accountKit.registration.register>[0]> = []
     const original = accountKit.registration.register
-    accountKit.registration.register = async (input) => {
+    accountKit.registration.register = async (input, admit) => {
       calls.push(input)
+      if (typeof admit !== 'function') throw new Error('Open sign-up needs an admission callback')
+      await db.transaction((trx) => admit({ email: input.email }, trx))
       if (failure) throw failure
       return {
         id: `registered-${calls.length}`,
@@ -146,5 +152,20 @@ test.group('email-first open sign-up', (group) => {
     response.assertStatus(202)
     assert.deepEqual(response.body(), { data: { verificationSent: false } })
     await expectSignedOut(client, response)
+  })
+
+  test('registration admits a sign-up only once the first company exists', async ({
+    assert,
+    cleanup,
+  }) => {
+    // The route checks first; the admission closes the race inside the registration transaction.
+    const calls = recordRegistrations(cleanup)
+    const accountRequests = new AccountRequestService()
+    const register = () =>
+      accountRequests.registerAccount({ email: visitor.email, password: 'unused-placeholder' })
+    await assert.rejects(register, SignUpClosedException)
+    await company()
+    await register()
+    assert.lengthOf(calls, 2)
   })
 })

@@ -8,7 +8,20 @@ export default class extends BaseSchema {
       table.increments('id')
       table.string('hash', 64).notNullable().unique()
       table.string('user_id').notNullable().references('id').inTable('users').onDelete('CASCADE')
-      table.string('purpose', 32).notNullable()
+      table
+        .string('purpose', 32)
+        .notNullable()
+        .checkIn(
+          [
+            'social_link',
+            'social_unlink',
+            'password_change',
+            'email_change',
+            'account_export',
+            'account_delete',
+          ],
+          'social_sensitive_proofs_purpose_check'
+        )
       table.string('credential_revision', 40).nullable()
       table.timestamp('expires_at', { useTz: true, precision: 3 }).notNullable()
       table.timestamp('created_at', { useTz: true, precision: 3 }).notNullable()

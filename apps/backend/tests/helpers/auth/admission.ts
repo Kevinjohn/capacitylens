@@ -43,7 +43,7 @@ export async function company() {
  */
 export async function invitedIdentity(role: string) {
   const userId = await createIdentity(person, { password, admitted: false })
-  const invitation = { id: null, email: person, role, inviterId: null, scope: null }
+  const invitation = { id: 1, email: person, role, inviterId: null, scope: null }
   await db.transaction((trx) =>
     withInvitationEvidence()({ id: userId } as never, invitation as never, trx)
   )

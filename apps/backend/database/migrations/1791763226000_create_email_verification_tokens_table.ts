@@ -15,7 +15,11 @@ export default class extends BaseSchema {
         .onDelete('CASCADE')
       table.string('email', 254).notNullable()
       table.string('current_email', 254).notNullable().defaultTo('')
-      table.string('purpose', 32).notNullable().defaultTo('activation')
+      table
+        .string('purpose', 32)
+        .notNullable()
+        .defaultTo('activation')
+        .checkIn(['activation', 'email_change'], 'email_verification_tokens_purpose_check')
       table.string('hash', 64).notNullable().unique()
       table.timestamp('expires_at', { useTz: true }).notNullable()
       table.timestamp('created_at', { useTz: true }).notNullable()

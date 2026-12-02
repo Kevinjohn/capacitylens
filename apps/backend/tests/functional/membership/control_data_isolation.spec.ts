@@ -64,6 +64,8 @@ test.group('membership control-data isolation', (group) => {
       invitation_source: 'operator',
       invitation_recorded_at: stamp,
       approval_status: 'approved',
+      approval_actor_kind: 'operator',
+      approval_decided_at: stamp,
       created_at: stamp,
       updated_at: stamp,
     })
