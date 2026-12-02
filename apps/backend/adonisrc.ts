@@ -31,7 +31,8 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-sqlite-backup/commands'),
     () => import('@adonisjs/session/commands'),
     defineCommands({ exclude: ['account-kit:reset-link'] }),
-    withoutAdmissionWithdrawal,
+    // Account Admission's commands, less approval withdrawal (#2744).
+    () => import('#commands/_admission_commands'),
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@kevinjohn/adonisjs-masquerade/commands'),
   ],
@@ -141,22 +142,3 @@ export default defineConfig({
     ],
   },
 })
-
-/**
- * Account Admission's commands without `admission:revoke`: approval is for joining, and Suspend is
- * the one way to cut off a member (#2744). The package offers no exclude option yet
- * (Kevinjohn/oss-adonisjs-account-admission#32), so its loader is filtered here.
- */
-async function withoutAdmissionWithdrawal() {
-  const loader = await import('@kevinjohn/adonisjs-account-admission/commands')
-  const excluded = (metaData: { commandName: string }) =>
-    metaData.commandName === 'admission:revoke'
-  return {
-    async getMetaData() {
-      const commands = await loader.getMetaData()
-      return commands.filter((command) => !excluded(command))
-    },
-    getCommand: (metaData: Parameters<typeof loader.getCommand>[0]) =>
-      excluded(metaData) ? Promise.resolve(null) : loader.getCommand(metaData),
-  }
-}
