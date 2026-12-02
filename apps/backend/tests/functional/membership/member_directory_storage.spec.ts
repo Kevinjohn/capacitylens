@@ -21,7 +21,7 @@ test.group('member directory malformed storage', (group) => {
     label: string
     invalidValue: string
     checkMessage: string
-    column: 'role' | 'status'
+    column: 'role'
     validValue: string
   }
 
@@ -32,13 +32,6 @@ test.group('member directory malformed storage', (group) => {
       checkMessage: 'Membership has an invalid role.',
       column: 'role',
       validValue: 'editor',
-    },
-    {
-      label: 'membership status',
-      invalidValue: 'invalid-status-sentinel',
-      checkMessage: 'Membership has an invalid status.',
-      column: 'status',
-      validValue: 'active',
     },
   ]
 
@@ -167,6 +160,16 @@ test.group('member directory malformed storage', (group) => {
       }
     )
 
+    // The memberships table refuses any status but active and suspended before a read sees it.
+    await assert.rejects(
+      () =>
+        db
+          .from('memberships')
+          .where({ scope_id: directoryCompanyId, user_id: memberId })
+          .update({ status: 'invalid-status-sentinel' }),
+      /CHECK constraint failed/
+    )
+
     const memberDirectory = await app.container.make(MemberDirectoryService)
     for (const corruption of corruptions) {
       await writeCorruption(corruption, memberId)
@@ -223,7 +226,7 @@ test.group('member directory malformed storage', (group) => {
           scopeId: otherCompanyId,
           userId: foreignMemberId,
           role: 'foreign-invalid-role-sentinel',
-          status: 'foreign-invalid-status-sentinel',
+          status: 'active',
           createdAt: directoryStamp,
           updatedAt: directoryStamp,
         })
@@ -236,10 +239,6 @@ test.group('member directory malformed storage', (group) => {
     assert.notInclude(
       JSON.stringify((isolated.body() as { data: unknown }).data),
       'foreign-invalid-role-sentinel'
-    )
-    assert.notInclude(
-      JSON.stringify((isolated.body() as { data: unknown }).data),
-      'foreign-invalid-status-sentinel'
     )
   })
 })

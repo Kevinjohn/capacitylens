@@ -12,9 +12,8 @@ Google, Microsoft or other company sign-in.
 ## Join through an invitation
 
 An Owner or Admin invites you from **Team & access**, and CapacityLens emails you the link. The link
-works once and expires after seven days. For an expired link, an Owner or Admin can select **Resend**
-if the row still appears and remains stored, or create a new invitation for a still-unregistered
-address. If you already accepted the link, sign in with the account you created and check your access.
+works once and expires after seven days. For an expired link, an Owner or Admin creates a new
+invitation for the still-unregistered address. If you already accepted the link, sign in with the account you created and check your access.
 
 1. Open the link. The page shows the company and the role you were invited with.
 2. Enter your **Name** and choose a **Password**, then select **Accept invitation**. Your address is

@@ -42,10 +42,22 @@ export function insertAdmittedUser(database: Inspection, options: { admitted?: b
   database
     .prepare(
       `INSERT INTO account_admissions (user_id,invited_email,invited_role,invitation_source,
-        invitation_recorded_at,approval_status,approval_decided_at,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?)`
+        invitation_recorded_at,approval_status,approval_actor_kind,approval_decided_at,created_at,
+        updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`
     )
-    .run('bruce', 'bruce@wayne.example', 'viewer', 'operator', now, 'approved', now, now, now)
+    .run(
+      'bruce',
+      'bruce@wayne.example',
+      'viewer',
+      'operator',
+      now,
+      'approved',
+      'operator',
+      now,
+      now,
+      now
+    )
 }
 
 /** The number of rows in a table of the suite's database. */

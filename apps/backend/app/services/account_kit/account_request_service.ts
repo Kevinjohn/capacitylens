@@ -1,4 +1,6 @@
+import { inject } from '@adonisjs/core'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import {
   E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED,
   E_ACCOUNT_KIT_INVALID_TOKEN,
@@ -12,6 +14,7 @@ import FirstCompanyPendingException from '#exceptions/first_company_pending_exce
 import InvalidLinkException from '#exceptions/invalid_link_exception'
 import SignUpClosedException from '#exceptions/sign_up_closed_exception'
 import VerificationCommittedException from '#exceptions/verification_committed_exception'
+import { InstallationCompanyService } from '#services/installation_company_service'
 
 type Kit = typeof accountKit
 
@@ -22,7 +25,14 @@ function refuseWrongPassword(error: unknown) {
 }
 
 /** Account Kit requests whose refusals the product answers with its own exceptions. */
+@inject()
 export class AccountRequestService {
+  #installationCompany: InstallationCompanyService
+
+  constructor(installationCompany: InstallationCompanyService) {
+    this.#installationCompany = installationCompany
+  }
+
   /** Changes a signed-in identity's password; a wrong current password is the product's refusal. */
   changePassword(input: Parameters<Kit['emailPasswordManagement']['changePassword']>[0]) {
     return this.#answerRefusals(
@@ -57,12 +67,17 @@ export class AccountRequestService {
    * rather than naming the invited first Owner; a committed failure reaches the caller as it is.
    */
   registerAccount(input: Parameters<Kit['registration']['register']>[0]) {
-    return this.#answerRefusals(accountKit.registration.register(input), (error) => {
-      if (error instanceof FirstCompanyPendingException) return new SignUpClosedException()
-      if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
-        return new EmailInUseException()
+    return this.#answerRefusals(
+      accountKit.registration.register(input, (_candidate, trx) =>
+        this.#admitOnceFirstCompanyExists(trx)
+      ),
+      (error) => {
+        if (error instanceof FirstCompanyPendingException) return new SignUpClosedException()
+        if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
+          return new EmailInUseException()
+        }
       }
-    })
+    )
   }
 
   /** Accepts an invitation by creating its identity; a committed failure reaches the caller as it is. */
@@ -73,6 +88,14 @@ export class AccountRequestService {
         return new EmailInUseException()
       }
     })
+  }
+
+  /**
+   * Admits an open sign-up only once the first company exists, read in the registration
+   * transaction so the check and the insert see the same companies.
+   */
+  async #admitOnceFirstCompanyExists(trx: Trx) {
+    if (await this.#installationCompany.hasNoCompany(trx)) throw new FirstCompanyPendingException()
   }
 
   /**

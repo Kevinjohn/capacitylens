@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { mock } from 'node:test'
 import type { ApiResponse } from '@japa/api-client'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
@@ -6,6 +7,7 @@ import type { TestContext } from '@japa/runner/core'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import app from '@adonisjs/core/services/app'
+import logger from '@adonisjs/core/services/logger'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import { AuditService } from '#services/audit_service'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
@@ -259,6 +261,44 @@ test.group('admission and membership completion', (group) => {
     )
     assert.equal(await planningRevision(), before + 1)
     await expectStatus(planning(api, user), 200)
+  })
+
+  test('a missed grant whose approving Admin was deleted is logged and left to the membership step', async ({
+    client: api,
+    db: dbAssert,
+    assert,
+    swap,
+    cleanup,
+  }) => {
+    await company()
+    const adminId = await createIdentity('diana.prince@wayne.example')
+    await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
+    const userId = await invitedIdentity('editor')
+    const adminUser = await User.findOrFail(adminId)
+    await approveWithFailedGrant({ client: api, assert, swap, db: dbAssert }, adminUser, userId)
+    // The Admin leaves the company and deletes their account before the person signs in again.
+    await db.from('memberships').where('user_id', adminId).delete()
+    await db.from('users').where('id', adminId).delete()
+    await dbAssert.assertHas('account_admissions', {
+      user_id: userId,
+      approval_actor_kind: 'user',
+      approval_actor_id: null,
+    })
+    // An operator approval records no approver either, and is not a missed grant.
+    const operatorApprovedId = await createIdentity('barry.allen@wayne.example')
+    const warn = mock.method(logger, 'warn')
+    cleanup(() => warn.mock.restore())
+
+    for (const id of [operatorApprovedId, userId]) {
+      const me = await as(await User.findOrFail(id)).get(api.visit('api.session.show'))
+      me.assertStatus(200)
+      assert.isTrue(me.body().data.membershipRequired)
+      await dbAssert.assertMissing('memberships', { user_id: id })
+    }
+    assert.deepEqual(
+      warn.mock.calls.map((call) => (call.arguments[0] as { code?: string }).code),
+      ['ADMISSION_MEMBERSHIP_RETRY_APPROVER_DELETED']
+    )
   })
 
   test('concurrent session reads after a failed grant create one membership', async ({
@@ -728,5 +768,48 @@ test.group('address confirmation', (group) => {
         },
       ],
     })
+  })
+  test('a sign-in revoked after the account gate cannot list or decide admissions', async ({
+    client: api,
+    assert,
+    db: dbAssert,
+    cleanup,
+  }) => {
+    const ownerUser = await company()
+    const userId = await invitedIdentity('editor')
+    await expectStatus(
+      as(await User.findOrFail(userId)).post(api.visit('api.admission_requests.store')),
+      200
+    )
+    // Ends the Owner's sign-ins once the gate has passed, just before Account Admission's own
+    // transaction, where only the live credential recheck can still see it.
+    const revokeFirst = <T extends (...args: never[]) => Promise<unknown>>(original: T) =>
+      (async (...args: Parameters<T>) => {
+        await db.from('account_sessions').where('user_id', String(ownerUser.id)).delete()
+        return original.apply(admission, args)
+      }) as T
+    const list = mock.method(admission, 'list', revokeFirst(admission.list))
+    const approve = mock.method(admission, 'approve', revokeFirst(admission.approve))
+    cleanup(() => {
+      list.mock.restore()
+      approve.mock.restore()
+    })
+
+    const listed = await as(ownerUser).get(
+      api.visit('api.admission_requests.index').qs({ status: 'pending' })
+    )
+    const decided = await as(ownerUser).post(
+      api.visit('api.admission_decisions.store', { userId }),
+      { decision: 'approve' }
+    )
+
+    // The Kit's own 401: the Team panel shows it, and the next session check offers sign-in.
+    for (const response of [listed, decided]) {
+      response.assertStatus(401)
+      assert.equal(firstError(response).code, 'E_INVALID_CREDENTIALS')
+    }
+    assert.equal(list.mock.callCount(), 1)
+    assert.equal(approve.mock.callCount(), 1)
+    await dbAssert.assertHas('account_admissions', { user_id: userId, approval_status: null })
   })
 })

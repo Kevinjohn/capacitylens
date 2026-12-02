@@ -24,9 +24,8 @@ and your role.
 
 ## If the invitation doesn't work
 
-- If the link expired before you accepted it, ask an Owner or Admin to select **Resend** if the
-  invitation still appears under **Outstanding invites**. If the row is gone and the address is
-  still unregistered, they can create a new invitation.
+- If the link expired before you accepted it, ask an Owner or Admin to create a new invitation for
+  your address. **Resend** works only before the link expires.
 - If you already accepted the link, sign in with the account you created. Use the
   [password recovery steps](/sign-in/#passwords-and-sessions) if needed, then continue with the
   access instructions.

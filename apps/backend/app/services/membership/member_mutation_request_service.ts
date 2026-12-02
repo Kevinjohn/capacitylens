@@ -51,6 +51,8 @@ export class MemberMutationRequestService {
             trx,
           })
         },
+        // Every member operation returns only its own inputs and counts, which `members:manage` covers.
+        replayVisibility: 'covered-by-access',
         work: () => work(trx, actor),
         actorId: currentActor.userId,
         scopeId: companyId,

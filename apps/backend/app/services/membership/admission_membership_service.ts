@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
@@ -71,13 +72,21 @@ export class AdmissionMembershipService {
    * Retries the grant an Owner or Admin's approval makes, for a person that grant missed because it
    * failed after the approval committed. The approver recorded with the approval is the grant's
    * actor again, and every rule of `grantMembershipOnApproval` applies. An operator approval records
-   * no approver and never granted, so it is left to the membership step.
+   * no approver and never granted, so it is left to the membership step, as is an approval whose
+   * approver has since been deleted, which is logged because a grant was missed.
    */
   async grantMembershipMissedOnApproval(userId: string, trx: TransactionClientContract) {
     const record = await admission.record(userId, trx)
-    const approverId = record?.approval?.actorId
-    if (approverId === null || approverId === undefined) return null
-    return this.grantMembershipOnApproval(userId, String(approverId), trx)
+    const approval = record?.approval
+    if (approval?.status !== 'approved' || approval.actorKind === 'operator') return null
+    if (approval.actorId === null) {
+      logger.warn(
+        { code: 'ADMISSION_MEMBERSHIP_RETRY_APPROVER_DELETED', userId },
+        'Membership grant retry has no approver; the person completes membership themselves'
+      )
+      return null
+    }
+    return this.grantMembershipOnApproval(userId, String(approval.actorId), trx)
   }
 
   /** Grants the evidence role, or Viewer, and records who completed the admission. */

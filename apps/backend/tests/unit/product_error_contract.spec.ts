@@ -522,7 +522,10 @@ test.group('product error adapters', () => {
         { status: 409, body: errorBody('E_ADMISSION_CONFLICT', 'Cannot approve.') },
       ],
       [
-        new admissionErrors.E_ADMISSION_POST_COMMIT(),
+        new admissionErrors.E_ADMISSION_POST_COMMIT({
+          kind: 'observer',
+          observer: new Error('mail unavailable'),
+        }),
         {
           status: 500,
           body: errorBody(
@@ -630,7 +633,10 @@ test.group('product error adapters', () => {
     for (const [error, expected] of [
       [new E_ACCOUNT_KIT_POST_COMMIT(), { errorType: 'account_kit_failure', status: 500 }],
       [
-        new admissionErrors.E_ADMISSION_POST_COMMIT(),
+        new admissionErrors.E_ADMISSION_POST_COMMIT({
+          kind: 'observer',
+          observer: new Error('mail unavailable'),
+        }),
         { errorType: 'account_kit_failure', status: 500 },
       ],
       [new masqueradeErrors.E_MASQUERADE_UNAVAILABLE(), { errorType: 'unexpected', status: 503 }],

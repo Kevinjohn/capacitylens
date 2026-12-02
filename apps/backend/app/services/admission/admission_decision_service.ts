@@ -1,35 +1,32 @@
 import { inject } from '@adonisjs/core'
-import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import type { Logger } from '@adonisjs/core/logger'
 import db from '@adonisjs/lucid/services/db'
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
-import type { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import type { CurrentAccountInput } from '@kevinjohn/adonisjs-account-kit/types'
+import {
+  errors as admissionErrors,
+  type AdmissionActorInput,
+  type AdmissionApprovalStatus,
+} from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
 
 /**
- * Besides `User not found`, the `InvalidArgumentsException` messages Account Admission raises
- * for a request it refuses: an unknown actor, or a listing query it cannot read. Any other argument
- * error comes from a fault (an `authorize` callback, the admission config, a missing transaction)
- * and stays a server fault, so the handler reports it.
- */
-const INVALID_REQUEST_MESSAGES = new Set([
-  'Unknown actor',
-  'Invalid admission page limit',
-  'Invalid admission status',
-  'Invalid admission cursor',
-])
-
-/**
- * Answers the refusals above with the product's own exceptions, 404 for an account that does not
- * exist and 422 for the rest, and the sentence the screens have always shown for them.
+ * Answers the requests Account Admission refuses with the product's own exceptions, 404 for an
+ * account that does not exist and 422 for an unknown actor or an unreadable listing query, and the
+ * sentence the screens have always shown for them. Any other error stays as it is.
  */
 function asProductRefusal(error: unknown) {
-  if (!(error instanceof InvalidArgumentsException)) return error
-  if (error.message === 'User not found') return new NotFoundException('Account request rejected.')
-  if (INVALID_REQUEST_MESSAGES.has(error.message)) {
+  if (error instanceof admissionErrors.E_ADMISSION_USER_NOT_FOUND) {
+    return new NotFoundException('Account request rejected.')
+  }
+  if (
+    error instanceof admissionErrors.E_ADMISSION_UNKNOWN_ACTOR ||
+    error instanceof admissionErrors.E_ADMISSION_INVALID_LIST_QUERY
+  ) {
     return new ValidationRefusalException('Account request rejected.')
   }
   return error
@@ -53,6 +50,8 @@ export class AdmissionDecisionService {
    */
   async decide(input: {
     actorId: string | number
+    /** The caller's sign-in, rechecked live inside the decision. */
+    current: CurrentAccountInput
     userId: string
     decision: 'approve' | 'reject'
     /** The request's logger, so a failed grant is reported with its request id. */
@@ -60,7 +59,7 @@ export class AdmissionDecisionService {
   }) {
     try {
       const record = await admission[input.decision]({
-        actorId: input.actorId,
+        ...this.#liveCredential(input.actorId, input.current),
         userId: input.userId,
       })
       if (input.decision === 'approve') await this.#grantMembership(input)
@@ -92,10 +91,35 @@ export class AdmissionDecisionService {
     }
   }
 
+  /**
+   * The live credential Account Admission rechecks inside its own transaction, under the account
+   * lock. It writes only through that transaction, so a retried transaction repeats it safely; an
+   * expired or revoked sign-in throws `E_ACCOUNT_KIT_INVALID_SESSION`, which reaches the caller's
+   * sign-in recovery.
+   */
+  #liveCredential(actorId: string | number, current: CurrentAccountInput): AdmissionActorInput {
+    return {
+      actorId,
+      credential: 'live',
+      current: async ({ trx }) => {
+        const account = await accountKit.authentication.currentInTransaction(current, trx)
+        return account.id
+      },
+    }
+  }
+
   /** One page of the admission requests the actor may decide. */
-  async listRequests(input: Parameters<AccountAdmission['list']>[0]) {
+  async listRequests(input: {
+    actorId: string | number
+    /** The caller's sign-in, rechecked live inside the listing. */
+    current: CurrentAccountInput
+    status?: AdmissionApprovalStatus
+    cursor?: string
+    limit: number
+  }) {
+    const { actorId, current, ...query } = input
     try {
-      return await admission.list(input)
+      return await admission.list({ ...query, ...this.#liveCredential(actorId, current) })
     } catch (error) {
       throw asProductRefusal(error)
     }

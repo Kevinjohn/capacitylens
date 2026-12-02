@@ -27,6 +27,10 @@ export default class extends BaseSchema {
       table.string('updated_at', 32).notNullable().index()
       table.unique(['operation', 'command_id'])
       table.unique(['operation', 'request_key'])
+      table.check("state IN ('pending', 'completed')")
+      table.check(
+        "(state = 'pending' AND result IS NULL) OR (state = 'completed' AND result IS NOT NULL)"
+      )
     })
   }
 

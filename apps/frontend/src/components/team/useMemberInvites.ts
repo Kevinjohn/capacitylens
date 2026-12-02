@@ -176,6 +176,8 @@ function createResendInvite({
         if (!isActiveCompany(companyId)) return
         if (result.kind !== 'ok') {
           fail(null, resolveRefusalMessage(result, m.settings_invite_resend_failed()))
+          // The invitation expired or was removed on the server, so the stale row is reread away.
+          if (result.status === 404) void reloadInvites()
           return
         }
         if (result.value.emailed) {

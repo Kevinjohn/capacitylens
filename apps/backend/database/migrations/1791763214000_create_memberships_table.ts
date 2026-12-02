@@ -23,8 +23,10 @@ export default class extends BaseSchema {
         .onDelete('RESTRICT')
       table.string('role', 32).notNullable()
       table.string('status', 16).notNullable().defaultTo('active')
-      table.timestamp('created_at', { useTz: true }).notNullable()
-      table.timestamp('updated_at', { useTz: true }).notNullable()
+      table.check("status in ('active', 'suspended')")
+      // Millisecond precision keeps the membership pagination cursor exact.
+      table.timestamp('created_at', { useTz: true, precision: 3 }).notNullable()
+      table.timestamp('updated_at', { useTz: true, precision: 3 }).notNullable()
       table.unique(['scope_id', 'user_id'])
       table.index(['user_id'])
       table.index(['scope_id', 'created_at', 'id'])

@@ -98,7 +98,7 @@ describe('InviteMemberPanel outstanding invites', () => {
     expect(screen.queryByTestId('invite-preauth')).not.toBeInTheDocument()
   })
 
-  it('orders invites deterministically and offers resend for each, revoke only while live', () => {
+  it('orders invites deterministically and offers resend and revoke only while live', () => {
     renderInvite({
       renderedAt: Date.parse('2026-06-01T00:00:00.000Z'),
       invites: [
@@ -125,7 +125,8 @@ describe('InviteMemberPanel outstanding invites', () => {
     ])
     expect(rows[0]).toHaveTextContent(/expires/i)
     expect(rows[1]).toHaveTextContent(/expired/i)
-    expect(within(table).getAllByTestId('invite-resend')).toHaveLength(3)
+    expect(within(table).getAllByTestId('invite-resend')).toHaveLength(2)
+    expect(rows[1]?.querySelector('[data-testid="invite-resend"]')).toBeNull()
     expect(within(table).getAllByTestId('invite-revoke')).toHaveLength(2)
   })
 

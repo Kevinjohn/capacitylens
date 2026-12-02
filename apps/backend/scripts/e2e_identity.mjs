@@ -17,11 +17,15 @@ export function admitIdentity(databasePath, email) {
     db.prepare(
       `INSERT INTO account_admissions
          (user_id, invited_email, invitation_source, invitation_recorded_at, approval_status,
-          approval_decided_at, created_at, updated_at)
-       VALUES (?, ?, 'operator', ?, 'approved', ?, ?, ?)
+          approval_actor_kind, approval_decided_at, created_at, updated_at)
+       VALUES (?, ?, 'operator', ?, 'approved', 'operator', ?, ?, ?)
        ON CONFLICT (user_id) DO UPDATE SET
-         invitation_recorded_at = excluded.invitation_recorded_at,
+         invited_email = coalesce(invited_email, excluded.invited_email),
+         invitation_source = coalesce(invitation_source, excluded.invitation_source),
+         invitation_recorded_at = coalesce(invitation_recorded_at, excluded.invitation_recorded_at),
          approval_status = 'approved',
+         approval_actor_kind = 'operator',
+         approval_actor_id = NULL,
          approval_decided_at = excluded.approval_decided_at`
     ).run(user.id, user.email, now, now, now, now)
   } finally {
