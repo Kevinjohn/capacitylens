@@ -9,10 +9,8 @@ next: false
 
 CapacityLens runs as one Node process and stores company data in SQLite. These steps are for
 whoever manages your hosting. That person also handles backups, upgrades and service health.
-Start at [Install CapacityLens](/self-hosting/install#choose-instructions-for-your-release) to
-choose instructions for your release. The published `v0.75.0-alpha.1` uses a release archive.
-The steps below describe the current source and apply to releases that support installation from
-a repository clone.
+Start at [Install CapacityLens](/self-hosting/install) to check host requirements and choose an
+installation method. Beta starts from a fresh-install baseline.
 
 1. **Clone** the repository at a release tag, then run `pnpm install --frozen-lockfile` and
    `pnpm run build`.

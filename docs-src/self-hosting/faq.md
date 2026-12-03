@@ -10,9 +10,8 @@ next: false
 
 ### Do I need Docker?
 
-No. [Choose instructions for your release](/self-hosting/install#choose-instructions-for-your-release).
-The published `v0.75.0-alpha.1` uses an archive. Releases that publish both images can also use
-[Docker Compose](/self-hosting/install-with-docker).
+No. See [Install CapacityLens](/self-hosting/install) for native Linux installation. Releases that
+publish both images can also use [Docker Compose](/self-hosting/install-with-docker).
 
 ### Which Node version should I use?
 

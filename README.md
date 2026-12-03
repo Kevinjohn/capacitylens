@@ -10,7 +10,7 @@
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](.nvmrc)
 [![license: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE.md)
 
-> Alpha (`0.75.0-alpha.1`). Free and open source under [GPL-3.0-or-later](LICENSE.md). See the
+> Beta (`0.100.0-beta`). Free and open source under [GPL-3.0-or-later](LICENSE.md). See the
 > [latest release](https://github.com/Kevinjohn/capacitylens/releases/latest).
 
 **Who's free in three weeks?**
@@ -75,17 +75,15 @@ Open the URL printed in the terminal and sign in with the printed development cr
 
 ## Get started & self-hosting
 
-| Your role                    | Start here                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Self-hosting / Ops**       | [Install CapacityLens](https://kevinjohn.github.io/capacitylens/self-hosting/install.html#choose-instructions-for-your-release) ([Docker](https://kevinjohn.github.io/capacitylens/self-hosting/install-with-docker.html) · [native Linux](https://kevinjohn.github.io/capacitylens/self-hosting/install-without-docker.html) · [host requirements](https://kevinjohn.github.io/capacitylens/self-hosting/install.html#host-requirements)) |
-| **Company Owner**            | [Set up your company](https://kevinjohn.github.io/capacitylens/owner/index.html)                                                                                                                                                                                                                                                                                                                                                           |
-| **Admin / Studio Lead**      | [Add people, clients, projects and bookings](https://kevinjohn.github.io/capacitylens/admin/index.html)                                                                                                                                                                                                                                                                                                                                    |
-| **Team Member**              | [Accept your invitation and view your week](https://kevinjohn.github.io/capacitylens/using/index.html)                                                                                                                                                                                                                                                                                                                                     |
-| **Doing all of it yourself** | [The whole setup on one page](https://kevinjohn.github.io/capacitylens/getting-started/quick-start.html)                                                                                                                                                                                                                                                                                                                                   |
+| Your role                    | Start here                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Self-hosting / Ops**       | [Install CapacityLens](https://kevinjohn.github.io/capacitylens/self-hosting/install.html) ([Docker](https://kevinjohn.github.io/capacitylens/self-hosting/install-with-docker.html) · [native Linux](https://kevinjohn.github.io/capacitylens/self-hosting/install-without-docker.html) · [host requirements](https://kevinjohn.github.io/capacitylens/self-hosting/install.html#host-requirements)) |
+| **Company Owner**            | [Set up your company](https://kevinjohn.github.io/capacitylens/owner/index.html)                                                                                                                                                                                                                                                                                                                      |
+| **Admin / Studio Lead**      | [Add people, clients, projects and bookings](https://kevinjohn.github.io/capacitylens/admin/index.html)                                                                                                                                                                                                                                                                                               |
+| **Team Member**              | [Accept your invitation and view your week](https://kevinjohn.github.io/capacitylens/using/index.html)                                                                                                                                                                                                                                                                                                |
+| **Doing all of it yourself** | [The whole setup on one page](https://kevinjohn.github.io/capacitylens/getting-started/quick-start.html)                                                                                                                                                                                                                                                                                              |
 
-For the published alpha, follow the archive instructions in the
-[v0.75.0-alpha.1 release notes](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1).
-For a repository-based Linux install (Node 24, pnpm, systemd and same-machine HTTPS proxy):
+For a native Linux install (Node 24, pnpm, systemd and same-machine HTTPS proxy):
 
 ```bash
 sudo git clone --branch vX.Y.Z --depth 1 https://github.com/Kevinjohn/capacitylens.git /opt/capacitylens
@@ -102,8 +100,8 @@ verify `GET /health/ready` returns HTTP 200 with `"isHealthy":true`. Operator gu
 [backups and restore](https://kevinjohn.github.io/capacitylens/self-hosting/backups-and-restore.html),
 [upgrades](https://kevinjohn.github.io/capacitylens/self-hosting/upgrades.html),
 [monitoring](https://kevinjohn.github.io/capacitylens/self-hosting/monitoring.html)
-and [sign-in and access](https://kevinjohn.github.io/capacitylens/sign-in/index.html). Until beta,
-settings and upgrade steps may change between releases — check
+and [sign-in and access](https://kevinjohn.github.io/capacitylens/sign-in/index.html). Beta
+starts from a fresh-install baseline — check
 [Before you adopt](https://kevinjohn.github.io/capacitylens/getting-started/what-is-capacitylens.html#before-you-adopt).
 
 ## Architecture & contributing

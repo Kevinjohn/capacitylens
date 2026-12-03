@@ -8,14 +8,9 @@ next:
 
 # Install CapacityLens
 
-## Choose instructions for your release
-
-The published `v0.75.0-alpha.1` uses the release archive. Follow the [v0.75.0-alpha.1 release notes](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1)
-and the [installation guide as shipped with that tag](https://github.com/Kevinjohn/capacitylens/blob/v0.75.0-alpha.1/docs-src/self-hosting/install.md).
-
-The current source installs from a repository clone. Use the native and Compose guides on this
-site for release tags that document those methods. Check the chosen tag's release notes before
-installing or upgrading.
+CapacityLens `0.100.0-beta` is a fresh-install baseline. Install from a release tag on a Linux host
+or with [Docker Compose](/self-hosting/install-with-docker). Upgrading from earlier alpha releases
+is not supported.
 
 ## Host requirements
 
