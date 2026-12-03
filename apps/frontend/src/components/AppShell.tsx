@@ -7,7 +7,7 @@ import { useStore } from '@/store/useStore'
 import { CommandPalette } from './CommandPalette'
 import { PermissionProvider } from '@/auth/PermissionProvider'
 import { RotateHint } from './RotateHint'
-import { Spinner } from './ui/spinner'
+import { ContentLoadingState } from './common/LoadingState'
 import { Alert, AlertDescription } from './ui/alert'
 import { m } from '@/i18n'
 import { ACCOUNT_LINK } from '@/lib/navLinks'
@@ -35,15 +35,7 @@ function MobileSidebarTrigger() {
 }
 
 function AppShellLoader() {
-  return (
-    <div
-      className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground"
-      role="status"
-    >
-      <Spinner role="presentation" aria-label={undefined} />
-      {m.app_loading()}
-    </div>
-  )
+  return <ContentLoadingState />
 }
 
 type GatedAppProps = {
