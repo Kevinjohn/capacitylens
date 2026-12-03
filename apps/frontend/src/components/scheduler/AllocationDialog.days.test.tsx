@@ -107,6 +107,32 @@ describe('AllocationDialog days mode', () => {
     expect(useStore.getState().data.allocations).toHaveLength(0)
   })
 
+  it('keeps the editor open and reports a five-digit start year as a field error', async () => {
+    await enableDays()
+    const resource = await requireCreated(useStore.getState().addResource(person('Barbara')))
+    const user = userEvent.setup()
+    renderAsOwner(
+      <AllocationDialog
+        kind="create"
+        create={{ resourceId: resource.id, startDate: '2026-11-30', endDate: '2026-12-04' }}
+        onClose={vi.fn()}
+      />
+    )
+    await chooseOption(user, 'Project', 'Ferris / Lightning')
+    await chooseOption(user, 'Activity', 'Wireframes')
+
+    const startDate = screen.getByLabelText('Start Date')
+    fireEvent.change(startDate, { target: { value: '20260-11-30' } })
+    expect(startDate).toHaveValue('20260-11-30')
+    expect(screen.getByLabelText('Days over')).toHaveValue(5)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a valid date with a four-digit year.'
+    )
+    expect(useStore.getState().data.allocations).toHaveLength(0)
+  })
+
   it('keeps zero-overlap date math finite but rejects creating a normal allocation', async () => {
     await enableDays([2])
     const resource = await requireCreated(
