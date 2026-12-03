@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
@@ -39,6 +39,11 @@ vi.mock('./ResourceLane', () => ({
 
 const ACTIVE_COMPANY_ID = DEFAULT_COMPANY_ID
 const INACTIVE_COMPANY_ID = 'a-loft'
+
+// The allocation dialog is lazy: a cold first import under full-suite load outlasts a findBy wait.
+beforeAll(async () => {
+  await import('./AllocationDialog')
+})
 
 beforeEach(async () => {
   await resetStoreWithData(

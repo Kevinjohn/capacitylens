@@ -2,6 +2,7 @@ import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
@@ -21,8 +22,8 @@ test.group('members whose approval is not granted', (group) => {
   })
 
   /**
-   * An Owner of `a-studio`, an active Editor and a suspended Editor. Both Editors keep a retained
-   * `revoked` admission row, written directly as a legacy withdrawal left it.
+   * An Owner of `a-studio`, an active Editor and a suspended Editor. Both Editors' approvals are
+   * revoked by the operator and the row is retained.
    */
   async function withdrawnApprovalFixture() {
     const owner = await createUser({
@@ -55,10 +56,7 @@ test.group('members whose approval is not granted', (group) => {
       .from('memberships')
       .where({ scope_id: 'a-studio', user_id: diana.id })
       .update({ status: 'suspended' })
-    await db
-      .from('account_admissions')
-      .whereIn('user_id', [clark.id, diana.id])
-      .update({ approval_status: 'revoked' })
+    for (const user of [clark, diana]) await admission.operator.revoke({ email: user.email })
     return { owner, clarkId: clark.id, dianaId: diana.id }
   }
 
@@ -121,6 +119,8 @@ test.group('members whose approval is not granted', (group) => {
   }) => {
     // An invitee whose inviter lost the right to invite before acceptance joins still waiting.
     const { owner, clarkId, dianaId } = await withdrawnApprovalFixture()
+    // Neither state has a package transition from a revoked row: no decision returns to pending,
+    // and only a pending request can be rejected. Both are written directly.
     await db.from('account_admissions').where('user_id', clarkId).update({
       approval_status: null,
       approval_decided_at: null,

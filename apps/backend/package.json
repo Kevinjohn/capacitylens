@@ -40,7 +40,8 @@
     "#tests/*": "./tests/*.js",
     "#start/*": "./start/*.js",
     "#bin/*": "./bin/*.js",
-    "#config/*": "./config/*.js"
+    "#config/*": "./config/*.js",
+    "#scripts/*": "./scripts/*.mjs"
   },
   "devDependencies": {
     "@adonisjs/assembler": "^8.6.0",
