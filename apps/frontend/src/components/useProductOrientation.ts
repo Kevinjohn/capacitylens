@@ -7,6 +7,8 @@ import {
   resolveProductOrientationSubject,
 } from '@/lib/productOrientation'
 import { useStore } from '@/store/useStore'
+import { m } from '@/i18n'
+import { APP_NAME } from '@capacitylens/shared/brand'
 
 /** Tracks which product orientation prompts remain relevant to the current user and company. */
 export function useProductOrientation(input: { userId: string | null; companyId: string | null }) {
@@ -46,7 +48,11 @@ export function useProductOrientation(input: { userId: string | null; companyId:
           : {}
       )
       void gettingStartedApi.dismissOrientation(input.companyId).catch((error) => {
+        // The banner stays hidden in this browser; say the dismissal was not saved for the others.
         console.warn('ProductOrientation: could not persist dismissal on server', error)
+        useStore
+          .getState()
+          .setNotice(m.product_orientation_dismiss_failed({ app: APP_NAME }), 'error')
       })
     }
     const trigger = triggerRef.current?.scope === scope ? triggerRef.current.element : null

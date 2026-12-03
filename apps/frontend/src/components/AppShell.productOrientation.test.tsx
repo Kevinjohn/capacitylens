@@ -164,6 +164,33 @@ describe('AppShell product orientation', () => {
     expect(screen.queryByRole('region', { name: 'How CapacityLens works' })).not.toBeInTheDocument()
   })
 
+  it('shows an error notice when the server refuses the dismissal', async () => {
+    localStorage.removeItem(buildProductOrientationKey('user-a', DEFAULT_COMPANY_ID))
+    const baseFetch = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input)
+        if (url.endsWith('/orientation')) {
+          return Promise.resolve(Response.json({ errors: [] }, { status: 500 }))
+        }
+        return baseFetch(input, init)
+      })
+    )
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderShell()
+
+    await user.click(screen.getByRole('button', { name: 'Got it' }))
+    await waitFor(() =>
+      expect(useStore.getState().notice).toEqual({
+        message:
+          '"How CapacityLens works" was hidden here but not saved, so it may show again on another device.',
+        tone: 'error',
+      })
+    )
+  })
+
   it('scopes the no-company Account view to a stable account-state segment', async () => {
     useStore.getState().setActiveCompany(null)
     localStorage.removeItem(buildProductOrientationKey('user-a', 'no-company'))
