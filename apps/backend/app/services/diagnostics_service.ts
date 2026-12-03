@@ -3,7 +3,7 @@ import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
+import backup from '@kevinjohn/adonisjs-sqlite-backup/services/main'
 import DiagnosticsUnavailableException from '#exceptions/diagnostics_unavailable_exception'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { AuthorizationService } from '#services/auth/authorization_service'
@@ -63,9 +63,7 @@ export class DiagnosticsService {
     let newestBackupAt: string | null = null
     if (backupDir) {
       try {
-        const times = new BackupArchive(backupDir)
-          .list()
-          .map((bundle) => Date.parse(bundle.createdAt))
+        const times = backup.list(backupDir).map((bundle) => Date.parse(bundle.createdAt))
         newestBackupAt = times.length ? new Date(Math.max(...times)).toISOString() : null
       } catch {
         requestLogger.warn('Diagnostics could not inspect completed backups')

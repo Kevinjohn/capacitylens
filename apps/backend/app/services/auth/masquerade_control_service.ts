@@ -3,9 +3,9 @@
 
 import { inject } from '@adonisjs/core'
 import { HttpContext } from '@adonisjs/core/http'
-import app from '@adonisjs/core/services/app'
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
+import masquerade from '@kevinjohn/adonisjs-masquerade/services/main'
 import type { MasqueradeService } from '@kevinjohn/adonisjs-masquerade'
 import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import type { Role } from '@capacitylens/shared/account/types'
@@ -26,8 +26,7 @@ export class MasqueradeControlService {
   }
 
   async #getMasqueradeService(): Promise<MasqueradeService<HttpContext>> {
-    const runtime = await app.container.make('masquerade.runtime')
-    return runtime.service
+    return masquerade.service
   }
 
   /**
