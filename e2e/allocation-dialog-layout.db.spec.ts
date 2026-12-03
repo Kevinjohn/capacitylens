@@ -59,6 +59,10 @@ async function expectFullWidthSchedulingRow(dialog: Locator, controls: Locator[]
   expect(Math.abs(rowBox!.x + rowBox!.width - dialogBodyContentBox.right)).toBeLessThanOrEqual(1)
   const widths = fieldBoxes.map((box) => box!.width)
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
+  // Optional and required fields share one control line; the required asterisk must not push its input lower.
+  const controlBoxes = await Promise.all(controls.map((control) => control.boundingBox()))
+  const tops = controlBoxes.map((box) => box!.y)
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1)
 }
 
 async function expectStackedSchedulingRow(dialog: Locator, controls: Locator[]) {
@@ -114,6 +118,13 @@ async function assertCreateFields(dialog: Locator) {
   ]) {
     await expectLabelControl(control)
   }
+  const checkboxBox = await dialog
+    .getByRole('checkbox', { name: 'Ignore working days' })
+    .boundingBox()
+  const checkboxLabelBox = await dialog
+    .getByText('Ignore working days', { exact: true })
+    .boundingBox()
+  expect(checkboxLabelBox!.x).toBeGreaterThan(checkboxBox!.x + checkboxBox!.width)
   await expectFullWidthSchedulingRow(dialog, [
     dialog.getByLabel('Start Date'),
     dialog.getByLabel(/^End/),

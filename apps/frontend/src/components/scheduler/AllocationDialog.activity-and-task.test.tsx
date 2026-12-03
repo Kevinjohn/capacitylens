@@ -190,6 +190,24 @@ describe('AllocationDialog inline activity creation pref', () => {
     expect(screen.getByRole('combobox', { name: 'Activity' })).toBeInTheDocument()
   })
 
+  it('explains an empty activity list with a disabled option instead of an empty popup', async () => {
+    const resourceId = await addInlineActivityTestPerson()
+    const user = userEvent.setup()
+    renderAsOwner(
+      <AllocationDialog
+        kind="create"
+        create={{ resourceId, startDate: '2026-06-01', endDate: '2026-06-03' }}
+        onClose={vi.fn()}
+      />
+    )
+    await chooseOption(user, 'Project', 'Internal')
+    await user.click(screen.getByRole('combobox', { name: 'Activity' }))
+
+    const notice = await screen.findByRole('option', { name: 'No activities for that project' })
+    expect(notice).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+  })
+
   it('hides the inline "Add activity" input + button when inlineActivityCreateEnabled is false — the Activity picker still works', async () => {
     const resourceId = await addInlineActivityTestPerson()
     await useStore.getState().updateCompany(ACC, { inlineActivityCreateEnabled: false })

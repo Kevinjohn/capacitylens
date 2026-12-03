@@ -9,6 +9,20 @@ import type { AllocationDialogState } from './useAllocationDialogState'
 
 type AllocationTargetFieldsProps = AllocationDialogState['targetFields']
 
+/** Shown in place of an empty list so the open select explains itself instead of looking broken. */
+const NO_ACTIVITIES_OPTION_VALUE = '__no-activities__'
+
+function withEmptyActivityNotice(options: AllocationTargetFieldsProps['activityOptions']) {
+  if (options.length > 0) return options
+  return [
+    {
+      value: NO_ACTIVITIES_OPTION_VALUE,
+      label: m.form_allocation_no_activities_for_project(),
+      disabled: true,
+    },
+  ]
+}
+
 function getNewActivityPlaceholder(
   kind: AllocationTargetFieldsProps['activityScope']['kind']
 ): string {
@@ -134,7 +148,7 @@ function ActivitySelectionFields({
         label={m.form_allocation_activity_label()}
         value={activityId}
         onChange={setActivityId}
-        options={activityOptions}
+        options={withEmptyActivityNotice(activityOptions)}
         placeholder={m.form_allocation_select_activity_placeholder()}
         required
         invalid={errorField === 'activity'}

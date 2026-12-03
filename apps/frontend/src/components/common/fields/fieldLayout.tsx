@@ -14,8 +14,9 @@ export function RequiredFieldLabel({
   return (
     <div className="flex items-center gap-1">
       <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
+      {/* leading-none keeps the asterisk from making a required label taller than an optional one beside it. */}
       {required && (
-        <span aria-hidden="true" className="text-danger" title={m.field_required()}>
+        <span aria-hidden="true" className="leading-none text-danger" title={m.field_required()}>
           *
         </span>
       )}
