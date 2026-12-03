@@ -116,6 +116,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"getting-started"]],
     types: placeholder as Registry['api.getting_started.update']['types'],
   },
+  'api.product_orientation.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/companies/:companyId/orientation',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"orientation"]],
+    types: placeholder as Registry['api.product_orientation.update']['types'],
+  },
   'api.session.show': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/auth/me',

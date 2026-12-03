@@ -379,6 +379,7 @@ export const replies: Record<string, Exposure> = {
   'api.example_data.store': { none: COUNTS },
   'api.getting_started.show': { none: IDENTITY },
   'api.getting_started.update': { none: IDENTITY },
+  'api.product_orientation.update': { none: IDENTITY },
   'health.live': { none: IDENTITY },
   'health.ready': { none: IDENTITY },
   'spa_fallback': { none: IDENTITY },

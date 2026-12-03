@@ -6,7 +6,11 @@ import {
 } from '@capacitylens/shared/domain/lifecycle'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { AppData, ISODate } from '@capacitylens/shared/types/entities'
+import type { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
 import capacitylens from '#config/capacitylens'
+import { GettingStartedService } from '#services/getting_started_service'
+
+type GettingStartedSteps = ReturnType<typeof buildGettingStartedSteps>
 import { readCompanyToday } from '#services/company_today'
 import Company from '#models/company'
 import { StateRepositoryService } from '#services/state_repository_service'
@@ -78,12 +82,19 @@ interface PlanningReadBase {
   today: ISODate
   /** Whether the reading page can undo or redo; both false when it named no history. */
   history: PlanningHistoryState
+  /** Whether the signed-in actor dismissed the product orientation banner for this company. */
+  orientationDismissed: boolean
 }
 
 /** A planning read: the complete projected data, or none when the reader named the current
  * revision as the one it already holds. */
 export type PlanningRead =
-  | (PlanningReadBase & { content: 'full'; data: AppData })
+  | (PlanningReadBase & {
+      content: 'full'
+      data: AppData
+      /** Company getting-started milestones and dismissal; null under View as member. */
+      gettingStarted: { dismissed: boolean; steps: GettingStartedSteps } | null
+    })
   | (PlanningReadBase & { content: 'unchanged' })
 
 interface CommitOptions {
@@ -117,6 +128,7 @@ export class PlanningService {
   #restoration: RestorationService
   #ledger: MutationLedgerService
   #history: PlanningHistoryService
+  #gettingStarted: GettingStartedService
 
   constructor(
     planningRevisions: PlanningRevisionService,
@@ -126,7 +138,8 @@ export class PlanningService {
     execution: PlanningExecutionService,
     restoration: RestorationService,
     ledger: MutationLedgerService,
-    history: PlanningHistoryService
+    history: PlanningHistoryService,
+    gettingStarted: GettingStartedService
   ) {
     this.#planningRevisions = planningRevisions
     this.#stateRepository = stateRepository
@@ -136,6 +149,7 @@ export class PlanningService {
     this.#restoration = restoration
     this.#ledger = ledger
     this.#history = history
+    this.#gettingStarted = gettingStarted
   }
 
   /** Resolves current planning access, revision and rows from the same database snapshot. When
@@ -179,14 +193,27 @@ export class PlanningService {
               revision,
               readNow,
             }),
+      orientationDismissed: await this.#gettingStarted.isOrientationDismissed(
+        trx,
+        companyId,
+        planningAccess.actorId
+      ),
     }
-    return data
-      ? {
-          ...base,
-          content: 'full',
-          data: projectStateForReader(buildActiveData(data), companyId, planningAccess.role),
+    if (!data) return { ...base, content: 'unchanged' }
+    const activeData = buildActiveData(data)
+    const isMasquerading = planningAccess.actorId !== planningAccess.effectiveActorId
+    const gettingStarted = isMasquerading
+      ? null
+      : {
+          dismissed: await this.#gettingStarted.isGettingStartedDismissed(trx, companyId),
+          steps: await this.#gettingStarted.readGettingStartedSteps(trx, companyId, activeData),
         }
-      : { ...base, content: 'unchanged' }
+    return {
+      ...base,
+      content: 'full',
+      data: projectStateForReader(activeData, companyId, planningAccess.role),
+      gettingStarted,
+    }
   }
 
   /** Read only recoverable identities under the current transactional write permission. */

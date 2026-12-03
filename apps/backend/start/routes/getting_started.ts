@@ -17,6 +17,12 @@ router
         middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
         middleware.companyScope(),
       ])
+    router
+      .put('/companies/:companyId/orientation', [controllers.ProductOrientation, 'update'])
+      .use([
+        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
+        middleware.companyScope(),
+      ])
   })
   .prefix(apiPrefix)
   .as('api')

@@ -82,10 +82,18 @@ export function createPlanningTransport(apiClient?: PlanningClient): PlanningTra
           },
           today: snapshot.today,
           history: snapshot.history,
+          ...(typeof snapshot.orientationDismissed === 'boolean'
+            ? { orientationDismissed: snapshot.orientationDismissed }
+            : {}),
         }
         return snapshot.content === 'unchanged'
           ? { ...base, content: 'unchanged' }
-          : { ...base, content: 'full', data: snapshot.data }
+          : {
+              ...base,
+              content: 'full',
+              data: snapshot.data,
+              gettingStarted: snapshot.gettingStarted,
+            }
       } catch (error) {
         throw mapPlanningError(error)
       }

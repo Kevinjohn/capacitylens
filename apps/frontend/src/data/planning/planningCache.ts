@@ -196,6 +196,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           access: older ? null : snapshot.access,
           revision: older ? null : snapshot.revision,
           today: older ? null : snapshot.today,
+          gettingStarted:
+            older || snapshot.content === 'unchanged' ? null : (snapshot.gettingStarted ?? null),
+          orientationDismissed: older ? null : (snapshot.orientationDismissed ?? null),
           phase: older
             ? {
                 kind: 'failed',
@@ -242,6 +245,12 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         today: snapshot.today,
         phase: phaseAfterRead(state.planning.phase),
         history,
+        ...(snapshot.content !== 'unchanged' && snapshot.gettingStarted !== undefined
+          ? { gettingStarted: snapshot.gettingStarted }
+          : {}),
+        ...(snapshot.orientationDismissed !== undefined
+          ? { orientationDismissed: snapshot.orientationDismissed }
+          : {}),
       },
     }))
     return true

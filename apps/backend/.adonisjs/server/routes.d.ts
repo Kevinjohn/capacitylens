@@ -22,6 +22,7 @@ export type ScannedRoutes = {
     'api.example_data.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.getting_started.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.getting_started.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.product_orientation.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.session.show': { paramsTuple?: []; params?: {} }
     'api.new_account.store': { paramsTuple?: []; params?: {} }
     'api.session.store': { paramsTuple?: []; params?: {} }
@@ -128,6 +129,7 @@ export type ScannedRoutes = {
   }
   PUT: {
     'api.getting_started.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.product_orientation.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.password_resets.update': { paramsTuple?: []; params?: {} }
     'api.email_verifications.update': { paramsTuple?: []; params?: {} }
     'api.password.update': { paramsTuple?: []; params?: {} }

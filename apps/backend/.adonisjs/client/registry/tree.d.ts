@@ -53,6 +53,9 @@ export interface ApiDefinition {
       show: typeof routes['api.getting_started.show']
       update: typeof routes['api.getting_started.update']
     }
+    productOrientation: {
+      update: typeof routes['api.product_orientation.update']
+    }
     session: {
       show: typeof routes['api.session.show']
       store: typeof routes['api.session.store']

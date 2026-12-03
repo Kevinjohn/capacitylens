@@ -44,6 +44,7 @@ export const controllers = {
   PlanningMutations: () => import('#controllers/planning_mutations_controller'),
   PlanningRedo: () => import('#controllers/planning_redo_controller'),
   PlanningUndo: () => import('#controllers/planning_undo_controller'),
+  ProductOrientation: () => import('#controllers/product_orientation_controller'),
   ResourceAnonymisations: () => import('#controllers/resource_anonymisations_controller'),
   Session: () => import('#controllers/session_controller'),
   SpaFallback: () => import('#controllers/spa_fallback_controller'),
