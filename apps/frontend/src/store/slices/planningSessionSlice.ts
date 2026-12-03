@@ -48,6 +48,7 @@ function publishPlanning(
       companySummariesComplete: false,
       companySummariesLoadState: 'idle',
       companySummariesRequestId: state.companySummariesRequestId + 1,
+      companySummariesBootstrap: null,
     }
   }
   // A new context publishes nothing yet: its first canonical read replaces its scoped rows.
@@ -119,6 +120,7 @@ export function createPlanningSessionSlice(
         companySummariesComplete: false,
         companySummariesLoadState: 'idle',
         companySummariesRequestId: state.companySummariesRequestId + 1,
+        companySummariesBootstrap: null,
         ...(authLost ? { planningAuthLossVersion: state.planningAuthLossVersion + 1 } : {}),
       }))
     }

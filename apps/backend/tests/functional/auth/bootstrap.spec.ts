@@ -29,13 +29,13 @@ interface LooseSession {
   allowOpenSignUp?: boolean
 }
 
-function sessionOf(response: ApiResponse): LooseSession {
-  const session = response.body().data.session as LooseSession | null
-  if (!session) throw new Error('Expected a bootstrap session')
-  return session
-}
-
 test.group('GET /api/v1/bootstrap', (group) => {
+  function sessionOf(response: ApiResponse): LooseSession {
+    const session = response.body().data.session as LooseSession | null
+    if (!session) throw new Error('Expected a bootstrap session')
+    return session
+  }
+
   group.each.setup(async () => {
     await freshDatabase()
     await clearIdentities()

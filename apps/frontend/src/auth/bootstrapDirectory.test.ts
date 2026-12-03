@@ -78,4 +78,12 @@ describe('readFreshBootstrapDirectory', () => {
     vi.setSystemTime(Date.now() + 1)
     expect(readFreshBootstrapDirectory('u1')).toBeNull()
   })
+
+  it('clears the bootstrap handoff metadata when planning is cleared', () => {
+    publish()
+    useStore.getState().clearPlanning()
+
+    expect(useStore.getState().companySummariesBootstrap).toBeNull()
+    expect(readFreshBootstrapDirectory('u1')).toBeNull()
+  })
 })
