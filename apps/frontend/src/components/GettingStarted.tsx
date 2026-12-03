@@ -221,7 +221,9 @@ function useCompanyDismissal(
   const [dismissedHere, setDismissedHere] = useState(false)
   // Every committed or refetched planning change advances the revision and carries fresh milestones.
   const planningRevision = useStore((state) => state.planning.revision)
-  const planningGettingStarted = useStore((state) => state.planning.gettingStarted ?? null)
+  const planningGettingStarted = useStore((state) =>
+    state.planning.context?.companyId === companyId ? (state.planning.gettingStarted ?? null) : null
+  )
   const hasPlanningSummary = planningGettingStarted !== null
   const scope = useQueryScope()
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -273,7 +275,7 @@ function useCompanyDismissal(
       await gettingStartedApi.dismiss(companyId)
       setDismissedHere(true)
       useStore.setState((state) =>
-        state.planning.gettingStarted
+        state.planning.context?.companyId === companyId && state.planning.gettingStarted
           ? {
               planning: {
                 ...state.planning,

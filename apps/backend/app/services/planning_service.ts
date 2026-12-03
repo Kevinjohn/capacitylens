@@ -9,8 +9,6 @@ import type { AppData, ISODate } from '@capacitylens/shared/types/entities'
 import type { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
 import capacitylens from '#config/capacitylens'
 import { GettingStartedService } from '#services/getting_started_service'
-
-type GettingStartedSteps = ReturnType<typeof buildGettingStartedSteps>
 import { readCompanyToday } from '#services/company_today'
 import Company from '#models/company'
 import { StateRepositoryService } from '#services/state_repository_service'
@@ -53,6 +51,8 @@ import PlanningAuthorizationException from '#exceptions/planning_authorization_e
 import MutationIdReusedException from '#exceptions/mutation_id_reused_exception'
 import NoChangeException from '#exceptions/no_change_exception'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
+
+type GettingStartedSteps = ReturnType<typeof buildGettingStartedSteps>
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 
 export type { PlanningAccess }

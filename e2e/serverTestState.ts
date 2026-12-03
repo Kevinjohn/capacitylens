@@ -73,6 +73,7 @@ const companyTables = [
   'account_member_resources',
   'company_settings',
   'company_getting_started_dismissals',
+  'product_orientation_dismissals',
   'request_receipts',
   'password_confirmations',
 ] as const

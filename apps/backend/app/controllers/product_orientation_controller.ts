@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { AuthorizationService } from '#services/auth/authorization_service'
-import { updateGettingStartedValidator } from '#validators/getting_started'
+import { updateProductOrientationValidator } from '#validators/product_orientation'
 import { GettingStartedService } from '#services/getting_started_service'
 
 /** Persists a member's dismissal of the product orientation banner for one company. */
@@ -23,7 +23,7 @@ export default class ProductOrientationController {
   }
 
   async update({ signIn, request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(updateGettingStartedValidator)
+    const { params } = await request.validateUsing(updateProductOrientationValidator)
     const { companyId } = params
     const now = new Date().toISOString()
     await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {

@@ -22,7 +22,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     })
     const companyId = await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
 
-    const initial = await client.get(`/api/v1/companies/${companyId}/planning`).loginAs(owner)
+    const initial = await client.visit('api.planning.show', { companyId }).loginAs(owner)
     initial.assertStatus(200)
     const body = initial.body().data
     assert.equal(body.orientationDismissed, false)
@@ -34,14 +34,14 @@ test.group('planning getting-started summary and per-user orientation dismissal'
 
     const dismissed = await signedInAs(
       client
-        .put(`/api/v1/companies/${companyId}/getting-started`)
+        .visit('api.getting_started.update', { companyId })
         .header('sec-fetch-site', 'same-origin')
         .json({ dismissed: true }),
       owner
     ).send()
     dismissed.assertStatus(200)
 
-    const after = await client.get(`/api/v1/companies/${companyId}/planning`).loginAs(owner)
+    const after = await client.visit('api.planning.show', { companyId }).loginAs(owner)
     after.assertStatus(200)
     const afterBody = after.body().data
     if (afterBody.content !== 'full' || !afterBody.gettingStarted) {
@@ -50,7 +50,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     assert.equal(afterBody.gettingStarted.dismissed, true)
   })
 
-  test('persists product orientation dismissal per user including Viewers', async ({
+  test('persists product orientation dismissal per user including viewers', async ({
     client,
     assert,
   }) => {
@@ -73,7 +73,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
 
     const dismiss = await signedInAs(
       client
-        .put(`/api/v1/companies/${companyId}/orientation`)
+        .visit('api.product_orientation.update', { companyId })
         .header('sec-fetch-site', 'same-origin')
         .json({ dismissed: true }),
       viewer
@@ -81,11 +81,11 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     dismiss.assertStatus(200)
     assert.deepEqual(dismiss.body().data, { dismissed: true })
 
-    const viewerRead = await client.get(`/api/v1/companies/${companyId}/planning`).loginAs(viewer)
+    const viewerRead = await client.visit('api.planning.show', { companyId }).loginAs(viewer)
     viewerRead.assertStatus(200)
     assert.equal(viewerRead.body().data.orientationDismissed, true)
 
-    const ownerRead = await client.get(`/api/v1/companies/${companyId}/planning`).loginAs(owner)
+    const ownerRead = await client.visit('api.planning.show', { companyId }).loginAs(owner)
     ownerRead.assertStatus(200)
     assert.equal(ownerRead.body().data.orientationDismissed, false)
   })

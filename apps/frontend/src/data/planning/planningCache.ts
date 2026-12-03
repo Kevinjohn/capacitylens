@@ -1,5 +1,6 @@
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { AppData } from '@capacitylens/shared/types/entities'
+import { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
 import type { PlanningIntent, PlanningMutationSuccess } from '@/api/planningContracts'
 import type {
   PlanningCacheState,
@@ -53,6 +54,8 @@ const initialMetadata = (context: PlanningSessionScope | null = null): PlanningC
   access: null,
   revision: null,
   today: null,
+  gettingStarted: null,
+  orientationDismissed: null,
   phase: context ? { kind: 'loading', lastWrite: null } : { kind: 'idle' },
   history: buildEmptyHistory(),
 })
@@ -498,10 +501,24 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       isCurrent(draft.generation, draft.context) &&
       store.getState().planning.revision === receipt.revision - 1
     ) {
-      store.setState((state) => ({
-        data: applyReceiptChanges(state.data, receipt.changes),
-        planning: { ...state.planning, revision: receipt.revision },
-      }))
+      store.setState((state) => {
+        const nextData = applyReceiptChanges(state.data, receipt.changes)
+        return {
+          data: nextData,
+          planning: {
+            ...state.planning,
+            revision: receipt.revision,
+            ...(state.planning.gettingStarted
+              ? {
+                  gettingStarted: {
+                    ...state.planning.gettingStarted,
+                    steps: buildGettingStartedSteps(nextData),
+                  },
+                }
+              : {}),
+          },
+        }
+      })
     }
     // The read after the commit is the only source of the page's undo and redo availability.
     await refresh()

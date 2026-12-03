@@ -9,16 +9,15 @@ router
   .group(() => {
     router
       .group(() => {
-        router.get('/', [controllers.GettingStarted, 'show']).use(sensitive())
-        router.put('/', [controllers.GettingStarted, 'update'])
+        router
+          .group(() => {
+            router.get('/', [controllers.GettingStarted, 'show']).use(sensitive())
+            router.put('/', [controllers.GettingStarted, 'update'])
+          })
+          .prefix('/getting-started')
+        router.put('/orientation', [controllers.ProductOrientation, 'update'])
       })
-      .prefix('/companies/:companyId/getting-started')
-      .use([
-        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
-        middleware.companyScope(),
-      ])
-    router
-      .put('/companies/:companyId/orientation', [controllers.ProductOrientation, 'update'])
+      .prefix('/companies/:companyId')
       .use([
         middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
         middleware.companyScope(),

@@ -73,6 +73,7 @@ export const baselineTables = [
   'deleted_rows',
   'password_confirmations',
   'company_getting_started_dismissals',
+  'product_orientation_dismissals',
   'adonis_sessions',
   'password_reset_tokens',
   'account_transaction_lock',
