@@ -8,7 +8,7 @@ import type { routes } from './index.ts'
 export type ParamValue = string | number | bigint | boolean
 
 export interface Registry {
-  'health_checks.live': {
+  'health.live': {
     methods: ["GET","HEAD"]
     pattern: '/health/live'
     types: {
@@ -21,7 +21,7 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/health_checks_controller').default['live']>>>
     }
   }
-  'health_checks.ready': {
+  'health.ready': {
     methods: ["GET","HEAD"]
     pattern: '/health/ready'
     types: {

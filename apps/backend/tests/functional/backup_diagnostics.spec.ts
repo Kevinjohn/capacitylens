@@ -1,4 +1,3 @@
-import logger from '@adonisjs/core/services/logger'
 import loggerConfig from '#config/logger'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -14,6 +13,7 @@ import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { DatabaseReadinessCheck } from '#services/health/database_readiness_check'
 import SchemaDriftException from '#exceptions/schema_drift_exception'
 import { errorBody } from '#tests/helpers/http_errors'
+import { recordChildWarnings, recordRootLogger } from '#tests/helpers/data/log_capture'
 
 const schemaIntegrity = new SchemaIntegrityService()
 
@@ -40,7 +40,7 @@ test.group('backup diagnostics', (group) => {
   })
 
   test('readiness reports database health without a backup latch', async ({ client, assert }) => {
-    const response = await client.visit('health_checks.ready')
+    const response = await client.visit('health.ready')
     assert.equal(response.status(), 200)
     assert.isTrue(
       response
@@ -63,7 +63,7 @@ test.group('backup diagnostics', (group) => {
       knex.off('query', record)
     })
     for (const probe of [1, 2]) {
-      const response = await client.visit('health_checks.ready')
+      const response = await client.visit('health.ready')
       assert.equal(response.status(), 200, `probe ${probe}`)
     }
     // The session middleware reads the caller's session row; every other query is the check's.
@@ -90,17 +90,10 @@ test.group('backup diagnostics', (group) => {
     cleanup(restoreSchema)
     // Readiness reports what boot recorded; re-running the check stands in for a restart.
     await assert.rejects(() => schemaIntegrity.rememberSchemaIntegrity())
-    const errors: unknown[][] = []
-    const originalError = logger.error
-    logger.error = ((...args: unknown[]) => {
-      errors.push(args)
-    }) as typeof logger.error
-    cleanup(() => {
-      logger.error = originalError
-    })
-    const response = await client.visit('health_checks.ready')
-    assert.lengthOf(errors, 1)
-    const [fields, message] = errors[0] as [{ err: unknown; reason: string }, string]
+    const calls = recordRootLogger(cleanup, ['error'])
+    const response = await client.visit('health.ready')
+    assert.lengthOf(calls, 1)
+    const [fields, message] = calls[0]!.args as [{ err: unknown; reason: string }, string]
     assert.equal(message, 'Database readiness check failed')
     assert.instanceOf(fields.err, SchemaDriftException)
     assert.equal(
@@ -117,7 +110,7 @@ test.group('backup diagnostics', (group) => {
     assert.notInclude(JSON.stringify(response.body()), 'database/migrations/')
     assert.notInclude(JSON.stringify(response.body()), 'adonis_schema')
     await restoreSchema()
-    const healthy = await client.visit('health_checks.ready')
+    const healthy = await client.visit('health.ready')
     assert.equal(healthy.status(), 200)
   })
 
@@ -125,14 +118,7 @@ test.group('backup diagnostics', (group) => {
     assert,
     cleanup,
   }) => {
-    const errors: unknown[][] = []
-    const originalError = logger.error
-    logger.error = ((...args: unknown[]) => {
-      errors.push(args)
-    }) as typeof logger.error
-    cleanup(() => {
-      logger.error = originalError
-    })
+    const calls = recordRootLogger(cleanup, ['error'])
     for (const failure of [
       new Error('Database schema drift: a private detail'),
       new SchemaDriftException('the migration record is missing'),
@@ -144,10 +130,10 @@ test.group('backup diagnostics', (group) => {
       assert.equal(result.status, 'error')
       assert.equal(result.message, 'Database readiness check failed')
     }
-    assert.lengthOf(errors, 2)
-    assert.notProperty(errors[0]![0], 'reason')
+    assert.lengthOf(calls, 2)
+    assert.notProperty(calls[0]!.args[0], 'reason')
     assert.equal(
-      (errors[1]![0] as { reason: string }).reason,
+      (calls[1]!.args[0] as { reason: string }).reason,
       'Database schema drift: the migration record is missing'
     )
   })
@@ -176,17 +162,8 @@ test.group('backup diagnostics', (group) => {
   }) => {
     const root = mkdtempSync(join(tmpdir(), 'capacitylens-diagnostics-'))
     const original = env.get('CAPACITYLENS_BACKUP_DIR')
-    const warnings: unknown[][] = []
-    const originalChild = logger.child
-    logger.child = ((...args: Parameters<typeof logger.child>) => {
-      const child = originalChild.apply(logger, args)
-      child.warn = ((...warnArgs: unknown[]) => {
-        warnings.push(warnArgs)
-      }) as typeof child.warn
-      return child
-    }) as typeof logger.child
+    const warnings = recordChildWarnings(cleanup)
     cleanup(() => {
-      logger.child = originalChild
       env.set('CAPACITYLENS_BACKUP_DIR', original ?? '')
       rmSync(root, { recursive: true, force: true })
     })
@@ -215,18 +192,7 @@ test.group('backup diagnostics', (group) => {
     cleanup,
     swap,
   }) => {
-    const warnings: unknown[][] = []
-    const originalChild = logger.child
-    logger.child = ((...args: Parameters<typeof logger.child>) => {
-      const child = originalChild.apply(logger, args)
-      child.warn = ((...warnArgs: unknown[]) => {
-        warnings.push(warnArgs)
-      }) as typeof child.warn
-      return child
-    }) as typeof logger.child
-    cleanup(() => {
-      logger.child = originalChild
-    })
+    const warnings = recordChildWarnings(cleanup)
     // The migration record read fails with a message that carries a private database path.
     class UnreadableSchemaRecord extends SchemaIntegrityService {
       override async assertSchemaIntegrity(): Promise<void> {
