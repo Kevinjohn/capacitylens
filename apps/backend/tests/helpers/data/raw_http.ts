@@ -168,6 +168,7 @@ export function postRaw(
       (response) => {
         responded = true
         const chunks: Buffer[] = []
+        response.on('error', reject)
         response.on('data', (chunk: Buffer) => chunks.push(chunk))
         response.on('end', () =>
           resolve({ statusCode: response.statusCode, body: Buffer.concat(chunks).toString('utf8') })

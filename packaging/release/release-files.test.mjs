@@ -61,7 +61,7 @@ test("the nginx site's headers and log suppression stay in step with the web ima
     const larger = [...conf.matchAll(/location ([^{]+)\{[^}]*client_max_body_size 21m;/g)]
     assert.deepEqual(
       larger.map((match) => match[1].trim()),
-      ['/api/v1/import']
+      ['= /api/v1/import', '= /api/v1/import/preview']
     )
   }
   assert.match(site, /root \/opt\/capacitylens\/apps\/backend\/build\/public;/)

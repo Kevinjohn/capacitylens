@@ -17,7 +17,7 @@ const importParser = new FrameworkBodyParser({
 
 /**
  * The framework body parser, with a larger JSON limit on the import routes only. The framework
- * parser takes one limit for every route (DECISIONS.md departure 51).
+ * parser takes one limit for every route (DECISIONS.md, AdonisJS framework departures).
  */
 export default class BodyParserMiddleware {
   handle(ctx: HttpContext, next: NextFn) {

@@ -55,9 +55,12 @@ export const companyDataRequests = {
    *   answers off-spec.
    */
   async readImportPreview(companyId: string, document: unknown): Promise<ImportPreviewSummary> {
-    const reply = await requestApi('api.import_previews.store', {
-      body: { companyId, document },
-    })
+    // The preview carries the whole document, so it has the bulk deadline, as the import does.
+    const reply = await requestApi(
+      'api.import_previews.store',
+      { body: { companyId, document } },
+      API_BULK_TIMEOUT_MS
+    )
     if (!reply.ok) {
       throw new Error(
         reply.failure.message ?? m.data_import_failed({ status: reply.failure.status })

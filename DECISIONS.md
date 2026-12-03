@@ -478,7 +478,7 @@ removed entry retires its number.
     limit on the import preview and import routes and the configured 5 MB everywhere else. The
     framework parser takes one limit for every route, and a whole-company export at the large
     planning benchmark size is about 16 MB of compact JSON. The nginx configurations allow 21 MB
-    on `/api/v1/import` only.
+    on the import preview and import paths only.
 
 ## Installation
 
