@@ -10,12 +10,12 @@ As an Editor, I want to edit a client name and colour so that the updated detail
 
 ## Acceptance criteria
 
-| Field         | Control         | Required/default/conditions                                                                                                                          |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name          | Text field      | Required; current value prefilled; disabled for non-Owners when the client uses a code name; up to 100 characters after normalization                |
-| Use code name | Switch          | Owner only; current value prefilled                                                                                                                  |
-| Code name     | Text field      | Owner only; shown and required when Use code name is on; prefilled with the current code name when present; up to 100 characters after normalization |
-| Colour        | Preset swatches | Current colour preselected                                                                                                                           |
+| Field         | Control         | Required/default/conditions                                                                                                                                                        |
+| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name          | Text field      | Required; current value prefilled; disabled for non-Owners when the client uses a code name; at least 2 letters or digits; up to 100 characters after normalization                |
+| Use code name | Switch          | Owner only; current value prefilled                                                                                                                                                |
+| Code name     | Text field      | Owner only; shown and required when Use code name is on; prefilled with the current code name when present; at least 2 letters or digits; up to 100 characters after normalization |
+| Colour        | Preset swatches | Current colour preselected                                                                                                                                                         |
 
 - The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - Members with ordinary edit access see a disabled quoted Name on a private client. A 99- or 100-character code name makes the quoted Name exceed the form limit and blocks ordinary edits before dispatch. See [Decision gaps](../GAPS.md).

@@ -110,8 +110,12 @@ export function CheckboxField({
     >
       {layout === 'label-control' ? (
         <>
-          <FieldLabel htmlFor={controlId}>{label}</FieldLabel>
-          <div className="flex min-h-9 items-center">{control}</div>
+          {/* A checkbox reads best with its label after it, so both sit in the control column. */}
+          <span aria-hidden="true" className="hidden sm:block" />
+          <div className="flex min-h-9 items-center gap-2">
+            {control}
+            <FieldLabel htmlFor={controlId}>{label}</FieldLabel>
+          </div>
         </>
       ) : (
         <>

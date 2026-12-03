@@ -103,6 +103,7 @@ export function ClosureForm({
   const prepareSave = () => {
     const cleanName = parseText(name, fail, {
       requiredMessage: m.form_closure_err_name_required(),
+      requireNameCharacters: true,
     })
     if (!cleanName) return null
     if (!startDate || !endDate) {

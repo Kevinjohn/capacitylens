@@ -78,6 +78,7 @@ export function ExternalForm({
       field: 'name',
       required: true,
       requiredMessage: m.form_external_err_company_required(),
+      requireNameCharacters: true,
     })
     if (cleanName === null) return null
     const cleanJobTitle = parseText(jobTitle, fail, { field: 'jobTitle', required: false })

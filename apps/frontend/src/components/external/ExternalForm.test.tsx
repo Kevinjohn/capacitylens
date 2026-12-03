@@ -35,6 +35,17 @@ describe('ExternalForm', () => {
     expect(useStore.getState().data.resources).toEqual([])
   })
 
+  it('rejects a company name with fewer than two letters or digits', async () => {
+    const user = userEvent.setup()
+    render(<ExternalForm onClose={vi.fn()} />)
+    await user.type(screen.getByLabelText('Company'), 'X')
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Use at least 2 letters or numbers.')
+    expect(useStore.getState().data.resources).toEqual([])
+  })
+
   it('adds an external party with the submitted company and descriptor', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()

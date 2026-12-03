@@ -12,7 +12,7 @@ As an Editor, I want to edit an activity name, kind or project so that its catal
 
 | Field   | Control          | Required/default/conditions                                                                                                                                                                                                           |
 | ------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name    | Text field       | Required; current value prefilled; up to 100 characters after normalization                                                                                                                                                           |
+| Name    | Text field       | Required; current value prefilled; at least 2 letters or digits; up to 100 characters after normalization                                                                                                                             |
 | Kind    | Segmented choice | Current kind prefilled; options in order: Internal, All projects, Project-specific                                                                                                                                                    |
 | Project | Picker           | Shown and required for Project-specific. Offers active projects, labeled with the client where available. The supplied archived or missing current reference appears as a disabled fallback. Changing to another kind clears Project. |
 
