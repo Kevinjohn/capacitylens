@@ -21,19 +21,9 @@
 **/*.db-wal
 **/*.db-shm
 
-# Private local reference material — git-ignored design/competitor scraps and the local
-# handbook workspace. Never bake these into an image layer or builder cache.
-/_input/
-/to-my-siblings/
-
 # Agent / loop scratch and state (never part of a build)
 .claude
 *-state.json
-CapacityLens.md
-loop-workflow.md
-flow-review.md
-shadcn-branch-plan.md
-audit-followup-state.json
 
 # Local env files (secrets live outside the image; compose reads .env at runtime)
 .env
@@ -48,8 +38,6 @@ test-results
 docs
 docs-src
 user-stories
-code-reviews
-.issue-fix-state
 e2e
 **/*.test.*
 !packages/shared/tsconfig.test.json
