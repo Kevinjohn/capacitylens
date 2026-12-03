@@ -58,6 +58,20 @@ beforeEach(async () => {
       writes += 1
       return heldMutation ?? jsonResponse({ data: { emailed: true } })
     },
+    'GET /api/v1/bootstrap': () =>
+      jsonResponse({
+        data: {
+          masquerade: { active: false, masqueradeToken: 'idle' },
+          session: {
+            authenticated: true,
+            user: { id: currentUserId, email: `${currentUserId}@wayne.test` },
+            emailVerified: true,
+            membershipRequired: false,
+            admission: { admitted: true, requirements: {} },
+          },
+          companies: null,
+        },
+      }),
     'GET /api/v1/auth/me': () =>
       jsonResponse({
         data: {

@@ -33,6 +33,7 @@ test.group('view-as route classification', () => {
     'POST /api/v1/invitations/preview [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
     'POST /api/v1/invitations/acceptance [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
     'GET,HEAD /api/v1/masquerade [UNCLASSIFIED READ]',
+    'GET,HEAD /api/v1/bootstrap [UNCLASSIFIED READ]',
     'GET,HEAD /health/live [UNCLASSIFIED READ]',
     'GET,HEAD /health/ready [UNCLASSIFIED READ]',
     'GET,HEAD /* [UNCLASSIFIED READ]',
