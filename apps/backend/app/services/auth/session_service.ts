@@ -83,19 +83,24 @@ export class SessionService {
     } catch (error) {
       // A missing session reads whether any identity exists for the 401 body.
       if (!(error instanceof E_ACCOUNT_KIT_INVALID_SESSION)) throw error
-      const hasUsers = await this.#installationCompany.hasAnyIdentity()
-      const mailConfigured = this.#mailDelivery.isMailConfigured()
-      // Offered only when sign-up can complete: it needs mail and refuses until a company exists.
-      const allowOpenSignUp =
-        capacitylens.allowOpenSignUp &&
-        mailConfigured &&
-        hasUsers &&
-        !(await this.#installationCompany.hasNoCompany())
-      throw new SignInRequiredException({
-        passwordResetEmail: mailConfigured,
-        needsSetup: !hasUsers,
-        allowOpenSignUp,
-      })
+      throw new SignInRequiredException(await this.readSignInScreenOptions())
+    }
+  }
+
+  /** Sign-in screen capabilities for a signed-out caller. */
+  async readSignInScreenOptions() {
+    const hasUsers = await this.#installationCompany.hasAnyIdentity()
+    const mailConfigured = this.#mailDelivery.isMailConfigured()
+    // Offered only when sign-up can complete: it needs mail and refuses until a company exists.
+    const allowOpenSignUp =
+      capacitylens.allowOpenSignUp &&
+      mailConfigured &&
+      hasUsers &&
+      !(await this.#installationCompany.hasNoCompany())
+    return {
+      passwordResetEmail: mailConfigured,
+      needsSetup: !hasUsers,
+      allowOpenSignUp,
     }
   }
 

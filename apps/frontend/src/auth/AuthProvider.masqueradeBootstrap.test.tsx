@@ -1,24 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import type { MasqueradeBootstrapStatus } from './masqueradeApi'
 import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
 import { SessionProbe } from '@/test/SessionProbe'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 
-const authBootstrapMocks = vi.hoisted(() => ({
-  masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
-    active: false,
-    masqueradeToken: 'idle',
-  })),
-}))
-vi.mock('./masqueradeApi', () => ({
-  masqueradeApi: { status: authBootstrapMocks.masqueradeStatus },
-}))
-
 afterEach(() => {
-  authBootstrapMocks.masqueradeStatus
-    .mockReset()
-    .mockResolvedValue({ active: false, masqueradeToken: 'idle' })
   localStorage.clear()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -27,7 +13,7 @@ afterEach(() => {
 
 describe('AuthProvider — server mode', () => {
   it('bootstraps an active masquerade from its validated real user without calling auth/me', async () => {
-    authBootstrapMocks.masqueradeStatus.mockResolvedValue({
+    const activeMasquerade = {
       active: true,
       companyId: 'a-studio',
       targetUserId: 'target-user',
@@ -39,8 +25,14 @@ describe('AuthProvider — server mode', () => {
       token: 'session-token',
       masqueradeToken: 'session-token',
       actor: { id: 'real-user', name: 'Bruce Wayne', email: 'bruce@example.test' },
+    }
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (!url.includes('/api/v1/bootstrap')) throw new Error(`Unexpected read: ${url}`)
+      return Response.json({
+        data: { masquerade: activeMasquerade, session: null, companies: null },
+      })
     })
-    const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
     const { AuthProvider, useAuth, useStore, resetStoreWithCompany } = await renderFreshProvider()
     await resetStoreWithCompany('a-studio')
@@ -52,13 +44,13 @@ describe('AuthProvider — server mode', () => {
     )
 
     expect(await screen.findByText('user:real-user')).toBeInTheDocument()
-    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(fetchSpy).toHaveBeenCalledOnce()
     expect(useStore.getState().activeCompanyId).toBe('a-studio')
     expect(useStore.getState().masquerade.kind).toBe('active')
   })
 
   it('bootstraps a cold active masquerade only after its scoped canonical company read', async () => {
-    authBootstrapMocks.masqueradeStatus.mockResolvedValue({
+    const activeMasquerade = {
       active: true,
       companyId: 'a-studio',
       targetUserId: 'target-user',
@@ -70,13 +62,18 @@ describe('AuthProvider — server mode', () => {
       token: 'session-token',
       masqueradeToken: 'session-token',
       actor: { id: 'real-user', name: 'Bruce Wayne', email: 'bruce@example.test' },
-    })
+    }
     vi.doUnmock('@/data/planning/planningTransport')
     try {
       const { AuthProvider, useStore } = await renderFreshProvider('server')
       const { makeCompany, makeAppData } = await import('@/test/fixtures')
       const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
         const url = input instanceof Request ? input.url : String(input)
+        if (url.includes('/api/v1/bootstrap')) {
+          return Response.json({
+            data: { masquerade: activeMasquerade, session: null, companies: null },
+          })
+        }
         if (!url.includes('/api/v1/companies/a-studio/planning')) {
           throw new Error(`Unexpected read: ${url}`)
         }
@@ -113,7 +110,6 @@ describe('AuthProvider — server mode', () => {
         { id: 'a-studio', name: 'Wayne Enterprises', role: 'viewer' },
       ])
       expect(useStore.getState().masquerade.kind).toBe('active')
-      expect(authBootstrapMocks.masqueradeStatus).toHaveBeenCalledWith(undefined)
       expect(fetchSpy).toHaveBeenCalled()
     } finally {
       vi.doMock('@/data/planning/planningTransport', async () => {

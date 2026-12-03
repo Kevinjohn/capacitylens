@@ -194,6 +194,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"session"]],
     types: placeholder as Registry['api.session.destroy']['types'],
   },
+  'api.bootstrap.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/bootstrap',
+    tokens: [[0,"api"],[0,"v1"],[0,"bootstrap"]],
+    types: placeholder as Registry['api.bootstrap.show']['types'],
+  },
   'api.members.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/companies/:companyId/members',

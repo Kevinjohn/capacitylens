@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { AUTH_INVALIDATION_STORAGE_KEY, signOutAndReload } from './signOut'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { AuthStatusResult } from './authStatus'
-import { fetchAuthStatus } from './fetchAuthStatus'
+import { fetchAuthStatus, fetchBootstrapAuthStatus } from './fetchAuthStatus'
 import { AuthLoading } from './authScreens'
 import { AccessScreen } from './AccessScreens'
 import { SignedInInvitationGate } from './SignedInInvitationGate'
@@ -81,10 +81,13 @@ const authQueryOptions = {
 
 async function runAuthCheck(signal: AbortSignal, trigger?: CheckTrigger) {
   const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
+  const isInitialBoot = previous === undefined && trigger === undefined
   const { mode, revalidatePlanning } =
     trigger ?? (previous === undefined ? BOOT_CHECK : SESSION_RECHECK)
   const current = previous ?? CHECKING
-  const next = await fetchAuthStatus(() => !signal.aborted)
+  const next = isInitialBoot
+    ? await fetchBootstrapAuthStatus(() => !signal.aborted)
+    : await fetchAuthStatus(() => !signal.aborted)
   if (signal.aborted) return { published: current, next: null }
   const published = publishAuthCheck(current, next, mode)
   if (revalidatePlanning && next?.kind === 'pass' && useStore.getState().activeCompanyId !== null) {

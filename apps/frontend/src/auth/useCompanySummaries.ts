@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { api, requestApi, scopedRouteQuery } from '@/api/queryClient'
+import { api, queryClient, requestApi, scopedRouteQuery } from '@/api/queryClient'
 import { useStore } from '@/store/useStore'
 import type { CompanySummary } from '@/store/useStore'
 import { isRole } from '@capacitylens/shared/account/types'
@@ -187,6 +187,35 @@ export async function refreshCompanySummaries(requestOptions?: {
   return list
 }
 
+/** Publishes the company directory received from /api/v1/bootstrap into the shared store and seeds the initial query cache. */
+export function publishBootstrapCompanySummaries(
+  companies: unknown,
+  userId: string,
+  isCurrent: () => boolean
+): void {
+  if (!isCurrent() || !isRecord(companies)) return
+  const seedInitialQuery = () => {
+    const { queryKey } = scopedRouteQuery(
+      api.api.companies.index.queryOptions(),
+      { userId, companyId: null, masqueradeGeneration: 0 },
+      async () => true,
+      { extraKey: [useStore.getState().membershipRevision] }
+    )
+    queryClient.setQueryData(queryKey, true)
+  }
+  if (companies.ambiguous === true) {
+    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
+    useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
+    seedInitialQuery()
+    return
+  }
+  const parsed = parseCompanySummaryList(companies.items)
+  reportCompanySummaryParse(parsed, isCurrent)
+  if (parsed.kind === 'rejected' || !isCurrent()) return
+  useStore.getState().setCompanySummaries({ list: parsed.valid, complete: parsed.complete })
+  seedInitialQuery()
+}
+
 /** Keeps the company directory current in the store, its one home, through one directory query.
  * Active-company reads belong to PermissionProvider; failed reads preserve the previous list. */
 export function useCompanySummaries(): void {
@@ -202,8 +231,9 @@ export function useCompanySummaries(): void {
   // The query runs the read and publishes to the store; it caches only whether the list was read,
   // never a second copy, because rules, the masquerade model and PermissionProvider read and write
   // the store list synchronously. A changed key or unmount cancels the read; nothing else starts one.
-  useQuery(
-    scopedRouteQuery(
+  // When /api/v1/bootstrap already seeded this exact key, refetchOnMount: false avoids a duplicate read.
+  useQuery({
+    ...scopedRouteQuery(
       api.api.companies.index.queryOptions(),
       { userId, companyId: activeCompanyId, masqueradeGeneration },
       async ({ signal }) =>
@@ -215,6 +245,7 @@ export function useCompanySummaries(): void {
         refetchOnReconnect: false,
         extraKey: [membershipRevision],
       }
-    )
-  )
+    ),
+    refetchOnMount: false,
+  })
 }

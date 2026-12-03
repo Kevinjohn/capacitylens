@@ -2,7 +2,11 @@ import type { PlanningPendingMutation } from '@/data/planning/planningCacheTypes
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import {
+  renderFreshProvider,
+  makeBootstrapResponse,
+  makeMeResponse,
+} from '@/test/AuthProviderTestKit'
 import { SessionProbe } from '@/test/SessionProbe'
 import { createDeferred } from '@/test/createDeferred'
 
@@ -49,7 +53,7 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
@@ -78,7 +82,7 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
@@ -121,7 +125,7 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
@@ -154,7 +158,7 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
@@ -202,7 +206,7 @@ describe('AuthProvider auth state', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'setup-owner', email: 'owner@example.test' },
         })
       )
@@ -229,7 +233,7 @@ describe('AuthProvider auth state', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'setup-owner', email: 'owner@example.test' },
         })
       )

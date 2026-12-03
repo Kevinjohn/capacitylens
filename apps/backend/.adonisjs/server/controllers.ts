@@ -8,6 +8,7 @@ export const controllers = {
   Admission: () => import('#controllers/admission_controller'),
   AdmissionDecisions: () => import('#controllers/admission_decisions_controller'),
   AdmissionRequests: () => import('#controllers/admission_requests_controller'),
+  Bootstrap: () => import('#controllers/bootstrap_controller'),
   Companies: () => import('#controllers/companies_controller'),
   CompanyAnonymisations: () => import('#controllers/company_anonymisations_controller'),
   CompanyExport: () => import('#controllers/company_export_controller'),

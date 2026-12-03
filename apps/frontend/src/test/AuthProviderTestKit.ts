@@ -27,6 +27,47 @@ export const makeMeResponse = (status: number, body: unknown) =>
     }
   )
 
+export const makeBootstrapResponse = (
+  status: number,
+  body: unknown,
+  options?: { masquerade?: unknown; companies?: unknown }
+) => {
+  if (status === 401) {
+    const entry =
+      body && typeof body === 'object' && 'errors' in body && Array.isArray(body.errors)
+        ? (body.errors[0] as Record<string, unknown> | undefined)
+        : undefined
+    return new Response(
+      JSON.stringify({
+        data: {
+          masquerade: options?.masquerade ?? { active: false, masqueradeToken: null },
+          session: {
+            authenticated: false,
+            needsSetup: entry?.needsSetup === true,
+            passwordResetEmail: entry?.passwordResetEmail === true,
+            allowOpenSignUp: entry?.allowOpenSignUp === true,
+          },
+          companies: null,
+        },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    )
+  }
+  if (status === 200 && body && typeof body === 'object' && !Array.isArray(body)) {
+    return new Response(
+      JSON.stringify({
+        data: {
+          masquerade: options?.masquerade ?? { active: false, masqueradeToken: 'idle' },
+          session: { authenticated: true, ...admittedGates, ...body },
+          companies: options?.companies ?? null,
+        },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    )
+  }
+  return makeMeResponse(status, body)
+}
+
 // Each test creates a fresh module graph, so auth context must come from that same graph.
 export async function renderFreshProvider(planningTransport: 'fixture' | 'server' = 'fixture') {
   vi.resetModules()

@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
 import { createDeferred } from '@/test/createDeferred'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import {
+  renderFreshProvider,
+  makeBootstrapResponse,
+  makeMeResponse,
+} from '@/test/AuthProviderTestKit'
 
 const authBootstrapMocks = vi.hoisted(() => ({
   masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
@@ -17,7 +21,12 @@ vi.mock('./masqueradeApi', () => ({
 // The session check is one query: it checks every minute while a visible tab has a company open,
 // when the tab becomes visible and on window focus, and it outlives every scope cache clear.
 
-const fetchSpy = vi.fn(async () => makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' } }))
+const fetchSpy = vi.fn(async (input?: RequestInfo | URL) => {
+  const url = input instanceof Request ? input.url : String(input ?? '')
+  return url.includes('/api/v1/bootstrap')
+    ? makeBootstrapResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
+    : makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
+})
 let visibility: 'visible' | 'hidden' = 'visible'
 
 beforeEach(() => {
@@ -213,7 +222,9 @@ describe('AuthProvider session check', () => {
       expect(fetchSpy).toHaveBeenCalledOnce()
 
       await act(async () => {
-        boot.resolve(makeMeResponse(200, { user: { id: 'u1', email: 'clark@example.test' } }))
+        boot.resolve(
+          makeBootstrapResponse(200, { user: { id: 'u1', email: 'clark@example.test' } })
+        )
       })
       expect(await screen.findByText('app-content')).toBeInTheDocument()
       expect(fetchSpy).toHaveBeenCalledOnce()

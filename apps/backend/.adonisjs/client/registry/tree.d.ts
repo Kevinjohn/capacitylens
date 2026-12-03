@@ -84,6 +84,9 @@ export interface ApiDefinition {
     emailVerificationRequests: {
       store: typeof routes['api.email_verification_requests.store']
     }
+    bootstrap: {
+      show: typeof routes['api.bootstrap.show']
+    }
     members: {
       index: typeof routes['api.members.index']
       update: typeof routes['api.members.update']

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 
 const authBootstrapMocks = vi.hoisted(() => ({
   masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
@@ -28,7 +28,7 @@ describe('AuthProvider — server mode', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       )
@@ -52,7 +52,7 @@ describe('AuthProvider — server mode', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       )
@@ -97,7 +97,7 @@ describe('AuthProvider — server mode', () => {
       vi.stubGlobal(
         'fetch',
         vi.fn(async () =>
-          makeMeResponse(401, {
+          makeBootstrapResponse(401, {
             errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
           })
         )
@@ -120,7 +120,7 @@ describe('AuthProvider — server mode', () => {
       vi.stubGlobal(
         'fetch',
         vi.fn(async () =>
-          makeMeResponse(401, {
+          makeBootstrapResponse(401, {
             errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
           })
         )
@@ -141,7 +141,7 @@ describe('AuthProvider — server mode', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.', needsSetup: true }],
         })
       )
@@ -165,7 +165,7 @@ describe('AuthProvider — server mode', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [
             { code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.', allowOpenSignUp: flag },
           ],
@@ -187,7 +187,7 @@ describe('AuthProvider — server mode', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.', needsSetup: 'yes' }],
         })
       )
