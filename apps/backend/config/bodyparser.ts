@@ -13,8 +13,8 @@ const bodyParserConfig: BodyParserConfig = defineConfig({
     convertEmptyStringsToNull: false,
 
     /**
-     * A company export is posted back whole to the import route, and a large save is one batch.
-     * Matches the 6 MB proxy allowance, less headroom; the 1 MB default refuses realistic exports.
+     * A large save is one batch. Matches the 6 MB proxy allowance, less headroom; the 1 MB default
+     * refuses large saves. The import routes have their own limit, below.
      */
     limit: '5mb',
   },
@@ -27,5 +27,12 @@ const bodyParserConfig: BodyParserConfig = defineConfig({
     types: [],
   },
 })
+
+/**
+ * The JSON limit of the import preview and import routes, which each read one whole company export.
+ * The large planning benchmark company exports at about 16 MiB of compact JSON. The proxies allow
+ * 21 MB on the two import routes only.
+ */
+export const importJsonLimit = '20mb'
 
 export default bodyParserConfig

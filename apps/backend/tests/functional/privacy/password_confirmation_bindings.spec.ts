@@ -11,6 +11,7 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import { createIdentity, fixturePassword, signInThroughRoute } from '#tests/helpers/identities'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { companyId } from '#tests/helpers/privacy/password_confirmation'
+import { importIntent } from '#tests/helpers/data/import_intent'
 
 test.group('password confirmation bindings', (group) => {
   group.setup(() => freshDatabase())
@@ -37,7 +38,7 @@ test.group('password confirmation bindings', (group) => {
       return (response.body().data as { confirmationId: string }).confirmationId
     }
     const anonymiseProof = await issue('anonymise', {})
-    const importProof = await issue('import', { baseRevision, document })
+    const importProof = await issue('import', await importIntent(baseRevision, document))
 
     const successorEmail = `clark.kent.${Date.now()}@wayne.example`
     const successor = await createIdentity(successorEmail, { name: 'Clark Kent' })
@@ -90,7 +91,7 @@ test.group('password confirmation bindings', (group) => {
       .json({
         action: 'import',
         companyId,
-        intent: { baseRevision, document },
+        intent: await importIntent(baseRevision, document),
         password: fixturePassword,
       })
       .send()

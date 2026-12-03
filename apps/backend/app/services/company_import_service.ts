@@ -35,6 +35,16 @@ import InvariantViolationException from '#exceptions/invariant_violation_excepti
 const INSERT_CHUNK_SIZE = 32
 const ID_LOOKUP_CHUNK_SIZE = 200
 
+/** JSON with every object's keys sorted, so the same document always gives the same text. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(',')}}`
+  }
+  return JSON.stringify(value)
+}
+
 function buildFingerprint(data: AppData) {
   const rows = APP_DATA_KEYS.map((key) => [
     key,
@@ -159,6 +169,14 @@ export class CompanyImportService {
     }
   }
 
+  /**
+   * The SHA-256 of a parsed export. A password confirmation for an import binds this digest, so the
+   * confirmation request does not carry the document and the import route checks the one it receives.
+   */
+  digestDocument(document: CompanyExport): string {
+    return createHash('sha256').update(canonicalJson(document)).digest('hex')
+  }
+
   /** Like {@link readRequestDocument}, but returns null instead of naming why the document is invalid. */
   parseRequestDocument(value: unknown): CompanyExport | null {
     try {
@@ -192,6 +210,7 @@ export class CompanyImportService {
     }
     return {
       baseRevision,
+      documentDigest: this.digestDocument(document),
       imported: prepared.imported,
       changed,
       companyName: company.name,
@@ -226,7 +245,7 @@ export class CompanyImportService {
       confirmationId,
       operation: 'import',
       scope: companyId,
-      intent: { baseRevision, document },
+      intent: { baseRevision, documentDigest: this.digestDocument(document) },
     })
     return this.applyCompanyImport(trx, companyId, document, baseRevision, confirmedActor.userId)
   }
