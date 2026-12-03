@@ -1025,6 +1025,7 @@
   "validation_text_invalid": "Remove emoji or special characters.",
   "validation_text_too_long": "This is too long.",
   "validation_working_days_required": "Select at least one working day.",
+  "validation_date_invalid": "Enter a valid date with a four-digit year.",
   "enum_allocation_status_confirmed": "Confirmed",
   "enum_allocation_status_tentative": "Tentative",
   "enum_allocation_status_completed": "Completed",

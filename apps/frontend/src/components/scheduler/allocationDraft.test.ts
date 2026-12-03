@@ -123,6 +123,14 @@ describe('validateAllocationDraft', () => {
     expectRejected({ ...daysMode, startDate: '' }, 'dates', m.form_allocation_err_start_required())
   })
 
+  it('rejects a start or end date outside the four-digit year domain', () => {
+    const invalid = m.validation_date_invalid()
+    expectRejected({ ...daysMode, startDate: '20260-11-30' }, 'dates', invalid)
+    expectRejected({ ...spanMode, startDate: '20260-11-30' }, 'dates', invalid)
+    expectRejected({ startDate: '20260-11-30' }, 'dates', invalid)
+    expectRejected({ endDate: '20270-01-05' }, 'dates', invalid)
+  })
+
   it('rejects an out-of-range span with the product cap', () => {
     expectRejected(
       { ...spanMode, validDaysOver: false },

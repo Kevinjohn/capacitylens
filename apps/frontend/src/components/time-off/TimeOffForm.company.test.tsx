@@ -75,4 +75,19 @@ describe('TimeOffForm personal assignee', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/choose a resource/i)
     expect(useStore.getState().data.timeOff).toHaveLength(0)
   })
+
+  it('rejects a five-digit year as a date error', async () => {
+    const resource = await requireCreated(useStore.getState().addResource(personDraft))
+    render(<TimeOffForm defaults={{ resourceId: resource.id }} onClose={() => {}} />)
+
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '20260-06-03' } })
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '20260-06-05' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a valid date with a four-digit year.'
+    )
+    expect(screen.getByLabelText('Start')).toHaveAttribute('aria-invalid', 'true')
+    expect(useStore.getState().data.timeOff).toHaveLength(0)
+  })
 })

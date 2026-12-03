@@ -201,6 +201,18 @@ describe('buildEffectiveAllocationValues', () => {
     )
   })
 
+  it('derives no span from a start date outside the date domain', () => {
+    for (const mode of ['days', 'blocks', 'hourly'] as const) {
+      expect(
+        buildEffectiveAllocationValues(input({ mode, startDate: '20260-11-30' }))
+      ).toMatchObject({
+        endDate: '2026-06-03',
+        spanLimitedByDateDomain: false,
+        ...(mode === 'hourly' ? {} : { spanFitsDateDomain: false, maximumDaysOver: MAX_SPAN_DAYS }),
+      })
+    }
+  })
+
   it('collapses an invalid span to a single day and reports a span that overruns the date domain', () => {
     expect(buildEffectiveAllocationValues(input({ daysOver: 0 })).endDate).toBe('2026-06-01')
     expect(buildEffectiveAllocationValues(input({ daysOver: 0 })).spanFitsDateDomain).toBe(false)

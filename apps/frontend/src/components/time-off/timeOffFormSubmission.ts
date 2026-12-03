@@ -50,6 +50,10 @@ function parseTimeOffDraft(options: SaveTimeOffOptions) {
     fail('dates', m.form_time_off_err_dates_required())
     return null
   }
+  if (!isValidISODate(startDate) || !isValidISODate(endDate)) {
+    fail('dates', m.validation_date_invalid())
+    return null
+  }
   if (endDate < startDate) {
     fail('dates', m.form_time_off_err_end_before_start())
     return null

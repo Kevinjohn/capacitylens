@@ -1,4 +1,5 @@
 import { countDaysInclusive, MAX_ISO_DATE } from '@capacitylens/shared/lib/dateMath'
+import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { hasNoEffectiveWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { isAllocationAttributionAllowed } from '@capacitylens/shared/lib/integrity'
 import {
@@ -99,7 +100,8 @@ function buildLiteralAllocationValues({
     spanFitsDateDomain: true,
     maximumDaysOver: MAX_SPAN_DAYS,
     spanLimitedByDateDomain:
-      !!input.startDate && countDaysInclusive(input.startDate, MAX_ISO_DATE) < MAX_SPAN_DAYS,
+      isValidISODate(input.startDate) &&
+      countDaysInclusive(input.startDate, MAX_ISO_DATE) < MAX_SPAN_DAYS,
     endDate: input.endDate,
     hoursPerDay: external ? 0 : input.hoursPerDay,
   }
@@ -140,9 +142,12 @@ function buildWorkingWeekValues({ input, external, validDaysOver }: BuildWorking
     ...(effectiveWeek?.kind === 'days' ? { workingDays: effectiveWeek.days } : {}),
     ignoreWorkingDays,
   }
-  const maximumDaysOver = startDate ? calculateMaxSpanDays(startDate, spanOptions) : MAX_SPAN_DAYS
-  const spanFitsDateDomain = !!startDate && validDaysOver && daysOver <= maximumDaysOver
-  const spanEnd = startDate
+  // The native date field can hold a value outside the product's date domain (a five-digit year);
+  // date arithmetic throws on one, so only a valid start derives a span.
+  const validStart = isValidISODate(startDate)
+  const maximumDaysOver = validStart ? calculateMaxSpanDays(startDate, spanOptions) : MAX_SPAN_DAYS
+  const spanFitsDateDomain = validStart && validDaysOver && daysOver <= maximumDaysOver
+  const spanEnd = validStart
     ? endDateForSpan(startDate, validDaysOver && spanFitsDateDomain ? daysOver : 1, spanOptions)
     : endDate
   const effective =
@@ -158,7 +163,7 @@ function buildWorkingWeekValues({ input, external, validDaysOver }: BuildWorking
     spanFitsDateDomain,
     maximumDaysOver,
     spanLimitedByDateDomain:
-      !!startDate && countDaysInclusive(startDate, MAX_ISO_DATE) < MAX_SPAN_DAYS,
+      validStart && countDaysInclusive(startDate, MAX_ISO_DATE) < MAX_SPAN_DAYS,
     ...effective,
   }
 }
