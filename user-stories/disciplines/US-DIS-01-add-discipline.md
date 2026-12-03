@@ -10,10 +10,10 @@ As an Editor, I want to add a named, coloured discipline so that resources can b
 
 ## Acceptance criteria
 
-| Field  | Control         | Required/default/conditions                                         |
-| ------ | --------------- | ------------------------------------------------------------------- |
-| Name   | Text field      | Required; initially blank; up to 100 characters after normalization |
-| Colour | Preset swatches | Defaults to discipline colour #2d75da                               |
+| Field  | Control         | Required/default/conditions                                                                       |
+| ------ | --------------- | ------------------------------------------------------------------------------------------------- |
+| Name   | Text field      | Required; initially blank; at least 2 letters or digits; up to 100 characters after normalization |
+| Colour | Preset swatches | Defaults to discipline colour #2d75da                                                             |
 
 - The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - An accepted add appears alphabetically in Disciplines. Its Schedule group appears when it has eligible rows.

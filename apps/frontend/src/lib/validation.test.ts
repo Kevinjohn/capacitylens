@@ -27,6 +27,29 @@ describe('parseName', () => {
     expect(fail).toHaveBeenCalledWith('name', m.validation_text_invalid())
   })
 
+  it('needs two letters or digits, not counting spaces, punctuation or symbols', () => {
+    const fail = vi.fn()
+    for (const tooShort of ['A', '7', 'A.', '- A -', '#1', '&&&']) {
+      fail.mockClear()
+      expect(parseName(tooShort, fail)).toBeNull()
+      expect(fail).toHaveBeenCalledWith('name', m.validation_name_too_short({ min: 2 }))
+    }
+    fail.mockClear()
+    for (const longEnough of ['Al', 'Q3', 'R&D', 'Zoë', '李明', 'éé']) {
+      expect(parseName(longEnough, fail)).not.toBeNull()
+    }
+    expect(fail).not.toHaveBeenCalled()
+  })
+
+  it('applies the name minimum to optional text only when asked', () => {
+    const fail = vi.fn()
+    expect(parseText('A', fail, { required: false })).toBe('A')
+    expect(parseText('', fail, { required: false, requireNameCharacters: true })).toBe('')
+    expect(fail).not.toHaveBeenCalled()
+    expect(parseText('A', fail, { required: false, requireNameCharacters: true })).toBeNull()
+    expect(fail).toHaveBeenCalledWith('name', m.validation_name_too_short({ min: 2 }))
+  })
+
   it('reports failures against the custom field name passed through, not the "name" default', () => {
     const fail = vi.fn()
     expect(parseName('   ', fail, 'discipline')).toBeNull()

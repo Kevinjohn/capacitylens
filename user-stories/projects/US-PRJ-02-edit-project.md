@@ -10,13 +10,13 @@ As an Editor, I want to edit a project’s name, client and colour so that its u
 
 ## Acceptance criteria
 
-| Field         | Control         | Required/default/conditions                                                                                                                                    |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client        | Picker          | Required; prefilled with current client. Internal first, then active clients by name. A supplied archived or missing reference appears as a disabled fallback. |
-| Name          | Text field      | Required; current value prefilled; disabled for non-Owners when the project uses a code name; up to 100 characters after normalization                         |
-| Use code name | Switch          | Owner only; current value prefilled                                                                                                                            |
-| Code name     | Text field      | Owner only; shown and required when Use code name is on; prefilled with the current code name when present; up to 100 characters after normalization           |
-| Colour        | Preset swatches | Current colour preselected; hidden when the client is Internal                                                                                                 |
+| Field         | Control         | Required/default/conditions                                                                                                                                                        |
+| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client        | Picker          | Required; prefilled with current client. Internal first, then active clients by name. A supplied archived or missing reference appears as a disabled fallback.                     |
+| Name          | Text field      | Required; current value prefilled; disabled for non-Owners when the project uses a code name; at least 2 letters or digits; up to 100 characters after normalization               |
+| Use code name | Switch          | Owner only; current value prefilled                                                                                                                                                |
+| Code name     | Text field      | Owner only; shown and required when Use code name is on; prefilled with the current code name when present; at least 2 letters or digits; up to 100 characters after normalization |
+| Colour        | Preset swatches | Current colour preselected; hidden when the client is Internal                                                                                                                     |
 
 - The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - Projects for Internal display neutral grey. The stored preset swatch is retained.

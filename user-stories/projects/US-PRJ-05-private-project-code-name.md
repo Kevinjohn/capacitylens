@@ -10,11 +10,11 @@ As an Owner, I want to set a project code name so that non-Owners see the safe n
 
 ## Acceptance criteria
 
-| Field         | Control    | Required/default/conditions                                                                                                                                                        |
-| ------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name          | Text field | Required, up to 100 characters after normalization. Blank on Add and prefilled with the real name for the Owner on Edit. Non-Owners see a disabled quoted Name on private records. |
-| Use code name | Switch     | Owner only. Off on Add and prefilled on Edit.                                                                                                                                      |
-| Code name     | Text field | Owner only. Shown and required when the switch is on. Up to 100 characters after normalization, initially blank on Add and prefilled with the current code name on Edit.           |
+| Field         | Control    | Required/default/conditions                                                                                                                                                                                      |
+| ------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name          | Text field | Required, at least 2 letters or digits, up to 100 characters after normalization. Blank on Add and prefilled with the real name for the Owner on Edit. Non-Owners see a disabled quoted Name on private records. |
+| Use code name | Switch     | Owner only. Off on Add and prefilled on Edit.                                                                                                                                                                    |
+| Code name     | Text field | Owner only. Shown and required when the switch is on. At least 2 letters or digits, up to 100 characters after normalization, initially blank on Add and prefilled with the current code name on Edit.           |
 
 - The other form fields follow [add project](US-PRJ-01-add-project.md) or [edit project](US-PRJ-02-edit-project.md).
 - Turning the switch off and saving an existing private project clears the code name. After an accepted save, the Owner sees the real name. Other roles see the quoted code name for a private project and its real name when public.

@@ -12,7 +12,7 @@ As an Editor, I want to edit an external party’s company name and descriptor s
 
 | Field      | Control    | Required/default/conditions                                                                  |
 | ---------- | ---------- | -------------------------------------------------------------------------------------------- |
-| Company    | Text field | Required, prefilled with current company name                                                |
+| Company    | Text field | Required, prefilled with current company name, at least 2 letters or digits                  |
 | Descriptor | Text field | Optional, prefilled with the saved descriptor or blank. Hint is **e.g. Print, Overflow dev** |
 
 - **Show external resources** makes the row available for editing. Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.

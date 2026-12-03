@@ -14,11 +14,11 @@ As an Editor, I want to update a company closure so that its name and dates refl
 
 ## Acceptance criteria
 
-| Field | Control    | Required/default/conditions                                                          |
-| ----- | ---------- | ------------------------------------------------------------------------------------ |
-| Name  | Text input | Required. Prefilled with the current name. Up to 100 characters after normalization. |
-| Start | Date input | Required. Prefilled with saved Start.                                                |
-| End   | Date input | Required. Prefilled with saved End. Cannot precede Start.                            |
+| Field | Control    | Required/default/conditions                                                                                        |
+| ----- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| Name  | Text input | Required. Prefilled with the current name. At least 2 letters or digits. Up to 100 characters after normalization. |
+| Start | Date input | Required. Prefilled with saved Start.                                                                              |
+| End   | Date input | Required. Prefilled with saved End. Cannot precede Start.                                                          |
 
 - A closure is one inclusive company-calendar span. The form has no Resource or Repeat fields.
 - The Schedule band and capacity change apply to people and placeholders, including dates with personal absences. The edited closure can leave the forward list.

@@ -13,6 +13,13 @@ import { m } from '@/i18n'
 
 type Fail = (field: string, message: string) => void
 
+/** Fewest letters or digits a name may have; spaces, punctuation and symbols do not count. */
+export const MIN_NAME_CHARACTERS = 2
+
+function countNameCharacters(value: string): number {
+  return value.match(/[\p{L}\p{N}]/gu)?.length ?? 0
+}
+
 interface TextOptions {
   /** Field key for fail()/aria wiring. Default 'name'. */
   field?: string
@@ -24,6 +31,8 @@ interface TextOptions {
   multiline?: boolean
   /** Max length. Defaults to MAX_NAME_LENGTH (or MAX_NOTE_LENGTH when multiline). */
   maxLength?: number
+  /** A non-empty value needs MIN_NAME_CHARACTERS letters or digits. Default false. */
+  requireNameCharacters?: boolean
 }
 
 /**
@@ -38,6 +47,7 @@ export function parseText(value: string, fail: Fail, options: TextOptions = {}):
     requiredMessage = m.validation_name_required(),
     multiline = false,
     maxLength = multiline ? MAX_NOTE_LENGTH : MAX_NAME_LENGTH,
+    requireNameCharacters = false,
   } = options
   const canonical = value.normalize('NFC')
   const trimmed = normalizeUserText(canonical, { multiline })
@@ -56,12 +66,16 @@ export function parseText(value: string, fail: Fail, options: TextOptions = {}):
     fail(field, m.validation_text_too_long())
     return null
   }
+  if (requireNameCharacters && countNameCharacters(trimmed) < MIN_NAME_CHARACTERS) {
+    fail(field, m.validation_name_too_short({ min: MIN_NAME_CHARACTERS }))
+    return null
+  }
   return trimmed
 }
 
-/** Require a non-empty, clean name. Returns the trimmed value, or null after fail(). */
+/** Require a clean name with at least MIN_NAME_CHARACTERS letters or digits. Returns the trimmed value, or null after fail(). */
 export function parseName(value: string, fail: Fail, field = 'name'): string | null {
-  return parseText(value, fail, { field, required: true })
+  return parseText(value, fail, { field, required: true, requireNameCharacters: true })
 }
 
 /** Require a preset colour. Returns true if valid, else calls fail() and returns false. */

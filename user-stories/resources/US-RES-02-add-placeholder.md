@@ -12,7 +12,7 @@ As an Editor, I want to add a placeholder bound to a project so that reserved ca
 
 | Field           | Control    | Required/default/conditions                                                                                                                                                  |
 | --------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name (optional) | Text field | Optional, initially blank. An unnamed placeholder uses the placeholder display name                                                                                          |
+| Name (optional) | Text field | Optional, initially blank; when given, at least 2 letters or digits. An unnamed placeholder uses the placeholder display name                                                |
 | Job title       | Text field | Optional, initially blank                                                                                                                                                    |
 | Discipline      | Picker     | Optional, initially blank with **— None —**. Shown when disciplines are enabled and there is an active option. See [Discipline assignment](US-RES-08-discipline-grouping.md) |
 | Bound project   | Picker     | Required. Starts at **— Select project —**. Options are active scoped projects labelled Client / Project using projected names                                               |

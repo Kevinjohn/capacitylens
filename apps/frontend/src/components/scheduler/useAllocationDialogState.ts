@@ -208,6 +208,7 @@ function useAllocationForm(context: ReturnType<typeof useAllocationDialogInputs>
     const cleanActivityName = parseText(name, fieldError.fail, {
       field: 'newactivity',
       requiredMessage: m.form_allocation_err_new_activity_name(),
+      requireNameCharacters: true,
     })
     if (cleanActivityName === null) return
     const { selectionVersion } = form

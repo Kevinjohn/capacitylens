@@ -12,7 +12,7 @@ As an Editor, I want to add an activity as Project-specific, Internal or All pro
 
 | Field   | Control          | Required/default/conditions                                                                                                                        |
 | ------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name    | Text field       | Required; initially blank; up to 100 characters after normalization                                                                                |
+| Name    | Text field       | Required; initially blank; at least 2 letters or digits; up to 100 characters after normalization                                                  |
 | Kind    | Segmented choice | Defaults to Project-specific; options in order: Internal, All projects, Project-specific                                                           |
 | Project | Picker           | Shown and required for Project-specific. Offers active projects, labeled with the client where available. Changing to another kind clears Project. |
 

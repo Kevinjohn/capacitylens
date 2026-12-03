@@ -12,7 +12,7 @@ As an Editor, I want to add an external party so that collaborators without capa
 
 | Field      | Control    | Required/default/conditions                                     |
 | ---------- | ---------- | --------------------------------------------------------------- |
-| Company    | Text field | Required, initially blank                                       |
+| Company    | Text field | Required, initially blank, at least 2 letters or digits         |
 | Descriptor | Text field | Optional, initially blank. Hint is **e.g. Print, Overflow dev** |
 
 - When **Show external resources** is enabled, an Editor, Admin or Owner can choose **Add external party** or the empty-state action **Add an external party**.

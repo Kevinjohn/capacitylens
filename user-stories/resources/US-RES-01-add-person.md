@@ -12,7 +12,7 @@ As an Editor, I want to add a person with a role, working pattern and optional t
 
 | Field        | Control          | Required/default/conditions                                                                                                                                                  |
 | ------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name         | Text field       | Required, initially blank                                                                                                                                                    |
+| Name         | Text field       | Required, initially blank, at least 2 letters or digits                                                                                                                      |
 | Job title    | Text field       | Optional, initially blank                                                                                                                                                    |
 | Discipline   | Picker           | Optional, initially blank with **— None —**. Shown when disciplines are enabled and there is an active option. See [Discipline assignment](US-RES-08-discipline-grouping.md) |
 | Engagement   | Segmented choice | Studio or Supplementary, initially Studio                                                                                                                                    |

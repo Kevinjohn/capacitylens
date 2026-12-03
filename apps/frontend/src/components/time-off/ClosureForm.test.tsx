@@ -31,6 +31,17 @@ describe('ClosureForm', () => {
     expect(useStore.getState().data.closures).toHaveLength(0)
   })
 
+  it('rejects a name with fewer than two letters or digits', () => {
+    render(<ClosureForm onClose={() => {}} />)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'X.' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Use at least 2 letters or numbers.')
+    expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
+    expect(useStore.getState().data.closures).toHaveLength(0)
+  })
+
   it('rejects an end date before the start date', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<ClosureForm onClose={() => {}} />)

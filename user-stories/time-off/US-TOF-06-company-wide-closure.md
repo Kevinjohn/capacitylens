@@ -10,11 +10,11 @@ As an Editor, I want to record a company-wide closure so that people and placeho
 
 ## Acceptance criteria
 
-| Field | Control    | Required/default/conditions                                       |
-| ----- | ---------- | ----------------------------------------------------------------- |
-| Name  | Text input | Required. Starts blank. Up to 100 characters after normalization. |
-| Start | Date input | Required. Defaults to company Today.                              |
-| End   | Date input | Required. Defaults to company Today and cannot precede Start.     |
+| Field | Control    | Required/default/conditions                                                                     |
+| ----- | ---------- | ----------------------------------------------------------------------------------------------- |
+| Name  | Text input | Required. Starts blank. At least 2 letters or digits. Up to 100 characters after normalization. |
+| Start | Date input | Required. Defaults to company Today.                                                            |
+| End   | Date input | Required. Defaults to company Today and cannot precede Start.                                   |
 
 - **Save** and the editors are disabled while a save is pending. Footer **Cancel** stays enabled, and a dispatched request can still settle.
 - A closure is one inclusive company-calendar span. The form has no Resource or Repeat fields.

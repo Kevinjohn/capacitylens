@@ -10,12 +10,12 @@ As an Editor, I want to add a client with a name and preset colour so that proje
 
 ## Acceptance criteria
 
-| Field         | Control         | Required/default/conditions                                                                                        |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Name          | Text field      | Required; initially blank; up to 100 characters after normalization                                                |
-| Use code name | Switch          | Owner only; off by default                                                                                         |
-| Code name     | Text field      | Owner only; shown and required when Use code name is on; initially blank; up to 100 characters after normalization |
-| Colour        | Preset swatches | Defaults to client colour #2d75da                                                                                  |
+| Field         | Control         | Required/default/conditions                                                                                                                      |
+| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Name          | Text field      | Required; initially blank; at least 2 letters or digits; up to 100 characters after normalization                                                |
+| Use code name | Switch          | Owner only; off by default                                                                                                                       |
+| Code name     | Text field      | Owner only; shown and required when Use code name is on; initially blank; at least 2 letters or digits; up to 100 characters after normalization |
+| Colour        | Preset swatches | Defaults to client colour #2d75da                                                                                                                |
 
 - The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 

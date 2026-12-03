@@ -1019,6 +1019,7 @@
   "server_error_account_operation_failed": "Account operation failed.",
   "server_error_confirm_again": "Confirm this action again.",
   "validation_name_required": "Name is required.",
+  "validation_name_too_short": "Use at least {min} letters or numbers.",
   "validation_hex_invalid": "Choose a colour from the available swatches.",
   "validation_text_invalid": "Remove emoji or special characters.",
   "validation_text_too_long": "This is too long.",

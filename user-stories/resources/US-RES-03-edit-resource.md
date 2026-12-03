@@ -12,7 +12,7 @@ As an Editor, I want to edit a resource’s details so that the roster and sched
 
 | Field                  | Control          | Required/default/conditions                                                                                                                                                |
 | ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name / Name (optional) | Text field       | Prefilled. Required for a person and optional for a placeholder                                                                                                            |
+| Name / Name (optional) | Text field       | Prefilled. Required for a person and optional for a placeholder; when given, at least 2 letters or digits                                                                  |
 | Job title              | Text field       | Optional, prefilled                                                                                                                                                        |
 | Discipline             | Picker           | Prefilled or **— None —** when unassigned. Shown when disciplines are enabled and there is an active option. See [Discipline assignment](US-RES-08-discipline-grouping.md) |
 | Engagement             | Segmented choice | People only. Prefilled with Studio or Supplementary                                                                                                                        |

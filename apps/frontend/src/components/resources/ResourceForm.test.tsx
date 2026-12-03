@@ -31,6 +31,16 @@ describe('ResourceForm layout', () => {
     )
   })
 
+  it('rejects a person name with fewer than two letters or digits', () => {
+    render(<ResourceForm kind="person" onClose={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'B' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Use at least 2 letters or numbers.')
+    expect(useStore.getState().data.resources).toEqual([])
+  })
+
   it('shows simple availability dates with separators for people only', () => {
     const person = render(<ResourceForm kind="person" onClose={vi.fn()} />)
 

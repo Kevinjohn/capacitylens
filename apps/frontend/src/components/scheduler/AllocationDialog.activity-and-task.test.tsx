@@ -146,6 +146,25 @@ describe('AllocationDialog inline activity creation pref', () => {
     expect(screen.getByRole('button', { name: 'Add activity' })).toBeInTheDocument()
   })
 
+  it('rejects a new activity name with fewer than two letters or digits', async () => {
+    const resourceId = await addInlineActivityTestPerson()
+    await useStore.getState().updateCompany(ACC, { inlineActivityCreateEnabled: true })
+    const user = userEvent.setup()
+    renderAsOwner(
+      <AllocationDialog
+        kind="create"
+        create={{ resourceId, startDate: '2026-06-01', endDate: '2026-06-03' }}
+        onClose={vi.fn()}
+      />
+    )
+    await user.type(screen.getByLabelText('New activity name'), 'Q')
+
+    await user.click(screen.getByRole('button', { name: 'Add activity' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Use at least 2 letters or numbers.')
+    expect(useStore.getState().data.activities.some(({ name }) => name === 'Q')).toBe(false)
+  })
+
   it('places an inline-created project activity in the project-specific group', async () => {
     await useStore.getState().addActivity({ name: 'Planning', kind: 'allProjects' })
     const resourceId = await addInlineActivityTestPerson()

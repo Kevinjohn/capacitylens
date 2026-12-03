@@ -71,6 +71,7 @@ function parseFormFields(input: {
     field: 'name',
     required: !isPlaceholder,
     requiredMessage: m.form_resource_err_name_required(),
+    requireNameCharacters: true,
   })
   if (name === null) return null
   const jobTitle = parseText(rawJobTitle, fail, { field: 'jobTitle', required: false })
