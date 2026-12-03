@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { AUTH_INVALIDATION_STORAGE_KEY, signOutAndReload } from './signOut'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { AuthStatusResult } from './authStatus'
-import { fetchAuthStatus, fetchBootstrapAuthStatus } from './fetchAuthStatus'
+import { fetchBootstrapAuthStatus } from './fetchAuthStatus'
 import { AuthLoading } from './authScreens'
 import { AccessScreen } from './AccessScreens'
 import { SignedInInvitationGate } from './SignedInInvitationGate'
@@ -33,10 +33,10 @@ type CheckTrigger = { mode: CheckMode; revalidatePlanning: boolean }
 
 const CHECKING: AuthStatusResult = { kind: 'checking' }
 const BOOT_CHECK: CheckTrigger = { mode: 'report-error', revalidatePlanning: false }
-// Checks the query starts itself (a visible tab, the minute cadence) and window focus: an
+// Checks the query starts itself (a visible tab, the 5-minute cadence) and window focus: an
 // unresolved check keeps the current snapshot, and a returning tab reconciles its planning revision.
 const SESSION_RECHECK: CheckTrigger = { mode: 'keep-previous', revalidatePlanning: true }
-const SESSION_RECHECK_INTERVAL_MS = 60_000
+const SESSION_RECHECK_INTERVAL_MS = 300_000
 
 /** Publishes one check: a refused identity clears private data first; an unresolved later check
  * keeps the previous snapshot. */
@@ -81,16 +81,16 @@ const authQueryOptions = {
 
 async function runAuthCheck(signal: AbortSignal, trigger?: CheckTrigger) {
   const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
-  // The cold boot: no result yet and no caller trigger. Only this check reads /api/v1/bootstrap,
-  // which also publishes the company directory; retry, storage invalidation and checkAuth pass a
-  // trigger, and the cadence and focus checks have a previous result.
+  // The cold boot: no result yet and no caller trigger. Every check reads /api/v1/bootstrap,
+  // while only the cold boot publishes the company directory; retry, storage invalidation and
+  // checkAuth pass a trigger, and the cadence and focus checks have a previous result.
   const isColdBoot = previous === undefined && trigger === undefined
   const { mode, revalidatePlanning } =
     trigger ?? (previous === undefined ? BOOT_CHECK : SESSION_RECHECK)
   const current = previous ?? CHECKING
-  const next = isColdBoot
-    ? await fetchBootstrapAuthStatus(() => !signal.aborted)
-    : await fetchAuthStatus(() => !signal.aborted)
+  const next = await fetchBootstrapAuthStatus(() => !signal.aborted, {
+    seedCompanyDirectory: isColdBoot,
+  })
   if (signal.aborted) return { published: current, next: null }
   const published = publishAuthCheck(current, next, mode)
   if (revalidatePlanning && next?.kind === 'pass' && useStore.getState().activeCompanyId !== null) {
@@ -100,7 +100,7 @@ async function runAuthCheck(signal: AbortSignal, trigger?: CheckTrigger) {
 }
 
 /** The session check: one query under its own key. It checks at mount, when the tab becomes
- * visible and every minute while a visible tab has a company open; window focus refetches it too. */
+ * visible and every 5 minutes while a visible tab has a company open; window focus refetches it too. */
 function useAuthStatus() {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const checkSeq = useRef(0)
