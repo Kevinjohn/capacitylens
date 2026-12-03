@@ -14,7 +14,7 @@ As an Editor, I want to drag an allocation along its lane so that I can change i
 
 ## Acceptance criteria
 
-- Dragging an allocation body moves it by whole days on the same resource. Unless Ignore working days is set, a moved start that falls on a non-working day moves on to the next working day in the drag direction, and the allocation keeps its working-day length.
+- Dragging an allocation body moves it by whole days on the same resource. Unless Ignore working days is set, a moved start that falls on a non-working day moves on to the next working day in the drag direction, and a booking with measurable working-day duration keeps that duration. With Ignore working days or no measurable source workdays, the move keeps the literal calendar length.
 - The resulting bar shows the updated dates.
 - While the write is pending, the proposed bar is faded, marked busy and has pointer interaction disabled. A refusal restores the confirmed placement. A stale revision or ordinary 409 can refresh the Schedule and restore write availability without a separate warning. A 403 generally uses the shell’s refusal alert. Other surfaced errors can produce a caller notice. An accepted change can still leave an error if the follow-up read fails.
 

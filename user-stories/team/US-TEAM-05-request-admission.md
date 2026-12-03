@@ -3,17 +3,17 @@
 As an eligible signed-in person, I want to request admission and check the decision so that I know when I can access the company.
 
 **Status:** Current
-**Access:** Signed-in person with a confirmed, allowed address who joined without an Owner or Admin's invitation ([open sign-up](../account/US-ACCOUNT-10-open-sign-up.md) or an operator invitation), eligible to request or waiting for approval.
+**Access:** Signed-in person with a confirmed, allowed address who still needs approval and is eligible to request or waiting for a decision. This includes [open sign-up](../account/US-ACCOUNT-10-open-sign-up.md) and invitations that supplied no approval.
 **Entry:** Waiting for access → Ask for access or Check again
 **Documentation:** [Join your team](../../docs-src/using/join-your-team.md); [Sign-in and access](../../docs-src/sign-in/index.md#when-you-see-a-limited-screen)
 **Source:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx); [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts)
 
 ## Acceptance criteria
 
-- A person who accepted an Owner or Admin's invitation never sees this screen: acceptance records the inviter's approval.
+- An invitation from an Owner or Admin normally supplies approval on acceptance. If the inviter has lost their authority by then, the invited person may still need to request admission, even with a membership already created.
 - The limited screen shows a domain refusal first, then a decline or withdrawal. These states offer **Sign out** and the relevant access message. A decline reads **Your request to join this company was declined. Ask an Owner or Admin if you think this is a mistake.** A withdrawn approval reads **Your access to this company is paused. Ask an Owner or Admin to approve it again.**
 - An eligible person sees **Ask for access** and **Check again**. Once requested, the waiting message and **Check again** remain. A failed request shows an error.
-- Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. An Owner or Admin's approval also grants the membership, so **Check again** opens the company; if that grant failed, **Check again** grants it. After an operator approval, the next step depends on their [current membership or installation setup](../account/US-ACCOUNT-09-limited-access.md#user-flow).
+- Following [a decision](../settings/US-SET-19-company-admission.md), **Check again** updates the access state. An Owner or Admin's approval grants a missing membership if the person meets admission requirements. If that grant fails, **Check again** retries it while the recorded approver exists. An operator approval or deleted approver can leave the person to join explicitly. An existing suspension requires restoration. The next screen follows the person's [membership and setup state](../account/US-ACCOUNT-09-limited-access.md#user-flow).
 
 ## User flow
 
@@ -26,7 +26,8 @@ flowchart TD
   request -->|Refused or failed| error["Show request error"]
   check --> recheck
   recheck -->|Still limited| screen
-  recheck -->|Approved by an Owner or Admin| app["Open the company"]
+  recheck -->|Admitted with active membership| app["Open the company"]
+  recheck -->|Admitted with suspended membership| recovery["Ask an Owner or Admin to restore membership"]
   recheck -->|Admitted without a membership| next["Continue to the next access step"]
 ```
 
@@ -38,7 +39,7 @@ flowchart TD
   state -->|Yes| reason["AdmissionStep renders the first applicable refusal"]
   state -->|No| buttons["Offer Check again, and Ask for access only before request"]
   buttons -->|Ask for access| send["authApi.requestAdmission calls AdmissionRequestsController.store on the limited route"]
-  send --> kit["Account Admission receives raw web.current and checks or records the request"]
+  send --> kit["Account Admission checks the session and admission state in its transaction and records an eligible request"]
   kit -->|Accepted| refresh["AuthProvider onRefresh checks the session in report-error mode"]
   kit -->|Refused| error["Show request error"]
   send -->|Request failed| error

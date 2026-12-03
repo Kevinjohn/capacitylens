@@ -11,7 +11,7 @@ As an admitted person without a company membership, I want to join the company s
 ## Acceptance criteria
 
 - The limited screens show the signed-in email if available and offer **Sign out**. The first asks an unconfirmed person to [confirm their email](US-ACCOUNT-07-confirm-email.md), then shows [admission steps](../team/US-TEAM-05-request-admission.md) when required.
-- **Join company** appears only when admitted and an existing company has no membership row for the person. An Owner or Admin's [approval](../settings/US-SET-19-company-admission.md) normally grants the membership itself, so this step remains for an operator approval (`admission:approve`) or an operator invitation for an existing sign-in. If that grant failed, the person's next access check grants it instead, so the step does not appear. A suspended member has a retained membership row. After admission, opening a company page with no active company shows **No company access** with the signed-in email, the generic message **Ask an admin for an invite to join an existing company.**, **Check again** and **Sign out**. An Owner or Admin needs to restore the membership. A vacant installation follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
+- **Join company** appears only when admitted and an existing company has no membership row for the person. An Owner or Admin's [approval](../settings/US-SET-19-company-admission.md) normally grants the membership itself, so this step remains for an operator approval (`admission:approve`) or other operator-granted admission that leaves no membership. If a manager's grant failed after approval, the next access check retries the grant. If the recorded approver's account was deleted before the retry, the person joins explicitly. A suspended member has a retained membership row. After admission, opening a company page with no active company shows **No company access** with the signed-in email, the generic message **Ask an admin for an invite to join an existing company.**, **Check again** and **Sign out**. An Owner or Admin needs to restore the membership. A vacant installation follows [first-company setup](../navigation/US-NAV-14-company-picker-setup.md).
 - **Join company** grants the role from invitation evidence if assignable, or Viewer otherwise, and checks access again. A refused or failed request shows an error.
 
 ## User flow
@@ -38,7 +38,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  session["SessionController.show reads admission and membership state under limited withActor"] --> gate["readAuthResponse and AuthProvider select the first applicable gate"]
+  session["SessionController.show reads confirmed address, admission and membership under limited withActor"] --> retry["If admitted and missing a membership, retry a missed grant from a recorded manager when the approver still exists"]
+  retry --> gate["readAuthResponse and AuthProvider select the first applicable gate"]
   gate -->|Unconfirmed| verify["AccessScreen renders email confirmation"]
   gate -->|Admission incomplete| admission["AccessScreen renders AdmissionStep"]
   gate -->|Membership required| join["MembershipStep calls authApi.completeMembership"]
@@ -49,8 +50,8 @@ flowchart TD
   join --> service["MembershipsController.store uses admitted withActor and calls completeMembership"]
   service -->|Company exists and row missing| write["Grant invited assignable role or Viewer, write audit and advance revision"]
   service -->|Existing active row| refresh["Recheck session; existing membership was unchanged"]
-  service -->|Suspended row| refused["Throw MembershipSuspendedException if a request reaches the service"]
-  service -->|No company or other refusal| error["Show error in MembershipStep"]
+  service -->|Suspended row| error["Show error in MembershipStep"]
+  service -->|No company or other refusal| error
   join -->|Request fails| error
   write --> refresh
   refresh --> session

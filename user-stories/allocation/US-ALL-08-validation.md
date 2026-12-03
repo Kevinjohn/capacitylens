@@ -32,7 +32,7 @@ flowchart TD
   Form -->|Save or Duplicate| Gate{"Current Save draft or Duplicate?"}
   Gate -->|stale Save| Reopen["Reopen the allocation"]
   Gate -->|current Save or Duplicate| Verify{"Field values and applicable placement valid?"}
-  Verify -->|no| Field["Correct the marked field and try again"]
+  Verify -->|no| Field["Read the form error, correct the draft and retry"]
   Verify -->|yes, unchanged edit| Closed
   Verify -->|yes, send requested operation| Sent["Submit the booking change"]
   Sent -->|accepted| Done["See saved booking and any warning"]
@@ -44,26 +44,32 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Save["createAllocationIntents: Save or Duplicate from editable form"] --> Gate{"Save on a stale edit draft?"}
+  Save["createAllocationIntents: Save or Duplicate from editable form"] --> Action{"Operation?"}
+  Action -->|Save| Permission{"canEdit?"}
+  Permission -->|no| Blocked["Keep draft open without dispatch"]
+  Permission -->|yes| Gate{"Opening edit draft stale?"}
   Gate -->|yes| Stale["Reopen changed draft"]
-  Gate -->|current Save or Duplicate| Check["parseAllocationIntentDraft owns field, date span and assignment validation"]
-  Check -->|invalid| Field["Correct field and retry"]
+  Gate -->|current edit or new draft| Check["parseAllocationIntentDraft owns field, date span and assignment validation"]
+  Action -->|Duplicate existing allocation| Check
+  Check -->|invalid| Field["Read the error and correct the draft"]
   Check --> Placement["isNewPlacementRejected classifies the operation"]
   Placement -->|create or duplicate| First["Require effective working day and available start"]
   Placement -->|changed assignee| Reassign["Require available start and working day unless overridden"]
   Placement -->|same assignee| Diff["Skip first-start checks; buildAllocationUpdate can return no diff"]
   First -->|blocked| Field
   Reassign -->|blocked| Field
-  First -->|accepted| Commit["commit authorizes and checks revision before server validation and write"]
+  First -->|accepted| Send["Build create, repeat or duplicate intent"]
+  Send -->|ready| Commit["commit authorizes and checks revision before server validation and write"]
+  Send -->|create or duplicate blocked| Blocked
   Reassign -->|accepted| Diff
-  Diff -->|unchanged| Closed["Close without request"]
+  Diff -->|unchanged, row missing or store read-only| Closed["Close without request"]
   Diff -->|changed| Commit
   Commit -->|accepted receipt| Saved["Close and show any advisory"]
   Commit -->|refused| Error["Form error; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Read canonical state and reset history"]
 ```
 
-Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The server independently validates a draft that passed client checks. It checks availability bounds on a changed placement even if the assignee stays the same. See [resource availability dates](../resources/US-RES-11-availability-dates.md). An unsent draft can also be canceled.
+First-placement errors for Start and a fixed Assignee can appear in the form alert without a control association. See [field error association](../accessibility/US-KBD-05-field-error-association.md). Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The server independently validates a draft that passed client checks. It checks availability bounds on a changed placement even if the assignee stays the same. See [resource availability dates](../resources/US-RES-11-availability-dates.md). An unsent draft can also be canceled.
 
 **Code references:**
 

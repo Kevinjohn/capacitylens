@@ -14,7 +14,7 @@ As a company member, I want to filter resources by discipline so that I can focu
 
 ## Acceptance criteria
 
-- **Filter by discipline** appears only when disciplines are enabled and at least one exists; it lists the disciplines in schedule order after **All disciplines**.
+- **Filter by discipline** appears only when disciplines are enabled and at least one exists; it defaults to **All disciplines** and lists the disciplines in schedule order after it.
 - Selecting a discipline shows only the resources in that discipline; **All disciplines** removes the discipline restriction. Other filters still apply.
 
 ## User flow
@@ -48,4 +48,4 @@ flowchart TD
 
 These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. A deleted discipline id can remain in the filter store while the model skips it. The toolbar commits the current draft search with the selection. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity.
 
-**Code references:** [toolbarFilterOptions.ts](../../apps/frontend/src/components/scheduler/toolbarFilterOptions.ts#L16) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L111) · [setToolbarFilters](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L41) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L138) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L81) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L151)
+**Code references:** [toolbarFilterOptions.ts](../../apps/frontend/src/components/scheduler/toolbarFilterOptions.ts#L16) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L111) · [setToolbarFilters](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L41) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L92) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L81) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L151)

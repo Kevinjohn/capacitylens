@@ -12,6 +12,8 @@ As an Owner or Admin, I want to open a preaddressed feedback email so that I can
 
 - With a configured valid feedback address, **Send feedback** opens a mail draft to that address with the subject `CapacityLens feedback`, followed by the build stamp when one is configured. Without a valid address the link is absent.
 
+These values come from the browser build configuration. They remain available on the Diagnostics page when an Admin View as member projection can open it but the live server report is unavailable. See [Copy diagnostics](US-SET-16-diagnostics.md#code-flow).
+
 ## User flow
 
 ```mermaid

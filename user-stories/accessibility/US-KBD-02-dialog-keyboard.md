@@ -29,7 +29,9 @@ flowchart TD
   EXIT -->|Confirm, where available| ACTION["Dialog owner runs the selected action and controls closing"]
   CLOSE --> RETURN["Focus returns where the dialog owner or its live trigger supports it"]
   ACTION -->|Owner closes dialog| RETURN
-  ACTION -->|Refused deletion may leave confirmation open| KEEP_OPEN["Dialog stays open; dismissal may remain blocked"]
+  ACTION -->|Deletion request pending| KEEP_OPEN["Dialog stays open with dismissal blocked while pending"]
+  KEEP_OPEN -->|Refused| RETRY["Read the error, retry or dismiss"]
+  KEEP_OPEN -->|Accepted| CLOSE
 ```
 
 ## Code flow
@@ -38,7 +40,7 @@ flowchart TD
 flowchart TD
   OPEN["Owner opens a Base UI Dialog, AlertDialog or Sheet"] --> OWNER{"Which dialog owns dismissal?"}
   OWNER -->|Trigger-backed primitive| BASE["Primitive focus scope contains focus and restores an available trigger on close"]
-  OWNER -->|FormDialog Escape or regular outside pointer| POLICY["requestClose checks warnOnDirty and live dirtyRef; ignore nested overlay and context clicks"]
+  OWNER -->|FormDialog Escape or regular outside pointer| POLICY["Ignore nested overlay or Ctrl outside presses. Otherwise requestClose checks warnOnDirty and live dirtyRef"]
   POLICY -->|Dirty and warned| KEEP["Publish unsaved-changes notice"]
   POLICY -->|Clean or warning disabled| CLOSE["Call onClose"]
   OWNER -->|FormDialog footer Cancel| CLOSE
@@ -48,8 +50,8 @@ flowchart TD
   OWNER -->|Mobile Sheet or command palette| EXTERNAL["Controlled owner sets open state; no shared custom focus restoration"]
 ```
 
-FormDialog and PersonScheduleSheet provide an explicit `aria-modal` marker for the shell shortcut guard. AlertDialog, mobile Sheet and palette content can still contain focus and use their primitive’s close behavior. Some refused deletions leave the dialog open with dismissal blocked. See [Dismiss after a refused deletion](../GAPS.md#differences-requiring-reconciliation).
+The shell shortcut guard recognizes open dialogs and alert dialogs across portals. The discipline delete confirmation blocks dismissal while the operation is pending. A settled refusal keeps the confirmation open and makes Cancel and Escape available again. See [Delete a discipline](../disciplines/US-DIS-03-delete-discipline-ungroups.md#code-flow).
 
-See [desktop sidebar shortcut](../navigation/US-NAV-22-desktop-sidebar-toggle.md#code-flow) for the marker check.
+See [desktop sidebar shortcut](../navigation/US-NAV-22-desktop-sidebar-toggle.md#code-flow) for the dialog check.
 
 **Code references:** [AlertDialog content](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [ConfirmDialog](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [Mobile Sheet](../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette dialog](../../apps/frontend/src/components/CommandPalette.tsx#L168) · [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [FormDialog close autofocus](../../apps/frontend/src/components/common/dialogs.tsx#L88) · [useFormDialogViewModel](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [Opener restoration](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:32](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)

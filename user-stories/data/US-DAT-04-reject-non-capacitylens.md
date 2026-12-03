@@ -30,13 +30,13 @@ flowchart TD
   file -->|Cannot read or parse| notice["Show a notice before requesting a preview"]
   file -->|Current parsed selection| request["Request the server preview"]
   request --> contract["ImportPreviewsController.store validates the request and uses readRequestDocument to check schema and source rows"]
-  contract -->|Malformed or unsupported| refusal["ImportPreview shows refusal without Continue"]
+  contract -->|Malformed or unsupported| refusal["ImportPreview shows refusal without Replace data"]
   contract -->|Document parsed| access["withActor checks current Owner access"]
   access -->|Refused| refusal
   access -->|Allowed| destination["previewCompanyImport requires a full file, rebinds scope and normalises accepted text before checking destination links and ID collisions"]
   destination -->|Redacted, invalid full data or destination conflict| refusal
   destination -->|Valid| valid["Return read-only preview summary and base revision"]
-  valid --> review["Continue toward confirmed apply"]
+  valid --> review["Choose Replace data to open password confirmation"]
   review --> boundary["ImportsController.store rechecks proof and applyCompanyImport rechecks revision and destination in its transaction"]
 ```
 

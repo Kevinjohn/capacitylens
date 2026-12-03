@@ -38,7 +38,7 @@ flowchart TD
   Render -->|width at most 44 px| Compact["Keep accessible label"]
 ```
 
-The list uses start and duration. The Schedule renders the personal time-off type separately from the company closure band.
+[Planning reads](../REFERENCE.md#planning-reads-and-writes) supply the projected personal absences to both views. The list uses start and duration. The Schedule renders the personal time-off type separately from the company closure band.
 
 **Code references:**
 

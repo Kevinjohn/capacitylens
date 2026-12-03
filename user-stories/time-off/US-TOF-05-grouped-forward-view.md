@@ -30,7 +30,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Entry["/timeoff → CompanyDateRoute waits for company date"] --> Data["TimeOffList reads useActiveScopedData"]
+  Entry["/timeoff → CompanyDateRoute checks company Today"] -->|loading without a date| Load["Show loader"]
+  Entry -->|read failed without a date| Error["Shell shows planning read error"]
+  Entry -->|date available| Data["TimeOffList reads useActiveScopedData"]
   Data --> Groups["buildTimeOffGroups uses configured company week start"]
   Groups -->|ends before week or placeholder hidden| Omit["Omit row from view"]
   Groups -->|missing resource in input| Unknown["Collect in final fallback group"]
@@ -39,6 +41,8 @@ flowchart TD
   Sort --> Show["Render groups; write actions use current permissions"]
   Unknown --> Show
 ```
+
+The page consumes the authorized, role-projected [planning read](../REFERENCE.md#planning-reads-and-writes). The missing-resource group is a defensive branch for incomplete input.
 
 **Code references:**
 

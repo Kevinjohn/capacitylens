@@ -40,9 +40,10 @@ flowchart TD
   PEOPLE -->|Yes| SPLIT["Show Studio and Supplementary sections"]
   PEOPLE -->|No| COMBINED["Render people rows together"]
   GROUP --> KINDS["ResourceListContent renders PlaceholderSection or ExternalResourceSection when each setting allows"]
-  COMBINED --> EMPTY{"Every enabled section empty?"}
-  EMPTY -->|Yes| ACTION["ResourceRows renders empty state, with Add your first resource requiring edit authority"]
-  EMPTY -->|No| ROWS["Render available rows or section-specific empty message"]
+  COMBINED --> EMPTY{"Any visible people?"}
+  EMPTY -->|yes| ROWS["Render available rows or section-specific empty message"]
+  EMPTY -->|no| NOPEOPLE["ResourceRows renders No resources yet"]
+  NOPEOPLE -->|all enabled kinds empty and writer| ACTION["Offer Add your first resource"]
   SPLIT --> ROWS
   KINDS --> ROWS
 ```

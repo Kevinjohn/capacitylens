@@ -43,6 +43,9 @@ flowchart TD
 ```mermaid
 flowchart TD
   Row["ClosureItems Edit for planning writers"] --> Form["ClosureForm prefills opening row"]
+  Form -->|Escape or outside| Dirty{"Draft dirty?"}
+  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
+  Dirty -->|no| Close
   Form -->|Footer Cancel| Close["Dismiss form; a dispatched save may finish"]
   Form --> Check["useEditSubmit runs prepareSave before checking opening row"]
   Check -->|invalid| Field["Field error"]

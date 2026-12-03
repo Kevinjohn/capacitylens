@@ -10,7 +10,7 @@ As a company Owner, I want private client and project names visible only to Owne
 
 ## Acceptance criteria
 
-- An Owner's projected company data includes both real name and code name. Lists may prefer the code name. Admin, Editor and Viewer receive the quoted code name in place of the real name, with the raw code-name field withheld.
+- An Owner's projected company data includes both real name and code name. The Clients and Projects pages show the real name. Clients sorts by the name it shows. Projects sorts by the server’s projected ordering name for the client and project. Admin, Editor and Viewer receive the quoted code name in place of the real name, with the raw code-name field withheld.
 - The browser offers the privileged archived view to Owner and Admin with the effective members:manage grant. The server checks the effective stored role’s capability and projects the rows for that role. An Editor's recovery view shows only recovery identities and applicable parent labels. Private labels use the same role rule. See [Archived records](../REFERENCE.md#archived-records) for archive access and recovery.
 
 ## User flow
@@ -18,7 +18,7 @@ As a company Owner, I want private client and project names visible only to Owne
 ```mermaid
 flowchart TD
   open["Read a private client or project"] --> role{"Effective role?"}
-  role -->|Owner| owner["See both names where shown, with the code name used for lists"]
+  role -->|Owner| owner["See the real name in lists and both fields where shown"]
   role -->|Other role| safe["See the quoted replacement name"]
   open --> archived["Open the archived section if authorised"]
   archived -->|Owner or Admin| full["See role-appropriate archived rows"]

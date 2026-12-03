@@ -11,21 +11,21 @@ As a company member, I want saved planning changes to persist after reload so th
 ## Acceptance criteria
 
 - A committed planning change remains after reload, including in the disposable demo while it is running. The browser reads the server state. Device display preferences have a separate local store.
-- A refused edit shows the reason. A stale edit triggers a reread so the person can review current data. If access is lost, the app stops showing that company's data and checks the session.
-- When a reply is lost or does not establish the outcome, the app rereads the server and asks the person to check the change. It never automatically resends the write. A read failure remains visible and can be retried.
-- A confirmed edit can still be awaiting the read that supplies Undo and Redo. If that read fails, retry it to reconcile the confirmed change.
+- An ordinary refusal reports the error. A stale edit requests a fresh read, and a successful reread can clear the conflict notice. A 401 clears company planning data and checks the session. A 403 alone leaves the previously accepted rows and history in place. A later company-directory check can remove the company if access has ended.
+- When a reply is lost or does not establish the outcome, the app rereads the server and asks the person to check the change. It never automatically resends the write. A read failure remains visible until a successful read. Reload the page to try again.
+- A confirmed edit can still be awaiting the read that supplies Undo and Redo. If that read fails, further writes wait for successful reconciliation.
 
 ## User flow
 
 ```mermaid
 flowchart TD
   edit["Save a planning edit"] -->|Accepted| confirmed["See the edit when the company view is reconciled"]
-  edit -->|Stale write| stale["Review the latest data and the refusal"]
+  edit -->|Stale write| stale["Review the latest data after reconciliation"]
   edit -->|Ordinary refusal| refused["Read the reason"]
-  edit -->|Access lost| lost["Recheck access before opening company data"]
+  edit -->|Sign-in ended| lost["Recheck sign-in before opening company data"]
   edit -->|Outcome unclear| uncertain["Reread the company and check whether the edit is there"]
   confirmed --> reload["Reload → see the committed data"]
-  confirmed -->|Follow-up read fails| retry["Retry the planning read"]
+  confirmed -->|Follow-up read fails| retry["See the read error and reload the page to retry"]
   uncertain -->|Read fails| retry
   stale -->|Read fails| retry
 ```
@@ -39,7 +39,8 @@ flowchart TD
   send --> server["PlanningMutationsController invokes authorized mutatePlanning"]
   server -->|Valid commit| receipt["acceptReceipt validates response and applies rows when its base matches the cache"]
   receipt -->|Accepted| read["Reread with current revision where available; snapshot may carry metadata only"]
-  server -->|Company scope lost| lose["Drop planning scope and revalidate auth"]
+  server -->|401| lose["Drop planning scope and revalidate auth"]
+  server -->|403| forbidden["Report refusal and retain previously accepted rows and history"]
   server -->|409 other than reused ID| stale["Record refusal and reread"]
   stale --> read
   server -->|Ordinary validation or business refusal| refusal["Keep returned message and code"]
@@ -50,7 +51,7 @@ flowchart TD
   uncertain --> read
   read -->|Accepted| settled["Read supplies access, revision, date, history and any changed rows"]
   settled -->|After uncertain write| check["Ask the person to check the change"]
-  read -->|Failed| retry["Show read error and allow retry"]
+  read -->|Failed| retry["Show read error until a successful read"]
   retry --> read
   reload["Page reload creates new page history"] --> snapshot["PlanningController.show reads persisted state for an authorized effective member"]
   snapshot --> settled

@@ -56,10 +56,10 @@ The initial lane gate includes closures even for Time off. The final `openDrawDi
 
 **Code references:** [schedulerRowModel.ts:129](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L129) · [useResourceLaneInteraction.ts:34](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L34) · [SchedulerGridRow.tsx:95](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 
-- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L77)
+- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L72)
 - [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L50)
-- [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L218)
+- [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L166)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L152)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34)

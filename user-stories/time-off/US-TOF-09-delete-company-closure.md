@@ -39,11 +39,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Row["ClosureItems Delete for planning writers"] --> Prompt["ConfirmDialog for selected closure"]
+  Row["ClosureItems Delete for planning writers"] --> Prompt["ConfirmRemoveDialog renders ConfirmDialog for selected closure"]
   Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
-  Prompt -->|confirm| Send["ConfirmRemoveDialog awaits deleteClosure"]
+  Prompt -->|confirm| Send["Confirm action awaits deleteClosure"]
   Send -->|row already missing locally or viewer guard| Close
-  Send --> Commit["closure.delete checks live write access and revision; deleteRows retains one restoration group"]
+  Send -->|row still owned and write allowed| Commit["closure.delete checks live write access and revision; deleteRows retains one restoration group"]
   Commit -->|accepted receipt| Capacity["Close and recompute capacity for remaining closures, absences and working days"]
   Capacity -->|eligible Undo| Restore["Apply the restoration group inverse"]
   Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
@@ -53,7 +53,7 @@ flowchart TD
   Error -->|Cancel or Escape| Close
 ```
 
-[Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers the history control and recovery.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write authority and response recovery. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers the history control and recovery.
 
 **Code references:**
 

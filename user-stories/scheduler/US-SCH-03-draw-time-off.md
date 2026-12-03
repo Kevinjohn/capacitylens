@@ -18,7 +18,7 @@ As an Editor, I want to draw a date range in Time off mode so that I can start a
 - The lane’s work bars do not intercept the time-off draw.
 
 - A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
-- Changing the visible dates, column geometry or lane resource cancels an active draw and removes its preview immediately.
+- Changing the materialized timeline dates, column geometry or lane resource cancels an active draw and removes its preview immediately.
 
 ## User flow
 

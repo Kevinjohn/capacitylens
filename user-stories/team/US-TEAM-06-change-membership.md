@@ -49,8 +49,9 @@ flowchart TD
   row["MemberRow uses manage flag and active status to offer actions"] --> role["MemberConfirmations preselects current role"]
   row --> status["MemberConfirmations shows status confirmation"]
   row -->|needsApproval and manage| approve["createAccessApproval sends teamAccessApi.decideAdmission approve"]
-  approve --> admission["AdmissionDecisionService approves; a suspended membership stays suspended"]
-  admission --> refreshAll["Refresh Members and Waiting for approval"]
+  approve --> admission["AdmissionDecisionService checks live approval authority; a suspended membership stays suspended"]
+  admission -->|Confirmed| refreshAll["Show Access approved and refresh Members and Waiting for approval"]
+  admission -->|Refused or uncertain| approvalError["Show the approval action error"]
   role -->|Save role| check["createRoleMutation skips unchanged roles"]
   status -->|Confirm status| checkStatus["createStatusMutation skips unchanged status"]
   check -->|Changed| roleApi["teamAccessApi.changeMemberRole sends role request"]
@@ -60,7 +61,9 @@ flowchart TD
   trx --> access["Validate target and run authorised Access Control change"]
   access -->|Unchanged direct request| same["Return current role or status"]
   access -->|Role changed| persist["Advance planning revision and write audit"]
-  access -->|Status changed| reset["Clear member sign-in observation"]
+  access -->|Suspended| revoke["Account Kit revokes all target sessions in this transaction"]
+  access -->|Restored| reset["Clear member sign-in observation"]
+  revoke --> reset
   reset --> persist
   access -->|Refused| denied["Show refusal"]
   persist --> complete["Show success and refresh member directory"]

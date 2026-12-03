@@ -38,7 +38,7 @@ flowchart TD
   Work -->|tracked Days or Blocks| Counted["AllocationScheduleFields shows Start Date, Days over and the Ends date hint. Days also shows Days of work"]
 ```
 
-`useVisibleStartDate` falls back to a materialised date when the live geometry cannot supply one and then to `ui.originDate` if no materialised date exists. Time off + is absent for external rows. This flow ends at form initialization. [US-ALL-01](../allocation/US-ALL-01-create.md) and [US-TOF-01](../time-off/US-TOF-01-book-time-off.md) trace persistence and dismissal.
+`useVisibleStartDate` uses the geometry and live scroll position when the viewport element exists. With no viewport element it tries the first materialised date. If the selected lookup supplies no date, it uses `ui.originDate`. Time off + is absent for external rows. This flow ends at form initialization. [US-ALL-01](../allocation/US-ALL-01-create.md) and [US-TOF-01](../time-off/US-TOF-01-book-time-off.md) trace persistence and dismissal.
 
 **Code references:**
 

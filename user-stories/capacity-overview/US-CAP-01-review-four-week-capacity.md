@@ -18,9 +18,9 @@ As a company member, I want to compare available capacity across the selected we
 - **Ledger** and **Load curve** switch the cell display; Ledger is the default. Each shows the same capacity and remains accessible to assistive technology.
 - **Tentative**, **Has availability** and **Totals** change the displayed demand, people or weekly summary; they default to on, off and off respectively.
 - **Has availability** keeps people with at least a quarter day free in any displayed period and placeholders with positive demand. **Totals** combines the precise hours of people who pass the filter, including people in collapsed groups, before formatting.
-- With disciplines enabled, people are grouped by discipline, and people without one appear under **Unassigned**; with disciplines off, people appear under **Overall**. Either fallback splits into **Studio** and **Supplementary** when an active Supplementary person exists. Every group can be collapsed.
+- With disciplines enabled, people are grouped by discipline, and people without one appear under **Unassigned**; with disciplines off, people appear under **Overall**. Either fallback splits into **Studio** and **Supplementary** when an active Supplementary person exists. Each group heading collapses or expands its rows. When the table region is focused, Left and Right scroll it horizontally.
 - Active placeholders appear under **Unassigned demand** only when placeholders are enabled. External, archived and deleted resources are excluded.
-- With Blocks scheduling input, the page shows **Overview needs measured capacity** instead of the table.
+- With Blocks scheduling input, the page shows **Overview needs measured capacity** instead of the table. The Overview toolbar remains available above the explanation.
 - Owners and Admins set Settings → **Overview access** to Admins, Admins & Editors or Everyone; the default is Admins. Owners and Admins always have access.
 
 ## User flow
@@ -56,16 +56,23 @@ flowchart TD
   View -->|Hours or Days| Table["CapacityTable shows filtered Ledger or Load curve"]
   Table -->|no matching rows| Empty["Show No people match this view."]
   Table -->|Totals enabled| Totals["buildPeriodTotals aggregates filtered people, including collapsed groups"]
+  Table -->|toggle group| Collapse["CapacityTable updates local collapsedGroups and CapacityTableBody hides or shows group rows"]
+  Table -->|Left or Right in table region| Scroll["CapacityTable scrolls the focused region horizontally"]
   Table -->|eligible avatar| Sheet["usePersonScheduleDrawer → US-SCH-20"]
+  View --> Controls["OverviewToolbar updates local view state"]
+  Controls --> View
 ```
 
-The horizon covers the remainder of the company week and subsequent full weeks. Has availability and Totals start off. `buildPlanningCapacity` derives daily figures from confirmed planning data and company Today. `buildCapacityOverviewModel` groups the figures into the selected weeks and applies the availability filter. Horizon and Tentative changes recalculate those periods locally. Tentative toggles between all load and confirmed/completed load. Free capacity rounds down and overload rounds up to quarter days using eight hours per day. Overview access is a page-visibility setting. The avatar path continues in [US-SCH-20](../scheduler/US-SCH-20-person-schedule-drawer.md).
+The horizon covers the remainder of the company week and subsequent full weeks. Has availability and Totals start off. `buildPlanningCapacity` derives daily figures from confirmed planning data and company Today. `buildCapacityOverviewModel` groups the figures into the selected weeks and applies the availability filter. Horizon and Tentative changes recalculate those periods locally. Tentative toggles between all load and confirmed/completed load. Free capacity rounds down and overload rounds up to quarter days using eight hours per day. Overview access is a page-visibility setting. The page consumes the authorized, role-projected [planning read](../REFERENCE.md#planning-reads-and-writes). The Settings control sends a company setting write; the server checks Owner or Admin authority for this field and commits it through the [company settings path](../REFERENCE.md#company-setting-writes). The avatar path continues in [US-SCH-20](../scheduler/US-SCH-20-person-schedule-drawer.md).
 
 **Code references:**
 
 - [CompanyDateRoute](../../apps/frontend/src/router.tsx#L101)
 - [Planning read notice](../../apps/frontend/src/data/planning/planningNotices.ts#L27)
 - [router.tsx](../../apps/frontend/src/router.tsx#L120)
+- [OverviewToolbar](../../apps/frontend/src/components/capacity-overview/OverviewToolbar.tsx#L23)
+- [Overview access field](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L36)
+- [Overview access write authority](../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L39)
 - [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
 - [capacity.ts](../../packages/shared/src/lib/capacity.ts#L182)
 - [CapacityOverviewView.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewView.tsx#L17)

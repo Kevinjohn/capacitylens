@@ -49,6 +49,9 @@ flowchart TD
   Row["ResourceActions + in Time off mode"] -->|non-external, visible left edge| Form
   Draw["Time off lane gesture → openDrawDialog"] -->|allowed start| Form
   Draw -->|blocked or cancelled| Noop["No form or request"]
+  Form -->|Escape or outside| Dirty{"Draft dirty?"}
+  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
+  Dirty -->|no| Dismiss
   Form -->|Footer Cancel| Dismiss["Dismiss form; a dispatched save may finish"]
   Form --> Check["useEditSubmit runs prepareTimeOffSave"]
   Check -->|invalid| Field["Field error, draft stays open"]
@@ -61,7 +64,7 @@ flowchart TD
   Commit -->|lost or invalid reply| Unknown["Canonical read may show entry; reset history without replay"]
 ```
 
-**Save** is disabled while pending. Footer **Cancel** stays enabled and dismisses the form. A dispatched write can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the shared transaction and refresh outcomes. [Lane drawing](../scheduler/US-SCH-03-draw-time-off.md) and [row quick-create](../scheduler/US-SCH-17-row-quick-create.md) trace the Schedule entry. The repeat path continues in [US-TOF-07](US-TOF-07-repeat-time-off.md).
+**Save** and the editors, including Repeat controls, are disabled while pending. Footer **Cancel** stays enabled and dismisses the form. A dispatched write can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the shared transaction and refresh outcomes. [Lane drawing](../scheduler/US-SCH-03-draw-time-off.md) and [row quick-create](../scheduler/US-SCH-17-row-quick-create.md) trace the Schedule entry. The repeat path continues in [US-TOF-07](US-TOF-07-repeat-time-off.md).
 
 **Code references:**
 

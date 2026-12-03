@@ -40,6 +40,7 @@ flowchart TD
   Release -->|no different target| Other["Same-row branch"]
   Send --> Pending["applyPendingVisualOverlay draws the proposed destination while pending"]
   Send --> Commit["commit checks live write access and revision. The reassignment handler resolves target and load, then calls writeEntity"]
+  Commit -->|access or revision refusal| Error["Shared planning flow owns refusal and refresh"]
   Commit -->|Prepare the candidate and validate entity rules| REFS["assertAllocationRefs checks the placeholder against the effective project"]
   REFS -->|effective project mismatch| Refuse["Refuse reassignment; preserve original dates and resource"]
   REFS -->|Binding allowed| FURTHER["Check placement bounds, then start-day and absence rules before writing, as in SCH-06"]

@@ -38,7 +38,8 @@ flowchart TD
   PAGE["DisciplineRoute enables page. DisciplineList DeleteButton opens ConfirmDialog"] --> CHOICE{"Confirmation action"}
   CHOICE -->|Cancel before confirmation| CLOSE["Dismiss dialog"]
   CHOICE -->|Delete| SEND["ConfirmRemoveDialog → deleteDiscipline → sendPlanningIntent catalogue.delete"]
-  SEND --> SERVER{"mutatePlanning checks planning authorization, revision and scoped discipline"}
+  SEND -->|Local write guard or row missing| CLOSE
+  SEND -->|Dispatched| SERVER{"mutatePlanning checks planning authorization, revision and scoped discipline"}
   SERVER -->|refused or unconfirmed| ERROR["Show notice. Return the open confirmation to idle"]
   ERROR -->|Retry| SEND
   ERROR -->|Cancel or Escape| CLOSE

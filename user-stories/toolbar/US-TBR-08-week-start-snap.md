@@ -49,7 +49,7 @@ Free-scroll snapping defaults on and has an internal test override. Programmatic
 
 **Code references:**
 
-- [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L199)
+- [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L150)
 - [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L148)
 - [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L203)
 - [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L263)

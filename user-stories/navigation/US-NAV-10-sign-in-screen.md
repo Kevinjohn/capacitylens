@@ -19,7 +19,7 @@ As a person with an existing password, I want to sign in so that I can reach the
 | Email    | Email input    | Initially blank with email autofill and initial focus when enabled. Required valid normalized address up to 254 UTF-8 bytes                                                                            |
 | Password | Password input | Initially blank with current-password autofill. Required. The browser rejects submission above 256 UTF-16 code units and shows feedback. The server verifies the password against the sign-in identity |
 
-- Before the first identity exists the screen shows only the setup-link notice: no Email, Password, **Sign in** or **Forgot password?**, since nobody can sign in yet.
+- Before the first identity exists, the sign-in card offers setup-link guidance in place of its credential and password-recovery controls.
 - **Sign in** is disabled while busy. Validation, sign-in refusal, rate limit and server or network failures can leave an error on the form and allow another attempt.
 - Successful credential submission reloads the page for a new session check. An unconfirmed email address, missing admission or membership, or required first-company setup opens the corresponding step before company content.
 - A session ends after 14 days without use or 90 days after sign-in. Signing in still accepts an existing password; the common-password and account-context screening applies when setting a new one.
@@ -30,7 +30,9 @@ As a person with an existing password, I want to sign in so that I can reach the
 
 ```mermaid
 flowchart TD
-  ENTER["Enter Email and Password on the sign-in screen"] --> SUBMIT["Select Sign in"]
+  OPEN{"Is there an existing sign-in identity?"} -->|Setup link needed| NOTICE["Read the setup-link guidance"]
+  OPEN -->|Sign in available| ENTER["Enter Email and Password on the sign-in screen"]
+  ENTER --> SUBMIT["Select Sign in"]
   ENTER -->|Need an account? Create one, when offered| CREATE["Create an account without an invitation"]
   SUBMIT -->|Invalid input, credential refusal, rate limit or request failure| ERROR["Read the form error and try again"]
   SUBMIT -->|Follow-up failed after session creation| POSTERROR["A form error can still appear after sign-in was registered"]
@@ -48,20 +50,22 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  FORM["SignInScreen renders SignInForm"] -->|allowOpenSignUp and no setup needed| TOGGLE["ModeToggle offers SignUpForm"]
+  VIEW{"SignInGate passes needsSetup to SignInScreen"} -->|Setup link needed| NOTICE["SignInNotices shows setup-link guidance"]
+  VIEW -->|Sign in available| FORM["SignInView renders SignInForm"]
+  FORM -->|allowOpenSignUp| TOGGLE["ModeToggle offers SignUpForm"]
   FORM --> VALID{"PasswordForm and usePasswordSignIn check input"}
   VALID -->|Invalid| ERROR["Show associated sign-in error"]
   VALID -->|Allowed| API["authApi.signIn.email posts credentials"]
   API -->|Transport failure| ERROR
   API --> SERVER["SessionController.store validates input and calls SessionService.signIn"]
   SERVER -->|Invalid or refused| ERROR
-  SERVER --> KIT["SessionService.signIn delegates to PasswordSignInService.signInWithPassword, which calls Account Kit with the raw web guard"]
+  SERVER --> KIT["SessionService.signIn delegates to PasswordSignInService.signInWithPassword, which calls Account Kit authentication.login with signIn.session.forRequest()"]
   KIT -->|Credential refusal or rate limit| ERROR
   KIT -->|Sign-in registered| ACTOR["Limited withActor verifies actor, optionally observes member sign-in and builds user response"]
   ACTOR -->|Follow-up failed after creating session| ERROR
   ACTOR -->|Accepted| RELOAD["SignInGate onSignedIn reloads document"]
   RELOAD --> BOOT{"AuthProvider boot query calls fetchAuthStatus"}
-  BOOT -->|Signed out| FORM
+  BOOT -->|Signed out| VIEW
   BOOT -->|Read could not be resolved| RETRY["AuthError offers Try again"]
   RETRY --> BOOT
   BOOT -->|Limited gate| LIMITED["Render AccessScreen"]

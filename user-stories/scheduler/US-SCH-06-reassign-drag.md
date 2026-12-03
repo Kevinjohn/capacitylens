@@ -48,7 +48,7 @@ flowchart TD
   Dates -->|calendar preflight fails| Notice["Show working-day drop error; no request"]
   Dates -->|accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
   Send --> Pending["applyPendingVisualOverlay projects destination and dates. Model visibility still applies"]
-  Send --> Commit["commit checks live access and revision; executePlanningIntent reconciles target load"]
+  Send --> Commit["commit checks live access and revision; AllocationIntentService.reassign reconciles target load"]
   Commit --> Verify["writeEntity checks target project binding, working day, start absence and availability bounds"]
   Verify -->|accepted receipt| Done["Show reassignment notice and any advisory"]
   Verify -->|Validation refusal| Error["Refuse the whole move. Caller can display the reason"]
@@ -56,7 +56,7 @@ flowchart TD
   Commit -->|lost or invalid reply| Unknown["Canonical read can show complete reassignment; no replay"]
 ```
 
-The client preflight checks the effective working day. The server also checks whether the start conflicts with personal time off or a company closure, whether scheduled dates fall within availability bounds, and whether project binding permits the assignment. The change is one transaction.
+The client preflight checks the effective working day. The server also checks whether the start conflicts with personal time off or a company closure, whether scheduled dates fall within availability bounds, and whether project binding permits the assignment. The change is one transaction. An external destination carries zero hours. In Hours or Days, moving zero-hour work to a tracked resource uses the target’s scheduled hours on the new start, or eight hours when that day has no scheduled hours.
 
 [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) distinguishes a refusal, an unconfirmed write, a response discarded after a context switch and an accepted receipt whose follow-up read failed. An advisory or move notice can appear with that read error. See [planning error recovery](../navigation/US-NAV-04-persist-error-banner.md) for alert and caller-notice branches.
 

@@ -17,7 +17,7 @@ As an Editor, I want to add a client with a name and preset colour so that proje
 | Code name     | Text field      | Owner only; shown and required when Use code name is on; initially blank; up to 100 characters after normalization |
 | Colour        | Preset swatches | Defaults to client colour #2d75da                                                                                  |
 
-- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 
 ## User flow
 
@@ -57,7 +57,7 @@ flowchart TD
 - [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [FormButtons](../../apps/frontend/src/components/common/FormButtons.tsx#L17)
 - [typed planning actions](../../apps/frontend/src/store/typedPlanningActions.ts#L179)
-- [catalogue intent builder](../../apps/frontend/src/data/planning/planningIntents.ts#L425)
+- [catalogue intent builder](../../apps/frontend/src/data/planning/planningIntents.ts#L398)
 - [CatalogueIntentService.save](../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 - [Restricted fields](../../apps/backend/app/services/planning/restricted_fields.ts#L21)

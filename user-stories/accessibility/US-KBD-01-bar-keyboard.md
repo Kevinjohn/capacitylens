@@ -28,7 +28,7 @@ flowchart TD
   INSPECT -->|Writer presses Left or Right, with optional Alt or Shift| NUDGE{"Move or resize allowed?"}
   NUDGE -->|Blocked or unchanged| STAY["Bar remains unchanged; applicable warning appears"]
   NUDGE -->|Acknowledged| CHECK["Updated bar can receive focus; days-mode cap can be announced"]
-  NUDGE -->|Refused or unconfirmed| ERROR["See the planning problem and check current data before retrying"]
+  NUDGE -->|Refused or unconfirmed| ERROR["View the outcome when shown. Refreshed data can return silently after a conflict"]
 ```
 
 ## Code flow
@@ -44,7 +44,7 @@ flowchart TD
   calc -->|Blocked or unchanged| skip["No write; show the applicable warning"]
   calc -->|Changed and valid| save["saveKeyboardGesture calls updateAllocation with dates and rescaled hours for Days-mode resize"]
   save -->|Changed| focus["Report a cap if needed; restore focus if still mounted in the same company; announce capacity once settled"]
-  save -->|Refused or unconfirmed| failure["Show the error or shared planning recovery"]
+  save -->|Refused or unconfirmed| failure["Shared planning recovery handles conflicts and 403. Other rejections can raise a caller notice"]
 ```
 
 **Code references:** [ResourceLane.tsx:34](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34) · [AllocationBar.tsx:28](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L28) · [AllocationBar.tsx:113](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L113) · [AllocationBar.tsx:153](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L153) · [useAllocationGesture.ts:451](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L451) · [useAllocationGesture.ts:362](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L362) · [useAllocationGesture.ts:398](../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L398)

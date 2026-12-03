@@ -16,8 +16,8 @@ As an invited person, I want to create my sign-in from an invitation so that I c
 | Password | Password input | Required and initially blank. 15–128 Unicode code points.                             |
 
 - **Accept invitation** uses the fixed email from the invitation and is disabled during submission. An existing account keeps the form open with a message to sign in. A password that is too common, or contains the full invited email address, an email local part of at least four Unicode characters or the product name, keeps the form open with the server's reason. Invalid or expired link and an unconfirmed submission each offer **Go to App**.
-- Acceptance confirms the email and records invitation evidence. An ordinary company invitation creates the scoped membership with the invited role and records the inviting Owner or Admin's approval in the same transaction, so the person opens company data straight away. An operator invitation, or one whose inviter could no longer send it (demoted, suspended or no longer admitted), leaves the person to [request admission](../team/US-TEAM-05-request-admission.md).
-- An invitation without a company creates no membership. On an empty installation, the eligible bootstrap identity continues to [company setup](../navigation/US-NAV-14-company-picker-setup.md), which grants Owner. If a company already exists, an unscoped operator invitation can display that company in the preview. For access the person still needs admission and [Join company](US-ACCOUNT-09-limited-access.md) if they have no membership.
+- Acceptance confirms the email and records invitation evidence. A company invitation creates the scoped membership with the invited role in the acceptance transaction. It also records approval if the inviting Owner or Admin still has authority and meets the admission rules. A missing or no-longer-eligible inviter leaves the new member to [request admission](../team/US-TEAM-05-request-admission.md). Even with approval, an address subject to a domain refusal cannot enter the company.
+- The server can consume multiple live invitations for the same address during acceptance. Membership effects follow each invitation’s stored scope. An invitation without a company creates no membership. On an empty installation, the eligible bootstrap identity continues to [company setup](../navigation/US-NAV-14-company-picker-setup.md), which grants Owner. If a company already exists, an unscoped operator invitation can display that company in the preview. For access the person still needs admission and [Join company](US-ACCOUNT-09-limited-access.md) if they have no membership.
 - An accepted response continues to the app's session check. If acceptance succeeded but sign-in did not, sign in with the new password.
 
 ## User flow
@@ -47,8 +47,9 @@ flowchart TD
   kit -->|Expired or invalid| invalid["Show link error and Go to App"]
   kit -->|E_EMAIL_IN_USE| existing["Keep form with sign-in message"]
   kit -->|Other ordinary refusal| field
-  kit -->|Stored scope is a company| membership["Access Control grants membership; recordInvitationAccepted writes audit and advances planning revision in the transaction"]
-  kit -->|No stored company scope| session["Try signInWithPassword"]
+  kit --> evidence["For each live invitation consumed for this address, record evidence or claim the matching bootstrap approval; an eligible inviter can supply approval"]
+  evidence -->|Stored scope is a company| membership["Access Control grants membership; recordInvitationAccepted writes audit and advances planning revision in the transaction"]
+  evidence -->|No stored company scope| session["After acceptance commits, try signInWithPassword"]
   membership --> session
   session -->|Session created, HTTP 201| reload["Client navigates to root and checks session"]
   session -->|Sign-in failed, HTTP 202| reload

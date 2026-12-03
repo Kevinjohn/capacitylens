@@ -10,7 +10,7 @@ As a person who has forgotten my password, I want to know whether I can request 
 
 ## Acceptance criteria
 
-- **Forgot password?** appears when the session check returns a 401 advertising reset-email availability. Selecting it reveals the **Email** field and **Email reset link**. See [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md) for the request, reset fields and outcomes.
+- **Forgot password?** appears in password sign-in when the session check returns a 401 advertising reset-email availability. Before the first identity exists, setup guidance replaces password sign-in. Switching to Create account also hides the reset link. Selecting it reveals the **Email** field and **Email reset link**. See [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md) for the request, reset fields and outcomes.
 
 ## User flow
 
@@ -25,9 +25,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  source["SessionService.readSession returns reset-email availability in the signed-out 401; readAuthResponse parses it"] --> flag["SignInScreen reads the reset-email availability flag"]
-  flag -->|Enabled| form["Render ForgotPassword and open the request form on activation"]
-  flag -->|Unavailable| skip["Omit the control"]
+  source["SessionService.readSession returns reset-email availability in the signed-out 401; readAuthResponse parses it"] --> flag["SignInView checks the setup state, selected mode and reset-email availability"]
+  flag -->|Identity exists, password mode and reset email enabled| form["Render ForgotPassword and open the request form on activation"]
+  flag -->|Setup guidance, Create account or reset email disabled| skip["Omit the control"]
 ```
 
 The form continues with [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md#code-flow).

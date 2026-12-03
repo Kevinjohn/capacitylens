@@ -37,12 +37,12 @@ flowchart TD
   Text --> Parse["parseAllocationIntentDraft → parseOptionalTask"]
   Retain --> Parse
   Parse -->|invalid| Field["Task field error"]
-  Parse -->|valid| Diff["Task text, or null for an explicit visible clear in an edit"]
+  Parse -->|valid| Diff["Draft carries normalized Task text or null for an empty value"]
   Diff -->|unchanged edit| Close["Close without dispatch"]
-  Diff -->|changed| Commit["Scoped planning mutation authorizes and validates before persistence"]
+  Diff -->|create or changed edit| Commit["Scoped planning mutation authorizes and validates before persistence"]
   Commit -->|accepted receipt| Display["AllocationBar includes Task in its accessible name and popover when enabled"]
   Commit -->|refused| Error["Form error; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read verifies saved value without replay"]
+  Commit -->|lost or invalid reply| Unknown["Canonical read lets the user check the value without replay"]
 ```
 
 Save follows the [create](US-ALL-01-create.md) or [edit](US-ALL-02-edit.md) validation and placement path. Cancel discards the unsent Task change.

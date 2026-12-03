@@ -13,11 +13,37 @@ of every implementation guarantee.
 | Planning read refusal copy                          | A read failure identifies the operation and lets the person decide how to recover.                                       | [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L29) selects the write-refusal notice for a 403 from a read, when the error does not drop planning scope. See [Read the planning error](navigation/US-NAV-04-persist-error-banner.md).                                                                                                                                                                                |
 | Diagnostics error body                              | [API errors](../DECISIONS.md#accounts-admission-and-security) use `{ errors: [{ code, message }] }`.                     | [Diagnostics' 503](../apps/backend/app/exceptions/diagnostics_unavailable_exception.ts#L9) sends a flat server report the diagnostics screen can display. The guide and [story](settings/US-SET-16-diagnostics.md) document this observed exception. The standing contract still needs reconciliation.                                                                                                                                              |
 | Edit an allowed field on a private row              | [Private names](../DECISIONS.md#data-and-company-separation) stay protected while another permitted field can be edited. | The [projection](../packages/shared/src/domain/privateNames.ts#L65) adds quotes to a private code name. [Client Save](../apps/frontend/src/components/clients/ClientForm.tsx#L95) and [Project Save](../apps/frontend/src/components/projects/ProjectForm.tsx#L170) validate the disabled projected Name with the 100-character name limit. A valid 99- or 100-character code name can block the form before the server receives the edit.          |
-| Sidebar shortcut while a dialog is open             | The [sidebar shortcut](../DECISIONS.md#product) yields while any dialog is open.                                         | The [shortcut guard](../apps/frontend/src/lib/shortcutFilters.ts#L18) queries open elements marked `aria-modal="true"`. Some [alert dialogs](../apps/frontend/src/components/ui/alert-dialog.tsx#L53) and the [palette dialog](../apps/frontend/src/components/CommandPalette.tsx) can lack that marker, leaving the shortcut available outside their text-entry controls.                                                                          |
 | Palette resource jump and collapsed fallback groups | Selecting a resource in the palette should reveal its row in Schedule.                                                   | The [row jump](../apps/frontend/src/store/slices/schedulerSlice.ts#L125) opens a discipline or the literal fallback `none`. [Schedule grouping](../apps/frontend/src/components/scheduler/schedulerModel.ts#L130) uses other fallback group IDs. When such a group is collapsed, the row can remain absent from the [scroll targets](../apps/frontend/src/components/scheduler/useSchedulerGridVirtualization.ts#L81).                              |
 | Placeholder assignment copy                         | The form should describe the actual project choices.                                                                     | [Allocation target fields](../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx) can show **Placeholder — locked to its bound project** for an unbound placeholder. Without a bound project, the [project options](../apps/frontend/src/components/scheduler/allocationDialogSelection.ts) follow the ordinary choice rules.                                                                                                        |
 
 ### Further behaviour to reconcile
+
+- **Some allocation errors have no matching focus target.** The field-error convention associates
+  an inline failure with its control. The
+  [allocation preflight](../apps/frontend/src/components/scheduler/allocationSubmit.ts#L153)
+  can report `startDate`, while the date controls use `dates` as their error key. The
+  [focus hook](../apps/frontend/src/hooks/useFieldError.ts#L34) does not fall back to the
+  alert for an unmatched non-null key. The alert is displayed, but the date control is not
+  marked or focused for that refusal. A resource failure can also lack a rendered picker when
+  the create form uses a fixed resource. Reconcile these mappings with the field-focus contract.
+
+- **A replacement invitation fragment can be missed while signed in.**
+  [The browser-link decision](../DECISIONS.md#adonisjs-framework-departures) requires removing
+  the fragment even when the invitation page is already open. The
+  [signed-in invitation gate](../apps/frontend/src/auth/SignedInInvitationGate.tsx#L48)
+  captures its first token once. Unlike the signed-out invitation route, it has no fragment-change
+  listener. A same-document replacement can retain the original checked token and leave the new
+  fragment in the address bar. Reconcile this signed-in path with the decision.
+
+- **Removing a working day can remove its ordinary allocation load from capacity figures.**
+  [Scheduling invariants](../DECISIONS.md#scheduling-invariants) say narrowing a working pattern
+  leaves existing allocations in place so the resulting over-capacity remains visible. The
+  [availability rule](../packages/shared/src/lib/capacity/availability.ts#L135) sets availability
+  to zero on a removed weekday, and the
+  [load rule](../packages/shared/src/lib/capacity/primitives.ts#L75) excludes ordinary allocation
+  load on that day too. The booking stays stored and visible, but a removed working day alone
+  does not create an over-capacity marker. Reduced hours on a retained working day can still do so.
+  Reconcile that distinction with the standing rule.
 
 - **Planning conflicts can disappear.** The [planning cache](../apps/frontend/src/data/planning/planningCache.ts#L546)
   records a 409 refusal and starts a fresh read. The [notice rules](../apps/frontend/src/data/planning/planningNotices.ts#L4)
@@ -80,6 +106,11 @@ of every implementation guarantee.
   progress. See [Switch draw mode](toolbar/US-TBR-05-draw-mode.md).
 
 ## Resolved catalogue gaps
+
+- **Sidebar shortcut with an open dialog — resolved.** The
+  [shortcut guard](../apps/frontend/src/lib/shortcutFilters.ts#L18) recognises
+  dialog and alert-dialog roles unless marked `aria-modal="false"` or `data-closed`.
+  The earlier gap that required `aria-modal="true"` is superseded by this implementation.
 
 - **Password-context wording — clarified.** The
   [account decision](../DECISIONS.md#accounts-admission-and-security) now specifies a local part

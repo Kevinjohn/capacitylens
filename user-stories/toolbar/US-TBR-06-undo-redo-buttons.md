@@ -53,10 +53,14 @@ flowchart TD
   CTRL -->|Valid| SERVICE["runPlanningHistoryStep enters withActor. stepPlanningHistory checks access, mutation identity and revision"]
   SERVICE --> PICK["PlanningHistoryService.readHistory checks ownership and revision and filters unusable entries; PlanningService selects the stored intent"]
   PICK -->|Success| COMMIT["Commit rows, audit and revision; writeHistory timestamps the new entry; return projected receipt"]
-  PICK -->|ValidationRefusalException or nonexcluded PlanningOperationException| CLEANUP["Roll back the actor transaction. Check live planning access and delete only exact matching ownership and revision in a new transaction"]
-  PICK -->|Empty or other refusal| REFUSE["Return step refusal"]
-  SERVICE -->|Stale or reused identity, or other ineligible refusal| REFUSE
-  CLEANUP --> REFUSE
+  PICK -->|Step refuses| ROLLBACK["Roll back the actor transaction"]
+  SERVICE -->|Access, identity, revision or other refusal| ROLLBACK
+  ROLLBACK --> WHICH{"ValidationRefusalException or nonexcluded PlanningOperationException?"}
+  WHICH -->|No| REFUSE["Return step refusal"]
+  WHICH -->|Yes| CLEANUP["Run abandonPlanningHistory in a new actor transaction. Resolve live access and delete only matching ownership and revision"]
+  CLEANUP -->|Cleanup resolves| REFUSE
+  CLEANUP -->|Cleanup rejects| CLEANERR["Return cleanup failure after the step rolled back"]
+  CLEANERR --> CACHE
   COMMIT --> ACK["acceptReceipt applies eligible rows then attempts canonical read for availability"]
   ACCESS -->|401| AUTH["Drop planning scope and recheck sign-in"]
   ACCESS -->|Other definite refusal| CACHE["Client reconciles history availability"]

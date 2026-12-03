@@ -37,9 +37,9 @@ flowchart TD
 flowchart TD
   OPEN["SchedulerToolbar owns useToolbarSearch and Show filters mounts SchedulerToolbarFilters"] --> INPUT{"Search people input event"}
   INPUT -->|Paste would exceed 256 UTF-16 units| ERROR["rejectOverlongQueryPaste prevents paste and FieldError appears"]
-  INPUT -->|Change accepted, including clear| DRAFT["useToolbarSearch.changeSearch updates draft, clears error and starts a 180 ms timer"]
+  INPUT -->|Change accepted, including clear| DRAFT["SchedulerToolbarFilters clears its field error. useToolbarSearch.changeSearch updates the draft and starts a 180 ms timer"]
   DRAFT --> TIMER{"Pending search outcome"}
-  TIMER -->|Timer fires with same filter object| COMMIT["setFilters commits search"]
+  TIMER -->|Timer fires before cancellation| COMMIT["setFilters commits search"]
   TIMER -->|Another toolbar filter changes| BOTH["setToolbarFilters cancels timer and commits patch with draft search"]
   TIMER -->|Clear Filters, external filter replacement or company change| CANCEL["Cancel pending search and reset draft from current filters"]
   COMMIT --> MATCH["createAllocationFilters.resourceVisible folds and matches display name, stored name and job title"]
@@ -52,7 +52,7 @@ Closing the filter row leaves the toolbar and its pending timer mounted.
 
 ### How Schedule applies filters
 
-The in-memory filters apply to Schedule for every reader, including Viewer and View as member.
+The in-memory filters apply to Schedule for every reader, including Viewer and View as member. Search starts blank in a fresh company scope. Whitespace at the ends of the committed query is ignored.
 
 - [`createAllocationFilters`](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L66) checks enabled resource kinds, search and a still-valid discipline. Its allocation predicate checks the client/project or activity lens plus **Tentative**.
 - [`createRowBuilder`](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L155) matches bars across the materialised timeline. A row with a matching bar shows matching work. If a lens has no matching bar on a row, [`buildSchedulerModel`](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L206) hides it unless **Show unallocated** is enabled. Retained rows are dimmed and can show other in-timeline bars allowed by **Tentative**.

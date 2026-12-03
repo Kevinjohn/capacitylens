@@ -16,7 +16,8 @@ As an Editor, I want to edit an activity name, kind or project so that its catal
 | Kind    | Segmented choice | Current kind prefilled; options in order: Internal, All projects, Project-specific                                                                                                                                                    |
 | Project | Picker           | Shown and required for Project-specific. Offers active projects, labeled with the client where available. The supplied archived or missing current reference appears as a disabled fallback. Changing to another kind clears Project. |
 
-- **Save** is disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- **Save** and the editors are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
+- Switching away from All projects clears explicit project attribution on linked allocations. A change that would violate a linked placeholder’s project binding is refused.
 - If the kind changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt declines the confirmed resend and keeps the draft open.
 
 ## User flow
@@ -25,6 +26,9 @@ As an Editor, I want to edit an activity name, kind or project so that its catal
 flowchart TD
   Open["Open Edit activity"] --> Form["Change the permitted fields"]
   Form -->|Footer Cancel| Close["Dismiss the form; a dispatched save may finish"]
+  Form -->|Escape or outside| Dirty{"Form dirty?"}
+  Dirty -->|yes| Warn["See unsaved-changes warning and keep the form open"]
+  Dirty -->|no| Close
   Form -->|Save| Save["Check inputs and opening values"]
   Save -->|invalid| Field["Read the field error and keep the draft"]
   Save -->|stale| Reopen["Reopen the form to edit current values"]
@@ -35,9 +39,9 @@ flowchart TD
   Consent -->|Save change| Recheck{"Can the confirmed change still be saved?"}
   Recheck -->|no| Recover["See the refusal; reopen a stale edit"]
   Recheck -->|accepted| Done
-  Recheck -->|unconfirmed response| Unknown
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
+  Recheck -->|unconfirmed response| Unknown
 ```
 
 ## Code flow
@@ -46,6 +50,9 @@ flowchart TD
 flowchart TD
   Open["ActivityList opens ActivityForm from Edit"] --> Action{"Form action"}
   Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
+  Action -->|Escape or outside| Dirty{"Form dirty?"}
+  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
+  Dirty -->|no| Close
   Action -->|Save| Prepare["useEditSubmit runs prepareSave and checks opening updatedAt"]
   Prepare -->|invalid| Field["Mark field; retain draft"]
   Prepare -->|stale| Stale["Ask member to reopen the form"]
@@ -58,9 +65,11 @@ flowchart TD
   Commit -->|resulting kind allows attribution| Check{"Activity kind changed?"}
   Attribution --> Check
   Check -->|yes| Consent["PlanningService checks restoration consent before committing"]
-  Check -->|no| Done["Close after accepted receipt; show projected update"]
-  Consent -->|accepted| Done
+  Check -->|no| Result["Reconcile the write through the planning cache"]
+  Consent -->|no confirmation needed, or confirmed resend commits| Result
   Consent -->|declined or refused| Keep["Keep the draft open"]
+  Result -->|accepted receipt| Done["Close and show projected update"]
+  Result -->|unconfirmed| Unknown["Refresh canonical state; keep draft open with the error"]
 ```
 
 [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. The active list excludes hidden ancestry. Changing Project or leaving Project-specific clears the local phase immediately, even if you return to the original Project and Kind. A name-only edit preserves it. [Restoration consent](../REFERENCE.md#restoration-consent) covers the counted prompt, rollback, recheck and clearing history on an actual kind change.

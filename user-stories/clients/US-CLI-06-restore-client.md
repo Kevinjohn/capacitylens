@@ -10,8 +10,8 @@ As an Editor, I want to restore an archived client so that its active work retur
 
 ## Acceptance criteria
 
-- A directly archived client has an accessible **Restore** control. Selecting it clears archive status. Dependent records return where they remain otherwise eligible.
-- Clients have no parent record. While a client is archived, its projects and activities appear on the Projects and Activities archived lists with **Hidden because Client {name} is archived.** and **View archived parent**, which opens this client’s archived row; restoring the client reveals those that were not archived on their own.
+- A directly archived client has an accessible **Restore** control. The Owner/Admin list disables its Restore controls during the operation. The Editor list is hidden while planning is writing and returns when planning is ready and its archive read supplies rows. Selecting it clears archive status. Dependent records return where they remain otherwise eligible.
+- Clients have no parent record. When a client is the first archived ancestor of a project or activity, the archived list shows **Hidden because Client {name} is archived.** and **View archived parent**, which links to the client’s archived row. Restoring the client reveals otherwise eligible descendants.
 
 ## User flow
 
@@ -46,11 +46,14 @@ flowchart TD
   Full -->|other error| Notice["Hide section and raise error notice"]
   Recovery -->|recoverable identities| Rows["ArchivedList renders returned rows"]
   Full -->|full projected inactive data| Rows
-  Rows -->|directly archived, Restore clicked| Send["useLifecycleOperations.restore queues the change"]
+  Rows -->|directly archived, Restore clicked| Lock["useExclusiveOperation prevents a second restore. Editor rows hide when planning leaves ready"]
+  Lock --> Send["useLifecycleOperations.restore queues the change"]
   Send -->|company changed| Skip["Skip dispatch"]
   Send -->|same current company| Writer["Send catalogue.restore with endsHistory; transitionLifecycle checks a scoped archived row and clears archivedAt"]
-  Writer -->|accepted receipt| Refresh["invalidateInactiveReads starts reload; eligible records return through projection"]
-  Writer -->|refused or uncertain| Error["Shared write flow owns recovery"]
+  Writer -->|accepted receipt| Applied["Planning cache applies the eligible active projection"]
+  Applied --> Refresh["invalidateInactiveReads requests archive reload"]
+  Writer -->|send resolves without a receipt| Refresh
+  Writer -->|write rejects| Error["Planning cache owns reconciliation. useLifecycleOperations raises an error notice"]
 ```
 
 [Archived records](../REFERENCE.md#archived-records) traces the two read gates and projections. Editor receives recoverable identities and their parent flags. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers write authority, archive refusal and canonical refresh.

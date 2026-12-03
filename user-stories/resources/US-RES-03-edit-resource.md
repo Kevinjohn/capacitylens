@@ -53,7 +53,8 @@ flowchart TD
   STALE -->|Yes| DIFF{"updateResource prepares a changed intent?"}
   DIFF -->|No intent or store blocked| CLOSE
   DIFF -->|Changed| SEND["sendPlanningIntent sends resource.update with opening updatedAt"]
-  SEND -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  SEND --> WRITE["ResourceIntentService.save → writeEntity. Check opening row timestamp and kind-specific rules before updating the scoped resource"]
+  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
   SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
   SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
@@ -61,3 +62,6 @@ flowchart TD
 The person edit preserves compatibility hours, existing employment and the avatar. Project and date wire behavior is defined in the intent. A late completion cannot close or mark a different company’s resource form. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
 **Code references:** [Text validation](../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L178) · [dependents.ts](../../packages/shared/src/domain/assertions/dependents.ts#L73) · [projectOptions.ts](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351)
+
+- [ResourceIntentService.save](../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
+- [EntityWriteService.writeEntity](../../apps/backend/app/services/planning/entity_write_service.ts#L116)

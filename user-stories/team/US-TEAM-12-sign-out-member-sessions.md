@@ -41,10 +41,12 @@ flowchart TD
   gate -->|Allowed| controller["MemberSessionsController validates the DELETE request"]
   controller --> request["MemberMutationRequestService runs the operation"]
   request -->|Management permission refused| response
-  request -->|Allowed| service["MemberMutationService.revokeSessions checks the target and live management authority"]
+  request -->|Matching operation receipt with current management access| response
+  request -->|New authorised operation| service["MemberMutationService.revokeSessions checks the target and live management authority"]
   service -->|Missing, self or Owner target| refuse["Refuse without revoking"]
   service -->|Eligible target| revoke["Account Kit revokes all target sessions and audit is written in the transaction"]
-  revoke --> response
+  revoke --> receipt["Commit revocation count with the account operation receipt"]
+  receipt --> response
   refuse --> response
   response --> read["teamAccessApi.readSessionRevocation reads and classifies the mutation result"]
   read -->|Confirmed| notice["Show success notice"]
@@ -52,5 +54,7 @@ flowchart TD
   mutation -->|No response or reader rethrows transport failure| reconcile
   read -->|Unknown result| reconcile["Show uncertainty and reconcile member access"]
 ```
+
+The browser sends no account-operation headers. For a direct API request with a matching `X-Account-Operation-Id` and `Idempotency-Key` pair, the server rechecks current member-management access before returning the prior receipt and does not revoke sessions again. The API returns the member ID and revoked session count; the browser shows a confirmation.
 
 **Code references:** [MemberRow manage gate and menu items](../../apps/frontend/src/components/team/MemberRow.tsx#L276) · [Session revocation menu item](../../apps/frontend/src/components/team/MemberRow.tsx#L178) · [Confirmation rendering](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L91) · [Confirmation wording](../../apps/frontend/src/components/team/memberConfirmationCopy.ts#L34) · [Mutation result handling](../../apps/frontend/src/components/team/createMemberMutations.ts#L130) · [TanStack mutation producer](../../apps/frontend/src/components/team/useMembersOrchestration.ts#L247) · [Session revocation response reader](../../apps/frontend/src/account/teamAccessApi.ts#L106) · [Masquerade context middleware](../../apps/backend/start/kernel.ts#L45) · [Member sessions route](../../apps/backend/start/routes/membership.ts#L20) · [member_sessions_controller.ts](../../apps/backend/app/controllers/member_sessions_controller.ts#L22) · [member_mutation_request_service.ts](../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [member_mutation_service.ts](../../apps/backend/app/services/membership/member_mutation_service.ts#L122) · [View-as refusal coverage](../../apps/backend/tests/functional/membership/member_session_revocation.spec.ts#L227)

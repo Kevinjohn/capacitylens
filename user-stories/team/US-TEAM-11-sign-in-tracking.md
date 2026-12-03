@@ -16,7 +16,7 @@ The following retained control is unavailable in the current interface.
 | ---------------------- | ------- | ------------------------------------------- |
 | Record member sign-ins | Switch  | Owner-only control; not currently rendered. |
 
-- The related **Signed in** column is also hidden.
+- The related **Signed in** column is also hidden. The retained route takes a required Boolean `enabled`, replies with that value and leaves observations unchanged when the setting already matches. Tracking is off when unset.
 
 ## User flow
 
@@ -43,7 +43,9 @@ flowchart TD
   status["Changed member status"] --> erase["MemberSignInTrackingService.resetSignIn clears that member's observation"]
   window --> audit["Write audit for a changed setting"]
   remove --> audit
-  audit --> directory["MemberDirectoryService.read can return Boolean or null for confirmation"]
+  audit --> reply["Return saved enabled value"]
+  same --> reply
+  audit --> directory["A later MemberDirectoryService.read returns Boolean when enabled, or null when disabled"]
   producer --> directory
   erase --> directory
 ```

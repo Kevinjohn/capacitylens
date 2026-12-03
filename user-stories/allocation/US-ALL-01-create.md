@@ -15,11 +15,11 @@ As an Editor, I want to book an activity onto a resource for a date range so tha
 | Assignee            | Resource context  | Required; fixed by the resource row or lane used to open create; create has no Assignee select                                                                                                                                                                                                               |
 | Project             | Select            | Defaults to Internal or the bound placeholder project. Offers Internal, No specific project and active projects sorted by client and name. A bound placeholder fixes the Project. Changing Project or choosing a bound placeholder clears Activity.                                                          |
 | Activity            | Select            | Required. Starts empty. Internal offers Internal activities. No specific project offers All projects activities. A named project offers its Project-specific activities and All projects activities. Only All projects can save a separate named-project attribution.                                        |
-| Task                | Text input        | Optional; up to 100 characters; shown only when the company enables Show task field in schedule                                                                                                                                                                                                              |
+| Task                | Text input        | Optional; initially blank; up to 100 characters; shown only when the company enables Show task field in schedule                                                                                                                                                                                             |
 | Start Date          | Date input        | Required. Seeded from the entry date, otherwise company Today.                                                                                                                                                                                                                                               |
 | End                 | Date input        | Required in Hours mode and for external resources. Defaults to the seeded end date, otherwise Today.                                                                                                                                                                                                         |
 | Hours / day         | Select            | Hours mode, not for external resources; 1 h, 2 h - quarter day, 4 h - half day or 8 h - full day; defaults from the entry point’s scheduled hours, otherwise 8 h                                                                                                                                             |
-| Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; defaults from the entry point’s span                                                                                                                                                                                              |
+| Days of work        | Number input      | Days mode, not for external resources; required; greater than 0; 0.5 step; defaults from scheduled hours in the seed span, or from the seeded day count if scheduled hours are zero                                                                                                                          |
 | Days over           | Number input      | Days and Blocks modes, not for external resources; whole number from 1 to the supported maximum; defaults from the entry point’s span (1 for a single day); lower maximum near the end of the supported date domain; disabled when the resource has no effective working days and Ignore working days is off |
 | Repeat              | Select            | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                                                                                                                                                                      |
 | Repeat until        | Date input        | Create only; required when repeating; suggested as the end of the second calendar month after Start; from the later of Today and Start through at most six calendar months after Start, within the supported date range. Must allow at least one later occurrence.                                           |
@@ -27,7 +27,7 @@ As an Editor, I want to book an activity onto a resource for a date range so tha
 | Note                | Text input        | Optional, up to 1,000 characters. Starts blank.                                                                                                                                                                                                                                                              |
 | Ignore working days | Checkbox          | Unchecked by default; hidden for external resources; never bypasses time off                                                                                                                                                                                                                                 |
 
-- Save checks the fields and requires the start to be available and on an effective working day. A row + seed can fail this check. A successful single save creates the allocation and closes the form after an accepted receipt. A provisional bar can appear while the request is pending.
+- Save checks the fields and requires the start to be available and on an effective working day. A row + seed can fail this check. Some start or fixed-assignee errors appear in the form alert without marking a control. A successful single save creates the allocation and closes the form after an accepted receipt. A provisional bar can appear while the request is pending.
 
 ## User flow
 
@@ -36,7 +36,7 @@ flowchart TD
   Entry["Open New allocation from row + or an eligible lane gesture"] --> Form["Enter an activity, dates and booking details"]
   Form -->|Cancel| Closed["Discard the unsent draft"]
   Form -->|Save| Valid{"Fields and first placement pass?"}
-  Valid -->|no| Field["Correct the marked field and retry"]
+  Valid -->|no| Field["Read the form error, correct the draft and retry"]
   Valid -->|yes| Wait["Wait for save; single booking can appear as a pending bar"]
   Wait -->|write blocked locally| Blocked["The form stays open without a save advisory"]
   Wait -->|accepted| Saved["Close form and show booking and any warning"]
@@ -54,12 +54,13 @@ flowchart TD
   Draw -->|blocked| Closed["No dialog"]
   Seed -->|Cancel before dispatch| Closed
   Seed --> Check["createAllocationIntents parses draft and checks first placement"]
-  Check -->|invalid| Field["Field error; keep draft"]
+  Check -->|invalid| Field["Field or form-level error; keep draft"]
   Check -->|repeat selected| Repeat["addRepeatedAllocation follows the repeat write flow"]
   Check -->|single allocation| Prepare["addAllocation checks local read-only access"]
   Prepare -->|read-only| Blocked["Keep form open without an advisory or request"]
-  Prepare -->|write access| Send["Send allocation.create"]
-  Send -->|local readiness error| LocalError["Form error, no request"]
+  Prepare -->|write access| Ready["Build allocation.create and check sender readiness"]
+  Ready -->|local refusal| LocalError["Form error, no request"]
+  Ready -->|ready| Send["Send allocation.create"]
   Send --> Pending["applyPendingVisualOverlay supplies a provisional or marked create bar"]
   Send --> Write["AllocationIntentService.create validates placement and writes the row in the shared transaction"]
   Write -->|accepted receipt| End["Close form and show any advisory"]

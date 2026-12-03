@@ -15,7 +15,7 @@ As an Editor, I want to duplicate an allocation so that I can reuse its resource
 ## Acceptance criteria
 
 - The Edit allocation dialog shows **Duplicate** only for an allocation that is not part of a repeating series.
-- **Duplicate** submits a separate allocation from the form’s current values. An accepted copy closes the dialog and the original keeps its saved values.
+- **Duplicate** submits a separate allocation from the form’s current values. A blank Note makes the copy without a note. An accepted copy closes the dialog and the original keeps its saved values.
 - Duplicate validates the current form values, then resolves the current source. It fails if that source is missing. Invalid input or definite refusal creates no copy. If the response is uncertain, check the Schedule before trying again. Eligible Undo removes a created copy.
 
 ## User flow
@@ -24,7 +24,7 @@ As an Editor, I want to duplicate an allocation so that I can reuse its resource
 flowchart TD
   A["Open a non-series allocation and optionally adjust the values"] -->|Duplicate| B{"Draft and first placement valid?"}
   A -->|Cancel| Closed["Close without asking for a copy"]
-  B -->|no| Field["Correct the marked fields"]
+  B -->|no| Field["Read the form error, correct the draft and retry"]
   B -->|yes| Send["Request a separate booking"]
   Send -->|write blocked locally| Blocked["The form stays open without a save advisory"]
   Send -->|accepted| Done["Dialog closes and the copy appears"]
@@ -46,8 +46,8 @@ flowchart TD
   Resolve -->|found| Dup["buildAllocationDuplicate compares captured draft to current copy fields"]
   Dup --> Send["sendPlanningIntent checks readiness"]
   Send -->|local readiness error| Error
-  Send -->|copy fields match| Copy["AllocationIntentService.duplicate copies the source with proposed dates and clears seriesId"]
-  Send -->|copy fields changed| Create["Send allocation.create; pending overlay can draw a new bar"]
+  Send -->|ready and copy fields match| Copy["AllocationIntentService.duplicate copies the source with proposed dates and clears seriesId"]
+  Send -->|ready and copy fields changed| Create["Send allocation.create; pending overlay can draw a new bar"]
   Copy --> Write["Server validates create placement in the shared write"]
   Create --> Write
   Write -->|accepted receipt| Close["Close and show any save advisory"]

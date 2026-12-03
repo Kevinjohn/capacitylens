@@ -17,7 +17,7 @@ As an Editor, I want to create a finite batch of repeating time-off entries so t
 
 - Monthly on the last {weekday} requires Start to be that month's last matching weekday.
 - A valid preview shows **Creates {count} entries. Final entry: {range}.** **Show all dates** expands every generated range using the company date style. A final entry can end after the cutoff.
-- Saving creates independent literal dated entries with no series field. Each can be edited or deleted separately.
+- Saving creates independent literal dated entries with no series field. Each can be edited or deleted separately. **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled, and a dispatched request can still settle.
 
 ## User flow
 
@@ -44,6 +44,9 @@ flowchart TD
 ```mermaid
 flowchart TD
   Entry["Writable TimeOffForm create from list, row + or accepted Time off draw"] --> Preview["useTimeOffRepeat projects counts and spans for TimeOffRepeatFields"]
+  Preview -->|Escape or outside| Dirty{"Draft dirty?"}
+  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
+  Dirty -->|no| Discard
   Preview -->|valid preview| Dates["TimeOffRepeatFields shows count, final entry and Show all dates"]
   Preview -->|Cancel| Discard["Dismiss form; a dispatched save may finish"]
   Preview --> Submit["useEditSubmit → prepareTimeOffSave → acceptRepeat"]
@@ -51,9 +54,11 @@ flowchart TD
   Submit -->|valid| Prepare["addRepeatedTimeOff checks local read-only access"]
   Prepare -->|read-only| Keep["useEditSubmit keeps the draft open"]
   Prepare -->|write access| Send["Mint first and later IDs; send timeOff.repeat"]
-  Send --> Commit["commit checks live write access and revision"]
-  Commit --> Batch["executePlanningIntent writes first row, regenerates dates, verifies ID count and writes later rows"]
+  Send -->|local readiness failure| Local["Form error, no request"]
+  Send -->|dispatched| Commit["commit checks live write access and revision"]
+  Commit --> Batch["TimeOffIntentService.repeat → writeRepeat writes first row, regenerates dates, verifies ID count and writes later rows"]
   Batch -->|accepted receipt| Close["Reconcile rows and close; eligible history stores one step"]
+  Batch -->|known refusal| Error
   Commit -->|known refusal| Error["Rollback and form error; submit guard releases; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show entries; reset history without replay"]
 ```
