@@ -219,6 +219,8 @@ jobs:
     if: ${{ !inputs.tree_validated }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      FULL: ${{ inputs.full }}
     # One runner per suite in apps/backend/adonisrc.ts; together they are the whole backend suite.
     strategy:
       fail-fast: false
@@ -235,4 +237,27 @@ jobs:
           path: apps/backend/public/
       - run: pnpm run policy:node-runtime:test
         if: matrix.suite == 'unit'
-      - run: pnpm --dir apps/backend test ${{ matrix.suite }}
+      # Coverage collection is for scheduled, tagged and manual full validation only.
+      - name: Run the backend ${{ matrix.suite }} suite
+        run: |
+          if [ "$FULL" = true ]; then
+            rm -rf apps/backend/coverage
+            mkdir -p apps/backend/coverage/tmp
+            NODE_V8_COVERAGE="$PWD/apps/backend/coverage/tmp" pnpm --dir apps/backend test ${{ matrix.suite }}
+            pnpm --dir apps/backend run coverage:report
+          else
+            pnpm --dir apps/backend test ${{ matrix.suite }}
+          fi
+      - name: Upload backend coverage to Codecov
+        if: inputs.full && env.CODECOV_TOKEN != ''
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ env.CODECOV_TOKEN }}
+          files: apps/backend/coverage/lcov.info
+          flags: backend
+          name: backend-${{ matrix.suite }}
+          disable_search: true
+          # Reporting availability must not change the validation result.
+          fail_ci_if_error: false
