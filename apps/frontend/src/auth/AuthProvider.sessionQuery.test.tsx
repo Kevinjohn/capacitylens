@@ -2,11 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
 import { createDeferred } from '@/test/createDeferred'
-import {
-  renderFreshProvider,
-  makeBootstrapResponse,
-  makeMeResponse,
-} from '@/test/AuthProviderTestKit'
+import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 
 const authBootstrapMocks = vi.hoisted(() => ({
   masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
@@ -23,9 +19,10 @@ vi.mock('./masqueradeApi', () => ({
 
 const fetchSpy = vi.fn(async (input?: RequestInfo | URL) => {
   const url = input instanceof Request ? input.url : String(input ?? '')
-  return url.includes('/api/v1/bootstrap')
-    ? makeBootstrapResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
-    : makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
+  if (!url.includes('/api/v1/bootstrap')) {
+    throw new Error(`Unexpected auth check URL: ${url}`)
+  }
+  return makeBootstrapResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
 })
 let visibility: 'visible' | 'hidden' = 'visible'
 
@@ -162,7 +159,7 @@ describe('AuthProvider session check', () => {
       })
       await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2))
       await act(async () => {
-        invalidated.resolve(makeMeResponse(503, { errors: [{ code: 'E_UNAVAILABLE' }] }))
+        invalidated.resolve(makeBootstrapResponse(503, { errors: [{ code: 'E_UNAVAILABLE' }] }))
       })
       expect(await screen.findByRole('alert')).toBeInTheDocument()
 

@@ -299,4 +299,50 @@ describe('fetchBootstrapAuthStatus', () => {
       setMasqueradeToken(null)
     }
   })
+
+  it('skips seeding company summaries when seedCompanyDirectory is false', async () => {
+    useStore.setState({
+      companySummaries: [],
+      companySummariesComplete: false,
+      companySummariesAmbiguous: false,
+      companySummariesLoadState: 'idle',
+    })
+    const request = stubIdentityRead().mockResolvedValue(
+      Response.json({
+        data: {
+          masquerade: { active: false, masqueradeToken: 'recheck-idle-token' },
+          session: {
+            authenticated: true,
+            user: { id: 'u-diana', name: 'Diana Prince', email: 'diana@themyscira.example' },
+            emailVerified: true,
+            membershipRequired: false,
+            companySetupRequired: false,
+            admission: { admitted: true, requirements: {} },
+          },
+          companies: {
+            ambiguous: false,
+            items: [
+              {
+                id: 'a-studio',
+                name: 'Wayne Enterprises',
+                role: 'owner',
+                ...masqueradeGrantFor('owner'),
+              },
+            ],
+          },
+        },
+      })
+    )
+    try {
+      await expect(
+        fetchBootstrapAuthStatus(() => true, { seedCompanyDirectory: false })
+      ).resolves.toMatchObject({ kind: 'pass', user: { id: 'u-diana' } })
+      expect(getMasqueradeToken()).toBe('recheck-idle-token')
+      expect(useStore.getState().companySummaries).toEqual([])
+      expect(useStore.getState().companySummariesComplete).toBe(false)
+    } finally {
+      request.mockRestore()
+      setMasqueradeToken(null)
+    }
+  })
 })

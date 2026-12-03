@@ -19,7 +19,7 @@ import { AccessScreen } from './AccessScreens'
 import { SignedInInvitationGate } from './SignedInInvitationGate'
 import { useAuthContextValue } from './useAuthContextValue'
 
-// Auth gate checks GET /api/v1/bootstrap on a cold boot and GET /api/v1/auth/me on the session-recheck triggers; a signed-out answer replaces everything
+// Auth gate checks GET /api/v1/bootstrap at boot and on the session-recheck triggers; a signed-out answer replaces everything
 // with the SignInScreen. The screen is a lazy chunk so interactive auth forms never load unless a sign-in is actually shown.
 
 const SignInScreen = lazy(() =>
@@ -47,7 +47,9 @@ function publishAuthCheck(
 ): AuthStatusResult {
   if (next === null) return previous
   if (next.kind === 'error' && mode === 'keep-previous') {
-    console.warn('AuthProvider: /api/v1/auth/me refresh failed; keeping the previous auth snapshot')
+    console.warn(
+      'AuthProvider: /api/v1/bootstrap refresh failed; keeping the previous auth snapshot'
+    )
     return previous
   }
   if (next.kind === 'signIn') {
