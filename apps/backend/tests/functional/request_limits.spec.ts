@@ -1,8 +1,8 @@
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import logger from '@adonisjs/core/services/logger'
 import server from '@adonisjs/core/services/server'
 import { MAX_SERVER_CONNECTIONS } from '#start/resource_limits'
+import { recordRootLogger } from '#tests/helpers/data/log_capture'
 
 test.group('request infrastructure', (group) => {
   group.setup(() => freshDatabase())
@@ -17,18 +17,11 @@ test.group('request infrastructure', (group) => {
     assert.equal(nodeServer!.requestTimeout, 30_000)
     assert.equal(nodeServer!.timeout, 30_000)
 
-    const originalWarn = logger.warn
-    const warnings: unknown[][] = []
-    logger.warn = ((...args: unknown[]) => {
-      warnings.push(args)
-    }) as typeof logger.warn
-    cleanup(() => {
-      logger.warn = originalWarn
-    })
+    const calls = recordRootLogger(cleanup, ['warn'])
     nodeServer!.emit('drop')
     nodeServer!.emit('drop')
-    assert.lengthOf(warnings, 1)
-    assert.deepEqual(warnings[0]?.[0], {
+    assert.lengthOf(calls, 1)
+    assert.deepEqual(calls[0]?.args[0], {
       event: 'connection_limit',
       outcome: 'blocked',
       limit: MAX_SERVER_CONNECTIONS,
