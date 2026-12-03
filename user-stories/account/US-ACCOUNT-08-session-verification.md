@@ -10,7 +10,7 @@ As a person whose session could not be checked, I want to retry verification so 
 
 ## Acceptance criteria
 
-- **Unable to verify your session** shows the failure message and offers **Try again**. Retrying shows the checking screen. If the retry fails, the error and action return.
+- **Unable to verify your session** shows the failure message and offers **Try again**. Retrying shows the loading screen, which announces "Checking your session…" to screen readers. If the retry fails, the error and action return.
 - A signed-out result clears company data from the browser and opens sign-in. An accepted identity continues to the appropriate access or setup screen or opens the app.
 - A session expires after 14 days without use or 90 days after sign-in, even if used continuously. After expiry, verification returns the person to sign-in.
 - Automatic rechecks that fail keep the previous accepted screen. A superseded result cannot change the current screen.
@@ -20,7 +20,7 @@ As a person whose session could not be checked, I want to retry verification so 
 ```mermaid
 flowchart TD
   error["Unable to verify your session"] --> retry["Try again"]
-  retry --> checking["Checking your session"]
+  retry --> checking["Loading screen (announces Checking your session)"]
   checking -->|Accepted| accepted["Continue to the appropriate access screen, company setup or app"]
   checking -->|Signed out| signIn["Go to sign in"]
   checking -->|Unresolved| error
