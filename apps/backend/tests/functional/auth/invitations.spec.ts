@@ -138,7 +138,8 @@ test.group('company invitations', (group) => {
     const accepted = await accept(client, token)
     accepted.assertStatus(201)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
-    assert.deepInclude(await db.from('memberships').where('user_id', userId).first(), {
+    await dbAssert.assertHas('memberships', {
+      user_id: userId,
       scope_id: companyId,
       role: 'editor',
       status: 'active',
@@ -176,6 +177,7 @@ test.group('company invitations', (group) => {
     test(`an invitation from an Admin since changed to ${JSON.stringify(change)} leaves the invitee waiting`, async ({
       client,
       assert,
+      db: dbAssert,
     }) => {
       using mail = captureMail()
       await company()
@@ -193,8 +195,11 @@ test.group('company invitations', (group) => {
         inviteeCookie
       ).send()
       assert.isFalse(session.body().data.admission.admitted)
-      const row = await db.from('account_admissions').where('user_id', userId).first()
-      assert.include(row, { invited_role: 'editor', approval_status: null })
+      await dbAssert.assertHas('account_admissions', {
+        user_id: userId,
+        invited_role: 'editor',
+        approval_status: null,
+      })
       await expectStatus(
         withSessionCookie(client.visit('api.planning.show', { companyId }), inviteeCookie).send(),
         403

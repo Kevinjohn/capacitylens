@@ -12,7 +12,11 @@ export default class AccountGateProvider {
     this.app.container.singleton(ManagedAccountMiddleware, async () => {
       const { managedGuard } = await import('#services/auth/managed_guard')
       return new ManagedAccountMiddleware({
-        kit: () => this.app.container.make('account_kit.manager'),
+        kit: async () => {
+          const { default: accountKit } =
+            await import('@kevinjohn/adonisjs-account-kit/services/main')
+          return accountKit
+        },
         guard: managedGuard,
         active: false,
       })

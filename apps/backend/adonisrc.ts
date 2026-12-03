@@ -1,5 +1,6 @@
 import { indexEntities } from '@adonisjs/core/generators'
 import { defineConfig } from '@adonisjs/core/app'
+import { defineCommands as defineAdmissionCommands } from '@kevinjohn/adonisjs-account-admission/define_commands'
 import { defineCommands } from '@kevinjohn/adonisjs-account-kit/define_commands'
 import { generateRegistry } from '@tuyau/core/hooks'
 
@@ -31,8 +32,8 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-sqlite-backup/commands'),
     () => import('@adonisjs/session/commands'),
     defineCommands({ exclude: ['account-kit:reset-link'] }),
-    // Account Admission's commands, less approval withdrawal (#2744).
-    () => import('#commands/_admission_commands'),
+    // Approval is for joining: Suspend is the one way to cut off a member (#2744).
+    defineAdmissionCommands({ exclude: ['admission:revoke'] }),
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@kevinjohn/adonisjs-masquerade/commands'),
   ],

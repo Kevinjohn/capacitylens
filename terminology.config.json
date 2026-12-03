@@ -4,8 +4,7 @@
   "allowedPaths": [
     { "path": "apps/frontend/src/components/ui/", "reason": "vendored shadcn components" },
     { "path": "apps/backend/.adonisjs/", "reason": "generated AdonisJS output" },
-    { "path": "docs-src/public/", "reason": "published review artefacts and assets" },
-    { "path": "graphify-out/", "reason": "hand-built graph snapshots" }
+    { "path": "docs-src/public/", "reason": "published review artefacts and assets" }
   ],
   "allowedInFiles": [
     {

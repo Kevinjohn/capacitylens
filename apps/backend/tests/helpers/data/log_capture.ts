@@ -1,6 +1,9 @@
 import { LoggerFactory } from '@adonisjs/logger/factories'
 import logger from '@adonisjs/core/services/logger'
+import type { TestContext } from '@japa/runner/core'
 import loggerConfig from '#config/logger'
+
+type LoggerLevel = 'info' | 'warn' | 'error'
 
 /** Captures every line the request loggers write while `work` runs; `interceptChild` may alter each child logger. */
 export async function captureLogs<T>(
@@ -63,4 +66,42 @@ export async function captureAuthenticationLogs<T>(
   } finally {
     logger.child = originalChild
   }
+}
+
+/**
+ * Records the calls made to the root logger's `levels` instead of writing them. The test's
+ * `cleanup` restores each method; no framework fake replaces the logger service.
+ */
+export function recordRootLogger(cleanup: TestContext['cleanup'], levels: readonly LoggerLevel[]) {
+  const calls: { level: LoggerLevel; args: unknown[] }[] = []
+  for (const level of levels) {
+    const original = logger[level]
+    logger[level] = ((...args: unknown[]) => {
+      calls.push({ level, args })
+    }) as never
+    cleanup(() => {
+      logger[level] = original
+    })
+  }
+  return calls
+}
+
+/**
+ * Records the `warn` calls made on every child logger the root logger hands out. The test's
+ * `cleanup` restores `logger.child`.
+ */
+export function recordChildWarnings(cleanup: TestContext['cleanup']) {
+  const warnings: unknown[][] = []
+  const originalChild = logger.child
+  logger.child = ((...args: Parameters<typeof logger.child>) => {
+    const child = originalChild.apply(logger, args)
+    child.warn = ((...warnArgs: unknown[]) => {
+      warnings.push(warnArgs)
+    }) as typeof child.warn
+    return child
+  }) as typeof logger.child
+  cleanup(() => {
+    logger.child = originalChild
+  })
+  return warnings
 }

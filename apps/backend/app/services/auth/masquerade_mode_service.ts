@@ -3,8 +3,8 @@
 
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import app from '@adonisjs/core/services/app'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
+import masquerade from '@kevinjohn/adonisjs-masquerade/services/main'
 import type { MasqueradeService, ModeView } from '@kevinjohn/adonisjs-masquerade'
 import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
@@ -24,8 +24,7 @@ export class MasqueradeModeService {
 
   /** The Masquerade service the package's provider builds and owns. */
   async getMasqueradeService(): Promise<MasqueradeService<HttpContext>> {
-    const runtime = await app.container.make('masquerade.runtime')
-    return runtime.service
+    return masquerade.service
   }
 
   /**

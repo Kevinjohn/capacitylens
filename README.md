@@ -5,16 +5,16 @@
 [![CodeQL](https://github.com/Kevinjohn/capacitylens/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Kevinjohn/capacitylens/actions/workflows/codeql.yml?query=branch%3Amain)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Kevinjohn/capacitylens/badge)](https://scorecard.dev/viewer/?uri=github.com/Kevinjohn/capacitylens)
 [![OpenSSF Baseline](https://www.bestpractices.dev/projects/14555/baseline)](https://www.bestpractices.dev/projects/14555)
+[![AdonisJS 7](https://img.shields.io/badge/AdonisJS-7-5a45ff)](https://adonisjs.com)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](.nvmrc)
 [![license: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE.md)
 
-> Alpha (`0.75.0-alpha.1`), maintained by one person. Free and open source under
-> [GPL-3.0-or-later](LICENSE.md) — no paid tier, no hosted version. See the
+> Alpha (`0.75.0-alpha.1`). Free and open source under [GPL-3.0-or-later](LICENSE.md). See the
 > [latest release](https://github.com/Kevinjohn/capacitylens/releases/latest).
 
 **Who's free in three weeks?**
 
-Self-hosted resource scheduling and capacity planning for small agencies, by the week:
+Self-hosted resource-scheduling and capacity-planning:
 
 - **One shared schedule** — people down the side, days across the top, work and time off in between
 - **Instant overload visibility** — red days show who is over capacity before work is promised

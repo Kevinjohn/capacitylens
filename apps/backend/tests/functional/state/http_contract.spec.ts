@@ -79,7 +79,7 @@ test.group('HTTP contract', (group) => {
     assert,
   }) => {
     for (const response of [
-      await client.visit('health_checks.live'),
+      await client.visit('health.live'),
       await client
         .visit('api.session.store')
         .header('content-type', 'application/json')
@@ -101,14 +101,11 @@ test.group('HTTP contract', (group) => {
   }) => {
     const owner = await seedDataOwner(true)
     const allowed = 'http://localhost:5173'
-    const accepted = await signedInAs(client.visit('health_checks.live'), owner).header(
-      'origin',
-      allowed
-    )
+    const accepted = await signedInAs(client.visit('health.live'), owner).header('origin', allowed)
     assert.equal(accepted.header('access-control-allow-origin'), allowed)
     assert.equal(accepted.header('access-control-allow-credentials'), 'true')
 
-    const disallowed = await signedInAs(client.visit('health_checks.live'), owner).header(
+    const disallowed = await signedInAs(client.visit('health.live'), owner).header(
       'origin',
       'https://attacker.example'
     )

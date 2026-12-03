@@ -947,7 +947,6 @@
   "notice_masquerade_read_only": "View as member is read-only.",
   "notice_company_not_found": "That company no longer exists.",
   "notice_company_access_removed": "You no longer have access to that company.",
-  "notice_sync_conflict": "Someone else changed this company's data, so your last edit conflicted and was not saved. {app} is reloading the latest copy; after it reloads, review and re-apply your change.",
   "field_required": "Required",
   "field_required_legend": "Required field",
   "weekday_short_mon": "Mon",
