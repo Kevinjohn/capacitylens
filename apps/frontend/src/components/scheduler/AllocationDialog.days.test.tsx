@@ -122,7 +122,9 @@ describe('AllocationDialog days mode', () => {
     await chooseOption(user, 'Activity', 'Wireframes')
 
     const startDate = screen.getByLabelText('Start Date')
+    expect(screen.getByText(/^Ends /)).toBeInTheDocument()
     fireEvent.change(startDate, { target: { value: '20260-11-30' } })
+    expect(screen.queryByText(/^Ends /)).not.toBeInTheDocument()
     expect(startDate).toHaveValue('20260-11-30')
     expect(screen.getByLabelText('Days over')).toHaveValue(5)
     await user.click(screen.getByRole('button', { name: 'Save' }))

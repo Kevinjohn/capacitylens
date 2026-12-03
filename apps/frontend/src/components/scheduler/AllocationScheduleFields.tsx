@@ -1,3 +1,4 @@
+import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { m } from '@/i18n'
 import {
   CheckboxField,
@@ -114,7 +115,8 @@ type CountedSpanProps = Pick<
 >
 
 function renderCountedSpanHint(props: CountedSpanProps) {
-  if (!props.startDate || !props.endDateHint) return undefined
+  // An out-of-domain start derives no span, so there is no end to describe.
+  if (!isValidISODate(props.startDate) || !props.endDateHint) return undefined
   const message = props.isDays
     ? m.form_allocation_ends_hint_hours({
         date: props.endDateHint,
