@@ -91,7 +91,8 @@ test.group('authenticated first company setup', (group) => {
     setup.assertStatus(201)
     const companyId = setup.body().data.companyId
     await dbAssert.assertHas('companies', { id: companyId, name: 'Wayne Enterprises' })
-    assert.deepInclude((await db.from('memberships').first())!, {
+    await dbAssert.assertCount('memberships', 1)
+    await dbAssert.assertHas('memberships', {
       scope_id: companyId,
       user_id: userId,
       role: 'owner',
@@ -100,7 +101,7 @@ test.group('authenticated first company setup', (group) => {
     await dbAssert.assertCount('clients', 1)
     await dbAssert.assertHas('clients', { company_id: companyId, name: 'Internal', builtin: 1 })
     await dbAssert.assertHas('company_planning_revisions', { company_id: companyId, revision: 1 })
-    assert.deepInclude((await db.from('audit_entries').first())!, {
+    await dbAssert.assertHas('audit_entries', {
       actor_id: userId,
       operation: 'company.initialized',
     })

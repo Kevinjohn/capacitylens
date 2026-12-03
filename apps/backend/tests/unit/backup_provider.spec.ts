@@ -2,7 +2,6 @@ import { test } from '@japa/runner'
 import type { TestContext } from '@japa/runner/core'
 import { mock } from 'node:test'
 import app from '@adonisjs/core/services/app'
-import logger from '@adonisjs/core/services/logger'
 import { chmodSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -16,6 +15,7 @@ import {
   type CreateResult,
 } from '@kevinjohn/adonisjs-sqlite-backup'
 import BackupProvider from '#providers/backup_provider'
+import { recordRootLogger } from '#tests/helpers/data/log_capture'
 import { operatorFixture } from '#tests/helpers/operator_command_helpers'
 import {
   type BackupService,
@@ -26,14 +26,7 @@ import {
 
 test.group('backup provider', () => {
   test('provider messages reach the logger at their own level', ({ assert, cleanup }) => {
-    const calls: string[] = []
-    for (const level of ['info', 'warn', 'error'] as const) {
-      const original = logger[level]
-      logger[level] = ((message: string) => void calls.push(`${level}: ${message}`)) as never
-      cleanup(() => {
-        logger[level] = original
-      })
-    }
+    const calls = recordRootLogger(cleanup, ['info', 'warn', 'error'])
     class ExposedProvider extends BackupProvider {
       write(message: string, level?: 'info' | 'warn' | 'error') {
         this.log(message, level)
@@ -43,7 +36,10 @@ test.group('backup provider', () => {
     provider.write('written')
     provider.write('warned', 'warn')
     provider.write('failed', 'error')
-    assert.deepEqual(calls, ['info: written', 'warn: warned', 'error: failed'])
+    assert.deepEqual(
+      calls.map(({ level, args }) => `${level}: ${String(args[0])}`),
+      ['info: written', 'warn: warned', 'error: failed']
+    )
   })
 
   function useClock({ cleanup }: TestContext) {
@@ -76,7 +72,7 @@ test.group('backup provider', () => {
         events.push('create')
         return created
       },
-      prune: () => {
+      pruneCooperatively: async () => {
         events.push('prune')
         return { removed: [], abandoned: [], failed: [] }
       },
@@ -292,7 +288,7 @@ test.group('backup provider', () => {
       return { ...created, warnings: ['journal warning'] }
     }
     for (const pruneFails of [false, true]) {
-      backup.prune = () => {
+      backup.pruneCooperatively = async () => {
         events.push('prune')
         if (pruneFails) throw new Error('retention unavailable')
         return {
