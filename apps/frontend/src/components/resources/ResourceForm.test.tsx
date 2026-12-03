@@ -155,6 +155,23 @@ describe('ResourceForm availability dates', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  it('rejects a five-digit availability year on its own field', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(<ResourceForm kind="person" onClose={onClose} />)
+
+    await user.type(screen.getByLabelText('Name'), 'Barbara Gordon')
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '20260-09-10' } })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a valid date with a four-digit year.'
+    )
+    expect(screen.getByLabelText('End date')).toHaveAttribute('aria-invalid', 'true')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(useStore.getState().data.resources).toHaveLength(0)
+  })
+
   it('rejects a reversed availability range accessibly', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()

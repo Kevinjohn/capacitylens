@@ -57,6 +57,22 @@ describe('ClosureForm', () => {
     expect(useStore.getState().data.closures).toHaveLength(0)
   })
 
+  it('rejects a five-digit year as a date error', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    render(<ClosureForm onClose={() => {}} />)
+
+    await user.type(screen.getByLabelText('Name'), 'Summer shutdown')
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '20260-08-10' } })
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '20260-08-12' } })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a valid date with a four-digit year.'
+    )
+    expect(screen.getByLabelText('Start')).toHaveAttribute('aria-invalid', 'true')
+    expect(useStore.getState().data.closures).toHaveLength(0)
+  })
+
   it('stores only the trimmed name and inclusive dates', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const onClose = vi.fn()

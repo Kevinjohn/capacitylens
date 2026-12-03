@@ -80,7 +80,7 @@ function validateCountField(
     return false
   }
   if (!isValidISODate(startDate)) {
-    fail('dates', m.form_allocation_err_dates_invalid())
+    fail('dates', m.validation_date_invalid())
     return false
   }
   if (!validDaysOver) {
@@ -118,7 +118,7 @@ function validateTypedDateRange(input: AllocationDraftValidationInput, fail: Fai
     return false
   }
   if (!isValidISODate(input.startDate) || !isValidISODate(input.endDate)) {
-    fail('dates', m.form_allocation_err_dates_invalid())
+    fail('dates', m.validation_date_invalid())
     return false
   }
   if (input.endDate < input.startDate) {

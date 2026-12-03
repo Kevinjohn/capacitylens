@@ -1,6 +1,7 @@
 import { useFormLifetimeClose } from '@/hooks/useFormLifetimeClose'
 import { useState } from 'react'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
+import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import type { Closure } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { useEditSubmit } from '@/hooks/useEditSubmit'
@@ -108,6 +109,10 @@ export function ClosureForm({
     if (!cleanName) return null
     if (!startDate || !endDate) {
       fail('dates', m.form_closure_err_dates_required())
+      return null
+    }
+    if (!isValidISODate(startDate) || !isValidISODate(endDate)) {
+      fail('dates', m.validation_date_invalid())
       return null
     }
     if (endDate < startDate) {

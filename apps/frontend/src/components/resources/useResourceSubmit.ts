@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { useEditSubmit } from '@/hooks/useEditSubmit'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { DEFAULT_COLORS } from '@/lib/palette'
@@ -81,6 +82,12 @@ function parseFormFields(input: {
     return null
   }
   if (!isPlaceholder && !validateWorkingDays(workingDays, fail)) return null
+  for (const field of ['firstAvailableDate', 'lastAvailableDate'] as const) {
+    if (!isPlaceholder && input[field] && !isValidISODate(input[field])) {
+      fail(field, m.validation_date_invalid())
+      return null
+    }
+  }
   if (
     !isPlaceholder &&
     input.firstAvailableDate &&
