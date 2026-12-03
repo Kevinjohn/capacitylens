@@ -20,7 +20,10 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import { signInThroughRoute, fixturePassword } from '#tests/helpers/identities'
 import type { ApiClient } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
+import { importIntent } from '#tests/helpers/data/import_intent'
+import { buildBenchmarkCompany } from '#commands/_planning_benchmark_rows'
 import { firstError } from '#tests/helpers/http_errors'
+import { postRaw } from '#tests/helpers/data/raw_http'
 
 const companyId = 'a-studio'
 const password = 'fixture-password-2026'
@@ -64,9 +67,15 @@ test.group('beta import apply', (group) => {
   }
 
   async function proof(client: ApiClient, cookie: string, intent: unknown, action = 'import') {
+    // An import intent is given as its revision and document and sent as the digest it binds.
+    let sent = intent
+    if (action === 'import') {
+      const given = intent as { baseRevision: number; document: CompanyExport }
+      sent = await importIntent(given.baseRevision, given.document)
+    }
     const result = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
       // The helper takes any action and intent; each test supplies a valid pair.
-      .json({ action, companyId, intent, password: fixturePassword } as never)
+      .json({ action, companyId, intent: sent, password: fixturePassword } as never)
       .send()
     result.assertStatus(200)
     return (result.body().data as { confirmationId: string }).confirmationId
@@ -93,6 +102,83 @@ test.group('beta import apply', (group) => {
   group.each.setup(async () => {
     await db.from('account_member_resources').delete()
     await db.from('password_confirmations').delete()
+  })
+
+  test('previews, confirms and imports a medium benchmark export above the general body limit', async ({
+    client,
+    assert,
+  }) => {
+    const source = buildBenchmarkCompany('medium', '2026-12-07')
+    const full = buildCompanyExport(source.data, {
+      companyId: source.companyId,
+      completeness: 'full',
+    })
+    // The browser posts the parsed document as compact JSON; this one is over the 5 MB limit.
+    assert.isAbove(
+      Buffer.byteLength(JSON.stringify({ companyId, document: full })),
+      5 * 1024 * 1024
+    )
+    const { cookie, userId } = await resetAuthenticatedData(client, false)
+    await createFixtureCompanyForOwner(userId, 'Wayne Enterprises', companyId)
+
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
+      .json({ companyId, document: full })
+      .send()
+    preview.assertStatus(200)
+    const { baseRevision, documentDigest } = preview.body().data as {
+      baseRevision: number
+      documentDigest: string
+    }
+    const confirmation = await withSessionCookie(
+      client.visit('api.password_confirmations.store'),
+      cookie
+    )
+      .json({
+        action: 'import',
+        companyId,
+        intent: { baseRevision, documentDigest },
+        password: fixturePassword,
+      })
+      .send()
+    confirmation.assertStatus(200)
+    const { confirmationId } = confirmation.body().data as { confirmationId: string }
+
+    const result = await apply(client, cookie, full, baseRevision, confirmationId)
+    result.assertStatus(200)
+    assert.deepInclude(result.body().data, { changed: true, revision: baseRevision + 1 })
+    const imported = await readState(companyId, true)
+    assert.lengthOf(imported.allocations, full.data.allocations.length)
+  }).timeout(120_000)
+
+  test('a JSON body above the general limit is refused outside the import routes', async ({
+    client,
+    assert,
+  }) => {
+    const { cookie } = await resetAuthenticatedData(client)
+    const refused = async (path: string, body: unknown) => {
+      const response = await postRaw(
+        path,
+        Buffer.from(JSON.stringify(body)),
+        'application/json',
+        {},
+        cookie
+      )
+      assert.equal(response.statusCode, 413)
+      assert.deepEqual(JSON.parse(response.body), {
+        errors: [{ code: 'E_PAYLOAD_TOO_LARGE', message: 'Request body is too large.' }],
+      })
+    }
+    const overGeneral = 'x'.repeat(5 * 1024 * 1024)
+    await refused('/api/v1/auth/password-confirmation', {
+      action: 'anonymise',
+      companyId,
+      intent: {},
+      password: overGeneral,
+    })
+    await refused('/api/v1/import/preview', {
+      companyId,
+      document: { padding: 'x'.repeat(20 * 1024 * 1024) },
+    })
   })
 
   test('restores a full source export into a fresh company and retains destination access', async ({
@@ -593,7 +679,7 @@ test.group('beta import apply', (group) => {
       .json({
         action: 'import',
         companyId,
-        intent: { baseRevision, document: full },
+        intent: await importIntent(baseRevision, full),
         password: 'incorrect-password',
       })
       .send()
@@ -661,7 +747,7 @@ test.group('beta import apply', (group) => {
         .json({
           action: 'import',
           companyId,
-          intent: { baseRevision, document: full },
+          intent: await importIntent(baseRevision, full),
           password,
         })
         .send()
@@ -731,7 +817,9 @@ test.group('beta import apply', (group) => {
     const confirmation = (id: string) => db.from('password_confirmations').where('id', id)
     const issued = await confirmation(confirmationId).firstOrFail()
     assert.equal(issued.expires_at - issued.verified_at, 5 * 60_000)
-    await confirmation(confirmationId).update({ expires_at: Date.now() - 1 })
+    // The stored deadline must stay after the verification, so it passes one millisecond after it.
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    await confirmation(confirmationId).update({ expires_at: issued.verified_at + 1 })
 
     const expired = await apply(client, cookie, full, baseRevision, confirmationId)
     expired.assertStatus(403)

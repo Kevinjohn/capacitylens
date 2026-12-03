@@ -253,7 +253,9 @@ and the tests, not here.
 - Ownership transfer, whole-company import and company-wide people anonymisation each require a
   password confirmation for that action; no time-based fresh-session window replaces it.
 - A password confirmation is single-use and short-lived, and binds the real user, Kit session,
-  live credential revision, company, action and exact intent. It verifies the current password
+  live credential revision, company, action and exact intent. An import's intent is the base
+  revision and the SHA-256 of the parsed document its preview returned, and the import route spends
+  the confirmation only for a document with that digest. It verifies the current password
   and is spent in the same transaction as the change. Wrong passwords are rate-limited per
   account. Credential writes stay with Account Kit.
 - Deleting an account also requires a password confirmation for that action, scoped to the person
@@ -489,6 +491,11 @@ removed entry retires its number.
     auth check, which publishes the result with `publishAuthCheck` and, for a session recheck,
     calls `revalidatePlanning`. A manual check calls `query.fetch` with `cancelRefetch` to replace
     an in-flight recheck or join the boot read.
+51. `app/middleware/body_parser_middleware.ts` runs the framework body parser with a 20 MB JSON
+    limit on the import preview and import routes and the configured 5 MB everywhere else. The
+    framework parser takes one limit for every route, and a whole-company export at the large
+    planning benchmark size is about 16 MB of compact JSON. The nginx configurations allow 21 MB
+    on the import preview and import paths only.
 
 ## Installation
 

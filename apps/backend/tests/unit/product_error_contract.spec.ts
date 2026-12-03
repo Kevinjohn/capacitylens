@@ -37,7 +37,6 @@ import MailUnavailableException from '#exceptions/mail_unavailable_exception'
 import UnknownInvitationLinkException from '#exceptions/unknown_invitation_link_exception'
 import PasswordRecoveryUnavailableException from '#exceptions/password_recovery_unavailable_exception'
 import CompanySetupUnavailableException from '#exceptions/company_setup_unavailable_exception'
-import InvalidPasswordConfirmationException from '#exceptions/invalid_password_confirmation_exception'
 import SignInRequiredException from '#exceptions/sign_in_required_exception'
 import {
   answered,
@@ -181,12 +180,6 @@ const refusals: Array<[string, () => unknown, number, Record<string, unknown>]> 
         409,
         'E_COMPANY_SETUP_UNAVAILABLE',
         'First company setup is unavailable for this installation.',
-      ],
-      [
-        new InvalidPasswordConfirmationException(),
-        400,
-        'E_PASSWORD_CONFIRMATION_INVALID_REQUEST',
-        'Invalid password confirmation.',
       ],
       [new SignInRequiredException(), 401, 'E_SIGN_IN_REQUIRED', 'Sign-in required.'],
     ] as const

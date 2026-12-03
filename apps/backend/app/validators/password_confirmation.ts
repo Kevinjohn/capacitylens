@@ -1,7 +1,10 @@
 import vine from '@vinejs/vine'
 import { allowedFields } from '#validators/request_rules'
 
-/** Each action names its own intent; the import document keeps its own parser in the controller. */
+/**
+ * Each action names its own intent. An import names the digest its preview returned, not the
+ * document, so the confirmation request stays small; the import route checks the document against it.
+ */
 export const confirmPasswordValidator = vine.create(
   vine
     .object({
@@ -25,9 +28,9 @@ export const confirmPasswordValidator = vine.create(
                 .withoutDecimals()
                 .min(0)
                 .max(Number.MAX_SAFE_INTEGER),
-              document: vine.any().nullable(),
+              documentDigest: vine.string().regex(/^[0-9a-f]{64}$/),
             })
-            .use(allowedFields({ fields: ['baseRevision', 'document'] })),
+            .use(allowedFields({ fields: ['baseRevision', 'documentDigest'] })),
         }),
         vine.group.else({
           action: vine.literal('anonymise'),
