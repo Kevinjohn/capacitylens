@@ -1,6 +1,6 @@
 ---
 title: Install and run CapacityLens
-description: Choose instructions for your CapacityLens release, then configure HTTPS and backups and hand the service to its Owner.
+description: Install CapacityLens on your host, then configure HTTPS and backups and hand the service to its Owner.
 prev: false
 next: false
 ---
