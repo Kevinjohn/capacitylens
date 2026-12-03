@@ -12,7 +12,7 @@ Read this file with [DECISIONS.md](DECISIONS.md) and the official AdonisJS docum
 - Every scoped row carries its company id. The server independently authorises every company read and write; client scoping is not authorisation.
 - Before changing allocations, capacity, utilisation or working days, read [Scheduling invariants](DECISIONS.md#scheduling-invariants); those rules are authoritative.
 - Activity kind is required; only project activities carry project or phase ids. Colours use preset swatches, and a person's colour derives from discipline.
-- Ordinary writes reject invalid supplied input; nothing is repaired on the way in. Import accepts only this product's own export, atomically, and rejects anything else. Scheduling data is never persisted in the browser; failed requests remain visible and retryable.
+- Ordinary writes reject invalid supplied input; nothing is repaired on the way in. Import accepts only this product's own export, atomically, and rejects anything else. Scheduling data is never persisted in the browser; failed requests remain visible and retryable. The one exception is an optimistic planning edit refused with 409 for a stale revision: it reverts and refreshes without a notice.
 
 ## Identity, security and data
 
