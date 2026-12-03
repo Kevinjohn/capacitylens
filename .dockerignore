@@ -21,6 +21,11 @@
 **/*.db-wal
 **/*.db-shm
 
+# Private local reference material that .gitignore keeps out of the repository. The build
+# context does not read .gitignore, so it must be excluded here too.
+/_input/
+/to-my-siblings/
+
 # Agent / loop scratch and state (never part of a build)
 .claude
 *-state.json
