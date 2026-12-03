@@ -1,11 +1,39 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { clearIdentities, createUser } from '#tests/helpers/identities'
+import {
+  clearIdentities,
+  createIdentity,
+  createUser,
+  sessionCookieHeader,
+  signInThroughRoute,
+} from '#tests/helpers/identities'
+import { firstError } from '#tests/helpers/http_errors'
+import User from '#models/user'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import { DateTime } from 'luxon'
+import type { ApiClient, ApiResponse } from '@japa/api-client'
+import type { Assert } from '@japa/assert'
+
+/** The bootstrap `session` of either shape, read loosely for gate and flag assertions. */
+interface LooseSession {
+  authenticated: boolean
+  emailVerified?: boolean
+  admission?: { admitted: boolean }
+  companySetupRequired?: boolean
+  membershipRequired?: boolean
+  passwordResetEmail?: boolean
+  needsSetup?: boolean
+  allowOpenSignUp?: boolean
+}
+
+function sessionOf(response: ApiResponse): LooseSession {
+  const session = response.body().data.session as LooseSession | null
+  if (!session) throw new Error('Expected a bootstrap session')
+  return session
+}
 
 test.group('GET /api/v1/bootstrap', (group) => {
   group.each.setup(async () => {
@@ -17,7 +45,7 @@ test.group('GET /api/v1/bootstrap', (group) => {
     client,
     assert,
   }) => {
-    const response = await client.get('/api/v1/bootstrap')
+    const response = await client.visit('api.bootstrap.show')
     response.assertStatus(200)
     const body = response.body().data
     assert.deepEqual(body.masquerade, { active: false, masqueradeToken: null })
@@ -40,7 +68,7 @@ test.group('GET /api/v1/bootstrap', (group) => {
     })
     const companyId = await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
 
-    const response = await client.get('/api/v1/bootstrap').loginAs(owner)
+    const response = await client.visit('api.bootstrap.show').loginAs(owner)
     response.assertStatus(200)
     const body = response.body().data
 
@@ -74,7 +102,7 @@ test.group('GET /api/v1/bootstrap', (group) => {
     await createFixtureCompanyForOwner(owner.id, 'Daily Planet')
     await createFixtureCompanyForOwner(owner.id, 'Justice League')
 
-    const response = await client.get('/api/v1/bootstrap').loginAs(owner)
+    const response = await client.visit('api.bootstrap.show').loginAs(owner)
     response.assertStatus(200)
     const body = response.body().data
 
@@ -106,18 +134,18 @@ test.group('GET /api/v1/bootstrap', (group) => {
       return user
     })
 
-    const idle = await client.get('/api/v1/bootstrap').loginAs(owner)
+    const idle = await client.visit('api.bootstrap.show').loginAs(owner)
     const idleToken = idle.body().data.masquerade.masqueradeToken as string
 
     const started = await client
-      .post(`/api/v1/companies/${companyId}/masquerade`)
+      .visit('api.masquerade.store', { companyId })
       .loginAs(owner)
       .header('sec-fetch-site', 'same-origin')
       .header('X-Masquerade-Context', idleToken)
       .json({ targetUserId: member.id })
     started.assertStatus(200)
 
-    const response = await client.get('/api/v1/bootstrap').loginAs(owner)
+    const response = await client.visit('api.bootstrap.show').loginAs(owner)
     response.assertStatus(200)
     const body = response.body().data
 
@@ -129,5 +157,132 @@ test.group('GET /api/v1/bootstrap', (group) => {
     assert.equal(body.masquerade.actor.email, 'diana@themyscira.example')
     assert.isNull(body.session)
     assert.isNull(body.companies)
+  })
+  /** Signed in, with the company directory unreadable: the gate named by `gate` is closed. */
+  async function assertGateClosed(
+    client: ApiClient,
+    assert: Assert,
+    user: User,
+    gate: 'emailVerified' | 'admission' | 'membershipRequired' | 'companySetupRequired'
+  ) {
+    const response = await client.visit('api.bootstrap.show').loginAs(user)
+    response.assertStatus(200)
+    const body = response.body().data
+    const session = sessionOf(response)
+    assert.isTrue(session.authenticated)
+    assert.isNull(body.companies)
+    assert.isFalse(body.masquerade.active)
+    if (gate === 'emailVerified') assert.isFalse(session.emailVerified)
+    else if (gate === 'admission') assert.isFalse(session.admission?.admitted)
+    else assert.isTrue(session[gate])
+  }
+
+  test('an unconfirmed address is signed in with no company directory', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createUser({
+      email: 'bruce@wayne.example',
+      password: 'Wayne-Pass-2026!',
+      name: 'Bruce Wayne',
+    })
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
+    const person = await User.findOrFail(
+      await createIdentity('barbara@gotham.example', { name: 'Barbara Gordon', verified: false })
+    )
+    await assertGateClosed(client, assert, person, 'emailVerified')
+  })
+
+  test('a pending admission is signed in with no company directory', async ({ client, assert }) => {
+    const owner = await createUser({
+      email: 'bruce@wayne.example',
+      password: 'Wayne-Pass-2026!',
+      name: 'Bruce Wayne',
+    })
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
+    const person = await User.findOrFail(
+      await createIdentity('dick@gotham.example', { name: 'Dick Grayson', admitted: false })
+    )
+    await assertGateClosed(client, assert, person, 'admission')
+  })
+
+  test('an admitted person without a membership is signed in with no company directory', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createUser({
+      email: 'bruce@wayne.example',
+      password: 'Wayne-Pass-2026!',
+      name: 'Bruce Wayne',
+    })
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
+    const person = await User.findOrFail(
+      await createIdentity('alfred@wayne.example', { name: 'Alfred Pennyworth' })
+    )
+    await assertGateClosed(client, assert, person, 'membershipRequired')
+  })
+
+  test('an admitted sole identity awaiting its first company has no company directory', async ({
+    client,
+    assert,
+  }) => {
+    const person = await User.findOrFail(
+      await createIdentity('tony@stark.example', { name: 'Tony Stark' })
+    )
+    await assertGateClosed(client, assert, person, 'companySetupRequired')
+  })
+
+  test('a revoked session reads as signed out, not as a 401', async ({ client, assert }) => {
+    const owner = await createUser({
+      email: 'bruce@wayne.example',
+      password: 'Wayne-Pass-2026!',
+      name: 'Bruce Wayne',
+    })
+    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
+    const { cookie } = await signInThroughRoute(client, 'bruce@wayne.example', 'Wayne-Pass-2026!')
+    const signedIn = await client
+      .visit('api.bootstrap.show')
+      .header('cookie', sessionCookieHeader(cookie))
+    assert.isTrue(sessionOf(signedIn).authenticated)
+
+    await db.from('account_sessions').where('user_id', owner.id).delete()
+
+    const response = await client
+      .visit('api.bootstrap.show')
+      .header('cookie', sessionCookieHeader(cookie))
+    response.assertStatus(200)
+    const body = response.body().data
+    assert.deepEqual(body.masquerade, { active: false, masqueradeToken: null })
+    assert.isFalse(sessionOf(response).authenticated)
+    assert.isNull(body.companies)
+  })
+
+  test('signed-out flags match the 401 body of the session read', async ({ client, assert }) => {
+    const flagsOf = async () => {
+      const me = await client.visit('api.session.show')
+      me.assertStatus(401)
+      const entry = firstError(me)
+      const boot = await client.visit('api.bootstrap.show')
+      boot.assertStatus(200)
+      const session = sessionOf(boot)
+      assert.isFalse(session.authenticated)
+      assert.deepEqual(
+        {
+          passwordResetEmail: session.passwordResetEmail,
+          needsSetup: session.needsSetup,
+          allowOpenSignUp: session.allowOpenSignUp ?? false,
+        },
+        {
+          passwordResetEmail: entry.passwordResetEmail,
+          needsSetup: entry.needsSetup ?? false,
+          allowOpenSignUp: entry.allowOpenSignUp ?? false,
+        }
+      )
+      return session.needsSetup === true
+    }
+
+    assert.isTrue(await flagsOf())
+    await createIdentity('clark@dailyplanet.example', { name: 'Clark Kent' })
+    assert.isFalse(await flagsOf())
   })
 })
