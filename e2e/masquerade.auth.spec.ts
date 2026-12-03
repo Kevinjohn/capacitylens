@@ -95,15 +95,9 @@ test.describe('member masquerade', () => {
     await expect(page.getByTestId('getting-started')).toBeVisible()
 
     const gettingStartedPath = `/api/v1/companies/${companyId}/getting-started`
-    const ownerRouteRead = page.waitForResponse(
-      (response) =>
-        response.status() === 200 &&
-        response.request().method() === 'GET' &&
-        new URL(response.url()).pathname === gettingStartedPath
-    )
     await page.getByRole('link', { name: 'Team & access' }).click()
     await expect(page.getByTestId('current-access')).toContainText('Owner')
-    await ownerRouteRead
+    await expect(page.getByTestId('getting-started-progress')).toBeVisible()
 
     const gettingStartedRequests: string[] = []
     const observeGettingStartedRequest = (browserRequest: Request) => {

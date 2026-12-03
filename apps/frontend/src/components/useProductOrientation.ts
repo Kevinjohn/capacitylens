@@ -19,12 +19,16 @@ export function useProductOrientation(input: { userId: string | null; companyId:
     if (state.planning.access?.actorId !== input.userId) return null
     return state.planning.orientationDismissed ?? null
   })
+  const awaitingServerOrientation = useStore((state) => {
+    if (input.companyId === null || input.userId === null) return false
+    return state.planning.phase.kind === 'loading' && state.planning.orientationDismissed === null
+  })
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   const [visibilityOverrides, setVisibilityOverrides] = useState<Record<string, boolean>>({})
   const [focusRequest, setFocusRequest] = useState({ sequence: 0, delayMs: 0 })
   const triggerRef = useRef<{ scope: string; element: HTMLButtonElement } | null>(null)
   const dismissed = serverDismissed === true || hasDismissedProductOrientation(subjectId, companyId)
-  const visible = visibilityOverrides[scope] ?? !dismissed
+  const visible = visibilityOverrides[scope] ?? (!dismissed && !awaitingServerOrientation)
 
   const show = (trigger: HTMLButtonElement, delayMs = 0) => {
     triggerRef.current = { scope, element: trigger }
@@ -50,5 +54,5 @@ export function useProductOrientation(input: { userId: string | null; companyId:
     trigger?.focus()
   }
 
-  return { dismiss, focusRequest, scope, show, visible }
+  return { dismiss, focusRequest, scope, settled: !awaitingServerOrientation, show, visible }
 }

@@ -3,7 +3,13 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadPlanningData, makeCompany, makeAppData, DEFAULT_COMPANY_ID } from '@/test/fixtures'
+import {
+  loadPlanningData,
+  makeCompany,
+  makeAppData,
+  setPlanningAccess,
+  DEFAULT_COMPANY_ID,
+} from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { subscribePlanningRefresh } from '@/store/planningRefresh'
 import { AppShell } from './AppShell'
@@ -296,5 +302,38 @@ describe('AppShell product orientation', () => {
     view.rerender(shellTree('/', auth))
 
     expect(unrelatedControl).toHaveFocus()
+  })
+
+  it('waits for the initial planning read before showing orientation so already-dismissed users do not see a flash', () => {
+    localStorage.removeItem(buildProductOrientationKey('user-a', DEFAULT_COMPANY_ID))
+    setPlanningAccess({ actorId: 'user-a' })
+    useStore.setState((state) => ({
+      planning: {
+        ...state.planning,
+        context: {
+          companyId: DEFAULT_COMPANY_ID,
+          identity: 'user-a',
+          masqueradeToken: null,
+        },
+        orientationDismissed: null,
+        phase: { kind: 'loading', lastWrite: null },
+      },
+    }))
+
+    renderShell('/', authenticatedAuth('user-a'))
+
+    expect(screen.queryByRole('region', { name: 'How CapacityLens works' })).not.toBeInTheDocument()
+
+    act(() => {
+      useStore.setState((state) => ({
+        planning: {
+          ...state.planning,
+          orientationDismissed: true,
+          phase: { kind: 'ready', lastWrite: null },
+        },
+      }))
+    })
+
+    expect(screen.queryByRole('region', { name: 'How CapacityLens works' })).not.toBeInTheDocument()
   })
 })
