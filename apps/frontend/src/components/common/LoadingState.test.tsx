@@ -42,4 +42,21 @@ describe('LoadingState', () => {
     expect(withoutNoscript).not.toMatch(/JavaScript/i)
     expect(html).toMatch(/<noscript>[\s\S]*CapacityLens requires JavaScript[\s\S]*<\/noscript>/)
   })
+
+  it('keeps boot-loader colours off shared elements, because the sheet stays linked after React mounts', () => {
+    const css = readFileSync(
+      resolve(import.meta.dirname, '../../../public/boot-loader.css'),
+      'utf8'
+    )
+    const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    const colouredSelectors = rules
+      .filter(([, , declarations]) => /(^|[;\s])(background|color)\s*:/.test(declarations ?? ''))
+      .map(([, selector]) => selector?.trim())
+
+    expect(colouredSelectors.length).toBeGreaterThan(0)
+    for (const selector of colouredSelectors) expect(selector).toMatch(/\.cl-boot-loader/)
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.cl-boot-loader__spinner\s*\{\s*animation: none;/
+    )
+  })
 })

@@ -1,5 +1,7 @@
 /* Pre-React boot loader styles. Mirrors the light/dark canvas and muted text tokens
-   in src/index.css so the initial HTML loader matches the React PageLoader without a flash. */
+   in src/index.css so the initial HTML loader matches the React PageLoader without a flash.
+   Colours sit on the loader itself: this sheet stays linked after React mounts, so a colour
+   on body here would outrank the token-driven body rule in src/index.css for the session. */
 html,
 body,
 #root {
@@ -16,14 +18,7 @@ body {
     Helvetica,
     Arial,
     sans-serif;
-  background: #f4f5f8;
-  color: #1c2230;
   -webkit-font-smoothing: antialiased;
-}
-
-:root[data-theme='dark'] body {
-  background: #0e1016;
-  color: #e7eaf0;
 }
 
 .cl-boot-loader {
@@ -33,6 +28,13 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
+  background: #f4f5f8;
+  color: #5b6472;
+}
+
+:root[data-theme='dark'] .cl-boot-loader {
+  background: #0e1016;
+  color: #a3acbd;
 }
 
 .cl-boot-loader__status {
@@ -42,11 +44,6 @@ body {
   gap: 0.5rem;
   font-size: 0.8125rem;
   line-height: 1.25rem;
-  color: #5b6472;
-}
-
-:root[data-theme='dark'] .cl-boot-loader__status {
-  color: #a3acbd;
 }
 
 .cl-boot-loader__spinner {
@@ -59,5 +56,12 @@ body {
 @keyframes cl-boot-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* The reduced-motion rule in src/index.css has not loaded yet while this loader shows. */
+@media (prefers-reduced-motion: reduce) {
+  .cl-boot-loader__spinner {
+    animation: none;
   }
 }
