@@ -158,6 +158,51 @@ test.group('GET /api/v1/bootstrap', (group) => {
     assert.isNull(body.session)
     assert.isNull(body.companies)
   })
+
+  test('reports an active masquerade in the company the page names', async ({ client, assert }) => {
+    const owner = await createUser({
+      email: 'diana@themyscira.example',
+      password: 'Amazon-Pass-2026!',
+      name: 'Diana Prince',
+    })
+    const companyIds = [
+      await createFixtureCompanyForOwner(owner.id, 'Themyscira Studio', 'a-studio'),
+      await createFixtureCompanyForOwner(owner.id, 'Daily Planet', 'b-studio'),
+    ]
+    const member = await db.transaction(async (trx) => {
+      const user = await UserFactory.client(trx)
+        .merge({
+          email: 'selina@gotham.example',
+          displayName: 'Selina Kyle',
+          emailVerifiedAt: DateTime.now(),
+        })
+        .create()
+      for (const scopeId of companyIds) {
+        await MembershipFactory.client(trx)
+          .merge({ userId: user.id, scopeId, role: 'viewer' })
+          .create()
+      }
+      return user
+    })
+
+    const idle = await client.visit('api.bootstrap.show').loginAs(owner)
+    const started = await client
+      .visit('api.masquerade.store', { companyId: companyIds[1] })
+      .loginAs(owner)
+      .header('sec-fetch-site', 'same-origin')
+      .header('X-Masquerade-Context', idle.body().data.masquerade.masqueradeToken as string)
+      .json({ targetUserId: member.id })
+    started.assertStatus(200)
+
+    // Either company holds the mode; each named company must be the one reported.
+    for (const companyId of companyIds) {
+      const response = await client.visit('api.bootstrap.show').qs({ companyId }).loginAs(owner)
+      response.assertStatus(200)
+      const body = response.body().data
+      if (!body.masquerade.active) throw new Error('Expected an active masquerade bootstrap status')
+      assert.equal(body.masquerade.companyId, companyId)
+    }
+  })
   /** Signed in, with the company directory unreadable: the gate named by `gate` is closed. */
   async function assertGateClosed(
     client: ApiClient,

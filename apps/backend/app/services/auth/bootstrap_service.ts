@@ -69,13 +69,20 @@ export class BootstrapService {
     }
   }
 
-  async read(signIn: RequestSignIn) {
+  /**
+   * The boot state. `requestedCompanyId` is the company the page is in: an active view-as mode
+   * reports that company when it still holds there, as `GET /masquerade?companyId` does.
+   */
+  async read(signIn: RequestSignIn, requestedCompanyId?: string) {
     // An absent or no longer valid sign-in reads as null here.
     if (!(await this.#currentActor.getSignedInSession(signIn))) return this.#signedOutBootstrap()
 
     let masquerade: Awaited<ReturnType<MasqueradeControlService['readCurrentMasquerade']>>
     try {
-      masquerade = await this.#masqueradeControl.readCurrentMasquerade(db.connection(), undefined)
+      masquerade = await this.#masqueradeControl.readCurrentMasquerade(
+        db.connection(),
+        requestedCompanyId
+      )
     } catch (error) {
       if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) {
         return this.#signedOutBootstrap()

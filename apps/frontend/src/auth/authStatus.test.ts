@@ -345,4 +345,28 @@ describe('fetchBootstrapAuthStatus', () => {
       setMasqueradeToken(null)
     }
   })
+
+  it('names the open company so a view-as mode is reported where this page holds it', async () => {
+    useStore.setState({ activeCompanyId: 'b-studio' })
+    const request = stubIdentityRead().mockResolvedValue(
+      Response.json({
+        data: {
+          masquerade: { active: false, masqueradeToken: 'idle-context' },
+          session: { authenticated: false },
+          companies: null,
+        },
+      })
+    )
+    try {
+      await fetchBootstrapAuthStatus(() => true, { seedCompanyDirectory: false })
+      const input = request.mock.calls[0]?.[0]
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
+      expect(url.pathname).toBe('/api/v1/bootstrap')
+      expect(url.searchParams.get('companyId')).toBe('b-studio')
+    } finally {
+      request.mockRestore()
+      setMasqueradeToken(null)
+      useStore.setState({ activeCompanyId: null })
+    }
+  })
 })
