@@ -111,14 +111,7 @@ export async function fetchBootstrapAuthStatus(
   }
   const acceptStatus = () => isCurrent() && projectionIsCurrent()
   if (!acceptStatus()) return null
-  if (!reply.ok) {
-    if (reply.failure.status === 401) return readAuthResponse(reply)
-    const { status, message } = reply.failure
-    if (status === 503) {
-      return { kind: 'error', message: message ?? m.auth_check_failed({ status }) }
-    }
-    return { kind: 'error', message: m.auth_check_failed({ status }) }
-  }
+  if (!reply.ok) return readAuthResponse(reply)
   const body: unknown = reply.data.data
   if (!isRecord(body)) return rejectInvalidResponse()
 

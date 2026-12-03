@@ -19,8 +19,8 @@ import { AccessScreen } from './AccessScreens'
 import { SignedInInvitationGate } from './SignedInInvitationGate'
 import { useAuthContextValue } from './useAuthContextValue'
 
-// Auth gate checks GET /api/v1/auth/me at boot and on the session-recheck triggers; a 401 replaces everything with the SignInScreen. The screen is a
-// lazy chunk so interactive auth forms never load unless a sign-in is actually shown.
+// Auth gate checks GET /api/v1/bootstrap on a cold boot and GET /api/v1/auth/me on the session-recheck triggers; a signed-out answer replaces everything
+// with the SignInScreen. The screen is a lazy chunk so interactive auth forms never load unless a sign-in is actually shown.
 
 const SignInScreen = lazy(() =>
   import('./SignInScreen').then((screenModule) => ({ default: screenModule.SignInScreen }))
@@ -81,11 +81,14 @@ const authQueryOptions = {
 
 async function runAuthCheck(signal: AbortSignal, trigger?: CheckTrigger) {
   const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
-  const isInitialBoot = previous === undefined && trigger === undefined
+  // The cold boot: no result yet and no caller trigger. Only this check reads /api/v1/bootstrap,
+  // which also publishes the company directory; retry, storage invalidation and checkAuth pass a
+  // trigger, and the cadence and focus checks have a previous result.
+  const isColdBoot = previous === undefined && trigger === undefined
   const { mode, revalidatePlanning } =
     trigger ?? (previous === undefined ? BOOT_CHECK : SESSION_RECHECK)
   const current = previous ?? CHECKING
-  const next = isInitialBoot
+  const next = isColdBoot
     ? await fetchBootstrapAuthStatus(() => !signal.aborted)
     : await fetchAuthStatus(() => !signal.aborted)
   if (signal.aborted) return { published: current, next: null }

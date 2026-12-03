@@ -41,11 +41,12 @@ export const makeBootstrapResponse = (
       JSON.stringify({
         data: {
           masquerade: options?.masquerade ?? { active: false, masqueradeToken: null },
+          // The flags pass through unchanged so the parser's fail-closed checks see what the test sent.
           session: {
             authenticated: false,
-            needsSetup: entry?.needsSetup === true,
-            passwordResetEmail: entry?.passwordResetEmail === true,
-            allowOpenSignUp: entry?.allowOpenSignUp === true,
+            needsSetup: entry?.needsSetup,
+            passwordResetEmail: entry?.passwordResetEmail,
+            allowOpenSignUp: entry?.allowOpenSignUp,
           },
           companies: null,
         },

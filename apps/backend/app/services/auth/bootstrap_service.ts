@@ -1,7 +1,6 @@
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { E_ACCOUNT_KIT_INVALID_SESSION } from '@kevinjohn/adonisjs-account-kit/errors'
-import SignInRequiredException from '#exceptions/sign_in_required_exception'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import { MasqueradeControlService } from '#services/auth/masquerade_control_service'
 import { SessionService } from '#services/auth/session_service'
@@ -33,6 +32,31 @@ export class BootstrapService {
     this.#companyDirectory = companyDirectory
   }
 
+  /**
+   * The session gates and, when they allow it, the enterable companies, in one limited
+   * transaction. The gates read the confirmed address and admission that `GET /companies` requires,
+   * under the same lock, so the listing needs no second transaction. `summaries` is `undefined`
+   * when a gate is closed.
+   */
+  readSessionAndDirectory(signIn: RequestSignIn) {
+    return this.#currentActor.withActor(
+      signIn,
+      async ({ actor, trx }) => {
+        const session = await this.#sessions.readSessionGates(actor, trx)
+        const canListCompanies =
+          session.emailVerified &&
+          session.admission.admitted &&
+          !session.companySetupRequired &&
+          !session.membershipRequired
+        const summaries = canListCompanies
+          ? await this.#companyDirectory.listEnterableCompanies(actor.userId, trx)
+          : undefined
+        return { session, summaries }
+      },
+      { limited: true }
+    )
+  }
+
   async #signedOutBootstrap() {
     const signInOptions = await this.#sessions.readSignInScreenOptions()
     return {
@@ -46,16 +70,8 @@ export class BootstrapService {
   }
 
   async read(signIn: RequestSignIn) {
-    let signedIn: Awaited<ReturnType<CurrentActorService['getSignedInSession']>>
-    try {
-      signedIn = await this.#currentActor.getSignedInSession(signIn)
-    } catch (error) {
-      if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) {
-        return this.#signedOutBootstrap()
-      }
-      throw error
-    }
-    if (!signedIn) return this.#signedOutBootstrap()
+    // An absent or no longer valid sign-in reads as null here.
+    if (!(await this.#currentActor.getSignedInSession(signIn))) return this.#signedOutBootstrap()
 
     let masquerade: Awaited<ReturnType<MasqueradeControlService['readCurrentMasquerade']>>
     try {
@@ -75,33 +91,22 @@ export class BootstrapService {
       }
     }
 
-    let session: Awaited<ReturnType<SessionService['readSession']>>
+    let read: Awaited<ReturnType<BootstrapService['readSessionAndDirectory']>>
     try {
-      session = await this.#sessions.readSession(signIn)
+      read = await this.readSessionAndDirectory(signIn)
     } catch (error) {
-      if (error instanceof SignInRequiredException) {
-        return this.#signedOutBootstrap()
-      }
+      if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) return this.#signedOutBootstrap()
       throw error
     }
+    const { session, summaries } = read
 
-    const canListCompanies =
-      session.emailVerified &&
-      session.admission.admitted &&
-      !session.companySetupRequired &&
-      !session.membershipRequired
-
-    if (!canListCompanies) {
+    if (summaries === undefined) {
       return {
         masquerade,
         session: { authenticated: true as const, ...session },
         companies: null,
       }
     }
-
-    const summaries = await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
-      this.#companyDirectory.listEnterableCompanies(actor.userId, trx)
-    )
 
     return {
       masquerade,

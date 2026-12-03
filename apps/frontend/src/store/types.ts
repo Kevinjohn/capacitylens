@@ -86,6 +86,17 @@ type SetCompanySummariesOptions = {
   requestId?: number | undefined
   complete?: boolean | undefined
   ambiguous?: boolean | undefined
+  /** The signed-in user whose boot read returned this list; omitted for every other publication. */
+  bootstrapUserId?: string | undefined
+}
+
+/** Where the boot read's company directory came from, so the first directory and permission reads
+ * can reuse it instead of asking again. Valid only while `requestId` is still the latest. */
+export interface CompanySummariesBootstrap {
+  userId: string
+  requestId: number
+  membershipRevision: number
+  publishedAt: number
 }
 type SetDirtyFormSourceOptions = { source: symbol; dirty: boolean }
 type SetUtilisationPrefOptions = { key: keyof UtilisationPreferences; value: boolean }
@@ -114,6 +125,9 @@ export interface StoreState extends StoreEntityActions {
   /** Latest issued server-directory read. Direct list mutations advance this too, so an older
    * response cannot overwrite a create/delete/join result. Transient and never persisted. */
   companySummariesRequestId: number
+  /** Set when the boot read published the current directory; null after any other publication.
+   * Transient and never persisted. */
+  companySummariesBootstrap: CompanySummariesBootstrap | null
   /** Planning cache metadata, including the server-reported Undo/Redo availability. Page-local. */
   planning: PlanningCacheMetadata
   /** Advances only when a current planning request confirms that sign-in access was lost. */
