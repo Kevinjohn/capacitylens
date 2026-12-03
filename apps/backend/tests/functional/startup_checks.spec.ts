@@ -159,10 +159,7 @@ test.group('start-up checks bootstrap recovery', (group) => {
     await dbAssert.assertCount('users', 1)
   })
 
-  test('another-address and populated installations remain untouched', async ({
-    assert,
-    db: dbAssert,
-  }) => {
+  test('another-address and populated installations remain untouched', async ({ db: dbAssert }) => {
     const otherId = await createIdentity('clark.kent@wayne.example', {
       name: 'Clark Kent',
       password: bootstrapPassword,
@@ -175,7 +172,7 @@ test.group('start-up checks bootstrap recovery', (group) => {
     await dbAssert.assertCount('users', 1)
     await dbAssert.assertHas('users', { id: otherId, password: before.password })
     await dbAssert.assertMissing('account_admissions', { user_id: otherId })
-    assert.lengthOf(await db.from('account_admissions').whereNotNull('user_id'), 0)
+    await dbAssert.assertCount('account_admissions', 0)
 
     const secondId = await createIdentity('diana.prince@wayne.example', {
       name: 'Diana Prince',
@@ -186,6 +183,6 @@ test.group('start-up checks bootstrap recovery', (group) => {
     await runStartupChecks()
     await dbAssert.assertCount('users', 2)
     await dbAssert.assertHas('users', { id: secondId, password: secondBefore.password })
-    assert.lengthOf(await db.from('account_admissions').whereNotNull('user_id'), 0)
+    await dbAssert.assertCount('account_admissions', 0)
   })
 })

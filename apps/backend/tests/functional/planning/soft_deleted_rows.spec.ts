@@ -97,7 +97,7 @@ test.group('soft-deleted rows', (group) => {
 
     assert.equal(purged, 1)
     await dbAssert.assertMissing('allocations', { id: deletedLocal!.id })
-    assert.isObject(await db.from('allocations').where('id', activeLocal!.id).first())
-    assert.isObject(await db.from('allocations').where('id', otherCompanyAllocation.id).first())
+    await dbAssert.assertHas('allocations', { id: activeLocal!.id })
+    await dbAssert.assertHas('allocations', { id: otherCompanyAllocation.id })
   })
 })
