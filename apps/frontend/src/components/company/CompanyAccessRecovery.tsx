@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/authContext'
 import { SignOutButton } from '@/auth/SignOutButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { PageLoadingState } from '@/components/common/LoadingState'
 
 /**
  * Shows loading, or why no unambiguous active company is available, such as a suspended
@@ -43,15 +44,7 @@ export function CompanyAccessRecovery() {
       setChecking(false)
     }
   }
-  if (loading) {
-    return (
-      <main className="flex min-h-full items-center justify-center bg-canvas p-6">
-        <p role="status" className="text-sm text-muted-foreground">
-          {m.app_loading()}
-        </p>
-      </main>
-    )
-  }
+  if (loading) return <PageLoadingState />
   const message = directoryAmbiguous
     ? m.company_directory_ambiguous()
     : loadState === 'failed' || !complete

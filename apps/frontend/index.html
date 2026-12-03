@@ -10,30 +10,41 @@
          src/lib/theme.ts (default: light); main.tsx re-applies + wires changes.
          Reads the `capacitylens/theme` key. -->
     <script src="/theme-init.js"></script>
+    <link rel="stylesheet" href="/boot-loader.css" />
     <noscript>
       <link rel="stylesheet" href="/no-script.css" />
     </noscript>
   </head>
   <body>
-    <!-- Keep a visible diagnostic when scripts are blocked selectively, because noscript only covers scripting disabled altogether. -->
     <div id="root">
-      <div>
-        <p>CapacityLens</p>
-        <p>Loading&hellip;</p>
-        <p>
-          If this message doesn't go away, JavaScript isn't running on this page — it may be
-          disabled for this site in your browser settings, or blocked by an extension
-          (content/script blockers also run in private windows when allowed). CapacityLens needs
-          JavaScript; nothing is shown without it.
-        </p>
-      </div>
+      <main class="cl-boot-loader">
+        <div class="cl-boot-loader__status" role="status" aria-live="polite">
+          <svg
+            class="cl-boot-loader__spinner"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+          <span>Loading&hellip;</span>
+        </div>
+      </main>
     </div>
     <noscript>
-      <main>
-        <h1>CapacityLens requires JavaScript</h1>
-        <p>
-          JavaScript is disabled in this browser. Enable it for this site, then reload CapacityLens.
-        </p>
+      <main class="cl-noscript">
+        <div class="cl-noscript__card">
+          <h1>CapacityLens requires JavaScript</h1>
+          <p>
+            JavaScript is disabled in this browser. Enable it for this site, then reload
+            CapacityLens.
+          </p>
+        </div>
       </main>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

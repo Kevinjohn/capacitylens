@@ -1,17 +1,7 @@
 import type { ReactNode } from 'react'
 import { CompanyAccessRecovery } from './company/CompanyAccessRecovery'
 import { RotateHint } from './RotateHint'
-import { m } from '@/i18n'
-
-function LoadingGate() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
-      <p role="status" className="text-sm text-muted-foreground">
-        {m.app_loading()}
-      </p>
-    </main>
-  )
-}
+import { PageLoadingState } from './common/LoadingState'
 
 interface AppEntryGateProps {
   hydrated: boolean
@@ -29,7 +19,7 @@ export function AppEntryGate({
   allowWithoutActiveCompany,
   children,
 }: AppEntryGateProps) {
-  if (!hydrated) return <LoadingGate />
+  if (!hydrated) return <PageLoadingState />
 
   if (ambiguousCompanyDirectory || (!hasActiveCompany && !allowWithoutActiveCompany)) {
     return (

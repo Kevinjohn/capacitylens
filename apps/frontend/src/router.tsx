@@ -10,7 +10,7 @@ import { RouteError } from './components/common/ErrorBoundary'
 import { NotFound } from './components/common/NotFound'
 import { useStore } from './store/useStore'
 import { hasDisciplinesEnabled } from './store/selectors'
-import { m } from '@/i18n'
+import { ContentLoadingState, PageLoadingState } from './components/common/LoadingState'
 import { usePermissionStatus, useRole } from './auth/permissionContext'
 import { resolveCapacityOverviewAccessDecision } from './auth/capacityOverviewAccess'
 import { resolveCapacityOverviewAccess } from './store/selectors'
@@ -86,13 +86,7 @@ const ResetPassword = lazy(() =>
 
 /** Shows a localized loading status while route access is unresolved. */
 export function RouteLoading() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
-      <p role="status" className="text-sm text-muted-foreground">
-        {m.app_loading()}
-      </p>
-    </main>
-  )
+  return <PageLoadingState />
 }
 
 /**
@@ -104,11 +98,7 @@ export function CompanyDateRoute({ children }: { children: ReactNode }) {
   const failed = useStore((state) => state.planning.phase.kind === 'failed')
   if (today !== null) return children
   if (failed) return null
-  return (
-    <p role="status" className="p-6 text-sm text-muted-foreground">
-      {m.app_loading()}
-    </p>
-  )
+  return <ContentLoadingState />
 }
 
 // Disciplines is an optional feature (company.disciplinesEnabled). When off, the nav
@@ -126,13 +116,7 @@ export function CapacityOverviewRoute() {
     resolveCapacityOverviewAccess(state.data, state.activeCompanyId)
   )
   const decision = resolveCapacityOverviewAccessDecision({ role, status, access })
-  if (decision === 'pending') {
-    return (
-      <p role="status" className="p-6 text-sm text-muted-foreground">
-        {m.app_loading()}
-      </p>
-    )
-  }
+  if (decision === 'pending') return <ContentLoadingState />
   return decision === 'allowed' ? (
     <CompanyDateRoute>
       <CapacityOverviewView />
@@ -145,13 +129,7 @@ export function CapacityOverviewRoute() {
 /** Renders diagnostics only for authorised Owners or Admins. */
 export function DiagnosticsRoute() {
   const decision = useDiagnosticsAccessDecision()
-  if (decision === 'pending') {
-    return (
-      <p role="status" className="p-6 text-sm text-muted-foreground">
-        {m.app_loading()}
-      </p>
-    )
-  }
+  if (decision === 'pending') return <ContentLoadingState />
   return decision === 'allowed' ? <DiagnosticsView /> : <Navigate to="/" replace />
 }
 
