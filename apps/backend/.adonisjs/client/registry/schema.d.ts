@@ -418,7 +418,7 @@ export interface Registry {
       body: {}
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/bootstrap').showBootstrapValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/bootstrap_controller').default['show']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bootstrap_controller').default['show']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bootstrap_controller').default['show']>>>

@@ -98,13 +98,16 @@ export async function fetchAuthStatus(isCurrent: () => boolean): Promise<AuthSta
  * so cold page loads avoid serialising three separate reads before planning data can start.
  */
 export async function fetchBootstrapAuthStatus(
-  isCurrent: () => boolean
+  isCurrent: () => boolean,
+  options?: { seedCompanyDirectory?: boolean }
 ): Promise<AuthStatusResult | null> {
   let projectionIsCurrent: () => boolean
   let reply: Awaited<ReturnType<typeof requestApi<'api.bootstrap.show'>>>
+  // The open company, so an active view-as mode is reported where this page holds it.
+  const companyId = useStore.getState().activeCompanyId ?? undefined
   try {
     projectionIsCurrent = await captureMasqueradeStatusCheck()
-    reply = await requestApi('api.bootstrap.show', {})
+    reply = await requestApi('api.bootstrap.show', companyId ? { query: { companyId } } : {})
   } catch (error) {
     console.warn('AuthProvider: /api/v1/bootstrap check failed', error)
     return buildAuthServiceError(error)
@@ -117,7 +120,7 @@ export async function fetchBootstrapAuthStatus(
 
   let masquerade: Awaited<ReturnType<typeof masqueradeApi.status>>
   try {
-    masquerade = parseMasqueradeBootstrapStatus(body.masquerade)
+    masquerade = parseMasqueradeBootstrapStatus(body.masquerade, companyId)
   } catch (error) {
     console.warn('AuthProvider: /api/v1/bootstrap returned invalid masquerade status', error)
     return buildAuthServiceError(error)
@@ -146,6 +149,7 @@ export async function fetchBootstrapAuthStatus(
   }
   const result = parsePassResult(session)
   if (
+    options?.seedCompanyDirectory !== false &&
     result.kind === 'pass' &&
     !result.accessGate &&
     !result.companySetupRequired &&

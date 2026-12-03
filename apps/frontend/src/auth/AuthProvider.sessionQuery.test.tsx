@@ -2,11 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
 import { createDeferred } from '@/test/createDeferred'
-import {
-  renderFreshProvider,
-  makeBootstrapResponse,
-  makeMeResponse,
-} from '@/test/AuthProviderTestKit'
+import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 
 const authBootstrapMocks = vi.hoisted(() => ({
   masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
@@ -18,14 +14,15 @@ vi.mock('./masqueradeApi', () => ({
   masqueradeApi: { status: authBootstrapMocks.masqueradeStatus },
 }))
 
-// The session check is one query: it checks every minute while a visible tab has a company open,
+// The session check is one query: it checks every 5 minutes while a visible tab has a company open,
 // when the tab becomes visible and on window focus, and it outlives every scope cache clear.
 
 const fetchSpy = vi.fn(async (input?: RequestInfo | URL) => {
   const url = input instanceof Request ? input.url : String(input ?? '')
-  return url.includes('/api/v1/bootstrap')
-    ? makeBootstrapResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
-    : makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
+  if (!url.includes('/api/v1/bootstrap')) {
+    throw new Error(`Unexpected auth check URL: ${url}`)
+  }
+  return makeBootstrapResponse(200, { user: { id: 'u1', email: 'a@b.test' } })
 })
 let visibility: 'visible' | 'hidden' = 'visible'
 
@@ -69,28 +66,28 @@ const advance = (ms: number) =>
   })
 
 describe('AuthProvider session check', () => {
-  it('checks a visible selected company every minute and stops after unmount', async () => {
+  it('checks a visible selected company every 5 minutes and stops after unmount', async () => {
     const session = await mountSession()
     try {
       act(() => session.useStore.setState({ activeCompanyId: 'a-studio' }))
-      await advance(59_999)
+      await advance(299_999)
       expect(fetchSpy).not.toHaveBeenCalled()
       await advance(1)
       expect(fetchSpy).toHaveBeenCalledOnce()
       await vi.waitFor(() => expect(session.revalidatePlanning).toHaveBeenCalledOnce())
 
       visibility = 'hidden'
-      await advance(60_000)
+      await advance(300_000)
       expect(fetchSpy).toHaveBeenCalledOnce()
 
       visibility = 'visible'
       act(() => session.useStore.setState({ activeCompanyId: null }))
-      await advance(120_000)
+      await advance(600_000)
       expect(fetchSpy).toHaveBeenCalledOnce()
 
       act(() => session.useStore.setState({ activeCompanyId: 'a-studio' }))
       session.view.unmount()
-      await advance(120_000)
+      await advance(600_000)
       expect(fetchSpy).toHaveBeenCalledOnce()
     } finally {
       session.unmountClient()
@@ -162,12 +159,14 @@ describe('AuthProvider session check', () => {
       })
       await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2))
       await act(async () => {
-        invalidated.resolve(makeMeResponse(503, { errors: [{ code: 'E_UNAVAILABLE' }] }))
+        invalidated.resolve(makeBootstrapResponse(503, { errors: [{ code: 'E_UNAVAILABLE' }] }))
       })
       expect(await screen.findByRole('alert')).toBeInTheDocument()
 
       await act(async () => {
-        focused.resolve(makeMeResponse(200, { user: { id: 'u1', email: 'robin@example.test' } }))
+        focused.resolve(
+          makeBootstrapResponse(200, { user: { id: 'u1', email: 'robin@example.test' } })
+        )
       })
       expect(screen.queryByText('app-content')).not.toBeInTheDocument()
       expect(session.revalidatePlanning).not.toHaveBeenCalled()
