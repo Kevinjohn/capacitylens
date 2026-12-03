@@ -44,16 +44,18 @@ export function CapacityOverviewTable(props: CapacityOverviewTableWithSchedulePr
         onShowTotalsChange={props.onShowTotalsChange}
         onCapacityDisplayModeChange={props.onCapacityDisplayModeChange}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas px-[26px] pt-[22px] pb-[60px]">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
         {!props.model.measured ? (
-          <Alert>
-            <AlertTitle>
-              <h2>{m.capacity_overview_blocks_heading()}</h2>
-            </AlertTitle>
-            <AlertDescription>{m.capacity_overview_blocks_body()}</AlertDescription>
-          </Alert>
+          <div className="px-[26px] pt-[22px]">
+            <Alert>
+              <AlertTitle>
+                <h2>{m.capacity_overview_blocks_heading()}</h2>
+              </AlertTitle>
+              <AlertDescription>{m.capacity_overview_blocks_body()}</AlertDescription>
+            </Alert>
+          </div>
         ) : (
-          <section className="overflow-hidden rounded-[14px] border border-line bg-surface shadow-[0_1px_2px_rgba(20,22,26,0.05),0_8px_24px_-16px_rgba(20,22,26,0.18)]">
+          <section className="overflow-hidden border border-t-0 border-line bg-surface shadow-[0_1px_2px_rgba(20,22,26,0.05),0_8px_24px_-16px_rgba(20,22,26,0.18)]">
             <CapacityTable
               model={props.model}
               showTotals={props.showTotals}
