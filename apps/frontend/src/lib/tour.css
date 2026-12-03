@@ -1,0 +1,52 @@
+@import 'driver.js/dist/driver.css';
+
+/* The vendor tour theme has fixed light colours, so the popover uses application surface and ink tokens. Its arrow borders must match that surface in both themes. */
+.driver-popover {
+  background-color: var(--color-elevated);
+  color: var(--color-ink);
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.driver-popover-description,
+.driver-popover-progress-text {
+  color: var(--color-muted-foreground);
+}
+
+.driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--color-elevated);
+}
+.driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--color-elevated);
+}
+.driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--color-elevated);
+}
+.driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--color-elevated);
+}
+
+/* Tour buttons use opaque application surfaces so their text contrast follows the active theme. */
+.driver-popover-footer button {
+  text-shadow: none;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 0.375rem;
+}
+
+.driver-popover-footer button:hover {
+  background-color: var(--color-canvas);
+}
+
+.driver-popover-close-btn {
+  background-color: transparent;
+  border: none;
+  color: var(--color-muted-foreground);
+}
+
+.driver-popover-close-btn:hover {
+  background-color: transparent;
+  color: var(--color-ink);
+}

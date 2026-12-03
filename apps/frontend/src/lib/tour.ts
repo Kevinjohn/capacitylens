@@ -76,7 +76,7 @@ export function startTour(input: TourInput): Promise<void> {
 
 async function runTour({ role, navigate }: TourInput): Promise<void> {
   if (window.location.pathname !== '/') navigate('/')
-  const { driver } = await import('driver.js')
+  const [{ driver }] = await Promise.all([import('driver.js'), import('./tour.css')])
   await new Promise<void>((resolve, reject) => {
     let observer: MutationObserver | null = null
     const finishIfDestroyed = () => {
