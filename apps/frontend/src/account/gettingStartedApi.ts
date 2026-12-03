@@ -52,4 +52,19 @@ export const gettingStartedApi = {
     })
     if (!reply.ok) throw new Error(`Getting started dismissal failed (${reply.failure.status})`)
   },
+
+  /**
+   * Records that the signed-in member dismissed the product orientation banner for a company.
+   *
+   * @throws An `Error` when the server refuses the change.
+   */
+  async dismissOrientation(companyId: string): Promise<void> {
+    const reply = await requestApi('api.product_orientation.update', {
+      params: { companyId },
+      body: { dismissed: true },
+    })
+    if (!reply.ok) {
+      throw new Error(`Product orientation dismissal failed (${reply.failure.status})`)
+    }
+  },
 }

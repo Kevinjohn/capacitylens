@@ -219,8 +219,12 @@ function useCompanyDismissal(
 ) {
   // Once dismissed, here or by the server, the company is never read again in this mount.
   const [dismissedHere, setDismissedHere] = useState(false)
-  // Every committed or refetched planning change advances the revision, so milestones refetch.
+  // Every committed or refetched planning change advances the revision and carries fresh milestones.
   const planningRevision = useStore((state) => state.planning.revision)
+  const planningGettingStarted = useStore((state) =>
+    state.planning.context?.companyId === companyId ? (state.planning.gettingStarted ?? null) : null
+  )
+  const hasPlanningSummary = planningGettingStarted !== null
   const scope = useQueryScope()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -229,7 +233,7 @@ function useCompanyDismissal(
       api.api.gettingStarted.show.queryOptions(
         { params: { companyId } },
         {
-          enabled: !dismissedHere,
+          enabled: !dismissedHere && !hasPlanningSummary,
           // A revision change keeps the current milestones on screen until the new read lands.
           placeholderData: keepPreviousData,
           retry: false,
@@ -243,21 +247,26 @@ function useCompanyDismissal(
   })
   const { refetch, error, errorUpdatedAt } = query
   useEffect(() => {
-    if (!error || dismissedHere) return
+    if (!error || dismissedHere || hasPlanningSummary) return
     console.error('GettingStarted: company state could not be loaded')
     setNotice(m.gs_load_failed(), 'error')
-  }, [error, errorUpdatedAt, dismissedHere, setNotice])
-  const serverDismissed = query.data?.data.dismissed === true
+  }, [error, errorUpdatedAt, dismissedHere, hasPlanningSummary, setNotice])
+  const serverDismissed = hasPlanningSummary
+    ? planningGettingStarted.dismissed
+    : query.data?.data.dismissed === true
   // Adjusting state while rendering: the next render disables the query before any re-read.
   if (serverDismissed && !dismissedHere) setDismissedHere(true)
   const dismissed = dismissedHere || serverDismissed
-  // Navigating re-reads the milestones; the read already in flight at mount is joined, not restarted.
+  // Navigating re-reads the milestones only when not already supplied by the planning snapshot.
   useEffect(() => {
-    if (!dismissed) void refetch({ cancelRefetch: false })
-  }, [pathname, dismissed, refetch])
-  const steps = query.data?.data.steps ?? NO_STEPS
-  const loaded = query.data !== undefined || query.isError
-  const loadFailed = query.isError || (query.isFetched && query.data === undefined)
+    if (!dismissed && !hasPlanningSummary) void refetch({ cancelRefetch: false })
+  }, [pathname, dismissed, hasPlanningSummary, refetch])
+  const steps = hasPlanningSummary
+    ? planningGettingStarted.steps
+    : (query.data?.data.steps ?? NO_STEPS)
+  const loaded = hasPlanningSummary || query.data !== undefined || query.isError
+  const loadFailed =
+    !hasPlanningSummary && (query.isError || (query.isFetched && query.data === undefined))
 
   const dismiss = async () => {
     if (saving) return
@@ -265,6 +274,16 @@ function useCompanyDismissal(
     try {
       await gettingStartedApi.dismiss(companyId)
       setDismissedHere(true)
+      useStore.setState((state) =>
+        state.planning.context?.companyId === companyId && state.planning.gettingStarted
+          ? {
+              planning: {
+                ...state.planning,
+                gettingStarted: { ...state.planning.gettingStarted, dismissed: true },
+              },
+            }
+          : {}
+      )
       setConfirmOpen(false)
     } catch {
       // A failed dismissal must remain visible so getting started is not presented as durably dismissed.

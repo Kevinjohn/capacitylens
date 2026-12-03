@@ -1,4 +1,5 @@
 import type { AppData, ISODate } from '@capacitylens/shared/types/entities'
+import type { GettingStartedSteps } from '@/account/gettingStartedApi'
 import type {
   PlanningAccess,
   PlanningExecution,
@@ -8,6 +9,12 @@ import type {
 
 export type { PlanningAccess, PlanningHistoryStep }
 
+/** Company getting-started milestones and dismissal carried on full planning reads. */
+export interface PlanningGettingStarted {
+  dismissed: boolean
+  steps: GettingStartedSteps
+}
+
 interface PlanningSnapshotBase {
   revision: number
   /** Who the read was for, and what that member may do and see, as the server verified it. */
@@ -16,6 +23,10 @@ interface PlanningSnapshotBase {
   today: ISODate
   /** Whether the reading page's server-held history can step back or forward; absent means neither. */
   history?: PlanningHistory
+  /** Company getting-started summary carried on full reads; null under View as member. */
+  gettingStarted?: PlanningGettingStarted | null
+  /** Whether the signed-in actor dismissed the product orientation banner for this company. */
+  orientationDismissed?: boolean
 }
 
 /**
@@ -125,6 +136,10 @@ export interface PlanningCacheMetadata {
   today: ISODate | null
   phase: PlanningPhase
   history: PlanningHistory
+  /** Company getting-started summary from the last full planning read; null until read or under masquerade. */
+  gettingStarted?: PlanningGettingStarted | null
+  /** Whether the signed-in actor dismissed product orientation for the active company; null until read. */
+  orientationDismissed?: boolean | null
 }
 
 /** The cache owns metadata; planning rows remain in the one Zustand `data` value. */

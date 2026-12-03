@@ -625,6 +625,21 @@ export class PlanningMutationSchema extends BaseModel {
   declare revision: number
 }
 
+export class ProductOrientationDismissalSchema extends BaseModel {
+  static $columns = ['companyId', 'createdAt', 'id', 'updatedAt', 'userId'] as const
+  $columns = ProductOrientationDismissalSchema.$columns
+  @column()
+  declare companyId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
 export class ProjectSchema extends BaseModel {
   static $columns = ['archivedAt', 'clientId', 'codeName', 'color', 'companyId', 'createdAt', 'id', 'isPrivate', 'name', 'updatedAt'] as const
   $columns = ProjectSchema.$columns

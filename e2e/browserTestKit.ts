@@ -342,6 +342,9 @@ export async function waitForAppLanding(page: Page, landedOn: Locator): Promise<
       { cause: error }
     )
   }
+  if ((await page.locator('#main').count()) > 0) {
+    await page.locator('#main[data-orientation-settled="true"]').waitFor({ timeout })
+  }
   const orientation = page.getByTestId('product-orientation')
   if (await orientation.isVisible()) {
     await orientation.getByRole('button', { name: 'Got it' }).click()

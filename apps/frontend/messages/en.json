@@ -904,6 +904,7 @@
   "product_orientation_schedule": "People appear as rows, and scheduled work appears across their days. Clients, projects and activities explain what that work is for.",
   "product_orientation_boundary": "{app} plans capacity. It does not manage tasks, tickets or deadlines.",
   "product_orientation_dismiss": "Got it",
+  "product_orientation_dismiss_failed": "\"How {app} works\" was hidden here but not saved, so it may show again on another device.",
   "gs_title": "Getting started",
   "gs_subtitle": "Add a person and some work, then schedule them together.",
   "gs_step_person": "Add someone to the schedule",

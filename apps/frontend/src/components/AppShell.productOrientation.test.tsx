@@ -3,7 +3,13 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadPlanningData, makeCompany, makeAppData, DEFAULT_COMPANY_ID } from '@/test/fixtures'
+import {
+  loadPlanningData,
+  makeCompany,
+  makeAppData,
+  setPlanningAccess,
+  DEFAULT_COMPANY_ID,
+} from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { subscribePlanningRefresh } from '@/store/planningRefresh'
 import { AppShell } from './AppShell'
@@ -158,6 +164,33 @@ describe('AppShell product orientation', () => {
     expect(screen.queryByRole('region', { name: 'How CapacityLens works' })).not.toBeInTheDocument()
   })
 
+  it('shows an error notice when the server refuses the dismissal', async () => {
+    localStorage.removeItem(buildProductOrientationKey('user-a', DEFAULT_COMPANY_ID))
+    const baseFetch = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input)
+        if (url.endsWith('/orientation')) {
+          return Promise.resolve(Response.json({ errors: [] }, { status: 500 }))
+        }
+        return baseFetch(input, init)
+      })
+    )
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderShell()
+
+    await user.click(screen.getByRole('button', { name: 'Got it' }))
+    await waitFor(() =>
+      expect(useStore.getState().notice).toEqual({
+        message:
+          '"How CapacityLens works" was hidden here but not saved, so it may show again on another device.',
+        tone: 'error',
+      })
+    )
+  })
+
   it('scopes the no-company Account view to a stable account-state segment', async () => {
     useStore.getState().setActiveCompany(null)
     localStorage.removeItem(buildProductOrientationKey('user-a', 'no-company'))
@@ -296,5 +329,38 @@ describe('AppShell product orientation', () => {
     view.rerender(shellTree('/', auth))
 
     expect(unrelatedControl).toHaveFocus()
+  })
+
+  it('waits for the initial planning read before showing orientation so already-dismissed users do not see a flash', () => {
+    localStorage.removeItem(buildProductOrientationKey('user-a', DEFAULT_COMPANY_ID))
+    setPlanningAccess({ actorId: 'user-a' })
+    useStore.setState((state) => ({
+      planning: {
+        ...state.planning,
+        context: {
+          companyId: DEFAULT_COMPANY_ID,
+          identity: 'user-a',
+          masqueradeToken: null,
+        },
+        orientationDismissed: null,
+        phase: { kind: 'loading', lastWrite: null },
+      },
+    }))
+
+    renderShell('/', authenticatedAuth('user-a'))
+
+    expect(screen.queryByRole('region', { name: 'How CapacityLens works' })).not.toBeInTheDocument()
+
+    act(() => {
+      useStore.setState((state) => ({
+        planning: {
+          ...state.planning,
+          orientationDismissed: true,
+          phase: { kind: 'ready', lastWrite: null },
+        },
+      }))
+    })
+
+    expect(screen.queryByRole('region', { name: 'How CapacityLens works' })).not.toBeInTheDocument()
   })
 })

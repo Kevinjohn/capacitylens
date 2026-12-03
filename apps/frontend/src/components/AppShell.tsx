@@ -136,7 +136,12 @@ function GatedMain({
   )
   const planningProblem = useStore((state) => readPlanningProblem(state.planning))
   return (
-    <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-auto">
+    <main
+      id="main"
+      tabIndex={-1}
+      data-orientation-settled={orientation.settled ? 'true' : 'false'}
+      className="min-w-0 flex-1 overflow-auto"
+    >
       <div className="border-b border-line p-2 md:hidden">
         <MobileSidebarTrigger />
       </div>

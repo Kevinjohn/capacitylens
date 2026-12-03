@@ -242,6 +242,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/getting_started_controller').default['update']>>>
     }
   }
+  'api.product_orientation.update': {
+    methods: ["PUT"]
+    pattern: '/api/v1/companies/:companyId/orientation'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/product_orientation').updateProductOrientationValidator)>>
+      paramsTuple: [ParamValue]
+      params: { companyId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/product_orientation').updateProductOrientationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/product_orientation_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/product_orientation_controller').default['update']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/product_orientation_controller').default['update']>>>
+    }
+  }
   'api.session.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/auth/me'

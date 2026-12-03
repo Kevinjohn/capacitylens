@@ -1,10 +1,11 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
 import { StateRepositoryService } from '#services/state_repository_service'
 
-/** The company's getting-started milestones and their dismissal. */
+/** The company's getting-started milestones and per-user orientation dismissals. */
 @inject()
 export class GettingStartedService {
   #stateRepository: StateRepositoryService
@@ -14,10 +15,15 @@ export class GettingStartedService {
   }
 
   /** The company's getting-started milestones, from the same active projection the planning read uses. */
-  async readGettingStartedSteps(trx: TransactionClientContract, companyId: string) {
-    return buildGettingStartedSteps(
+  async readGettingStartedSteps(
+    trx: TransactionClientContract,
+    companyId: string,
+    activeData?: AppData
+  ) {
+    const resolved =
+      activeData ??
       buildActiveData(await this.#stateRepository.readStateWithClient(trx, companyId, true))
-    )
+    return buildGettingStartedSteps(resolved)
   }
 
   /** Whether the company has dismissed its getting-started panel. */
@@ -40,6 +46,36 @@ export class GettingStartedService {
         updated_at: now,
       })
       .onConflict('company_id')
+      .ignore()
+  }
+
+  /** Whether the user has dismissed the product orientation banner for a company. */
+  async isOrientationDismissed(trx: TransactionClientContract, companyId: string, userId: string) {
+    const row = await trx
+      .from('product_orientation_dismissals')
+      .where('company_id', companyId)
+      .where('user_id', userId)
+      .first()
+    return Boolean(row)
+  }
+
+  /** Records the user's product orientation dismissal once; a repeat is ignored. */
+  async dismissOrientation(
+    trx: TransactionClientContract,
+    companyId: string,
+    userId: string,
+    now: string
+  ) {
+    await trx
+      .table('product_orientation_dismissals')
+      .insert({
+        id: crypto.randomUUID(),
+        company_id: companyId,
+        user_id: userId,
+        created_at: now,
+        updated_at: now,
+      })
+      .onConflict(['company_id', 'user_id'])
       .ignore()
   }
 }
