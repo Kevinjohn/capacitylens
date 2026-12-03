@@ -346,7 +346,9 @@ removed entry retires its number.
    the company and scope their queries inside a transaction because model hooks do not cover bulk
    updates and deletes.
 4. Columns are snake_case. Each model's column serialisation produces the camelCase wire format
-   and `projectStateForReader` projects it for the reader's role.
+   and `projectStateForReader` projects it for the reader's role. It stays a pure function in
+   `app/services/planning/state_projection.ts`, shared by the state and export controllers, the
+   planning service and the benchmark command, not a service class (SVC-1).
    Calendar dates are date-only strings and flags are boolean columns. Product instants are
    strings, stored and sent as the canonical UTC ISO string with milliseconds through the
    package's `isoTimestampColumn`, which checks the string both ways and never builds a date-time:
@@ -434,7 +436,9 @@ removed entry retires its number.
     - database triggers fed invalid cross-company references: `tests/helpers/state/database_contract_cases.ts`;
     - the operator command's own SQLite file, which a child process opens:
       `tests/helpers/operator_command_helpers.ts`, `tests/helpers/unit/operator_databases.ts` and
-      `tests/unit/owner_reset_command.spec.ts`;
+      `tests/unit/owner_reset_command.spec.ts` and `tests/unit/app_reset_command.spec.ts`;
+    - the seeder's survival check, which writes an `audit_entries` row into the operator command's
+      own SQLite file for `db:seed` to find: `tests/unit/main_seeder.spec.ts`;
     - 32,767 allocation rows written in bulk, where one model insert per row would dominate the
       suite: `tests/functional/planning/restoration_allocations.spec.ts`.
 39. Retired (#2644). The recorded-response replay and its fixture are gone; every API test calls
@@ -472,6 +476,19 @@ removed entry retires its number.
     bearer stays in memory for the open page. Keep
     reset and address confirmation browser paths and legacy invitation paths out of logs. API
     request validators refuse credential and token input from query strings as in 22.
+49. Tests replace a logger or model method by assignment only where no framework fake injects the
+    fault (TST-9). `tests/helpers/data/log_capture.ts` is the one place that replaces logger
+    methods; each helper restores them, through the test's `cleanup()` or in `finally`. The fault
+    injections replace `Company.query` in `tests/functional/logging.spec.ts`, the pool's
+    `validate` in `tests/functional/transaction_faults.spec.ts` and
+    `Allocation.prototype.serialize` in
+    `tests/functional/planning/restoration_allocations.spec.ts`. Each restores the original in
+    `finally`.
+50. `useAuthStatus` in `apps/frontend/src/auth/AuthProvider.tsx` reads the session with its own
+    `useQuery` options, not `api.<route>.queryOptions(...)` (API-4). The query function runs the
+    auth check, which publishes the result with `publishAuthCheck` and, for a session recheck,
+    calls `revalidatePlanning`. A manual check calls `query.fetch` with `cancelRefetch` to replace
+    an in-flight recheck or join the boot read.
 
 ## Installation
 
