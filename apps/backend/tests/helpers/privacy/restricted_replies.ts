@@ -366,6 +366,7 @@ export const replies: Record<string, Exposure> = {
   'api.account.destroy': { none: IDENTITY },
   'api.password_resets.show': { none: IDENTITY },
   'api.session.show': { none: IDENTITY },
+  'api.bootstrap.show': { none: IDENTITY },
   'api.password_confirmations.store': { none: IDENTITY },
   'api.password_reset_requests.store': { none: IDENTITY },
   'api.password_resets.update': { none: IDENTITY },

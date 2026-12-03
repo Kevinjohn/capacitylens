@@ -15,27 +15,42 @@ afterEach(() => {
 // the test body; it measures ~6s on a loaded aarch64 host. DOM waits retain their normal bounds.
 it('revalidates /me after a real planning GET returns 401 and clears private queries', async () => {
   vi.resetModules()
-  let authReads = 0
+  let bootReads = 0
   const requests: string[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
       const url = input instanceof Request ? input.url : String(input)
       requests.push(url)
-      if (url.endsWith('/api/v1/auth/me')) {
-        authReads += 1
+      if (url.endsWith('/api/v1/bootstrap')) {
+        bootReads += 1
         return Response.json(
-          authReads === 1
+          bootReads === 1
             ? {
                 data: {
-                  user: { id: 'u1', email: 'a@b.test' },
-                  emailVerified: true,
-                  membershipRequired: false,
-                  admission: { admitted: true, requirements: {} },
+                  masquerade: { active: false, masqueradeToken: 'idle' },
+                  session: {
+                    authenticated: true,
+                    user: { id: 'u1', email: 'a@b.test' },
+                    emailVerified: true,
+                    membershipRequired: false,
+                    admission: { admitted: true, requirements: {} },
+                  },
+                  companies: null,
                 },
               }
-            : {},
-          { status: authReads === 1 ? 200 : 401 }
+            : {
+                data: {
+                  masquerade: { active: false, masqueradeToken: null },
+                  session: {
+                    authenticated: false,
+                    needsSetup: false,
+                    passwordResetEmail: false,
+                    allowOpenSignUp: false,
+                  },
+                  companies: null,
+                },
+              }
         )
       }
       return Response.json({ errors: [{ message: 'Sign in' }] }, { status: 401 })

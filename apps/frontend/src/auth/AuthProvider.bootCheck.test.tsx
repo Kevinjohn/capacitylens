@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode } from 'react'
 import { render, screen } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import {
+  renderFreshProvider,
+  makeBootstrapResponse,
+  makeMeResponse,
+} from '@/test/AuthProviderTestKit'
 import { createRequestLog } from '@/test/fetchRequests'
 
 const authBootstrapMocks = vi.hoisted(() => ({
@@ -31,7 +35,7 @@ describe('AuthProvider — server mode', () => {
     const requests = createRequestLog()
     const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.record(input, init)
-      return makeMeResponse(200, { user: { id: 'demo', name: 'Demo' } })
+      return makeBootstrapResponse(200, { user: { id: 'demo', name: 'Demo' } })
     })
     vi.stubGlobal('fetch', fetchSpy)
     const { AuthProvider } = await renderFreshProvider()
@@ -47,15 +51,15 @@ describe('AuthProvider — server mode', () => {
     const [request] = await requests.read()
     if (!request) throw new Error('Expected the auth status request')
     expect(request.url.origin).toBe(window.location.origin)
-    expect(request.path).toBe('/api/v1/auth/me')
+    expect(request.path).toBe('/api/v1/bootstrap')
     expect(request.credentials).toBe('include')
     expect(fetchSpy.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal)
   })
-  it('rejects a body without a user from a credentialed /api/v1/auth/me check', async () => {
+  it('rejects a body without a user from a credentialed /api/v1/bootstrap check', async () => {
     const requests = createRequestLog()
     const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.record(input, init)
-      return makeMeResponse(200, { user: null })
+      return makeBootstrapResponse(200, { user: null })
     })
     vi.stubGlobal('fetch', fetchSpy)
     const { AuthProvider } = await renderFreshProvider()
@@ -71,7 +75,7 @@ describe('AuthProvider — server mode', () => {
     const [request] = await requests.read()
     if (!request) throw new Error('Expected the auth status request')
     expect(request.url.origin).toBe(window.location.origin)
-    expect(request.path).toBe('/api/v1/auth/me')
+    expect(request.path).toBe('/api/v1/bootstrap')
     expect(request.credentials).toBe('include')
     expect(fetchSpy.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal)
   })
@@ -190,7 +194,7 @@ describe('AuthProvider — server mode', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(200, { user }))
+      vi.fn(async () => makeBootstrapResponse(200, { user }))
     )
     const { AuthProvider } = await renderFreshProvider()
     render(
@@ -250,7 +254,7 @@ describe('AuthProvider auth state', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => makeMeResponse(200, { privateValue: 'SENTINEL_AUTH_PAYLOAD' }))
+      vi.fn(async () => makeBootstrapResponse(200, { privateValue: 'SENTINEL_AUTH_PAYLOAD' }))
     )
     const { AuthProvider } = await renderFreshProvider()
     render(

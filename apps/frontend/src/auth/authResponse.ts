@@ -85,19 +85,20 @@ function resolveAccessGate(fields: AuthResponseFields, admitted: boolean): Acces
 /** Reject identity responses that cannot be trusted. */
 export function rejectInvalidResponse(): AuthStatusResult {
   console.warn(
-    'AuthProvider: /api/v1/auth/me returned an unexpected body; nothing trustworthy learned'
+    'AuthProvider: the session response had an unexpected body; nothing trustworthy learned'
   )
   return { kind: 'error', message: m.auth_service_invalid_response() }
 }
 
-function parsePassResult(body: unknown): AuthStatusResult {
+/** Parse an authenticated identity payload from /api/v1/auth/me or /api/v1/bootstrap. */
+export function parsePassResult(body: unknown): AuthStatusResult {
   const fields = parseAuthResponseFields(body)
   if (!fields) {
     return rejectInvalidResponse()
   }
   const user = parseAuthUser(fields.user)
   if (!user) {
-    console.warn('AuthProvider: /api/v1/auth/me returned without a valid user')
+    console.warn('AuthProvider: the session response arrived without a valid user')
     return { kind: 'error', message: m.auth_service_invalid_response() }
   }
   const admission = parseAdmission(fields.admission)

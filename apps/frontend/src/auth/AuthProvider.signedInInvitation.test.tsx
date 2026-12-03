@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 import { readRequestTarget } from '@/test/fetchRequests'
 
 const authBootstrapMocks = vi.hoisted(() => ({
@@ -35,7 +35,10 @@ function openInvitationSignedIn(gates: object = {}) {
     if (readRequestTarget(input, init).method === 'DELETE') {
       return new Response(null, { status: 204 })
     }
-    return makeMeResponse(200, { user: { id: 'u1', email: 'bruce@wayne.example' }, ...gates })
+    return makeBootstrapResponse(200, {
+      user: { id: 'u1', email: 'bruce@wayne.example' },
+      ...gates,
+    })
   })
   vi.stubGlobal('fetch', fetchSpy)
   return { reload, assign, fetchSpy }

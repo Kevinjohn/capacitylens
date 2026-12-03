@@ -21,7 +21,7 @@ function parseCompanySummary(entry: unknown): CompanySummary | null {
   const grant = parseAccessGrant(entry)
   if (!isRole(entry.role) || !grant) {
     console.warn(
-      'fetchCompanySummaries: /api/v1/companies returned an unrecognized role or grant; marking it unavailable'
+      'fetchCompanySummaries: the company directory had an unrecognized role or grant; marking it unavailable'
     )
     return { id: entry.id, name: entry.name, role: 'viewer', roleStatus: 'unavailable' }
   }
@@ -35,7 +35,7 @@ type CompanySummaryParseOutcome =
 function parseCompanySummaryList(body: unknown): CompanySummaryParseOutcome {
   if (!Array.isArray(body)) {
     console.warn(
-      'fetchCompanySummaries: /api/v1/companies returned a non-array body; reporting null (callers keep their existing list)'
+      'fetchCompanySummaries: the company directory returned a non-array body; reporting null (callers keep their existing list)'
     )
     return { kind: 'rejected', droppedCount: 0 }
   }
@@ -45,13 +45,13 @@ function parseCompanySummaryList(body: unknown): CompanySummaryParseOutcome {
   const droppedCount = body.length - valid.length
   if (droppedCount > 0) {
     console.warn(
-      `fetchCompanySummaries: dropped ${droppedCount} malformed /api/v1/companies row(s)`
+      `fetchCompanySummaries: dropped ${droppedCount} malformed company directory row(s)`
     )
   }
   if (body.length > 0 && valid.length === 0) return { kind: 'rejected', droppedCount }
   if (hasDuplicateIdentity(valid, (summary) => summary.id)) {
     console.warn(
-      'fetchCompanySummaries: /api/v1/companies returned duplicate company ids; reporting null'
+      'fetchCompanySummaries: the company directory had duplicate company ids; reporting null'
     )
     return { kind: 'rejected', droppedCount }
   }
@@ -187,6 +187,52 @@ export async function refreshCompanySummaries(requestOptions?: {
   return list
 }
 
+/** How long the boot read's directory stands in for a directory read. The shell and the
+ * permission projection mount well within it after a cold boot; any later mount reads again. */
+export const BOOTSTRAP_DIRECTORY_FRESH_MS = 5_000
+
+/** Publishes the company directory received from /api/v1/bootstrap into the shared store. */
+export function publishBootstrapCompanySummaries(
+  companies: unknown,
+  userId: string,
+  isCurrent: () => boolean
+): void {
+  if (!isCurrent() || !isRecord(companies)) return
+  if (companies.ambiguous === true) {
+    useStore.getState().setCompanySummaries({
+      list: [],
+      complete: false,
+      ambiguous: true,
+      bootstrapUserId: userId,
+    })
+    useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
+    return
+  }
+  const parsed = parseCompanySummaryList(companies.items)
+  reportCompanySummaryParse(parsed, isCurrent)
+  if (parsed.kind === 'rejected' || !isCurrent()) return
+  useStore.getState().setCompanySummaries({
+    list: parsed.valid,
+    complete: parsed.complete,
+    bootstrapUserId: userId,
+  })
+}
+
+/**
+ * The directory the boot read published for `userId`, while nothing has replaced it, the
+ * membership revision is unchanged and it is younger than {@link BOOTSTRAP_DIRECTORY_FRESH_MS};
+ * otherwise null, and the caller reads `/api/v1/companies`.
+ */
+export function readFreshBootstrapDirectory(userId: string | null): CompanySummary[] | null {
+  const state = useStore.getState()
+  const handoff = state.companySummariesBootstrap
+  if (handoff === null || userId === null || handoff.userId !== userId) return null
+  if (handoff.requestId !== state.companySummariesRequestId) return null
+  if (handoff.membershipRevision !== state.membershipRevision) return null
+  if (Date.now() - handoff.publishedAt >= BOOTSTRAP_DIRECTORY_FRESH_MS) return null
+  return state.companySummaries
+}
+
 /** Keeps the company directory current in the store, its one home, through one directory query.
  * Active-company reads belong to PermissionProvider; failed reads preserve the previous list. */
 export function useCompanySummaries(): void {
@@ -202,11 +248,13 @@ export function useCompanySummaries(): void {
   // The query runs the read and publishes to the store; it caches only whether the list was read,
   // never a second copy, because rules, the masquerade model and PermissionProvider read and write
   // the store list synchronously. A changed key or unmount cancels the read; nothing else starts one.
+  // Right after a cold boot the list /api/v1/bootstrap published counts as this read.
   useQuery(
     scopedRouteQuery(
       api.api.companies.index.queryOptions(),
       { userId, companyId: activeCompanyId, masqueradeGeneration },
       async ({ signal }) =>
+        readFreshBootstrapDirectory(userId) !== null ||
         (await refreshCompanySummaries({ signal, isCurrent: () => !signal.aborted })) !== null,
       {
         enabled: !masqueradeActive && activeCompanyId === null,

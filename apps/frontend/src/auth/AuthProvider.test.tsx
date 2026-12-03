@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
 import { AUTH_INVALIDATION_STORAGE_KEY } from './signOut'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 import { createDeferred } from '@/test/createDeferred'
 
 const authBootstrapMocks = vi.hoisted(() => ({
@@ -46,7 +46,7 @@ describe('AuthProvider — server mode', () => {
 
     await act(async () => {
       auth.resolve(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: {
             id: 'authenticated-user',
             name: 'Authenticated user',
@@ -63,12 +63,12 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
       .mockResolvedValue(
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       )
@@ -103,7 +103,7 @@ describe('AuthProvider — server mode', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       )
@@ -143,7 +143,7 @@ describe('AuthProvider — server mode', () => {
         vi
           .fn()
           .mockResolvedValue(
-            makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' }, ...gates })
+            makeBootstrapResponse(200, { user: { id: 'u1', email: 'a@b.test' }, ...gates })
           )
       )
       const { AuthProvider } = await renderFreshProvider()
@@ -175,7 +175,7 @@ describe('AuthProvider — server mode', () => {
         vi
           .fn()
           .mockResolvedValue(
-            makeMeResponse(200, { user: { id: 'u1', email: 'a@b.test' }, ...gates })
+            makeBootstrapResponse(200, { user: { id: 'u1', email: 'a@b.test' }, ...gates })
           )
       )
       const onCompanyAccessReady = vi.fn()

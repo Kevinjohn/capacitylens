@@ -104,9 +104,15 @@ export function mockApi(
   }
   const routes = { ...defaults, ...overrides }
   return fakeApiFetch((url, request) => {
+    // A route key without a query matches the path whatever query the request carries.
+    const path = url.split('?')[0] ?? url
     for (const [key, handler] of Object.entries(routes)) {
       const space = key.indexOf(' ')
-      if (request.method === key.slice(0, space) && url.endsWith(key.slice(space + 1))) {
+      const target = key.slice(space + 1)
+      if (
+        request.method === key.slice(0, space) &&
+        (target.includes('?') ? url : path).endsWith(target)
+      ) {
         return handler(url, request)
       }
     }

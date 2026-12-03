@@ -15,6 +15,7 @@ type CompanySlice = Pick<
   | 'companySummariesLoadState'
   | 'companySummariesAmbiguous'
   | 'companySummariesRequestId'
+  | 'companySummariesBootstrap'
   | 'setActiveCompany'
   | 'beginCompanySummariesRequest'
   | 'finishCompanySummariesRequest'
@@ -78,15 +79,25 @@ function createSetCompanySummariesAction(
   set: CompanySliceSet,
   get: CompanySliceGet
 ): StoreState['setCompanySummaries'] {
-  return ({ list, requestId, complete = true, ambiguous = false }) => {
+  return ({ list, requestId, complete = true, ambiguous = false, bootstrapUserId }) => {
     const latestRequestId = get().companySummariesRequestId
     if (requestId !== undefined && requestId !== latestRequestId) return false
+    const publishedRequestId = requestId ?? latestRequestId + 1
     set({
       companySummaries: list,
       companySummariesComplete: complete,
       companySummariesAmbiguous: ambiguous,
       companySummariesLoadState: ambiguous ? 'failed' : 'loaded',
-      companySummariesRequestId: requestId ?? latestRequestId + 1,
+      companySummariesRequestId: publishedRequestId,
+      companySummariesBootstrap:
+        bootstrapUserId === undefined
+          ? null
+          : {
+              userId: bootstrapUserId,
+              requestId: publishedRequestId,
+              membershipRevision: get().membershipRevision,
+              publishedAt: Date.now(),
+            },
     })
     return true
   }
@@ -103,6 +114,7 @@ export function createCompanySlice(): StateCreator<StoreState, [], [], CompanySl
       companySummariesLoadState: 'idle',
       companySummariesAmbiguous: false,
       companySummariesRequestId: 0,
+      companySummariesBootstrap: null,
       setActiveCompany: createSetActiveCompanyAction(set, get),
 
       // Directory state is transient and never part of AppData/export.

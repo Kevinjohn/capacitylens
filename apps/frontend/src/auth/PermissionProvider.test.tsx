@@ -7,7 +7,7 @@ import type { AuthContextValue } from './authContext'
 import { useCanEdit, usePermissionStatus, useRole } from './permissionContext'
 import { loadPlanningData, makeCompany, makeAppData, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
-import { useCompanySummaries } from './useCompanySummaries'
+import { publishBootstrapCompanySummaries, useCompanySummaries } from './useCompanySummaries'
 import * as companyTransition from './companyTransition'
 import type { MasqueradeStatus } from './masqueradeApi'
 import { isRole } from '@capacitylens/shared/account/types'
@@ -185,6 +185,58 @@ describe('PermissionProvider refresh behavior', () => {
 
     expect(screen.getByText('pending:viewer:read')).toBeInTheDocument()
     expect(await screen.findByText('resolved:editor:edit')).toBeInTheDocument()
+  })
+})
+
+describe('PermissionProvider bootstrap directory handoff', () => {
+  function publishBootstrapDirectory() {
+    publishBootstrapCompanySummaries(
+      {
+        ambiguous: false,
+        items: [
+          {
+            id: useStore.getState().activeCompanyId,
+            name: 'Wayne Enterprises',
+            role: 'owner',
+            ...grantFor('owner'),
+          },
+        ],
+      },
+      'u1',
+      () => true
+    )
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('resolves the role from a fresh bootstrap directory without reading companies', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    publishBootstrapDirectory()
+
+    renderProvider()
+
+    expect(await screen.findByText('resolved:owner:edit')).toBeInTheDocument()
+    expect(permissionMocks.masqueradeStatus).toHaveBeenCalledOnce()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('reads companies when the bootstrap directory is stale', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const activeId = useStore.getState().activeCompanyId ?? ''
+    const fetchMock = vi.fn().mockResolvedValue(companyResponse(activeId, 'editor'))
+    vi.stubGlobal('fetch', fetchMock)
+    publishBootstrapDirectory()
+    vi.setSystemTime(Date.now() + 6000)
+
+    renderProvider()
+
+    expect(await screen.findByText('resolved:editor:edit')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledOnce()
+    const input: unknown = fetchMock.mock.calls[0]?.[0]
+    expect(input instanceof Request ? input.url : String(input)).toContain('/api/v1/companies')
   })
 })
 

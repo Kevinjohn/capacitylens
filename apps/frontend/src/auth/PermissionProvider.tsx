@@ -4,7 +4,7 @@ import { useStore } from '@/store/useStore'
 import { useAuth } from './authContext'
 import { NO_ACCESS, PermissionContext } from './permissionContext'
 import type { AccessGrant, Role } from '@capacitylens/shared/domain/access'
-import { refreshCompanySummaries } from './useCompanySummaries'
+import { readFreshBootstrapDirectory, refreshCompanySummaries } from './useCompanySummaries'
 import { masqueradeApi } from './masqueradeApi'
 import { adoptMasqueradeStatus, captureMasqueradeStatusCheck } from './companyTransition'
 import type { AccessPermissionStatus } from '@/lib/accessCopy'
@@ -18,6 +18,7 @@ interface FetchedPermission {
 }
 
 interface PermissionRefresh {
+  userId: string
   companyId: string
   membershipRevision: number
   isCurrent: () => boolean
@@ -60,10 +61,13 @@ async function refreshPermission(refresh: PermissionRefresh) {
     if (!(await adoptMasqueradeStatus(masquerade, isCurrent))) return
     if (!refresh.isCurrent()) return
     // One validated request drives the company directory and permission projection while retaining their
-    // distinct failure postures.
-    const summaries = await refreshCompanySummaries({
-      isCurrent: refresh.isCurrent,
-    })
+    // distinct failure postures. Right after a cold boot the directory /api/v1/bootstrap returned is
+    // that request.
+    const summaries =
+      readFreshBootstrapDirectory(refresh.userId) ??
+      (await refreshCompanySummaries({
+        isCurrent: refresh.isCurrent,
+      }))
     if (summaries === null) {
       publishUnavailable(refresh)
       return
@@ -115,11 +119,13 @@ export function PermissionProvider({ children }: { children: ReactNode }) {
   const [fetched, setFetched] = useState<FetchedPermission | null>(null)
 
   const enabled = user !== null
+  const userId = user?.id ?? null
 
   useEffect(() => {
-    if (masquerade.kind !== 'inactive' || !enabled || !activeCompanyId) return
+    if (masquerade.kind !== 'inactive' || userId === null || !activeCompanyId) return
     let cancelled = false
     void refreshPermission({
+      userId,
       companyId: activeCompanyId,
       membershipRevision,
       isCurrent: () => !cancelled,
@@ -128,7 +134,7 @@ export function PermissionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [enabled, activeCompanyId, membershipRevision, masquerade])
+  }, [userId, activeCompanyId, membershipRevision, masquerade])
 
   const currentFetched =
     fetched?.companyId === activeCompanyId && fetched.membershipRevision === membershipRevision

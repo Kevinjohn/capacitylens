@@ -41,6 +41,7 @@ test.group('account gate', (group) => {
       'DELETE /api/v1/auth/account': 'public',
       'POST /api/v1/auth/password-reset/preview': 'public',
       'GET,HEAD /api/v1/auth/me': 'public',
+      'GET,HEAD /api/v1/bootstrap': 'public',
       'POST /api/v1/auth/password-confirmation': 'public',
       'POST /api/v1/auth/password-reset/requests': 'public',
       'PUT /api/v1/auth/password-reset': 'public',

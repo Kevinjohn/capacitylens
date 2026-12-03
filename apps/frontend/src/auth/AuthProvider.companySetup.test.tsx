@@ -1,7 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import {
+  renderFreshProvider,
+  makeBootstrapResponse,
+  makeMeResponse,
+} from '@/test/AuthProviderTestKit'
 import { readRequestTarget } from '@/test/fetchRequests'
 
 const authBootstrapMocks = vi.hoisted(() => ({
@@ -30,6 +34,13 @@ it('gates company hydration behind authenticated company setup and opens schedul
     if (readRequestTarget(url, options).method === 'POST') {
       created = true
       return makeMeResponse(201, { companyId: 'wayne' })
+    }
+    const { path } = readRequestTarget(url, options)
+    if (path.endsWith('/api/v1/bootstrap')) {
+      return makeBootstrapResponse(200, {
+        user: { id: 'bruce', email: 'bruce@wayne.example', name: 'Bruce Wayne' },
+        companySetupRequired: !created,
+      })
     }
     return makeMeResponse(200, {
       user: { id: 'bruce', email: 'bruce@wayne.example', name: 'Bruce Wayne' },
@@ -67,6 +78,12 @@ it('adopts a same-user company created in another browser only after confirming 
     if (readRequestTarget(url, options).path.endsWith('/api/v1/companies')) {
       return makeMeResponse(200, [{ id: 'wayne', role: 'owner' }])
     }
+    if (readRequestTarget(url, options).path.endsWith('/api/v1/bootstrap')) {
+      return makeBootstrapResponse(200, {
+        user: { id: 'bruce', email: 'bruce@wayne.example' },
+        companySetupRequired: !createdElsewhere,
+      })
+    }
     return makeMeResponse(200, {
       user: { id: 'bruce', email: 'bruce@wayne.example' },
       companySetupRequired: !createdElsewhere,
@@ -101,6 +118,12 @@ it('keeps a conflicting setup refusal visible when the user has no company acces
     }
     if (readRequestTarget(url, options).path.endsWith('/api/v1/companies')) {
       return makeMeResponse(200, [])
+    }
+    if (readRequestTarget(url, options).path.endsWith('/api/v1/bootstrap')) {
+      return makeBootstrapResponse(200, {
+        user: { id: 'bruce', email: 'bruce@wayne.example' },
+        companySetupRequired: true,
+      })
     }
     return makeMeResponse(200, {
       user: { id: 'bruce', email: 'bruce@wayne.example' },

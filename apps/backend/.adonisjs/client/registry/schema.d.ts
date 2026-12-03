@@ -411,6 +411,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/session_controller').default['destroy']>>>
     }
   }
+  'api.bootstrap.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/bootstrap'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/bootstrap').showBootstrapValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/bootstrap_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/bootstrap_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bootstrap_controller').default['show']>>>
+    }
+  }
   'api.members.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/companies/:companyId/members'

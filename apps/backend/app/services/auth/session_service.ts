@@ -5,7 +5,7 @@ import {
   E_INVALID_CREDENTIALS,
   E_ACCOUNT_KIT_INVALID_SESSION,
 } from '@kevinjohn/adonisjs-account-kit/errors'
-import type { CurrentAccountInput } from '@kevinjohn/adonisjs-account-kit/types'
+import type { CurrentAccountInput, Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import InvalidCredentialsException from '#exceptions/invalid_credentials_exception'
 import SignInRequiredException from '#exceptions/sign_in_required_exception'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
@@ -14,7 +14,11 @@ import {
   type PasswordSignInInput,
 } from '#services/auth/password_sign_in_service'
 import { buildUserProjection } from '#services/auth/user_projection'
-import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
+import {
+  CurrentActorService,
+  type CurrentActor,
+  type RequestSignIn,
+} from '#services/auth/current_actor_service'
 import { FirstCompanySetupService } from '#services/first_company_setup_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { MailDeliveryService } from '#services/mail_delivery_service'
@@ -55,47 +59,57 @@ export class SessionService {
     try {
       return await this.#currentActor.withActor(
         signIn,
-        async ({ actor, trx }) => {
-          const admission = await this.#currentActor.requireAdmissionDecision(actor.userId, trx)
-          const admitted = actor.emailVerified && admission.admitted
-          let membershipRequired =
-            admitted && (await this.#admissionMemberships.isMembershipRequired(actor.userId, trx))
-          // An Owner or Admin's approval whose membership grant failed is granted on this read.
-          if (
-            membershipRequired &&
-            (await this.#admissionMemberships.grantMembershipMissedOnApproval(actor.userId, trx))
-          ) {
-            membershipRequired = false
-          }
-          return {
-            user: buildUserProjection(actor),
-            emailVerified: actor.emailVerified,
-            admission,
-            companySetupRequired:
-              admitted &&
-              (await this.#firstCompanySetup.isFirstCompanySetupRequired(actor.userId, trx)),
-            // Admitted but not yet a member: the person completes their membership explicitly.
-            membershipRequired,
-          }
-        },
+        ({ actor, trx }) => this.readSessionGates(actor, trx),
         { limited: true }
       )
     } catch (error) {
       // A missing session reads whether any identity exists for the 401 body.
       if (!(error instanceof E_ACCOUNT_KIT_INVALID_SESSION)) throw error
-      const hasUsers = await this.#installationCompany.hasAnyIdentity()
-      const mailConfigured = this.#mailDelivery.isMailConfigured()
-      // Offered only when sign-up can complete: it needs mail and refuses until a company exists.
-      const allowOpenSignUp =
-        capacitylens.allowOpenSignUp &&
-        mailConfigured &&
-        hasUsers &&
-        !(await this.#installationCompany.hasNoCompany())
-      throw new SignInRequiredException({
-        passwordResetEmail: mailConfigured,
-        needsSetup: !hasUsers,
-        allowOpenSignUp,
-      })
+      throw new SignInRequiredException(await this.readSignInScreenOptions())
+    }
+  }
+
+  /**
+   * The session projection and its gates, read inside the caller's limited `withActor`
+   * transaction. `readSession` and the boot read share it.
+   */
+  async readSessionGates(actor: CurrentActor, trx: Trx) {
+    const admission = await this.#currentActor.requireAdmissionDecision(actor.userId, trx)
+    const admitted = actor.emailVerified && admission.admitted
+    let membershipRequired =
+      admitted && (await this.#admissionMemberships.isMembershipRequired(actor.userId, trx))
+    // An Owner or Admin's approval whose membership grant failed is granted on this read.
+    if (
+      membershipRequired &&
+      (await this.#admissionMemberships.grantMembershipMissedOnApproval(actor.userId, trx))
+    ) {
+      membershipRequired = false
+    }
+    return {
+      user: buildUserProjection(actor),
+      emailVerified: actor.emailVerified,
+      admission,
+      companySetupRequired:
+        admitted && (await this.#firstCompanySetup.isFirstCompanySetupRequired(actor.userId, trx)),
+      // Admitted but not yet a member: the person completes their membership explicitly.
+      membershipRequired,
+    }
+  }
+
+  /** Sign-in screen capabilities for a signed-out caller. */
+  async readSignInScreenOptions() {
+    const hasUsers = await this.#installationCompany.hasAnyIdentity()
+    const mailConfigured = this.#mailDelivery.isMailConfigured()
+    // Offered only when sign-up can complete: it needs mail and refuses until a company exists.
+    const allowOpenSignUp =
+      capacitylens.allowOpenSignUp &&
+      mailConfigured &&
+      hasUsers &&
+      !(await this.#installationCompany.hasNoCompany())
+    return {
+      passwordResetEmail: mailConfigured,
+      needsSetup: !hasUsers,
+      allowOpenSignUp,
     }
   }
 

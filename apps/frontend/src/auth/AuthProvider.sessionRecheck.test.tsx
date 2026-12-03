@@ -2,7 +2,7 @@ import type { PlanningPendingMutation } from '@/data/planning/planningCacheTypes
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { MasqueradeBootstrapStatus } from './masqueradeApi'
-import { renderFreshProvider, makeMeResponse } from '@/test/AuthProviderTestKit'
+import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 import { SessionProbe } from '@/test/SessionProbe'
 import { createDeferred } from '@/test/createDeferred'
 
@@ -49,12 +49,12 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
       .mockResolvedValue(
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       )
@@ -78,12 +78,12 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
       .mockResolvedValue(
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       )
@@ -121,7 +121,7 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
@@ -154,13 +154,13 @@ describe('AuthProvider — server mode', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
       .mockImplementationOnce(() => slow.promise)
       .mockResolvedValue(
-        makeMeResponse(401, {
+        makeBootstrapResponse(401, {
           errors: [{ code: 'E_SIGN_IN_REQUIRED', message: 'Sign-in required.' }],
         })
       )
@@ -184,7 +184,7 @@ describe('AuthProvider — server mode', () => {
 
     await act(async () => {
       slow.resolve(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'u1', email: 'a@b.test' },
         })
       )
@@ -199,15 +199,16 @@ describe('AuthProvider — server mode', () => {
 
 describe('AuthProvider auth state', () => {
   it('refreshAuth rechecks the session while preserving the verified identity', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'setup-owner', email: 'owner@example.test' },
         })
       )
       .mockResolvedValue(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'setup-owner', email: 'owner@example.test' },
         })
       )
@@ -222,6 +223,7 @@ describe('AuthProvider auth state', () => {
     fireEvent.click(screen.getByRole('button', { name: /refresh/ }))
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2))
     expect(screen.getByText('user:setup-owner')).toBeInTheDocument()
+    expect(warn).not.toHaveBeenCalled()
   })
   it('a FAILED refresh keeps the previous (stale) snapshot with a warn breadcrumb — no crash, no reset', async () => {
     // An unresolved refresh must preserve the last verified session snapshot.
@@ -229,7 +231,7 @@ describe('AuthProvider auth state', () => {
     const fetchSpy = vi
       .fn()
       .mockResolvedValueOnce(
-        makeMeResponse(200, {
+        makeBootstrapResponse(200, {
           user: { id: 'setup-owner', email: 'owner@example.test' },
         })
       )

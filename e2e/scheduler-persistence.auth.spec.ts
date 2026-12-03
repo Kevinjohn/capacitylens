@@ -826,10 +826,11 @@ test('an ended session (401) clears the scheduler cache and history', async ({ p
   await page.clock.setFixedTime(new Date('2026-06-03T12:00:31'))
   // A late response may reissue a cookie, but the server-side session is revoked.
   const read = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/api/v1/auth/me'
+    (response) => new URL(response.url()).pathname === '/api/v1/bootstrap'
   )
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  expect((await read).status()).toBe(401)
+  const body = (await (await read).json()) as { data?: { session?: { authenticated?: boolean } } }
+  expect(body.data?.session?.authenticated).toBe(false)
 
   await expect(page.getByTestId('allocation-bar')).toHaveCount(0)
   await expect(page.locator('[data-testid="undo-button"]:enabled')).toHaveCount(0)
