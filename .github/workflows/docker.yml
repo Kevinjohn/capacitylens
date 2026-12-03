@@ -105,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${RELEASE_TAG#v}"
-          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$REGISTRY_USER" --password-stdin
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
           state() { scripts/release/docker/published-image-state.sh "ghcr.io/kevinjohn/capacitylens-$1:$version"; }
           api=$(state api)
           web=$(state web)
@@ -160,7 +160,7 @@ jobs:
           fi
           echo "CAPACITYLENS_VERSION=$version" >> "$GITHUB_ENV"
           echo "VITE_CAPACITYLENS_BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$REGISTRY_USER" --password-stdin
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
           # Published image tags are never rebuilt or replaced: a complete pair stops here, and a
           # partial pair fails instead of pushing a second build under the same version.
           # A registry error stops the job; only 'not found' or 'denied' counts as unpublished.
@@ -186,7 +186,10 @@ jobs:
         run: node scripts/release/docker/smoke-docker-compose.mjs
       - name: Publish the images
         if: steps.version.outputs.present != 'true'
-        run: docker compose push api web
+        run: |
+          set -euo pipefail
+          docker push "ghcr.io/kevinjohn/capacitylens-api:${CAPACITYLENS_VERSION}"
+          docker push "ghcr.io/kevinjohn/capacitylens-web:${CAPACITYLENS_VERSION}"
       - name: Run the published images without building
         run: |
           set -euo pipefail
