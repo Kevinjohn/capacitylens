@@ -10,10 +10,9 @@
  * reset-password page consumes the same policy and its
  * "at least N characters" message (src/auth/ResetPassword.tsx), so the two never disagree.
  *
- * OWASP ASVS 5.0.0 V6.2.1 requires at least 8 and strongly recommends 15 when passwords are used;
- * CapacityLens uses the stronger recommendation because password mode is internet-deployable.
+ * New passwords have an eight-code-point minimum across every credential creation route.
  */
-export const MIN_PASSWORD_LENGTH = 15
+export const MIN_PASSWORD_LENGTH = 8
 
 /**
  * The maximum password length, in Unicode code points. Same no-drift contract as

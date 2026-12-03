@@ -23,7 +23,7 @@ Check **Team & access → Your access** for your role in the company.
 ![Change password dialog with empty Current password, New password and Confirm new password fields](../screenshots/flows/account_change_password_form.jpg)
 
 1. Select **Change password**.
-2. Enter your **Current password**, a **New password** of 15–128 Unicode code points and the same value in
+2. Enter your **Current password**, a **New password** of 8–128 Unicode code points and the same value in
    **Confirm new password**.
 3. Select **Change password**. The dialog confirms the change; select **Go to sign in** and use
    your new password.

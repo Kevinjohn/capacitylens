@@ -699,9 +699,9 @@ test.group('address confirmation', (group) => {
     }
     assert.isTrue(await inspect())
     assert.isTrue(await inspect(), 'inspection does not spend the link')
-    const chosen = 'confirmed-password-2026'
-    // Eight emoji are sixteen UTF-16 units but eight characters, under the fifteen-character minimum.
-    for (const refused of ['😀'.repeat(8), 'a'.repeat(129)])
+    const chosen = 'Q7v!m2Za'
+    // Seven emoji are fourteen UTF-16 units but seven code points, below the eight-character minimum.
+    for (const refused of ['😀'.repeat(7), 'a'.repeat(129)])
       await expectStatus(
         as(user).post(api.visit('api.email_verifications.update'), { token, password: refused }),
         422

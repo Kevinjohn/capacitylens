@@ -13,7 +13,7 @@ As an invited person, I want to create my sign-in from an invitation so that I c
 | Field    | Control        | Required/default/conditions                                                           |
 | -------- | -------------- | ------------------------------------------------------------------------------------- |
 | Name     | Text input     | Required, initially blank and trimmed. Maximum 100 Unicode characters after trimming. |
-| Password | Password input | Required and initially blank. 15–128 Unicode code points.                             |
+| Password | Password input | Required and initially blank. 8–128 Unicode code points.                              |
 
 - **Accept invitation** uses the fixed email from the invitation and is disabled during submission. An existing account keeps the form open with a message to sign in. A password that is too common, or contains the full invited email address, an email local part of at least four Unicode characters or the product name, keeps the form open with the server's reason. Invalid or expired link and an unconfirmed submission each offer **Go to App**.
 - Acceptance confirms the email and records invitation evidence. A company invitation creates the scoped membership with the invited role in the acceptance transaction. It also records approval if the inviting Owner or Admin still has authority and meets the admission rules. A missing or no-longer-eligible inviter leaves the new member to [request admission](../team/US-TEAM-05-request-admission.md). Even with approval, an address subject to a domain refusal cannot enter the company.

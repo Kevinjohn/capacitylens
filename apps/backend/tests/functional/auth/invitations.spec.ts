@@ -36,7 +36,7 @@ test.group('company invitations', (group) => {
   const companyId = 'a-studio'
   const owner = 'bruce.wayne@wayne.example'
   const invitee = 'clark.kent@wayne.example'
-  const password = 'invitation-password-2026'
+  const password = 'Q7v!m2Za'
 
   async function company() {
     const ownerId = await createIdentity(owner, { name: 'Bruce Wayne' })
@@ -64,11 +64,15 @@ test.group('company invitations', (group) => {
       .json({ token })
       .send()
 
-  const accept = (client: ApiClient, token: string, name = 'Clark Kent') =>
+  const accept = (
+    client: ApiClient,
+    token: string,
+    options: { name?: string; password?: string } = {}
+  ) =>
     client
       .visit('api.invitation_acceptances.store')
       .header('sec-fetch-site', 'same-origin')
-      .json({ token, name, password })
+      .json({ token, name: options.name ?? 'Clark Kent', password: options.password ?? password })
       .send()
 
   /** The field each error of a framework validation failure names. */
@@ -135,6 +139,8 @@ test.group('company invitations', (group) => {
       })
     }
     const before = await revision()
+    const shortPassword = await accept(client, token, { password: 'Q7v!m2Z' })
+    shortPassword.assertStatus(422)
     const accepted = await accept(client, token)
     accepted.assertStatus(201)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
