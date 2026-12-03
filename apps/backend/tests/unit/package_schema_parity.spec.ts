@@ -47,12 +47,19 @@ test.group('schema comparator', () => {
     )
   })
 
-  test('reports an index predicate and an autoincrement difference', ({ assert }) => {
+  test('reports index predicate, direction, collation and autoincrement differences', ({
+    assert,
+  }) => {
+    // Keyword case is not a difference; the case of a string literal is.
     const [stub, appSchema] = [
       `CREATE TABLE villains (id integer primary key autoincrement, alias varchar(64));
-       CREATE UNIQUE INDEX villains_alias ON villains (alias) WHERE alias IS NOT NULL`,
+       CREATE INDEX villains_known ON villains (alias) WHERE alias IS NOT NULL;
+       CREATE UNIQUE INDEX villains_alias ON villains (alias) WHERE alias <> 'Joker';
+       CREATE INDEX villains_since ON villains (id DESC, alias COLLATE NOCASE)`,
       `CREATE TABLE villains (id integer primary key, alias varchar(64));
-       CREATE UNIQUE INDEX villains_alias ON villains (alias) WHERE alias <> 'Joker'`,
+       CREATE INDEX villains_known ON villains (alias) where alias is not null;
+       CREATE UNIQUE INDEX villains_alias ON villains (alias) WHERE alias <> 'JOKER';
+       CREATE INDEX villains_since ON villains (id, alias)`,
     ].map((sql) => {
       const database = new DatabaseSync(':memory:')
       try {
@@ -64,8 +71,10 @@ test.group('schema comparator', () => {
     })
 
     assert.deepEqual(compareTableSchemas('villains', stub, appSchema).map(formatSchemaDifference), [
-      'villains index unique (alias) (alias) where alias is not null: stub present, app absent',
-      "villains index unique (alias) (alias) where alias <> 'joker': stub absent, app present",
+      'villains index index (id desc, alias collate NOCASE): stub present, app absent',
+      "villains index unique (alias) (alias) where alias <> 'Joker': stub present, app absent",
+      'villains index index (id, alias): stub absent, app present',
+      "villains index unique (alias) (alias) where alias <> 'JOKER': stub absent, app present",
       'villains option autoincrement: stub present, app absent',
     ])
   })

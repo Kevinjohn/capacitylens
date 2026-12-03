@@ -205,7 +205,10 @@ export function listCheckConstraints(sql: string) {
   return checks.sort()
 }
 
-/** The text of an index definition after its table name, with quoting and spacing normalised. */
+/**
+ * The text of an index definition after its table name, with identifier quoting and spacing
+ * normalised and everything but string literals lowercased.
+ */
 function readIndexBody(database: DatabaseSync, index: string) {
   const row = database
     .prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?")
@@ -216,7 +219,9 @@ function readIndexBody(database: DatabaseSync, index: string) {
   return sql
     .replace(/^.*?\bon \S+ ?/i, '')
     .trim()
-    .toLowerCase()
+    .split(/('(?:[^']|'')*')/)
+    .map((part, at) => (at % 2 === 0 ? part.toLowerCase() : part))
+    .join('')
 }
 
 /** Reads one table's columns, indexes, foreign keys and checks, or `null` when it does not exist. */
@@ -240,17 +245,24 @@ export function readTableSchema(database: DatabaseSync, table: string): TableSch
     .prepare('SELECT name, "unique", partial FROM pragma_index_list(?)')
     .all(table)
     .map((index) => {
-      const names = database
-        .prepare('SELECT name FROM pragma_index_info(?) ORDER BY seqno')
+      // Key columns only, each with its sort direction and collation.
+      const keyColumns = database
+        .prepare(
+          'SELECT name, "desc", coll FROM pragma_index_xinfo(?) WHERE key = 1 ORDER BY seqno'
+        )
         .all(String(index.name))
-        .map((column) => String(column.name))
+      const names = keyColumns.map((column) => String(column.name))
+      const keys = keyColumns.map(
+        (column) =>
+          `${String(column.name)}${column.desc ? ' desc' : ''}${column.coll === 'BINARY' ? '' : ` collate ${String(column.coll)}`}`
+      )
       const kind = index.unique ? 'unique' : 'index'
       // A partial or expression index differs in text the pragmas do not return.
       const shape =
         index.partial || names.includes('null')
           ? ` ${readIndexBody(database, String(index.name))}`
           : ''
-      return `${kind} (${names.join(', ')})${shape}`
+      return `${kind} (${keys.join(', ')})${shape}`
     })
   // A composite key is several rows sharing one id, in `seq` order.
   const keysById = new Map<number, Record<string, SQLOutputValue>[]>()
