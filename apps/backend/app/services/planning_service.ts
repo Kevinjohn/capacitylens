@@ -51,11 +51,11 @@ import PlanningAuthorizationException from '#exceptions/planning_authorization_e
 import MutationIdReusedException from '#exceptions/mutation_id_reused_exception'
 import NoChangeException from '#exceptions/no_change_exception'
 import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
-
-type GettingStartedSteps = ReturnType<typeof buildGettingStartedSteps>
 import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 
 export type { PlanningAccess }
+
+type GettingStartedSteps = ReturnType<typeof buildGettingStartedSteps>
 
 /** One planning mutation in the caller's transaction, by its verified actor. */
 export interface PlanningMutationOptions {
