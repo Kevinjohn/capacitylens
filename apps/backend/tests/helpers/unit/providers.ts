@@ -26,7 +26,7 @@ export function makeApplication(
 
 export type BackupService = Pick<
   SqliteBackup,
-  'config' | 'livePath' | 'checkSource' | 'prepareDirectory' | 'create' | 'prune'
+  'config' | 'livePath' | 'checkSource' | 'prepareDirectory' | 'create' | 'pruneCooperatively'
 >
 export const DAY_MS = 24 * 60 * 60_000
 

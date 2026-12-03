@@ -100,7 +100,7 @@ export default class BackupProvider {
       for (const warning of created.warnings) this.log(`backup warning: ${warning}`, 'warn')
       this.log(`backup written ${created.path}`)
       try {
-        const result = await backup.prune()
+        const result = await backup.pruneCooperatively()
         for (const failure of result.failed) {
           this.log(`backup retention left ${failure.name} in place: ${failure.reason}`, 'error')
         }
