@@ -137,7 +137,11 @@ interface RawResponse {
   body: string
 }
 
-/** Posts raw bytes to the suite's test server, bypassing the API client's body encoding. */
+/**
+ * Posts raw bytes to the suite's test server, bypassing the API client's body encoding. A server
+ * that refuses an oversized body may close the connection before the body is sent; the reply it
+ * sent first is still returned.
+ */
 export function postRaw(
   path: string,
   body: Buffer,
@@ -146,6 +150,7 @@ export function postRaw(
   cookie?: string
 ): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
+    let responded = false
     const request = httpRequest(
       {
         hostname: '127.0.0.1',
@@ -161,6 +166,7 @@ export function postRaw(
         },
       },
       (response) => {
+        responded = true
         const chunks: Buffer[] = []
         response.on('data', (chunk: Buffer) => chunks.push(chunk))
         response.on('end', () =>
@@ -168,7 +174,9 @@ export function postRaw(
         )
       }
     )
-    request.on('error', reject)
+    request.on('error', (error) => {
+      if (!responded) reject(error)
+    })
     request.end(body)
   })
 }

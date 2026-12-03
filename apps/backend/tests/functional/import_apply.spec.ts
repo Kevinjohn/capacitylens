@@ -23,6 +23,7 @@ import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { importIntent } from '#tests/helpers/data/import_intent'
 import { buildBenchmarkCompany } from '#commands/_planning_benchmark_rows'
 import { firstError } from '#tests/helpers/http_errors'
+import { postRaw } from '#tests/helpers/data/raw_http'
 
 const companyId = 'a-studio'
 const password = 'fixture-password-2026'
@@ -154,21 +155,30 @@ test.group('beta import apply', (group) => {
     assert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
-    const padding = 'x'.repeat(5 * 1024 * 1024)
-    const confirmation = await withSessionCookie(
-      client.visit('api.password_confirmations.store'),
-      cookie
-    )
-      .json({ action: 'anonymise', companyId, intent: {}, password: padding } as never)
-      .send()
-    confirmation.assertStatus(413)
-    assert.equal(firstError(confirmation).code, 'E_PAYLOAD_TOO_LARGE')
-
-    const oversized = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
-      .json({ companyId, document: { padding: 'x'.repeat(20 * 1024 * 1024) } })
-      .send()
-    oversized.assertStatus(413)
-    assert.equal(firstError(oversized).code, 'E_PAYLOAD_TOO_LARGE')
+    const refused = async (path: string, body: unknown) => {
+      const response = await postRaw(
+        path,
+        Buffer.from(JSON.stringify(body)),
+        'application/json',
+        {},
+        cookie
+      )
+      assert.equal(response.statusCode, 413)
+      assert.deepEqual(JSON.parse(response.body), {
+        errors: [{ code: 'E_PAYLOAD_TOO_LARGE', message: 'Request body is too large.' }],
+      })
+    }
+    const overGeneral = 'x'.repeat(5 * 1024 * 1024)
+    await refused('/api/v1/auth/password-confirmation', {
+      action: 'anonymise',
+      companyId,
+      intent: {},
+      password: overGeneral,
+    })
+    await refused('/api/v1/import/preview', {
+      companyId,
+      document: { padding: 'x'.repeat(20 * 1024 * 1024) },
+    })
   })
 
   test('restores a full source export into a fresh company and retains destination access', async ({
@@ -807,7 +817,9 @@ test.group('beta import apply', (group) => {
     const confirmation = (id: string) => db.from('password_confirmations').where('id', id)
     const issued = await confirmation(confirmationId).firstOrFail()
     assert.equal(issued.expires_at - issued.verified_at, 5 * 60_000)
-    await confirmation(confirmationId).update({ expires_at: Date.now() - 1 })
+    // The stored deadline must stay after the verification, so it passes one millisecond after it.
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    await confirmation(confirmationId).update({ expires_at: issued.verified_at + 1 })
 
     const expired = await apply(client, cookie, full, baseRevision, confirmationId)
     expired.assertStatus(403)
