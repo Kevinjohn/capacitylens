@@ -2,9 +2,9 @@
 import type { routes } from './index.ts'
 
 export interface ApiDefinition {
-  healthChecks: {
-    live: typeof routes['health_checks.live']
-    ready: typeof routes['health_checks.ready']
+  health: {
+    live: typeof routes['health.live']
+    ready: typeof routes['health.ready']
   }
   api: {
     planning: {

@@ -40,7 +40,7 @@ test.group('backup diagnostics', (group) => {
   })
 
   test('readiness reports database health without a backup latch', async ({ client, assert }) => {
-    const response = await client.visit('health_checks.ready')
+    const response = await client.visit('health.ready')
     assert.equal(response.status(), 200)
     assert.isTrue(
       response
@@ -63,7 +63,7 @@ test.group('backup diagnostics', (group) => {
       knex.off('query', record)
     })
     for (const probe of [1, 2]) {
-      const response = await client.visit('health_checks.ready')
+      const response = await client.visit('health.ready')
       assert.equal(response.status(), 200, `probe ${probe}`)
     }
     // The session middleware reads the caller's session row; every other query is the check's.
@@ -98,7 +98,7 @@ test.group('backup diagnostics', (group) => {
     cleanup(() => {
       logger.error = originalError
     })
-    const response = await client.visit('health_checks.ready')
+    const response = await client.visit('health.ready')
     assert.lengthOf(errors, 1)
     const [fields, message] = errors[0] as [{ err: unknown; reason: string }, string]
     assert.equal(message, 'Database readiness check failed')
@@ -117,7 +117,7 @@ test.group('backup diagnostics', (group) => {
     assert.notInclude(JSON.stringify(response.body()), 'database/migrations/')
     assert.notInclude(JSON.stringify(response.body()), 'adonis_schema')
     await restoreSchema()
-    const healthy = await client.visit('health_checks.ready')
+    const healthy = await client.visit('health.ready')
     assert.equal(healthy.status(), 200)
   })
 

@@ -103,9 +103,7 @@ test.group('general HTTP logging privacy', (group) => {
     for (const setting of ['', '0']) {
       env.set('CAPACITYLENS_LOG', setting)
       try {
-        const { output, result } = await captureLogs(() =>
-          client.visit('health_checks.live').send()
-        )
+        const { output, result } = await captureLogs(() => client.visit('health.live').send())
         assert.equal(result.status(), 200)
         assert.equal(output, '')
       } finally {
@@ -262,7 +260,7 @@ test.group('general HTTP logging privacy', (group) => {
     const { output } = await captureLogs(() =>
       Promise.all(
         Array.from({ length: 3 }, () =>
-          client.visit('health_checks.live').header('x-request-id', suppliedId).send()
+          client.visit('health.live').header('x-request-id', suppliedId).send()
         )
       )
     )
