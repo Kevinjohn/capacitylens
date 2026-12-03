@@ -76,7 +76,7 @@ test.group('backup provider', () => {
         events.push('create')
         return created
       },
-      prune: () => {
+      pruneCooperatively: async () => {
         events.push('prune')
         return { removed: [], abandoned: [], failed: [] }
       },
@@ -292,7 +292,7 @@ test.group('backup provider', () => {
       return { ...created, warnings: ['journal warning'] }
     }
     for (const pruneFails of [false, true]) {
-      backup.prune = () => {
+      backup.pruneCooperatively = async () => {
         events.push('prune')
         if (pruneFails) throw new Error('retention unavailable')
         return {

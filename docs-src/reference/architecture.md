@@ -360,7 +360,7 @@ Backend test paths are relative to `apps/backend/`.
 
 ## Account-operation replay policy on dependency upgrades
 
-The backend pins Duplicate Request Guard v0.8.0. Since the
+The backend pins Duplicate Request Guard v0.9.0. Since the
 [explicit replay-policy change](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/pull/135),
 each operation passed to `AccountOperationService.runAccountOperation` selects exactly one replay policy.
 `OwnershipTransferService.transfer` supplies `authorizeReplay`. Member mutations go through

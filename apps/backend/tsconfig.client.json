@@ -22,7 +22,6 @@
     "./providers/**/*.ts",
     "./hooks/**/*.ts",
     "./adonisrc.ts",
-    "./commands/_admission_commands.ts",
     "./.adonisjs/server/**/*.ts"
   ],
   "exclude": [
