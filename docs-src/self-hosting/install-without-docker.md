@@ -11,9 +11,6 @@ next:
 
 # Install without Docker
 
-These steps describe the current source and apply to a release tag that supports repository
-installation. For the archive-based published alpha, follow the [v0.75.0-alpha.1 release notes](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1).
-
 CapacityLens installs from the repository: clone it at a release tag, install, build and run it
 under a process manager behind an HTTPS proxy on the same machine. These steps use a Linux host
 with systemd, Git, Node 24.19.0 or later within the 24.x line, and pnpm at the version named in the

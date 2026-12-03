@@ -13,17 +13,17 @@ hosting maintenance still needs someone with the technical skills.
 
 ## Install it
 
-Start with [Choose instructions for your release](/self-hosting/install#choose-instructions-for-your-release). The published release uses the installation instructions shipped with its archive. The repository-based guides below apply to current source and release tags that document that installation method.
+Start with [Install CapacityLens](/self-hosting/install) to check host requirements and choose between native Linux and Docker Compose.
 
 <div class="steps">
 
-1. **Install and build.** For a repository-based installation, clone the chosen source or tag into
+1. **Install and build.** Clone the release tag into
    `/opt/capacitylens`, install the locked dependencies and use the
    [production build command](/self-hosting/install-without-docker#clone-install-and-build).
 
 2. **Configure and start it.** Follow the [native installation guide](/self-hosting/install-without-docker) to configure the service and run it behind your HTTPS proxy.
 
-3. **Hand over the setup link.** Print the one-time setup link using the instructions for your release. If you are the Owner, use it in your browser. Otherwise, send the unused link privately to the Owner.
+3. **Hand over the setup link.** Print the one-time setup link. If you are the Owner, use it in your browser. Otherwise, send the unused link privately to the Owner.
 
 </div>
 

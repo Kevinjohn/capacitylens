@@ -11,9 +11,8 @@ running the migration command.
 
 ## Upgrade to a new tag
 
-These steps apply to repository-based installations. For an older archive installation, read
-the source and destination release notes before reusing a database. Use the fresh-install
-procedure below with a supported full beta export when the release requires it.
+These steps apply to beta and later installations (`0.100.0-beta` onward). Upgrading from earlier
+alpha releases is not supported — start from a fresh installation and database instead.
 
 Stop the service first: the build replaces the directory the running server reads. Then fetch
 the new tag, install the locked dependencies and build:
@@ -43,12 +42,7 @@ sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
 
 If nginx serves the site from a copy of `packaging/release/capacitylens.nginx.conf`, compare that
 copy with the new tag's file and copy over any changed `location` blocks before starting the
-service. Upgrades never replace it. Its `location` blocks keep reset, confirmation and legacy
-invitation paths out of the access log. Current invitations use `/invitation#token=…` and send
-the bearer in API request bodies.
-
-Ask the sender to resend any outstanding invitation whose link still contains the bearer in its
-path. An operator can reissue an outstanding bootstrap invitation.
+service. Upgrades never replace it.
 
 For a database that already has tables, `app:upgrade` delegates to SQLite Backup's
 `db:upgrade --no-schema-generate`. The package writes and verifies an online pre-upgrade backup and
@@ -56,27 +50,6 @@ runs pending migrations through Lucid's migration runner. An empty database need
 backup. After a successful package run, CapacityLens checks that the migration journal records
 every migration in the release. If any step fails, keep the service stopped, preserve the source
 database and recovery files, and investigate the refusal.
-
-An installation made before the install guide restricted `.git` may leave the clone's Git
-metadata readable by the `capacitylens` service user. Keep it owned by root, which runs `git` in
-these steps, and readable by root alone, then check that the service user cannot list it:
-
-```bash
-sudo chown -R root:root /opt/capacitylens/.git
-sudo chmod 700 /opt/capacitylens/.git
-sudo -u capacitylens ls /opt/capacitylens/.git
-```
-
-The last command must fail with `Permission denied`.
-
-In the nginx site file, check that the TLS `server` block has `charset utf-8;`, exactly one
-`add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;` and
-`proxy_hide_header Strict-Transport-Security;`. Without the last directive, API responses carry the
-header twice, once from nginx and once from the server. Copy any of the three that is missing from
-the new tag's file.
-If Caddy serves the site, copy the `header Strict-Transport-Security` line and the
-`reverse_proxy` block with its `header_down` line from the new tag's
-`packaging/release/Caddyfile.example`, then reload Caddy.
 
 If you changed the nginx configuration, run `sudo nginx -t` and reload nginx after the test succeeds.
 Once the upgrade and any proxy checks pass, start the service:
@@ -110,10 +83,8 @@ not migrate authentication. Redacted and malformed documents are refused.
 
 Startup and the operator commands refuse a database that has not recorded every migration this
 release ships, with a `Database schema drift` message; run `app:upgrade` to apply them. They do
-not compare the schema itself. A database created before the move to password-only sign-in, or
-before a later change to the pre-release migrations such as the invitation `scope` column, the
-Access Control memberships table or the move to one migration per table, cannot be upgraded in
-place, whether or not it passes that check. Start a fresh database instead:
+not compare the schema itself. Any database created by a pre-beta alpha release cannot be upgraded
+in place, whether or not it passes that check. Start a fresh database instead:
 
 1. Stop the service and keep the old database file where it is.
 2. Point `CAPACITYLENS_DB` at a new, unused path.

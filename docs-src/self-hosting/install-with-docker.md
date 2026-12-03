@@ -6,12 +6,8 @@ description: Run the published API and web images with Docker Compose, with opti
 # Install with Docker
 
 Use these instructions with a release that publishes both the API and web images to GitHub
-Container Registry. The published `v0.75.0-alpha.1` was distributed as an archive, and its Compose
-file builds from a local Dockerfile. See the [v0.75.0-alpha.1 release notes](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.75.0-alpha.1) for that release.
-
-The current source's
-Compose file runs them as separate containers and sends API requests across the private Compose
-network. The API trusts forwarded client addresses from that network
+Container Registry. The Compose file runs them as separate containers and sends API requests across
+the private Compose network. The API trusts forwarded client addresses from that network
 (`CAPACITYLENS_TRUST_PROXY_HEADERS=private`), so each client keeps its own request limits. Docker is
 optional; the [repository install](/self-hosting/install-without-docker) remains the expected
 installation.
