@@ -23,7 +23,7 @@ test.group('password recovery', (group) => {
   const companyId = 'a-studio'
   const owner = 'bruce.wayne@wayne.example'
   const editor = 'clark.kent@wayne.example'
-  const newPassword = 'recovered-password-2026'
+  const newPassword = 'Q7v!m2Za'
 
   const post = (request: ApiRequest, body: object) =>
     request.header('sec-fetch-site', 'same-origin').json(body).send()
@@ -108,7 +108,7 @@ test.group('password recovery', (group) => {
     assert.isTrue(await inspect(client, token))
     assert.isTrue(await inspect(client, token), 'inspection does not spend the link')
     await expectStatus(
-      post(client.visit('api.password_resets.update'), { token, newPassword: 'short' }),
+      post(client.visit('api.password_resets.update'), { token, newPassword: 'Q7v!m2Z' }),
       422
     )
     const reset = await post(client.visit('api.password_resets.update'), { token, newPassword })

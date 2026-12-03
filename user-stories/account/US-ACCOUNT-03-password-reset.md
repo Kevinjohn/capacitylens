@@ -16,10 +16,10 @@ As a person with an account, I want to reset a forgotten password so that I can 
 
 - **Email reset link** requests a link. An accepted request says **If an account uses that address, we've emailed a reset link.** even when the address has no account or delivery fails. Invalid syntax, unavailable mail, throttling and failure to reach the server show an error and allow retry.
 
-| Field            | Control        | Required/default/conditions                               |
-| ---------------- | -------------- | --------------------------------------------------------- |
-| New password     | Password input | Required and initially blank; 15–128 Unicode code points. |
-| Confirm password | Password input | Required and initially blank; must match New password.    |
+| Field            | Control        | Required/default/conditions                              |
+| ---------------- | -------------- | -------------------------------------------------------- |
+| New password     | Password input | Required and initially blank; 8–128 Unicode code points. |
+| Confirm password | Password input | Required and initially blank; must match New password.   |
 
 - Opening the emailed link shows **Checking link…** while the server inspects it without spending it. A valid link shows the form. A used, expired or malformed link, or one without a token, shows the invalid-link message and **Go to sign in** with no password fields. If the check fails because the server or network is unavailable, **Could not check this reset link right now. Try again in a moment.** offers **Try again**.
 - **Set new password** uses the emailed link. A successful reset ends existing sessions and asks the person to sign in with the new password. When it confirms an unconfirmed address, it also consumes any unexpired invitation already waiting there and applies its admission and membership effects. A link refused on submission leaves the form open with an inline link error. A new password that is too common, or contains the person's full email address, an email local part of at least four Unicode characters or the product name, leaves the form open with a message naming the reason. A lost or unconfirmed reply closes the form and asks the person to try the new password before requesting another link.

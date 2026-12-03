@@ -172,8 +172,13 @@ test.group('password sign-in and sessions', (group) => {
     wrong.assertStatus(403)
     assert.equal(firstError(wrong).code, 'E_CURRENT_PASSWORD_INCORRECT')
     await expectStatus(companies(client, phone.cookie), 200)
+    const tooShort = await withSessionCookie(client.visit('api.password.update'), laptop.cookie)
+      .json({ currentPassword: password, newPassword: 'Q7v!m2Z' })
+      .send()
+    tooShort.assertStatus(422)
+    await expectStatus(companies(client, phone.cookie), 200)
     const changed = await withSessionCookie(client.visit('api.password.update'), laptop.cookie)
-      .json({ currentPassword: password, newPassword: 'another-batman-2026' })
+      .json({ currentPassword: password, newPassword: 'Q7v!m2Za' })
       .send()
     changed.assertStatus(200)
     assert.deepEqual(changed.body().data, { ok: true, signedOut: true })
@@ -186,7 +191,7 @@ test.group('password sign-in and sessions', (group) => {
       .json({ email, password })
       .send()
     old.assertStatus(401)
-    await signInThroughRoute(client, email, 'another-batman-2026')
+    await signInThroughRoute(client, email, 'Q7v!m2Za')
     const stored = await db.from('users').where('id', userId).select('password').first()
     assert.match(String(stored?.password), /^\$(scrypt|argon2|bcrypt)/)
     assert.deepInclude(
@@ -206,8 +211,9 @@ test.group('password sign-in and sessions', (group) => {
         .json({ currentPassword: password, newPassword })
         .send()
     for (const [newPassword, code] of [
+      ['password', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
       ['1qaz2wsx3edc4rfv', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
-      // Listed from Account Kit 0.13, whose offline list holds over 3,000 entries of 15 or more.
+      // Account Kit's offline list includes 13,000 entries of at least 8 code points.
       ['thisismypassword', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
       ['qazwsxedcrfvtgbyhn', 'E_ACCOUNT_KIT_COMMON_PASSWORD'],
       ['Bruce.Wayne@Wayne.example!', 'E_ACCOUNT_KIT_CONTEXT_PASSWORD'],

@@ -7,7 +7,7 @@ import User from '#models/user'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 
-const password = 'kal-el-fortress-2026'
+const password = 'Q7v!m2Za'
 
 test.group('development bootstrap credential', (group) => {
   group.setup(() => freshDatabase())

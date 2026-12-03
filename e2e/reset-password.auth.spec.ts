@@ -12,7 +12,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } })
 // is the same: the link works without a session, a consumed link explains how to recover, the new
 // password signs in and the old one stops working.
 
-const NEW_PASSWORD = 'fresh-password-reset-2026'
+const NEW_PASSWORD = 'Q7!vN2#r'
 
 test('a reset link sets a new password once and retires the old one', async ({ page, request }) => {
   const email = `reset-${Date.now()}@capacitylens.dev`
@@ -21,6 +21,10 @@ test('a reset link sets a new password once and retires the old one', async ({ p
 
   await page.goto(resetPath)
   await expect(page.getByRole('heading', { name: 'Reset password' })).toBeVisible()
+  await page.getByTestId('reset-new-password').fill(NEW_PASSWORD.slice(0, -1))
+  await page.getByTestId('reset-confirm-password').fill(NEW_PASSWORD.slice(0, -1))
+  await page.getByTestId('reset-submit').click()
+  await expect(page.getByText('The password must be at least 8 characters.')).toBeVisible()
   await page.getByTestId('reset-new-password').fill(NEW_PASSWORD)
   await page.getByTestId('reset-confirm-password').fill(NEW_PASSWORD)
   await page.getByTestId('reset-submit').click()

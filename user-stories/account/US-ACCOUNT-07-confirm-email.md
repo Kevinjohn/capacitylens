@@ -12,9 +12,9 @@ As a signed-in person with an unconfirmed address, I want to confirm my email so
 
 - **Email me a confirmation link** requests delivery. **Check your inbox for the confirmation link.** can also refer to a recently issued link. The screen asks the person to contact the administrator if mail is unconfigured or sending fails after link creation. Other request errors display their own messages.
 
-| Field             | Control        | Required/default/conditions                               |
-| ----------------- | -------------- | --------------------------------------------------------- |
-| Choose a password | Password input | Required and initially blank; 15–128 Unicode code points. |
+| Field             | Control        | Required/default/conditions                              |
+| ----------------- | -------------- | -------------------------------------------------------- |
+| Choose a password | Password input | Required and initially blank; 8–128 Unicode code points. |
 
 - If an unexpired invitation was already waiting for this address, confirmation consumes it and applies the same admission and scoped membership effects as invitation acceptance.
 - The page asks the person to confirm their address and choose a password to finish setting up the account; after open sign-up this is the first password they choose. **Confirm address** submits the password after the non-consuming link check. An invalid password keeps the form open. Confirmation changes the credentials and asks the person to sign in with the chosen password. **Try again** rechecks an unavailable link status. Invalid or expired links point the person to **Forgot password?** on the sign-in screen, since a password reset also confirms the address. An uncertain completion clears the draft and asks the person to try the chosen password, then the previous password if needed.

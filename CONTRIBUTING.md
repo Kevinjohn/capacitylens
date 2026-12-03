@@ -57,7 +57,7 @@ pnpm run dev
 ```
 
 For local sign-in without email, set `CAPACITYLENS_CREATE_ADMIN_ADMIN=true` and choose a local
-`CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD` of 15–128 characters in `apps/backend/.env`. This
+`CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD` of 8–128 characters in `apps/backend/.env`. This
 development convenience is refused in production.
 
 The development bootstrap uses the reserved local identity `admin@admin.admin`. If startup reports

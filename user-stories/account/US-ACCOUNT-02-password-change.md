@@ -13,7 +13,7 @@ As a signed-in person, I want to change my password so that I can keep my accoun
 | Field                | Control        | Required/default/conditions                                  |
 | -------------------- | -------------- | ------------------------------------------------------------ |
 | Current password     | Password input | Required and initially blank; maximum 256 UTF-16 code units. |
-| New password         | Password input | Required and initially blank; 15–128 Unicode code points.    |
+| New password         | Password input | Required and initially blank; 8–128 Unicode code points.     |
 | Confirm new password | Password input | Required and initially blank; must match New password.       |
 
 - **Change password** is disabled until all three fields are nonempty and while a request is pending. Local validation associates errors with the affected field. A new password the server screens out, because it is too common or contains the person's full email address, an email local part of at least four Unicode characters or the product name, is refused on **New password**; any other server refusal appears on **Current password**.

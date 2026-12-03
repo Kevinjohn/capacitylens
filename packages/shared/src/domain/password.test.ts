@@ -12,9 +12,9 @@ describe('password length policy', () => {
     expect(MAX_PASSWORD_INPUT_CODE_UNITS).toBe(256)
   })
 
-  it('enforces the 15–128 bounds in Unicode code points', () => {
-    expect(getPasswordLengthFailure('🔐'.repeat(14))).toBe('too-short')
-    expect(getPasswordLengthFailure('🔐'.repeat(15))).toBeNull()
+  it('enforces the 8–128 bounds in Unicode code points', () => {
+    expect(getPasswordLengthFailure('🔐'.repeat(7))).toBe('too-short')
+    expect(getPasswordLengthFailure('🔐'.repeat(8))).toBeNull()
     expect(getPasswordLengthFailure('🔐'.repeat(128))).toBeNull()
     expect(getPasswordLengthFailure('🔐'.repeat(129))).toBe('too-long')
   })
