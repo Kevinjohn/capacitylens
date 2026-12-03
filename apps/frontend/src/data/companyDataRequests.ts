@@ -68,6 +68,7 @@ export const companyDataRequests = {
     if (
       !isRecord(result) ||
       !Number.isSafeInteger(result.baseRevision) ||
+      typeof result.documentDigest !== 'string' ||
       parseCount(result.imported) === null ||
       typeof result.changed !== 'boolean' ||
       typeof result.companyName !== 'string' ||
@@ -79,6 +80,7 @@ export const companyDataRequests = {
     // These casts are sound because each value was just checked.
     return {
       baseRevision: result.baseRevision as number,
+      documentDigest: result.documentDigest,
       imported: result.imported as number,
       changed: result.changed,
       companyName: result.companyName,

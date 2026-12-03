@@ -13,7 +13,7 @@ afterEach(() => request.mockReset())
 
 const requests = {
   'transfer-ownership': { action: 'transfer-ownership', intent: { toUserId: 'user-2' } },
-  'import': { action: 'import', intent: { baseRevision: 4, document: {} } },
+  'import': { action: 'import', intent: { baseRevision: 4, documentDigest: '0'.repeat(64) } },
   'anonymise': { action: 'anonymise', intent: {} },
 } satisfies Record<string, PasswordConfirmationRequest>
 

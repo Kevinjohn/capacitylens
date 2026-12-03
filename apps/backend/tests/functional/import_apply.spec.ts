@@ -20,6 +20,8 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import { signInThroughRoute, fixturePassword } from '#tests/helpers/identities'
 import type { ApiClient } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
+import { importIntent } from '#tests/helpers/data/import_intent'
+import { buildBenchmarkCompany } from '#commands/_planning_benchmark_rows'
 import { firstError } from '#tests/helpers/http_errors'
 
 const companyId = 'a-studio'
@@ -64,9 +66,15 @@ test.group('beta import apply', (group) => {
   }
 
   async function proof(client: ApiClient, cookie: string, intent: unknown, action = 'import') {
+    // An import intent is given as its revision and document and sent as the digest it binds.
+    let sent = intent
+    if (action === 'import') {
+      const given = intent as { baseRevision: number; document: CompanyExport }
+      sent = await importIntent(given.baseRevision, given.document)
+    }
     const result = await withSessionCookie(client.visit('api.password_confirmations.store'), cookie)
       // The helper takes any action and intent; each test supplies a valid pair.
-      .json({ action, companyId, intent, password: fixturePassword } as never)
+      .json({ action, companyId, intent: sent, password: fixturePassword } as never)
       .send()
     result.assertStatus(200)
     return (result.body().data as { confirmationId: string }).confirmationId
@@ -93,6 +101,74 @@ test.group('beta import apply', (group) => {
   group.each.setup(async () => {
     await db.from('account_member_resources').delete()
     await db.from('password_confirmations').delete()
+  })
+
+  test('previews, confirms and imports a medium benchmark export above the general body limit', async ({
+    client,
+    assert,
+  }) => {
+    const source = buildBenchmarkCompany('medium', '2026-12-07')
+    const full = buildCompanyExport(source.data, {
+      companyId: source.companyId,
+      completeness: 'full',
+    })
+    // The browser posts the parsed document as compact JSON; this one is over the 5 MB limit.
+    assert.isAbove(
+      Buffer.byteLength(JSON.stringify({ companyId, document: full })),
+      5 * 1024 * 1024
+    )
+    const { cookie, userId } = await resetAuthenticatedData(client, false)
+    await createFixtureCompanyForOwner(userId, 'Wayne Enterprises', companyId)
+
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
+      .json({ companyId, document: full })
+      .send()
+    preview.assertStatus(200)
+    const { baseRevision, documentDigest } = preview.body().data as {
+      baseRevision: number
+      documentDigest: string
+    }
+    const confirmation = await withSessionCookie(
+      client.visit('api.password_confirmations.store'),
+      cookie
+    )
+      .json({
+        action: 'import',
+        companyId,
+        intent: { baseRevision, documentDigest },
+        password: fixturePassword,
+      })
+      .send()
+    confirmation.assertStatus(200)
+    const { confirmationId } = confirmation.body().data as { confirmationId: string }
+
+    const result = await apply(client, cookie, full, baseRevision, confirmationId)
+    result.assertStatus(200)
+    assert.deepInclude(result.body().data, { changed: true, revision: baseRevision + 1 })
+    const imported = await readState(companyId, true)
+    assert.lengthOf(imported.allocations, full.data.allocations.length)
+  }).timeout(120_000)
+
+  test('a JSON body above the general limit is refused outside the import routes', async ({
+    client,
+    assert,
+  }) => {
+    const { cookie } = await resetAuthenticatedData(client)
+    const padding = 'x'.repeat(5 * 1024 * 1024)
+    const confirmation = await withSessionCookie(
+      client.visit('api.password_confirmations.store'),
+      cookie
+    )
+      .json({ action: 'anonymise', companyId, intent: {}, password: padding } as never)
+      .send()
+    confirmation.assertStatus(413)
+    assert.equal(firstError(confirmation).code, 'E_PAYLOAD_TOO_LARGE')
+
+    const oversized = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
+      .json({ companyId, document: { padding: 'x'.repeat(20 * 1024 * 1024) } })
+      .send()
+    oversized.assertStatus(413)
+    assert.equal(firstError(oversized).code, 'E_PAYLOAD_TOO_LARGE')
   })
 
   test('restores a full source export into a fresh company and retains destination access', async ({
@@ -593,7 +669,7 @@ test.group('beta import apply', (group) => {
       .json({
         action: 'import',
         companyId,
-        intent: { baseRevision, document: full },
+        intent: await importIntent(baseRevision, full),
         password: 'incorrect-password',
       })
       .send()
@@ -661,7 +737,7 @@ test.group('beta import apply', (group) => {
         .json({
           action: 'import',
           companyId,
-          intent: { baseRevision, document: full },
+          intent: await importIntent(baseRevision, full),
           password,
         })
         .send()

@@ -10,35 +10,24 @@ import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-passw
 import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { confirmPasswordValidator } from '#validators/password_confirmation'
-import { CompanyImportService } from '#services/company_import_service'
-import InvalidPasswordConfirmationException from '#exceptions/invalid_password_confirmation_exception'
 
 @inject()
 export default class PasswordConfirmationsController {
   #passwordConfirmationRules: PasswordConfirmationService
   #currentActor: CurrentActorService
-  #companyImports: CompanyImportService
 
   constructor(
     passwordConfirmationRules: PasswordConfirmationService,
-    currentActor: CurrentActorService,
-    companyImports: CompanyImportService
+    currentActor: CurrentActorService
   ) {
     this.#passwordConfirmationRules = passwordConfirmationRules
     this.#currentActor = currentActor
-    this.#companyImports = companyImports
   }
 
   async store({ signIn, request, logger, serialize }: HttpContext) {
     const body = await request.validateUsing(confirmPasswordValidator, {
       data: request.body(),
     })
-    let intent: unknown = body.intent
-    if (body.action === 'import') {
-      const document = this.#companyImports.parseRequestDocument(body.intent.document)
-      if (!document) throw new InvalidPasswordConfirmationException()
-      intent = { baseRevision: body.intent.baseRevision, document }
-    }
     await this.#currentActor.withActor(signIn, async ({ actor, trx }) =>
       this.#passwordConfirmationRules.requirePasswordConfirmationActor(
         body.companyId,
@@ -51,7 +40,7 @@ export default class PasswordConfirmationsController {
       {
         operation: body.action,
         scope: body.companyId,
-        intent,
+        intent: body.intent,
         password: body.password,
       }
     )

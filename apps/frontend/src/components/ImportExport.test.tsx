@@ -33,12 +33,16 @@ function importInput(confirmationId: string) {
   return { companyId, document: document(), baseRevision: 1, confirmationId }
 }
 
+/** A digest the server would send with the preview for this revision, distinct per revision. */
+const digestFor = (baseRevision: number) => baseRevision.toString(16).padStart(64, '0')
+
 /** A preview reply as the server sends it for {@link document}. */
 function previewReply(baseRevision: number) {
   const data = document().data
   return Response.json({
     data: {
       baseRevision,
+      documentDigest: digestFor(baseRevision),
       imported: 5,
       changed: true,
       companyName: 'Wayne Enterprises',
@@ -351,7 +355,7 @@ describe('beta import and export', () => {
       action: 'import',
       companyId,
     })
-    expect(requests[1]?.body.intent).toEqual({ baseRevision: 7, document: incoming })
+    expect(requests[1]?.body.intent).toEqual({ baseRevision: 7, documentDigest: digestFor(7) })
     expect(requests[2]?.body).toMatchObject({
       companyId,
       baseRevision: 7,
@@ -532,7 +536,7 @@ describe('beta import and export', () => {
     const proof = requests.find((request) =>
       request.url.endsWith('/api/v1/auth/password-confirmation')
     )
-    expect(proof?.body.intent).toEqual({ baseRevision: 22, document: second })
+    expect(proof?.body.intent).toEqual({ baseRevision: 22, documentDigest: digestFor(22) })
     const apply = requests.find((request) => request.url.endsWith('/api/v1/import'))
     expect(apply?.body).toMatchObject({ baseRevision: 22, confirmationId: 'proof-b' })
     expect(apply?.body.document).toEqual(second)

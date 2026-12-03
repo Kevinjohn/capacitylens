@@ -11,6 +11,7 @@ const counts = {
 }
 const preview: ImportPreviewSummary = {
   baseRevision: 7,
+  documentDigest: '0'.repeat(64),
   imported: 7,
   changed: true,
   companyName: 'Wayne Enterprises',

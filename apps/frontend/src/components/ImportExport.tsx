@@ -154,7 +154,10 @@ export function ImportExport() {
           key={state.selection}
           action="import"
           companyId={state.companyId}
-          intent={{ baseRevision: state.preview.baseRevision, document: state.pending.document }}
+          intent={{
+            baseRevision: state.preview.baseRevision,
+            documentDigest: state.preview.documentDigest,
+          }}
           onConfirmed={(confirmationId) => void confirmPassword(confirmationId)}
           onCancel={cancelPassword}
         />
