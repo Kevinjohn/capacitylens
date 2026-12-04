@@ -12,7 +12,7 @@ import { useAuth } from '@/auth/authContext'
 import { useCan, usePermissionStatus } from '@/auth/permissionContext'
 import { reprojectAccess } from '@/auth/reprojectAccess'
 import { readFreshBootstrapDirectory } from '@/auth/useCompanySummaries'
-import { teamMembersQueryOptions, TeamReadError } from './useTeamDirectory'
+import { teamQueryOptions, TeamReadError } from './useTeamDirectory'
 import { useStore } from '@/store/useStore'
 
 interface OwnershipTransferState {
@@ -43,8 +43,8 @@ function useOwnerDirectory({
   scope: ApiQueryScope
   userId: string | null
 }) {
-  // The same members query the team directory reads, so the list is held once.
-  const query = useQuery(teamMembersQueryOptions(scope, companyId, available && companyId !== null))
+  // The same team query the directory and admission requests read, so the list is held once.
+  const query = useQuery(teamQueryOptions(scope, companyId, available && companyId !== null))
   const members = query.isSuccess ? query.data.members : EMPTY_MEMBERS
   const candidates = useMemo(
     () => members.filter((member) => member.ownershipCandidate && member.userId !== userId),

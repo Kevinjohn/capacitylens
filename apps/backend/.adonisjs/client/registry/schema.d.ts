@@ -437,6 +437,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/bootstrap_controller').default['show']>>>
     }
   }
+  'api.team.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/companies/:companyId/team'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { companyId: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/team').showTeamValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/team_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/team_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/team_controller').default['show']>>>
+    }
+  }
   'api.members.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/companies/:companyId/members'
