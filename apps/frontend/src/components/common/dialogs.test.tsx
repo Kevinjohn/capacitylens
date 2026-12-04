@@ -329,6 +329,20 @@ describe('FormDialog', () => {
     await waitFor(() => expect(trigger).toHaveFocus())
     trigger.remove()
   })
+
+  it('does not pull focus back to the first control when another control is focused right after mount', async () => {
+    render(
+      <FormDialog title="Immediate second field" onClose={vi.fn()}>
+        <input aria-label="First field" defaultValue="Initial" />
+        <input aria-label="Second field" defaultValue="Existing" />
+      </FormDialog>
+    )
+    const second = screen.getByLabelText('Second field')
+    second.focus()
+
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    expect(second).toHaveFocus()
+  })
 })
 
 describe('ConfirmDialog', () => {

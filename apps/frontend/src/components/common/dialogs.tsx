@@ -61,6 +61,7 @@ export function FormDialog({
   })
 
   const descriptionId = useId()
+  const popupRef = useRef<HTMLDivElement>(null)
 
   return (
     <Dialog
@@ -78,10 +79,23 @@ export function FormDialog({
       }}
     >
       <DialogContent
+        ref={popupRef}
         showCloseButton={false}
         aria-modal="true"
         aria-describedby={description ? descriptionId : undefined}
         className="max-h-[90dvh] max-w-md grid-cols-[minmax(0,1fr)] gap-0 overflow-y-auto p-0"
+        initialFocus={(interactionType) => {
+          const popup = popupRef.current
+          const active = document.activeElement
+          // Base UI resolves initialFocus in a microtask after layout effects and then schedules
+          // a requestAnimationFrame focus call. If focus has already moved to a control inside the
+          // dialog before that microtask runs, skip initial focus so the animation frame cannot
+          // yank focus back to the first field mid-interaction.
+          if (popup && active && active !== popup && popup.contains(active)) {
+            return false
+          }
+          return interactionType === 'touch' ? popup : true
+        }}
         finalFocus={false}
       >
         <DialogHeader className="border-b px-4 py-3 text-left">
