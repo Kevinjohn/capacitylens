@@ -65,9 +65,13 @@ export function isOwnerOrAdmin(role: Role | null | undefined): boolean {
 
 /**
  * Reports whether a membership may receive company ownership: an active Admin. The server also
- * requires the member's admission to be approved, which only it can read. Pure.
+ * requires the member's admission to be approved, which only it can read. It takes the stored
+ * strings as well, so an unknown role or status returns false. Pure.
  */
-export function canReceiveOwnership(role: Role, status: MembershipStatus): boolean {
+export function canReceiveOwnership(
+  role: Role | string,
+  status: MembershipStatus | string
+): boolean {
   return role === 'admin' && status === 'active'
 }
 
