@@ -143,6 +143,7 @@ interface MemberDirectoryStateInput {
   activeCompanyId: string | null
   enabled: boolean
   fail: ReturnType<typeof useFieldError>['fail']
+  clear: ReturnType<typeof useFieldError>['clear']
   setNotice: StoreState['setNotice']
 }
 
@@ -159,6 +160,7 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
     enabled: input.enabled,
     activeCompanyId: input.activeCompanyId,
     fail: input.fail,
+    clear: input.clear,
   })
   // One member or invitation action runs at a time; its busy flag drives the busy announcement.
   const memberOperation = useExclusiveOperation()
@@ -226,7 +228,7 @@ interface MemberMutationStateInput {
 function createMemberMutationState(input: MemberMutationStateInput) {
   const reconciliation = createMemberAccessReconciliation({
     ...input.directoryState.actionDependencies,
-    replaceAuthorizedDirectory: input.directoryState.replaceAuthorizedDirectory,
+    reconcileDirectory: input.directoryState.reconcileDirectory,
   })
   const actions = createMemberMutations({
     ...input.directoryState.actionDependencies,
@@ -263,6 +265,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     activeCompanyId,
     enabled,
     fail,
+    clear,
     setNotice,
   })
   const viewState = useMemberViewState(directoryState.directory.kind)

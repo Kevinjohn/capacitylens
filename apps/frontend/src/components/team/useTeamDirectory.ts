@@ -19,6 +19,7 @@ interface TeamDirectoryOptions {
   enabled: boolean
   activeCompanyId: string | null
   fail: FieldError['fail']
+  clear?: FieldError['clear']
 }
 
 interface DirectorySnapshot {
@@ -145,45 +146,71 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
 
 function useReadFailureNotices(
   fail: FieldError['fail'],
+  clear: FieldError['clear'] | undefined,
   teamQuery: ReturnType<typeof useDirectoryQuery>['teamQuery']
 ) {
   const hadDirectory = teamQuery.data !== undefined
+  const hadReadErrorRef = useRef(false)
   useEffect(() => {
     const error = teamQuery.error
-    if (!error) return
-    if (isAccessRefusal(error)) {
-      if (hadDirectory) fail(null, m.settings_members_err_access_changed())
+    if (!error) {
+      if (hadReadErrorRef.current && teamQuery.status === 'success') {
+        hadReadErrorRef.current = false
+        clear?.()
+      }
       return
     }
+    if (isAccessRefusal(error)) {
+      if (hadDirectory) {
+        hadReadErrorRef.current = true
+        fail(null, m.settings_members_err_access_changed())
+      }
+      return
+    }
+    hadReadErrorRef.current = true
     fail(
       null,
       resolveFailureMessage(error, (status) => m.settings_members_err_load({ status }))
     )
-    // Report each failed read once: a new failure has a new error time.
-  }, [teamQuery.error, teamQuery.errorUpdatedAt, hadDirectory, fail])
+    // Report each failed read once and clear it when the shared read recovers.
+  }, [teamQuery.error, teamQuery.errorUpdatedAt, teamQuery.status, hadDirectory, fail, clear])
 }
 
 /** Owns authoritative team reads, self-gating and reload generations. */
 export function useTeamDirectory(options: TeamDirectoryOptions) {
-  const { activeCompanyId, fail } = options
+  const { activeCompanyId, fail, clear } = options
   const queryClient = useQueryClient()
+  const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   // The key takes the company from the caller; the scope supplies the user and view-as generation.
   const { teamKey, teamQuery } = useDirectoryQuery(
     { ...options, enabled: options.enabled && !masqueradeActive },
-    useQueryScope()
+    scope
   )
-  useReadFailureNotices(fail, teamQuery)
+  useReadFailureNotices(fail, clear, teamQuery)
 
   // Each reload requests a new read generation. A generation is accepted once the team read it
-  // started settles successfully; failures leave it unaccepted.
+  // started settles successfully, including when another shared consumer recovers a failed query.
   const requestedGeneration = useRef(0)
+  const wasErroredRef = useRef(false)
   const [acceptedReadGeneration, setAcceptedReadGeneration] = useState(0)
+  useEffect(() => {
+    if (teamQuery.status === 'error') {
+      wasErroredRef.current = true
+      return
+    }
+    if (teamQuery.status === 'success' && !teamQuery.isFetching && wasErroredRef.current) {
+      wasErroredRef.current = false
+      setAcceptedReadGeneration((accepted) => Math.max(accepted, requestedGeneration.current))
+    }
+  }, [teamQuery.status, teamQuery.isFetching, teamQuery.dataUpdatedAt])
+
   const reload = useCallback((): number => {
     const generation = ++requestedGeneration.current
     void queryClient.invalidateQueries({ queryKey: teamKey, exact: true }).then(() => {
       const state = queryClient.getQueryState(teamKey)
       if (state?.status === 'success') {
+        wasErroredRef.current = false
         setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
       }
     })
@@ -200,6 +227,22 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     },
     [queryClient, teamKey]
   )
+  const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
+    await queryClient.cancelQueries({ queryKey: teamKey, exact: true })
+    const beforeState = queryClient.getQueryState(teamKey)
+    const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
+    const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
+    const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
+    if (result.kind !== 'ok') return result
+    const afterState = queryClient.getQueryState(teamKey)
+    const superseded =
+      afterState !== undefined &&
+      (afterState.fetchStatus === 'fetching' ||
+        afterState.dataUpdateCount !== baselineUpdateCount ||
+        afterState.errorUpdateCount !== baselineErrorCount)
+    if (!superseded) replaceAuthorizedDirectory(result.value)
+    return result
+  }, [queryClient, teamKey, activeCompanyId, replaceAuthorizedDirectory])
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
@@ -209,6 +252,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
   return {
     directory,
     replaceAuthorizedDirectory,
+    reconcileDirectory,
     reload,
     acceptedReadGeneration,
     reloadInvites,

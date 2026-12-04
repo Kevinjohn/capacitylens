@@ -81,4 +81,115 @@ test.group('admission decision service', () => {
     }
     assert.lengthOf(inputs, 2)
   })
+
+  test('listAllRequests aggregates pending, rejected and revoked pages and deduplicates mid-scan transitions', async ({
+    assert,
+    cleanup,
+  }) => {
+    const calls: { status?: string; cursor?: string }[] = []
+    const fake = await fakeAdmission(app, {
+      list: async (input: { status?: string; cursor?: string }) => {
+        calls.push({ status: input.status, cursor: input.cursor })
+        if (input.status === 'pending' && !input.cursor) {
+          return {
+            items: [
+              {
+                userId: 10,
+                email: 'stephanie.brown@wayne.example',
+                requestedAt: '2026-12-01T00:00:00.000Z',
+                invitation: { role: 'editor' },
+              },
+              {
+                userId: 11,
+                email: 'jason.todd@wayne.example',
+                requestedAt: '2026-12-01T01:00:00.000Z',
+                invitation: null,
+              },
+            ],
+            nextCursor: 'page-2',
+          }
+        }
+        if (input.status === 'pending' && input.cursor === 'page-2') {
+          return {
+            items: [
+              {
+                userId: 12,
+                email: 'cassandra.cain@wayne.example',
+                requestedAt: '2026-12-01T02:00:00.000Z',
+              },
+            ],
+            nextCursor: null,
+          }
+        }
+        if (input.status === 'rejected') {
+          return {
+            items: [
+              {
+                userId: 11,
+                email: 'jason.todd@wayne.example',
+                requestedAt: '2026-12-01T01:00:00.000Z',
+                invitation: null,
+              },
+            ],
+            nextCursor: null,
+          }
+        }
+        if (input.status === 'revoked') {
+          return {
+            items: [
+              {
+                userId: 13,
+                email: 'duke.thomas@wayne.example',
+                requestedAt: '2026-12-01T03:00:00.000Z',
+                invitation: { role: 'viewer' },
+              },
+            ],
+            nextCursor: null,
+          }
+        }
+        return { items: [], nextCursor: null }
+      },
+    } as never)
+    cleanup(() => fake.restore())
+    const service = await app.container.make(AdmissionDecisionService)
+
+    const requests = await service.listAllRequests({ actorId: 1, current })
+
+    assert.deepEqual(calls, [
+      { status: 'pending', cursor: undefined },
+      { status: 'pending', cursor: 'page-2' },
+      { status: 'rejected', cursor: undefined },
+      { status: 'revoked', cursor: undefined },
+    ])
+    assert.deepEqual(requests, [
+      {
+        userId: '10',
+        email: 'stephanie.brown@wayne.example',
+        requestedAt: '2026-12-01T00:00:00.000Z',
+        invitedRole: 'editor',
+        approval: 'pending',
+      },
+      {
+        userId: '12',
+        email: 'cassandra.cain@wayne.example',
+        requestedAt: '2026-12-01T02:00:00.000Z',
+        invitedRole: null,
+        approval: 'pending',
+      },
+      {
+        userId: '11',
+        email: 'jason.todd@wayne.example',
+        requestedAt: '2026-12-01T01:00:00.000Z',
+        invitedRole: null,
+        approval: 'rejected',
+      },
+      {
+        userId: '13',
+        email: 'duke.thomas@wayne.example',
+        requestedAt: '2026-12-01T03:00:00.000Z',
+        invitedRole: 'viewer',
+        approval: 'revoked',
+      },
+    ])
+  })
 })

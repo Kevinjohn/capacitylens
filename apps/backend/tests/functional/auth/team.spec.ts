@@ -106,7 +106,7 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     }
   })
 
-  test('refuses Editor, Viewer, non-members, unauthenticated and view-as callers', async ({
+  test('refuses editor, viewer, non-members, unauthenticated and view-as callers', async ({
     client,
     assert,
   }) => {

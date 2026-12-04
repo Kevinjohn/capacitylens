@@ -144,7 +144,7 @@ export class AdmissionDecisionService {
     /** The caller's sign-in, rechecked live inside each page read. */
     current: CurrentAccountInput
   }): Promise<TeamAdmissionRequest[]> {
-    const requests: TeamAdmissionRequest[] = []
+    const requestsByUserId = new Map<string, TeamAdmissionRequest>()
     for (const status of ADMISSION_QUEUE_STATUSES) {
       let cursor: string | undefined
       do {
@@ -156,8 +156,11 @@ export class AdmissionDecisionService {
           limit: 100,
         })
         for (const item of page.items) {
-          requests.push({
-            userId: String(item.userId),
+          const userId = String(item.userId)
+          // Keep one entry per user if a concurrent decision moves a row between status scans.
+          requestsByUserId.delete(userId)
+          requestsByUserId.set(userId, {
+            userId,
             email: item.email,
             requestedAt: item.requestedAt,
             invitedRole: item.invitation?.role ?? null,
@@ -167,6 +170,6 @@ export class AdmissionDecisionService {
         cursor = page.nextCursor ?? undefined
       } while (cursor)
     }
-    return requests
+    return [...requestsByUserId.values()]
   }
 }

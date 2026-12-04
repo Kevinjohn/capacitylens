@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamSnapshot } from '@/account/teamAccessApi'
 import { AuthContext } from '@/auth/authContext'
+import type { FieldError } from '@/hooks/useFieldError'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
 import { makeAuthValue } from '@/test/MembersSectionTestKit'
@@ -50,16 +51,18 @@ function controlTeamReads() {
 }
 
 function renderDirectory(
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  callbacks: { fail?: FieldError['fail']; clear?: FieldError['clear'] } = {}
 ) {
-  const fail = vi.fn()
+  const fail: FieldError['fail'] = callbacks.fail ?? vi.fn<FieldError['fail']>()
+  const clear: FieldError['clear'] = callbacks.clear ?? vi.fn<FieldError['clear']>()
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={makeAuthValue()}>{children}</AuthContext.Provider>
     </QueryClientProvider>
   )
   return renderHook(
-    () => useTeamDirectory({ enabled: true, activeCompanyId: DEFAULT_COMPANY_ID, fail }),
+    () => useTeamDirectory({ enabled: true, activeCompanyId: DEFAULT_COMPANY_ID, fail, clear }),
     { wrapper }
   )
 }
@@ -149,5 +152,34 @@ describe('useTeamDirectory read generations', () => {
     await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
     await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
     await waitFor(() => expect(secondVisit.result.current.acceptedReadGeneration).toBe(requested))
+  })
+
+  it('advances the accepted generation and clears the read failure notice when a shared refetch recovers', async () => {
+    const reads = controlTeamReads()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const fail = vi.fn<FieldError['fail']>()
+    const clear = vi.fn<FieldError['clear']>()
+    const { result } = renderDirectory(queryClient, { fail, clear })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+
+    let failedGeneration = 0
+    act(() => {
+      failedGeneration = result.current.reload()
+    })
+    await reads.settleNext({ kind: 'rejected', status: 503, message: null })
+    await waitFor(() => expect(result.current.directory.kind).toBe('error'))
+    expect(fail).toHaveBeenCalledTimes(1)
+    expect(result.current.acceptedReadGeneration).toBeLessThan(failedGeneration)
+
+    // External sibling recovery (for example AdmissionRequestsPanel Retry or reloadInvites)
+    // invalidates the same shared team query without going through reload().
+    act(() => {
+      void result.current.reloadInvites()
+    })
+    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(failedGeneration))
+    expect(clear).toHaveBeenCalledTimes(1)
   })
 })

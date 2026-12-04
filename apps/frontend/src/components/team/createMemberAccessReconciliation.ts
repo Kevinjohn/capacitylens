@@ -1,5 +1,4 @@
 import { m } from '@/i18n'
-import { teamAccessApi } from '@/account/teamAccessApi'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import type { MemberOperationDependencies } from './MemberOperationDependencies'
 import type { useTeamDirectory } from './useTeamDirectory'
@@ -8,7 +7,7 @@ type MemberAccessDependencies = Pick<
   MemberOperationDependencies,
   'requestCompanyId' | 'isActiveCompany' | 'fail' | 'setNotice'
 > & {
-  replaceAuthorizedDirectory: ReturnType<typeof useTeamDirectory>['replaceAuthorizedDirectory']
+  reconcileDirectory: ReturnType<typeof useTeamDirectory>['reconcileDirectory']
 }
 
 async function reloadAuthorizedDirectory({
@@ -16,21 +15,17 @@ async function reloadAuthorizedDirectory({
   message,
   isActiveCompany,
   setNotice,
-  replaceAuthorizedDirectory,
-}: Pick<
-  MemberAccessDependencies,
-  'isActiveCompany' | 'setNotice' | 'replaceAuthorizedDirectory'
-> & {
+  reconcileDirectory,
+}: Pick<MemberAccessDependencies, 'isActiveCompany' | 'setNotice' | 'reconcileDirectory'> & {
   companyId: string
   message: string
 }): Promise<{ kind: 'ready' } | { kind: 'stale' } | { kind: 'failed'; error: unknown }> {
   try {
-    const teamResult = await teamAccessApi.getTeam(companyId)
+    const teamResult = await reconcileDirectory()
     if (!isActiveCompany(companyId)) return { kind: 'stale' }
     if (teamResult.kind !== 'ok') {
       return { kind: 'failed', error: new Error(m.settings_members_err_authoritative_reload()) }
     }
-    replaceAuthorizedDirectory(teamResult.value)
     setNotice(m.settings_members_reconcile_directory({ message }), 'warning')
     return { kind: 'ready' }
   } catch (error) {
@@ -45,7 +40,7 @@ export function createMemberAccessReconciliation({
   isActiveCompany,
   fail,
   setNotice,
-  replaceAuthorizedDirectory,
+  reconcileDirectory,
 }: MemberAccessDependencies) {
   const reconcileUnknownMutation = async (message: string): Promise<void> => {
     const companyId = requestCompanyId()
@@ -55,7 +50,7 @@ export function createMemberAccessReconciliation({
       message,
       isActiveCompany,
       setNotice,
-      replaceAuthorizedDirectory,
+      reconcileDirectory,
     })
     if (reloadResult.kind !== 'failed' || !isActiveCompany(companyId)) return
     fail(

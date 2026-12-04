@@ -13,7 +13,7 @@ As an Owner or Admin, I want to approve or decline admission requests so that co
 - **Waiting for approval** lists email, invited role when available, and **Declined** or **Needs re-approval** when applicable. The card shows its explanation when it has requests, **Nobody is waiting for approval.** when empty, and **Retry** after a read failure.
 - **Approve** is available on pending, declined and revoked rows. **Decline** is available on pending rows. Decisions send no notification. The applicant sees the result when they [check their access](../team/US-TEAM-05-request-admission.md).
 - **Approve** also grants the company membership with the recorded invitation role when assignable (Viewer, Editor or Admin), or Viewer, and records `admission.completed` naming the approver. The granted member appears in **Members**. A confirmed and admitted person with an active membership enters on **Check again**. An unconfirmed person still needs to confirm their address. No membership is granted before a company exists, while Account Admission still refuses the person (for example a refused domain), or when any membership row exists: a suspended membership stays suspended. If the grant fails, the approval stands and the person's next access check makes the same grant, again naming the approver, so they still enter without the [Join company](../account/US-ACCOUNT-09-limited-access.md) step. If the approver's account was deleted in between, the person joins through that step instead, with the same role.
-- A confirmed decision refreshes the list, and a confirmed approval also refreshes Members. A returned refusal shows its message and refreshes the list. A thrown request failure shows the action error and leaves the list as it was.
+- A confirmed decision refreshes the shared team query (`teamQueryOptions`), updating both **Waiting for approval** and **Members**. A returned refusal shows its message and refreshes the shared query. A thrown request failure shows the action error and leaves the list as it was.
 
 ## User flow
 
@@ -36,8 +36,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  panel["TeamAccessView renders AdmissionRequestsPanel for real management access"] --> list["Read pending, rejected and revoked pages through AdmissionRequestsController.index"]
-  list --> read["Sensitive read middleware and effective authentication; validate query and recheck the raw web credential in the Account Admission listing transaction"]
+  panel["TeamAccessView renders AdmissionRequestsPanel for real management access"] --> list["Read pending, rejected and revoked admission requests from the shared GET /team query (TeamController.show)"]
+  list --> read["Sensitive read middleware and effective authentication; TeamService.read reads members, open invitations and AdmissionDecisionService.listAllRequests"]
   read -->|Actor is admitted and has live invitation authority| rows["Render available decisions from the complete list"]
   read -->|Read failed| retry["Render Retry"]
   retry --> list
@@ -54,7 +54,7 @@ flowchart TD
   grant -->|Grant failed| logged["Log ADMISSION_MEMBERSHIP_GRANT_FAILED; the approval stands and the person's next session read retries the grant, or, if the approver has since been deleted, logs ADMISSION_MEMBERSHIP_RETRY_APPROVER_DELETED and leaves the membership step"]
   membership --> refresh
   logged --> refresh
-  save -->|Decline| refresh["Invalidate exact scoped queue query, and the Members query after an approval"]
+  save -->|Decline| refresh["Invalidate exact shared team query"]
   refusal --> refresh
   refresh --> list
   submit -->|Throws| error["Show action error"]
@@ -62,4 +62,4 @@ flowchart TD
 
 See [Account admission](../REFERENCE.md#account-admission) for route details.
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L196) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx#L29) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts#L175) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L24) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts#L18) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts#L51) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L62) · [admission rule callbacks](../../apps/backend/config/admission.ts#L22) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts#L54) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L70)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts) · [team_controller.ts](../../apps/backend/app/controllers/team_controller.ts) · [team_service.ts](../../apps/backend/app/services/membership/team_service.ts) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts) · [admission rule callbacks](../../apps/backend/config/admission.ts) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts) · [team.spec.ts](../../apps/backend/tests/functional/auth/team.spec.ts)
