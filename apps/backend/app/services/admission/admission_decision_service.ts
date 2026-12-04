@@ -10,6 +10,11 @@ import {
   type AdmissionApprovalStatus,
 } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
+import {
+  ADMISSION_QUEUE_STATUSES,
+  compareAdmissionQueueEntries,
+  type AdmissionQueueStatus,
+} from '@capacitylens/shared/account/types'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
@@ -31,10 +36,6 @@ function asProductRefusal(error: unknown) {
   }
   return error
 }
-
-/** The admission queue statuses displayed on Team & access, pending requests first. */
-export const ADMISSION_QUEUE_STATUSES = ['pending', 'rejected', 'revoked'] as const
-export type AdmissionQueueStatus = (typeof ADMISSION_QUEUE_STATUSES)[number]
 
 /** A projected admission queue entry returned by the combined Team & access read. */
 export interface TeamAdmissionRequest {
@@ -138,7 +139,10 @@ export class AdmissionDecisionService {
     }
   }
 
-  /** Every pending, declined and revoked admission request, pending people first. */
+  /**
+   * Every pending, declined and revoked admission request, in the shared queue order so a
+   * browser cache patch can place a decided request where the next read will.
+   */
   async listAllRequests(input: {
     actorId: string | number
     /** The caller's sign-in, rechecked live inside each page read. */
@@ -170,6 +174,6 @@ export class AdmissionDecisionService {
         cursor = page.nextCursor ?? undefined
       } while (cursor)
     }
-    return [...requestsByUserId.values()]
+    return [...requestsByUserId.values()].sort(compareAdmissionQueueEntries)
   }
 }

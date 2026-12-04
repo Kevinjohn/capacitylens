@@ -248,4 +248,45 @@ describe('AdmissionRequestsPanel shared team refresh', () => {
     expect(invalidate).not.toHaveBeenCalled()
     expect(getTeam).toHaveBeenCalledTimes(1)
   })
+
+  it('places a declined request where the next team read lists it', async () => {
+    const requested = (
+      userId: string,
+      email: string,
+      requestedAt: string,
+      approval: AdmissionRequest['approval']
+    ): AdmissionRequest => ({
+      userId,
+      email,
+      requestedAt,
+      invitedRole: null,
+      approval,
+    })
+    vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
+      kind: 'ok',
+      status: 200,
+      value: teamPayload([
+        requested('u1', 'barbara.gordon@example.com', '2026-12-01T03:00:00.000Z', 'pending'),
+        requested('u2', 'kara.danvers@example.com', '2026-12-01T01:00:00.000Z', 'rejected'),
+        requested('u3', 'jean.grey@example.com', '2026-12-01T00:00:00.000Z', 'revoked'),
+      ]),
+    })
+    vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
+      kind: 'ok',
+      status: 204,
+      value: true,
+    })
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findAllByTestId('admission-request')
+    fireEvent.click(screen.getByTestId('admission-reject'))
+    await waitFor(() => expect(screen.queryByTestId('admission-reject')).not.toBeInTheDocument())
+    const order = screen
+      .getAllByTestId('admission-request')
+      .map((row) => row.textContent.match(/[\w.]+@example\.com/)?.[0])
+    expect(order).toEqual([
+      'kara.danvers@example.com',
+      'barbara.gordon@example.com',
+      'jean.grey@example.com',
+    ])
+  })
 })

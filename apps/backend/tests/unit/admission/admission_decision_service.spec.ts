@@ -192,4 +192,39 @@ test.group('admission decision service', () => {
       },
     ])
   })
+
+  test('listAllRequests orders each status by request time, not by the package row order', async ({
+    assert,
+    cleanup,
+  }) => {
+    const fake = await fakeAdmission(app, {
+      list: async (input: { status?: string }) => ({
+        items:
+          input.status === 'rejected'
+            ? [
+                {
+                  userId: 21,
+                  email: 'kara.danvers@example.com',
+                  requestedAt: '2026-12-02T00:00:00.000Z',
+                },
+                {
+                  userId: 22,
+                  email: 'jean.grey@example.com',
+                  requestedAt: '2026-12-01T00:00:00.000Z',
+                },
+              ]
+            : [],
+        nextCursor: null,
+      }),
+    } as never)
+    cleanup(() => fake.restore())
+    const service = await app.container.make(AdmissionDecisionService)
+
+    const requests = await service.listAllRequests({ actorId: 1, current })
+
+    assert.deepEqual(
+      requests.map((request) => request.userId),
+      ['22', '21']
+    )
+  })
 })

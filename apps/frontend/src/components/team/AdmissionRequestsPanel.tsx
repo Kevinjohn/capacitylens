@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
-import { isRole } from '@capacitylens/shared/account/types'
+import { compareAdmissionQueueEntries, isRole } from '@capacitylens/shared/account/types'
 import { m } from '@/i18n'
 import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
 import type { AdmissionRequest } from '@/account/teamAccessApi'
@@ -60,17 +60,13 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       }
       if (decision === 'reject') {
         // Declining keeps the person out of the member list; update the cached queue in place.
-        const patched = applyTeamSnapshotPatch(queryClient, queryKey, (current) => {
-          const remaining = current.admissionRequests.filter(
-            (item) => item.userId !== request.userId
-          )
-          const pending = remaining.filter((item) => item.approval === 'pending')
-          const decided = remaining.filter((item) => item.approval !== 'pending')
-          return {
-            ...current,
-            admissionRequests: [...pending, { ...request, approval: 'rejected' }, ...decided],
-          }
-        })
+        const patched = applyTeamSnapshotPatch(queryClient, queryKey, (current) => ({
+          ...current,
+          admissionRequests: [
+            ...current.admissionRequests.filter((item) => item.userId !== request.userId),
+            { ...request, approval: 'rejected' as const },
+          ].sort(compareAdmissionQueueEntries),
+        }))
         if (patched) return
       }
       // Approval may grant a new company membership, so refresh the shared team query.
