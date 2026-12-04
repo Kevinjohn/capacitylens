@@ -56,7 +56,9 @@ describe('MasqueradeModel', () => {
       expect(useStore.getState().masquerade).toMatchObject({ kind: 'active', state: replacement })
     )
     expect(dependencies.api.status).toHaveBeenCalledOnce()
-    expect(dependencies.reproject).toHaveBeenLastCalledWith(state.companyId, false)
+    expect(dependencies.reproject).toHaveBeenLastCalledWith(state.companyId, {
+      includeCompanySummaries: false,
+    })
   })
 
   it("preserves a failed cold End attempt's retry ownership after server confirms it remains active", async () => {

@@ -57,7 +57,9 @@ describe('MasqueradeModel', () => {
       planning: { ...current.planning, phase: { kind: 'ready', lastWrite: null } },
     }))
     const retry = model.retryProjection()
-    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith('a-studio', false)
+    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith('a-studio', {
+      includeCompanySummaries: false,
+    })
     expect(useStore.getState().masquerade.kind).toBe('starting')
     freshRead.resolve(true)
     await expect(retry).resolves.toBe(true)
@@ -161,7 +163,9 @@ describe('MasqueradeModel', () => {
       expect(useStore.getState().masquerade).toMatchObject({ kind: 'active', state: remote })
     )
     expect(dependencies.api.status).toHaveBeenCalledOnce()
-    expect(dependencies.reproject).toHaveBeenCalledWith(state.companyId, false)
+    expect(dependencies.reproject).toHaveBeenCalledWith(state.companyId, {
+      includeCompanySummaries: false,
+    })
     expect(useStore.getState().masquerade).toMatchObject({ kind: 'active', state: remote })
   })
 })

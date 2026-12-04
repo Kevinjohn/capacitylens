@@ -410,6 +410,7 @@ test.group('native read-only masquerade', (group) => {
     started.assertStatus(200)
     const state = started.body().data as {
       companyId: string
+      companyName: string | null
       targetUserId: string
       effectiveRole: string
       token: string
@@ -417,6 +418,7 @@ test.group('native read-only masquerade', (group) => {
       expiresAt: string
     }
     assert.equal(state.companyId, 'a-studio')
+    assert.equal(state.companyName, 'Wayne Enterprises')
     assert.equal(state.targetUserId, targetId)
     assert.equal(state.effectiveRole, 'viewer')
     assert.equal(state.masqueradeToken, state.token)
@@ -442,11 +444,13 @@ test.group('native read-only masquerade', (group) => {
     }
     const active = status.body()!.data as {
       active: boolean
+      companyName: string | null
       actor: { id: string; email: string }
       masqueradeToken: string
       expiresAt: string
     }
     assert.isTrue(active.active)
+    assert.equal(active.companyName, 'Wayne Enterprises')
     assert.equal(active.actor.id, ownerId)
     assert.equal(active.actor.email, 'bruce.wayne@wayne.example')
     assert.equal(active.masqueradeToken, state.masqueradeToken)
@@ -632,11 +636,13 @@ test.group('native read-only masquerade', (group) => {
     const body = (elsewhere.body() as { data: unknown }).data as {
       active: boolean
       companyId: string
+      companyName: string | null
       targetUserId: string
       masqueradeToken: string
     }
     assert.isTrue(body.active)
     assert.equal(body.companyId, 'a-studio')
+    assert.equal(body.companyName, 'Wayne Enterprises')
     assert.equal(body.targetUserId, targetId)
     assert.equal(
       body.masqueradeToken,

@@ -11,6 +11,7 @@ import { useQueryScope } from '@/api/useQueryScope'
 import { useAuth } from '@/auth/authContext'
 import { useCan, usePermissionStatus } from '@/auth/permissionContext'
 import { reprojectAccess } from '@/auth/reprojectAccess'
+import { readFreshBootstrapDirectory } from '@/auth/useCompanySummaries'
 import { teamMembersQueryOptions, TeamReadError } from './useTeamDirectory'
 import { useStore } from '@/store/useStore'
 
@@ -70,20 +71,39 @@ function readDirectoryError(error: Error | null): string | null {
   return error ? m.ownership_transfer_read_failed() : null
 }
 
-async function reconcileCallerAccess(
-  queryClient: QueryClient,
-  companyId: string,
+interface ReconcileCallerAccessInput {
+  queryClient: QueryClient
+  companyId: string
+  userId: string | null
   refreshAuth: () => Promise<void>
-): Promise<boolean> {
+}
+
+async function reconcileCallerAccess({
+  queryClient,
+  companyId,
+  userId,
+  refreshAuth,
+}: ReconcileCallerAccessInput): Promise<boolean> {
   clearScopedQueries(queryClient)
+  const previousBootstrapRequestId =
+    useStore.getState().companySummariesBootstrap?.requestId ?? null
   try {
     await refreshAuth()
   } catch (cause) {
     console.error('OwnershipTransferCard: authentication refresh failed', cause)
   }
   if (useStore.getState().activeCompanyId !== companyId) return true
+  const seededByRefresh =
+    readFreshBootstrapDirectory(userId) !== null &&
+    useStore.getState().companySummariesBootstrap?.requestId !== previousBootstrapRequestId
   try {
-    if (await reprojectAccess(companyId)) return true
+    if (
+      await (seededByRefresh
+        ? reprojectAccess(companyId, { includeCompanySummaries: false })
+        : reprojectAccess(companyId))
+    ) {
+      return true
+    }
   } catch (cause) {
     console.error('OwnershipTransferCard: access refresh failed', cause)
   }
@@ -116,24 +136,26 @@ async function settleTransfer({
   queryClient,
   result,
   companyId,
+  userId,
   refreshAuth,
   setError,
 }: {
   queryClient: QueryClient
   result: OwnershipTransferResult | null
   companyId: string
+  userId: string | null
   refreshAuth: () => Promise<void>
   setError: (message: string | null) => void
 }): Promise<void> {
   if (result?.kind === 'ok') {
-    if (await reconcileCallerAccess(queryClient, companyId, refreshAuth)) {
+    if (await reconcileCallerAccess({ queryClient, companyId, userId, refreshAuth })) {
       useStore.getState().setNotice(m.ownership_transfer_success())
     }
     return
   }
   if (result === null || result.kind === 'unknown') {
     setError(m.ownership_transfer_uncertain())
-    await reconcileCallerAccess(queryClient, companyId, refreshAuth)
+    await reconcileCallerAccess({ queryClient, companyId, userId, refreshAuth })
     return
   }
   setError(resolveRefusalMessage(result, m.ownership_transfer_operation_failed()))
@@ -141,10 +163,12 @@ async function settleTransfer({
 
 function useTransferOperation({
   companyId,
+  userId,
   available,
   refreshAuth,
 }: {
   companyId: string | null
+  userId: string | null
   available: boolean
   refreshAuth: () => Promise<void>
 }) {
@@ -168,13 +192,13 @@ function useTransferOperation({
           targetUserId,
           confirmationId
         )
-        await settleTransfer({ queryClient, result, companyId, refreshAuth, setError })
+        await settleTransfer({ queryClient, result, companyId, userId, refreshAuth, setError })
       } finally {
         lock.current = false
         setBusy(false)
       }
     },
-    [companyId, available, refreshAuth, queryClient, sendOwnershipTransfer]
+    [companyId, userId, available, refreshAuth, queryClient, sendOwnershipTransfer]
   )
   return { busy, error, transfer }
 }
@@ -194,13 +218,14 @@ export function useOwnershipTransfer(
     mayTransfer &&
     permissionStatus === 'resolved' &&
     masquerade.kind === 'inactive'
+  const userId = user?.id ?? null
   const directory = useOwnerDirectory({
     companyId,
     available,
     scope,
-    userId: user?.id ?? null,
+    userId,
   })
-  const operation = useTransferOperation({ companyId, available, refreshAuth })
+  const operation = useTransferOperation({ companyId, userId, available, refreshAuth })
 
   return {
     available,
