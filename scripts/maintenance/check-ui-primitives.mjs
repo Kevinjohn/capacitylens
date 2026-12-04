@@ -28,27 +28,27 @@ if (!registryDir || !mcpArgs.includes('--cwd') || registryDir !== mcpDir) {
 
 const sourceOwnedPrimitives = {
   'apps/frontend/src/components/ui/alert-dialog.tsx':
-    '7a500801b9b1ebc90aa13a0dc8d5d142639d53f00ba487a363b2ce3cb2f70b85',
+    '405da2fe3f6a0b21073629eb346de9a09c44e6f3d34e7e1dc128e0affd47b300',
   'apps/frontend/src/components/ui/alert.tsx':
-    '4c7c85d4a4ebd42a60a4dc9e593e239148e51b270f91735e1bcb2a121dfc9112',
+    '15a85246687a7873c0852c5301a095e6551f58c0812ec7dbe57f762faa51d6bd',
   'apps/frontend/src/components/ui/avatar.tsx':
-    '9c6d5b4531f0724be9d8393937d974bd7b536a799f33a3c27ec675a5e83b3f81',
+    '42f9bc07e6e040cdb175d7edd74ebfe7e3db691328bac61b762a4dfd12f100d5',
   'apps/frontend/src/components/ui/badge.tsx':
     'b854d041510041c8927b6bef71dad6fb91a015e0b650a53dadb3aeda374fc57e',
   'apps/frontend/src/components/ui/button.tsx':
     '1d3f68bba3ec922840dabab7b4dd05502df9650ba036347aa43c3eb59c88a673',
   'apps/frontend/src/components/ui/dialog.tsx':
-    'af12339798233d6d843004779d1523335404cdfd1c7d25f7ec21e11c62cace29',
+    'c4de919561286b3cfd7e77e7a89d4c4345952463195e5fbaf067a4d7df31bce8',
   'apps/frontend/src/components/ui/empty.tsx':
     '47e92681544bd611fce2b8667899e09ab2c32d07ffc4222d709ac658a4638dc9',
   'apps/frontend/src/components/ui/item.tsx':
-    '075f0ca2d4edec48bd702c0acd6252a1d2bd565a1468d660a5cee54425ffce44',
+    '36d6d43b1b1b7b431ed557d234bc7ee19c22388d2b77992a975f5ee85085c377',
   'apps/frontend/src/components/ui/popover.tsx':
     'fe1ccc102bcd8b9561eaa305aace5543e8a921f210579040b8e77b658fc59c05',
   'apps/frontend/src/components/ui/select.tsx':
     'c04c33434971275df855b683c32a3a472425fea023ca72ae767152f1c5c1de2b',
   'apps/frontend/src/components/ui/sheet.tsx':
-    '0936ba6fcee801028d817e8b397f33074d8a8abb5544112c6af2fbd33479dc4a',
+    'dc1a6b130ef56d7bf7b593fab9dcdc2e5228366155874c0b3600a0485eb18412',
   'apps/frontend/src/components/ui/sidebar.tsx':
     '209d340e7510189c2f02c73eaf0005241af28ff7892acf23cef876f9075c45c5',
   'apps/frontend/src/components/ui/toggle.tsx':
