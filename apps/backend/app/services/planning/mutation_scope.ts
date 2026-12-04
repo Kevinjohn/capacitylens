@@ -54,7 +54,7 @@ export function resolveMutationScope(intent: PlanningIntent): MutationScope | nu
     case 'timeOff.create':
       return scope({ timeOffIds: [intent.timeOff.id] })
     case 'timeOff.repeat':
-      return scope({ timeOffIds: [intent.timeOff.id, ...intent.occurrenceIds] })
+      return scope({ timeOffIds: [intent.timeOff.id, ...(intent.occurrenceIds ?? [])] })
     case 'timeOff.update':
     case 'timeOff.delete':
       return scope({ timeOffIds: [intent.id] })

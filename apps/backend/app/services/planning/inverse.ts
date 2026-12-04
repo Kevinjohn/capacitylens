@@ -103,7 +103,7 @@ export function buildInverseIntent(
     case 'timeOff.repeat':
       return {
         operation: 'timeOff.deleteGroup',
-        ids: [intent.timeOff.id, ...intent.occurrenceIds],
+        ids: [intent.timeOff.id, ...(intent.occurrenceIds ?? [])],
       }
     case 'timeOff.update': {
       const changes = buildEarlierValues(

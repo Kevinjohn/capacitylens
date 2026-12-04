@@ -71,15 +71,9 @@ function parseTimeOffDraft(options: SaveTimeOffOptions) {
   return { basePatch: { resourceId, startDate, endDate, type }, cleanNote }
 }
 
-/** A repeat the form accepted, with the number of entries it makes. */
-interface AcceptedRepeat {
-  range: RepeatRange
-  count: number
-}
-
 async function persistNewTimeOff(options: {
   baseDraft: Draft<TimeOff>
-  repeated: AcceptedRepeat | null
+  repeated: RepeatRange | null
   add: SaveTimeOffOptions['add']
   addRepeated: SaveTimeOffOptions['addRepeated']
   acceptedSubmission: SaveTimeOffOptions['acceptedSubmission']
@@ -89,7 +83,7 @@ async function persistNewTimeOff(options: {
   try {
     const { repeated } = options
     const result = await (repeated
-      ? options.addRepeated(options.baseDraft, repeated.range, repeated.count)
+      ? options.addRepeated(options.baseDraft, repeated)
       : options.add(options.baseDraft))
     if (result.kind === 'blocked') options.acceptedSubmission.current = false
     return result
@@ -100,12 +94,12 @@ async function persistNewTimeOff(options: {
   }
 }
 
-/** The repeat to send and its entry count, or `null` after reporting a field error. The count
- * comes from the shared projection the server also runs; the server refuses a different count. */
+/** The repeat to send, or `null` after reporting a field error. The server expands the pattern and
+ * mints the later occurrence ids. */
 function acceptRepeat(
   baseDraft: Draft<TimeOff>,
   options: Pick<SaveTimeOffOptions, 'repeatUntil' | 'fail'> & { repeat: TimeOffRepeatSelection }
-): AcceptedRepeat | null {
+): RepeatRange | null {
   if (!isValidISODate(options.repeatUntil)) {
     options.fail('repeatUntil', m.form_time_off_err_repeat_until_required())
     return null
@@ -120,8 +114,8 @@ function acceptRepeat(
     until: options.repeatUntil,
   }
   try {
-    const { drafts } = buildRepeatedTimeOffDrafts(baseDraft, range.until, range.pattern)
-    return { range, count: drafts.length }
+    buildRepeatedTimeOffDrafts(baseDraft, range.until, range.pattern)
+    return range
   } catch (error) {
     // Route repeat-generation failures to the appropriate form field rather than letting them escape submit.
     return resolveRepeatFailure(baseDraft.startDate, error, options.fail)

@@ -4,6 +4,7 @@ import { resolveEffectiveWorkingWeek } from './workingWeek.js'
 import { generateRepeatingStartDates } from './repeatingDates.js'
 import type { RepeatPattern } from './repeatingDates.js'
 import {
+  assertRepeatedAllocationSpans,
   buildRepeatedAllocationDrafts,
   buildRepeatedTimeOffDrafts,
 } from './repeatingOccurrences.js'
@@ -355,5 +356,33 @@ describe('repeat occurrences pinned for the server', () => {
       ['2026-08-25', '2026-08-26'],
       ['2026-09-29', '2026-09-30'],
     ])
+  })
+})
+
+describe('assertRepeatedAllocationSpans', () => {
+  it('accepts valid hourly and working-span repeats and rejects overflows past 9999-12-31', () => {
+    expect(() =>
+      assertRepeatedAllocationSpans(
+        baseDraft({ startDate: '9999-11-29', endDate: '9999-12-01' }),
+        ['9999-11-29', '9999-12-29'],
+        repeatContext({ schedulingMode: 'hourly', daysOver: 3 })
+      )
+    ).not.toThrow()
+
+    expect(() =>
+      assertRepeatedAllocationSpans(
+        baseDraft({ startDate: '9999-11-30', endDate: '9999-12-02' }),
+        ['9999-11-30', '9999-12-30'],
+        repeatContext({ schedulingMode: 'hourly', daysOver: 3 })
+      )
+    ).toThrow(RangeError)
+
+    expect(() =>
+      assertRepeatedAllocationSpans(
+        baseDraft({ startDate: '9999-09-30', endDate: '9999-10-02', ignoreWorkingDays: true }),
+        ['9999-09-30', '9999-10-30', '9999-11-30', '9999-12-30'],
+        repeatContext({ schedulingMode: 'days', daysOver: 3 })
+      )
+    ).toThrow(RangeError)
   })
 })

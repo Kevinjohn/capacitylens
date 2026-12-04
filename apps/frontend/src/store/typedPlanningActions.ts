@@ -237,12 +237,8 @@ export function createTypedPlanningActions(
     addTimeOff: createTimeOff,
     addRepeatedTimeOff: async (
       input: Draft<TimeOff>,
-      repeat: RepeatRange,
-      count: number
+      repeat: RepeatRange
     ): Promise<CreateResult<TimeOff[]>> => {
-      if (!Number.isSafeInteger(count) || count < 2) {
-        throw new Error('A repeat needs at least two entries.')
-      }
       const companyId = requireCreateAccount()
       if (blocked()) return { kind: 'blocked' }
       assertResourceExists({ data: get().data, companyId, resourceId: input.resourceId })
@@ -255,10 +251,14 @@ export function createTypedPlanningActions(
         throw buildUnpreparedError(companyId, 'The time-off entry could not be prepared.')
       }
       const timeOff = intentRequest.intent.timeOff
-      // Later entry ids are minted here too, so every created row can be returned by id.
-      const occurrenceIds = Array.from({ length: count - 1 }, () => createId())
-      const ids = [requireCreatedId(timeOff.id), ...occurrenceIds]
-      await send({ intent: { operation: 'timeOff.repeat', timeOff, repeat, occurrenceIds } })
+      const firstId = requireCreatedId(timeOff.id)
+      // The server expands the pattern and mints the later ids; its receipt names every row.
+      const receipt = await send({ intent: { operation: 'timeOff.repeat', timeOff, repeat } })
+      const later = (receipt?.changes.upserts ?? [])
+        .flatMap((change) => (change.entity === 'timeOff' ? [change.row] : []))
+        .filter((row) => row.id !== firstId)
+        .sort((left, right) => left.startDate.localeCompare(right.startDate))
+      const ids = [firstId, ...later.map((row) => row.id)]
       return { kind: 'created', value: ids.map((id) => created('timeOff', id)) }
     },
     updateTimeOff: async (id: string, changes: Patch<TimeOff>, expectedUpdatedAt?: string) => {
