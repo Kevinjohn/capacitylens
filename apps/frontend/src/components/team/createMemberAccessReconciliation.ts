@@ -25,15 +25,12 @@ async function reloadAuthorizedDirectory({
   message: string
 }): Promise<{ kind: 'ready' } | { kind: 'stale' } | { kind: 'failed'; error: unknown }> {
   try {
-    const [memberResult, inviteResult] = await Promise.all([
-      teamAccessApi.listMembers(companyId),
-      teamAccessApi.listInvitations(companyId),
-    ])
+    const teamResult = await teamAccessApi.getTeam(companyId)
     if (!isActiveCompany(companyId)) return { kind: 'stale' }
-    if (memberResult.kind !== 'ok' || inviteResult.kind !== 'ok') {
+    if (teamResult.kind !== 'ok') {
       return { kind: 'failed', error: new Error(m.settings_members_err_authoritative_reload()) }
     }
-    replaceAuthorizedDirectory(memberResult.value, inviteResult.value)
+    replaceAuthorizedDirectory(teamResult.value)
     setNotice(m.settings_members_reconcile_directory({ message }), 'warning')
     return { kind: 'ready' }
   } catch (error) {

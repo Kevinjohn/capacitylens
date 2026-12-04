@@ -5,9 +5,9 @@ import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type {
   TeamAccessResult,
-  TeamDirectory,
   TeamInvitation,
   TeamMember,
+  TeamSnapshot,
 } from '@/account/teamAccessApi'
 import type { FieldError } from '@/hooks/useFieldError'
 import { api, buildScopeQueryKey, scopedRouteQuery } from '@/api/queryClient'
@@ -54,29 +54,20 @@ async function readOk<T>(read: Promise<TeamAccessResult<T>>): Promise<T> {
   return result.value
 }
 
-/** The one members query key for a scope and company; every reader of the members list shares it. */
-export function teamMembersQueryKey(scope: ApiQueryScope, companyId: string | null) {
+/** The one team query key for a scope and company; every Team & access reader shares it. */
+export function teamQueryKey(scope: ApiQueryScope, companyId: string | null) {
   return buildScopeQueryKey(
     scope,
-    api.api.members.index.queryKey({ params: { companyId: companyId ?? '' } })
+    api.api.team.show.queryKey({ params: { companyId: companyId ?? '' } })
   )
 }
 
-/** The Waiting for approval query key for a scope; Members refreshes it after Approve access. */
-export function admissionRequestsQueryKey(scope: ApiQueryScope) {
-  return buildScopeQueryKey(scope, api.api.admissionRequests.index.queryOptions().queryKey)
-}
-
-/** Shared query options for the company members list, scoped to the active identity. */
-export function teamMembersQueryOptions(
-  scope: ApiQueryScope,
-  companyId: string | null,
-  enabled: boolean
-) {
+/** Shared query options for the combined Team & access read, scoped to the active identity. */
+export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null, enabled: boolean) {
   return scopedRouteQuery(
-    api.api.members.index.queryOptions({ params: { companyId: companyId ?? '' } }),
+    api.api.team.show.queryOptions({ params: { companyId: companyId ?? '' } }),
     scope,
-    ({ signal }) => readTeamMembers(companyId ?? '', signal),
+    ({ signal }) => readTeam(companyId ?? '', signal),
     {
       enabled,
       refetchOnWindowFocus: false,
@@ -85,9 +76,9 @@ export function teamMembersQueryOptions(
   )
 }
 
-/** Reads the members list for the shared members query. */
-export function readTeamMembers(companyId: string, signal: AbortSignal): Promise<TeamDirectory> {
-  return readOk(teamAccessApi.listMembers(companyId, signal))
+/** Reads members, invitations and admission requests for the shared team query. */
+export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
+  return readOk(teamAccessApi.getTeam(companyId, signal))
 }
 
 const isAccessRefusal = (error: unknown): boolean =>
@@ -101,25 +92,24 @@ function resolveFailureMessage(error: unknown, fallback: (status: number) => str
   return result.kind === 'rejected' && result.message ? result.message : fallback(result.status)
 }
 
-function toSnapshot(directory: TeamDirectory, invites: TeamInvitation[]): DirectorySnapshot {
+function toSnapshot(team: TeamSnapshot): DirectorySnapshot {
   return {
-    members: directory.members,
-    signInTrackingEnabled: directory.signInTrackingEnabled,
-    resourceCandidates: directory.resourceCandidates,
-    invites,
+    members: team.members,
+    signInTrackingEnabled: team.signInTrackingEnabled,
+    resourceCandidates: team.resourceCandidates,
+    invites: team.invites,
   }
 }
 
-/** The directory as the members and invitations queries hold it; nothing is copied out of them. */
+/** The directory as the combined team query holds it; nothing is copied out of it. */
 function deriveDirectory(
   companyId: string | null,
-  members: { data: TeamDirectory | undefined; error: unknown },
-  invites: TeamInvitation[] | undefined
+  team: { data: TeamSnapshot | undefined; error: unknown }
 ): DirectoryState {
   if (companyId === null) return { kind: 'loading', companyId }
-  const snapshot = members.data ? toSnapshot(members.data, invites ?? []) : null
-  if (members.error) {
-    if (isAccessRefusal(members.error)) {
+  const snapshot = team.data ? toSnapshot(team.data) : null
+  if (team.error) {
+    if (isAccessRefusal(team.error)) {
       // A refusal after a successful read in this scope means access changed while the page was open.
       return snapshot
         ? { kind: 'error', companyId, content: { kind: 'unavailable' } }
@@ -134,54 +124,35 @@ function deriveDirectory(
   return snapshot ? { kind: 'ready', companyId, snapshot } : { kind: 'loading', companyId }
 }
 
-function useDirectoryQueries(options: TeamDirectoryOptions, scope: ApiQueryScope) {
+function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) {
   const { enabled, activeCompanyId } = options
-  const companyId = activeCompanyId ?? ''
   const { userId, masqueradeGeneration } = scope
-  // Stable keys, so the reload and replace callbacks keep their identity between renders.
-  const { membersKey, invitesKey } = useMemo(() => {
-    const keyScope = { userId, companyId: activeCompanyId, masqueradeGeneration }
-    return {
-      membersKey: teamMembersQueryKey(keyScope, activeCompanyId),
-      invitesKey: buildScopeQueryKey(
-        keyScope,
-        api.api.invitations.index.queryKey({ params: { companyId } })
-      ),
-    }
-  }, [userId, activeCompanyId, masqueradeGeneration, companyId])
-  const membersQuery = useQuery<TeamDirectory>(
-    teamMembersQueryOptions(
+  // Stable key, so the reload and replace callbacks keep their identity between renders.
+  const teamKey = useMemo(
+    () =>
+      teamQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }, activeCompanyId),
+    [userId, activeCompanyId, masqueradeGeneration]
+  )
+  const teamQuery = useQuery<TeamSnapshot>(
+    teamQueryOptions(
       { userId, companyId: activeCompanyId, masqueradeGeneration },
       activeCompanyId,
       enabled && !!activeCompanyId
     )
   )
-  const invitationsQuery = useQuery<TeamInvitation[]>(
-    scopedRouteQuery(
-      api.api.invitations.index.queryOptions({ params: { companyId } }),
-      { userId, companyId: activeCompanyId, masqueradeGeneration },
-      ({ signal }) => readOk(teamAccessApi.listInvitations(companyId, signal)),
-      {
-        enabled: enabled && !!activeCompanyId && membersQuery.isSuccess,
-        refetchOnWindowFocus: false,
-        retry: false,
-      }
-    )
-  )
-  return { membersKey, membersQuery, invitesKey, invitationsQuery }
+  return { teamKey, teamQuery }
 }
 
 function useReadFailureNotices(
   fail: FieldError['fail'],
-  queries: ReturnType<typeof useDirectoryQueries>
+  teamQuery: ReturnType<typeof useDirectoryQuery>['teamQuery']
 ) {
-  const { membersQuery, invitationsQuery } = queries
-  const hadMembers = membersQuery.data !== undefined
+  const hadDirectory = teamQuery.data !== undefined
   useEffect(() => {
-    const error = membersQuery.error
+    const error = teamQuery.error
     if (!error) return
     if (isAccessRefusal(error)) {
-      if (hadMembers) fail(null, m.settings_members_err_access_changed())
+      if (hadDirectory) fail(null, m.settings_members_err_access_changed())
       return
     }
     fail(
@@ -189,66 +160,50 @@ function useReadFailureNotices(
       resolveFailureMessage(error, (status) => m.settings_members_err_load({ status }))
     )
     // Report each failed read once: a new failure has a new error time.
-  }, [membersQuery.error, membersQuery.errorUpdatedAt, hadMembers, fail])
-  const membersOk = membersQuery.isSuccess
-  useEffect(() => {
-    const error = invitationsQuery.error
-    if (!error || !membersOk) return
-    fail(
-      null,
-      resolveFailureMessage(error, (status) => m.settings_invites_err_load({ status }))
-    )
-  }, [invitationsQuery.error, invitationsQuery.errorUpdatedAt, membersOk, fail])
+  }, [teamQuery.error, teamQuery.errorUpdatedAt, hadDirectory, fail])
 }
 
-/** Owns authoritative directory reads, self-gating and reload generations. */
+/** Owns authoritative team reads, self-gating and reload generations. */
 export function useTeamDirectory(options: TeamDirectoryOptions) {
   const { activeCompanyId, fail } = options
   const queryClient = useQueryClient()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
-  // The keys take the company from the caller; the scope supplies the user and view-as generation.
-  const queries = useDirectoryQueries(
+  // The key takes the company from the caller; the scope supplies the user and view-as generation.
+  const { teamKey, teamQuery } = useDirectoryQuery(
     { ...options, enabled: options.enabled && !masqueradeActive },
     useQueryScope()
   )
-  const { membersKey, membersQuery, invitesKey, invitationsQuery } = queries
-  useReadFailureNotices(fail, queries)
+  useReadFailureNotices(fail, teamQuery)
 
-  // Each reload requests a new read generation. A generation is accepted once the members read it
+  // Each reload requests a new read generation. A generation is accepted once the team read it
   // started settles successfully; failures leave it unaccepted.
   const requestedGeneration = useRef(0)
   const [acceptedReadGeneration, setAcceptedReadGeneration] = useState(0)
   const reload = useCallback((): number => {
     const generation = ++requestedGeneration.current
-    void queryClient.invalidateQueries({ queryKey: membersKey, exact: true }).then(() => {
-      const state = queryClient.getQueryState(membersKey)
+    void queryClient.invalidateQueries({ queryKey: teamKey, exact: true }).then(() => {
+      const state = queryClient.getQueryState(teamKey)
       if (state?.status === 'success') {
         setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
       }
     })
     return generation
-  }, [queryClient, membersKey])
+  }, [queryClient, teamKey])
   const reloadInvites = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: invitesKey, exact: true }),
-    [queryClient, invitesKey]
+    () => queryClient.invalidateQueries({ queryKey: teamKey, exact: true }),
+    [queryClient, teamKey]
   )
   const replaceAuthorizedDirectory = useCallback(
-    (next: TeamDirectory, invites: TeamInvitation[]) => {
-      if (queryClient.getQueryData(membersKey) === undefined) return
-      queryClient.setQueryData(membersKey, next)
-      queryClient.setQueryData(invitesKey, invites)
+    (next: TeamSnapshot) => {
+      if (queryClient.getQueryData(teamKey) === undefined) return
+      queryClient.setQueryData(teamKey, next)
     },
-    [queryClient, membersKey, invitesKey]
+    [queryClient, teamKey]
   )
 
   const directory = useMemo(
-    () =>
-      deriveDirectory(
-        activeCompanyId,
-        { data: membersQuery.data, error: membersQuery.error },
-        invitationsQuery.data
-      ),
-    [activeCompanyId, membersQuery.data, membersQuery.error, invitationsQuery.data]
+    () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
+    [activeCompanyId, teamQuery.data, teamQuery.error]
   )
 
   return {

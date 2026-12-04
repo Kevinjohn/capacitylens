@@ -43,7 +43,7 @@ describe('MembersSection — self-gate', () => {
     let resolveNextMembers: ((response: Response) => void) | undefined
     const fetchMock = fakeApiFetch(async (target, request): Promise<Response> => {
       const isRead = request.method === 'GET'
-      if (target.endsWith(`/${DEFAULT_COMPANY_ID}/members`) && isRead) {
+      if (target.endsWith(`/${DEFAULT_COMPANY_ID}/team`) && isRead) {
         return jsonResponse({
           data: {
             members: [
@@ -54,16 +54,17 @@ describe('MembersSection — self-gate', () => {
                 isSelf: true,
               }),
             ],
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
+            invites: [],
+            admissionRequests: [],
           },
         })
       }
-      if (target.endsWith(`/${nextCompanyId}/members`) && isRead) {
+      if (target.endsWith(`/${nextCompanyId}/team`) && isRead) {
         return await new Promise<Response>((resolve) => {
           resolveNextMembers = resolve
         })
-      }
-      if (target.endsWith('/invitations') && isRead) {
-        return jsonResponse({ data: { invites: [] } })
       }
       throw new Error(`Unexpected request: ${target}`)
     })
@@ -88,6 +89,10 @@ describe('MembersSection — self-gate', () => {
                 isSelf: true,
               }),
             ],
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
+            invites: [],
+            admissionRequests: [],
           },
         })
       )
@@ -128,18 +133,52 @@ describe('MembersSection — self-gate', () => {
     expect(within(section).queryByRole('list')).not.toBeInTheDocument()
   })
 
-  it('keeps loaded members visible and names a failed invitations read', async () => {
+  it('reports a failed team read after a reload while keeping loaded members visible', async () => {
+    let teamReads = 0
     vi.stubGlobal(
       'fetch',
       mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-        'GET /invitations': () => jsonResponse({}, 503),
+        'GET /team': () => {
+          teamReads += 1
+          return teamReads === 1
+            ? jsonResponse({
+                data: {
+                  signInTrackingEnabled: false,
+                  members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+                  resourceCandidates: [],
+                  invites: [],
+                  admissionRequests: [],
+                },
+              })
+            : jsonResponse({}, 503)
+        },
       })
     )
-    renderSection()
+    const fail = vi.fn()
+    const { result } = renderHook(
+      () =>
+        useTeamDirectory({
+          enabled: true,
+          activeCompanyId: DEFAULT_COMPANY_ID,
+          fail,
+        }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+        ),
+      }
+    )
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
 
-    expect(await screen.findByText('me@x.io')).toBeInTheDocument()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load invites (503).')
-    expect(screen.queryByText('Could not load members (503).')).not.toBeInTheDocument()
+    act(() => {
+      result.current.reload()
+    })
+
+    await waitFor(() => expect(fail).toHaveBeenCalledWith(null, 'Could not load members (503).'))
+    expect(result.current.directory).toMatchObject({
+      kind: 'error',
+      content: { kind: 'authorized' },
+    })
   })
 })
 
@@ -193,17 +232,19 @@ describe('MembersSection — directory error retention', () => {
     vi.stubGlobal(
       'fetch',
       fakeApiFetch(async (url) => {
-        if (url.endsWith('/members')) {
+        if (url.endsWith('/team')) {
           memberReads += 1
           if (memberReads > 1) return new Promise<Response>(() => {})
           return jsonResponse({
             data: {
               signInTrackingEnabled: false,
               members: members.map((member) => makeRawMember(member)),
+              resourceCandidates: [],
+              invites: [],
+              admissionRequests: [],
             },
           })
         }
-        if (url.endsWith('/invitations')) return jsonResponse({ data: { invites: [] } })
         return new Response(null, { status: 204 })
       })
     )
@@ -241,13 +282,16 @@ describe('MembersSection — directory error retention', () => {
     vi.stubGlobal(
       'fetch',
       mockApi([...members], {
-        'GET /members': () => {
+        'GET /team': () => {
           memberReads += 1
           return memberReads === 1
             ? jsonResponse({
                 data: {
                   signInTrackingEnabled: false,
                   members: members.map((member) => makeRawMember(member)),
+                  resourceCandidates: [],
+                  invites: [],
+                  admissionRequests: [],
                 },
               })
             : jsonResponse({ errors: [{ message: 'Forbidden' }] }, 403)
@@ -291,13 +335,16 @@ describe('MembersSection — transient directory state', () => {
     vi.stubGlobal(
       'fetch',
       mockApi([...members], {
-        'GET /members': () => {
+        'GET /team': () => {
           memberReads += 1
           return memberReads === 1
             ? jsonResponse({
                 data: {
                   signInTrackingEnabled: false,
                   members: members.map((member) => makeRawMember(member)),
+                  resourceCandidates: [],
+                  invites: [],
+                  admissionRequests: [],
                 },
               })
             : jsonResponse({ errors: [{ message: 'Unavailable' }] }, 503)

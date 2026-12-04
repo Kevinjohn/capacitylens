@@ -1,10 +1,9 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SetStateAction } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { api } from '@/api/queryClient'
-import { useQueryScope } from '@/api/useQueryScope'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { TeamInvitation, TeamMember as Member } from '@/account/teamAccessApi'
@@ -15,7 +14,7 @@ import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { useFieldError } from '@/hooks/useFieldError'
 import { useStore } from '@/store/useStore'
 import type { StoreState } from '@/store/types'
-import { admissionRequestsQueryKey, useTeamDirectory } from './useTeamDirectory'
+import { useTeamDirectory } from './useTeamDirectory'
 import { useMemberInvites } from './useMemberInvites'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
 import { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
@@ -220,7 +219,6 @@ interface MemberMutationStateInput {
     | 'changeMemberRole'
     | 'changeMemberStatus'
     | 'decideAdmission'
-    | 'refreshAdmissionRequests'
   >
   navigate: (to: string) => void
 }
@@ -292,8 +290,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
   const roleChange = useMutation(api.api.members.update.mutationOptions())
   const statusChange = useMutation(api.api.memberStatus.update.mutationOptions())
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
-  const queryClient = useQueryClient()
-  const requestsKey = admissionRequestsQueryKey(useQueryScope())
   const mutationState = createMemberMutationState({
     activeCompanyId,
     clear,
@@ -306,8 +302,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       changeMemberRole: roleChange.mutateAsync,
       changeMemberStatus: statusChange.mutateAsync,
       decideAdmission: admissionDecision.mutateAsync,
-      refreshAdmissionRequests: () =>
-        void queryClient.invalidateQueries({ queryKey: requestsKey, exact: true }),
     },
     navigate: (to) => void navigate(to),
   })

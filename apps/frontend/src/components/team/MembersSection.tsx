@@ -32,19 +32,26 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
   // Privileged controls stay fail-closed until the current company's members read authorizes this
   // section. A 403 remains hidden, and a switch cannot briefly expose the next company's form while
   // its authorization request is still pending.
-  if (orchestration.directory.kind === 'loading' || orchestration.directory.kind === 'hidden') {
+  const snapshot =
+    orchestration.directory.kind === 'ready'
+      ? orchestration.directory.snapshot
+      : orchestration.directory.kind === 'error' &&
+          orchestration.directory.content.kind === 'authorized'
+        ? orchestration.directory.content.snapshot
+        : null
+  if (!snapshot) {
+    if (orchestration.directory.kind === 'error') {
+      return (
+        <MembersErrorCard
+          errorId={orchestration.errorId}
+          error={orchestration.error}
+          reload={orchestration.reload}
+        />
+      )
+    }
     return null
   }
-  if (orchestration.directory.kind === 'error') {
-    return (
-      <MembersErrorCard
-        errorId={orchestration.errorId}
-        error={orchestration.error}
-        reload={orchestration.reload}
-      />
-    )
-  }
-  const { invites } = orchestration.directory.snapshot
+  const { invites } = snapshot
   return (
     <>
       {orchestration.mayManageInvites && (
@@ -113,7 +120,10 @@ type DirectoryDependencies = MemberTableDependencies &
     'activeMembers' | 'inactiveMembers' | 'inactiveOpen' | 'setInactiveOpen'
   >
 type MembersDirectoryDependencies = DirectoryDependencies &
-  Pick<MembersOrchestration, 'directory' | 'mayManageSignInTracking' | 'changeSignInTracking'>
+  Pick<
+    MembersOrchestration,
+    'directory' | 'mayManageSignInTracking' | 'changeSignInTracking' | 'reload'
+  >
 
 function MembersErrorCard({
   errorId,
@@ -266,8 +276,14 @@ function MembersDirectorySection({
   members: MembersDirectoryDependencies
   setActionStatusElement(element: HTMLParagraphElement | null): void
 }) {
-  if (members.directory.kind !== 'ready') return null
-  const { members: memberRows } = members.directory.snapshot
+  const snapshot =
+    members.directory.kind === 'ready'
+      ? members.directory.snapshot
+      : members.directory.kind === 'error' && members.directory.content.kind === 'authorized'
+        ? members.directory.content.snapshot
+        : null
+  if (!snapshot) return null
+  const { members: memberRows } = snapshot
   return (
     <section data-testid="members-section" aria-busy={members.busy} className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
@@ -286,6 +302,13 @@ function MembersDirectorySection({
         <FieldError id={members.errorId}>
           {members.errorField === null ? members.error : null}
         </FieldError>
+        {members.directory.kind === 'error' && (
+          <div>
+            <Button type="button" variant="outline" size="sm" onClick={members.reload}>
+              {m.settings_members_retry()}
+            </Button>
+          </div>
+        )}
         <MemberDirectory directory={members} members={memberRows} />
       </div>
     </section>
