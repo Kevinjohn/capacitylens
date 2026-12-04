@@ -55,25 +55,16 @@ function createSignInTrackingMutation(dependencies: MemberMutationDependencies) 
             : m.settings_members_sign_in_tracking_disabled()
         )
         const enabled = result.value
+        // Disabling always clears every sign-in confirmation deterministically; enabling reloads
+        // so another Owner's already-active window and existing confirmations are never overwritten.
         const patched =
-          dependencies.applyTeamPatch?.((current) => {
-            if (!enabled) {
-              return {
-                ...current,
-                signInTrackingEnabled: false,
-                members: current.members.map((member) => ({ ...member, signInConfirmed: null })),
-              }
-            }
-            if (current.signInTrackingEnabled) return current
-            return {
-              ...current,
-              signInTrackingEnabled: true,
-              members: current.members.map((member) => ({
-                ...member,
-                signInConfirmed: member.isSelf,
-              })),
-            }
-          }) ?? false
+          !enabled &&
+          (dependencies.applyTeamPatch?.((current) => ({
+            ...current,
+            signInTrackingEnabled: false,
+            members: current.members.map((member) => ({ ...member, signInConfirmed: null })),
+          })) ??
+            false)
         if (!patched) dependencies.reload()
       } catch (cause) {
         // Report the member mutation failure and refresh authoritative directory state.

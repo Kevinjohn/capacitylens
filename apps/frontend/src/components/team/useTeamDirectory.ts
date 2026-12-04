@@ -85,11 +85,35 @@ export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSn
   return readOk(teamAccessApi.getTeam(companyId, signal))
 }
 
+// Tracks in-flight `reconcileDirectory` reads (which bypass TanStack Query's observer) per client
+// and team key so concurrent cache patches fall back to a reload instead of superseding them.
+const activeReconciliations = new WeakMap<QueryClient, Map<string, number>>()
+
+function adjustActiveReconciliations(
+  queryClient: QueryClient,
+  teamKey: readonly unknown[],
+  delta: 1 | -1
+) {
+  const key = JSON.stringify(teamKey)
+  let counts = activeReconciliations.get(queryClient)
+  if (!counts) {
+    counts = new Map()
+    activeReconciliations.set(queryClient, counts)
+  }
+  const next = (counts.get(key) ?? 0) + delta
+  if (next > 0) counts.set(key, next)
+  else counts.delete(key)
+}
+
+function isReconciling(queryClient: QueryClient, teamKey: readonly unknown[]): boolean {
+  return (activeReconciliations.get(queryClient)?.get(JSON.stringify(teamKey)) ?? 0) > 0
+}
+
 /**
  * Applies a confirmed mutation response directly to the shared team cache only when the query is
- * settled in `success` with no fetch in flight. Patching over an errored or fetching query would
- * mask a failed read (or be overwritten by an older in-flight read), so callers fall back to a
- * fresh team read when this returns `false`.
+ * settled in `success` with no fetch or reconciliation read in flight. Patching over an errored,
+ * fetching, or reconciling query would mask a failed read or supersede an authoritative refresh,
+ * so callers fall back to a fresh team read when this returns `false`.
  */
 export function applyTeamSnapshotPatch(
   queryClient: QueryClient,
@@ -97,6 +121,7 @@ export function applyTeamSnapshotPatch(
   updater: (current: TeamSnapshot) => TeamSnapshot
 ): boolean {
   if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
+  if (isReconciling(queryClient, teamKey)) return false
   const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
   if (state?.status !== 'success' || state.data === undefined) return false
   queryClient.setQueryData<TeamSnapshot>(teamKey, (current) =>
@@ -263,6 +288,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
     const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
     let replaced = false
+    adjustActiveReconciliations(queryClient, teamKey, 1)
     try {
       const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
       if (result.kind !== 'ok') return result
@@ -280,6 +306,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
       }
       return result
     } finally {
+      adjustActiveReconciliations(queryClient, teamKey, -1)
       // The cancel above ended a read whose generation is still waiting; read again for it.
       if (interruptedRead && !replaced) reload()
     }

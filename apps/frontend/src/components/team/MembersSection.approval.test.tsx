@@ -126,6 +126,32 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     expect(getTeam).toHaveBeenCalledTimes(1)
   })
 
+  it('re-reads the shared team query when approving an active Admin so ownershipCandidate stays server-projected', async () => {
+    const user = userEvent.setup()
+    const fetchMock = statefulApi({
+      userId: 'barbara',
+      role: 'admin',
+      name: 'Barbara Gordon',
+      needsApproval: true,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const getTeam = vi.spyOn(teamAccessApi, 'getTeam')
+    renderWithRequestsPanel()
+
+    const row = await waitForMemberRow(/barbara@x\.io/)
+    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(1))
+
+    await user.click(
+      within(row).getByRole('button', { name: /^Approve access for Barbara Gordon/ })
+    )
+
+    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2))
+    const refreshed = await waitForMemberRow(/barbara@x\.io/)
+    await waitFor(() =>
+      expect(within(refreshed).queryByTestId('member-status')).not.toBeInTheDocument()
+    )
+  })
+
   it('reports a refused approval the way Waiting for approval does', async () => {
     const user = userEvent.setup()
     vi.stubGlobal(

@@ -302,4 +302,38 @@ describe('useTeamDirectory read generations', () => {
     await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
     expect(result.current.slot.error).toBe(refusal)
   })
+
+  it('refuses applyTeamPatch while reconcileDirectory is in flight so reconciliation is not superseded', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectoryWithErrorSlot()
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+
+    let reconcilePromise!: ReturnType<typeof result.current.team.reconcileDirectory>
+    act(() => {
+      reconcilePromise = result.current.team.reconcileDirectory()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
+
+    // A concurrent cache patch must return false instead of bumping dataUpdateCount and
+    // causing reconcileDirectory to discard its fresh server snapshot.
+    const patchedDuringReconcile = result.current.team.applyTeamPatch((current) => ({
+      ...current,
+      invites: [],
+    }))
+    expect(patchedDuringReconcile).toBe(false)
+
+    const reconciledLink = { resourceId: 'r-bruce', revision: 'rev-9' }
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(reconciledLink) })
+    await act(async () => {
+      await reconcilePromise
+    })
+
+    expect(result.current.team.directory.kind).toBe('ready')
+    if (result.current.team.directory.kind === 'ready') {
+      expect(result.current.team.directory.snapshot.members[0]?.resourceLink?.revision).toBe(
+        'rev-9'
+      )
+    }
+    expect(result.current.team.applyTeamPatch((current) => current)).toBe(true)
+  })
 })
