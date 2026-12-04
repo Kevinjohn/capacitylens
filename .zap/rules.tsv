@@ -1,6 +1,6 @@
 # Accepted baseline alerts use IGNORE rules with a reason in each entry.
 # Other baseline warnings keep the default failing behavior.
 10027	IGNORE	(Public build comments and a minified UI string; reviewed for secrets)
-10049	IGNORE	(Content-hashed /assets files are intentionally immutable and cacheable)
+10049	IGNORE	(Content-hashed /assets files are intentionally immutable and cacheable; root boot files are stored but revalidated on every use)
 10055	IGNORE	(report-uri is intentionally retained beside report-to for legacy browser reporting)
 10109	IGNORE	(Expected signal: CapacityLens is a client-rendered modern web application)
