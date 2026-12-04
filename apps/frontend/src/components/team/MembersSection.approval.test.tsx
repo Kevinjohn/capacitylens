@@ -122,7 +122,8 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
       expect(within(refreshed).queryByTestId('member-status')).not.toBeInTheDocument()
     )
     expect(within(refreshed).queryByTestId('member-approve-access')).not.toBeInTheDocument()
-    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2))
+    expect(screen.queryByTestId('admission-request')).not.toBeInTheDocument()
+    expect(getTeam).toHaveBeenCalledTimes(1)
   })
 
   it('reports a refused approval the way Waiting for approval does', async () => {

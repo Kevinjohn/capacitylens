@@ -24,6 +24,7 @@ function makeTeam(resourceLink: { resourceId: string; revision: string } | null)
         role: 'editor',
         status: 'active',
         manage: true,
+        mayMasquerade: true,
         createdAt: '2026-01-01T00:00:00.000Z',
         name: 'Clark Kent',
         email: 'ed@x.io',

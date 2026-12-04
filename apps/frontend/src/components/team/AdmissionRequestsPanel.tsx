@@ -10,7 +10,7 @@ import { resolveRoleLabel } from '@/lib/accessCopy'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useStore } from '@/store/useStore'
-import { teamQueryOptions } from './useTeamDirectory'
+import { applyTeamSnapshotPatch, teamQueryOptions } from './useTeamDirectory'
 
 /**
  * Lists people waiting for admission and lets an Owner or Admin approve or decline each one. Declined
@@ -55,8 +55,25 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       if (!live.current) return
       if (result.kind !== 'ok') {
         setError(resolveRefusalMessage(result, m.settings_admission_failed()))
+        await queryClient.invalidateQueries({ queryKey, exact: true })
+        return
       }
-      // The team query holds both admission requests and members, so one refresh updates both.
+      if (decision === 'reject') {
+        // Declining keeps the person out of the member list; update the cached queue in place.
+        const patched = applyTeamSnapshotPatch(queryClient, queryKey, (current) => {
+          const remaining = current.admissionRequests.filter(
+            (item) => item.userId !== request.userId
+          )
+          const pending = remaining.filter((item) => item.approval === 'pending')
+          const decided = remaining.filter((item) => item.approval !== 'pending')
+          return {
+            ...current,
+            admissionRequests: [...pending, { ...request, approval: 'rejected' }, ...decided],
+          }
+        })
+        if (patched) return
+      }
+      // Approval may grant a new company membership, so refresh the shared team query.
       await queryClient.invalidateQueries({ queryKey, exact: true })
     } catch (failure) {
       if (!live.current) return

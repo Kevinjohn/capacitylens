@@ -2,7 +2,7 @@ import { m } from '@/i18n'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
 import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamMember as Member } from '@/account/teamAccessApi'
+import type { TeamMember as Member, TeamSnapshot } from '@/account/teamAccessApi'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import type { MemberOperationDependencies } from './MemberOperationDependencies'
 import type { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
@@ -18,6 +18,7 @@ export interface MemberMutationDependencies extends Pick<
     typeof createMemberAccessReconciliation
   >['reconcileUnknownMutation']
   reload: () => void
+  applyTeamPatch?: (updater: (current: TeamSnapshot) => TeamSnapshot) => boolean
   /** The generated sign-out-everywhere mutation, run through TanStack Query. */
   revokeMemberSessions: (request: Route.Request<'api.member_sessions.destroy'>) => Promise<unknown>
   /** The generated sign-in tracking, role and status mutations, run through TanStack Query. */
@@ -53,7 +54,27 @@ function createSignInTrackingMutation(dependencies: MemberMutationDependencies) 
             ? m.settings_members_sign_in_tracking_enabled()
             : m.settings_members_sign_in_tracking_disabled()
         )
-        dependencies.reload()
+        const enabled = result.value
+        const patched =
+          dependencies.applyTeamPatch?.((current) => {
+            if (!enabled) {
+              return {
+                ...current,
+                signInTrackingEnabled: false,
+                members: current.members.map((member) => ({ ...member, signInConfirmed: null })),
+              }
+            }
+            if (current.signInTrackingEnabled) return current
+            return {
+              ...current,
+              signInTrackingEnabled: true,
+              members: current.members.map((member) => ({
+                ...member,
+                signInConfirmed: member.isSelf,
+              })),
+            }
+          }) ?? false
+        if (!patched) dependencies.reload()
       } catch (cause) {
         // Report the member mutation failure and refresh authoritative directory state.
         dependencies.fail(null, m.settings_err_server({ error: resolveErrorMessage(cause) }))
@@ -196,8 +217,27 @@ function createAccessApproval(dependencies: MemberMutationDependencies) {
           'approve'
         )
         if (!dependencies.isActiveCompany(companyId)) return
-        if (result.kind === 'ok') dependencies.setNotice(m.settings_members_access_approved())
-        else dependencies.fail(null, resolveRefusalMessage(result, m.settings_admission_failed()))
+        if (result.kind === 'ok') {
+          dependencies.setNotice(m.settings_members_access_approved())
+          // Active Admins can become ownership transfer candidates only when the server confirms
+          // full admission standing (including any allowed-domain requirement), so reread for them.
+          const mayChangeOwnershipCandidate = member.role === 'admin' && member.status === 'active'
+          const patched =
+            !mayChangeOwnershipCandidate &&
+            (dependencies.applyTeamPatch?.((current) => ({
+              ...current,
+              members: current.members.map((item) =>
+                item.userId === member.userId ? { ...item, needsApproval: false } : item
+              ),
+              admissionRequests: current.admissionRequests.filter(
+                (request) => request.userId !== member.userId
+              ),
+            })) ??
+              false)
+          if (!patched) dependencies.reload()
+          return
+        }
+        dependencies.fail(null, resolveRefusalMessage(result, m.settings_admission_failed()))
       } catch (cause) {
         if (!dependencies.isActiveCompany(companyId)) return
         console.warn('Member access approval failed', cause)

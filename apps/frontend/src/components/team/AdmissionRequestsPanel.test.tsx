@@ -207,28 +207,45 @@ describe('AdmissionRequestsPanel shared team refresh', () => {
         JSON.stringify((filters as { queryKey?: unknown }).queryKey) === JSON.stringify(teamKey)
     )
 
-  it.each(['approve', 'reject'] as const)(
-    'invalidates the shared team query after a %s decision',
-    async (decision) => {
-      const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
-      vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
-        kind: 'ok',
-        status: 200,
-        value: teamPayload([pendingRequest]),
-      })
-      vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
-        kind: 'ok',
-        status: 204,
-        value: true,
-      })
-      render(<AdmissionRequestsPanel companyId="acme" />)
-      await screen.findByTestId('admission-request')
-      fireEvent.click(
-        screen.getByTestId(decision === 'approve' ? 'admission-approve' : 'admission-reject')
-      )
-      await waitFor(() => expect(teamAccessApi.decideAdmission).toHaveBeenCalledOnce())
-      await waitFor(() => expect(invalidate).toHaveBeenCalled())
-      expect(refreshedTeam(invalidate)).toBe(true)
-    }
-  )
+  it('invalidates the shared team query after an approve decision', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
+      kind: 'ok',
+      status: 200,
+      value: teamPayload([pendingRequest]),
+    })
+    vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
+      kind: 'ok',
+      status: 204,
+      value: true,
+    })
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findByTestId('admission-request')
+    fireEvent.click(screen.getByTestId('admission-approve'))
+    await waitFor(() => expect(teamAccessApi.decideAdmission).toHaveBeenCalledOnce())
+    await waitFor(() => expect(invalidate).toHaveBeenCalled())
+    expect(refreshedTeam(invalidate)).toBe(true)
+  })
+
+  it('updates the cached admission request in place after a reject decision without re-reading the team', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    const getTeam = vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
+      kind: 'ok',
+      status: 200,
+      value: teamPayload([pendingRequest]),
+    })
+    vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
+      kind: 'ok',
+      status: 204,
+      value: true,
+    })
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findByTestId('admission-request')
+    fireEvent.click(screen.getByTestId('admission-reject'))
+    await waitFor(() => expect(teamAccessApi.decideAdmission).toHaveBeenCalledOnce())
+    expect(await screen.findByTestId('admission-decided')).toHaveTextContent('Declined')
+    expect(screen.queryByTestId('admission-reject')).not.toBeInTheDocument()
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(getTeam).toHaveBeenCalledTimes(1)
+  })
 })

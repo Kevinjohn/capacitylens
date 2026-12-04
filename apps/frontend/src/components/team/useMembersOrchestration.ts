@@ -236,12 +236,14 @@ function createMemberMutationState(input: MemberMutationStateInput) {
     ...input.directoryState.actionDependencies,
     ...reconciliation,
     reload: input.directoryState.reload,
+    applyTeamPatch: input.directoryState.applyTeamPatch,
     ...input.memberWrites,
   })
   const inviteActions = input.createInviteActions({
     clear: input.clear,
     ...input.directoryState.actionDependencies,
     reloadInvites: input.directoryState.reloadInvites,
+    applyTeamPatch: input.directoryState.applyTeamPatch,
     reconcileUnknownMutation: reconciliation.reconcileUnknownMutation,
   })
   return {
@@ -315,6 +317,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     companyId: activeCompanyId,
     reload: directoryState.reload,
     acceptedReadGeneration: directoryState.acceptedReadGeneration,
+    applyTeamPatch: directoryState.applyTeamPatch,
   })
   const setActionStatusElement = useActionStatusFocus(directoryState.busy)
   const { permissions } = useAccessGrant()

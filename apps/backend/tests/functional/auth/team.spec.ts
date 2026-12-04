@@ -170,6 +170,64 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     assert.equal(firstError(underViewAs).code, 'E_MASQUERADE_ACTION_BLOCKED')
   })
 
+  test('projects mayMasquerade per member according to the caller role, target status and self', async ({
+    client,
+    assert,
+  }) => {
+    const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
+    const owner = await User.findOrFail(ownerId)
+
+    const adminId = await createIdentity('barbara.gordon@wayne.example', {
+      name: 'Barbara Gordon',
+    })
+    await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
+    const admin = await User.findOrFail(adminId)
+
+    const peerAdminId = await createIdentity('dick.grayson@wayne.example', {
+      name: 'Dick Grayson',
+    })
+    await MembershipFactory.merge({
+      scopeId: companyId,
+      userId: peerAdminId,
+      role: 'admin',
+    }).create()
+
+    const editorId = await createIdentity('clark.kent@wayne.example', { name: 'Clark Kent' })
+    await MembershipFactory.merge({ scopeId: companyId, userId: editorId, role: 'editor' }).create()
+
+    const suspendedId = await createIdentity('jason.todd@wayne.example', { name: 'Jason Todd' })
+    await MembershipFactory.merge({
+      scopeId: companyId,
+      userId: suspendedId,
+      role: 'viewer',
+      status: 'suspended',
+    }).create()
+
+    const byUser = (members: Array<{ userId: string; mayMasquerade: boolean }>) =>
+      Object.fromEntries(members.map((member) => [member.userId, member.mayMasquerade]))
+
+    const ownerRead = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
+    ownerRead.assertStatus(200)
+    assert.deepEqual(byUser(ownerRead.body().data.members), {
+      [ownerId]: false,
+      [adminId]: true,
+      [peerAdminId]: true,
+      [editorId]: true,
+      [suspendedId]: false,
+    })
+
+    const adminRead = await signedInAs(client.visit('api.team.show', { companyId }), admin).send()
+    adminRead.assertStatus(200)
+    assert.deepEqual(byUser(adminRead.body().data.members), {
+      [ownerId]: false,
+      [adminId]: false,
+      [peerAdminId]: true,
+      [editorId]: true,
+      [suspendedId]: false,
+    })
+  })
+
   test('refuses a database holding a second company', async ({ client, assert }) => {
     const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)

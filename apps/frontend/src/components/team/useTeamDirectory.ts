@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
@@ -82,6 +83,26 @@ export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null,
 /** Reads members, invitations and admission requests for the shared team query. */
 export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
   return readOk(teamAccessApi.getTeam(companyId, signal))
+}
+
+/**
+ * Applies a confirmed mutation response directly to the shared team cache only when the query is
+ * settled in `success` with no fetch in flight. Patching over an errored or fetching query would
+ * mask a failed read (or be overwritten by an older in-flight read), so callers fall back to a
+ * fresh team read when this returns `false`.
+ */
+export function applyTeamSnapshotPatch(
+  queryClient: QueryClient,
+  teamKey: readonly unknown[],
+  updater: (current: TeamSnapshot) => TeamSnapshot
+): boolean {
+  if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
+  const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
+  if (state?.status !== 'success' || state.data === undefined) return false
+  queryClient.setQueryData<TeamSnapshot>(teamKey, (current) =>
+    current === undefined ? current : updater(current)
+  )
+  return true
 }
 
 const isAccessRefusal = (error: unknown): boolean =>
@@ -229,6 +250,11 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     },
     [queryClient, teamKey]
   )
+  const applyTeamPatch = useCallback(
+    (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
+      applyTeamSnapshotPatch(queryClient, teamKey, updater),
+    [queryClient, teamKey]
+  )
   const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
     const interruptedRead = queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0
     await queryClient.cancelQueries({ queryKey: teamKey, exact: true })
@@ -270,5 +296,6 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     reload,
     acceptedReadGeneration,
     reloadInvites,
+    applyTeamPatch,
   }
 }
