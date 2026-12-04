@@ -50,8 +50,12 @@ test("the nginx site's headers and log suppression stay in step with the web ima
       value: match[2],
     })
   )
+  // Every line of the map is either its default or a rule this test resolves.
+  const siteDefault = siteMap.match(/^\s*default\s+"([^"]+)";$/m)?.[1]
+  assert.ok(siteDefault, 'The Cache-Control map must declare a default.')
+  assert.equal(mapRules.length + 1, siteMap.match(/;$/gm)?.length)
   const resolveSiteCache = (status, uri) =>
-    mapRules.find(({ matcher }) => matcher.test(`${status}:${uri}`))?.value ?? 'no-store'
+    mapRules.find(({ matcher }) => matcher.test(`${status}:${uri}`))?.value ?? siteDefault
   for (const [status, uri, expectedHeader] of [
     [200, '/assets/app-deadbeef.js', 'public, max-age=31536000, immutable'],
     [304, '/assets/app-deadbeef.css', 'public, max-age=31536000, immutable'],
