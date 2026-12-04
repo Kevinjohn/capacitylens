@@ -26,6 +26,7 @@ As an Editor, I want to change an allocation in place so that an updated plan ke
 | Ignore working days | Checkbox          | Prefilled with the saved value; hidden for external resources                                                                                                                                                                                                                              |
 
 - Save checks the form’s opening context and revision. A stale draft must be reopened. Edits keeping the same assignee skip the first-working-day and time-off/closure start checks. An unrelated Days or Blocks edit preserves the saved end when the inputs that determine the span stay the same. Changing dates or Ignore working days can still fail the server’s availability bounds check. Cancel discards an unsent draft.
+- A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** in the form and keeps the editor open.
 
 ## User flow
 

@@ -17,6 +17,7 @@ agreed product. [DECISIONS.md](../DECISIONS.md) records the owner's product rule
 Read status together with access and entry conditions. A Current story can include an unavailable
 alternative, explicitly labelled as such. Status is source-reviewed availability, not a claim
 that its journey was exercised in a browser. A retained story does not authorise new functionality.
+This source review is pinned to [11a54e5ac23888cecaff87992670f07eef9572a9](https://github.com/Kevinjohn/capacitylens/commit/11a54e5ac23888cecaff87992670f07eef9572a9).
 
 ## Reading the diagrams
 
@@ -111,12 +112,18 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
   The product requires a session ID, checks confirmed admission for ordinary company access,
   and verifies that any view-as context belongs to the same real actor. Calls from explicitly
   limited paths skip the confirmed-admission check. The action still checks live permissions.
-- [`AuthProvider`](../apps/frontend/src/auth/AuthProvider.tsx) runs one session-status query.
-  The [status reader](../apps/frontend/src/auth/fetchAuthStatus.ts) checks view-as first and
-  verifies the ordinary session for inactive mode. Scope changes discard stale replies. An
-  automatic refresh can keep the last verified snapshot on failure. Explicit verification
-  reports failure and offers a retry. Sign-out or confirmed session loss clears scoped reads and
-  planning state.
+- [`AuthProvider`](../apps/frontend/src/auth/AuthProvider.tsx) runs one session-status query and
+  calls [`fetchBootstrapAuthStatus`](../apps/frontend/src/auth/fetchAuthStatus.ts#L105) for
+  `GET /api/v1/bootstrap` at boot and on later rechecks. Only cold boot seeds the company directory;
+  visible-tab session polling runs every five minutes only while a company is open, with additional
+  checks on visibility return and window focus. Background polling and reconnect checks are off.
+  [`BootstrapService.read`](../apps/backend/app/services/auth/bootstrap_service.ts#L90) returns
+  signed-out options for an invalid session, or checks session gates and the enterable directory in
+  one limited actor transaction when view-as is inactive. An active view-as returns its status
+  separately, after which the browser parses the real actor and validates the target projection.
+  Scope changes discard stale replies. Automatic rechecks keep the last verified snapshot on error;
+  boot and explicit verification report failure and offer a retry. Sign-out or confirmed session
+  loss clears scoped reads and planning state.
 - Account controllers delegate open sign-up, password changes, reset completion, email confirmation,
   invitation acceptance and account deletion to
   [`AccountRequestService`](../apps/backend/app/services/account_kit/account_request_service.ts).

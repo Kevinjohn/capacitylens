@@ -10,7 +10,7 @@ As an Owner, I want to confirm the exact import operation so that my password ca
 
 ## Acceptance criteria
 
-- Enter the current **Password** and use **Continue** in [Preview and replace company data](US-DAT-02-import-json.md). The approval applies to the canonical parsed document and its previewed company revision. It expires after five minutes and is for this one action.
+- Enter the current **Password** and use **Continue** in [Preview and replace company data](US-DAT-02-import-json.md). The confirmation request carries no import document; it binds the previewed company revision and the canonical parsed document's lowercase SHA-256 digest (64 hexadecimal characters). It expires after five minutes and is for this one action.
 
 - **Cancel** returns to the replacement warning. A password refusal leaves its form open. If planning has unsettled changes, the browser stops before sending the apply. A stale apply is refused, rolls back the proof spend and requires a new preview.
 
@@ -30,11 +30,11 @@ flowchart TD
 ```mermaid
 flowchart TD
   review["ImportExport Replace data opens PasswordConfirmationDialog with import intent"] -->|Cancel| back["Return to the preview dialog"]
-  review -->|Submit password| issue["PasswordConfirmationsController.store normalizes the document and checks live Owner access outside View as member"]
+  review -->|Submit password with baseRevision and documentDigest| issue["PasswordConfirmationsController.store validates action, company, revision and digest intent, then checks live Owner access outside View as member; it receives no document"]
   issue --> kit["Confirm Action with Password issues proof using signIn.session.current() and rechecks live authorization via authorizePasswordConfirmation"]
   kit -->|Issued| issued["Five-minute single-use proof binds credential, identity, session, company, action and exact intent"]
   kit -->|Authorization, password or throttle refusal| refusal["Show refusal in the password dialog"]
-  issue -->|Authorization or document refused| refusal
+  issue -->|Authorization or intent refused| refusal
   issued --> ready["useServerImport uses runSuspendedReplacement to check readiness and suspend writes"]
   ready -->|Planning unsettled| blocked["Surface notice without sending"]
   ready -->|Ready| send["Send document, baseRevision and proof"]

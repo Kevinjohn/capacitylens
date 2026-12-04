@@ -17,6 +17,7 @@ As an Editor, I want to duplicate an allocation so that I can reuse its resource
 - The Edit allocation dialog shows **Duplicate** only for an allocation that is not part of a repeating series.
 - **Duplicate** submits a separate allocation from the form’s current values. A blank Note makes the copy without a note. An accepted copy closes the dialog and the original keeps its saved values.
 - Duplicate validates the current form values, then resolves the current source. It fails if that source is missing. Invalid input or definite refusal creates no copy. If the response is uncertain, check the Schedule before trying again. Eligible Undo removes a created copy.
+- A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** and keeps the editor open.
 
 ## User flow
 

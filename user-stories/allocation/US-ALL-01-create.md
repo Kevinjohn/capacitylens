@@ -28,6 +28,7 @@ As an Editor, I want to book an activity onto a resource for a date range so tha
 | Ignore working days | Checkbox          | Unchecked by default; hidden for external resources; never bypasses time off                                                                                                                                                                                                                                                                                            |
 
 - Save checks the fields and requires the start to be available and on an effective working day. A row + seed can fail this check. Some start or fixed-assignee errors appear in the form alert without marking a control. A successful single save creates the allocation and closes the form after an accepted receipt. A provisional bar can appear while the request is pending.
+- A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** in the form and keeps the editor open.
 
 ## User flow
 

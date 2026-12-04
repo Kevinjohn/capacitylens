@@ -14,6 +14,7 @@ As a person whose session could not be checked, I want to retry verification so 
 - A signed-out result clears company data from the browser and opens sign-in. An accepted identity continues to the appropriate access or setup screen or opens the app.
 - A session expires after 14 days without use or 90 days after sign-in, even if used continuously. After expiry, verification returns the person to sign-in.
 - Automatic rechecks that fail keep the previous accepted screen. A superseded result cannot change the current screen.
+- The app checks `GET /api/v1/bootstrap` at startup and on manual retries. It also rechecks when the page becomes visible and on window focus, with or without an active company. With a company open, it additionally rechecks every five minutes while visible. Background polling and reconnect checks are disabled.
 
 ## User flow
 
@@ -31,20 +32,18 @@ flowchart TD
 ```mermaid
 flowchart TD
   retry["AuthError Try again sets CHECKING and calls checkAuth in report-error mode"] --> query["Refetch AUTH_STATUS_QUERY_KEY"]
-  auto["Automatic recheck uses keep-previous mode"] --> query
-  query --> status["fetchAuthStatus reads masqueradeApi.status"]
-  status -->|Active and still current| active["Validate real actor and adopt target projection"]
-  status -->|Inactive and still current| inactive["Adopt inactive status, then read the limited SessionController.show reply"]
-  status -->|Transport failure| fallback["Probe the session read with View as member status unknown"]
-  status -->|Other status failure| unresolved["Build unresolved result"]
-  active -->|Adopted| pass["Accepted identity"]
+  auto["Boot, visibility return and window focus; five-minute interval only with an active company"] --> query
+  query --> bootstrap["AuthProvider calls fetchBootstrapAuthStatus for GET /api/v1/bootstrap"]
+  bootstrap -->|Transport failure| unresolved["Build unresolved result; no /auth/me fallback on this caller"]
+  bootstrap -->|Malformed response| unresolved
+  bootstrap -->|Active View as member| active["Use bootstrap masquerade state, then validate and adopt the target projection"]
+  bootstrap -->|No active View as member| body["Adopt inactive status and parse the combined session and optional company directory"]
+  body -->|Invalid session| signedOut["Bootstrap returns signed-out result"]
+  body -->|Valid session| pass["Accepted identity and access/setup gates"]
+  body -->|Invalid payload| unresolved
+  active -->|Adopted| pass
   active -->|Unverifiable| unresolved
-  fallback -->|401| signedOut["Signed-out result"]
-  fallback -->|Any other result| unresolved
-  inactive -->|401, including an expired session| signedOut
-  inactive -->|Valid session| pass
-  inactive -->|Failed or invalid| unresolved
-  status -->|Superseded| drop["Discard stale result"]
+  bootstrap -->|Superseded| drop["Discard stale result"]
   pass --> publish["publishAuthCheck only publishes the current result"]
   unresolved --> publish
   signedOut --> publish
@@ -56,4 +55,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the guards and transaction checks and [Account admission](../REFERENCE.md#account-admission) for gate decisions.
 
-**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L39) · [useAuthStatus](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [Retry and routing](../../apps/frontend/src/auth/AuthProvider.tsx#L287) · [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L11) · [fetchAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L66) · [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L54) · [Session lifetime](../../apps/backend/config/session.ts#L13) · [Account Kit session registry](../../apps/backend/config/account_kit.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L124)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L39) · [useAuthStatus](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [Retry and routing](../../apps/frontend/src/auth/AuthProvider.tsx#L287) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapController.show](../../apps/backend/app/controllers/bootstrap_controller.ts#L16) · [BootstrapService.read](../../apps/backend/app/services/auth/bootstrap_service.ts) · [Session lifetime](../../apps/backend/config/session.ts#L13) · [Account Kit session registry](../../apps/backend/config/account_kit.ts#L53) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L124)

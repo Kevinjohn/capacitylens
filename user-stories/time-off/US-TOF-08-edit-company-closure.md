@@ -14,6 +14,8 @@ As an Editor, I want to update a company closure so that its name and dates refl
 
 ## Acceptance criteria
 
+A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** and keeps the form open.
+
 | Field | Control    | Required/default/conditions                                                                                        |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
 | Name  | Text input | Required. Prefilled with the current name. At least 2 letters or digits. Up to 100 characters after normalization. |

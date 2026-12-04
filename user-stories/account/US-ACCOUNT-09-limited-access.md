@@ -38,25 +38,27 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  session["SessionController.show reads confirmed address, admission and membership under limited withActor"] --> retry["If admitted and missing a membership, retry a missed grant from a recorded manager when the approver still exists"]
-  retry --> gate["readAuthResponse and AuthProvider select the first applicable gate"]
+  bootstrap["AuthProvider calls fetchBootstrapAuthStatus for GET /api/v1/bootstrap"] --> bootstrapService["BootstrapService.read calls readSessionAndDirectory under limited withActor"]
+  bootstrapService --> session["SessionService.readSessionGates reads confirmed address, admission and membership"]
+  session --> retry["If admitted and missing a membership, retry a missed grant from a recorded manager when the approver still exists"]
+  retry --> gate["parse bootstrap session and AuthProvider select the first applicable gate"]
   gate -->|Unconfirmed| verify["AccessScreen renders email confirmation"]
   gate -->|Admission incomplete| admission["AccessScreen renders AdmissionStep"]
   gate -->|Membership required| join["MembershipStep calls authApi.completeMembership"]
   gate -->|Setup required| setup["Render CompanySetup"]
   gate -->|No limited or setup gate| app["Open router"]
   app -->|Company page with no active company| recovery["AppEntryGate shows CompanyAccessRecovery with the email, Check again and Sign out"]
-  recovery -->|Check again| session
-  join --> service["MembershipsController.store uses admitted withActor and calls completeMembership"]
-  service -->|Company exists and row missing| write["Grant invited assignable role or Viewer, write audit and advance revision"]
-  service -->|Existing active row| refresh["Recheck session; existing membership was unchanged"]
-  service -->|Suspended row| error["Show error in MembershipStep"]
-  service -->|No company or other refusal| error
+  recovery -->|Check again| bootstrap
+  join --> memberService["MembershipsController.store uses admitted withActor and calls completeMembership"]
+  memberService -->|Company exists and row missing| write["Grant invited assignable role or Viewer, write audit and advance revision"]
+  memberService -->|Existing active row| refresh["Recheck session; existing membership was unchanged"]
+  memberService -->|Suspended row| error["Show error in MembershipStep"]
+  memberService -->|No company or other refusal| error
   join -->|Request fails| error
   write --> refresh
-  refresh --> session
+  refresh --> bootstrap
 ```
 
 See [Account admission](../REFERENCE.md#account-admission) for the authenticated routes, and [Change a member’s access](../team/US-TEAM-06-change-membership.md) for restoration.
 
-**Code references:** [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L54) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L77) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L39) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L43) · [CompanyAccessRecovery.tsx](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L40) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L222)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService.read](../../apps/backend/app/services/auth/bootstrap_service.ts#L90) · [BootstrapService.readSessionAndDirectory](../../apps/backend/app/services/auth/bootstrap_service.ts#L41) · [SessionService.readSessionGates](../../apps/backend/app/services/auth/session_service.ts#L76) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L77) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L192) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [memberships_controller.ts](../../apps/backend/app/controllers/memberships_controller.ts#L18) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts#L39) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [CompanyAccessRecovery.tsx](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L40) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L222)

@@ -10,6 +10,8 @@ As an Editor, I want to create linked repeating allocations so that a repeating 
 
 ## Acceptance criteria
 
+Dates outside the supported four-digit-year domain show **Enter a valid date with a four-digit year.** and keep the allocation editor open.
+
 | Field        | Control    | Required/default/conditions                                                                                                                                                                                                                           |
 | ------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Repeat       | Select     | Create only; defaults to Doesn’t repeat; Weekly, Every 2 weeks, Every 3 weeks, Every 4 weeks or Monthly                                                                                                                                               |

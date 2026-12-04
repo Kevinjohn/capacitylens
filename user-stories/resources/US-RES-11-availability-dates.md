@@ -16,6 +16,7 @@ As an Editor, I want to set a person’s availability dates so that capacity is 
 | End date   | Date field | People only. Optional, inclusive, initially blank on create and prefilled on edit |
 
 - **Save** accepts a blank bound and rejects an End date before Start date. Clearing a saved date makes that side unbounded.
+- A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** on the affected field and keeps the form open.
 
 ## User flow
 

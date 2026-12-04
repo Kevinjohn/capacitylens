@@ -21,6 +21,7 @@ As an Editor, I want to edit a resource’s details so that the roster and sched
 | Working days           | Weekday radios   | People only. Prefilled. At least one day must be Full day or Half day                                                                                                      |
 
 - Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
+- A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** on the affected field and keeps the form open.
 - **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish. An unchanged draft can close without a mutation. If the row changed while open, close and reopen to reapply the edits.
 - Clearing availability dates removes those bounds. The server can refuse a placeholder project change that conflicts with its existing bookings.
 

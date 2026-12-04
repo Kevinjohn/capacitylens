@@ -10,6 +10,8 @@ As an Editor, I want to record a company-wide closure so that people and placeho
 
 ## Acceptance criteria
 
+A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** and keeps the form open.
+
 | Field | Control    | Required/default/conditions                                                                     |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------- |
 | Name  | Text input | Required. Starts blank. At least 2 letters or digits. Up to 100 characters after normalization. |
