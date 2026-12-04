@@ -55,7 +55,7 @@ export function AccountView() {
       <div className="flex flex-col gap-6">
         <SettingsSection title={m.account_identity_title()} help={m.account_identity_help()}>
           <div className="max-w-full overflow-x-auto rounded-md border bg-card">
-            <table className="w-full min-w-[41rem] text-sm">
+            <table className="w-full min-w-[47rem] text-sm">
               <caption className="sr-only">{m.account_identity_title()}</caption>
               <thead>
                 <tr className="border-b text-left text-xs font-medium text-muted-foreground">

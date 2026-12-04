@@ -77,7 +77,7 @@ describe('AccountView', () => {
       screen.getByRole('button', { name: 'Sign out' })
     )
     expect(screen.getByRole('table').parentElement).toHaveClass('overflow-x-auto')
-    expect(screen.getByRole('table')).toHaveClass('min-w-[41rem]')
+    expect(screen.getByRole('table')).toHaveClass('min-w-[47rem]')
     expect(screen.getByRole('table').querySelector('colgroup')).not.toBeInTheDocument()
     const email = screen.getByLabelText('diana@example.test')
     expect(email).toHaveAttribute('tabindex', '0')

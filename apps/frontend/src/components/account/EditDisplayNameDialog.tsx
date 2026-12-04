@@ -8,7 +8,7 @@ import {
 import { AUTH_STATUS_QUERY_KEY, queryClient } from '@/api/queryClient'
 import { authApi } from '@/auth/authApi'
 import type { AuthStatusResult } from '@/auth/authStatus'
-import { FormButtons, FormDialog, TextField } from '@/components/common/ui'
+import { FormButtons, FormDialog, RequiredLegend, TextField } from '@/components/common/ui'
 import { FieldError } from '@/components/ui/field'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
@@ -106,9 +106,9 @@ export function EditDisplayNameDialog({
   return (
     <FormDialog
       title={m.account_edit_name_title()}
+      description={m.account_edit_name_description()}
       onClose={handleClose}
       onSubmit={() => void handleSubmit()}
-      warnOnDirty={false}
       footer={
         <FormButtons
           onCancel={handleClose}
@@ -117,7 +117,6 @@ export function EditDisplayNameDialog({
         />
       }
     >
-      <p className="text-sm text-muted-foreground">{m.account_edit_name_description()}</p>
       <TextField
         label={m.account_edit_name_label()}
         autoComplete="name"
@@ -131,6 +130,7 @@ export function EditDisplayNameDialog({
         {...(displayError ? { describedById: errorId } : {})}
       />
       <FieldError id={errorId}>{displayError}</FieldError>
+      <RequiredLegend />
     </FormDialog>
   )
 }
