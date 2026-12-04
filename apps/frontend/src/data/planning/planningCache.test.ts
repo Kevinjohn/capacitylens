@@ -140,6 +140,7 @@ describe('planning cache', () => {
           },
         },
         orientationDismissed: false,
+        exampleDataAvailable: true,
       })
       .mockResolvedValueOnce({
         content: 'unchanged',
@@ -171,10 +172,12 @@ describe('planning cache', () => {
     h.cache.setContext(context)
     await h.cache.refresh()
     expect(h.state().planning.gettingStarted?.steps.person).toBe(false)
+    expect(h.state().planning.exampleDataAvailable).toBe(true)
 
     const draft = h.cache.begin()
     await h.cache.execute(draft, intent)
     expect(h.state().planning.revision).toBe(2)
+    expect(h.state().planning.exampleDataAvailable).toBe(false)
     expect(h.state().planning.gettingStarted).toEqual({
       dismissed: false,
       steps: {

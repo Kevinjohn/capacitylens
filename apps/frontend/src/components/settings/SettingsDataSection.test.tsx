@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,7 +6,6 @@ import type { Role } from '@capacitylens/shared/domain/access'
 import { companyDataRequests } from '@/data/companyDataRequests'
 import { PermissionContext } from '@/auth/permissionContext'
 import { fetchApi } from '@/api/fetchApi'
-import { fetchInactiveRecords } from '@/data/fetchInactiveRecords'
 import { reloadPage } from '@/lib/reloadPage'
 import { useStore } from '@/store/useStore'
 import {
@@ -23,10 +22,6 @@ import { readFetchRequest } from '@/test/fetchRequests'
 import type { FetchRequest } from '@/test/fetchRequests'
 
 vi.mock('@/api/fetchApi', () => ({ fetchApi: vi.fn(), API_BULK_TIMEOUT_MS: 30000 }))
-vi.mock('@/data/fetchInactiveRecords', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/data/fetchInactiveRecords')>()),
-  fetchInactiveRecords: vi.fn(),
-}))
 vi.mock('@/lib/reloadPage', () => ({ reloadPage: vi.fn() }))
 vi.mock('@/auth/PasswordConfirmationDialog', () => ({
   PasswordConfirmationDialog: ({ onConfirmed }: { onConfirmed: (id: string) => void }) => (
@@ -63,8 +58,6 @@ beforeEach(async () => {
   planningProbe.suspends = 0
   planningProbe.releases = 0
   planningProbe.ready = true
-  // The server's inactive read mirrors the store unless a test says the company holds hidden rows.
-  vi.mocked(fetchInactiveRecords).mockImplementation(async () => useStore.getState().data)
   useStore.setState({
     refreshPlanning: async (options) => {
       planningProbe.reads += 1
@@ -89,7 +82,7 @@ afterEach(() => {
 })
 
 describe('Settings example data', () => {
-  it('is offered to an admin of an empty company, including one that only holds the Internal client', async () => {
+  it('is offered to an admin of an empty company from planning.exampleDataAvailable with no extra reads', () => {
     useStore.setState((state) => ({
       data: {
         ...state.data,
@@ -102,33 +95,30 @@ describe('Settings example data', () => {
           }),
         ],
       },
+      planning: { ...state.planning, exampleDataAvailable: true },
     }))
     renderSection({ role: 'admin' })
-    expect(await screen.findByRole('button', { name: 'Add example data' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Add example data' })).toBeEnabled()
     expect(section()).toBeInTheDocument()
+    expect(fetchApi).not.toHaveBeenCalled()
   })
 
-  it.each([
-    [
-      'an archived person',
-      { resources: [makeResource({ ...owned, archivedAt: '2026-01-05T09:00:00.000Z' })] },
-    ],
-  ])('is hidden when the company still holds %s', async (_label, rows) => {
-    vi.mocked(fetchInactiveRecords).mockImplementation(async () => ({
-      ...useStore.getState().data,
-      ...rows,
+  it('is hidden when the server reports exampleDataAvailable is false (archived rows remain)', () => {
+    useStore.setState((state) => ({
+      planning: { ...state.planning, exampleDataAvailable: false },
     }))
     renderSection()
-    await waitFor(() => expect(fetchInactiveRecords).toHaveBeenCalledOnce())
-    // Let the resolved read render before asserting the section stayed hidden.
-    await act(async () => {})
     expect(section()).not.toBeInTheDocument()
+    expect(fetchApi).not.toHaveBeenCalled()
   })
 
-  it('stays hidden until the inactive rows have loaded', () => {
-    vi.mocked(fetchInactiveRecords).mockReturnValue(new Promise(() => {}))
+  it('stays hidden until the planning read reports exampleDataAvailable', () => {
+    useStore.setState((state) => ({
+      planning: { ...state.planning, exampleDataAvailable: null },
+    }))
     renderSection()
     expect(section()).not.toBeInTheDocument()
+    expect(fetchApi).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -139,12 +129,13 @@ describe('Settings example data', () => {
     useStore.setState((state) => ({ data: { ...state.data, ...rows } }))
     renderSection()
     expect(section()).not.toBeInTheDocument()
-    expect(fetchInactiveRecords).not.toHaveBeenCalled()
+    expect(fetchApi).not.toHaveBeenCalled()
   })
 
   it('is hidden from an editor', () => {
     renderSection({ role: 'editor' })
     expect(section()).not.toBeInTheDocument()
+    expect(fetchApi).not.toHaveBeenCalled()
   })
 
   it('adds the data, reloads the company and confirms', async () => {

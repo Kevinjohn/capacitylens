@@ -1,11 +1,17 @@
 import type { InvitationRole } from '@capacitylens/shared/account/types'
 import type { Route } from '@capacitylens/backend/registry'
 
-/** Members, sign-in tracking state, and resource candidates for a company. */
-export type TeamDirectory = Route.Response<'api.members.index'>['data']
+/** The combined Team & access payload returned by `GET /api/v1/companies/:companyId/team`. */
+type TeamReadResponse = Route.Response<'api.team.show'>['data']
 
 /** A company member and the resource-link state shown in team access. */
-export type TeamMember = TeamDirectory['members'][number]
+export type TeamMember = TeamReadResponse['members'][number]
+
+/** Members, sign-in tracking state, and resource candidates for a company. */
+export type TeamDirectory = Pick<
+  TeamReadResponse,
+  'members' | 'signInTrackingEnabled' | 'resourceCandidates'
+>
 
 /** A pending invitation for one address. */
 export interface TeamInvitation {
@@ -25,4 +31,10 @@ export interface AdmissionRequest {
   invitedRole: string | null
   /** `pending` waits for a first decision; a declined or revoked person can still be approved. */
   approval: 'pending' | 'rejected' | 'revoked'
+}
+
+/** The complete authorized snapshot held for the Team & access screen. */
+export interface TeamSnapshot extends TeamDirectory {
+  invites: TeamInvitation[]
+  admissionRequests: AdmissionRequest[]
 }

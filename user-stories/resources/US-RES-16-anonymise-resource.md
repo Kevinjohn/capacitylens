@@ -32,7 +32,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  ENTRY["PrivilegedArchivedEntitySection offers Anonymise for directly archived resources"] --> CHOICE{"ConfirmDialog action"}
+  ENTRY["ArchiveRecoverySection offers Anonymise for directly archived resources when resources:anonymise is granted"] --> CHOICE{"ConfirmDialog action"}
   CHOICE -->|Cancel| CLOSE["Close dialog. No request"]
   CHOICE -->|Anonymise| RUN["useExclusiveOperation → useLifecycleOperations.anonymise. Close dialog"]
   RUN -->|company left before dispatch| OUT["Skip dispatch or discard completion for the previous view"]

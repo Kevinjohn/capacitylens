@@ -51,11 +51,17 @@ describe('MembersSection — mutation failure reconciliation', () => {
           mutationSent = true
           return jsonResponse({ errors: [{ message: 'Unknown.' }] }, 503)
         },
-        'GET /members': () =>
+        'GET /team': () =>
           mutationSent
             ? jsonResponse({ errors: [{ message: 'Reload failed.' }] }, 500)
             : jsonResponse({
-                data: { members: ownerAndEditor.map((member) => makeRawMember(member)) },
+                data: {
+                  members: ownerAndEditor.map((member) => makeRawMember(member)),
+                  signInTrackingEnabled: false,
+                  resourceCandidates: [],
+                  invites: [],
+                  admissionRequests: [],
+                },
               }),
       })
     )
@@ -96,10 +102,16 @@ describe('MembersSection — mutation failure reconciliation', () => {
           mutationSent = true
           return jsonResponse({}, 503)
         },
-        'GET /members': () => {
+        'GET /team': () => {
           if (mutationSent) useStore.setState({ activeCompanyId: nextCompanyId })
           return jsonResponse({
-            data: { members: ownerAndEditor.map((member) => makeRawMember(member)) },
+            data: {
+              members: ownerAndEditor.map((member) => makeRawMember(member)),
+              signInTrackingEnabled: false,
+              resourceCandidates: [],
+              invites: [],
+              admissionRequests: [],
+            },
           })
         },
       })
@@ -131,10 +143,16 @@ describe('MembersSection — mutation failure reconciliation', () => {
       vi.stubGlobal(
         'fetch',
         mockApi(ownerAndEditor, {
-          'GET /members': () => {
+          'GET /team': () => {
             memberReads += 1
             return jsonResponse({
-              data: { members: ownerAndEditor.map((member) => makeRawMember(member)) },
+              data: {
+                members: ownerAndEditor.map((member) => makeRawMember(member)),
+                signInTrackingEnabled: false,
+                resourceCandidates: [],
+                invites: [],
+                admissionRequests: [],
+              },
             })
           },
           'PUT /members/ed': () => jsonResponse(body, status),

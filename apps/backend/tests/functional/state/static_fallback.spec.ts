@@ -97,7 +97,7 @@ test.group('static fallback', (group) => {
     }
   })
 
-  test('serves hashed assets as immutable and root files as no-store', async ({
+  test('serves hashed assets as immutable, root boot assets as no-cache with ETag, and index.html as no-store', async ({
     client,
     assert,
   }) => {
@@ -115,8 +115,20 @@ test.group('static fallback', (group) => {
     const revalidated = await client.get(`/assets/${asset}`).header('if-none-match', etag!)
     assert.equal(revalidated.status(), 304)
     assert.equal(revalidated.header('cache-control'), 'public, max-age=31536000, immutable')
-    const rootFile = await client.get('/theme-init.js')
-    assert.equal(rootFile.status(), 200)
-    assert.equal(rootFile.header('cache-control'), 'no-store')
+
+    for (const path of ['/theme-init.js', '/boot-loader.css', '/no-script.css', '/favicon.svg']) {
+      const rootFile = await client.get(path)
+      assert.equal(rootFile.status(), 200, path)
+      assert.equal(rootFile.header('cache-control'), 'no-cache', path)
+      const rootEtag = rootFile.header('etag')
+      assert.isString(rootEtag, path)
+      const rootRevalidated = await client.get(path).header('if-none-match', rootEtag!)
+      assert.equal(rootRevalidated.status(), 304, path)
+      assert.equal(rootRevalidated.header('cache-control'), 'no-cache', path)
+    }
+
+    const htmlDocument = await client.get('/index.html')
+    assert.equal(htmlDocument.status(), 200)
+    assert.equal(htmlDocument.header('cache-control'), 'no-store')
   })
 })

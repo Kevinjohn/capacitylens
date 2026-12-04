@@ -35,20 +35,14 @@ flowchart TD
 ```mermaid
 flowchart TD
   Entry["ProjectList mounts ArchivedEntitySection"] --> Role{"Effective archive access"}
-  Role -->|Editor| EditorGate{"useArchiveRecovery: ready planning context for real identity with planning:write?"}
-  EditorGate -->|yes| Recovery["Read revision-keyed GET planning/archive"]
-  EditorGate -->|no| Absent
-  Role -->|Owner or Admin| PrivGate{"useInactiveCompanyData: active company and members:manage?"}
-  PrivGate -->|yes| Full["Read revision-keyed GET state includeInactive"]
-  PrivGate -->|no| Absent
-  Role -->|Viewer or view as member| Absent["Recovery section absent"]
+  Role -->|Owner, Admin or Editor| Gate{"useArchiveRecovery: ready planning context for real identity with planning:write?"}
+  Gate -->|yes| Recovery["Read revision-keyed GET planning/archive"]
+  Gate -->|no| Absent
+  Role -->|Viewer or view as member| Absent["Archived section absent"]
   Recovery -->|failed| Inline["Render inline alert"]
-  Full -->|403| Hide["Hide section without a notice"]
-  Full -->|other error| Notice["Hide section and raise error notice"]
-  Recovery -->|recoverable identities| Rows["ArchivedList renders returned rows"]
-  Full -->|full projected inactive data| Rows
+  Recovery -->|role-projected rows| Rows["ArchivedList renders returned rows"]
   Rows -->|hidden by ancestor, or parent link on direct archive| Parent["Available parent link navigates to its page with the archived row fragment"]
-  Rows -->|directly archived, Restore clicked| Lock["useExclusiveOperation prevents a second restore. Editor rows hide when planning leaves ready"]
+  Rows -->|directly archived, Restore clicked| Lock["useExclusiveOperation prevents a second restore. Rows hide when planning leaves ready"]
   Lock --> Send["useLifecycleOperations.restore queues the change"]
   Send -->|company changed| Skip["Skip dispatch"]
   Send -->|same current company| Writer["Send catalogue.restore with endsHistory; transitionLifecycle checks a scoped archived row and clears archivedAt"]
@@ -58,14 +52,13 @@ flowchart TD
   Writer -->|write rejects| Error["Planning cache owns reconciliation. useLifecycleOperations raises an error notice"]
 ```
 
-[Archived records](../REFERENCE.md#archived-records) traces the two read gates and projections. Editor receives recoverable identities and their parent flags. A directly archived row can still be hidden by another archived dependency after restore. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers write authority, archive refusal and canonical refresh.
+[Archived records](../REFERENCE.md#archived-records) traces the archive read gate and role projection. A directly archived row can still be hidden by another archived dependency after restore. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers write authority, archive refusal and canonical refresh.
 
 **Code references:**
 
-- [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L97)
-- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L281)
-- [Editor archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L17)
-- [Privileged archive gate and errors](../../apps/frontend/src/hooks/useInactiveCompanyData.ts#L22)
+- [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L92)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L186)
+- [Archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
 - [Archive recovery tests](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L341)

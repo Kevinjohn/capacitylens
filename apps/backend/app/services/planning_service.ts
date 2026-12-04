@@ -7,7 +7,9 @@ import {
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { AppData, ISODate } from '@capacitylens/shared/types/entities'
 import type { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
+import accessControl from '#config/access_control'
 import capacitylens from '#config/capacitylens'
+import { isCompanyEmptyOfUserContent } from '#services/example_company'
 import { GettingStartedService } from '#services/getting_started_service'
 import { readCompanyToday } from '#services/company_today'
 import Company from '#models/company'
@@ -96,6 +98,8 @@ export type PlanningRead =
       data: AppData
       /** Company getting-started milestones and dismissal; null under View as member. */
       gettingStarted: { dismissed: boolean; steps: GettingStartedSteps } | null
+      /** Whether the caller may add example data to this company (empty including inactive rows). */
+      exampleDataAvailable: boolean
     })
   | (PlanningReadBase & { content: 'unchanged' })
 
@@ -215,11 +219,16 @@ export class PlanningService {
             dismissed: gettingStartedDismissed,
             steps: await this.#gettingStarted.readGettingStartedSteps(trx, companyId, activeData),
           }
+    const exampleDataAvailable =
+      !isMasquerading &&
+      accessControl.can(planningAccess.role, 'members:manage') &&
+      isCompanyEmptyOfUserContent(data)
     return {
       ...base,
       content: 'full',
       data: projectStateForReader(activeData, companyId, planningAccess.role),
       gettingStarted,
+      exampleDataAvailable,
     }
   }
 

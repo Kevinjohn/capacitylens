@@ -1,6 +1,10 @@
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { buildExampleCompany, countExampleRows } from '#services/example_company'
+import {
+  buildExampleCompany,
+  countExampleRows,
+  isCompanyEmptyOfUserContent,
+} from '#services/example_company'
 import logger from '@adonisjs/core/services/logger'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
@@ -53,12 +57,7 @@ export class ExampleDataService {
     const state = await this.#stateRepository.readStateWithClient(trx, companyId, true)
     const company = state.companies.at(0)
     if (!company) throw new EntityNotFoundException('Company not found.')
-    if (
-      state.resources.length > 0 ||
-      state.clients.some((client) => client.builtin !== true) ||
-      state.projects.length > 0 ||
-      state.allocations.length > 0
-    ) {
+    if (!isCompanyEmptyOfUserContent(state)) {
       throw new ExampleDataCompanyNotEmptyException()
     }
     const today = resolveCalendarToday(company.timezone ?? undefined)

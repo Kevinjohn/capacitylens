@@ -1,5 +1,5 @@
 import type { StyledProps } from './primitiveProps'
-import * as React from 'react'
+import type * as React from 'react'
 import { XIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from '@base-ui/react/dialog'
 

@@ -26,8 +26,6 @@ export interface MemberMutationDependencies extends Pick<
   changeMemberStatus: RouteMutation<'api.member_status.update'>
   /** The generated admission decision mutation, which Approve access sends. */
   decideAdmission: RouteMutation<'api.admission_decisions.store'>
-  /** Marks the Waiting for approval list stale, refetching it if it is shown. */
-  refreshAdmissionRequests: () => void
 }
 
 function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
@@ -205,9 +203,8 @@ function createAccessApproval(dependencies: MemberMutationDependencies) {
         console.warn('Member access approval failed', cause)
         dependencies.fail(null, m.settings_admission_failed())
       }
-      // A refused or failed decision may still reflect a change made elsewhere; reread both lists.
+      // A refused or failed decision may still reflect a change made elsewhere; reread the shared team query.
       dependencies.reload()
-      dependencies.refreshAdmissionRequests()
     })
   }
 }

@@ -57,24 +57,18 @@ describe('named lifecycle actions', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('marks the inactive-row reads stale after an archive, and no other query', async () => {
+  it('marks the archive read stale after an archive, and no other query', async () => {
     useStore.setState({ sendPlanningIntent: vi.fn(async () => undefined) })
     const scope = { userId: 'bruce', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
     const params = { params: { companyId: DEFAULT_COMPANY_ID } }
     const archive = buildScopeQueryKey(scope, api.api.planningArchive.show.queryKey(params))
-    const inactive = buildScopeQueryKey(
-      scope,
-      api.api.companyState.show.queryKey({
-        query: { companyId: DEFAULT_COMPANY_ID, includeInactive: '1' },
-      })
-    )
-    const members = buildScopeQueryKey(scope, api.api.members.index.queryKey(params))
-    for (const key of [archive, inactive, members]) queryCache.setQueryData(key, 'cached')
+    const team = buildScopeQueryKey(scope, api.api.team.show.queryKey(params))
+    for (const key of [archive, team]) queryCache.setQueryData(key, 'cached')
     const { result } = renderHook(() => useLifecycleOperations(), { wrapper })
     await act(async () => result.current.archive('clients', 'c-1'))
     const stale = (key: readonly unknown[]) => queryCache.getQueryState(key)?.isInvalidated
-    expect([stale(archive), stale(inactive)]).toEqual([true, true])
-    expect(stale(members)).toBe(false)
+    expect(stale(archive)).toBe(true)
+    expect(stale(team)).toBe(false)
   })
 
   it('reports what the server says a client archive hid', async () => {

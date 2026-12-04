@@ -4,6 +4,7 @@ import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createTuyauReactQueryClient } from '@tuyau/react-query'
+import { archiveRecovery } from '@capacitylens/shared/domain/lifecycle'
 import type { ArchiveRecovery } from '@capacitylens/shared/domain/lifecycle'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import type { ReactNode } from 'react'
@@ -31,21 +32,12 @@ vi.mock('@/api/queryClient', async (original) => ({
 }))
 
 let serverData = makeAppData()
-const archivedRecovery = (companyId: string): ArchiveRecovery => ({
-  companyId,
-  rows: [
-    {
-      entity: 'resources',
-      group: 'studio',
-      id: 'resource-archive',
-      label: 'Diana Prince',
-      archived: true,
-      parent: null,
-    },
-  ],
-})
+const archivedRecovery = (
+  companyId: string,
+  role: 'owner' | 'admin' | 'editor' = 'editor'
+): ArchiveRecovery => archiveRecovery(serverData, companyId, role)
 
-function authenticated(children: ReactNode, role: 'owner' | 'editor') {
+function authenticated(children: ReactNode, role: 'owner' | 'admin' | 'editor') {
   return (
     <AuthContext.Provider
       value={{
@@ -79,6 +71,12 @@ beforeEach(async () => {
   })
   await resetStoreWithData(serverData, DEFAULT_COMPANY_ID)
   setPlanningRole('owner')
+  request.mockImplementation(async (_name: string, args: { params: { companyId: string } }) => {
+    const role = useStore.getState().planning.access?.role ?? 'owner'
+    return {
+      data: archivedRecovery(args.params.companyId, role === 'viewer' ? 'editor' : role),
+    }
+  })
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -100,38 +98,62 @@ beforeEach(async () => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function setPlanningRole(role: 'owner' | 'editor') {
+function setPlanningRole(role: 'owner' | 'admin' | 'editor', companyId = DEFAULT_COMPANY_ID) {
   useStore.setState((state) => ({
+    activeCompanyId: companyId,
     planning: {
       ...state.planning,
       phase: { kind: 'ready', lastWrite: null },
-      context: { identity: 'test-user', companyId: DEFAULT_COMPANY_ID },
+      context: { identity: 'test-user', companyId },
       access: makePlanningAccess({ role }),
     },
   }))
 }
 
 describe('archived resource actions', () => {
-  it('confirms and applies resource anonymisation through the server action', async () => {
+  it('renders job title and confirms anonymisation for an Owner from planning_archive without includeInactive', async () => {
     const user = userEvent.setup()
     render(authenticated(<ArchivedEntitySection entity="resources" />, 'owner'))
-    await user.click(await screen.findByRole('button', { name: 'Anonymise Diana Prince' }))
-    const [inactiveRead] = await readFetchCalls(vi.mocked(fetch))
-    expect(inactiveRead?.path).toContain('includeInactive=1')
-    expect(inactiveRead?.credentials).toBe('include')
+    const anonymiseButton = await screen.findByRole('button', { name: 'Anonymise Diana Prince' })
+    expect(screen.getByText('Designer')).toBeInTheDocument()
+    expect(request).toHaveBeenCalledWith(
+      'api.planning_archive.show',
+      expect.objectContaining({ params: { companyId: DEFAULT_COMPANY_ID } })
+    )
+    const callsBeforeClick = await readFetchCalls(vi.mocked(fetch))
+    expect(callsBeforeClick.filter((call) => call.path.includes('includeInactive=1'))).toEqual([])
+
+    await user.click(anonymiseButton)
     const dialog = screen.getByRole('alertdialog')
     expect(dialog).toHaveTextContent('This cannot be undone.')
     await user.click(within(dialog).getByRole('button', { name: 'Anonymise' }))
     await waitFor(() =>
       expect(useStore.getState().data.resources[0]?.name).toBe('Anonymised person')
     )
-    expect(await readFetchCalls(vi.mocked(fetch))).toContainEqual(
+    const callsAfterClick = await readFetchCalls(vi.mocked(fetch))
+    expect(callsAfterClick).toContainEqual(
       expect.objectContaining({
         path: '/api/v1/companies/acct-test/resources/resource-archive/anonymisation',
         method: 'POST',
       })
     )
+    expect(callsAfterClick.filter((call) => call.path.includes('includeInactive=1'))).toEqual([])
     expect(useStore.getState().data.resources[0]?.avatarUrl).toBeNull()
+  })
+
+  it('renders job title and anonymisation controls for an Admin from planning_archive without includeInactive', async () => {
+    setPlanningRole('admin')
+    render(authenticated(<ArchivedEntitySection entity="resources" />, 'admin'))
+    expect(
+      await screen.findByRole('button', { name: 'Anonymise Diana Prince' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('Designer')).toBeInTheDocument()
+    expect(request).toHaveBeenCalledWith(
+      'api.planning_archive.show',
+      expect.objectContaining({ params: { companyId: DEFAULT_COMPANY_ID } })
+    )
+    const calls = await readFetchCalls(vi.mocked(fetch))
+    expect(calls.filter((call) => call.path.includes('includeInactive=1'))).toEqual([])
   })
 
   it('clears an anonymisation confirmation when switching companies and back', async () => {
@@ -142,32 +164,35 @@ describe('archived resource actions', () => {
         makeResource({
           companyId: otherCompanyId,
           name: 'Bruce Wayne',
+          jobTitle: 'Founder',
           archivedAt: '2026-01-01T00:00:00.000Z',
         }),
       ],
     })
-    vi.mocked(fetch).mockImplementation(async () =>
-      Response.json({
-        data: useStore.getState().activeCompanyId === otherCompanyId ? otherData : serverData,
-      })
-    )
+    request.mockImplementation(async (_name: string, args: { params: { companyId: string } }) => ({
+      data: archiveRecovery(
+        args.params.companyId === otherCompanyId ? otherData : serverData,
+        args.params.companyId,
+        'owner'
+      ),
+    }))
     const user = userEvent.setup()
     render(authenticated(<ArchivedEntitySection entity="resources" />, 'owner'))
     await user.click(await screen.findByRole('button', { name: 'Anonymise Diana Prince' }))
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
 
-    act(() => useStore.setState({ activeCompanyId: otherCompanyId }))
+    act(() => setPlanningRole('owner', otherCompanyId))
     expect(await screen.findByRole('button', { name: 'Anonymise Bruce Wayne' })).toBeVisible()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 
-    act(() => useStore.setState({ activeCompanyId: DEFAULT_COMPANY_ID }))
+    act(() => setPlanningRole('owner', DEFAULT_COMPANY_ID))
     await screen.findByText('Diana Prince')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('lets an Editor recover an identity without inactive details or anonymisation', async () => {
     setPlanningRole('editor')
-    request.mockResolvedValue({ data: archivedRecovery(DEFAULT_COMPANY_ID) })
+    request.mockResolvedValue({ data: archivedRecovery(DEFAULT_COMPANY_ID, 'editor') })
     render(
       <QueryClientProvider client={new QueryClient()}>
         {authenticated(<ArchivedEntitySection entity="resources" />, 'editor')}
@@ -181,12 +206,13 @@ describe('archived resource actions', () => {
     expect(screen.queryByText('Designer')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Anonymise/ })).not.toBeInTheDocument()
   })
+
   it('restores an Editor identity through the typed planning intent', async () => {
     await useStore.getState().refreshPlanning()
     setPlanningRole('editor')
     request
-      .mockResolvedValueOnce({ data: archivedRecovery(DEFAULT_COMPANY_ID) })
-      .mockResolvedValueOnce({ data: { companyId: DEFAULT_COMPANY_ID, rows: [] } })
+      .mockResolvedValueOnce({ data: archivedRecovery(DEFAULT_COMPANY_ID, 'editor') })
+      .mockResolvedValue({ data: { companyId: DEFAULT_COMPANY_ID, rows: [] } })
     const user = userEvent.setup()
     render(
       <QueryClientProvider client={new QueryClient()}>

@@ -694,7 +694,6 @@
   "settings_members_err_load": "Could not load members ({status}).",
   "settings_members_err_access_changed": "Your access to member management changed. Retry to check your current permission.",
   "settings_members_retry": "Retry",
-  "settings_invites_err_load": "Could not load invites ({status}).",
   "settings_err_server": "Could not reach the server: {error}",
   "settings_members_err_change_role": "Could not change role ({status}).",
   "settings_members_err_create_invite": "Could not create invite ({status}).",

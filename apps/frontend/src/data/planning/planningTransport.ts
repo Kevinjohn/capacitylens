@@ -97,6 +97,7 @@ export function createPlanningTransport(apiClient?: PlanningClient): PlanningTra
               content: 'full',
               data: snapshot.data,
               gettingStarted: snapshot.gettingStarted,
+              exampleDataAvailable: snapshot.exampleDataAvailable,
             }
       } catch (error) {
         throw mapPlanningError(error)

@@ -8,7 +8,6 @@ import { companyDataRequests } from '@/data/companyDataRequests'
 import { runSuspendedReplacement } from '@/store/suspendedReplacement'
 import type { SuspendedReplacementOutcome } from '@/store/suspendedReplacement'
 import { useScopedData } from '@/store/useScopedData'
-import { useInactiveCompanyData } from '@/hooks/useInactiveCompanyData'
 import { useStore } from '@/store/useStore'
 import type { SetNotice } from '@/store/types'
 import { Button } from '@/components/ui/button'
@@ -110,24 +109,16 @@ function ExampleDataSection() {
   )
 }
 
-/**
- * Offers example data only once the server's inactive rows are known to be empty too: the server
- * refuses a company that still holds archived or deleted records. Mounted only for a company with
- * no active content, so no other company pays for the inactive read.
- */
-function ExampleDataOffer() {
-  const { data } = useInactiveCompanyData()
-  if (!data || !isEmptyOfUserContent(data)) return null
-  return <ExampleDataSection />
-}
-
 /** Exposes export, import, and local data controls allowed by the current mode. */
 export function SettingsDataSection() {
   const canAddExampleData = useCan('members:manage')
   const hasNoActiveContent = isEmptyOfUserContent(useScopedData())
+  const exampleDataAvailable = useStore((state) => state.planning.exampleDataAvailable)
   return (
     <>
-      {canAddExampleData && hasNoActiveContent && <ExampleDataOffer />}
+      {canAddExampleData && hasNoActiveContent && exampleDataAvailable === true && (
+        <ExampleDataSection />
+      )}
       <CompanyAnonymiseSection />
     </>
   )

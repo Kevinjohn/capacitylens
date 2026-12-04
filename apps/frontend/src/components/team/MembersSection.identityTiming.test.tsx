@@ -31,25 +31,12 @@ beforeEach(async () => {
   invitationReads = 0
   writes = 0
   const base = mockApi([], {
-    'GET /members': () => {
+    'GET /team': () => {
       directoryReads += 1
+      invitationReads += 1
       if (holdDirectory) return holdDirectory
       return directory()
     },
-    'GET /invitations': () =>
-      jsonResponse({
-        data: {
-          invites: [
-            {
-              id: 1,
-              role: 'editor',
-              preauthEmail: 'clark@wayne.test',
-              expiresAt: '2099-01-01T00:00:00.000Z',
-              createdAt: '2026-01-01T00:00:00.000Z',
-            },
-          ],
-        },
-      }),
     'POST /api/v1/invitations': () => {
       writes += 1
       return heldMutation ?? jsonResponse({ data: { emailed: true } }, 201)
@@ -85,9 +72,6 @@ beforeEach(async () => {
   vi.stubGlobal(
     'fetch',
     fakeApiFetch((url, request) => {
-      if (url.endsWith('/invitations') && request.method === 'GET') {
-        invitationReads += 1
-      }
       if (url.includes('/api/v1/masquerade')) {
         return jsonResponse({ data: { active: false, masqueradeToken: 'idle' } })
       }
@@ -109,6 +93,16 @@ function directory() {
       ],
       resourceCandidates: [],
       signInTrackingEnabled: false,
+      invites: [
+        {
+          id: 1,
+          role: 'editor',
+          preauthEmail: 'clark@wayne.test',
+          expiresAt: '2099-01-01T00:00:00.000Z',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      admissionRequests: [],
     },
   })
 }

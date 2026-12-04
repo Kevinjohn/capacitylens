@@ -10,6 +10,7 @@ router
   .group(() => {
     router
       .group(() => {
+        router.get('/team', [controllers.Team, 'show']).use(sensitive())
         router
           .resource('members', controllers.Members)
           .only(['index', 'update'])
