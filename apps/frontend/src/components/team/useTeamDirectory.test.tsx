@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamSnapshot } from '@/account/teamAccessApi'
 import { AuthContext } from '@/auth/authContext'
+import { useFieldError } from '@/hooks/useFieldError'
 import type { FieldError } from '@/hooks/useFieldError'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
@@ -63,6 +64,30 @@ function renderDirectory(
   )
   return renderHook(
     () => useTeamDirectory({ enabled: true, activeCompanyId: DEFAULT_COMPANY_ID, fail, clear }),
+    { wrapper }
+  )
+}
+
+// Wires the hook to a real error slot, as the Team & access screen does.
+function renderDirectoryWithErrorSlot() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={makeAuthValue()}>{children}</AuthContext.Provider>
+    </QueryClientProvider>
+  )
+  return renderHook(
+    () => {
+      const slot = useFieldError()
+      const team = useTeamDirectory({
+        enabled: true,
+        activeCompanyId: DEFAULT_COMPANY_ID,
+        fail: slot.fail,
+        clear: slot.clear,
+        error: slot.error,
+      })
+      return { slot, team }
+    },
     { wrapper }
   )
 }
@@ -156,30 +181,50 @@ describe('useTeamDirectory read generations', () => {
 
   it('advances the accepted generation and clears the read failure notice when a shared refetch recovers', async () => {
     const reads = controlTeamReads()
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const fail = vi.fn<FieldError['fail']>()
-    const clear = vi.fn<FieldError['clear']>()
-    const { result } = renderDirectory(queryClient, { fail, clear })
-    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    const { result } = renderDirectoryWithErrorSlot()
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
 
     let failedGeneration = 0
     act(() => {
-      failedGeneration = result.current.reload()
+      failedGeneration = result.current.team.reload()
     })
     await reads.settleNext({ kind: 'rejected', status: 503, message: null })
-    await waitFor(() => expect(result.current.directory.kind).toBe('error'))
-    expect(fail).toHaveBeenCalledTimes(1)
-    expect(result.current.acceptedReadGeneration).toBeLessThan(failedGeneration)
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('error'))
+    expect(result.current.slot.error).not.toBeNull()
+    expect(result.current.team.acceptedReadGeneration).toBeLessThan(failedGeneration)
 
     // External sibling recovery (for example AdmissionRequestsPanel Retry or reloadInvites)
     // invalidates the same shared team query without going through reload().
     act(() => {
-      void result.current.reloadInvites()
+      void result.current.team.reloadInvites()
     })
     const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
     await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
-    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
-    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(failedGeneration))
-    expect(clear).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+    await waitFor(() => expect(result.current.team.acceptedReadGeneration).toBe(failedGeneration))
+    expect(result.current.slot.error).toBeNull()
+  })
+
+  it('keeps a refusal a member action set while the read was failing when the read recovers', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectoryWithErrorSlot()
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+    act(() => {
+      result.current.team.reload()
+    })
+    await reads.settleNext({ kind: 'rejected', status: 503, message: null })
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('error'))
+
+    // A member action reports its refusal and then rereads, as Approve access does.
+    const refusal = 'Lois Lane cannot be approved.'
+    act(() => {
+      result.current.slot.fail(null, refusal)
+    })
+    act(() => {
+      result.current.team.reload()
+    })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+    expect(result.current.slot.error).toBe(refusal)
   })
 })

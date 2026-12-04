@@ -20,6 +20,8 @@ interface TeamDirectoryOptions {
   activeCompanyId: string | null
   fail: FieldError['fail']
   clear?: FieldError['clear']
+  /** The message the error slot shows now, so read recovery clears only its own notice. */
+  error?: FieldError['error']
 }
 
 interface DirectorySnapshot {
@@ -145,40 +147,38 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
 }
 
 function useReadFailureNotices(
-  fail: FieldError['fail'],
-  clear: FieldError['clear'] | undefined,
+  { fail, clear, error: shownError }: Pick<TeamDirectoryOptions, 'fail' | 'clear' | 'error'>,
   teamQuery: ReturnType<typeof useDirectoryQuery>['teamQuery']
 ) {
   const hadDirectory = teamQuery.data !== undefined
-  const hadReadErrorRef = useRef(false)
+  const readNoticeRef = useRef<string | null>(null)
+  const shownErrorRef = useRef(shownError)
+  useEffect(() => {
+    shownErrorRef.current = shownError
+  }, [shownError])
   useEffect(() => {
     const error = teamQuery.error
     if (!error) {
-      if (hadReadErrorRef.current && teamQuery.status === 'success') {
-        hadReadErrorRef.current = false
-        clear?.()
+      if (readNoticeRef.current !== null && teamQuery.status === 'success') {
+        // The slot is shared with member actions; a refusal one of them set since stays.
+        if (shownErrorRef.current === readNoticeRef.current) clear?.()
+        readNoticeRef.current = null
       }
       return
     }
-    if (isAccessRefusal(error)) {
-      if (hadDirectory) {
-        hadReadErrorRef.current = true
-        fail(null, m.settings_members_err_access_changed())
-      }
-      return
-    }
-    hadReadErrorRef.current = true
-    fail(
-      null,
-      resolveFailureMessage(error, (status) => m.settings_members_err_load({ status }))
-    )
-    // Report each failed read once and clear it when the shared read recovers.
+    if (isAccessRefusal(error) && !hadDirectory) return
+    const notice = isAccessRefusal(error)
+      ? m.settings_members_err_access_changed()
+      : resolveFailureMessage(error, (status) => m.settings_members_err_load({ status }))
+    readNoticeRef.current = notice
+    fail(null, notice)
+    // Report each failed read once and clear its notice when the shared read recovers.
   }, [teamQuery.error, teamQuery.errorUpdatedAt, teamQuery.status, hadDirectory, fail, clear])
 }
 
 /** Owns authoritative team reads, self-gating and reload generations. */
 export function useTeamDirectory(options: TeamDirectoryOptions) {
-  const { activeCompanyId, fail, clear } = options
+  const { activeCompanyId } = options
   const queryClient = useQueryClient()
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
@@ -187,7 +187,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     { ...options, enabled: options.enabled && !masqueradeActive },
     scope
   )
-  useReadFailureNotices(fail, clear, teamQuery)
+  useReadFailureNotices(options, teamQuery)
 
   // Each reload requests a new read generation. A generation is accepted once the team read it
   // started settles successfully, including when another shared consumer recovers a failed query.
