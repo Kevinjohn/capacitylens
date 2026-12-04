@@ -10,8 +10,9 @@ import type { TeamMember } from '@/account/teamAccessApi'
 import { createDeferred } from '@/test/createDeferred'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
+import { publishBootstrapCompanySummaries } from '@/auth/useCompanySummaries'
 import { OwnershipTransferCard } from './OwnershipTransferCard'
-import { permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
+import { grantFor, permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
 
 const client = vi.hoisted(() => ({ getTeam: vi.fn(), transferOwnership: vi.fn() }))
 const reproject = vi.hoisted(() => vi.fn(async () => true))
@@ -162,6 +163,39 @@ describe('OwnershipTransferCard', () => {
       })
     })
     await waitFor(() => expect(reproject).toHaveBeenCalledWith(DEFAULT_COMPANY_ID))
+    expect(refreshAuth).toHaveBeenCalledOnce()
+  })
+
+  it('skips re-reading company summaries when refreshAuth seeds a fresh bootstrap directory', async () => {
+    const refreshAuth = vi.fn(async () => {
+      publishBootstrapCompanySummaries(
+        {
+          ambiguous: false,
+          items: [
+            {
+              id: DEFAULT_COMPANY_ID,
+              name: 'Wayne Enterprises',
+              role: 'admin',
+              ...grantFor('admin'),
+            },
+          ],
+        },
+        OWNER.userId,
+        () => true
+      )
+    })
+    renderAs({ refreshAuth })
+    await openOwnershipDialog()
+    await selectNextOwner()
+
+    fireEvent.click(screen.getByTestId('ownership-transfer-complete'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm action' }))
+
+    await waitFor(() =>
+      expect(reproject).toHaveBeenCalledWith(DEFAULT_COMPANY_ID, {
+        includeCompanySummaries: false,
+      })
+    )
     expect(refreshAuth).toHaveBeenCalledOnce()
   })
 

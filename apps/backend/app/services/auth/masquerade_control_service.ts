@@ -9,6 +9,7 @@ import masquerade from '@kevinjohn/adonisjs-masquerade/services/main'
 import type { MasqueradeService } from '@kevinjohn/adonisjs-masquerade'
 import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import type { Role } from '@capacitylens/shared/account/types'
+import Company from '#models/company'
 import User from '#models/user'
 import { buildAccessGrant } from '#services/auth/access_grant'
 import { AuthorizationService } from '#services/auth/authorization_service'
@@ -97,9 +98,11 @@ export class MasqueradeControlService {
     const displayName = target.displayName ?? ''
     const email = target.email
     if (!effectiveRole) throw new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED()
+    const company = await Company.query({ client }).where('id', companyId).select('name').first()
     return {
       active: true as const,
       companyId,
+      companyName: company?.name ?? null,
       targetUserId: view.targetId,
       targetName: displayName || email || 'Member',
       effectiveRole,

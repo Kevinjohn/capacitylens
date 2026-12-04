@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 import { grantFor } from '@/test/permissionGrants'
 
@@ -56,5 +56,57 @@ describe('cold boot company directory', () => {
     expect(useStore.getState().activeCompanyId).toBeNull()
     expect(urls.filter((url) => url.includes('/api/v1/companies'))).toEqual([])
     expect(urls.filter((url) => url.includes('/api/v1/bootstrap'))).toHaveLength(1)
+    expect(
+      new URL(urls[0] ?? '', window.location.origin).searchParams.get('includeCompanies')
+    ).toBeNull()
+  })
+
+  it('publishes updated company summaries on explicit refreshAuth without omitting companies', async () => {
+    const { AuthProvider, useStore, useAuth } = await renderFreshProvider('server')
+    const urls: string[] = []
+    let role: 'owner' | 'admin' = 'owner'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input)
+        urls.push(url)
+        if (!url.includes('/api/v1/bootstrap')) throw new Error(`Unexpected read: ${url}`)
+        return makeBootstrapResponse(
+          200,
+          { user: { id: 'u-bruce', email: 'bruce@wayne.example' } },
+          {
+            companies: {
+              ambiguous: false,
+              items: [{ id: 'a-studio', name: 'Wayne Enterprises', role, ...grantFor(role) }],
+            },
+          }
+        )
+      })
+    )
+    function Controls() {
+      const { refreshAuth } = useAuth()
+      return (
+        <button type="button" onClick={() => void refreshAuth()}>
+          refresh
+        </button>
+      )
+    }
+
+    render(
+      <AuthProvider>
+        <Controls />
+      </AuthProvider>
+    )
+
+    const button = await screen.findByRole('button', { name: 'refresh' })
+    await vi.waitFor(() => expect(useStore.getState().companySummaries[0]?.role).toBe('owner'))
+
+    role = 'admin'
+    fireEvent.click(button)
+    await vi.waitFor(() => expect(useStore.getState().companySummaries[0]?.role).toBe('admin'))
+    expect(urls).toHaveLength(2)
+    expect(
+      new URL(urls[1] ?? '', window.location.origin).searchParams.get('includeCompanies')
+    ).toBeNull()
   })
 })

@@ -90,6 +90,46 @@ test.group('GET /api/v1/bootstrap', (group) => {
     assert.equal(body.companies.items[0]?.role, 'owner')
   })
 
+  test('omits the company directory when includeCompanies=0 and validates the flag', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createUser({
+      email: 'bruce@wayne.example',
+      password: 'Wayne-Pass-2026!',
+      name: 'Bruce Wayne',
+    })
+    const companyId = await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
+
+    const omitted = await client
+      .visit('api.bootstrap.show')
+      .qs({ includeCompanies: '0' })
+      .loginAs(owner)
+    omitted.assertStatus(200)
+    const omittedBody = omitted.body().data
+    assert.equal(omittedBody.masquerade.active, false)
+    assert.equal(omittedBody.session?.authenticated, true)
+    assert.isNull(omittedBody.companies)
+
+    const included = await client
+      .visit('api.bootstrap.show')
+      .qs({ includeCompanies: '1' })
+      .loginAs(owner)
+    included.assertStatus(200)
+    assert.equal(included.body().data.companies?.ambiguous, false)
+    assert.equal(included.body().data.companies?.items[0]?.id, companyId)
+
+    const invalid = await client
+      .visit('api.bootstrap.show')
+      .unsafeQs('includeCompanies=2')
+      .loginAs(owner)
+    invalid.assertStatus(422)
+    assert.equal(
+      (invalid.body() as unknown as { errors: Array<{ field: string }> }).errors[0]?.field,
+      'includeCompanies'
+    )
+  })
+
   test('reports ambiguous company directory when more than one company exists', async ({
     client,
     assert,
@@ -153,6 +193,7 @@ test.group('GET /api/v1/bootstrap', (group) => {
       throw new Error('Expected an active masquerade bootstrap status')
     }
     assert.equal(body.masquerade.companyId, companyId)
+    assert.equal(body.masquerade.companyName, 'Themyscira Studio')
     assert.equal(body.masquerade.targetUserId, member.id)
     assert.equal(body.masquerade.actor.email, 'diana@themyscira.example')
     assert.isNull(body.session)
@@ -195,12 +236,14 @@ test.group('GET /api/v1/bootstrap', (group) => {
     started.assertStatus(200)
 
     // Either company holds the mode; each named company must be the one reported.
-    for (const companyId of companyIds) {
+    const expectedNames = ['Themyscira Studio', 'Daily Planet']
+    for (const [index, companyId] of companyIds.entries()) {
       const response = await client.visit('api.bootstrap.show').qs({ companyId }).loginAs(owner)
       response.assertStatus(200)
       const body = response.body().data
       if (!body.masquerade.active) throw new Error('Expected an active masquerade bootstrap status')
       assert.equal(body.masquerade.companyId, companyId)
+      assert.equal(body.masquerade.companyName, expectedNames[index])
     }
   })
   /** Signed in, with the company directory unreadable: the gate named by `gate` is closed. */

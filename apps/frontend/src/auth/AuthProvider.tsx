@@ -1,7 +1,7 @@
 import { CompanySetup } from './CompanySetup'
 import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { readSoleCompanyOwnership } from './useCompanySummaries'
+import { readFreshBootstrapDirectory } from './useCompanySummaries'
 import { resolvePublicAuthEntry } from './authEntryRoute'
 import { isCancelledError, useQuery } from '@tanstack/react-query'
 import { useStore } from '@/store/useStore'
@@ -27,15 +27,33 @@ const SignInScreen = lazy(() =>
 )
 
 type CheckMode = 'report-error' | 'keep-previous'
-type CheckAuth = (mode: CheckMode) => Promise<AuthStatusResult | null>
-/** How one session check publishes its result, and whether a pass then revalidates planning. */
-type CheckTrigger = { mode: CheckMode; revalidatePlanning: boolean }
+type PassAuthStatus = Extract<AuthStatusResult, { kind: 'pass' }>
+interface CheckAuthOptions {
+  seedCompanyDirectory?: boolean
+  acceptPass?: (next: PassAuthStatus) => boolean
+}
+type CheckAuth = (mode: CheckMode, options?: CheckAuthOptions) => Promise<AuthStatusResult | null>
+/** How one session check publishes its result, and whether it seeds companies or revalidates planning. */
+type CheckTrigger = {
+  mode: CheckMode
+  revalidatePlanning: boolean
+  seedCompanyDirectory: boolean
+  acceptPass?: (next: PassAuthStatus) => boolean
+}
 
 const CHECKING: AuthStatusResult = { kind: 'checking' }
-const BOOT_CHECK: CheckTrigger = { mode: 'report-error', revalidatePlanning: false }
+const BOOT_CHECK: CheckTrigger = {
+  mode: 'report-error',
+  revalidatePlanning: false,
+  seedCompanyDirectory: true,
+}
 // Checks the query starts itself (a visible tab, the 5-minute cadence) and window focus: an
-// unresolved check keeps the current snapshot, and a returning tab reconciles its planning revision.
-const SESSION_RECHECK: CheckTrigger = { mode: 'keep-previous', revalidatePlanning: true }
+// unresolved check keeps the current snapshot, skips querying companies, and reconciles planning.
+const SESSION_RECHECK: CheckTrigger = {
+  mode: 'keep-previous',
+  revalidatePlanning: true,
+  seedCompanyDirectory: false,
+}
 const SESSION_RECHECK_INTERVAL_MS = 300_000
 
 /** Publishes one check: a refused identity clears private data first; an unresolved later check
@@ -83,18 +101,19 @@ const authQueryOptions = {
 
 async function runAuthCheck(signal: AbortSignal, trigger?: CheckTrigger) {
   const previous = queryClient.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)
-  // The cold boot: no result yet and no caller trigger. Every check reads /api/v1/bootstrap,
-  // while only the cold boot publishes the company directory; retry, storage invalidation and
-  // checkAuth pass a trigger, and the cadence and focus checks have a previous result.
-  const isColdBoot = previous === undefined && trigger === undefined
-  const { mode, revalidatePlanning } =
+  // Cold boot and explicit checks request and publish the company directory; background cadence
+  // and window-focus rechecks omit it so the server does not query companies and discard them.
+  const { mode, revalidatePlanning, seedCompanyDirectory, acceptPass } =
     trigger ?? (previous === undefined ? BOOT_CHECK : SESSION_RECHECK)
   const current = previous ?? CHECKING
   const next = await fetchBootstrapAuthStatus(() => !signal.aborted, {
-    seedCompanyDirectory: isColdBoot,
+    seedCompanyDirectory,
   })
   if (signal.aborted) return { published: current, next: null }
-  const published = publishAuthCheck(current, next, mode)
+  const published =
+    next?.kind === 'pass' && acceptPass && !acceptPass(next)
+      ? current
+      : publishAuthCheck(current, next, mode)
   if (revalidatePlanning && next?.kind === 'pass' && useStore.getState().activeCompanyId !== null) {
     void useStore.getState().revalidatePlanning()
   }
@@ -125,7 +144,7 @@ function useAuthStatus() {
     queryClient.setQueryData(AUTH_STATUS_QUERY_KEY, next)
   }, [])
   // Manual checks replace an in-flight recheck. With no cached result they join the boot read.
-  const checkAuth: CheckAuth = useCallback(async (mode) => {
+  const checkAuth: CheckAuth = useCallback(async (mode, options) => {
     const requestId = ++checkSeq.current
     const query = queryClient.getQueryCache().find<AuthStatusResult>({
       queryKey: AUTH_STATUS_QUERY_KEY,
@@ -140,7 +159,12 @@ function useAuthStatus() {
             {
               ...authQueryOptions,
               queryFn: async ({ signal }) => {
-                const checked = await runAuthCheck(signal, { mode, revalidatePlanning: false })
+                const checked = await runAuthCheck(signal, {
+                  mode,
+                  revalidatePlanning: false,
+                  seedCompanyDirectory: options?.seedCompanyDirectory ?? true,
+                  ...(options?.acceptPass ? { acceptPass: options.acceptPass } : {}),
+                })
                 result = checked
                 return checked.published
               },
@@ -268,6 +292,11 @@ function AuthenticatedGate({
 }) {
   return <AuthContext.Provider value={authContextValue}>{children}</AuthContext.Provider>
 }
+function hasSoleCompanyOwnership(userId: string): boolean {
+  const companies = readFreshBootstrapDirectory(userId)
+  return companies !== null && companies.length === 1 && companies[0]?.role === 'owner'
+}
+
 /** Provides server-verified authentication state and a retryable boot gate. Unresolved later checks preserve the current snapshot, while a confirmed 401 opens sign-in. */
 export function AuthProvider({
   children,
@@ -361,12 +390,17 @@ function AuthenticatedAppProvider({
         onSignOut={signOut}
         onConflict={async () => {
           // A conflict may be another tab's success or an installation that this identity cannot own.
-          if (!(await readSoleCompanyOwnership())) return false
-          const next = await checkAuth('report-error')
-          if (!next || next.kind !== 'pass' || next.companySetupRequired) {
-            throw new Error('Could not refresh company access. Refresh the page to try again.')
+          const isAdoptedOwner = (pass: PassAuthStatus) =>
+            !pass.companySetupRequired && !pass.accessGate && hasSoleCompanyOwnership(pass.user.id)
+          const next = await checkAuth('keep-previous', {
+            seedCompanyDirectory: true,
+            acceptPass: isAdoptedOwner,
+          })
+          if (!next || next.kind === 'error') {
+            throw new Error('Could not verify company access. Refresh the page to try again.')
           }
-          return true
+          if (next.kind === 'signIn') return true
+          return next.kind === 'pass' && isAdoptedOwner(next)
         }}
         onCreated={async () => {
           const next = await checkAuth('report-error')

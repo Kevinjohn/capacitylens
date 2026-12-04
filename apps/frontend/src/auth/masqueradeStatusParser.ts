@@ -5,7 +5,17 @@ import { isTimestamp } from '@/account/accessResult'
 import { extractApiErrorMessage } from '@/lib/readApiError'
 import { parseAccessGrant } from './accessGrant'
 
-export type MasqueradeBootstrapStatus = Route.Response<'api.masquerade.show'>['data']
+type MasqueradeActiveBootstrapStatus = Omit<
+  Extract<Route.Response<'api.masquerade.show'>['data'], { active: true }>,
+  'companyName'
+> & {
+  companyName?: string | null
+}
+
+/** Masquerade status returned by `/api/v1/masquerade` or `/api/v1/bootstrap`. */
+export type MasqueradeBootstrapStatus =
+  | Extract<Route.Response<'api.masquerade.show'>['data'], { active: false }>
+  | MasqueradeActiveBootstrapStatus
 
 function readCompanyId(value: unknown, companyIdFallback?: string): string | undefined {
   return isRecord(value) && typeof value.companyId === 'string'
@@ -21,9 +31,14 @@ export function isMasqueradeState<T>(
   const state: unknown = value
   if (!isRecord(state)) return false
   const companyId = readCompanyId(state, companyIdFallback)
+  const hasValidCompanyName =
+    state.companyName === undefined ||
+    state.companyName === null ||
+    typeof state.companyName === 'string'
   return (
     typeof companyId === 'string' &&
     companyId.length > 0 &&
+    hasValidCompanyName &&
     typeof state.targetUserId === 'string' &&
     state.targetUserId.length > 0 &&
     typeof state.targetName === 'string' &&

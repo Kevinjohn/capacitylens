@@ -41,8 +41,38 @@ describe('MasqueradeModel', () => {
     read.resolve('Wayne Enterprises')
     await adoption
     expect(dependencies.readBootstrapCompany).toHaveBeenCalledExactlyOnceWith('a-studio')
-    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith('a-studio', false)
+    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith('a-studio', {
+      includeCompanySummaries: false,
+      fresh: false,
+    })
     expect(useStore.getState().activeCompanyId).toBe('a-studio')
+    expect(useStore.getState().masquerade.kind).toBe('active')
+  })
+
+  it('uses companyName from masquerade status without calling readBootstrapCompany', async () => {
+    useStore.getState().clearPlanning()
+    const { model, dependencies } = createHarness({
+      reproject: vi.fn(async () => {
+        useStore.setState({
+          data: makeAppData({
+            companies: [makeCompany({ id: 'a-studio', name: 'Wayne Enterprises' })],
+          }),
+        })
+        return true
+      }),
+    })
+
+    await model.adoptStatus({ active: true, ...state, companyName: 'Wayne Enterprises' })
+
+    expect(dependencies.readBootstrapCompany).not.toHaveBeenCalled()
+    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith('a-studio', {
+      includeCompanySummaries: false,
+      fresh: false,
+    })
+    expect(useStore.getState().activeCompanyId).toBe('a-studio')
+    expect(useStore.getState().companySummaries).toEqual([
+      { id: 'a-studio', name: 'Wayne Enterprises', role: 'viewer' },
+    ])
     expect(useStore.getState().masquerade.kind).toBe('active')
   })
 
@@ -80,7 +110,10 @@ describe('MasqueradeModel', () => {
     await expect(model.end()).resolves.toBe(true)
 
     expect(dependencies.switchCompany).toHaveBeenNthCalledWith(2, null)
-    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith(state.companyId, false)
+    expect(dependencies.reproject).toHaveBeenCalledExactlyOnceWith(state.companyId, {
+      includeCompanySummaries: false,
+      fresh: false,
+    })
     expect(useStore.getState().masquerade.kind).toBe('inactive')
   })
 
