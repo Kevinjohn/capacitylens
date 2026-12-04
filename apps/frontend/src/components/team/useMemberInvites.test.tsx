@@ -154,6 +154,46 @@ describe('useMemberInvites', () => {
     expect(reloadInvites).not.toHaveBeenCalled()
   })
 
+  it('drops the expired invitation the server replaced for the same address', async () => {
+    const expired: TeamInvitation = {
+      id: 'inv-old',
+      preauthEmail: 'diana@example.com',
+      role: 'viewer',
+      expiresAt: '2025-12-01T00:00:00.000Z',
+      createdAt: '2025-11-24T00:00:00.000Z',
+    }
+    const other: TeamInvitation = { ...expired, id: 'inv-other', preauthEmail: 'bruce@example.com' }
+    let snapshot: TeamSnapshot = {
+      members: [],
+      signInTrackingEnabled: false,
+      resourceCandidates: [],
+      invites: [expired, other],
+      admissionRequests: [],
+    }
+    const applyTeamPatch = vi.fn((updater: (current: TeamSnapshot) => TeamSnapshot) => {
+      snapshot = updater(snapshot)
+      return true
+    })
+    const created: TeamInvitation = {
+      id: 'inv-new',
+      preauthEmail: 'diana@example.com',
+      role: 'editor',
+      expiresAt: '2026-01-01T00:00:00.000Z',
+      createdAt: '2025-12-25T00:00:00.000Z',
+    }
+    vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
+      kind: 'ok',
+      status: 201,
+      value: { emailed: true, invitation: created },
+    })
+
+    const { reloadInvites, submit } = renderInvites('diana@example.com', applyTeamPatch)
+    await act(async () => submit())
+
+    expect(snapshot.invites).toEqual([created, other])
+    expect(reloadInvites).not.toHaveBeenCalled()
+  })
+
   it('says the address already has a pending invitation and reloads the list', async () => {
     vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValue({
       kind: 'alreadyInvited',

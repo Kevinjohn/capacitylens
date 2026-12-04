@@ -93,11 +93,17 @@ function createSubmitInvite({
         // Close on success only, so the notice and the new outstanding invite are both in view.
         closeInviteDialog()
         const created = result.value.invitation
+        // The server replaces an expired invitation for the same address, so drop it by address too.
         const patched =
           created !== null &&
           (applyTeamPatch?.((current) => ({
             ...current,
-            invites: [created, ...current.invites.filter((item) => item.id !== created.id)],
+            invites: [
+              created,
+              ...current.invites.filter(
+                (item) => item.id !== created.id && item.preauthEmail !== created.preauthEmail
+              ),
+            ],
           })) ??
             false)
         if (!patched) void reloadInvites()
