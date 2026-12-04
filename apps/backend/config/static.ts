@@ -1,7 +1,8 @@
-import { basename } from 'node:path'
+import { basename, relative } from 'node:path'
+import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/static'
 
-const ASSET_SEGMENT = /[/\\]assets[/\\]/
+const PUBLIC_ASSET_SEGMENT = /^assets[/\\]/
 
 export default defineConfig({
   enabled: true,
@@ -9,7 +10,7 @@ export default defineConfig({
   lastModified: true,
   dotFiles: 'ignore',
   headers(path) {
-    if (ASSET_SEGMENT.test(path)) {
+    if (PUBLIC_ASSET_SEGMENT.test(relative(app.publicPath(), path))) {
       return { 'Cache-Control': 'public, max-age=31536000, immutable' }
     }
     // Keep the HTML shell unstored so deploys take effect on the next navigation; small root boot

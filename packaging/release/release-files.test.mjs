@@ -39,6 +39,50 @@ test("the nginx site's headers and log suppression stay in step with the web ima
   expected['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
   assert.deepEqual(headerValues(site), expected)
 
+  // Both nginx edges match backend config/static.ts on hashed assets, root boot files, and 404s.
+  const siteMap = site.match(
+    /map\s+"\$status:\$uri"\s+\$capacitylens_cache_control\s*\{([^}]+)\}/
+  )?.[1]
+  assert.ok(siteMap, 'The nginx site must define the Cache-Control map.')
+  const mapRules = [...siteMap.matchAll(/"~\*?\^(\(\?:200\|304\):[^"]+)"\s+"([^"]+)";/g)].map(
+    (match) => ({
+      matcher: new RegExp(`^${match[1]}`, match[0].startsWith('"~*') ? 'i' : ''),
+      value: match[2],
+    })
+  )
+  const resolveSiteCache = (status, uri) =>
+    mapRules.find(({ matcher }) => matcher.test(`${status}:${uri}`))?.value ?? 'no-store'
+  for (const [status, uri, expectedHeader] of [
+    [200, '/assets/app-deadbeef.js', 'public, max-age=31536000, immutable'],
+    [304, '/assets/app-deadbeef.css', 'public, max-age=31536000, immutable'],
+    [200, '/theme-init.js', 'no-cache'],
+    [304, '/boot-loader.css', 'no-cache'],
+    [200, '/no-script.css', 'no-cache'],
+    [200, '/favicon.svg', 'no-cache'],
+    [200, '/index.html', 'no-store'],
+    [200, '/projects', 'no-store'],
+    [404, '/missing.js', 'no-store'],
+    [200, '/api/v1/session', 'no-store'],
+    [200, '/health/ready', 'no-store'],
+  ]) {
+    assert.equal(resolveSiteCache(status, uri), expectedHeader, `${status}:${uri}`)
+  }
+  assert.match(
+    edge,
+    /location\s+\^~\s+\/assets\/\s*\{[^}]*add_header\s+Cache-Control\s+"public, max-age=31536000, immutable"/
+  )
+  const rootAssets = edge.match(/location\s+~\*\s+\^\/\(\?!api\/\)[^\n{]+\{([^}]+)\}/)?.[1]
+  assert.ok(rootAssets, 'The web image must configure root boot asset caching.')
+  assert.match(
+    rootAssets,
+    /add_header\s+Cache-Control\s+\$capacitylens_root_asset_cache_control always;/
+  )
+  assert.match(rootAssets, /include\s+\/etc\/nginx\/capacitylens-security-headers\.conf;/)
+  assert.match(
+    edge,
+    /map\s+\$status\s+\$capacitylens_root_asset_cache_control\s*\{[^}]*default\s+"no-store";[^}]*"200"\s+"no-cache";[^}]*"304"\s+"no-cache";/s
+  )
+
   const silenced = (conf) =>
     [...conf.matchAll(/location\s+(~[^{]*)\{\s*access_log off;/g)].map((match) => match[1])
   assert.equal(silenced(edge).length, 2)
