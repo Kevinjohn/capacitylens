@@ -85,7 +85,7 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
     setConfirmOpen,
     saving,
     dismiss,
-  } = useCompanyDismissal(companyId, pathname, setNotice)
+  } = useCompanyDismissal(companyId, setNotice)
   const done = Object.values(steps).filter(Boolean).length
   const requestDismiss = () => setConfirmOpen(true)
   if (done === 5 || !loaded || dismissed) return null
@@ -214,7 +214,6 @@ const NO_STEPS: GettingStartedSteps = {
 
 function useCompanyDismissal(
   companyId: string,
-  pathname: string,
   setNotice: (message: string, tone: 'error') => void
 ) {
   // Once dismissed, here or by the server, the company is never read again in this mount.
@@ -257,10 +256,6 @@ function useCompanyDismissal(
   // Adjusting state while rendering: the next render disables the query before any re-read.
   if (serverDismissed && !dismissedHere) setDismissedHere(true)
   const dismissed = dismissedHere || serverDismissed
-  // Navigating re-reads the milestones only when not already supplied by the planning snapshot.
-  useEffect(() => {
-    if (!dismissed && !hasPlanningSummary) void refetch({ cancelRefetch: false })
-  }, [pathname, dismissed, hasPlanningSummary, refetch])
   const steps = hasPlanningSummary
     ? planningGettingStarted.steps
     : (query.data?.data.steps ?? NO_STEPS)

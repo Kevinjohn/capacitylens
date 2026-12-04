@@ -227,7 +227,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
             revision: commitment.revision,
           }
         : null
-    // The read is the only source of the page's undo and redo availability; none reported is none.
+    // A read reports the page's undo and redo availability; none reported is none.
     const history = snapshot.history
       ? { canUndo: snapshot.history.canUndo, canRedo: snapshot.history.canRedo }
       : buildEmptyHistory()
@@ -250,7 +250,17 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         history,
         ...(snapshot.content !== 'unchanged' && snapshot.gettingStarted !== undefined
           ? { gettingStarted: snapshot.gettingStarted }
-          : {}),
+          : snapshot.content === 'unchanged' &&
+              typeof snapshot.gettingStartedDismissed === 'boolean' &&
+              state.planning.gettingStarted &&
+              state.planning.gettingStarted.dismissed !== snapshot.gettingStartedDismissed
+            ? {
+                gettingStarted: {
+                  ...state.planning.gettingStarted,
+                  dismissed: snapshot.gettingStartedDismissed,
+                },
+              }
+            : {}),
         ...(snapshot.orientationDismissed !== undefined
           ? { orientationDismissed: snapshot.orientationDismissed }
           : {}),
@@ -494,6 +504,55 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         true
       )
     }
+    // A contiguous receipt that carries the page's updated history finalizes the write without an
+    // extra read, unless it updated company settings (whose timezone can change the server's
+    // `today`, which only reads report). Supersede any older in-flight read so it cannot land
+    // after the revision advances.
+    const updatesCompany = receipt.changes.upserts.some((upsert) => upsert.entity === 'companies')
+    if (
+      isCurrent(draft.generation, draft.context) &&
+      store.getState().planning.revision === receipt.revision - 1 &&
+      receipt.history !== undefined &&
+      !updatesCompany
+    ) {
+      const nextHistory: PlanningHistory = {
+        canUndo: receipt.history.canUndo,
+        canRedo: receipt.history.canRedo,
+      }
+      readSequence += 1
+      latestRead = null
+      readController?.abort()
+      readController = null
+      attempt = null
+      store.setState((state) => {
+        const nextData = applyReceiptChanges(state.data, receipt.changes)
+        return {
+          data: nextData,
+          planning: {
+            ...state.planning,
+            revision: receipt.revision,
+            history: nextHistory,
+            phase: {
+              kind: 'ready',
+              lastWrite: {
+                kind: 'acknowledged',
+                mutationId: pending.execution.mutationId,
+                revision: receipt.revision,
+              },
+            },
+            ...(state.planning.gettingStarted
+              ? {
+                  gettingStarted: {
+                    ...state.planning.gettingStarted,
+                    steps: buildGettingStartedSteps(nextData),
+                  },
+                }
+              : {}),
+          },
+        }
+      })
+      return receipt
+    }
     acknowledge(owner, receipt.revision)
     // The receipt's rows apply only on top of the revision it was written against; otherwise the
     // read below differs in revision and returns the full data.
@@ -520,7 +579,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         }
       })
     }
-    // The read after the commit is the only source of the page's undo and redo availability.
+    // Fall back to a read when the receipt omitted history or landed on a non-contiguous revision.
     await refresh()
     return isCurrent(draft.generation, draft.context) ? receipt : null
   }

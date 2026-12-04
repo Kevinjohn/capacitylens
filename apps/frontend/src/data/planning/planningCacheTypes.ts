@@ -25,6 +25,8 @@ interface PlanningSnapshotBase {
   history?: PlanningHistory
   /** Company getting-started summary carried on full reads; null under View as member. */
   gettingStarted?: PlanningGettingStarted | null
+  /** Whether the company dismissed its getting-started panel; null under View as member. */
+  gettingStartedDismissed?: boolean | null
   /** Whether the signed-in actor dismissed the product orientation banner for this company. */
   orientationDismissed?: boolean
 }

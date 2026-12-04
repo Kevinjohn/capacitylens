@@ -389,7 +389,22 @@ describe('Getting started', () => {
     expect(errorLog).toHaveBeenCalledWith('GettingStarted: company state could not be loaded')
   })
 
-  it('does not restore the bar when an earlier navigation read finishes after dismissal', async () => {
+  it('does not refetch getting-started state on route navigation', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(readReply(false), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderChecklist('owner')
+    await screen.findByTestId('getting-started-progress')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('link', { name: 'Add a client' }))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not restore the bar when an earlier revision read finishes after dismissal', async () => {
     let finishRead!: (response: Response) => void
     const pendingRead = new Promise<Response>((resolve) => {
       finishRead = resolve
@@ -403,7 +418,11 @@ describe('Getting started', () => {
     const user = userEvent.setup()
     renderChecklist('owner')
     await screen.findByTestId('getting-started-progress')
-    await user.click(screen.getByRole('link', { name: 'Add a client' }))
+    act(() =>
+      useStore.setState((state) => ({
+        planning: { ...state.planning, revision: (state.planning.revision ?? 0) + 1 },
+      }))
+    )
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     await user.click(screen.getByTestId('getting-started-dismiss'))
     await user.click(screen.getByRole('button', { name: 'Yes' }))

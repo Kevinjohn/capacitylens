@@ -82,6 +82,10 @@ export function createPlanningTransport(apiClient?: PlanningClient): PlanningTra
           },
           today: snapshot.today,
           history: snapshot.history,
+          ...(snapshot.gettingStartedDismissed === null ||
+          typeof snapshot.gettingStartedDismissed === 'boolean'
+            ? { gettingStartedDismissed: snapshot.gettingStartedDismissed }
+            : {}),
           ...(typeof snapshot.orientationDismissed === 'boolean'
             ? { orientationDismissed: snapshot.orientationDismissed }
             : {}),
