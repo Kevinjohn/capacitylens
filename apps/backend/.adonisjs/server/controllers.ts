@@ -49,4 +49,5 @@ export const controllers = {
   ResourceAnonymisations: () => import('#controllers/resource_anonymisations_controller'),
   Session: () => import('#controllers/session_controller'),
   SpaFallback: () => import('#controllers/spa_fallback_controller'),
+  Team: () => import('#controllers/team_controller'),
 }

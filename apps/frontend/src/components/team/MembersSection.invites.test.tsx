@@ -99,9 +99,12 @@ describe('MembersSection — invite mint', () => {
       .spyOn(Date.prototype, 'toLocaleDateString')
       .mockReturnValue('LOCAL INVITE DATE')
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-      'GET /invitations': () =>
+      'GET /team': () =>
         jsonResponse({
           data: {
+            members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
             invites: [
               {
                 id: 1,
@@ -111,6 +114,7 @@ describe('MembersSection — invite mint', () => {
                 createdAt: '2026-07-17T00:00:00.000Z',
               },
             ],
+            admissionRequests: [],
           },
         }),
     })
@@ -131,9 +135,12 @@ describe('MembersSection — invite mint', () => {
     vi.setSystemTime(new Date('2026-07-17T12:00:00.000Z'))
     const expiresAt = new Date(Date.now() + expiryDelay).toISOString()
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-      'GET /invitations': () =>
+      'GET /team': () =>
         jsonResponse({
           data: {
+            members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
             invites: [
               {
                 id: 2,
@@ -143,6 +150,7 @@ describe('MembersSection — invite mint', () => {
                 createdAt: '2026-07-17T00:00:00.000Z',
               },
             ],
+            admissionRequests: [],
           },
         }),
     })
@@ -168,12 +176,20 @@ describe('MembersSection — invite mint', () => {
       expiresAt: liveInviteExpiry(),
       createdAt: '2026-07-17T00:00:00.000Z',
     }
-    let invitationReads = 0
+    let teamReads = 0
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-      'GET /invitations': () => {
-        invitationReads += 1
-        return invitationReads === 1
-          ? jsonResponse({ data: { invites: [existingInvite] } })
+      'GET /team': () => {
+        teamReads += 1
+        return teamReads === 1
+          ? jsonResponse({
+              data: {
+                members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+                signInTrackingEnabled: false,
+                resourceCandidates: [],
+                invites: [existingInvite],
+                admissionRequests: [],
+              },
+            })
           : jsonResponse({ errors: [{ message: 'Invite reload failed.' }] }, 503)
       },
       'POST /api/v1/invitations': () => jsonResponse({ data: { id: 3, emailed: true } }, 201),
@@ -193,7 +209,7 @@ describe('MembersSection — invite mint', () => {
     let resolveCreate: ((response: Response) => void) | undefined
     const fetchMock = fakeApiFetch(async (target, request): Promise<Response> => {
       const isRead = request.method === 'GET'
-      if (target.endsWith('/members') && isRead) {
+      if (target.endsWith('/team') && isRead) {
         const second = target.includes(`/${nextCompanyId}/`)
         return jsonResponse({
           data: {
@@ -207,11 +223,12 @@ describe('MembersSection — invite mint', () => {
                   })
                 : makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
             ],
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
+            invites: [],
+            admissionRequests: [],
           },
         })
-      }
-      if (target.endsWith('/invitations') && isRead) {
-        return jsonResponse({ data: { invites: [] } })
       }
       if (target.endsWith('/api/v1/invitations') && request.method === 'POST') {
         return await new Promise<Response>((resolve) => {
@@ -410,9 +427,17 @@ describe('MembersSection — invite mint', () => {
       vi.stubGlobal(
         'fetch',
         mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-          'GET /invitations': () => {
+          'GET /team': () => {
             inviteReads += 1
-            return jsonResponse({ data: { invites: [invite] } })
+            return jsonResponse({
+              data: {
+                members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+                signInTrackingEnabled: false,
+                resourceCandidates: [],
+                invites: [invite],
+                admissionRequests: [],
+              },
+            })
           },
           'DELETE /invitations/1': () => jsonResponse(body, status),
         })
@@ -442,9 +467,17 @@ describe('MembersSection — invite mint', () => {
     vi.stubGlobal(
       'fetch',
       mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-        'GET /invitations': () => {
+        'GET /team': () => {
           inviteReads += 1
-          return jsonResponse({ data: { invites: [invite] } })
+          return jsonResponse({
+            data: {
+              members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+              signInTrackingEnabled: false,
+              resourceCandidates: [],
+              invites: [invite],
+              admissionRequests: [],
+            },
+          })
         },
         'DELETE /invitations/1': () => Promise.reject(new Error('revoke transport lost')),
       })

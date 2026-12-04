@@ -90,6 +90,9 @@ export interface ApiDefinition {
     bootstrap: {
       show: typeof routes['api.bootstrap.show']
     }
+    team: {
+      show: typeof routes['api.team.show']
+    }
     members: {
       index: typeof routes['api.members.index']
       update: typeof routes['api.members.update']

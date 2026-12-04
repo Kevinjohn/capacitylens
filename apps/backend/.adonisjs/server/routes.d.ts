@@ -37,6 +37,7 @@ export type ScannedRoutes = {
     'api.email_verification_requests.store': { paramsTuple?: []; params?: {} }
     'api.session.destroy': { paramsTuple?: []; params?: {} }
     'api.bootstrap.show': { paramsTuple?: []; params?: {} }
+    'api.team.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
     'api.member_sign_in_tracking.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
@@ -74,6 +75,7 @@ export type ScannedRoutes = {
     'api.getting_started.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.session.show': { paramsTuple?: []; params?: {} }
     'api.bootstrap.show': { paramsTuple?: []; params?: {} }
+    'api.team.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.invitations.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.admission.show': { paramsTuple?: []; params?: {} }
@@ -94,6 +96,7 @@ export type ScannedRoutes = {
     'api.getting_started.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.session.show': { paramsTuple?: []; params?: {} }
     'api.bootstrap.show': { paramsTuple?: []; params?: {} }
+    'api.team.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.invitations.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.admission.show': { paramsTuple?: []; params?: {} }

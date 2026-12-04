@@ -189,24 +189,34 @@ describe('teamAccessApi member resource links', () => {
   })
 })
 
-describe('teamAccessApi invitation rows', () => {
+describe('teamAccessApi combined team read', () => {
   it('keeps only invitable roles with their dates and names each invitation by a string id', async () => {
     const row = { expiresAt: '2026-08-27T10:00:00.000Z', createdAt: '2026-07-27T10:00:00.000Z' }
     mocks.reply.mockReturnValue(
       json({
+        members: [],
+        signInTrackingEnabled: false,
+        resourceCandidates: [],
         invites: [
           { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
           { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
           { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
           { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
         ],
+        admissionRequests: [],
       })
     )
 
-    await expect(teamAccessApi.listInvitations('company-1')).resolves.toEqual({
+    await expect(teamAccessApi.getTeam('company-1')).resolves.toEqual({
       kind: 'ok',
       status: 200,
-      value: [{ ...row, id: '1', role: 'viewer', preauthEmail: 'selina@wayne.test' }],
+      value: {
+        members: [],
+        signInTrackingEnabled: false,
+        resourceCandidates: [],
+        invites: [{ ...row, id: '1', role: 'viewer', preauthEmail: 'selina@wayne.test' }],
+        admissionRequests: [],
+      },
     })
   })
 })
@@ -246,18 +256,20 @@ describe('teamAccessApi writes while the browser reports offline', () => {
 })
 
 describe('teamAccessApi routes', () => {
-  it('reads the member and invitation directories of the encoded company', async () => {
-    mocks.reply.mockImplementation(({ path }) =>
-      json(path.endsWith('/members') ? { members: [] } : { invites: [] })
+  it('reads the combined team directory of the encoded company', async () => {
+    mocks.reply.mockImplementation(() =>
+      json({
+        members: [],
+        signInTrackingEnabled: false,
+        resourceCandidates: [],
+        invites: [],
+        admissionRequests: [],
+      })
     )
-    await teamAccessApi.listMembers('company / one')
-    await teamAccessApi.listInvitations('company / one')
+    await teamAccessApi.getTeam('company / one')
 
     const sent = await mocks.requests.read()
-    expect(sent.map(({ path }) => path)).toEqual([
-      '/api/v1/companies/company%20%2F%20one/members',
-      '/api/v1/companies/company%20%2F%20one/invitations',
-    ])
+    expect(sent.map(({ path }) => path)).toEqual(['/api/v1/companies/company%20%2F%20one/team'])
     sent.forEach((request) => expectPlainRequest(request, 'GET'))
   })
 
@@ -374,110 +386,79 @@ describe('rejectionMessage', () => {
 })
 
 describe('teamAccessApi admission requests', () => {
-  const page = (data: unknown[], nextCursor: string | null) =>
-    Response.json({ data, metadata: { nextCursor } })
-  const queried = async () => {
-    const requests = await mocks.requests.read()
-    return requests.map(({ url }) => [
-      url.searchParams.get('status'),
-      url.searchParams.get('cursor'),
-    ])
-  }
-
-  it('maps each record to the screen and keeps its approval state', async () => {
-    const row = {
-      userId: 7,
-      email: 'bruce@wayne.test',
-      requestedAt: 'not-a-date',
-      invitation: { role: 'editor' },
-    }
-    mocks.reply.mockImplementation(({ path }) =>
-      path.includes('status=pending') ? page([row], null) : page([], null)
+  it('maps admission requests in the combined team response and keeps userId as string', async () => {
+    mocks.reply.mockReturnValue(
+      json({
+        members: [],
+        signInTrackingEnabled: false,
+        resourceCandidates: [],
+        invites: [],
+        admissionRequests: [
+          {
+            userId: 7,
+            email: 'bruce@wayne.test',
+            requestedAt: 'not-a-date',
+            invitedRole: 'editor',
+            approval: 'pending',
+          },
+          {
+            userId: '8',
+            email: 'jason@wayne.test',
+            requestedAt: null,
+            invitedRole: null,
+            approval: 'rejected',
+          },
+        ],
+      })
     )
 
-    await expect(teamAccessApi.listAdmissionRequests()).resolves.toEqual({
+    await expect(teamAccessApi.getTeam('company-1')).resolves.toEqual({
       kind: 'ok',
       status: 200,
-      value: [
-        {
-          userId: '7',
-          email: 'bruce@wayne.test',
-          requestedAt: 'not-a-date',
-          invitedRole: 'editor',
-          approval: 'pending',
-        },
-      ],
+      value: {
+        members: [],
+        signInTrackingEnabled: false,
+        resourceCandidates: [],
+        invites: [],
+        admissionRequests: [
+          {
+            userId: '7',
+            email: 'bruce@wayne.test',
+            requestedAt: 'not-a-date',
+            invitedRole: 'editor',
+            approval: 'pending',
+          },
+          {
+            userId: '8',
+            email: 'jason@wayne.test',
+            requestedAt: null,
+            invitedRole: null,
+            approval: 'rejected',
+          },
+        ],
+      },
     })
-    expect(await queried()).toEqual([
-      ['pending', null],
-      ['rejected', null],
-      ['revoked', null],
-    ])
   })
 
-  it('stops at a refused page without returning earlier rows', async () => {
-    const row = { userId: 'bruce', email: 'bruce@wayne.test', requestedAt: null, invitation: null }
-    mocks.reply.mockImplementation(({ path }) =>
-      path.includes('status=pending')
-        ? page([row], null)
-        : refusal(403, 'E_ACCESS_CONTROL_FORBIDDEN', 'Forbidden.')
-    )
-
-    await expect(teamAccessApi.listAdmissionRequests()).resolves.toMatchObject({
-      kind: 'rejected',
-      status: 403,
-    })
-    expect(await queried()).toEqual([
-      ['pending', null],
-      ['rejected', null],
-    ])
-  })
-
-  it('reads every page of pending, declined and revoked records', async () => {
-    const row = (userId: string) => ({
-      userId,
-      email: `${userId}@wayne.test`,
-      requestedAt: null,
-      invitation: null,
-    })
-    mocks.reply.mockImplementation(({ path }) => {
-      if (path.includes('status=pending')) {
-        return path.includes('cursor=')
-          ? page([row('dick')], null)
-          : page([row('jason')], 'next+/=&?')
-      }
-      if (path.includes('status=rejected')) return page([row('selina')], null)
-      return page([], null)
-    })
-
-    await expect(teamAccessApi.listAdmissionRequests()).resolves.toMatchObject({
-      kind: 'ok',
-      value: [
-        { userId: 'jason', approval: 'pending' },
-        { userId: 'dick', approval: 'pending' },
-        { userId: 'selina', approval: 'rejected' },
-      ],
-    })
-    // The opaque cursor is encoded once.
-    expect(await queried()).toEqual([
-      ['pending', null],
-      ['pending', 'next+/=&?'],
-      ['rejected', null],
-      ['revoked', null],
-    ])
-  })
-
-  it('preserves credentials and cancellation, and starts no further page once cancelled', async () => {
+  it('preserves credentials and cancellation signal on team reads', async () => {
     const controller = new AbortController()
     mocks.reply.mockImplementation(() => {
       controller.abort()
-      return page([], 'next')
+      return json({
+        members: [],
+        signInTrackingEnabled: false,
+        resourceCandidates: [],
+        invites: [],
+        admissionRequests: [],
+      })
     })
 
-    await expect(teamAccessApi.listAdmissionRequests(controller.signal)).rejects.toThrow()
+    await expect(teamAccessApi.getTeam('company-1', controller.signal)).resolves.toMatchObject({
+      kind: 'ok',
+    })
     const requests = await mocks.requests.read()
     expect(requests).toHaveLength(1)
-    expect(requests[0]?.url.pathname).toBe('/api/v1/admission/requests')
+    expect(requests[0]?.url.pathname).toBe('/api/v1/companies/company-1/team')
     expect(requests[0]?.credentials).toBe('include')
     expect(requests[0]?.signal.aborted).toBe(true)
   })

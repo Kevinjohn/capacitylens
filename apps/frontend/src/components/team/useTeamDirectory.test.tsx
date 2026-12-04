@@ -3,18 +3,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamDirectory } from '@/account/teamAccessApi'
+import type { TeamSnapshot } from '@/account/teamAccessApi'
 import { AuthContext } from '@/auth/authContext'
+import { useFieldError } from '@/hooks/useFieldError'
+import type { FieldError } from '@/hooks/useFieldError'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
 import { makeAuthValue } from '@/test/MembersSectionTestKit'
-import { useTeamDirectory } from './useTeamDirectory'
+import { teamQueryKey, useTeamDirectory } from './useTeamDirectory'
 
-type MembersRead = Awaited<ReturnType<typeof teamAccessApi.listMembers>>
+type TeamRead = Awaited<ReturnType<typeof teamAccessApi.getTeam>>
 
-function makeDirectory(
-  resourceLink: { resourceId: string; revision: string } | null
-): TeamDirectory {
+function makeTeam(resourceLink: { resourceId: string; revision: string } | null): TeamSnapshot {
   return {
     signInTrackingEnabled: false,
     resourceCandidates: [{ resourceId: 'r-bruce', label: 'Bruce Wayne' }],
@@ -36,35 +36,58 @@ function makeDirectory(
           : null,
       },
     ],
+    invites: [],
+    admissionRequests: [],
   }
 }
 
-// Resolves the first members read at once and holds every later read until the test settles it.
-function controlMemberReads() {
-  const reads = holdCalls<MembersRead>()
-  const listMembers = vi
-    .spyOn(teamAccessApi, 'listMembers')
-    .mockResolvedValueOnce({ kind: 'ok', status: 200, value: makeDirectory(null) })
+// Resolves the first team read at once and holds every later read until the test settles it.
+function controlTeamReads() {
+  const reads = holdCalls<TeamRead>()
+  const getTeam = vi
+    .spyOn(teamAccessApi, 'getTeam')
+    .mockResolvedValueOnce({ kind: 'ok', status: 200, value: makeTeam(null) })
     .mockImplementation(() => new Promise((resolve) => reads.calls.push(resolve)))
-  vi.spyOn(teamAccessApi, 'listInvitations').mockResolvedValue({
-    kind: 'ok',
-    status: 200,
-    value: [],
-  })
-  return { listMembers, settleNext: reads.settleNext }
+  return { getTeam, settleNext: reads.settleNext }
 }
 
 function renderDirectory(
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  callbacks: { fail?: FieldError['fail']; clear?: FieldError['clear'] } = {}
 ) {
-  const fail = vi.fn()
+  const fail: FieldError['fail'] = callbacks.fail ?? vi.fn<FieldError['fail']>()
+  const clear: FieldError['clear'] = callbacks.clear ?? vi.fn<FieldError['clear']>()
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={makeAuthValue()}>{children}</AuthContext.Provider>
     </QueryClientProvider>
   )
   return renderHook(
-    () => useTeamDirectory({ enabled: true, activeCompanyId: DEFAULT_COMPANY_ID, fail }),
+    () => useTeamDirectory({ enabled: true, activeCompanyId: DEFAULT_COMPANY_ID, fail, clear }),
+    { wrapper }
+  )
+}
+
+// Wires the hook to a real error slot, as the Team & access screen does.
+function renderDirectoryWithErrorSlot() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={makeAuthValue()}>{children}</AuthContext.Provider>
+    </QueryClientProvider>
+  )
+  return renderHook(
+    () => {
+      const slot = useFieldError()
+      const team = useTeamDirectory({
+        enabled: true,
+        activeCompanyId: DEFAULT_COMPANY_ID,
+        fail: slot.fail,
+        clear: slot.clear,
+        error: slot.error,
+      })
+      return { slot, team }
+    },
     { wrapper }
   )
 }
@@ -77,8 +100,8 @@ afterEach(() => {
 })
 
 describe('useTeamDirectory read generations', () => {
-  it('accepts a requested generation only from its successful members read', async () => {
-    const reads = controlMemberReads()
+  it('accepts a requested generation only from its successful team read', async () => {
+    const reads = controlTeamReads()
     const { result } = renderDirectory()
     await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
     const accepted = result.current.acceptedReadGeneration
@@ -98,7 +121,7 @@ describe('useTeamDirectory read generations', () => {
     })
     expect(retryGeneration).toBeGreaterThan(failedGeneration)
     const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeDirectory(linked) })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(retryGeneration))
     expect(result.current.directory).toMatchObject({
       kind: 'ready',
@@ -107,8 +130,9 @@ describe('useTeamDirectory read generations', () => {
   })
 
   it('keeps the accepted generation when another snapshot replacement arrives first', async () => {
-    const reads = controlMemberReads()
-    const { result } = renderDirectory()
+    const reads = controlTeamReads()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderDirectory(queryClient)
     await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
     const accepted = result.current.acceptedReadGeneration
 
@@ -116,8 +140,11 @@ describe('useTeamDirectory read generations', () => {
     act(() => {
       requested = result.current.reload()
     })
-    const replaced = makeDirectory({ resourceId: 'r-bruce', revision: 'rev-2' })
-    act(() => result.current.replaceAuthorizedDirectory(replaced, []))
+    const replaced = makeTeam({ resourceId: 'r-bruce', revision: 'rev-2' })
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    act(() => {
+      queryClient.setQueryData(teamQueryKey(scope, DEFAULT_COMPANY_ID), replaced)
+    })
     // The query cache notifies its observers on the next task.
     await waitFor(() =>
       expect(result.current.directory).toMatchObject({ snapshot: { members: replaced.members } })
@@ -128,33 +155,150 @@ describe('useTeamDirectory read generations', () => {
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(requested))
   })
 
+  it('does not accept a reload that an unknown-outcome reconciliation cancels', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectory()
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    const accepted = result.current.acceptedReadGeneration
+
+    let requested = 0
+    act(() => {
+      requested = result.current.reload()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
+    let reconciliation: Promise<TeamRead> | undefined
+    await act(async () => {
+      reconciliation = result.current.reconcileDirectory()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(3))
+    // The cancelled reload left the pre-change snapshot in place, so its generation still waits.
+    expect(result.current.acceptedReadGeneration).toBe(accepted)
+    expect(result.current.directory).toMatchObject({
+      snapshot: { members: [{ resourceLink: null }] },
+    })
+
+    // The cancelled read's answer is discarded; the reconciliation's own read serves the reload.
+    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
+    await act(async () => {
+      await reconciliation
+    })
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(requested))
+    expect(result.current.directory).toMatchObject({
+      kind: 'ready',
+      snapshot: { members: [{ resourceLink: linked }] },
+    })
+  })
+
+  it('reads again for a cancelled reload when the reconciliation read fails', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectory()
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+
+    let requested = 0
+    act(() => {
+      requested = result.current.reload()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
+    let reconciliation: Promise<TeamRead> | undefined
+    await act(async () => {
+      reconciliation = result.current.reconcileDirectory()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(3))
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
+    await reads.settleNext({ kind: 'rejected', status: 503, message: null })
+    await act(async () => {
+      await reconciliation
+    })
+    expect(result.current.acceptedReadGeneration).toBeLessThan(requested)
+
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(4))
+    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBeGreaterThan(requested))
+    expect(result.current.directory).toMatchObject({
+      kind: 'ready',
+      snapshot: { members: [{ resourceLink: linked }] },
+    })
+  })
+
   // A revisit within the cache lifetime must not accept a cached read from an earlier visit.
   it('requests a generation that a remount cannot satisfy from the shared query cache', async () => {
-    const reads = controlMemberReads()
+    const reads = controlTeamReads()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const firstVisit = renderDirectory(queryClient)
     await waitFor(() => expect(firstVisit.result.current.directory.kind).toBe('ready'))
     act(() => {
       firstVisit.result.current.reload()
     })
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeDirectory(null) })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
     firstVisit.unmount()
 
     const secondVisit = renderDirectory(queryClient)
     await waitFor(() => expect(secondVisit.result.current.directory.kind).toBe('ready'))
-    const callsBeforeReload = reads.listMembers.mock.calls.length
+    const callsBeforeReload = reads.getTeam.mock.calls.length
     let requested = 0
     act(() => {
       requested = secondVisit.result.current.reload()
     })
-    await waitFor(() =>
-      expect(reads.listMembers.mock.calls.length).toBeGreaterThan(callsBeforeReload)
-    )
+    await waitFor(() => expect(reads.getTeam.mock.calls.length).toBeGreaterThan(callsBeforeReload))
     expect(secondVisit.result.current.acceptedReadGeneration).toBeLessThan(requested)
 
     const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeDirectory(linked) })
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeDirectory(linked) })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
     await waitFor(() => expect(secondVisit.result.current.acceptedReadGeneration).toBe(requested))
+  })
+
+  it('advances the accepted generation and clears the read failure notice when a shared refetch recovers', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectoryWithErrorSlot()
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+
+    let failedGeneration = 0
+    act(() => {
+      failedGeneration = result.current.team.reload()
+    })
+    await reads.settleNext({ kind: 'rejected', status: 503, message: null })
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('error'))
+    expect(result.current.slot.error).not.toBeNull()
+    expect(result.current.team.acceptedReadGeneration).toBeLessThan(failedGeneration)
+
+    // External sibling recovery (for example AdmissionRequestsPanel Retry or reloadInvites)
+    // invalidates the same shared team query without going through reload().
+    act(() => {
+      void result.current.team.reloadInvites()
+    })
+    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+    await waitFor(() => expect(result.current.team.acceptedReadGeneration).toBe(failedGeneration))
+    expect(result.current.slot.error).toBeNull()
+  })
+
+  it('keeps a refusal a member action set while the read was failing when the read recovers', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectoryWithErrorSlot()
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+    act(() => {
+      result.current.team.reload()
+    })
+    await reads.settleNext({ kind: 'rejected', status: 503, message: null })
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('error'))
+
+    // A member action reports its refusal and then rereads, as Approve access does.
+    const refusal = 'Lois Lane cannot be approved.'
+    act(() => {
+      result.current.slot.fail(null, refusal)
+    })
+    act(() => {
+      result.current.team.reload()
+    })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
+    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
+    expect(result.current.slot.error).toBe(refusal)
   })
 })
