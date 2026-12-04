@@ -55,7 +55,6 @@ test.group('typed bulk writer company isolation', (group) => {
           type: 'holiday',
         },
         repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-16' },
-        occurrenceIds: [randomUUID()],
       }),
     },
   ] as const) {

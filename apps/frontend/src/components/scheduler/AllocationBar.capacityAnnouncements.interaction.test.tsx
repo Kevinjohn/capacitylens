@@ -99,9 +99,15 @@ describe('AllocationBar capacity announcement interactions', () => {
       useStore.setState((s) => ({ ui: { ...s.ui, originDate: '2026-06-01', rangeDays: 14 } }))
       const b = await createConflictPair()
       await settlePlanning()
-      vi.spyOn(getPlanningTransportHandle(), 'read').mockRejectedValueOnce(
-        new TypeError('read unavailable')
-      )
+      const transport = getPlanningTransportHandle()
+      const execute = transport.execute.bind(transport)
+      // Omit receipt history once to exercise the fallback read path when that read fails.
+      vi.spyOn(transport, 'execute').mockImplementationOnce(async (...args) => {
+        const receipt = await execute(...args)
+        delete receipt.history
+        return receipt
+      })
+      vi.spyOn(transport, 'read').mockRejectedValueOnce(new TypeError('read unavailable'))
       render(
         <AllocationBar
           bar={barFor(b)}
@@ -162,9 +168,9 @@ describe('AllocationBar capacity announcement interactions', () => {
       await settlePlanning()
       expect(getSrAnnouncement().text).toBe('Ty: no capacity conflicts.')
 
-      // Widening the window reads nothing; the over day comes into the figures built locally.
+      // Neither the committed move nor widening the window reads; figures build locally.
       useStore.setState((s) => ({ ui: { ...s.ui, originDate: '2026-06-01', rangeDays: 120 } }))
-      expect(getStubPlanningTransport().reads).toHaveLength(reads + 1)
+      expect(getStubPlanningTransport().reads).toHaveLength(reads)
       rerender(
         <AllocationBar
           bar={barFor(getStoredAllocation(b.id))}

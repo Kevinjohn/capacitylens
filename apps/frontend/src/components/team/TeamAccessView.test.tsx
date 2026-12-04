@@ -234,9 +234,29 @@ describe('TeamAccessView member management', () => {
         }
       )
       const list = vi
-        .spyOn(teamAccessApi, 'listAdmissionRequests')
-        .mockResolvedValueOnce({ kind: 'ok', status: 200, value: [oldRequest] })
-        .mockResolvedValue({ kind: 'ok', status: 200, value: [successorRequest] })
+        .spyOn(teamAccessApi, 'getTeam')
+        .mockResolvedValueOnce({
+          kind: 'ok',
+          status: 200,
+          value: {
+            members: [],
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
+            invites: [],
+            admissionRequests: [oldRequest],
+          },
+        })
+        .mockResolvedValue({
+          kind: 'ok',
+          status: 200,
+          value: {
+            members: [],
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
+            invites: [],
+            admissionRequests: [successorRequest],
+          },
+        })
       const decide = vi
         .spyOn(teamAccessApi, 'decideAdmission')
         .mockReturnValueOnce(oldDecision)

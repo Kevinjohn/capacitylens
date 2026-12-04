@@ -29,11 +29,6 @@ vi.mock('@/data/planning/planningTransport', async () => {
   )
   return { createPlanningTransport: actual.createTestPlanningTransport }
 })
-// The offer waits for the server's inactive rows; this company holds none.
-vi.mock('@/data/fetchInactiveRecords', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/data/fetchInactiveRecords')>()),
-  fetchInactiveRecords: async () => useStore.getState().data,
-}))
 function ShellListener() {
   useAppShellViewModel()
   return null

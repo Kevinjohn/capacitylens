@@ -65,12 +65,10 @@ export function queueTimeOffRepeatResponse(): void {
     if (intent.operation !== 'timeOff.repeat') {
       throw new Error(`Expected timeOff.repeat, received ${intent.operation}.`)
     }
-    const { timeOff, repeat, occurrenceIds } = intent
+    const { timeOff, repeat } = intent
     const { drafts } = buildRepeatedTimeOffDrafts(timeOff, repeat.until, repeat.pattern)
-    const ids = [timeOff.id, ...occurrenceIds]
-    if (drafts.length !== ids.length) {
-      throw new Error('The occurrence identities do not match the repeat.')
-    }
+    // Like the server, the stub mints the later occurrences' ids.
+    const ids = [timeOff.id, ...drafts.slice(1).map(() => createId())]
     const createdAt = new Date().toISOString()
     return {
       removed: [],

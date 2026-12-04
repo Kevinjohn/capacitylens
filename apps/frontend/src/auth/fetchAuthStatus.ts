@@ -105,9 +105,14 @@ export async function fetchBootstrapAuthStatus(
   let reply: Awaited<ReturnType<typeof requestApi<'api.bootstrap.show'>>>
   // The open company, so an active view-as mode is reported where this page holds it.
   const companyId = useStore.getState().activeCompanyId ?? undefined
+  const seedCompanyDirectory = options?.seedCompanyDirectory !== false
+  const query = {
+    ...(companyId ? { companyId } : {}),
+    ...(seedCompanyDirectory ? {} : { includeCompanies: '0' as const }),
+  }
   try {
     projectionIsCurrent = await captureMasqueradeStatusCheck()
-    reply = await requestApi('api.bootstrap.show', companyId ? { query: { companyId } } : {})
+    reply = await requestApi('api.bootstrap.show', Object.keys(query).length > 0 ? { query } : {})
   } catch (error) {
     console.warn('AuthProvider: /api/v1/bootstrap check failed', error)
     return buildAuthServiceError(error)
@@ -149,7 +154,7 @@ export async function fetchBootstrapAuthStatus(
   }
   const result = parsePassResult(session)
   if (
-    options?.seedCompanyDirectory !== false &&
+    seedCompanyDirectory &&
     result.kind === 'pass' &&
     !result.accessGate &&
     !result.companySetupRequired &&

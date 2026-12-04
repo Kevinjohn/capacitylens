@@ -89,4 +89,78 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     ownerRead.assertStatus(200)
     assert.equal(ownerRead.body().data.orientationDismissed, false)
   })
+
+  test('reports gettingStartedDismissed on unchanged planning reads and null under view-as', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createUser({
+      email: 'clark@dailyplanet.example',
+      password: 'Planet-Pass-2026!',
+      name: 'Clark Kent',
+    })
+    const editor = await createUser({
+      email: 'lois@dailyplanet.example',
+      password: 'Lane-Pass-2026!',
+      name: 'Lois Lane',
+    })
+    const companyId = await createFixtureCompanyForOwner(owner.id, 'Daily Planet')
+    await db.transaction(async (trx) => {
+      await MembershipFactory.client(trx)
+        .merge({ userId: editor.id, scopeId: companyId, role: 'editor' })
+        .create()
+    })
+
+    const initial = await client.visit('api.planning.show', { companyId }).loginAs(owner)
+    initial.assertStatus(200)
+    const initialBody = initial.body().data
+    assert.equal(initialBody.content, 'full')
+    assert.equal(initialBody.gettingStartedDismissed, false)
+    const revision = Number(initialBody.revision)
+
+    const beforeDismiss = await client
+      .visit('api.planning.show', { companyId })
+      .qs({ ifRevision: revision })
+      .loginAs(owner)
+    beforeDismiss.assertStatus(200)
+    assert.equal(beforeDismiss.body().data.content, 'unchanged')
+    assert.equal(beforeDismiss.body().data.gettingStartedDismissed, false)
+
+    const dismissed = await signedInAs(
+      client
+        .visit('api.getting_started.update', { companyId })
+        .header('sec-fetch-site', 'same-origin')
+        .json({ dismissed: true }),
+      owner
+    ).send()
+    dismissed.assertStatus(200)
+
+    const afterDismiss = await client
+      .visit('api.planning.show', { companyId })
+      .qs({ ifRevision: revision })
+      .loginAs(owner)
+    afterDismiss.assertStatus(200)
+    assert.equal(afterDismiss.body().data.content, 'unchanged')
+    assert.equal(afterDismiss.body().data.revision, revision)
+    assert.equal(afterDismiss.body().data.gettingStartedDismissed, true)
+
+    const startViewAs = await signedInAs(
+      client
+        .visit('api.masquerade.store', { companyId })
+        .header('sec-fetch-site', 'same-origin')
+        .json({ targetUserId: editor.id }),
+      owner
+    ).send()
+    startViewAs.assertStatus(200)
+    const viewAsToken = String(startViewAs.body().data.masqueradeToken)
+
+    const masqueradeUnchanged = await client
+      .visit('api.planning.show', { companyId })
+      .qs({ ifRevision: revision })
+      .header('X-Masquerade-Context', viewAsToken)
+      .loginAs(owner)
+    masqueradeUnchanged.assertStatus(200)
+    assert.equal(masqueradeUnchanged.body().data.content, 'unchanged')
+    assert.isNull(masqueradeUnchanged.body().data.gettingStartedDismissed)
+  })
 })

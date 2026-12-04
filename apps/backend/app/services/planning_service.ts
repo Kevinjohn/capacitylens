@@ -7,7 +7,9 @@ import {
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { AppData, ISODate } from '@capacitylens/shared/types/entities'
 import type { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
+import accessControl from '#config/access_control'
 import capacitylens from '#config/capacitylens'
+import { isCompanyEmptyOfUserContent } from '#services/example_company'
 import { GettingStartedService } from '#services/getting_started_service'
 import { readCompanyToday } from '#services/company_today'
 import Company from '#models/company'
@@ -82,6 +84,8 @@ interface PlanningReadBase {
   today: ISODate
   /** Whether the reading page can undo or redo; both false when it named no history. */
   history: PlanningHistoryState
+  /** Whether the company dismissed its getting-started panel; null under View as member. */
+  gettingStartedDismissed: boolean | null
   /** Whether the signed-in actor dismissed the product orientation banner for this company. */
   orientationDismissed: boolean
 }
@@ -94,6 +98,8 @@ export type PlanningRead =
       data: AppData
       /** Company getting-started milestones and dismissal; null under View as member. */
       gettingStarted: { dismissed: boolean; steps: GettingStartedSteps } | null
+      /** Whether the caller may add example data to this company (empty including inactive rows). */
+      exampleDataAvailable: boolean
     })
   | (PlanningReadBase & { content: 'unchanged' })
 
@@ -174,6 +180,10 @@ export class PlanningService {
     const company = data
       ? data.companies.find((row) => row.id === companyId)
       : await Company.query({ client: trx }).where('id', companyId).select('timezone').first()
+    const isMasquerading = planningAccess.actorId !== planningAccess.effectiveActorId
+    const gettingStartedDismissed = isMasquerading
+      ? null
+      : await this.#gettingStarted.isGettingStartedDismissed(trx, companyId)
     const base: PlanningReadBase = {
       companyId,
       revision,
@@ -193,6 +203,7 @@ export class PlanningService {
               revision,
               readNow,
             }),
+      gettingStartedDismissed,
       orientationDismissed: await this.#gettingStarted.isOrientationDismissed(
         trx,
         companyId,
@@ -201,18 +212,23 @@ export class PlanningService {
     }
     if (!data) return { ...base, content: 'unchanged' }
     const activeData = buildActiveData(data)
-    const isMasquerading = planningAccess.actorId !== planningAccess.effectiveActorId
-    const gettingStarted = isMasquerading
-      ? null
-      : {
-          dismissed: await this.#gettingStarted.isGettingStartedDismissed(trx, companyId),
-          steps: await this.#gettingStarted.readGettingStartedSteps(trx, companyId, activeData),
-        }
+    const gettingStarted =
+      gettingStartedDismissed === null
+        ? null
+        : {
+            dismissed: gettingStartedDismissed,
+            steps: await this.#gettingStarted.readGettingStartedSteps(trx, companyId, activeData),
+          }
+    const exampleDataAvailable =
+      !isMasquerading &&
+      accessControl.can(planningAccess.role, 'members:manage') &&
+      isCompanyEmptyOfUserContent(data)
     return {
       ...base,
       content: 'full',
       data: projectStateForReader(activeData, companyId, planningAccess.role),
       gettingStarted,
+      exampleDataAvailable,
     }
   }
 

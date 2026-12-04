@@ -23,14 +23,16 @@ import type { planningHistoryStepValidator, planningMutationValidator } from '#v
 /** The validated mutation body; the controller takes the route's company from `params`. */
 export type PlanningMutationInput = Omit<Infer<typeof planningMutationValidator>, 'params'>
 type SuppliedIntent = PlanningMutationInput['intent']
-type SuppliedAllocationRepeat = Extract<SuppliedIntent, { operation: 'allocation.createGroup' }>
+type SuppliedRepeat = Extract<
+  SuppliedIntent,
+  { operation: 'allocation.createGroup' | 'timeOff.repeat' }
+>
 /**
  * An intent as executed and kept in history. A repeat a client sends names only its pattern; once
  * committed it also names the occurrence ids the server minted, so undo and redo address them.
  */
 export type PlanningIntent =
-  | Exclude<SuppliedIntent, SuppliedAllocationRepeat>
-  | (SuppliedAllocationRepeat & { occurrenceIds?: string[] })
+  Exclude<SuppliedIntent, SuppliedRepeat> | (SuppliedRepeat & { occurrenceIds?: string[] })
 export type PlanningHistoryStepInput = Omit<Infer<typeof planningHistoryStepValidator>, 'params'>
 
 /** Whether the page that sent the request can step back or forward through its own changes. */

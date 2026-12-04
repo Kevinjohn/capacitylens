@@ -5,7 +5,6 @@ import {
   dateRange,
   entityField,
   entityId,
-  occurrenceIdsExcludeFirst,
   hasOperation,
   repeatRange,
   requireChanges,
@@ -42,18 +41,12 @@ export const timeOffIntent = vine.union([
   ),
   vine.union.if(
     (value) => hasOperation(value, 'timeOff.repeat'),
-    vine
-      .object({
-        operation: vine.literal('timeOff.repeat'),
-        timeOff: timeOffCreate,
-        repeat: repeatRange(),
-        occurrenceIds: vine
-          .array(uuid())
-          .minLength(1)
-          .maxLength(TIME_OFF_REPEAT_RULES.maxOccurrences - 1),
-      })
-      .use(uniqueArrayIds('occurrenceIds'))
-      .use(occurrenceIdsExcludeFirst('timeOff'))
+    // The server expands the pattern and mints the later occurrences' ids.
+    vine.object({
+      operation: vine.literal('timeOff.repeat'),
+      timeOff: timeOffCreate,
+      repeat: repeatRange(),
+    })
   ),
   vine.union.if(
     (value) => hasOperation(value, 'timeOff.deleteGroup'),

@@ -76,7 +76,7 @@ export function mockApi(
   overrides: Record<string, RouteHandler> = {}
 ): ApiFetchMock {
   const defaults: Record<string, RouteHandler> = {
-    'GET /members': () =>
+    'GET /team': () =>
       'status' in members
         ? jsonResponse({}, members.status)
         : jsonResponse({
@@ -92,9 +92,10 @@ export function mockApi(
                   resourceId: resource.id,
                   label: resource.name ?? resource.jobTitle,
                 })),
+              invites: [],
+              admissionRequests: [],
             },
           }),
-    'GET /invitations': () => jsonResponse({ data: { invites: [] } }),
     'GET /api/v1/companies': () => {
       const self = Array.isArray(members) ? members.find((member) => member.isSelf) : undefined
       return jsonResponse({
@@ -133,7 +134,7 @@ export function makeSignInTrackingApi(): ApiFetchMock {
       trackingEnabled = (JSON.parse(String(request.body)) as { enabled: boolean }).enabled
       return jsonResponse({ data: { enabled: trackingEnabled } })
     }
-    if (endpoint.endsWith('/members') && request.method === 'GET') {
+    if (endpoint.endsWith('/team') && request.method === 'GET') {
       // Compute signInConfirmed from the live tracking setting so the response tests opt-in changes rather than a fixed per-member value.
       return jsonResponse({
         data: {
@@ -148,10 +149,12 @@ export function makeSignInTrackingApi(): ApiFetchMock {
             ...member,
             signInConfirmed: trackingEnabled ? member.isSelf === true : null,
           })),
+          resourceCandidates: [],
+          invites: [],
+          admissionRequests: [],
         },
       })
     }
-    if (endpoint.endsWith('/invitations')) return jsonResponse({ data: { invites: [] } })
     return new Response(null, { status: 204 })
   })
 }

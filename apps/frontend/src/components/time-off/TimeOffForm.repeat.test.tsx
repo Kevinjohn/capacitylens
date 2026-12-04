@@ -134,7 +134,7 @@ describe('TimeOffForm repeat creation', () => {
       .getState()
       .data.timeOff.filter((entry) => entry.resourceId === resource.id)
     expect(saved).toHaveLength(12)
-    // The form sends the first entry and the pattern; the server places the other eleven.
+    // The form sends the first entry and the pattern; the server places the other eleven and mints their ids.
     const sent = getStubPlanningTransport().calls.at(-1)
     expect(sent).toEqual({
       operation: 'timeOff.repeat',
@@ -146,8 +146,8 @@ describe('TimeOffForm repeat creation', () => {
         type: 'holiday',
       },
       repeat: { pattern: { kind: 'monthly-last-weekday' }, until: '2026-12-31' },
-      occurrenceIds: saved.slice(1).map(({ id }) => id),
     })
+    expect(sent).not.toHaveProperty('occurrenceIds')
     expect(saved.map(({ startDate }) => startDate)).toEqual([
       '2026-01-30',
       '2026-02-27',

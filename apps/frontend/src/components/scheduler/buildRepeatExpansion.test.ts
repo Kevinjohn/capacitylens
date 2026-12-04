@@ -25,8 +25,6 @@ function validInput(overrides: Partial<FlatExpansionInput> = {}): ExpansionInput
     isDays: false,
     isExternal: false,
     mode: 'hourly',
-    note: '',
-    task: '',
     repeat: 'weekly',
     repeatUntil: '2027-01-25',
     repeatUntilMaximum: '2027-12-31',
@@ -38,7 +36,6 @@ function validInput(overrides: Partial<FlatExpansionInput> = {}): ExpansionInput
     selectedEffectiveWeek: { kind: 'days', days: [1, 2, 3, 4, 5] },
     spanFitsDateDomain: true,
     startDate: '2027-01-04',
-    status: 'confirmed',
     validDaysOver: true,
     endDate: '2027-01-05',
     hoursPerDay: 4,
@@ -61,40 +58,35 @@ function expectAccepted(overrides: Partial<FlatExpansionInput>) {
 }
 
 describe('buildRepeatExpansion', () => {
-  it('projects one draft per repeated start date for a valid creation', () => {
+  it('projects the repeated start dates for a valid creation without materialising drafts', () => {
     const expansion = buildRepeatExpansion(validInput())
-    expect(expansion?.startDates).toEqual(['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'])
-    expect(expansion?.drafts.map((draft) => draft.startDate)).toEqual(expansion?.startDates)
-    expect(expansion?.drafts[0]).toMatchObject({
-      resourceId: 'r1',
-      activityId: 't1',
-      endDate: '2027-01-05',
-      hoursPerDay: 4,
-      status: 'confirmed',
-      ignoreWorkingDays: false,
-    })
-    expect(expansion?.drafts[0]).not.toHaveProperty('note')
-    expect(expansion?.drafts[0]).not.toHaveProperty('task')
-    expect(expansion?.drafts[0]).not.toHaveProperty('projectId')
-  })
-
-  it('carries note, task and attributed project only when present', () => {
-    const expansion = buildRepeatExpansion(
-      validInput({ note: 'Bring the deck', task: 'Review', attributedProjectId: 'p1' })
-    )
-    expect(expansion?.drafts[0]).toMatchObject({
-      note: 'Bring the deck',
-      task: 'Review',
-      projectId: 'p1',
+    expect(expansion).toEqual({
+      startDates: ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'],
     })
   })
 
-  it('forces ignoreWorkingDays for external resources', () => {
-    const external = makeResource({ kind: 'external' })
-    const expansion = buildRepeatExpansion(
-      validInput({ isExternal: true, selectedResource: external, effHoursPerDay: 0 })
-    )
-    expect(expansion?.drafts.every((draft) => draft.ignoreWorkingDays)).toBe(true)
+  it('uses calendar spans for external resources even in days and blocks modes', () => {
+    const external = makeResource({ kind: 'external', workingDays: [] })
+    for (const mode of ['hourly', 'days', 'blocks'] as const) {
+      const expansion = buildRepeatExpansion(
+        validInput({
+          isExternal: true,
+          mode,
+          isDays: mode === 'days',
+          isBlocks: mode === 'blocks',
+          selectedResource: external,
+          selectedEffectiveWeek: { kind: 'days', days: [] },
+          effHoursPerDay: 0,
+          daysOver: 0,
+        })
+      )
+      expect(expansion?.startDates).toEqual([
+        '2027-01-04',
+        '2027-01-11',
+        '2027-01-18',
+        '2027-01-25',
+      ])
+    }
   })
 
   it('returns null outside a repeating creation context', () => {
@@ -164,6 +156,34 @@ describe('buildRepeatExpansion', () => {
       repeatUntil: '2027-12-31',
       repeatUntilMaximum: '2028-12-31',
       startDate: '2027-01-04',
+    })
+    // A near-boundary hourly repeat whose last occurrence end overflows 9999-12-31 returns null.
+    expectRejected({
+      create: { resourceId: 'r1', startDate: '9999-11-30', endDate: '9999-12-02' },
+      startDate: '9999-11-30',
+      endDate: '9999-12-02',
+      effEndDate: '9999-12-02',
+      repeat: 'monthly',
+      repeatUntil: '9999-12-31',
+      repeatUntilMaximum: '9999-12-31',
+      repeatToday: '9999-11-30',
+    })
+    // A near-boundary days-mode repeat whose last working span overflows 9999-12-31 returns null.
+    expectRejected({
+      mode: 'days',
+      isDays: true,
+      usesTypedDateRange: false,
+      create: { resourceId: 'r1', startDate: '9999-09-30', endDate: '9999-10-02' },
+      startDate: '9999-09-30',
+      endDate: '9999-10-02',
+      effEndDate: '9999-10-02',
+      daysOver: 3,
+      daysOfWork: 3,
+      ignoreWorkingDays: true,
+      repeat: 'monthly',
+      repeatUntil: '9999-12-31',
+      repeatUntilMaximum: '9999-12-31',
+      repeatToday: '9999-09-30',
     })
   })
 })

@@ -2,7 +2,7 @@ import { countDaysInclusive } from '@capacitylens/shared/lib/dateMath'
 import { validateAllocationAssignment } from '@capacitylens/shared/lib/integrity'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { generateRepeatingStartDates } from '@capacitylens/shared/lib/repeatingDates'
-import { buildRepeatedAllocationDrafts } from '@capacitylens/shared/lib/repeatingOccurrences'
+import { assertRepeatedAllocationSpans } from '@capacitylens/shared/lib/repeatingOccurrences'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
 import { resolveRepeatPattern } from '@/lib/repeatingAllocations'
 
@@ -20,13 +20,7 @@ type ExpansionInput = {
   schedule: DraftValidationSource['schedule'] &
     Pick<
       AllocationDraftSchedule,
-      | 'daysOver'
-      | 'effEndDate'
-      | 'ignoreWorkingDays'
-      | 'note'
-      | 'task'
-      | 'selectedEffectiveWeek'
-      | 'status'
+      'daysOver' | 'effEndDate' | 'ignoreWorkingDays' | 'selectedEffectiveWeek'
     >
   context: Pick<AllocationDraftContext, 'create' | 'isBlocks' | 'isDays' | 'mode' | 'dateStyle'>
 }
@@ -53,25 +47,20 @@ function buildExpansion(
   settings: NonNullable<ReturnType<typeof resolveExpansionSettings>>
 ) {
   const { repeat, selectedEffectiveWeek, selectedResource } = settings
-  const { startDate, repeatUntil, note, task } = schedule
+  const { startDate, repeatUntil } = schedule
   try {
     const { startDates } = generateRepeatingStartDates(
       startDate,
       repeatUntil,
       resolveRepeatPattern(repeat)
     )
-    const drafts = buildRepeatedAllocationDrafts(
+    // Check span domain fit without allocating draft records on every dialog render.
+    assertRepeatedAllocationSpans(
       {
         resourceId: target.resourceId,
-        activityId: target.activityId,
         startDate,
         endDate: schedule.effEndDate,
-        hoursPerDay: schedule.effHoursPerDay,
-        status: schedule.status,
-        ...(note ? { note } : {}),
-        ...(task ? { task } : {}),
         ignoreWorkingDays: schedule.isExternal ? true : schedule.ignoreWorkingDays,
-        ...(target.attributedProjectId ? { projectId: target.attributedProjectId } : {}),
       },
       startDates,
       {
@@ -81,7 +70,7 @@ function buildExpansion(
         effectiveWeek: selectedEffectiveWeek,
       }
     )
-    return { drafts, startDates }
+    return { startDates }
   } catch (error) {
     // A near-boundary date can be valid input while an expanded occurrence cannot fit. The server
     // refuses that repeat on save; invariant/programming errors remain loud instead of disappearing.
@@ -90,8 +79,9 @@ function buildExpansion(
   }
 }
 
-/** Projects a repeated allocation for preview without persisting drafts. It previews only a draft
- * that the allocation draft rules accept, so the preview and Save agree on what is valid. */
+/** Projects a repeated allocation's start dates for preview without materialising drafts. It
+ * previews only a draft that the allocation draft rules accept, so the preview and Save agree on
+ * what is valid. */
 export function buildRepeatExpansion(input: ExpansionInput) {
   const settings = resolveExpansionSettings(input)
   if (!settings || !hasValidDerivedSpan(input.schedule)) return null

@@ -55,6 +55,11 @@ export function isValidReceipt(
   const validRestoration =
     (restoration.consumedGroupId === null || typeof restoration.consumedGroupId === 'string') &&
     (restoration.replacementGroupId === null || typeof restoration.replacementGroupId === 'string')
+  const validHistory =
+    receipt.history === undefined ||
+    (isRecord(receipt.history) &&
+      typeof receipt.history.canUndo === 'boolean' &&
+      typeof receipt.history.canRedo === 'boolean')
   return (
     receipt.status === 'committed' &&
     receipt.mutationId === execution.mutationId &&
@@ -62,6 +67,7 @@ export function isValidReceipt(
     typeof receipt.revision === 'number' &&
     receipt.revision === execution.baseRevision + 1 &&
     validRestoration &&
+    validHistory &&
     isRecord(receipt.changes) &&
     Array.isArray(receipt.changes.upserts) &&
     Array.isArray(receipt.changes.removed)

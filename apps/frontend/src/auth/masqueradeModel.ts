@@ -1,5 +1,6 @@
 import type { ClientMasqueradeEndReason, MasqueradeState, MasqueradeStatus } from './masqueradeApi'
 import type { masqueradeApi } from './masqueradeApi'
+import type { ReprojectAccessOptions } from './reprojectAccess'
 import type { MasqueradeRuntimeState, StoreState } from '@/store/types'
 import {
   publishMasqueradeCompany,
@@ -36,7 +37,7 @@ function isSwitchSuccessful(outcome: RefreshOutcome): boolean {
 /** Store and persistence operations required to switch masquerade companies safely. */
 export interface MasqueradeModelDependencies {
   suspend: () => ResumeWrites | null
-  reproject: (companyId: string, includeCompanySummaries?: boolean) => Promise<boolean>
+  reproject: (companyId: string, options?: ReprojectAccessOptions) => Promise<boolean>
   switchCompany: (companyId: string | null) => Promise<RefreshOutcome>
   readBootstrapCompany: (companyId: string) => Promise<string | null>
   api: Pick<typeof masqueradeApi, 'end'> & {
@@ -165,7 +166,9 @@ export class MasqueradeModel {
     state: MasqueradeState
   ): Promise<boolean> {
     try {
-      const projected = await this.#dependencies.reproject(companyId, false)
+      const projected = await this.#dependencies.reproject(companyId, {
+        includeCompanySummaries: false,
+      })
       if (!this.#ownsRuntime(generation, 'starting')) return false
       if (!projected) {
         return this.#fail(
@@ -232,7 +235,9 @@ export class MasqueradeModel {
       )
     }
     try {
-      const projected = await this.#dependencies.reproject(state.companyId, false)
+      const projected = await this.#dependencies.reproject(state.companyId, {
+        includeCompanySummaries: false,
+      })
       if (!this.#ownsRuntime(generation, runtime.kind)) return false
       if (!projected) {
         return this.#fail('View as member could not be loaded.')
@@ -433,7 +438,10 @@ export class MasqueradeModel {
 
   async #loadColdProjection(state: MasqueradeState, generation: number): Promise<boolean> {
     try {
-      const name = await this.#dependencies.readBootstrapCompany(state.companyId)
+      const name =
+        typeof state.companyName === 'string' && state.companyName.length > 0
+          ? state.companyName
+          : await this.#dependencies.readBootstrapCompany(state.companyId)
       if (!this.#ownsRuntime(generation, 'starting')) return false
       if (name === null) {
         return this.#fail('View as member could not be loaded. Retry or end it.')
@@ -442,8 +450,14 @@ export class MasqueradeModel {
         list: [{ id: state.companyId, name, role: state.effectiveRole }],
         complete: true,
       })
+      const switchedFromEmpty = this.#store.activeCompanyId === null
       this.#store.setActiveCompany(state.companyId)
-      if (!(await this.#dependencies.reproject(state.companyId, false))) {
+      if (
+        !(await this.#dependencies.reproject(state.companyId, {
+          includeCompanySummaries: false,
+          fresh: !switchedFromEmpty,
+        }))
+      ) {
         if (this.#ownsRuntime(generation, 'starting')) {
           return this.#fail('View as member could not be loaded. Retry or end it.')
         }

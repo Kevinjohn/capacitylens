@@ -7,10 +7,12 @@ import type { MasqueradeBootstrapStatus } from './masqueradeStatusParser'
 
 export type { MasqueradeBootstrapStatus }
 
-type MasqueradeStartState = Extract<
-  Route.Response<'api.masquerade.store'>['data'],
-  { active: true }
->
+type MasqueradeStartState = Omit<
+  Extract<Route.Response<'api.masquerade.store'>['data'], { active: true }>,
+  'companyName'
+> & {
+  companyName?: string | null
+}
 type StartMasqueradeBody = Route.Body<'api.masquerade.store'>
 type EndMasqueradeBody = Route.Body<'api.masquerade.destroy'>
 
@@ -20,7 +22,7 @@ export type ClientMasqueradeEndReason = EndMasqueradeBody['reason']
 /** The active view-as projection the browser keeps: the server's active status without its
  * request proof and the signed-in actor. */
 export type MasqueradeState = Omit<
-  Extract<Route.Response<'api.masquerade.show'>['data'], { active: true }>,
+  Extract<MasqueradeBootstrapStatus, { active: true }>,
   'active' | 'masqueradeToken' | 'actor'
 >
 

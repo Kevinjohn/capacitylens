@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { m } from '@/i18n'
 import { teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamDirectory, TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember, TeamSnapshot } from '@/account/teamAccessApi'
 import { resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/test/MembersSectionTestKit'
 import type { User } from '@/test/MembersSectionTestKit'
 
-type MembersRead = Awaited<ReturnType<typeof teamAccessApi.listMembers>>
+type MembersRead = Awaited<ReturnType<typeof teamAccessApi.getTeam>>
 type LinkWrite = Awaited<ReturnType<typeof teamAccessApi.setMemberResourceLink>>
 type UnlinkWrite = Awaited<ReturnType<typeof teamAccessApi.clearMemberResourceLink>>
 type ResourceLinkInput = { resourceId: string; revision: string } | null
@@ -52,7 +52,7 @@ function makeRead(
     links.sam === undefined
       ? []
       : [{ ...makeMember('sam', 'Bruce Banner', links.sam), status: 'suspended' as const }]
-  const value: TeamDirectory = {
+  const value: TeamSnapshot = {
     signInTrackingEnabled: false,
     resourceCandidates: [
       { resourceId: 'r-bruce', label: 'Bruce Wayne' },
@@ -64,6 +64,8 @@ function makeRead(
       makeMember('bea', 'Barbara Gordon', links.bea),
       ...suspended,
     ],
+    invites: [],
+    admissionRequests: [],
   }
   return { kind: 'ok', status: 200, value }
 }
@@ -76,14 +78,9 @@ function controlRequests(initialRead = makeRead()) {
   const writes = holdCalls<LinkWrite>()
   const unlinks = holdCalls<UnlinkWrite>()
   const listMembers = vi
-    .spyOn(teamAccessApi, 'listMembers')
+    .spyOn(teamAccessApi, 'getTeam')
     .mockResolvedValueOnce(initialRead)
     .mockImplementation(() => new Promise((resolve) => reads.calls.push(resolve)))
-  vi.spyOn(teamAccessApi, 'listInvitations').mockResolvedValue({
-    kind: 'ok',
-    status: 200,
-    value: [],
-  })
   const setLink = vi
     .spyOn(teamAccessApi, 'setMemberResourceLink')
     .mockImplementation(() => new Promise((resolve) => writes.calls.push(resolve)))

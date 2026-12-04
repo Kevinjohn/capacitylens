@@ -74,6 +74,13 @@ describe('AuthProvider session check', () => {
       expect(fetchSpy).not.toHaveBeenCalled()
       await advance(1)
       expect(fetchSpy).toHaveBeenCalledOnce()
+      const requestedUrl = new URL(
+        fetchSpy.mock.calls[0]?.[0] instanceof Request
+          ? fetchSpy.mock.calls[0][0].url
+          : String(fetchSpy.mock.calls[0]?.[0] ?? ''),
+        window.location.origin
+      )
+      expect(requestedUrl.searchParams.get('includeCompanies')).toBe('0')
       await vi.waitFor(() => expect(session.revalidatePlanning).toHaveBeenCalledOnce())
 
       visibility = 'hidden'
@@ -108,6 +115,13 @@ describe('AuthProvider session check', () => {
         fire()
       })
       await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce())
+      const requestedUrl = new URL(
+        fetchSpy.mock.calls[0]?.[0] instanceof Request
+          ? fetchSpy.mock.calls[0][0].url
+          : String(fetchSpy.mock.calls[0]?.[0] ?? ''),
+        window.location.origin
+      )
+      expect(requestedUrl.searchParams.get('includeCompanies')).toBe('0')
       await vi.waitFor(() => expect(session.revalidatePlanning).toHaveBeenCalledOnce())
     } finally {
       session.unmountClient()

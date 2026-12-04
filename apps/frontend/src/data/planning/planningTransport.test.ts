@@ -120,7 +120,6 @@ const cases: Array<{ intent: PlanningIntent; restoration?: Restoration }> = [
       operation: 'timeOff.repeat',
       timeOff,
       repeat: { pattern: { kind: 'monthly-date' }, until: '2026-12-02' },
-      occurrenceIds: ['occurrence-2'],
     },
   },
   {
@@ -307,6 +306,7 @@ describe('generated planning transport', () => {
       companyId: 'wayne',
       revision: 5,
       content: 'unchanged',
+      gettingStartedDismissed: true,
       access: {
         actorId: 'bruce',
         effectiveActorId: 'bruce',
@@ -319,9 +319,33 @@ describe('generated planning transport', () => {
 
     const result = await transport.read(context, signal, { ifRevision: 5 })
 
-    expect(result).toMatchObject({ revision: 5, content: 'unchanged' })
+    expect(result).toMatchObject({
+      revision: 5,
+      content: 'unchanged',
+      gettingStartedDismissed: true,
+    })
     expect(result).not.toHaveProperty('data')
     expect(new URL(requests[0]?.url ?? '').searchParams.get('ifRevision')).toBe('5')
+  })
+
+  it('preserves a null gettingStartedDismissed flag on masquerade reads', async () => {
+    const { transport } = harness({
+      companyId: 'wayne',
+      revision: 5,
+      content: 'unchanged',
+      gettingStartedDismissed: null,
+      access: {
+        actorId: 'bruce',
+        effectiveActorId: 'diana',
+        role: 'editor',
+        canWrite: false,
+        canSeePrivateNames: false,
+        canSeeTimeOffNote: false,
+      },
+    })
+
+    const result = await transport.read(context, signal, { ifRevision: 5 })
+    expect(result.gettingStartedDismissed).toBeNull()
   })
 
   it.each(['undo', 'redo'] as const)(

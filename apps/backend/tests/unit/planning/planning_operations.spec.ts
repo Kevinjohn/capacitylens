@@ -349,7 +349,6 @@ test.group('planning operation contracts', () => {
           type: 'holiday',
         },
         repeat: { pattern: { kind: 'monthly-last-weekday' }, until: '2026-11-30' },
-        occurrenceIds: ['afc8a820-43fd-4a84-b98c-d42a8a46eb41'],
       },
     })
     const closure = await validateMutation({
@@ -382,7 +381,7 @@ test.group('planning operation contracts', () => {
     }
     if (timeOff.intent.operation === 'timeOff.repeat') {
       assert.deepEqual(timeOff.intent.repeat.pattern, { kind: 'monthly-last-weekday' })
-      assert.lengthOf(timeOff.intent.occurrenceIds, 1)
+      assert.notProperty(timeOff.intent, 'occurrenceIds')
     }
     assert.equal(closure.intent.operation, 'closure.create')
     await assert.rejects(() =>
@@ -498,12 +497,13 @@ test.group('planning operation contracts', () => {
     }
   })
 
-  test('malformed repeat ids fail as validation errors, not rule exceptions', async ({
+  test('malformed repeat intents fail as validation errors, not rule exceptions', async ({
     assert,
   }) => {
     for (const intent of [
-      { operation: 'timeOff.repeat', occurrenceIds: [null] },
-      { operation: 'timeOff.repeat', timeOff: null, occurrenceIds: [uuid] },
+      { operation: 'timeOff.repeat', timeOff: null },
+      { operation: 'timeOff.repeat', repeat: null },
+      { operation: 'timeOff.deleteGroup', ids: [null] },
     ]) {
       let error: unknown
       try {

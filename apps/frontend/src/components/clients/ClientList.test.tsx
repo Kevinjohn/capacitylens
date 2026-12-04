@@ -15,6 +15,7 @@ import {
   requireValue,
 } from '@/test/fixtures'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
+import { archiveRecovery } from '@capacitylens/shared/domain/lifecycle'
 import { AuthContext } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
 import { OwnerPermissions } from '@/test/ownerPermissions'
@@ -52,20 +53,17 @@ function TestProviders({ children }: { children: ReactNode }) {
 const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
   renderTestingLibrary(ui, { wrapper: TestProviders })
 
-function mockInactiveRead() {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => {
-      const data = structuredClone(useStore.getState().data)
-      const internal = buildInternalClient(DEFAULT_COMPANY_ID, '2026-01-01T00:00:00.000Z')
-      return Response.json({
-        data: {
-          ...data,
-          clients: [...data.clients.filter((client) => client.id !== internal.id), internal],
-        },
-      })
-    })
-  )
+function mockArchiveRead() {
+  archiveRequest.mockImplementation(async () => {
+    const data = structuredClone(useStore.getState().data)
+    const internal = buildInternalClient(DEFAULT_COMPANY_ID, '2026-01-01T00:00:00.000Z')
+    const fullData = {
+      ...data,
+      clients: [...data.clients.filter((client) => client.id !== internal.id), internal],
+    }
+    const role = useStore.getState().planning.access?.role ?? 'owner'
+    return { data: archiveRecovery(fullData, DEFAULT_COMPANY_ID, role) }
+  })
 }
 
 function setPlanningRole(role: 'owner' | 'editor') {
@@ -94,7 +92,7 @@ afterEach(() => vi.unstubAllGlobals())
 beforeEach(async () => {
   await resetStoreWithCompany()
   archiveRequest.mockReset()
-  mockInactiveRead()
+  mockArchiveRead()
 })
 
 describe('ClientList empty state', () => {

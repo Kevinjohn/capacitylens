@@ -1,4 +1,4 @@
-import { addDaysISO, countDaysInclusive } from './dateMath.js'
+import { addDaysISO, countDaysInclusive, MAX_ISO_DATE } from './dateMath.js'
 import { hasNoEffectiveWorkingDays } from './workingWeek.js'
 import type { EffectiveWorkingWeek } from './workingWeek.js'
 import { isValidISODate } from './isoDates.js'
@@ -32,6 +32,23 @@ export interface RepeatExpansionInput {
 }
 
 /**
+ * Verifies that every repeated occurrence from `baseDraft` and `startDates` fits the supported
+ * calendar domain without materialising draft records.
+ *
+ * @throws Error when the resolved resource does not match the draft or `startDates` does not begin
+ * with the draft's start date.
+ * @throws RangeError when a working-span mode receives an invalid `daysOver` value, has no
+ * effective working days, or an expanded range leaves the supported ISO-date domain.
+ */
+export function assertRepeatedAllocationSpans(
+  baseDraft: RepeatingAllocation,
+  startDates: readonly ISODate[],
+  context: RepeatExpansionInput
+): void {
+  resolveValidatedExpansion(baseDraft, startDates, context)
+}
+
+/**
  * Expand a validated allocation draft onto generated repeat starts.
  * The first result is the exact `baseDraft` object; later results change only the date range.
  *
@@ -45,6 +62,26 @@ export function buildRepeatedAllocationDrafts<T extends RepeatingAllocation>(
   startDates: readonly ISODate[],
   context: RepeatExpansionInput
 ): T[] {
+  const { calendarSpan, usesCalendarSpan, spanOptions } = resolveValidatedExpansion(
+    baseDraft,
+    startDates,
+    context
+  )
+
+  return startDates.map((generatedStart, index) => {
+    if (index === 0) return baseDraft
+    const projectedEnd = usesCalendarSpan
+      ? addDaysISO(generatedStart, calendarSpan - 1)
+      : endDateForSpan(generatedStart, context.daysOver, spanOptions)
+    return { ...baseDraft, startDate: generatedStart, endDate: projectedEnd }
+  })
+}
+
+function resolveValidatedExpansion(
+  baseDraft: RepeatingAllocation,
+  startDates: readonly ISODate[],
+  context: RepeatExpansionInput
+) {
   assertRepeatExpansion(baseDraft, startDates, context)
   const calendarSpan = countDaysInclusive(baseDraft.startDate, baseDraft.endDate)
   const usesCalendarSpan =
@@ -55,15 +92,14 @@ export function buildRepeatedAllocationDrafts<T extends RepeatingAllocation>(
       ? { ignoreWorkingDays: baseDraft.ignoreWorkingDays }
       : {}),
   }
-  assertProjectedSpans({ startDates, daysOver: context.daysOver, spanOptions, usesCalendarSpan })
-
-  return startDates.map((generatedStart, index) => {
-    if (index === 0) return baseDraft
-    const projectedEnd = usesCalendarSpan
-      ? addDaysISO(generatedStart, calendarSpan - 1)
-      : endDateForSpan(generatedStart, context.daysOver, spanOptions)
-    return { ...baseDraft, startDate: generatedStart, endDate: projectedEnd }
+  assertProjectedSpans({
+    startDates,
+    calendarSpan,
+    daysOver: context.daysOver,
+    spanOptions,
+    usesCalendarSpan,
   })
+  return { calendarSpan, usesCalendarSpan, spanOptions }
 }
 
 function assertRepeatExpansion(
@@ -103,6 +139,7 @@ function isValidWorkingSpan(daysOver: number): boolean {
 
 interface ValidateProjectedSpansInput {
   startDates: readonly ISODate[]
+  calendarSpan: number
   daysOver: number
   spanOptions: Parameters<typeof calculateMaxSpanDays>[1]
   usesCalendarSpan: boolean
@@ -110,11 +147,19 @@ interface ValidateProjectedSpansInput {
 
 function assertProjectedSpans({
   startDates,
+  calendarSpan,
   daysOver,
   spanOptions,
   usesCalendarSpan,
 }: ValidateProjectedSpansInput): void {
-  if (usesCalendarSpan) return
+  if (usesCalendarSpan) {
+    for (const generatedStart of startDates) {
+      if (!(calendarSpan <= countDaysInclusive(generatedStart, MAX_ISO_DATE))) {
+        throw new RangeError('A repeated span extends beyond the supported date range.')
+      }
+    }
+    return
+  }
   for (const generatedStart of startDates) {
     if (daysOver > calculateMaxSpanDays(generatedStart, spanOptions)) {
       throw new RangeError('A repeated working span extends beyond the supported date range.')

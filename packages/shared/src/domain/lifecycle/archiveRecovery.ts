@@ -1,6 +1,6 @@
 import type { Role } from '../../account/types.js'
 import type { AppData, AppDataKey } from '../../types/entities.js'
-import { canSeePrivateNames } from '../access.js'
+import { can, canSeePrivateNames } from '../access.js'
 import { redactPrivateName } from '../privateNames.js'
 import { inspectLifecycleAncestry } from './ancestry.js'
 import type { LifecycleAncestryRow } from './ancestry.js'
@@ -14,17 +14,29 @@ type ArchiveRecoveryState =
   | { archived: false; parent: ArchivedParent } // Hidden by a parent
   | { archived: true; parent: ArchivedParent } // Archived under a parent
 
-/** Identity-only archive discovery; deliberately excludes inactive entity details. */
+/**
+ * Role-projected archive discovery row. Editors receive identity fields only; roles with
+ * `members:manage` (Owner and Admin) also receive `detail` (job title) on resource rows.
+ */
 export type ArchiveRecoveryRow = { id: string; label: string } & ArchiveRecoveryState &
   (
-    | { entity: 'resources'; group: 'studio' | 'supplementary' | 'external' | 'placeholders' }
+    | {
+        entity: 'resources'
+        group: 'studio' | 'supplementary' | 'external' | 'placeholders'
+        /** Resource job title; included only for roles with `members:manage`. */
+        detail?: string
+      }
     | { entity: 'clients' | 'projects' | 'activities' }
   )
 /** A company-scoped list of recoverable identities. */
 export type ArchiveRecovery = { companyId: string; rows: ArchiveRecoveryRow[] }
 
-/** Project recoverable identities without exposing inactive details. */
+/**
+ * Project recoverable rows for `role`: Editors receive identities without inactive details, while
+ * roles with `members:manage` also receive each resource's job title as `detail`.
+ */
 export function archiveRecovery(data: AppData, companyId: string, role: Role): ArchiveRecovery {
+  const includeResourceDetail = can(role, 'members:manage')
   const indexes = new Map<AppDataKey, Map<string, LifecycleAncestryRow>>()
   for (const table of ['resources', 'clients', 'projects', 'activities', 'phases'] as const) {
     indexes.set(
@@ -86,7 +98,14 @@ export function archiveRecovery(data: AppData, companyId: string, role: Role): A
               : row.engagement === 'supplementary'
                 ? 'supplementary'
                 : 'studio'
-        rows.push({ ...identity, entity, group })
+        rows.push({
+          ...identity,
+          entity,
+          group,
+          ...(includeResourceDetail
+            ? { detail: typeof row.jobTitle === 'string' ? row.jobTitle : '' }
+            : {}),
+        })
       } else rows.push({ ...identity, entity })
     }
   }

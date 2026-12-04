@@ -13,7 +13,12 @@ export default class BootstrapController {
   }
 
   async show({ signIn, request, serialize }: HttpContext) {
-    const { companyId } = await request.validateUsing(showBootstrapValidator)
-    return serialize(await this.#bootstrap.read(signIn, companyId))
+    const { companyId, includeCompanies } = await request.validateUsing(showBootstrapValidator)
+    return serialize(
+      await this.#bootstrap.read(signIn, {
+        companyId,
+        includeCompanies: includeCompanies !== '0',
+      })
+    )
   }
 }

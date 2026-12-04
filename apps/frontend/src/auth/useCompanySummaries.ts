@@ -90,21 +90,6 @@ function reportCompanySummaryFailure(error: unknown): null {
   return null
 }
 
-/**
- * Reads whether this person owns the installation's only company, which is how a setup conflict
- * caused by another tab's success looks.
- *
- * @throws An `Error` whose message is safe to show when the directory cannot be read.
- */
-export async function readSoleCompanyOwnership(): Promise<boolean> {
-  const result = await requestApi('api.companies.index', {})
-  if (!result.ok) {
-    throw new Error('Could not verify company access. Refresh the page to try again.')
-  }
-  const companies = result.data.data
-  return companies.length === 1 && companies[0]?.role === 'owner'
-}
-
 /** Reads the validated company directory. Null means the read failed; only a genuine empty array means no companies. Mixed responses retain valid rows and log rejected entries. */
 export async function fetchCompanySummaries(requestOptions?: {
   signal?: AbortSignal

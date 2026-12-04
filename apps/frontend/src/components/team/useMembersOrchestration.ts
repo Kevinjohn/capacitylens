@@ -1,10 +1,9 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SetStateAction } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { api } from '@/api/queryClient'
-import { useQueryScope } from '@/api/useQueryScope'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { TeamInvitation, TeamMember as Member } from '@/account/teamAccessApi'
@@ -15,7 +14,7 @@ import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { useFieldError } from '@/hooks/useFieldError'
 import { useStore } from '@/store/useStore'
 import type { StoreState } from '@/store/types'
-import { admissionRequestsQueryKey, useTeamDirectory } from './useTeamDirectory'
+import { useTeamDirectory } from './useTeamDirectory'
 import { useMemberInvites } from './useMemberInvites'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
 import { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
@@ -144,6 +143,8 @@ interface MemberDirectoryStateInput {
   activeCompanyId: string | null
   enabled: boolean
   fail: ReturnType<typeof useFieldError>['fail']
+  clear: ReturnType<typeof useFieldError>['clear']
+  error: ReturnType<typeof useFieldError>['error']
   setNotice: StoreState['setNotice']
 }
 
@@ -160,6 +161,8 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
     enabled: input.enabled,
     activeCompanyId: input.activeCompanyId,
     fail: input.fail,
+    clear: input.clear,
+    error: input.error,
   })
   // One member or invitation action runs at a time; its busy flag drives the busy announcement.
   const memberOperation = useExclusiveOperation()
@@ -220,7 +223,6 @@ interface MemberMutationStateInput {
     | 'changeMemberRole'
     | 'changeMemberStatus'
     | 'decideAdmission'
-    | 'refreshAdmissionRequests'
   >
   navigate: (to: string) => void
 }
@@ -228,7 +230,7 @@ interface MemberMutationStateInput {
 function createMemberMutationState(input: MemberMutationStateInput) {
   const reconciliation = createMemberAccessReconciliation({
     ...input.directoryState.actionDependencies,
-    replaceAuthorizedDirectory: input.directoryState.replaceAuthorizedDirectory,
+    reconcileDirectory: input.directoryState.reconcileDirectory,
   })
   const actions = createMemberMutations({
     ...input.directoryState.actionDependencies,
@@ -265,6 +267,8 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     activeCompanyId,
     enabled,
     fail,
+    clear,
+    error,
     setNotice,
   })
   const viewState = useMemberViewState(directoryState.directory.kind)
@@ -292,8 +296,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
   const roleChange = useMutation(api.api.members.update.mutationOptions())
   const statusChange = useMutation(api.api.memberStatus.update.mutationOptions())
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
-  const queryClient = useQueryClient()
-  const requestsKey = admissionRequestsQueryKey(useQueryScope())
   const mutationState = createMemberMutationState({
     activeCompanyId,
     clear,
@@ -306,8 +308,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       changeMemberRole: roleChange.mutateAsync,
       changeMemberStatus: statusChange.mutateAsync,
       decideAdmission: admissionDecision.mutateAsync,
-      refreshAdmissionRequests: () =>
-        void queryClient.invalidateQueries({ queryKey: requestsKey, exact: true }),
     },
     navigate: (to) => void navigate(to),
   })

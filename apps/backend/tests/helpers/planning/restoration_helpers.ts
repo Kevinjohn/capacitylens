@@ -143,14 +143,23 @@ export async function consumedAt(groupId: string) {
   return row?.consumed_at
 }
 
-/** The allocation ids a receipt created, earliest start first; the server mints a repeat's later ids. */
-export function listCreatedAllocationIds(receipt: unknown): string[] {
+function listCreatedRowIds(receipt: unknown, entity: 'allocations' | 'timeOff'): string[] {
   const { changes } = receipt as {
     changes: { upserts: Array<{ entity: string; row: { id: string; startDate: string } }> }
   }
   return changes.upserts
-    .filter((change) => change.entity === 'allocations')
+    .filter((change) => change.entity === entity)
     .map((change) => change.row)
     .sort((left, right) => left.startDate.localeCompare(right.startDate))
     .map((row) => row.id)
+}
+
+/** The allocation ids a receipt created, earliest start first; the server mints a repeat's later ids. */
+export function listCreatedAllocationIds(receipt: unknown): string[] {
+  return listCreatedRowIds(receipt, 'allocations')
+}
+
+/** The time-off ids a receipt created, earliest start first; the server mints a repeat's later ids. */
+export function listCreatedTimeOffIds(receipt: unknown): string[] {
+  return listCreatedRowIds(receipt, 'timeOff')
 }

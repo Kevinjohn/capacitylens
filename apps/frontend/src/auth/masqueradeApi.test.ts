@@ -96,6 +96,7 @@ describe('masqueradeApi', () => {
 
   it.each([
     ['an empty company id', { companyId: '' }],
+    ['a non-string company name', { companyName: 42 }],
     ['an empty target user id', { targetUserId: '' }],
     ['an empty token', { token: '' }],
     ['an invalid timestamp', { startedAt: '2026-02-30T10:00:00.000Z' }],
@@ -138,6 +139,17 @@ describe('masqueradeApi', () => {
     await expect(masqueradeApi.start('a-studio', 'u-viewer')).rejects.toThrow(
       'The server returned an invalid masquerade state.'
     )
+  })
+
+  it('preserves an optional company name when supplied', async () => {
+    mocks.status.mockResolvedValueOnce(json({ ...activeStatus, companyName: 'Wayne Enterprises' }))
+    await expect(masqueradeApi.status()).resolves.toEqual({
+      ...activeStatus,
+      companyName: 'Wayne Enterprises',
+    })
+
+    mocks.status.mockResolvedValueOnce(json({ ...activeStatus, companyName: null }))
+    await expect(masqueradeApi.status()).resolves.toEqual({ ...activeStatus, companyName: null })
   })
 
   it('preserves an empty target name', async () => {

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
+import { archiveRecovery } from '@capacitylens/shared/domain/lifecycle'
 import { AuthContext } from '@/auth/authContext'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import { requireCreated } from '@/test/requireCreated'
@@ -55,11 +56,12 @@ function mockInactiveRead() {
     vi.fn(async () => {
       const data = structuredClone(useStore.getState().data)
       const internal = buildInternalClient(DEFAULT_COMPANY_ID, '2026-01-01T00:00:00.000Z')
+      const fullData = {
+        ...data,
+        clients: [...data.clients.filter((client) => client.id !== internal.id), internal],
+      }
       return Response.json({
-        data: {
-          ...data,
-          clients: [...data.clients.filter((client) => client.id !== internal.id), internal],
-        },
+        data: archiveRecovery(fullData, DEFAULT_COMPANY_ID, 'owner'),
       })
     })
   )

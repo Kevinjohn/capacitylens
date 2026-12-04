@@ -304,17 +304,7 @@ export const repeatPattern = () =>
 /** A repeat's pattern and its inclusive last start date; the server generates the occurrences. */
 export const repeatRange = () => vine.object({ pattern: repeatPattern(), until: calendarDate() })
 
-/** Later occurrence ids must differ from the id of the first occurrence, held in `property`. */
-export const occurrenceIdsExcludeFirst = (property: 'allocation' | 'timeOff') =>
-  vine.createRule((value, _options, field) => {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return
-    const { occurrenceIds } = value as { occurrenceIds?: unknown }
-    const first = (value as Record<string, unknown>)[property] as { id?: unknown } | undefined
-    if (!Array.isArray(occurrenceIds) || !occurrenceIds.includes(first?.id)) return
-    field.report('Entity IDs must be unique.', 'distinctIds', field)
-  })()
-
-export const uniqueArrayIds = (property: 'ids' | 'occurrenceIds') =>
+export const uniqueArrayIds = (property: 'ids') =>
   vine.createRule((value, _options, field) => {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return
     const ids = (value as Record<string, unknown>)[property]

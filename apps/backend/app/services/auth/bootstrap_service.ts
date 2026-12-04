@@ -9,6 +9,14 @@ import CompanySummaryTransformer, {
   type CompanySummary,
 } from '#transformers/company_summary_transformer'
 
+/** Options for composing the boot read. */
+export interface BootstrapReadOptions {
+  /** The company the page is in, so an active view-as mode reports it when it still holds there. */
+  companyId?: string
+  /** Whether to query the enterable company directory when every session gate is open. Defaults to true. */
+  includeCompanies?: boolean
+}
+
 /**
  * Composes initial browser boot state in one read: masquerade status and context proof,
  * signed-in session and admission gates, and the enterable company directory when admitted.
@@ -33,17 +41,22 @@ export class BootstrapService {
   }
 
   /**
-   * The session gates and, when they allow it, the enterable companies, in one limited
-   * transaction. The gates read the confirmed address and admission that `GET /companies` requires,
-   * under the same lock, so the listing needs no second transaction. `summaries` is `undefined`
-   * when a gate is closed.
+   * The session gates and, when requested and allowed by the gates, the enterable companies, in one
+   * limited transaction. The gates read the confirmed address and admission that `GET /companies`
+   * requires, under the same lock, so the listing needs no second transaction. `summaries` is
+   * `undefined` when a gate is closed or the directory is omitted.
    */
-  readSessionAndDirectory(signIn: RequestSignIn) {
+  readSessionAndDirectory(
+    signIn: RequestSignIn,
+    options?: Pick<BootstrapReadOptions, 'includeCompanies'>
+  ) {
+    const includeCompanies = options?.includeCompanies !== false
     return this.#currentActor.withActor(
       signIn,
       async ({ actor, trx }) => {
         const session = await this.#sessions.readSessionGates(actor, trx)
         const canListCompanies =
+          includeCompanies &&
           session.emailVerified &&
           session.admission.admitted &&
           !session.companySetupRequired &&
@@ -70,12 +83,15 @@ export class BootstrapService {
   }
 
   /**
-   * The boot state. `requestedCompanyId` is the company the page is in: an active view-as mode
+   * The boot state. `options.companyId` is the company the page is in: an active view-as mode
    * reports that company when it still holds there, as `GET /masquerade?companyId` does.
    */
-  async read(signIn: RequestSignIn, requestedCompanyId?: string) {
+  async read(signIn: RequestSignIn, options?: BootstrapReadOptions) {
     // An absent or no longer valid sign-in reads as null here.
     if (!(await this.#currentActor.getSignedInSession(signIn))) return this.#signedOutBootstrap()
+
+    const requestedCompanyId = options?.companyId
+    const includeCompanies = options?.includeCompanies !== false
 
     let masquerade: Awaited<ReturnType<MasqueradeControlService['readCurrentMasquerade']>>
     try {
@@ -100,7 +116,7 @@ export class BootstrapService {
 
     let read: Awaited<ReturnType<BootstrapService['readSessionAndDirectory']>>
     try {
-      read = await this.readSessionAndDirectory(signIn)
+      read = await this.readSessionAndDirectory(signIn, { includeCompanies })
     } catch (error) {
       if (error instanceof E_ACCOUNT_KIT_INVALID_SESSION) return this.#signedOutBootstrap()
       throw error
