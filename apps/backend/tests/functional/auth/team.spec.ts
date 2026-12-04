@@ -169,4 +169,16 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     underViewAs.assertStatus(403)
     assert.equal(firstError(underViewAs).code, 'E_MASQUERADE_ACTION_BLOCKED')
   })
+
+  test('refuses a database holding a second company', async ({ client, assert }) => {
+    const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
+    const owner = await User.findOrFail(ownerId)
+    const rivalId = await createIdentity('lex.luthor@luthor.example', { name: 'Lex Luthor' })
+    await createFixtureCompanyForOwner(rivalId, 'LexCorp', 'b-lexcorp')
+
+    const refused = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
+    refused.assertStatus(409)
+    assert.equal(firstError(refused).code, 'E_MULTIPLE_COMPANIES')
+  })
 })
