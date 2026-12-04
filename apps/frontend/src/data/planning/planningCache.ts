@@ -1,6 +1,7 @@
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
+import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import type { PlanningIntent, PlanningMutationSuccess } from '@/api/planningContracts'
 import type {
   PlanningCacheState,
@@ -107,6 +108,8 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   // The newest read: a read it supersedes is aborted and resolves with its outcome.
   let latestRead: Promise<boolean> | null = null
   let readController: AbortController | null = null
+  // When the held company `today` was read, so a write after the company's midnight reads it again.
+  let todayReadAt: number | null = null
   let attempt: {
     pending: PlanningPendingMutation
     draft: PlanningDraft
@@ -135,6 +138,14 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   const finishRequest = (controller: AbortController) => controllers.delete(controller)
   const isCurrent = (capturedGeneration: number, context: PlanningSessionScope) =>
     generation === capturedGeneration && isSameContext(store.getState().planning.context, context)
+  /** Whether the company's calendar date is still the one it was when `today` was last read. */
+  const isTodayCurrent = (state: PlanningCacheState): boolean => {
+    if (todayReadAt === null) return false
+    const company = state.data.companies.find((row) => row.id === state.planning.context?.companyId)
+    // The server reads a company without a stored zone in Etc/GMT (company_today.ts).
+    const timeZone = company?.timezone ?? 'Etc/GMT'
+    return resolveCalendarToday(timeZone, todayReadAt).date === resolveCalendarToday(timeZone).date
+  }
 
   function setContext(context: PlanningSessionScope | null): void {
     const frozenContext = context
@@ -192,6 +203,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       attempt = null
       historyId = createHistoryId()
       abortAll()
+      todayReadAt = older ? null : Date.now()
       store.setState(() => ({
         data: older || snapshot.content === 'unchanged' ? createEmptyAppData() : snapshot.data,
         planning: {
@@ -232,6 +244,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       ? { canUndo: snapshot.history.canUndo, canRedo: snapshot.history.canRedo }
       : buildEmptyHistory()
     if (acknowledged) attempt = null
+    todayReadAt = Date.now()
     const phaseAfterRead = (phase: PlanningPhase): PlanningPhase => {
       if (acknowledged) return { kind: 'ready', lastWrite: acknowledged }
       // A write keeps waiting for its own read; this read's start already cleared any read error.
@@ -505,15 +518,16 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       )
     }
     // A contiguous receipt that carries the page's updated history finalizes the write without an
-    // extra read, unless it updated company settings (whose timezone can change the server's
-    // `today`, which only reads report). Supersede any older in-flight read so it cannot land
-    // after the revision advances.
+    // extra read, unless the server's `today`, which only reads report, may have moved: company
+    // settings changed (their timezone) or the company's date passed midnight since the last read.
+    // Abort any in-flight read so it cannot land after the revision advances.
     const updatesCompany = receipt.changes.upserts.some((upsert) => upsert.entity === 'companies')
     if (
       isCurrent(draft.generation, draft.context) &&
       store.getState().planning.revision === receipt.revision - 1 &&
       receipt.history !== undefined &&
-      !updatesCompany
+      !updatesCompany &&
+      isTodayCurrent(store.getState())
     ) {
       const nextHistory: PlanningHistory = {
         canUndo: receipt.history.canUndo,

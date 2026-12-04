@@ -308,6 +308,40 @@ describe('planning cache', () => {
     expect(h.read).toHaveBeenCalledTimes(readsBefore)
   })
 
+  it("reads again after a write once the company's date has passed midnight", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-06-03T23:59:00.000Z'))
+      const read = vi.fn<PlanningTransport['read']>()
+      const execute = vi.fn<PlanningTransport['execute']>(async (_context, execution) =>
+        makeReceipt(execution.mutationId, 2, { history: { canUndo: true, canRedo: false } })
+      )
+      const h = createHarness({ execute, read })
+      h.cache.setContext(context)
+      await h.readSnapshot({
+        revision: 1,
+        access: makePlanningAccess(),
+        data: makeCanonicalData({ timezone: 'Etc/GMT' }),
+        today: companyToday,
+      })
+      const readsBefore = h.read.mock.calls.length
+      vi.setSystemTime(new Date('2026-06-04T00:01:00.000Z'))
+      read.mockResolvedValueOnce({
+        content: 'unchanged',
+        revision: 2,
+        access: makePlanningAccess(),
+        today: '2026-06-04',
+      })
+
+      await h.cache.execute(h.cache.begin(), intent)
+
+      expect(h.read).toHaveBeenCalledTimes(readsBefore + 1)
+      expect(h.state().planning).toMatchObject({ revision: 2, today: '2026-06-04' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('rejects a receipt with malformed history as unconfirmed and refreshes', async () => {
     const read = vi.fn<PlanningTransport['read']>()
     const execute = vi.fn<PlanningTransport['execute']>(
