@@ -32,6 +32,19 @@ function asProductRefusal(error: unknown) {
   return error
 }
 
+/** The admission queue statuses displayed on Team & access, pending requests first. */
+export const ADMISSION_QUEUE_STATUSES = ['pending', 'rejected', 'revoked'] as const
+export type AdmissionQueueStatus = (typeof ADMISSION_QUEUE_STATUSES)[number]
+
+/** A projected admission queue entry returned by the combined Team & access read. */
+export interface TeamAdmissionRequest {
+  userId: string
+  email: string
+  requestedAt: string | null
+  invitedRole: string | null
+  approval: AdmissionQueueStatus
+}
+
 /** Owner and Admin admission decisions and the queue they decide, applied through Account Admission. */
 @inject()
 export class AdmissionDecisionService {
@@ -123,5 +136,40 @@ export class AdmissionDecisionService {
     } catch (error) {
       throw asProductRefusal(error)
     }
+  }
+
+  /** Every pending, declined and revoked admission request, pending people first. */
+  async listAllRequests(input: {
+    actorId: string | number
+    /** The caller's sign-in, rechecked live inside each page read. */
+    current: CurrentAccountInput
+  }): Promise<TeamAdmissionRequest[]> {
+    const requestsByUserId = new Map<string, TeamAdmissionRequest>()
+    for (const status of ADMISSION_QUEUE_STATUSES) {
+      let cursor: string | undefined
+      do {
+        const page = await this.listRequests({
+          actorId: input.actorId,
+          current: input.current,
+          status,
+          cursor,
+          limit: 100,
+        })
+        for (const item of page.items) {
+          const userId = String(item.userId)
+          // Keep one entry per user if a concurrent decision moves a row between status scans.
+          requestsByUserId.delete(userId)
+          requestsByUserId.set(userId, {
+            userId,
+            email: item.email,
+            requestedAt: item.requestedAt,
+            invitedRole: item.invitation?.role ?? null,
+            approval: status,
+          })
+        }
+        cursor = page.nextCursor ?? undefined
+      } while (cursor)
+    }
+    return [...requestsByUserId.values()]
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, scopedRouteQuery } from '@/api/queryClient'
+import { api } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
 import { isRole } from '@capacitylens/shared/account/types'
 import { m } from '@/i18n'
@@ -9,18 +9,8 @@ import type { AdmissionRequest } from '@/account/teamAccessApi'
 import { resolveRoleLabel } from '@/lib/accessCopy'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { teamMembersQueryKey } from './useTeamDirectory'
-
-async function fetchRequests(signal: AbortSignal): Promise<AdmissionRequest[]> {
-  try {
-    const result = await teamAccessApi.listAdmissionRequests(signal)
-    if (result.kind === 'ok') return result.value
-  } catch (failure) {
-    if (!signal.aborted) console.warn('AdmissionRequestsPanel: listing failed', failure)
-    throw failure
-  }
-  throw new Error('The admission requests could not be listed.')
-}
+import { useStore } from '@/store/useStore'
+import { teamQueryOptions } from './useTeamDirectory'
 
 /**
  * Lists people waiting for admission and lets an Owner or Admin approve or decline each one. Declined
@@ -29,12 +19,8 @@ async function fetchRequests(signal: AbortSignal): Promise<AdmissionRequest[]> {
 export function AdmissionRequestsPanel({ companyId }: { companyId: string | null }) {
   const scope = useQueryScope()
   const queryClient = useQueryClient()
-  const options = scopedRouteQuery(
-    api.api.admissionRequests.index.queryOptions(),
-    scope,
-    ({ signal }) => fetchRequests(signal),
-    { retry: false, refetchOnWindowFocus: false }
-  )
+  const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
+  const options = teamQueryOptions(scope, companyId, companyId !== null && !masqueradeActive)
   const queryKey = options.queryKey
   const query = useQuery(options)
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
@@ -54,7 +40,7 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       ? ({ kind: 'loading' } as const)
       : ({ kind: 'failed' } as const)
     : query.data
-      ? ({ kind: 'ready', requests: query.data } as const)
+      ? ({ kind: 'ready', requests: query.data.admissionRequests } as const)
       : ({ kind: 'loading' } as const)
 
   const decide = async (request: AdmissionRequest, decision: 'approve' | 'reject') => {
@@ -70,16 +56,8 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       if (result.kind !== 'ok') {
         setError(resolveRefusalMessage(result, m.settings_admission_failed()))
       }
-      // An approval grants the membership, so the Members list gains the person at once.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey, exact: true }),
-        decision === 'approve' &&
-          result.kind === 'ok' &&
-          queryClient.invalidateQueries({
-            queryKey: teamMembersQueryKey(scope, companyId),
-            exact: true,
-          }),
-      ])
+      // The team query holds both admission requests and members, so one refresh updates both.
+      await queryClient.invalidateQueries({ queryKey, exact: true })
     } catch (failure) {
       if (!live.current) return
       console.warn('AdmissionRequestsPanel: decision failed', failure)

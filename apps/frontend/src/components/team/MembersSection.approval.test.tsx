@@ -41,7 +41,7 @@ const decisionPath = (userId: string) => `/api/v1/admission/requests/${userId}/d
 function statefulApi(member: RawMember) {
   let current = member
   return fakeApiFetch((path, request) => {
-    if (request.method === 'GET' && path.endsWith('/members')) {
+    if (request.method === 'GET' && path.endsWith('/team')) {
       return jsonResponse({
         data: {
           signInTrackingEnabled: false,
@@ -50,11 +50,10 @@ function statefulApi(member: RawMember) {
             makeRawMember(current),
           ],
           resourceCandidates: [],
+          invites: [],
+          admissionRequests: [],
         },
       })
-    }
-    if (request.method === 'GET' && path.endsWith('/invitations')) {
-      return jsonResponse({ data: { invites: [] } })
     }
     if (request.method === 'POST' && path === decisionPath(current.userId)) {
       current = { ...current, needsApproval: false }
@@ -94,9 +93,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
       needsApproval: true,
     })
     vi.stubGlobal('fetch', fetchMock)
-    const listRequests = vi
-      .spyOn(teamAccessApi, 'listAdmissionRequests')
-      .mockResolvedValue({ kind: 'ok', status: 200, value: [] })
+    const getTeam = vi.spyOn(teamAccessApi, 'getTeam')
     renderWithRequestsPanel()
 
     const row = await waitForMemberRow(/clark@x\.io/)
@@ -104,7 +101,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     expect(within(row).getByTestId('member-status')).toHaveTextContent(
       m.settings_member_status_needs_approval()
     )
-    await waitFor(() => expect(listRequests).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(1))
 
     await user.click(within(row).getByRole('button', { name: /^Approve access for Clark Kent/ }))
 
@@ -125,7 +122,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
       expect(within(refreshed).queryByTestId('member-status')).not.toBeInTheDocument()
     )
     expect(within(refreshed).queryByTestId('member-approve-access')).not.toBeInTheDocument()
-    await waitFor(() => expect(listRequests).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2))
   })
 
   it('reports a refused approval the way Waiting for approval does', async () => {

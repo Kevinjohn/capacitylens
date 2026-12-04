@@ -62,13 +62,13 @@ describe('named lifecycle actions', () => {
     const scope = { userId: 'bruce', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
     const params = { params: { companyId: DEFAULT_COMPANY_ID } }
     const archive = buildScopeQueryKey(scope, api.api.planningArchive.show.queryKey(params))
-    const members = buildScopeQueryKey(scope, api.api.members.index.queryKey(params))
-    for (const key of [archive, members]) queryCache.setQueryData(key, 'cached')
+    const team = buildScopeQueryKey(scope, api.api.team.show.queryKey(params))
+    for (const key of [archive, team]) queryCache.setQueryData(key, 'cached')
     const { result } = renderHook(() => useLifecycleOperations(), { wrapper })
     await act(async () => result.current.archive('clients', 'c-1'))
     const stale = (key: readonly unknown[]) => queryCache.getQueryState(key)?.isInvalidated
     expect(stale(archive)).toBe(true)
-    expect(stale(members)).toBe(false)
+    expect(stale(team)).toBe(false)
   })
 
   it('reports what the server says a client archive hid', async () => {

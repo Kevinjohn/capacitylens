@@ -41,8 +41,8 @@ sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
 ```
 
 If nginx serves the site from a copy of `packaging/release/capacitylens.nginx.conf`, compare that
-copy with the new tag's file and copy over any changed `location` blocks before starting the
-service. Upgrades never replace it.
+copy with the new tag's file and copy over everything that changed, the `map` block above the
+servers as well as the `location` blocks, before starting the service. Upgrades never replace it.
 
 For a database that already has tables, `app:upgrade` delegates to SQLite Backup's
 `db:upgrade --no-schema-generate`. The package writes and verifies an online pre-upgrade backup and

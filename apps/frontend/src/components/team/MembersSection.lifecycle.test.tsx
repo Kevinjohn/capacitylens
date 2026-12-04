@@ -411,7 +411,9 @@ describe('MembersSection — member lifecycle', () => {
     expect(mutations).toHaveLength(1)
     expect(mutations[0]?.path).toContain('/status')
     requireCallback(release, 'the pending member mutation release callback')()
-    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(3))
+    await waitFor(() =>
+      expect(fetchMock.requests.filter((request) => request.method === 'GET')).toHaveLength(2)
+    )
   })
   it('reconciles an uncertain Resource link and invalidates derived pictures', async () => {
     const user = userEvent.setup()
@@ -438,7 +440,7 @@ describe('MembersSection — member lifecycle', () => {
       await within(dialog).findByText(m.settings_member_resource_unknown())
     ).toBeInTheDocument()
     expect(
-      fetchMock.requests.filter((request) => request.path.includes('/members')).length
+      fetchMock.requests.filter((request) => request.path.endsWith('/team')).length
     ).toBeGreaterThan(1)
   })
 
@@ -492,9 +494,10 @@ describe('MembersSection — member lifecycle', () => {
         { userId: 'ed', role: 'editor', name: 'Clark Kent' },
       ],
       {
-        'GET /members': () =>
+        'GET /team': () =>
           jsonResponse({
             data: {
+              signInTrackingEnabled: false,
               members: [
                 makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
                 makeRawMember({
@@ -512,6 +515,8 @@ describe('MembersSection — member lifecycle', () => {
                 }),
               ],
               resourceCandidates: [{ resourceId: resource.id, label: 'Bruce Wayne' }],
+              invites: [],
+              admissionRequests: [],
             },
           }),
         'PUT /members/ed/resource-link': () => {
@@ -569,9 +574,7 @@ describe('MembersSection — member lifecycle', () => {
         })
       )
     )
-    expect(fetchMock.requests.filter((request) => request.path.endsWith('/members'))).toHaveLength(
-      2
-    )
+    expect(fetchMock.requests.filter((request) => request.path.endsWith('/team'))).toHaveLength(2)
   })
 
   // The server authorizes candidates; the Resources list only orders them. A candidate the client
@@ -599,7 +602,7 @@ describe('MembersSection — member lifecycle', () => {
         },
       ],
       {
-        'GET /members': () =>
+        'GET /team': () =>
           jsonResponse({
             data: {
               signInTrackingEnabled: false,
@@ -622,6 +625,8 @@ describe('MembersSection — member lifecycle', () => {
                 { resourceId: diana.id, label: 'Diana Prince' },
                 { resourceId: bruce.id, label: 'Bruce Wayne' },
               ],
+              invites: [],
+              admissionRequests: [],
             },
           }),
       }

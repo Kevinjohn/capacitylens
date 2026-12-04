@@ -4,21 +4,27 @@ import type { InvitationRole, MembershipStatus } from '@capacitylens/shared/acco
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { Route } from '@capacitylens/backend/registry'
 import { requestApi, requestMutation } from '@/api/queryClient'
-import type { ApiResult, RouteMutation } from '@/api/queryClient'
+import type { RouteMutation } from '@/api/queryClient'
 import { readApiFailure } from '@/api/productHttpError'
 import { readOperationResult, readResult } from './accessResult'
 import type { TeamAccessResult } from './accessResult'
-import type { TeamDirectory, TeamInvitation, AdmissionRequest } from './teamAccessTypes'
+import type { AdmissionRequest, TeamInvitation, TeamSnapshot } from './teamAccessTypes'
 
 export { resolveRefusalMessage, type TeamAccessResult } from './accessResult'
-export type { TeamMember, TeamDirectory, TeamInvitation, AdmissionRequest } from './teamAccessTypes'
+export type {
+  TeamMember,
+  TeamDirectory,
+  TeamInvitation,
+  AdmissionRequest,
+  TeamSnapshot,
+} from './teamAccessTypes'
 export type { OwnershipTransferReceipt } from '@capacitylens/shared/account/types'
 
 const acceptNoContent = (): true => true
 
 const withSignal = (signal: AbortSignal | undefined) => (signal ? { signal } : {})
 
-type InvitationRow = Route.Response<'api.invitations.index'>['data']['invites'][number]
+type InvitationRow = Route.Response<'api.team.show'>['data']['invites'][number]
 
 // An owner is never invited, and a pending invitation always carries its dates.
 function toInvitation({
@@ -32,25 +38,29 @@ function toInvitation({
   return [{ id: String(id), role, preauthEmail, expiresAt, createdAt }]
 }
 
-/** The admission records an Owner or Admin can act on; approved people are managed as members. */
-type AdmissionStatus = AdmissionRequest['approval']
-
-type AdmissionPage = { requests: AdmissionRequest[]; nextCursor: string | null }
-
 /**
  * Typed requests for team and access administration. Each write takes the `mutateAsync` of its
  * route's `useMutation(api.<route>.mutationOptions())` and reads the answer.
  */
 export const teamAccessApi = {
-  async listMembers(
-    companyId: string,
-    signal?: AbortSignal
-  ): Promise<TeamAccessResult<TeamDirectory>> {
-    const result = await requestApi('api.members.index', {
+  async getTeam(companyId: string, signal?: AbortSignal): Promise<TeamAccessResult<TeamSnapshot>> {
+    const result = await requestApi('api.team.show', {
       params: { companyId },
       ...withSignal(signal),
     })
-    return readResult(result, ({ data }) => data)
+    return readResult(result, ({ data }) => ({
+      members: data.members,
+      signInTrackingEnabled: data.signInTrackingEnabled,
+      resourceCandidates: data.resourceCandidates,
+      invites: data.invites.flatMap(toInvitation),
+      admissionRequests: data.admissionRequests.map((item): AdmissionRequest => ({
+        userId: String(item.userId),
+        email: item.email,
+        requestedAt: item.requestedAt,
+        invitedRole: item.invitedRole,
+        approval: item.approval,
+      })),
+    }))
   },
 
   async setMemberSignInTracking(
@@ -68,17 +78,6 @@ export const teamAccessApi = {
       body: { enabled },
     })
     return readResult(result, ({ data }) => data.enabled)
-  },
-
-  async listInvitations(
-    companyId: string,
-    signal?: AbortSignal
-  ): Promise<TeamAccessResult<TeamInvitation[]>> {
-    const result = await requestApi('api.invitations.index', {
-      params: { companyId },
-      ...withSignal(signal),
-    })
-    return readResult(result, ({ data }) => data.invites.flatMap(toInvitation))
   },
 
   async changeMemberRole(
@@ -190,39 +189,6 @@ export const teamAccessApi = {
       params: { companyId, id: invitationId },
     })
     return readResult(result, ({ data }) => ({ emailed: data.emailed }))
-  },
-
-  /** Every pending, declined and revoked record, read page by page; pending people come first. */
-  async listAdmissionRequests(signal?: AbortSignal): Promise<TeamAccessResult<AdmissionRequest[]>> {
-    const requests: AdmissionRequest[] = []
-    for (const status of ['pending', 'rejected', 'revoked'] as const satisfies AdmissionStatus[]) {
-      let cursor: string | null = null
-      do {
-        const result: ApiResult<Route.Response<'api.admission_requests.index'>> = await requestApi(
-          'api.admission_requests.index',
-          {
-            query: { status, ...(cursor ? { cursor } : {}) },
-            ...withSignal(signal),
-          }
-        )
-        // Cancellation can arrive during decoding; another cursor or status must not start.
-        signal?.throwIfAborted()
-        const page: TeamAccessResult<AdmissionPage> = readResult(result, ({ data, metadata }) => ({
-          requests: data.map((item): AdmissionRequest => ({
-            userId: String(item.userId),
-            email: item.email,
-            requestedAt: item.requestedAt,
-            invitedRole: item.invitation?.role ?? null,
-            approval: status,
-          })),
-          nextCursor: 'nextCursor' in metadata ? metadata.nextCursor : null,
-        }))
-        if (page.kind !== 'ok') return page
-        requests.push(...page.value.requests)
-        cursor = page.value.nextCursor
-      } while (cursor)
-    }
-    return { kind: 'ok', status: 200, value: requests }
   },
 
   async decideAdmission(

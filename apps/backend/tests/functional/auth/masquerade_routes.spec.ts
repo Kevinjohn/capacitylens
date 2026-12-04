@@ -46,6 +46,7 @@ test.group('view-as route classification', () => {
     'GET,HEAD /api/v1/companies/:companyId/getting-started [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/companies/:companyId/members [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/companies/:companyId/invitations [BUSINESS READ] (sensitive)',
+    'GET,HEAD /api/v1/companies/:companyId/team [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/admission [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/admission/requests [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/diagnostics [BUSINESS READ] (sensitive)',

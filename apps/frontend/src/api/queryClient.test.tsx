@@ -299,14 +299,14 @@ describe('generated route queries', () => {
   it('marks only the archive read stale', async () => {
     const cache = new QueryClient()
     const archive = archiveRead().queryKey
-    const members = buildScopeQueryKey(
+    const team = buildScopeQueryKey(
       scope,
-      api.api.members.index.queryKey({ params: { companyId: 'wayne' } })
+      api.api.team.show.queryKey({ params: { companyId: 'wayne' } })
     )
-    for (const key of [archive, members]) cache.setQueryData(key, 'cached')
+    for (const key of [archive, team]) cache.setQueryData(key, 'cached')
     await invalidateInactiveReads(cache)
     const stale = (key: readonly unknown[]) => cache.getQueryState(key)?.isInvalidated
-    expect([stale(archive), stale(members)]).toEqual([true, false])
+    expect([stale(archive), stale(team)]).toEqual([true, false])
   })
 })
 
