@@ -55,6 +55,9 @@ const contracts: Record<string, BodyContract> = {
   'api.password.update': {
     body: () => ({ currentPassword: password, newPassword: password }),
   },
+  'api.account.update': {
+    body: () => ({ name: 'Clark Kent' }),
+  },
   'api.account.destroy': {
     body: () => ({ currentPassword: password }),
   },

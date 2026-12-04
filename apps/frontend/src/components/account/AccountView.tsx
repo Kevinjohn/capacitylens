@@ -42,12 +42,13 @@ function EmailCell({ email }: { email: string | undefined }) {
   )
 }
 
+type AccountDialog = SecurityDialog | 'name'
+
 /** Renders the signed-in person's identity and personal security controls outside company data. */
 export function AccountView() {
   const auth = useAuth()
   const { name, email, imageUrl } = resolveIdentity(auth)
-  const [activeDialog, setActiveDialog] = useState<SecurityDialog>('none')
-  const [editingName, setEditingName] = useState(false)
+  const [activeDialog, setActiveDialog] = useState<AccountDialog>('none')
 
   return (
     <ListPage title={m.account_title()} wide>
@@ -93,7 +94,7 @@ export function AccountView() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => setEditingName(true)}
+                        onClick={() => setActiveDialog('name')}
                       >
                         {m.account_edit_name()}
                       </Button>
@@ -124,11 +125,14 @@ export function AccountView() {
             </table>
           </div>
         </SettingsSection>
-        <SecuritySection activeDialog={activeDialog} onClose={() => setActiveDialog('none')} />
-        {editingName && (
+        <SecuritySection
+          activeDialog={activeDialog === 'name' ? 'none' : activeDialog}
+          onClose={() => setActiveDialog('none')}
+        />
+        {activeDialog === 'name' && (
           <EditDisplayNameDialog
             currentName={auth.user?.name ?? ''}
-            onClose={() => setEditingName(false)}
+            onClose={() => setActiveDialog('none')}
             onUpdated={auth.refreshAuth}
           />
         )}

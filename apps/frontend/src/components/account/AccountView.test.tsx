@@ -193,4 +193,38 @@ describe('AccountView', () => {
     expect(screen.getByRole('dialog', { name: 'Edit display name' })).toBeInTheDocument()
     expect(refreshAuth).not.toHaveBeenCalled()
   })
+
+  it('prevents dismissal and editing while a display-name save is in flight', async () => {
+    const user = userEvent.setup()
+    let resolveUpdate!: (value: {
+      data: { ok: boolean; name: string; changed: boolean; emailed: boolean }
+      error: null
+    }) => void
+    vi.spyOn(authApi, 'updateAccount').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUpdate = resolve
+        })
+    )
+
+    renderAccount()
+    await user.click(screen.getByRole('button', { name: 'Edit name' }))
+
+    const input = screen.getByLabelText(/Display name/)
+    fireEvent.change(input, { target: { value: 'Wonder Woman' } })
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(input).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('dialog', { name: 'Edit display name' })).toBeInTheDocument()
+
+    resolveUpdate({
+      data: { ok: true, name: 'Wonder Woman', changed: true, emailed: true },
+      error: null,
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Edit display name' })).not.toBeInTheDocument()
+    })
+  })
 })

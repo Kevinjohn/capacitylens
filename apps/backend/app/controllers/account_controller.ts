@@ -1,10 +1,8 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import db from '@adonisjs/lucid/services/db'
 import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import AccountDeletionCommittedException from '#exceptions/account_deletion_committed_exception'
-import User from '#models/user'
 import { AccountNameNotificationService } from '#services/account_kit/account_name_notification_service'
 import { AccountRequestService } from '#services/account_kit/account_request_service'
 import { deleteAccountValidator, updateAccountValidator } from '#validators/account'
@@ -25,23 +23,9 @@ export default class AccountController {
 
   /** Updates the signed-in identity's display name and sends a best-effort confirmation email. */
   async update({ auth, request, logger, serialize }: HttpContext) {
-    const { name } = await request.validateUsing(updateAccountValidator, {
-      data: request.body(),
-    })
+    const { name } = await request.validateUsing(updateAccountValidator)
     const input = await auth.use('web').current()
-    const outcome = await db.transaction(async (trx) => {
-      const user = await User.query({ client: trx })
-        .where('id', input.userId)
-        .forUpdate()
-        .firstOrFail()
-      const previousName = user.displayName
-      if (previousName === name) {
-        return { changed: false, email: user.email, previousName, name }
-      }
-      user.displayName = name
-      await user.useTransaction(trx).save()
-      return { changed: true, email: user.email, previousName, name }
-    })
+    const outcome = await this.#accountRequests.updateDisplayName(input, name)
     const { emailed } =
       outcome.changed && outcome.email
         ? await this.#nameNotifications.notifyNameChanged(
