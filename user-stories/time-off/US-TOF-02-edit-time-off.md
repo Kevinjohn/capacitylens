@@ -10,6 +10,8 @@ As an Editor, I want to edit one time-off entry so that its dates and type stay 
 
 ## Acceptance criteria
 
+A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** and keeps the form open.
+
 | Field    | Control    | Required/default/conditions                                                                                                                                                                    |
 | -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Resource | Select     | Required. Prefilled with saved resource. Active people and enabled placeholders are available. A selected active placeholder is retained if its feature is off. External parties are excluded. |

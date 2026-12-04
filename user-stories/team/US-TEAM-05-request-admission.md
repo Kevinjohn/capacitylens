@@ -40,7 +40,7 @@ flowchart TD
   state -->|No| buttons["Offer Check again, and Ask for access only before request"]
   buttons -->|Ask for access| send["authApi.requestAdmission calls AdmissionRequestsController.store on the limited route"]
   send --> kit["Account Admission checks the session and admission state in its transaction and records an eligible request"]
-  kit -->|Accepted| refresh["AuthProvider onRefresh checks the session in report-error mode"]
+  kit -->|Accepted| refresh["AuthProvider onRefresh checks GET /api/v1/bootstrap through fetchBootstrapAuthStatus in report-error mode"]
   kit -->|Refused| error["Show request error"]
   send -->|Request failed| error
   buttons -->|Check again| refresh
@@ -49,4 +49,4 @@ flowchart TD
 
 See [Join after admission](../account/US-ACCOUNT-09-limited-access.md#code-flow) for the session gates and membership write.
 
-**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L89)
+**Code references:** [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L306) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../apps/backend/app/services/auth/bootstrap_service.ts#L90) · [admission.ts](../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L89)

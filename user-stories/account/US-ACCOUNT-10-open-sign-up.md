@@ -41,9 +41,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  read["SessionService.readSession answers a signed-out caller with SignInRequiredException"] -->|Open sign-up on, mail configured, identity and company exist| flag["allowOpenSignUp: true in the 401 details"]
-  read -->|Any condition missing| none["No allowOpenSignUp; SignInScreen offers no sign-up"]
-  flag --> parse["parseSignInResult sets allowOpenSignUp; SignInGate passes it to SignInScreen"]
+  bootstrap["AuthProvider calls fetchBootstrapAuthStatus for GET /api/v1/bootstrap"] --> signedOut["BootstrapService.read returns signed-out bootstrap options"]
+  signedOut --> options["SessionService.readSignInScreenOptions reads open-sign-up policy, mail, first-identity and company conditions"]
+  options -->|All conditions pass| flag["Bootstrap returns allowOpenSignUp: true"]
+  options -->|Any condition missing| none["No allowOpenSignUp; SignInScreen offers no sign-up"]
+  flag --> parse["fetchBootstrapAuthStatus parses allowOpenSignUp; AuthProvider passes it to SignInScreen"]
   parse --> toggle["ModeToggle switches SignInView to SignUpForm when needsSetup is false"]
   toggle --> check["describeSignUpError checks name and address in the browser"]
   check -->|Invalid| inline["FieldError shows the message"]
@@ -63,4 +65,4 @@ flowchart TD
 
 No session is created. See [Confirm my email address](US-ACCOUNT-07-confirm-email.md#code-flow) for the password the link sets, and [Account admission](../REFERENCE.md#account-admission) for what follows sign-in.
 
-**Code references:** [session_service.ts](../../apps/backend/app/services/auth/session_service.ts#L89) · [sign_in_required_exception.ts](../../apps/backend/app/exceptions/sign_in_required_exception.ts#L32) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L47) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L211) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L98) · [ModeToggle](../../apps/frontend/src/auth/SignInScreen.tsx#L134) · [SignUpForm.tsx](../../apps/frontend/src/auth/SignUpForm.tsx#L25) · [authApi.ts](../../apps/frontend/src/auth/authApi.ts#L78) · [auth routes](../../apps/backend/start/routes/auth.ts#L16) · [new_account_controller.ts](../../apps/backend/app/controllers/new_account_controller.ts#L38) · [new_account.ts](../../apps/backend/app/validators/new_account.ts#L15) · [AccountRequestService.registerAccount](../../apps/backend/app/services/account_kit/account_request_service.ts#L69) · [open_sign_up.spec.ts](../../apps/backend/tests/functional/auth/open_sign_up.spec.ts#L119)
+**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService signed-out response](../../apps/backend/app/services/auth/bootstrap_service.ts#L60) · [SessionService.readSignInScreenOptions](../../apps/backend/app/services/auth/session_service.ts#L100) · [authResponse.ts](../../apps/frontend/src/auth/authResponse.ts#L47) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L211) · [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L98) · [ModeToggle](../../apps/frontend/src/auth/SignInScreen.tsx#L134) · [SignUpForm.tsx](../../apps/frontend/src/auth/SignUpForm.tsx#L25) · [authApi.ts](../../apps/frontend/src/auth/authApi.ts#L78) · [auth routes](../../apps/backend/start/routes/auth.ts#L16) · [new_account_controller.ts](../../apps/backend/app/controllers/new_account_controller.ts#L38) · [new_account.ts](../../apps/backend/app/validators/new_account.ts#L15) · [AccountRequestService.registerAccount](../../apps/backend/app/services/account_kit/account_request_service.ts#L69) · [open_sign_up.spec.ts](../../apps/backend/tests/functional/auth/open_sign_up.spec.ts#L119)

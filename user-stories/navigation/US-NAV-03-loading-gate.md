@@ -42,14 +42,14 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  ROOT["main mounts AuthProvider and starts planning refresh subscription"] --> AUTH{"useAuthStatus query verdict"}
+  ROOT["main mounts AuthProvider and starts planning refresh subscription"] --> AUTH{"useAuthStatus calls fetchBootstrapAuthStatus for GET /api/v1/bootstrap"}
   AUTH -->|Checking| AUTHLOAD["AuthLoading"]
   AUTH -->|Boot error| RETRY["AuthError offers Try again"]
   RETRY --> AUTH
   AUTH -->|Signed out, limited or setup| ACCESS["AuthProvider renders applicable gate"]
-  AUTH -->|Company access passes| READY["AuthProvider useCompanyAccessReady effect calls startData"]
+  AUTH -->|Company access passes| READY["Cold boot publishes the validated bootstrap company directory; company access starts planning read"]
   AUTH -->|Company access passes| ROUTE["Router mounts AppShell"]
-  ROUTE --> DIRECTORY["AppShell starts useCompanySummaries. It validates and publishes the directory in store"]
+  ROUTE --> DIRECTORY["AppShell consumes the bootstrap directory; useCompanySummaries reads only if it is not seeded"]
   DIRECTORY -->|Ambiguous, or company required and unavailable| RECOVERY["AppEntryGate renders CompanyAccessRecovery: Loading while unresolved, otherwise the recovery card"]
   DIRECTORY -->|Ordinary read failure with company still selected| MAIN
   RECOVERY -->|Check again invalidates memberships and calls refreshAuth| AUTH
@@ -69,4 +69,4 @@ flowchart TD
 
 The no-company shell permits Account where eligible. A confirmed ambiguous directory blocks even that entry. See [Check the current session](../account/US-ACCOUNT-08-session-verification.md#code-flow) for session-read recovery and [US-NAV-04](US-NAV-04-persist-error-banner.md#code-flow) for planning notices.
 
-**Code references:** [useCompanySummaries.ts:118](../../apps/frontend/src/auth/useCompanySummaries.ts#L118) · [companyEntry.ts:67](../../apps/frontend/src/components/app-shell/companyEntry.ts#L67) · [CompanyAccessRecovery.tsx:20](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L20) · [CompanyAccessRecovery.tsx:40](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L40) · [PermissionProvider.tsx:51](../../apps/frontend/src/auth/PermissionProvider.tsx#L51) · [planningRefresh.ts:7](../../apps/frontend/src/store/planningRefresh.ts#L7) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [AuthProvider.tsx:64](../../apps/frontend/src/auth/AuthProvider.tsx#L64) · [main.tsx:25](../../apps/frontend/src/main.tsx#L25) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:35](../../apps/frontend/src/components/AppEntryGate.tsx#L35) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)
+**Code references:** [AuthProvider.tsx:77](../../apps/frontend/src/auth/AuthProvider.tsx#L77) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../apps/backend/app/services/auth/bootstrap_service.ts) · [useCompanySummaries.ts:118](../../apps/frontend/src/auth/useCompanySummaries.ts#L118) · [companyEntry.ts:67](../../apps/frontend/src/components/app-shell/companyEntry.ts#L67) · [CompanyAccessRecovery.tsx:20](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L20) · [CompanyAccessRecovery.tsx:40](../../apps/frontend/src/components/company/CompanyAccessRecovery.tsx#L40) · [PermissionProvider.tsx:51](../../apps/frontend/src/auth/PermissionProvider.tsx#L51) · [planningRefresh.ts:7](../../apps/frontend/src/store/planningRefresh.ts#L7) · [router.tsx:101](../../apps/frontend/src/router.tsx#L101) · [AuthProvider.tsx:64](../../apps/frontend/src/auth/AuthProvider.tsx#L64) · [main.tsx:25](../../apps/frontend/src/main.tsx#L25) · [AppShell.tsx:214](../../apps/frontend/src/components/AppShell.tsx#L214) · [AppEntryGate.tsx:24](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [AppShell.tsx:151](../../apps/frontend/src/components/AppShell.tsx#L151)

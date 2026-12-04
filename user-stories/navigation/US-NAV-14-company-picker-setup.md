@@ -53,13 +53,12 @@ flowchart TD
   CONFLICT -->|Directory request fails| VERIFY["CompanySetup shows the safe verification refresh message"]
   CONFLICT -->|No verified ownership| ERROR["CompanySetup shows the setup error"]
   CONFLICT -->|Verified Owner| CHECK["checkAuth must pass with companySetupRequired cleared"]
-  CHECK -->|Otherwise or no result| RETRY["CompanySetup shows a refresh instruction"]
-  CHECK -->|Session error| AUTHERROR["AuthProvider renders AuthError with Try again"]
-  CHECK -->|Passed| GATE["AuthProvider renders the applicable next gate or company entry"]
+  CHECK --> BOOT["AuthProvider checkAuth calls fetchBootstrapAuthStatus for GET /api/v1/bootstrap"]
+  BOOT -->|No result or setup still required| RETRY["CompanySetup shows a refresh instruction"]
+  BOOT -->|Session error| AUTHERROR["AuthProvider renders AuthError with Try again"]
+  BOOT -->|Passed, signed out or limited| GATE["AuthProvider renders the applicable next gate or company entry"]
   CREATE --> CREATED["onCreated runs checkAuth in report-error mode"]
-  CREATED -->|No result or setup still required| RETRY
-  CREATED -->|Session error| AUTHERROR
-  CREATED -->|Passed, signed out or limited| GATE
+  CREATED --> BOOT
   ACCESS -->|Refused| ERROR
   CTRL -->|Invalid| ERROR
   PREP -->|Validation or transport failure| ERROR
@@ -67,4 +66,4 @@ flowchart TD
 
 See [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for entry into the selected company, and [Sign out](../account/US-ACCOUNT-04-sign-out.md#code-flow) for leaving setup.
 
-**Code references:** [useCompanySummaries.ts:99](../../apps/frontend/src/auth/useCompanySummaries.ts#L99) · [Calendar decisions](../../DECISIONS.md#data-and-company-separation) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L31) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L335) · [company.ts](../../apps/backend/start/routes/company.ts#L12) · [first_company_setup_controller.ts](../../apps/backend/app/controllers/first_company_setup_controller.ts#L14) · [first_company_setup_service.ts](../../apps/backend/app/services/first_company_setup_service.ts#L9) · [initial_company_defaults_service.ts](../../apps/backend/app/services/initial_company_defaults_service.ts#L24) · [initial_company_access_service.ts](../../apps/backend/app/services/initial_company_access_service.ts#L17) · [first_company_setup.spec.ts](../../apps/backend/tests/functional/auth/first_company_setup.spec.ts#L326)
+**Code references:** [useCompanySummaries.ts:99](../../apps/frontend/src/auth/useCompanySummaries.ts#L99) · [Calendar decisions](../../DECISIONS.md#data-and-company-separation) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L31) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L335) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../apps/backend/app/services/auth/bootstrap_service.ts#L90) · [company.ts](../../apps/backend/start/routes/company.ts#L12) · [first_company_setup_controller.ts](../../apps/backend/app/controllers/first_company_setup_controller.ts#L14) · [first_company_setup_service.ts](../../apps/backend/app/services/first_company_setup_service.ts#L9) · [initial_company_defaults_service.ts](../../apps/backend/app/services/initial_company_defaults_service.ts#L24) · [initial_company_access_service.ts](../../apps/backend/app/services/initial_company_access_service.ts#L17) · [first_company_setup.spec.ts](../../apps/backend/tests/functional/auth/first_company_setup.spec.ts#L326)

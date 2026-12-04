@@ -15,7 +15,7 @@ As an Editor, I want today marked on the timeline so that I can orient myself wi
 ## Acceptance criteria
 
 - When today, in the company time zone, falls within the loaded timeline range, a vertical line marks it on every resource row; when day columns are shown, the date header also highlights today. Both cues can remain on the materialised timeline while scrolled outside the viewport. They are absent when today is outside the materialised range.
-- After midnight in the company time zone, the marker moves on the next successful eligible planning read. For a visible tab with a selected company, the session check runs every minute and on qualifying focus or visibility changes. A successful eligible check can trigger the planning read.
+- After midnight in the company time zone, the marker moves on the next successful eligible planning read. With a selected company, the visible tab checks the session every five minutes and when the page becomes visible or the window regains focus. Background polling and reconnect checks are disabled. A successful eligible check can trigger the planning read.
 
 ## User flow
 
@@ -34,7 +34,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   Entry["PlanningRefreshLifecycle observes company entry"] --> Read["refreshPlanning → readPlanning resolves company Today"]
-  Auth["AuthProvider rechecks the visible session"] -->|successful recheck with company| Check["revalidatePlanning checks planning phase and 30-second throttle"]
+  Auth["AuthProvider checks GET /api/v1/bootstrap on visibility return and window focus, plus every five minutes while a company is open"] -->|successful recheck with company| Check["revalidatePlanning checks planning phase and 30-second throttle"]
   Check -->|ready and eligible| Read
   Check -->|read error| Read
   Check -->|unsettled or throttled| Skip["Skip this revision check"]
@@ -46,11 +46,12 @@ flowchart TD
   Cache --> Header["DateHeader highlights the matching day when the day tier renders"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the read, scope and retry outcomes. The minute interval triggers a session check. A same-revision planning reply can advance Today without replacing rows.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the read, scope and retry outcomes. The five-minute interval triggers a session check. A same-revision planning reply can advance Today without replacing rows.
 
 **Code references:**
 
 - [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L75)
+- [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105)
 - [planningRefresh.ts](../../apps/frontend/src/store/planningRefresh.ts#L7)
 - [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L183)
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137)

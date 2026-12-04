@@ -30,8 +30,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   start["AuthProvider publishes the accepted session check"] --> status{"Active View as member?"}
-  status -->|Yes| actor["fetchAuthStatus uses the real actor as user and adopts the read-only target grant"]
-  status -->|No| session["readAuthResponse supplies the verified session user and any access or setup gate"]
+  status -->|Yes| actor["fetchBootstrapAuthStatus reads the view-as status; readActiveMasqueradeAuthStatus calls parseAuthUser(masquerade.actor) for the real signed-in user and adopts the target grant"]
+  status -->|No| session["GET /api/v1/bootstrap supplies the verified session user and any access or setup gate"]
   actor --> context["useAuthContextValue supplies the user"]
   session --> context
   context --> gates{"AuthProvider routing"}
@@ -44,4 +44,4 @@ flowchart TD
 
 See [Retry session verification](US-ACCOUNT-08-session-verification.md#code-flow) for how the session result is obtained and [Wait for the requested page](../navigation/US-NAV-03-loading-gate.md#code-flow) for directory recovery.
 
-**Code references:** [fetchAuthStatus.ts](../../apps/frontend/src/auth/fetchAuthStatus.ts#L30) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L285) · [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L213) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L43) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L72) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L131)
+**Code references:** [readActiveMasqueradeAuthStatus and parseAuthUser](../../apps/frontend/src/auth/fetchAuthStatus.ts#L34) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../apps/backend/app/services/auth/bootstrap_service.ts) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L285) · [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L213) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L72) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L131)
