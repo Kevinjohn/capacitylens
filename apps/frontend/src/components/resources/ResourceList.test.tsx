@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
+import { archiveRecovery } from '@capacitylens/shared/domain/lifecycle'
 import { requireCreated } from '@/test/requireCreated'
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { render as renderTestingLibrary, screen, within } from '@testing-library/react'
@@ -51,11 +52,12 @@ function mockInactiveRead() {
     vi.fn(async () => {
       const data = structuredClone(useStore.getState().data)
       const internal = buildInternalClient(DEFAULT_COMPANY_ID, '2026-01-01T00:00:00.000Z')
+      const fullData = {
+        ...data,
+        clients: [...data.clients.filter((client) => client.id !== internal.id), internal],
+      }
       return Response.json({
-        data: {
-          ...data,
-          clients: [...data.clients.filter((client) => client.id !== internal.id), internal],
-        },
+        data: archiveRecovery(fullData, DEFAULT_COMPANY_ID, 'owner'),
       })
     })
   )
@@ -593,9 +595,12 @@ describe('ResourceList archived grouping', () => {
 
     const archived = await screen.findByTestId('archived-resources-section')
     const requests = await readFetchCalls(vi.mocked(fetch))
-    const inactiveReads = requests.filter((request) => request.path.includes('includeInactive=1'))
-    expect(inactiveReads).not.toHaveLength(0)
-    expect(inactiveReads.map((request) => request.credentials)).toContain('include')
+    expect(requests.filter((request) => request.path.includes('includeInactive=1'))).toEqual([])
+    const archiveReads = requests.filter((request) =>
+      request.path.includes(`/api/v1/companies/${DEFAULT_COMPANY_ID}/planning/archive`)
+    )
+    expect(archiveReads).not.toHaveLength(0)
+    expect(archiveReads.map((request) => request.credentials)).toContain('include')
     const headings = within(archived)
       .getAllByRole('heading')
       .map((heading) => heading.textContent)
