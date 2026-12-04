@@ -14,7 +14,12 @@ import {
   makeTimeOff,
   requireValue,
 } from '@/test/fixtures'
-import { resolveSharedScopedData, useActiveScopedData, useScopedData } from './useScopedData'
+import {
+  resolveSharedActiveData,
+  resolveSharedScopedData,
+  useActiveScopedData,
+  useScopedData,
+} from './useScopedData'
 import { useStore } from './useStore'
 
 const COMPANY_A = 'a-studio'
@@ -155,6 +160,26 @@ describe('scoped data', () => {
 
     expect(second).toBe(first)
     expect(first).toEqual(createEmptyAppData())
+  })
+
+  it('returns the exact dataset reference when every lifecycle row is already active', () => {
+    const data = twoCompanyData()
+
+    expect(resolveSharedActiveData(data)).toBe(data)
+  })
+
+  it('clones and filters when any lifecycle row is archived', () => {
+    const data = twoCompanyData()
+    data.clients[0] = {
+      ...requireValue(data.clients[0]),
+      archivedAt: '2026-01-01T00:00:00.000Z',
+    }
+
+    const active = resolveSharedActiveData(data)
+    expect(active).not.toBe(data)
+    expect(active.clients.map((client) => client.id)).toEqual(['c-b'])
+    expect(active.projects.map((project) => project.id)).toEqual(['p-b'])
+    expect(active.allocations.map((allocation) => allocation.id)).toEqual(['allocation-b'])
   })
 })
 

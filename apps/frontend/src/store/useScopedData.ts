@@ -1,10 +1,25 @@
 import { useStore } from './useStore'
-import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
+import {
+  buildActiveData,
+  LIFECYCLE_ENTITY_KEYS,
+  resolveLifecycleStatus,
+} from '@capacitylens/shared/domain/lifecycle'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { AppData } from '@capacitylens/shared/types/entities'
 
 const emptyScopedData = createEmptyAppData()
 const activeCache = new WeakMap<AppData, AppData>()
+
+// Every hidden row in `buildActiveData` either carries an archived tombstone itself or has a
+// resolved ancestor in `LIFECYCLE_ENTITY_KEYS` that does; unresolved references stay visible.
+function isAlreadyActive(data: AppData): boolean {
+  for (const key of LIFECYCLE_ENTITY_KEYS) {
+    for (const row of data[key]) {
+      if (resolveLifecycleStatus(row) !== 'active') return false
+    }
+  }
+  return true
+}
 
 /** The published dataset when it is `companyId`'s, otherwise one stable empty dataset. The planning
  * read is rejected unless every row is the context company's, so only a whole dataset can belong
@@ -21,7 +36,7 @@ export function resolveSharedScopedData(data: AppData, companyId: string | null)
 export function resolveSharedActiveData(data: AppData): AppData {
   let active = activeCache.get(data)
   if (!active) {
-    active = buildActiveData(data)
+    active = isAlreadyActive(data) ? data : buildActiveData(data)
     activeCache.set(data, active)
   }
   return active

@@ -212,7 +212,7 @@ describe('archived resource actions', () => {
     setPlanningRole('editor')
     request
       .mockResolvedValueOnce({ data: archivedRecovery(DEFAULT_COMPANY_ID, 'editor') })
-      .mockResolvedValueOnce({ data: { companyId: DEFAULT_COMPANY_ID, rows: [] } })
+      .mockResolvedValue({ data: { companyId: DEFAULT_COMPANY_ID, rows: [] } })
     const user = userEvent.setup()
     render(
       <QueryClientProvider client={new QueryClient()}>

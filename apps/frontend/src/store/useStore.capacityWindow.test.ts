@@ -180,9 +180,15 @@ describe('planning freshness check', () => {
     await resetStoreWithData(seed())
     const [allocation] = useStore.getState().data.allocations
     if (!allocation) throw new Error('The seed holds one allocation.')
-    vi.spyOn(getPlanningTransportHandle(), 'read').mockRejectedValueOnce(
-      new TypeError('read unavailable')
-    )
+    const transport = getPlanningTransportHandle()
+    const execute = transport.execute.bind(transport)
+    // Omit receipt history once to exercise the fallback read path when that read fails.
+    vi.spyOn(transport, 'execute').mockImplementationOnce(async (...args) => {
+      const receipt = await execute(...args)
+      delete receipt.history
+      return receipt
+    })
+    vi.spyOn(transport, 'read').mockRejectedValueOnce(new TypeError('read unavailable'))
     await useStore.getState().sendPlanningIntent({
       intent: {
         operation: 'allocation.update',

@@ -220,13 +220,15 @@ export function isPlanningMutation(request: Request, operation?: string, entity?
   return (intent?.entity as { entity?: string } | undefined)?.entity === entity
 }
 
-/** Wait for a planning mutation's receipt and the canonical read that follows it. Until that read
- * lands, the scheduler is still settling the write, so a pointer resting on a bar may not open its
- * popover. */
+/** Wait for a planning mutation's receipt and for the scheduler to settle it. A contiguous receipt
+ * settles the write without a follow-up read; a write that changes company settings, or one that
+ * is not contiguous, is settled by the canonical read that follows. Until then a pointer resting on
+ * a bar may not open its popover. */
 export async function commitPlanningChange(
   page: Page,
   operation: string,
-  action: () => Promise<unknown>
+  action: () => Promise<unknown>,
+  { canonicalRead = false }: { canonicalRead?: boolean } = {}
 ): Promise<void> {
   const written = page
     .waitForResponse((response) => isPlanningMutation(response.request(), operation))
@@ -236,17 +238,27 @@ export async function commitPlanningChange(
       expect(Number.isInteger(receipt.revision)).toBe(true)
       return receipt
     })
-  const canonical = page.waitForResponse(async (response) => {
-    if (
-      response.request().method() !== 'GET' ||
-      !/\/api\/v1\/companies\/[^/]+\/planning$/.test(new URL(response.url()).pathname) ||
-      !response.ok()
-    )
-      return false
-    const receipt = await written
-    const snapshot = (await response.json()).data
-    return snapshot.revision >= receipt.revision
-  })
+  const canonical = canonicalRead
+    ? page.waitForResponse(async (response) => {
+        if (
+          response.request().method() !== 'GET' ||
+          !/\/api\/v1\/companies\/[^/]+\/planning$/.test(new URL(response.url()).pathname) ||
+          !response.ok()
+        )
+          return false
+        const receipt = await written
+        const snapshot = (await response.json()).data
+        return snapshot.revision >= receipt.revision
+      })
+    : written.then(() =>
+        // Two frames let the page apply the receipt before the next step reads or writes.
+        page.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+            )
+        )
+      )
   await Promise.all([action(), written, canonical])
 }
 
@@ -255,7 +267,7 @@ export async function changeCompanySetting(
   page: Page,
   action: () => Promise<unknown>
 ): Promise<void> {
-  await commitPlanningChange(page, 'settings.update', action)
+  await commitPlanningChange(page, 'settings.update', action, { canonicalRead: true })
 }
 
 /** Turn on company inline activity creation from Settings for flows that exercise the opt-in UI. */

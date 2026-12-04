@@ -231,8 +231,8 @@ export class StubPlanningTransport implements PlanningTransport {
         },
       })
     }
-    // Like the server, the receipt carries the rows the write changed.
-    receipt = { ...receipt, changes: diffRows(before, this.#companyRows(context.companyId)) }
+    // Like the server, the receipt carries the rows the write changed and the updated history state.
+    const changes = diffRows(before, this.#companyRows(context.companyId))
     this.#revisions.set(context.companyId, receipt.revision)
     this.#record(
       context.companyId,
@@ -244,6 +244,18 @@ export class StubPlanningTransport implements PlanningTransport {
         after: this.#companyRows(context.companyId),
       }
     )
+    const reportedHistory = this.#history(context.companyId).model.report(
+      execution.historyId ?? undefined,
+      receipt.revision
+    )
+    receipt = {
+      ...receipt,
+      changes,
+      history: receipt.history ?? {
+        canUndo: this.#access.canWrite && reportedHistory.canUndo,
+        canRedo: this.#access.canWrite && reportedHistory.canRedo,
+      },
+    }
     return structuredClone(receipt)
   }
 
@@ -300,8 +312,13 @@ export class StubPlanningTransport implements PlanningTransport {
     this.#replaceCompanyRows(companyId, kind === 'undo' ? change.before : change.after, kind)
     to.push(change)
     this.#revisions.set(companyId, revision + 1)
+    const nextHistory = history.model.report(step.historyId, revision + 1)
     return makeReceipt(step.mutationId, revision + 1, {
       changes: diffRows(before, this.#companyRows(companyId)),
+      history: {
+        canUndo: this.#access.canWrite && nextHistory.canUndo,
+        canRedo: this.#access.canWrite && nextHistory.canRedo,
+      },
     })
   }
 

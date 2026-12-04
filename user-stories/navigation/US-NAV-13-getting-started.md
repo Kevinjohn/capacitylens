@@ -44,7 +44,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  shell["AppShell renders GettingStarted for an active company with planning write permission outside View as member"] --> read["useCompanyDismissal uses scoped Query with planning revision. Path changes join or refetch the read"]
+  shell["AppShell renders GettingStarted for an active company with planning write permission outside View as member"] --> read["useCompanyDismissal reads planning.gettingStarted when present, falling back to a scoped Query keyed by planning revision"]
   read --> access{"Admitted web_effective, company scope and sensitive GET admit the session?"}
   access -->|refused| retry
   access -->|admitted| server["GettingStartedController.show verifies planning:read and reads company dismissal and active-data milestones in the actor transaction"]

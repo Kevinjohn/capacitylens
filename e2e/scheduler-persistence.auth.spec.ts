@@ -380,17 +380,12 @@ test('same-revision background refresh preserves Undo for a keyboard resize', as
 
   await bar.focus()
   await expect(bar).toBeFocused()
-  const resizeRefresh = page.waitForResponse((response) =>
-    isPlanningRead(companyId, response.request().method(), response.url())
-  )
+  // A contiguous receipt finalises the resize without a follow-up planning read.
   const resize = page.waitForResponse((response) =>
     isTypedAllocationWrite(companyId, recorded(response.request()))
   )
   await page.keyboard.press('Shift+ArrowRight')
   expect((await resize).status()).toBe(200)
-  const resizedRead = await resizeRefresh
-  expect(resizedRead.status()).toBe(200)
-  await resizedRead.finished()
   await expect(bar).toHaveAccessibleName(/1 Jun to 2 Jun/)
   await expect
     .poll(async () => allocationFrom(request, owner.cookie, companyId, allocationId!))
@@ -442,17 +437,12 @@ test('a remote allocation deletion invalidates keyboard history after refresh', 
   await expectEditableBar(bar)
   await bar.focus()
   await expect(bar).toBeFocused()
-  const resizeRefresh = page.waitForResponse((response) =>
-    isPlanningRead(companyId, response.request().method(), response.url())
-  )
+  // A contiguous receipt finalises the resize without a follow-up planning read.
   const resize = page.waitForResponse((response) =>
     isTypedAllocationWrite(companyId, recorded(response.request()))
   )
   await page.keyboard.press('Shift+ArrowRight')
   expect((await resize).status()).toBe(200)
-  const resizedRead = await resizeRefresh
-  expect(resizedRead.status()).toBe(200)
-  await resizedRead.finished()
   await expect
     .poll(async () => allocationFrom(request, owner.cookie, companyId, allocationId))
     .toMatchObject({ startDate: '2026-06-01', endDate: '2026-06-02' })

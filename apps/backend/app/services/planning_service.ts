@@ -84,6 +84,8 @@ interface PlanningReadBase {
   today: ISODate
   /** Whether the reading page can undo or redo; both false when it named no history. */
   history: PlanningHistoryState
+  /** Whether the company dismissed its getting-started panel; null under View as member. */
+  gettingStartedDismissed: boolean | null
   /** Whether the signed-in actor dismissed the product orientation banner for this company. */
   orientationDismissed: boolean
 }
@@ -178,6 +180,10 @@ export class PlanningService {
     const company = data
       ? data.companies.find((row) => row.id === companyId)
       : await Company.query({ client: trx }).where('id', companyId).select('timezone').first()
+    const isMasquerading = planningAccess.actorId !== planningAccess.effectiveActorId
+    const gettingStartedDismissed = isMasquerading
+      ? null
+      : await this.#gettingStarted.isGettingStartedDismissed(trx, companyId)
     const base: PlanningReadBase = {
       companyId,
       revision,
@@ -197,6 +203,7 @@ export class PlanningService {
               revision,
               readNow,
             }),
+      gettingStartedDismissed,
       orientationDismissed: await this.#gettingStarted.isOrientationDismissed(
         trx,
         companyId,
@@ -205,13 +212,13 @@ export class PlanningService {
     }
     if (!data) return { ...base, content: 'unchanged' }
     const activeData = buildActiveData(data)
-    const isMasquerading = planningAccess.actorId !== planningAccess.effectiveActorId
-    const gettingStarted = isMasquerading
-      ? null
-      : {
-          dismissed: await this.#gettingStarted.isGettingStartedDismissed(trx, companyId),
-          steps: await this.#gettingStarted.readGettingStartedSteps(trx, companyId, activeData),
-        }
+    const gettingStarted =
+      gettingStartedDismissed === null
+        ? null
+        : {
+            dismissed: gettingStartedDismissed,
+            steps: await this.#gettingStarted.readGettingStartedSteps(trx, companyId, activeData),
+          }
     const exampleDataAvailable =
       !isMasquerading &&
       accessControl.can(planningAccess.role, 'members:manage') &&

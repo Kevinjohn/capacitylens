@@ -1,6 +1,7 @@
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
+import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import type { PlanningIntent, PlanningMutationSuccess } from '@/api/planningContracts'
 import type {
   PlanningCacheState,
@@ -117,6 +118,8 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   // The newest read: a read it supersedes is aborted and resolves with its outcome.
   let latestRead: Promise<boolean> | null = null
   let readController: AbortController | null = null
+  // When the held company `today` was read, so a write after the company's midnight reads it again.
+  let todayReadAt: number | null = null
   let attempt: {
     pending: PlanningPendingMutation
     draft: PlanningDraft
@@ -145,6 +148,14 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   const finishRequest = (controller: AbortController) => controllers.delete(controller)
   const isCurrent = (capturedGeneration: number, context: PlanningSessionScope) =>
     generation === capturedGeneration && isSameContext(store.getState().planning.context, context)
+  /** Whether the company's calendar date is still the one it was when `today` was last read. */
+  const isTodayCurrent = (state: PlanningCacheState): boolean => {
+    if (todayReadAt === null) return false
+    const company = state.data.companies.find((row) => row.id === state.planning.context?.companyId)
+    // The server reads a company without a stored zone in Etc/GMT (company_today.ts).
+    const timeZone = company?.timezone ?? 'Etc/GMT'
+    return resolveCalendarToday(timeZone, todayReadAt).date === resolveCalendarToday(timeZone).date
+  }
 
   function setContext(context: PlanningSessionScope | null): void {
     const frozenContext = context
@@ -202,6 +213,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       attempt = null
       historyId = createHistoryId()
       abortAll()
+      todayReadAt = older ? null : Date.now()
       store.setState(() => ({
         data: older || snapshot.content === 'unchanged' ? createEmptyAppData() : snapshot.data,
         planning: {
@@ -241,11 +253,12 @@ export function createPlanningCache(options: PlanningCacheOptions) {
             revision: commitment.revision,
           }
         : null
-    // The read is the only source of the page's undo and redo availability; none reported is none.
+    // A read reports the page's undo and redo availability; none reported is none.
     const history = snapshot.history
       ? { canUndo: snapshot.history.canUndo, canRedo: snapshot.history.canRedo }
       : buildEmptyHistory()
     if (acknowledged) attempt = null
+    todayReadAt = Date.now()
     const phaseAfterRead = (phase: PlanningPhase): PlanningPhase => {
       if (acknowledged) return { kind: 'ready', lastWrite: acknowledged }
       // A write keeps waiting for its own read; this read's start already cleared any read error.
@@ -264,7 +277,17 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         history,
         ...(snapshot.content !== 'unchanged' && snapshot.gettingStarted !== undefined
           ? { gettingStarted: snapshot.gettingStarted }
-          : {}),
+          : snapshot.content === 'unchanged' &&
+              typeof snapshot.gettingStartedDismissed === 'boolean' &&
+              state.planning.gettingStarted &&
+              state.planning.gettingStarted.dismissed !== snapshot.gettingStartedDismissed
+            ? {
+                gettingStarted: {
+                  ...state.planning.gettingStarted,
+                  dismissed: snapshot.gettingStartedDismissed,
+                },
+              }
+            : {}),
         ...(snapshot.orientationDismissed !== undefined
           ? { orientationDismissed: snapshot.orientationDismissed }
           : {}),
@@ -511,6 +534,59 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         true
       )
     }
+    // A contiguous receipt that carries the page's updated history finalizes the write without an
+    // extra read, unless the server's `today`, which only reads report, may have moved: company
+    // settings changed (their timezone) or the company's date passed midnight since the last read.
+    // Abort any in-flight read so it cannot land after the revision advances.
+    const updatesCompany = receipt.changes.upserts.some((upsert) => upsert.entity === 'companies')
+    if (
+      isCurrent(draft.generation, draft.context) &&
+      store.getState().planning.revision === receipt.revision - 1 &&
+      receipt.history !== undefined &&
+      !updatesCompany &&
+      isTodayCurrent(store.getState())
+    ) {
+      const nextHistory: PlanningHistory = {
+        canUndo: receipt.history.canUndo,
+        canRedo: receipt.history.canRedo,
+      }
+      readSequence += 1
+      latestRead = null
+      readController?.abort()
+      readController = null
+      attempt = null
+      store.setState((state) => {
+        const nextData = applyReceiptChanges(state.data, receipt.changes)
+        return {
+          data: nextData,
+          planning: {
+            ...state.planning,
+            revision: receipt.revision,
+            history: nextHistory,
+            phase: {
+              kind: 'ready',
+              lastWrite: {
+                kind: 'acknowledged',
+                mutationId: pending.execution.mutationId,
+                revision: receipt.revision,
+              },
+            },
+            ...(state.planning.gettingStarted
+              ? {
+                  gettingStarted: {
+                    ...state.planning.gettingStarted,
+                    steps: buildGettingStartedSteps(nextData),
+                  },
+                }
+              : {}),
+            ...(state.planning.exampleDataAvailable === true && hasUserContent(nextData)
+              ? { exampleDataAvailable: false }
+              : {}),
+          },
+        }
+      })
+      return receipt
+    }
     acknowledge(owner, receipt.revision)
     // The receipt's rows apply only on top of the revision it was written against; otherwise the
     // read below differs in revision and returns the full data.
@@ -540,7 +616,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         }
       })
     }
-    // The read after the commit is the only source of the page's undo and redo availability.
+    // Fall back to a read when the receipt omitted history or landed on a non-contiguous revision.
     await refresh()
     return isCurrent(draft.generation, draft.context) ? receipt : null
   }
