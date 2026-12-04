@@ -1,7 +1,5 @@
 import { matchPath, NavLink, useLocation } from 'react-router'
 import { useAuth } from '@/auth/authContext'
-import { DEFAULT_COLORS } from '@/lib/palette'
-import { Avatar } from './common/ui'
 import { ACCOUNT_LINK, HELP_LINK } from '@/lib/navLinks'
 import { ROUTE_DIAGNOSTICS } from '@/lib/tourAnchors'
 import type { NavigationLinkDefinition } from '@/lib/navLinks'
@@ -211,9 +209,9 @@ function NavMenu({
 
 function SessionMenuItem({ onNavigate, pathname }: { onNavigate: () => void; pathname: string }) {
   const { user } = useAuth()
+  const AccountIcon = ACCOUNT_LINK.icon
 
   const name = user?.name ?? user?.email ?? m.settings_signed_in_unknown()
-  const imageUrl = user?.image ?? undefined
 
   return (
     <SidebarMenuItem>
@@ -227,12 +225,7 @@ function SessionMenuItem({ onNavigate, pathname }: { onNavigate: () => void; pat
             onClick={onNavigate}
             title={m.nav_signed_in_as({ who: name })}
           >
-            <Avatar
-              name={name}
-              color={DEFAULT_COLORS.account}
-              size={20}
-              {...(imageUrl ? { imageUrl } : {})}
-            />
+            <AccountIcon aria-hidden="true" focusable="false" />
             <span>{ACCOUNT_LINK.label()}</span>
           </NavLink>
         }
