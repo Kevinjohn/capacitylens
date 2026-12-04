@@ -154,7 +154,7 @@ export async function fetchBootstrapAuthStatus(
   }
   const result = parsePassResult(session)
   if (
-    options?.seedCompanyDirectory !== false &&
+    seedCompanyDirectory &&
     result.kind === 'pass' &&
     !result.accessGate &&
     !result.companySetupRequired &&
