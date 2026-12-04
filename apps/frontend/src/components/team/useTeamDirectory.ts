@@ -266,7 +266,6 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
 
   return {
     directory,
-    replaceAuthorizedDirectory,
     reconcileDirectory,
     reload,
     acceptedReadGeneration,

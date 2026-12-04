@@ -10,7 +10,7 @@ import type { FieldError } from '@/hooks/useFieldError'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
 import { makeAuthValue } from '@/test/MembersSectionTestKit'
-import { useTeamDirectory } from './useTeamDirectory'
+import { teamQueryKey, useTeamDirectory } from './useTeamDirectory'
 
 type TeamRead = Awaited<ReturnType<typeof teamAccessApi.getTeam>>
 
@@ -131,7 +131,8 @@ describe('useTeamDirectory read generations', () => {
 
   it('keeps the accepted generation when another snapshot replacement arrives first', async () => {
     const reads = controlTeamReads()
-    const { result } = renderDirectory()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderDirectory(queryClient)
     await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
     const accepted = result.current.acceptedReadGeneration
 
@@ -140,7 +141,10 @@ describe('useTeamDirectory read generations', () => {
       requested = result.current.reload()
     })
     const replaced = makeTeam({ resourceId: 'r-bruce', revision: 'rev-2' })
-    act(() => result.current.replaceAuthorizedDirectory(replaced))
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    act(() => {
+      queryClient.setQueryData(teamQueryKey(scope, DEFAULT_COMPANY_ID), replaced)
+    })
     // The query cache notifies its observers on the next task.
     await waitFor(() =>
       expect(result.current.directory).toMatchObject({ snapshot: { members: replaced.members } })
