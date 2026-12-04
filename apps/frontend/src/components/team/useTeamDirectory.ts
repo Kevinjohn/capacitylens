@@ -85,8 +85,9 @@ export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSn
   return readOk(teamAccessApi.getTeam(companyId, signal))
 }
 
-// Tracks in-flight `reconcileDirectory` reads (which bypass TanStack Query's observer) per client
-// and team key so concurrent cache patches fall back to a reload instead of superseding them.
+// Tracks in-flight team reads that bypass TanStack Query's observer, per client and team key, so
+// concurrent cache patches fall back to a reload instead of superseding them. Only
+// `whileReadingTeamOutsideQuery` changes it; ESLint refuses a direct `getTeam` call elsewhere.
 const activeReconciliations = new WeakMap<QueryClient, Map<string, number>>()
 
 function adjustActiveReconciliations(
@@ -103,6 +104,20 @@ function adjustActiveReconciliations(
   const next = (counts.get(key) ?? 0) + delta
   if (next > 0) counts.set(key, next)
   else counts.delete(key)
+}
+
+/** Runs `read`, a team read outside the shared query, with cache patches for `teamKey` refused. */
+async function whileReadingTeamOutsideQuery<T>(
+  queryClient: QueryClient,
+  teamKey: readonly unknown[],
+  read: () => Promise<T>
+): Promise<T> {
+  adjustActiveReconciliations(queryClient, teamKey, 1)
+  try {
+    return await read()
+  } finally {
+    adjustActiveReconciliations(queryClient, teamKey, -1)
+  }
 }
 
 function isReconciling(queryClient: QueryClient, teamKey: readonly unknown[]): boolean {
@@ -287,29 +302,29 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     const beforeState = queryClient.getQueryState(teamKey)
     const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
     const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
-    let replaced = false
-    adjustActiveReconciliations(queryClient, teamKey, 1)
-    try {
-      const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
-      if (result.kind !== 'ok') return result
-      const afterState = queryClient.getQueryState(teamKey)
-      const superseded =
-        afterState !== undefined &&
-        (afterState.fetchStatus === 'fetching' ||
-          afterState.dataUpdateCount !== baselineUpdateCount ||
-          afterState.errorUpdateCount !== baselineErrorCount)
-      if (!superseded) {
-        replaceAuthorizedDirectory(result.value)
-        replaced = true
-        // This read began after every generation requested so far, so it serves them all.
-        setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
+    return whileReadingTeamOutsideQuery(queryClient, teamKey, async () => {
+      let replaced = false
+      try {
+        const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
+        if (result.kind !== 'ok') return result
+        const afterState = queryClient.getQueryState(teamKey)
+        const superseded =
+          afterState !== undefined &&
+          (afterState.fetchStatus === 'fetching' ||
+            afterState.dataUpdateCount !== baselineUpdateCount ||
+            afterState.errorUpdateCount !== baselineErrorCount)
+        if (!superseded) {
+          replaceAuthorizedDirectory(result.value)
+          replaced = true
+          // This read began after every generation requested so far, so it serves them all.
+          setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
+        }
+        return result
+      } finally {
+        // The cancel above ended a read whose generation is still waiting; read again for it.
+        if (interruptedRead && !replaced) reload()
       }
-      return result
-    } finally {
-      adjustActiveReconciliations(queryClient, teamKey, -1)
-      // The cancel above ended a read whose generation is still waiting; read again for it.
-      if (interruptedRead && !replaced) reload()
-    }
+    })
   }, [queryClient, teamKey, activeCompanyId, replaceAuthorizedDirectory, reload])
 
   const directory = useMemo(
