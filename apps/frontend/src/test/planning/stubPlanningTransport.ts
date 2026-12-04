@@ -12,6 +12,7 @@ import type {
   PlanningIntent,
   PlanningMutationSuccess,
 } from '@/api/planningContracts'
+import { can } from '@capacitylens/shared/domain/access'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import {
   APP_DATA_KEYS,
@@ -191,9 +192,18 @@ export class StubPlanningTransport implements PlanningTransport {
         canRedo: this.#access.canWrite && history.canRedo,
       },
     }
+    const companyRows = this.#companyRows(context.companyId)
+    const isMasquerading = this.#access.actorId !== this.#access.effectiveActorId
+    const exampleDataAvailable =
+      !isMasquerading &&
+      can(this.#access.role, 'members:manage') &&
+      companyRows.resources.length === 0 &&
+      companyRows.clients.every((client) => client.builtin === true) &&
+      companyRows.projects.length === 0 &&
+      companyRows.allocations.length === 0
     return ifRevision === revision
       ? { ...base, content: 'unchanged' }
-      : { ...base, content: 'full', data: this.#companyRows(context.companyId) }
+      : { ...base, content: 'full', data: companyRows, exampleDataAvailable }
   }
 
   async execute(

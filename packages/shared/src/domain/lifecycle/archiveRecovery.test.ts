@@ -64,8 +64,8 @@ function fixture() {
   ]
   return data
 }
-describe('identity-only archive recovery', () => {
-  it('returns explicit identity keys and redacts direct and ancestor names for non-Owners', () => {
+describe('role-projected archive recovery', () => {
+  it('returns identity-only rows for Editors and includes resource detail only for Owners and Admins', () => {
     const data = fixture()
     const editor = archiveRecovery(data, companyId, 'editor')
     expect(editor.rows.map((row) => row.entity).sort()).toEqual([
@@ -87,10 +87,32 @@ describe('identity-only archive recovery', () => {
       archived: false,
       parent: { entity: 'projects', id: 'project', label: '"Gotham"' },
     })
-    expect(archiveRecovery(data, companyId, 'admin')).toEqual(editor)
-    expect(
-      archiveRecovery(data, companyId, 'owner').rows.find((row) => row.id === 'client')?.label
-    ).toBe('Secret client')
+
+    const viewer = archiveRecovery(data, companyId, 'viewer')
+    expect(viewer).toEqual(editor)
+
+    const admin = archiveRecovery(data, companyId, 'admin')
+    expect(admin.rows.find((row) => row.id === 'client')?.label).toBe('"Wayne"')
+    expect(admin.rows.find((row) => row.id === 'project')?.label).toBe('"Gotham"')
+    expect(admin.rows.find((row) => row.id === 'person')).toMatchObject({
+      entity: 'resources',
+      detail: 'Secret role',
+    })
+    for (const row of admin.rows) {
+      expect(Object.keys(row).sort()).toEqual(
+        (row.entity === 'resources'
+          ? ['archived', 'detail', 'entity', 'group', 'id', 'label', 'parent']
+          : ['archived', 'entity', 'id', 'label', 'parent']
+        ).sort()
+      )
+    }
+
+    const owner = archiveRecovery(data, companyId, 'owner')
+    expect(owner.rows.find((row) => row.id === 'client')?.label).toBe('Secret client')
+    expect(owner.rows.find((row) => row.id === 'person')).toMatchObject({
+      entity: 'resources',
+      detail: 'Secret role',
+    })
   })
   it('omits foreign rows, built-in clients and active visible rows; keeps independently archived children', () => {
     const data = fixture()

@@ -238,3 +238,18 @@ export function buildExampleCompany({
     ],
   }
 }
+
+/**
+ * Reports whether a company's planning rows hold no user-created content (ignoring the built-in
+ * Internal client).
+ */
+export function isCompanyEmptyOfUserContent(
+  data: Pick<AppData, 'resources' | 'clients' | 'projects' | 'allocations'>
+): boolean {
+  return (
+    data.resources.length === 0 &&
+    data.clients.every((client) => client.builtin === true) &&
+    data.projects.length === 0 &&
+    data.allocations.length === 0
+  )
+}

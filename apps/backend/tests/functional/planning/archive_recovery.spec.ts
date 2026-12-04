@@ -146,7 +146,7 @@ test.group('identity-only archive recovery', (suite) => {
     await resetPlanningFixture()
   })
 
-  test('returns stable identity-only rows for Editor, Admin and Owner with role-correct labels', async ({
+  test('returns role-projected archive rows for Editor, Admin and Owner with role-correct labels and details', async ({
     client,
     assert,
     cleanup,
@@ -156,6 +156,7 @@ test.group('identity-only archive recovery', (suite) => {
     const actor = await loginAsMember('editor')
 
     for (const role of ['editor', 'admin', 'owner'] as const) {
+      const expectsResourceDetail = role === 'admin' || role === 'owner'
       await db
         .from('memberships')
         .where({ user_id: actor.userId, scope_id: companyId })
@@ -173,10 +174,13 @@ test.group('identity-only archive recovery', (suite) => {
       ])
 
       const expectedKeys = ['archived', 'entity', 'id', 'label', 'parent']
+      const expectedResourceKeys = expectsResourceDetail
+        ? [...expectedKeys, 'detail', 'group'].sort()
+        : [...expectedKeys, 'group'].sort()
       for (const row of body.rows) {
         assert.deepEqual(
           Object.keys(row).sort(),
-          row.entity === 'resources' ? [...expectedKeys, 'group'].sort() : expectedKeys
+          row.entity === 'resources' ? expectedResourceKeys : expectedKeys
         )
         if (row.parent) assert.deepEqual(Object.keys(row.parent).sort(), ['entity', 'id', 'label'])
       }
@@ -185,6 +189,7 @@ test.group('identity-only archive recovery', (suite) => {
       const privateClient = requireRow(byId.get(clientId), 'private archived client')
       const hiddenProject = requireRow(byId.get('p-acme'), 'project hidden by archived client')
       const archivedProject = requireRow(byId.get(projectId), 'archived private project')
+      const archivedPerson = requireRow(byId.get('r-tyler'), 'archived person')
       const hiddenPlaceholder = requireRow(byId.get('r-ph-designer'), 'project-bound placeholder')
       const privateActivity = requireRow(byId.get('t-brand'), 'activity hidden by archived project')
 
@@ -211,11 +216,19 @@ test.group('identity-only archive recovery', (suite) => {
       )
       assert.equal(archivedProject.archived, true)
       assert.isNull(archivedProject.parent)
+      assert.equal(archivedPerson.entity, 'resources')
+      if (archivedPerson.entity === 'resources') {
+        assert.equal(
+          archivedPerson.detail,
+          expectsResourceDetail ? 'Secret Designer Role' : undefined
+        )
+      }
       assert.deepEqual(hiddenPlaceholder, {
         id: 'r-ph-designer',
         entity: 'resources',
         group: 'placeholders',
         label: 'Senior Designer',
+        ...(expectsResourceDetail ? { detail: 'Senior Designer' } : {}),
         archived: false,
         parent: {
           entity: 'projects',
@@ -253,7 +266,9 @@ test.group('identity-only archive recovery', (suite) => {
       assert.deepEqual(body.rows, sorted)
 
       const serialized = response.text()
-      assert.notInclude(serialized, 'Secret Designer Role')
+      if (!expectsResourceDetail) {
+        assert.notInclude(serialized, 'Secret Designer Role')
+      }
       assert.notInclude(serialized, 'private-avatar-sentinel')
       assert.notInclude(serialized, 'archivedAt')
       assert.notInclude(serialized, 'codeName')

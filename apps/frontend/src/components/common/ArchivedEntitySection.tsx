@@ -1,10 +1,7 @@
-import { Fragment, useMemo, useState } from 'react'
-import { resolveLifecycleStatus } from '@capacitylens/shared/domain/lifecycle'
+import { Fragment, useState } from 'react'
 import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
-import type { Resource } from '@capacitylens/shared/types/entities'
 import { Link } from 'react-router'
 import { useArchiveRecovery } from '@/hooks/useArchiveRecovery'
-import { useInactiveCompanyData } from '@/hooks/useInactiveCompanyData'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { Button } from '@/components/ui/button'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
@@ -14,23 +11,31 @@ import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { useStore } from '@/store/useStore'
 import { useCan } from '@/auth/permissionContext'
-import {
-  buildArchivedRows,
-  buildResourceArchivedGroups,
-  entityConfig,
-  resolveRowName,
-  resourceArchivedGroups,
-} from './archivedEntityRows'
-import type { ArchivedEntity, ArchivedRowModel, LifecycleRow } from './archivedEntityRows'
 
-// The full inactive browser and the recovery-only list render the same rows and headings; they
-// differ only in where the rows come from and which actions a row offers.
+type ArchivedEntity = ArchiveRecoveryRow['entity']
+
+const entityHeadings: Record<ArchivedEntity, () => string> = {
+  resources: () => m.list_resources_archived_heading(),
+  clients: () => m.list_clients_archived_heading(),
+  projects: () => m.list_projects_archived_heading(),
+  activities: () => m.list_activities_archived_heading(),
+}
+
+const resourceArchivedGroups: readonly {
+  key: 'studio' | 'supplementary' | 'external' | 'placeholders'
+  heading: () => string
+}[] = [
+  { key: 'studio', heading: () => m.list_resources_archived_studio_heading() },
+  { key: 'supplementary', heading: () => m.list_resources_archived_supplementary_heading() },
+  { key: 'external', heading: () => m.list_resources_archived_external_heading() },
+  { key: 'placeholders', heading: () => m.list_resources_archived_placeholders_heading() },
+]
 
 /** One archived row as the list renders it. */
 interface ArchivedRowView {
   id: string
   name: string
-  /** A resource's job title, shown under its name in the full inactive browser. */
+  /** A resource's job title, included by the server only for roles with `members:manage`. */
   detail?: string
   /** Why an active row is hidden, and where its archived parent can be restored. */
   ancestor?: { message: string; href?: string }
@@ -89,7 +94,6 @@ function ArchivedRow({
           <Button
             size="sm"
             variant="outline"
-
             render={<Link to={row.ancestor.href}>{m.list_archived_restore_parent()}</Link>}
           />
         )}
@@ -155,7 +159,7 @@ function ArchivedList({
       ) : (
         <>
           <h2 className="text-lg font-semibold">
-            {entityConfig[entity].heading()} ({rows.length})
+            {entityHeadings[entity]()} ({rows.length})
           </h2>
           <ArchivedRows rows={rows} {...actions} />
         </>
@@ -165,103 +169,11 @@ function ArchivedList({
   )
 }
 
-function toPrivilegedRowView(
-  entity: ArchivedEntity,
-  { row, ancestor }: ArchivedRowModel,
-  mayAnonymise: boolean
-): ArchivedRowView {
-  // A row hidden only by an archived ancestor is restored through that ancestor.
-  const restorable = !ancestor || resolveLifecycleStatus(row) === 'archived'
-  return {
-    id: row.id,
-    name: resolveRowName(row),
-    ...(entity === 'resources' ? { detail: (row as Resource).jobTitle } : {}),
-    ...(ancestor
-      ? {
-          ancestor: {
-            message: ancestor.message,
-            ...(ancestor.href ? { href: ancestor.href } : {}),
-          },
-        }
-      : {}),
-    restorable,
-    anonymisable: restorable && entity === 'resources' && mayAnonymise,
-  }
-}
-
-/** Shows archived records only when the current role can view inactive data. */
-function PrivilegedArchivedEntitySection({ entity }: { entity: ArchivedEntity }) {
-  const { data, mayViewInactive } = useInactiveCompanyData()
-  const actions = useLifecycleOperations()
-  const [anonymising, setAnonymising] = useState<{
-    companyId: string | null
-    row: LifecycleRow
-  } | null>(null)
-  const mayAnonymise = useCan('resources:anonymise')
-  const setNotice = useStore((state) => state.setNotice)
-  const activeCompanyId = useStore((state) => state.activeCompanyId)
-  if (anonymising && anonymising.companyId !== activeCompanyId) setAnonymising(null)
-  const { busy, run, locked } = useExclusiveOperation()
-  const models = useMemo(() => (data ? buildArchivedRows(data, entity) : []), [data, entity])
-  const rowsById = useMemo(
-    () => new Map(models.map((model) => [model.row.id, model.row])),
-    [models]
-  )
-  const rows = models.map((model) => toPrivilegedRowView(entity, model, mayAnonymise))
-  const groups =
-    entity === 'resources'
-      ? buildResourceArchivedGroups(models).map((group) => ({
-          key: group.key,
-          heading: group.heading(),
-          rows: group.rows.map((model) => toPrivilegedRowView(entity, model, mayAnonymise)),
-        }))
-      : []
-
-  const onRestore = (row: ArchivedRowView) =>
-    run(
-      () => actions.restore(entity, row.id),
-      (error) => setNotice(resolveErrorMessage(error), 'error')
-    )
-  const onAnonymise = (row: ArchivedRowView) => {
-    const target = rowsById.get(row.id)
-    if (!target || entity !== 'resources' || !mayAnonymise || locked()) return
-    setAnonymising({ companyId: activeCompanyId, row: target })
-  }
-
-  if (!mayViewInactive || !data || rows.length === 0) return null
-  return (
-    <ArchivedList
-      entity={entity}
-      rows={rows}
-      groups={groups}
-      className={`mt-8 ${entity === 'resources' ? 'space-y-8' : 'space-y-3'}`}
-      busy={busy}
-      onRestore={onRestore}
-      onAnonymise={onAnonymise}
-    >
-      {anonymising && (
-        <ConfirmDialog
-          title={m.settings_archived_anonymise_title()}
-          message={m.settings_archived_anonymise_message({ name: resolveRowName(anonymising.row) })}
-          confirmLabel={m.settings_archived_anonymise()}
-          onConfirm={() => {
-            run(
-              () => actions.anonymise(anonymising.row.id),
-              (error) => setNotice(resolveErrorMessage(error), 'error')
-            )
-            setAnonymising(null)
-          }}
-          onCancel={() => setAnonymising(null)}
-        />
-      )}
-    </ArchivedList>
-  )
-}
-
-function toRecoveryRowView(row: ArchiveRecoveryRow): ArchivedRowView {
+function toRecoveryRowView(row: ArchiveRecoveryRow, mayAnonymise: boolean): ArchivedRowView {
   return {
     id: row.id,
     name: row.label,
+    ...(row.entity === 'resources' && row.detail !== undefined ? { detail: row.detail } : {}),
     ...(row.parent
       ? {
           ancestor: {
@@ -277,34 +189,51 @@ function toRecoveryRowView(row: ArchiveRecoveryRow): ArchivedRowView {
         }
       : {}),
     restorable: row.archived,
-    anonymisable: false,
+    anonymisable: row.archived && row.entity === 'resources' && mayAnonymise,
   }
 }
 
-/** Shows only identity labels and existing typed restore actions, without inactive details. */
-export function ArchiveRecoverySection({ entity }: { entity: ArchiveRecoveryRow['entity'] }) {
+/**
+ * Renders archived rows from the role-projected archive recovery read. Editors receive identity
+ * fields and restore controls; Owners and Admins also receive resource job titles and anonymise
+ * controls when permitted.
+ */
+export function ArchiveRecoverySection({ entity }: { entity: ArchivedEntity }) {
   const { data, error } = useArchiveRecovery()
   const actions = useLifecycleOperations()
-  const { busy, run } = useExclusiveOperation()
+  const [anonymising, setAnonymising] = useState<{
+    companyId: string | null
+    id: string
+    name: string
+  } | null>(null)
+  const mayAnonymise = useCan('resources:anonymise')
+  const activeCompanyId = useStore((state) => state.activeCompanyId)
+  if (anonymising && anonymising.companyId !== activeCompanyId) setAnonymising(null)
+  const { busy, run, locked } = useExclusiveOperation()
   const setNotice = useStore((state) => state.setNotice)
   const recoveryRows = data?.rows.filter((row) => row.entity === entity) ?? []
   if (error) return <p role="alert">{error}</p>
   if (!recoveryRows.length) return null
+  const rows = recoveryRows.map((row) => toRecoveryRowView(row, mayAnonymise))
   const groups = resourceArchivedGroups
     .map((group) => ({
       key: group.key,
       heading: group.heading(),
       rows: recoveryRows
         .filter((row) => row.entity === 'resources' && row.group === group.key)
-        .map(toRecoveryRowView),
+        .map((row) => toRecoveryRowView(row, mayAnonymise)),
     }))
     .filter((group) => group.rows.length > 0)
+  const onAnonymise = (row: ArchivedRowView) => {
+    if (entity !== 'resources' || !mayAnonymise || locked()) return
+    setAnonymising({ companyId: activeCompanyId, id: row.id, name: row.name })
+  }
   return (
     <ArchivedList
       entity={entity}
-      rows={recoveryRows.map(toRecoveryRowView)}
+      rows={rows}
       groups={groups}
-      className="mt-8 space-y-3"
+      className={`mt-8 ${entity === 'resources' ? 'space-y-8' : 'space-y-3'}`}
       busy={busy}
       onRestore={(row) =>
         run(
@@ -312,15 +241,30 @@ export function ArchiveRecoverySection({ entity }: { entity: ArchiveRecoveryRow[
           (failure) => setNotice(resolveErrorMessage(failure), 'error')
         )
       }
-    />
+      {...(mayAnonymise ? { onAnonymise } : {})}
+    >
+      {anonymising && (
+        <ConfirmDialog
+          title={m.settings_archived_anonymise_title()}
+          message={m.settings_archived_anonymise_message({ name: anonymising.name })}
+          confirmLabel={m.settings_archived_anonymise()}
+          onConfirm={() => {
+            run(
+              () => actions.anonymise(anonymising.id),
+              (failure) => setNotice(resolveErrorMessage(failure), 'error')
+            )
+            setAnonymising(null)
+          }}
+          onCancel={() => setAnonymising(null)}
+        />
+      )}
+    </ArchivedList>
   )
 }
 
-/** Keeps the full inactive browser privileged while Editors receive recovery identities only. */
+/** Renders archived records for roles that can write, using the role-projected archive read. */
 export function ArchivedEntitySection({ entity }: { entity: ArchivedEntity }) {
-  const mayViewInactive = useCan('members:manage')
   const mayWrite = useCan('planning:write')
-  if (mayViewInactive) return <PrivilegedArchivedEntitySection entity={entity} />
-  if (mayWrite) return <ArchiveRecoverySection entity={entity} />
-  return null
+  if (!mayWrite) return null
+  return <ArchiveRecoverySection entity={entity} />
 }

@@ -236,19 +236,18 @@ groups and ends previous history in the commit.
 
 ### Archived records
 
-- [The Editor recovery query](../apps/frontend/src/hooks/useArchiveRecovery.ts) calls the sensitive
-  company archive read. Inside the transaction,
-  [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L193) requires write
-  access and returns eligible identity and parent labels. A read failure is shown inline.
-- The archive UI uses the browser's effective `members:manage` grant for the privileged list.
-  Editors who can write use the separate recovery query. View as member supplies neither grant.
-  [The inactive-data query](../apps/frontend/src/hooks/useInactiveCompanyData.ts) requests
-  inactive rows from
-  [`CompanyStateController.show`](../apps/backend/app/controllers/company_state_controller.ts#L31).
-  This handler and the export handler use company access and `mayReadInactive` for the effective
-  stored role. The privileged archive query hides its section on 403 and reports other failures.
-- [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) shares
-  rendering, with a Restore action for an archived row and ancestor links where applicable.
+- [The archive recovery query](../apps/frontend/src/hooks/useArchiveRecovery.ts) calls the sensitive
+  company archive read (`GET /api/v1/companies/:companyId/planning/archive`) for every role that
+  holds `planning:write` (Owner, Admin and Editor). Viewers and View as member have no archive
+  section. Inside the transaction,
+  [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L220) requires write
+  access and calls [`archiveRecovery`](../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L31)
+  to return role-projected rows: Editors receive identity and parent labels only, while Owners and
+  Admins (`members:manage`) also receive each resource's job title as `detail`. A read failure is
+  shown inline.
+- [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) renders the
+  returned rows, with a Restore action for an archived row, ancestor links where applicable, and an
+  Anonymise action on directly archived resources when the reader holds `resources:anonymise`.
   [Lifecycle operations](../apps/frontend/src/hooks/useLifecycleOperations.ts) send a typed write
   and invalidate inactive reads after the sender resolves, including a local no-op. A rejected
   send reaches the lifecycle caller's error notice. The ordinary Activities list sends its own

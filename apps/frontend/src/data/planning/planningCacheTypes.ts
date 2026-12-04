@@ -27,6 +27,8 @@ interface PlanningSnapshotBase {
   gettingStarted?: PlanningGettingStarted | null
   /** Whether the signed-in actor dismissed the product orientation banner for this company. */
   orientationDismissed?: boolean
+  /** Whether example data may be added to this company (empty including inactive rows). */
+  exampleDataAvailable?: boolean
 }
 
 /**
@@ -140,6 +142,8 @@ export interface PlanningCacheMetadata {
   gettingStarted?: PlanningGettingStarted | null
   /** Whether the signed-in actor dismissed product orientation for the active company; null until read. */
   orientationDismissed?: boolean | null
+  /** Whether example data may be added to the active company; null until read. */
+  exampleDataAvailable?: boolean | null
 }
 
 /** The cache owns metadata; planning rows remain in the one Zustand `data` value. */

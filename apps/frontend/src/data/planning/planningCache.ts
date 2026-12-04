@@ -56,9 +56,19 @@ const initialMetadata = (context: PlanningSessionScope | null = null): PlanningC
   today: null,
   gettingStarted: null,
   orientationDismissed: null,
+  exampleDataAvailable: null,
   phase: context ? { kind: 'loading', lastWrite: null } : { kind: 'idle' },
   history: buildEmptyHistory(),
 })
+
+function hasUserContent(data: AppData): boolean {
+  return (
+    data.resources.length > 0 ||
+    data.clients.some((client) => client.builtin !== true) ||
+    data.projects.length > 0 ||
+    data.allocations.length > 0
+  )
+}
 
 /** Creates the single non-persisted Zustand value used by the planning cache. */
 export function createPlanningCacheState(data: AppData = createEmptyAppData()): PlanningCacheState {
@@ -202,6 +212,10 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           gettingStarted:
             older || snapshot.content === 'unchanged' ? null : (snapshot.gettingStarted ?? null),
           orientationDismissed: older ? null : (snapshot.orientationDismissed ?? null),
+          exampleDataAvailable:
+            older || snapshot.content === 'unchanged'
+              ? null
+              : (snapshot.exampleDataAvailable ?? null),
           phase: older
             ? {
                 kind: 'failed',
@@ -253,6 +267,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           : {}),
         ...(snapshot.orientationDismissed !== undefined
           ? { orientationDismissed: snapshot.orientationDismissed }
+          : {}),
+        ...(snapshot.content !== 'unchanged' && snapshot.exampleDataAvailable !== undefined
+          ? { exampleDataAvailable: snapshot.exampleDataAvailable }
           : {}),
       },
     }))
@@ -515,6 +532,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
                     steps: buildGettingStartedSteps(nextData),
                   },
                 }
+              : {}),
+            ...(state.planning.exampleDataAvailable === true && hasUserContent(nextData)
+              ? { exampleDataAvailable: false }
               : {}),
           },
         }
