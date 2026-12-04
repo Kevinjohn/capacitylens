@@ -56,6 +56,7 @@ test.group('view-as route classification', () => {
   const signedInPersonRoutes = [
     'POST /api/v1/auth/password-confirmation [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
     'PUT /api/v1/auth/password [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
+    'PATCH /api/v1/auth/account [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
     'DELETE /api/v1/auth/account [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
     'POST /api/v1/auth/email-verification/requests [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
     'POST /api/v1/companies/:companyId/masquerade [RAW-GUARD BUSINESS MUTATION]',

@@ -82,6 +82,7 @@ export interface ApiDefinition {
       update: typeof routes['api.password.update']
     }
     account: {
+      update: typeof routes['api.account.update']
       destroy: typeof routes['api.account.destroy']
     }
     emailVerificationRequests: {

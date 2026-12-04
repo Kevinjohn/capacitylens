@@ -1,10 +1,12 @@
 import userEvent from '@testing-library/user-event'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
 import { AUTH_INVALIDATION_STORAGE_KEY, signOutAndReload } from '@/auth/signOut'
 import { authApi } from '@/auth/authApi'
 import { AuthContext } from '@/auth/authContext'
 import type { AuthContextValue } from '@/auth/authContext'
+import { useStore } from '@/store/useStore'
 
 vi.mock('@/components/settings/SecuritySection', () => ({
   SecuritySection: ({ activeDialog }: { activeDialog: string }) => (
@@ -21,16 +23,20 @@ vi.mock('@/components/settings/SecuritySection', () => ({
 import { AccountView } from './AccountView'
 
 const signOut = vi.fn()
+const refreshAuth = vi.fn(async () => {})
 afterEach(() => {
   vi.restoreAllMocks()
   signOut.mockReset()
+  refreshAuth.mockReset()
+  refreshAuth.mockResolvedValue(undefined)
+  useStore.getState().setNotice(null)
   localStorage.removeItem(AUTH_INVALIDATION_STORAGE_KEY)
 })
 
 function auth(): AuthContextValue {
   return {
     user: { id: 'u1', name: 'Diana Prince', email: 'diana@example.test' },
-    refreshAuth: async () => {},
+    refreshAuth,
     signOut,
   }
 }
@@ -129,5 +135,62 @@ describe('AccountView', () => {
     expect(cells[1]).toHaveTextContent('diana@example.test')
     expect(cells[2]).toHaveTextContent('diana@example.test')
     expect(screen.getByLabelText('diana@example.test')).toHaveClass('truncate')
+  })
+
+  it('edits the display name, validates input, refreshes auth, closes the dialog, and shows a notice', async () => {
+    const user = userEvent.setup()
+    const updateAccount = vi.spyOn(authApi, 'updateAccount').mockResolvedValue({
+      data: { ok: true, name: 'Wonder Woman', changed: true, emailed: true },
+      error: null,
+    })
+
+    renderAccount()
+    await user.click(screen.getByRole('button', { name: 'Edit name' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Edit display name' })
+    const input = screen.getByLabelText(/Display name/)
+    const save = screen.getByRole('button', { name: 'Save name' })
+    expect(input).toHaveValue('Diana Prince')
+    expect(save).toBeDisabled()
+
+    await user.clear(input)
+    expect(screen.getByRole('alert')).toHaveTextContent('Name is required.')
+    expect(save).toBeDisabled()
+
+    fireEvent.change(input, { target: { value: 'A'.repeat(MAX_NAME_LENGTH + 1) } })
+    expect(screen.getByRole('alert')).toHaveTextContent('This is too long.')
+    expect(save).toBeDisabled()
+
+    fireEvent.change(input, { target: { value: '  Wonder Woman  ' } })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(save).toBeEnabled()
+
+    await user.click(save)
+
+    await waitFor(() => {
+      expect(updateAccount).toHaveBeenCalledWith({ name: 'Wonder Woman' })
+      expect(refreshAuth).toHaveBeenCalledOnce()
+      expect(dialog).not.toBeInTheDocument()
+    })
+    expect(useStore.getState().notice?.message).toBe('Display name updated.')
+  })
+
+  it('shows an API error inside the edit-name dialog and keeps it open', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(authApi, 'updateAccount').mockResolvedValue({
+      data: null,
+      error: { status: 422, message: 'Invalid name.' },
+    })
+
+    renderAccount()
+    await user.click(screen.getByRole('button', { name: 'Edit name' }))
+
+    const input = screen.getByLabelText(/Display name/)
+    fireEvent.change(input, { target: { value: 'Wonder Woman' } })
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid name.')
+    expect(screen.getByRole('dialog', { name: 'Edit display name' })).toBeInTheDocument()
+    expect(refreshAuth).not.toHaveBeenCalled()
   })
 })

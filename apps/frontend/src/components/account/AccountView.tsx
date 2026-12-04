@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { SecuritySection } from '@/components/settings/SecuritySection'
 import type { SecurityDialog } from '@/components/settings/SecuritySection'
 import { SettingsSection } from '@/components/settings/SettingsSection'
+import { EditDisplayNameDialog } from './EditDisplayNameDialog'
 
 function resolveIdentity(auth: ReturnType<typeof useAuth>) {
   const identity = auth.user
@@ -46,6 +47,7 @@ export function AccountView() {
   const auth = useAuth()
   const { name, email, imageUrl } = resolveIdentity(auth)
   const [activeDialog, setActiveDialog] = useState<SecurityDialog>('none')
+  const [editingName, setEditingName] = useState(false)
 
   return (
     <ListPage title={m.account_title()} wide>
@@ -91,6 +93,14 @@ export function AccountView() {
                         type="button"
                         size="sm"
                         variant="outline"
+                        onClick={() => setEditingName(true)}
+                      >
+                        {m.account_edit_name()}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
                         onClick={() => setActiveDialog('password')}
                       >
                         {m.settings_security_change_password()}
@@ -115,6 +125,13 @@ export function AccountView() {
           </div>
         </SettingsSection>
         <SecuritySection activeDialog={activeDialog} onClose={() => setActiveDialog('none')} />
+        {editingName && (
+          <EditDisplayNameDialog
+            currentName={auth.user?.name ?? ''}
+            onClose={() => setEditingName(false)}
+            onUpdated={auth.refreshAuth}
+          />
+        )}
       </div>
     </ListPage>
   )
