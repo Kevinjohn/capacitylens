@@ -50,7 +50,7 @@ describe('atomic time-off creation: happy path', () => {
 
     queueTimeOffRepeatResponse()
     const created = await requireCreated(
-      state().addRepeatedTimeOff(draft({ note: 'Family trip' }), weekly('2026-06-08'), 2)
+      state().addRepeatedTimeOff(draft({ note: 'Family trip' }), weekly('2026-06-08'))
     )
     unsubscribe()
 
@@ -59,8 +59,8 @@ describe('atomic time-off creation: happy path', () => {
       operation: 'timeOff.repeat',
       timeOff: { id: created[0]?.id, startDate: '2026-06-01', endDate: '2026-06-02' },
       repeat: weekly('2026-06-08'),
-      occurrenceIds: [created[1]?.id],
     })
+    expect(sent).not.toHaveProperty('occurrenceIds')
     expect(sent).not.toHaveProperty('entries')
 
     expect(publishedBatchSizes.length).toBeGreaterThan(0)
@@ -80,13 +80,8 @@ describe('atomic time-off creation: happy path', () => {
 })
 
 describe('atomic time-off creation: atomic validation', () => {
-  it('rejects a repeat of fewer than two entries locally and preserves the server refusal', async () => {
+  it('preserves a server refusal without publishing partial entries', async () => {
     const { draft } = await timeOffSetup()
-
-    await expect(
-      requireCreated(state().addRepeatedTimeOff(draft(), weekly('2026-06-08'), 1))
-    ).rejects.toThrow(/at least two entries/i)
-    expect(state().data.timeOff).toHaveLength(0)
 
     let dataPublications = 0
     let data = state().data
@@ -100,16 +95,17 @@ describe('atomic time-off creation: atomic validation', () => {
       new PlanningCacheError('The server refused the time-off batch.', undefined, 422)
     )
     await expect(
-      requireCreated(state().addRepeatedTimeOff(draft(), weekly('2026-06-15'), 3))
+      requireCreated(state().addRepeatedTimeOff(draft(), weekly('2026-06-15')))
     ).rejects.toMatchObject({ status: 422 })
     unsubscribe()
 
-    expect(getStubPlanningTransport().calls.at(-1)).toMatchObject({
+    const sent = getStubPlanningTransport().calls.at(-1)
+    expect(sent).toMatchObject({
       operation: 'timeOff.repeat',
       timeOff: { startDate: '2026-06-01', endDate: '2026-06-02' },
       repeat: weekly('2026-06-15'),
-      occurrenceIds: [expect.any(String), expect.any(String)],
     })
+    expect(sent).not.toHaveProperty('occurrenceIds')
     expect(dataPublications).toBe(0)
     expect(state().data.timeOff).toHaveLength(0)
     expect(state().planning.history.canUndo).toBe(true)
@@ -129,20 +125,12 @@ describe('atomic time-off creation: resource validation', () => {
 
     await expect(
       requireCreated(
-        state().addRepeatedTimeOff(
-          draft({ resourceId: 'missing-resource' }),
-          weekly('2026-06-08'),
-          2
-        )
+        state().addRepeatedTimeOff(draft({ resourceId: 'missing-resource' }), weekly('2026-06-08'))
       )
     ).rejects.toThrow(/existing resource in this company/i)
     await expect(
       requireCreated(
-        state().addRepeatedTimeOff(
-          draft({ resourceId: foreignResource.id }),
-          weekly('2026-06-08'),
-          2
-        )
+        state().addRepeatedTimeOff(draft({ resourceId: foreignResource.id }), weekly('2026-06-08'))
       )
     ).rejects.toThrow(/existing resource in this company/i)
 
@@ -151,7 +139,7 @@ describe('atomic time-off creation: resource validation', () => {
     )
     await expect(
       requireCreated(
-        state().addRepeatedTimeOff(draft({ resourceId: external.id }), weekly('2026-06-08'), 2)
+        state().addRepeatedTimeOff(draft({ resourceId: external.id }), weekly('2026-06-08'))
       )
     ).rejects.toThrow(/external party/i)
 
@@ -164,9 +152,7 @@ describe('atomic time-off creation: history', () => {
   it('uses one undo/redo step for the complete batch and keeps addTimeOff working', async () => {
     const { draft } = await timeOffSetup()
     queueTimeOffRepeatResponse()
-    const created = await requireCreated(
-      state().addRepeatedTimeOff(draft(), weekly('2026-06-15'), 3)
-    )
+    const created = await requireCreated(state().addRepeatedTimeOff(draft(), weekly('2026-06-15')))
     expect(state().planning.history).toEqual({ canUndo: true, canRedo: false })
 
     await expect(state().undoPlanning()).resolves.toBe(true)
@@ -191,7 +177,7 @@ describe('atomic time-off creation: viewer guard', () => {
     const { draft } = await timeOffSetup()
     const historyBefore = state().planning.history
     setPlanningAccess({ role: 'viewer', canWrite: false })
-    const returned = await state().addRepeatedTimeOff(draft(), weekly('2026-06-08'), 2)
+    const returned = await state().addRepeatedTimeOff(draft(), weekly('2026-06-08'))
 
     expect(returned).toEqual({ kind: 'blocked' })
     expect(state().data.timeOff).toHaveLength(0)

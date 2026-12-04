@@ -103,12 +103,11 @@ export interface StoreEntityActions {
 
   /** Create a time-off entry in the active company. */
   addTimeOff: (input: Draft<TimeOff>) => Promise<CreateResult<TimeOff>>
-  /** Create repeated time off as one typed planning write and one Undo step. The server places the
-   * `count` entries from the first one and the repeat; a mismatched count or a refusal rejects. */
+  /** Create repeated time off as one typed planning write and one Undo step. The server expands the
+   * repeat from the first entry and mints the later ids; a refusal rejects. */
   addRepeatedTimeOff: (
     input: Draft<TimeOff>,
-    repeat: RepeatRange,
-    count: number
+    repeat: RepeatRange
   ) => Promise<CreateResult<TimeOff[]>>
   /** Patch a time-off entry in the active company. */
   updateTimeOff: (id: ID, patch: Patch<TimeOff>, expectedUpdatedAt?: string) => Promise<void>

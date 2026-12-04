@@ -19,6 +19,7 @@ import {
 } from '#tests/helpers/planning/functional_helpers'
 import {
   listCreatedAllocationIds,
+  listCreatedTimeOffIds,
   planningAudit,
   stored,
 } from '#tests/helpers/planning/restoration_helpers'
@@ -662,6 +663,44 @@ test.group('server-held undo and redo', (suite) => {
     const present = async () => {
       const state = await readState(companyId, true)
       return ids.map((id) => state.allocations.some((row) => row.id === id))
+    }
+
+    assert.equal(await statusOf(page.undo()), 200)
+    assert.deepEqual(await present(), [false, false, false])
+    assert.equal(await statusOf(page.redo()), 200)
+    assert.deepEqual(await present(), [true, true, true])
+  })
+
+  test('undo and redo of a time-off repeat address the occurrence ids the server minted', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const page = new Page(client, await cookieFor(client))
+    const data = await readState(companyId, true)
+    const resourceId = data.resources.find(
+      (row) => row.companyId === companyId && row.kind === 'person'
+    )!.id
+    const firstId = randomUUID()
+    const reply = await page.write({
+      operation: 'timeOff.repeat',
+      timeOff: {
+        id: firstId,
+        resourceId,
+        startDate: '2026-11-02',
+        endDate: '2026-11-03',
+        type: 'holiday',
+      },
+      repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-16' },
+    })
+    assert.equal(reply.status, 200)
+    const ids = listCreatedTimeOffIds(reply)
+    assert.lengthOf(ids, 3)
+    assert.equal(ids[0], firstId)
+    const present = async () => {
+      const state = await readState(companyId, true)
+      return ids.map((id) => state.timeOff.some((row) => row.id === id))
     }
 
     assert.equal(await statusOf(page.undo()), 200)

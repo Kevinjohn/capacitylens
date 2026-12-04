@@ -2,7 +2,6 @@ import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { ClientFactory } from '#database/factories/client_factory'
-import { TIME_OFF_REPEAT_RULES } from '@capacitylens/shared/lib/repeatingDates'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { readState } from '#tests/helpers/state_fixture'
@@ -67,10 +66,11 @@ test.group('independent typed planning operations', (group) => {
     await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
   })
 
-  test('refuses time-off occurrence ids past the ceiling, repeated, or reusing the first id', async ({
+  test('creates repeated time off from a pattern and mints the later occurrence ids on the server', async ({
     client,
     assert,
     cleanup,
+    db: dbAssert,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
@@ -79,35 +79,39 @@ test.group('independent typed planning operations', (group) => {
       id: randomUUID(),
       resourceId: before.resources.find((row) => row.kind === 'person')!.id,
       startDate: '2026-11-02',
-      endDate: '2026-11-02',
+      endDate: '2026-11-03',
       type: 'holiday',
     }
-    const repeated = randomUUID()
-    for (const [occurrenceIds, error] of [
-      [
-        Array.from({ length: TIME_OFF_REPEAT_RULES.maxOccurrences }, () => randomUUID()),
-        'occurrenceIds',
-      ],
-      [[repeated, repeated], 'Entity IDs must be unique.'],
-      [[timeOff.id, randomUUID()], 'Entity IDs must be unique.'],
-    ] as const) {
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
+    const committed = await signedInAs<ApiRequest>(
+      client.visit('api.planning_mutations.store', { companyId }),
+      cookie
+    )
+      .json(
+        mutationInput(0, {
+          operation: 'timeOff.repeat',
+          timeOff,
+          repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-16' },
+        })
       )
-        .json(
-          mutationInput(0, {
-            operation: 'timeOff.repeat',
-            timeOff,
-            repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-16' },
-            occurrenceIds,
-          })
-        )
-        .send()
-      refused.assertStatus(422)
-      assert.include(validationErrors(refused)?.[0]?.message, error)
-    }
-    assert.deepEqual(await readState(companyId, true), before)
+      .send()
+
+    committed.assertStatus(200)
+    assert.equal(replyBody(committed).revision, 1)
+    const after = await readState(companyId, true)
+    const added = after.timeOff
+      .filter((row) => !before.timeOff.some((existing) => existing.id === row.id))
+      .sort((left, right) => left.startDate.localeCompare(right.startDate))
+    assert.lengthOf(added, 3)
+    assert.equal(added[0]!.id, timeOff.id)
+    assert.deepEqual(
+      added.map((row) => [row.startDate, row.endDate]),
+      [
+        ['2026-11-02', '2026-11-03'],
+        ['2026-11-09', '2026-11-10'],
+        ['2026-11-16', '2026-11-17'],
+      ]
+    )
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
   })
 
   test('refuses a repeat that yields a single occurrence before persisting it', async ({

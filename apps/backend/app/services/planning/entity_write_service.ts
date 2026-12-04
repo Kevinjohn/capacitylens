@@ -199,7 +199,7 @@ export class EntityWriteService {
     await this.writeEntity({ ...options, id: first.id, fields: first, mode: 'create' })
     const dates = occurrences().slice(1)
     const ids = occurrenceIds ? [...occurrenceIds] : dates.map(() => crypto.randomUUID())
-    // A repeat names one id per later occurrence; a different count means the client's repeat differs.
+    // A repeat names one id per later occurrence; a different count means a replayed repeat differs.
     if (ids.length !== dates.length) {
       throw new ValidationRefusalException('The occurrence identities do not match the repeat.')
     }

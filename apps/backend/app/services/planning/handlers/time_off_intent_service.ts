@@ -47,20 +47,20 @@ export class TimeOffIntentService {
     return {}
   }
 
-  /** Writes a repeat under the occurrence ids the intent names. */
+  /** Writes a repeat; a redo replays the ids minted when it was first committed. */
   async repeat(
     intent: IntentOf<'timeOff.repeat'>,
     options: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
-    const { timeOff, repeat, occurrenceIds } = intent
-    await this.#entityWrites.writeRepeat({
+    const { timeOff, repeat } = intent
+    const occurrenceIds = await this.#entityWrites.writeRepeat({
       ...options,
       table: 'timeOff',
       first: timeOff,
       occurrences: () => buildTimeOffOccurrences(timeOff, repeat),
-      occurrenceIds,
+      occurrenceIds: intent.occurrenceIds,
     })
-    return {}
+    return { committed: { ...intent, occurrenceIds } }
   }
 
   async delete(

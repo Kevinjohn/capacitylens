@@ -15,7 +15,10 @@ import {
   signIn,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import { listCreatedAllocationIds } from '#tests/helpers/planning/restoration_helpers'
+import {
+  listCreatedAllocationIds,
+  listCreatedTimeOffIds,
+} from '#tests/helpers/planning/restoration_helpers'
 import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
@@ -715,7 +718,7 @@ test.group('authenticated planning operations', (group) => {
       endDate: '2026-11-03',
       type: 'holiday',
     }
-    const repeatTimeOff = (until: string, occurrenceIds: string[]) =>
+    const repeatTimeOff = (until: string) =>
       withSessionCookie<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
@@ -725,19 +728,21 @@ test.group('authenticated planning operations', (group) => {
             operation: 'timeOff.repeat',
             timeOff,
             repeat: { pattern: { kind: 'weeks', interval: 2 }, until },
-            occurrenceIds,
           })
         )
         .send()
 
     // Eleven calendar months after November end with October.
-    const tooLate = await repeatTimeOff('2027-11-01', [randomUUID()])
+    const tooLate = await repeatTimeOff('2027-11-01')
     tooLate.assertStatus(422)
     assert.isString(validationSentence(tooLate))
 
-    const ids = [timeOff.id, randomUUID(), randomUUID()]
-    const created = await repeatTimeOff('2026-11-30', ids.slice(1))
+    // The client sends the first entry and the pattern; the server mints the later ids.
+    const created = await repeatTimeOff('2026-11-30')
     created.assertStatus(200)
+    const ids = listCreatedTimeOffIds((created.body() as { data: unknown }).data)
+    assert.lengthOf(ids, 3)
+    assert.equal(ids[0], timeOff.id)
     const rows = () =>
       readState(companyId, true).then((state) =>
         ids.map((id) => state.timeOff.find((row) => row.id === id))
@@ -882,7 +887,7 @@ test.group('authenticated planning operations', (group) => {
     assert.notProperty((repeated.body() as { data: unknown }).data, 'advisory')
   })
 
-  test('time-off repeat rolls back its first entry when the ids do not match; closure and settings commit with correct projection', async ({
+  test('time-off repeat rolls back its first entry when the pattern is refused; closure and settings commit with correct projection', async ({
     client,
     assert,
     cleanup,
@@ -894,7 +899,7 @@ test.group('authenticated planning operations', (group) => {
       (row) => row.companyId === companyId && row.kind === 'person'
     )!.id
     const firstId = randomUUID()
-    // Weekly from 2 November to 9 November makes two occurrences, so one later id, not two.
+    // Weekly from 2 November to 2 November yields only the first entry, so the repeat fails after writing it.
     const repeat = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
@@ -909,13 +914,15 @@ test.group('authenticated planning operations', (group) => {
             endDate: '2026-11-02',
             type: 'holiday',
           },
-          repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-09' },
-          occurrenceIds: [randomUUID(), randomUUID()],
+          repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-02' },
         })
       )
       .send()
     repeat.assertStatus(422)
-    assert.equal(validationSentence(repeat), 'The occurrence identities do not match the repeat.')
+    assert.equal(
+      validationSentence(repeat),
+      'Repeat until must include at least one repeated occurrence.'
+    )
     const afterRepeat = await readState(companyId, true)
     assert.isFalse(afterRepeat.timeOff.some((row) => row.id === firstId))
 

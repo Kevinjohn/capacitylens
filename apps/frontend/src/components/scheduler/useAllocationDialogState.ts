@@ -343,7 +343,6 @@ function buildDialogState(
     dateStyle: context.dateStyle,
     initialDaysOver: context.seed.initialDaysOver,
   }
-  // One draft feeds the repeat preview and the submit intents.
   const repeatExpansion = buildRepeatExpansion({ target, schedule, context: draftContext })
   const { submit, onDuplicate, onDelete } = createAllocationIntents({
     target,

@@ -120,7 +120,6 @@ const cases: Array<{ intent: PlanningIntent; restoration?: Restoration }> = [
       operation: 'timeOff.repeat',
       timeOff,
       repeat: { pattern: { kind: 'monthly-date' }, until: '2026-12-02' },
-      occurrenceIds: ['occurrence-2'],
     },
   },
   {

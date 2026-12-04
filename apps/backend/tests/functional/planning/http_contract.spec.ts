@@ -565,7 +565,6 @@ test.group('authenticated typed planning transactions', (group) => {
           endDate: '2026-11-17',
         },
         repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-24' },
-        occurrenceIds: [randomUUID()],
       }),
       () => ({ operation: 'timeOff.delete', id: ids.timeOff }),
       () => ({ operation: 'timeOff.deleteGroup', ids: [ids.repeatedTimeOff] }),
