@@ -7,7 +7,7 @@ import {
   type MembershipStatus,
   type Role,
 } from '@capacitylens/shared/account/types'
-import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
+import { canMasqueradeAs, canReceiveOwnership } from '@capacitylens/shared/domain/access'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
@@ -149,9 +149,7 @@ export class MemberDirectoryService {
         signInConfirmed: tracking.enabled ? tracking.confirmations.has(userId) : null,
         isSelf: actorId === userId,
         ownershipCandidate:
-          row.role === 'admin' &&
-          row.status === 'active' &&
-          (await admission.isAdmitted(userId, trx)),
+          canReceiveOwnership(row.role, row.status) && (await admission.isAdmitted(userId, trx)),
         needsApproval: admissionRecord?.approval?.status !== 'approved',
         ...memberResourceFields,
       })

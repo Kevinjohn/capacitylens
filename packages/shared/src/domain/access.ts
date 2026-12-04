@@ -1,6 +1,6 @@
 // CapacityLens permissions. `accessPermissions` is the one declaration: the server builds the
 // Access Control package from it and enforces it. The browser reads the grant the server sends.
-import type { Role } from '../account/types.js'
+import type { MembershipStatus, Role } from '../account/types.js'
 import type { CapacityOverviewAccess } from '../types/entities.js'
 export type { Role } from '../account/types.js'
 
@@ -61,6 +61,14 @@ export function canMasqueradeAs(actorRole: Role, targetRole: Role): boolean {
  */
 export function isOwnerOrAdmin(role: Role | null | undefined): boolean {
   return role === 'owner' || role === 'admin'
+}
+
+/**
+ * Reports whether a membership may receive company ownership: an active Admin. The server also
+ * requires the member's admission to be approved, which only it can read. Pure.
+ */
+export function canReceiveOwnership(role: Role, status: MembershipStatus): boolean {
+  return role === 'admin' && status === 'active'
 }
 
 /** Check whether the caller may see a time-off note.

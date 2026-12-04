@@ -1,5 +1,6 @@
 import { m } from '@/i18n'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
+import { canReceiveOwnership } from '@capacitylens/shared/domain/access'
 import type { Role } from '@capacitylens/shared/domain/access'
 import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamMember as Member, TeamSnapshot } from '@/account/teamAccessApi'
@@ -212,7 +213,7 @@ function createAccessApproval(dependencies: MemberMutationDependencies) {
           dependencies.setNotice(m.settings_members_access_approved())
           // Active Admins can become ownership transfer candidates only when the server confirms
           // full admission standing (including any allowed-domain requirement), so reread for them.
-          const mayChangeOwnershipCandidate = member.role === 'admin' && member.status === 'active'
+          const mayChangeOwnershipCandidate = canReceiveOwnership(member.role, member.status)
           const patched =
             !mayChangeOwnershipCandidate &&
             (dependencies.applyTeamPatch?.((current) => ({
