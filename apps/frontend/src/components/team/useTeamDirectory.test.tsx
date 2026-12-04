@@ -151,6 +151,76 @@ describe('useTeamDirectory read generations', () => {
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(requested))
   })
 
+  it('does not accept a reload that an unknown-outcome reconciliation cancels', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectory()
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    const accepted = result.current.acceptedReadGeneration
+
+    let requested = 0
+    act(() => {
+      requested = result.current.reload()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
+    let reconciliation: Promise<TeamRead> | undefined
+    await act(async () => {
+      reconciliation = result.current.reconcileDirectory()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(3))
+    // The cancelled reload left the pre-change snapshot in place, so its generation still waits.
+    expect(result.current.acceptedReadGeneration).toBe(accepted)
+    expect(result.current.directory).toMatchObject({
+      snapshot: { members: [{ resourceLink: null }] },
+    })
+
+    // The cancelled read's answer is discarded; the reconciliation's own read serves the reload.
+    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
+    await act(async () => {
+      await reconciliation
+    })
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(requested))
+    expect(result.current.directory).toMatchObject({
+      kind: 'ready',
+      snapshot: { members: [{ resourceLink: linked }] },
+    })
+  })
+
+  it('reads again for a cancelled reload when the reconciliation read fails', async () => {
+    const reads = controlTeamReads()
+    const { result } = renderDirectory()
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+
+    let requested = 0
+    act(() => {
+      requested = result.current.reload()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
+    let reconciliation: Promise<TeamRead> | undefined
+    await act(async () => {
+      reconciliation = result.current.reconcileDirectory()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(3))
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
+    await reads.settleNext({ kind: 'rejected', status: 503, message: null })
+    await act(async () => {
+      await reconciliation
+    })
+    expect(result.current.acceptedReadGeneration).toBeLessThan(requested)
+
+    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(4))
+    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
+    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBeGreaterThan(requested))
+    expect(result.current.directory).toMatchObject({
+      kind: 'ready',
+      snapshot: { members: [{ resourceLink: linked }] },
+    })
+  })
+
   // A revisit within the cache lifetime must not accept a cached read from an earlier visit.
   it('requests a generation that a remount cannot satisfy from the shared query cache', async () => {
     const reads = controlTeamReads()

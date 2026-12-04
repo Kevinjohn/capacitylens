@@ -207,9 +207,11 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
 
   const reload = useCallback((): number => {
     const generation = ++requestedGeneration.current
+    const dataUpdatesBefore = queryClient.getQueryState(teamKey)?.dataUpdateCount ?? 0
     void queryClient.invalidateQueries({ queryKey: teamKey, exact: true }).then(() => {
       const state = queryClient.getQueryState(teamKey)
-      if (state?.status === 'success') {
+      // A cancelled read settles on the data it started from, which this generation never read.
+      if (state?.status === 'success' && state.dataUpdateCount > dataUpdatesBefore) {
         wasErroredRef.current = false
         setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
       }
@@ -228,21 +230,34 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     [queryClient, teamKey]
   )
   const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
+    const interruptedRead = queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0
     await queryClient.cancelQueries({ queryKey: teamKey, exact: true })
+    const generation = requestedGeneration.current
     const beforeState = queryClient.getQueryState(teamKey)
     const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
     const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
-    const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
-    if (result.kind !== 'ok') return result
-    const afterState = queryClient.getQueryState(teamKey)
-    const superseded =
-      afterState !== undefined &&
-      (afterState.fetchStatus === 'fetching' ||
-        afterState.dataUpdateCount !== baselineUpdateCount ||
-        afterState.errorUpdateCount !== baselineErrorCount)
-    if (!superseded) replaceAuthorizedDirectory(result.value)
-    return result
-  }, [queryClient, teamKey, activeCompanyId, replaceAuthorizedDirectory])
+    let replaced = false
+    try {
+      const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
+      if (result.kind !== 'ok') return result
+      const afterState = queryClient.getQueryState(teamKey)
+      const superseded =
+        afterState !== undefined &&
+        (afterState.fetchStatus === 'fetching' ||
+          afterState.dataUpdateCount !== baselineUpdateCount ||
+          afterState.errorUpdateCount !== baselineErrorCount)
+      if (!superseded) {
+        replaceAuthorizedDirectory(result.value)
+        replaced = true
+        // This read began after every generation requested so far, so it serves them all.
+        setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
+      }
+      return result
+    } finally {
+      // The cancel above ended a read whose generation is still waiting; read again for it.
+      if (interruptedRead && !replaced) reload()
+    }
+  }, [queryClient, teamKey, activeCompanyId, replaceAuthorizedDirectory, reload])
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
