@@ -48,9 +48,15 @@ test.group('ordinary request validator normalization', () => {
 
   test('bounds names by code points and opaque cursors by code units', async ({ assert }) => {
     const details = { email: 'clark@wayne.example', headers: {} }
-    const allowed = await signUpValidator.validate({ ...details, name: '😀'.repeat(100) })
+    // U+1D49C is a letter outside the Basic Multilingual Plane: one code point, two UTF-16 units.
+    const astralLetter = '\u{1D49C}'
+    const allowed = await signUpValidator.validate({ ...details, name: astralLetter.repeat(100) })
     assert.equal([...allowed.name].length, 100)
-    await assert.rejects(() => signUpValidator.validate({ ...details, name: '😀'.repeat(101) }))
+    await assert.rejects(() =>
+      signUpValidator.validate({ ...details, name: astralLetter.repeat(101) })
+    )
+    // Account names follow the product-wide name rule, which refuses emoji.
+    await assert.rejects(() => signUpValidator.validate({ ...details, name: 'Clark 😀' }))
     assert.deepEqual(
       await admissionQueryValidator.validate({ cursor: '😀'.repeat(256), extra: true }),
       { cursor: '😀'.repeat(256) }
