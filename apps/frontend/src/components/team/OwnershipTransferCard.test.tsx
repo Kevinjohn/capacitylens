@@ -50,6 +50,7 @@ function member({
     role,
     status,
     manage: false,
+    mayMasquerade: false,
     createdAt: '2026-09-01T00:00:00.000Z',
     name,
     email: `${userId}@wayne.test`,

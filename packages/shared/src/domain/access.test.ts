@@ -4,10 +4,11 @@ import {
   canSeeTimeOffNote,
   canSeePrivateNames,
   canMasqueradeAs,
+  canReceiveOwnership,
   canViewCapacityOverview,
   isOwnerOrAdmin,
 } from './access.js'
-import { ROLES } from '../account/types.js'
+import { MEMBERSHIP_STATUSES, ROLES } from '../account/types.js'
 import type { CapacityOverviewAccess } from '../types/entities.js'
 import type { PermissionKey, Role } from './access.js'
 
@@ -152,5 +153,16 @@ describe('isOwnerOrAdmin(role)', () => {
     expect(isOwnerOrAdmin(null)).toBe(false)
     expect(isOwnerOrAdmin(undefined)).toBe(false)
     expect(isOwnerOrAdmin('superuser' as Role)).toBe(false)
+  })
+})
+
+describe('canReceiveOwnership(role, status)', () => {
+  it('holds for an active Admin only', () => {
+    const eligible = ROLES.flatMap((role) =>
+      MEMBERSHIP_STATUSES.filter((status) => canReceiveOwnership(role, status)).map(
+        (status) => `${role}:${status}`
+      )
+    )
+    expect(eligible).toEqual(['admin:active'])
   })
 })

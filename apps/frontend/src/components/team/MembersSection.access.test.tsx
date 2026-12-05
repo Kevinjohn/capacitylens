@@ -15,6 +15,7 @@ import {
   mockApi,
   makeRawMember,
   renderSection,
+  waitForMemberRow,
 } from '@/test/MembersSectionTestKit'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
 
@@ -382,5 +383,22 @@ describe('MembersSection — transient directory state', () => {
       companyId: DEFAULT_COMPANY_ID,
       content: { kind: 'authorized', snapshot: readyDirectory.snapshot },
     })
+  })
+
+  it('follows the server-projected mayMasquerade flag directly instead of recomputing role rank', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockApi([
+        { userId: 'me', role: 'owner', isSelf: true },
+        { userId: 'allowed', role: 'editor', mayMasquerade: true },
+        { userId: 'blocked', role: 'editor', mayMasquerade: false },
+      ])
+    )
+    renderSection({}, 'owner')
+    const allowedRow = await waitForMemberRow(/allowed@x\.io/)
+    const blockedRow = await waitForMemberRow(/blocked@x\.io/)
+
+    expect(within(allowedRow).getByTestId('member-masquerade')).toBeInTheDocument()
+    expect(within(blockedRow).queryByTestId('member-masquerade')).not.toBeInTheDocument()
   })
 })

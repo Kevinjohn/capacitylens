@@ -7,7 +7,7 @@ import { m } from '@/i18n'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
 import { isAccountEmail } from '@capacitylens/shared/account/validation'
 import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamInvitation } from '@/account/teamAccessApi'
+import type { TeamInvitation, TeamSnapshot } from '@/account/teamAccessApi'
 import type { FieldError } from '@/hooks/useFieldError'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import type { MemberOperationDependencies } from './MemberOperationDependencies'
@@ -16,6 +16,7 @@ import type { createMemberAccessReconciliation } from './createMemberAccessRecon
 interface MemberInviteDependencies extends MemberOperationDependencies {
   clear: FieldError['clear']
   reloadInvites: () => Promise<void>
+  applyTeamPatch?: (updater: (current: TeamSnapshot) => TeamSnapshot) => boolean
   reconcileUnknownMutation: ReturnType<
     typeof createMemberAccessReconciliation
   >['reconcileUnknownMutation']
@@ -47,6 +48,7 @@ function createSubmitInvite({
   fail,
   setNotice,
   reloadInvites,
+  applyTeamPatch,
   reconcileUnknownMutation,
   invitationPreauthorizedEmail,
   inviteRole,
@@ -90,7 +92,21 @@ function createSubmitInvite({
         clear()
         // Close on success only, so the notice and the new outstanding invite are both in view.
         closeInviteDialog()
-        void reloadInvites()
+        const created = result.value.invitation
+        // The server replaces an expired invitation for the same address, so drop it by address too.
+        const patched =
+          created !== null &&
+          (applyTeamPatch?.((current) => ({
+            ...current,
+            invites: [
+              created,
+              ...current.invites.filter(
+                (item) => item.id !== created.id && item.preauthEmail !== created.preauthEmail
+              ),
+            ],
+          })) ??
+            false)
+        if (!patched) void reloadInvites()
       } catch (e) {
         if (!isActiveCompany(companyId)) return
         // Invitation creation may have committed despite a lost response, so reconcile before sending another.
@@ -109,6 +125,7 @@ type InviteActionDependencies = Pick<
   | 'fail'
   | 'setNotice'
   | 'reloadInvites'
+  | 'applyTeamPatch'
   | 'reconcileUnknownMutation'
   | 'revokeInvitation'
   | 'resendInvitation'
@@ -120,6 +137,7 @@ function createRevokeInvite({
   fail,
   setNotice,
   reloadInvites,
+  applyTeamPatch,
   reconcileUnknownMutation,
   revokeInvitation,
 }: InviteActionDependencies) {
@@ -143,7 +161,12 @@ function createRevokeInvite({
           return
         }
         setNotice(m.settings_members_invite_revoked())
-        void reloadInvites()
+        const patched =
+          applyTeamPatch?.((current) => ({
+            ...current,
+            invites: current.invites.filter((item) => item.id !== id),
+          })) ?? false
+        if (!patched) void reloadInvites()
       } catch (e) {
         if (!isActiveCompany(companyId)) return
         // A lost revocation response does not prove the invitation is still live; reconcile before retrying.
@@ -163,6 +186,7 @@ function createResendInvite({
   fail,
   setNotice,
   reloadInvites,
+  applyTeamPatch,
   resendInvitation,
 }: InviteActionDependencies) {
   return (invitation: TeamInvitation) =>
@@ -183,7 +207,15 @@ function createResendInvite({
         if (result.value.emailed) {
           setNotice(m.settings_invite_resent({ email: invitation.preauthEmail }))
         } else setNotice(m.settings_invite_not_emailed(), 'warning')
-        void reloadInvites()
+        const refreshed = result.value.invitation
+        const patched =
+          refreshed !== null &&
+          (applyTeamPatch?.((current) => ({
+            ...current,
+            invites: current.invites.map((item) => (item.id === invitation.id ? refreshed : item)),
+          })) ??
+            false)
+        if (!patched) void reloadInvites()
       } catch (e) {
         if (!isActiveCompany(companyId)) return
         console.warn('Invitation resend failed', e)

@@ -232,10 +232,65 @@ describe('teamAccessApi invitation creation', () => {
     await expect(teamAccessApi.createInvitation(sendInvitation(), input)).resolves.toEqual({
       kind: 'ok',
       status,
-      value: { emailed },
+      value: { emailed, invitation: null },
     })
     const [sent] = await mocks.requests.read()
     expect(JSON.parse(String(sent?.body))).toEqual(input)
+  })
+
+  it('decodes the returned invitation view on 201 creation and 200 resend', async () => {
+    const view = {
+      id: 42,
+      role: 'editor',
+      preauthEmail: 'selina@wayne.test',
+      expiresAt: '2026-10-08T00:00:00.000Z',
+      createdAt: '2026-10-01T00:00:00.000Z',
+    }
+    const expected = {
+      id: '42',
+      role: 'editor',
+      preauthEmail: 'selina@wayne.test',
+      expiresAt: '2026-10-08T00:00:00.000Z',
+      createdAt: '2026-10-01T00:00:00.000Z',
+    }
+    mocks.reply.mockReturnValueOnce(json({ ...view, emailed: true }, 201))
+    await expect(
+      teamAccessApi.createInvitation(sendInvitation(), {
+        companyId: 'a1',
+        role: 'editor',
+        email: 'selina@wayne.test',
+      })
+    ).resolves.toEqual({
+      kind: 'ok',
+      status: 201,
+      value: { emailed: true, invitation: expected },
+    })
+
+    mocks.reply.mockReturnValueOnce(json({ ...view, emailed: true }, 200))
+    await expect(
+      teamAccessApi.resendInvitation(
+        mutation(api.api.invitationDeliveries.store.mutationOptions()),
+        'a1',
+        '42'
+      )
+    ).resolves.toEqual({
+      kind: 'ok',
+      status: 200,
+      value: { emailed: true, invitation: expected },
+    })
+
+    mocks.reply.mockReturnValueOnce(json({ committed: true, emailed: false }, 202))
+    await expect(
+      teamAccessApi.resendInvitation(
+        mutation(api.api.invitationDeliveries.store.mutationOptions()),
+        'a1',
+        '42'
+      )
+    ).resolves.toEqual({
+      kind: 'ok',
+      status: 202,
+      value: { emailed: false, invitation: null },
+    })
   })
 })
 
@@ -250,7 +305,7 @@ describe('teamAccessApi writes while the browser reports offline', () => {
 
     await expect(
       teamAccessApi.createInvitation((variables) => observer.mutate(variables), input)
-    ).resolves.toEqual({ kind: 'ok', status: 201, value: { emailed: true } })
+    ).resolves.toEqual({ kind: 'ok', status: 201, value: { emailed: true, invitation: null } })
     expect(await mocks.requests.read()).toHaveLength(1)
   })
 })

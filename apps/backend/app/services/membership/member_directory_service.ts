@@ -7,6 +7,7 @@ import {
   type MembershipStatus,
   type Role,
 } from '@capacitylens/shared/account/types'
+import { canMasqueradeAs, canReceiveOwnership } from '@capacitylens/shared/domain/access'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
@@ -34,6 +35,8 @@ export interface MemberDirectoryEntry {
   status: MembershipStatus
   /** Whether the reader may change this member's role or status, as the package decides. */
   manage: boolean
+  /** Whether the reader may view as this member in this company. */
+  mayMasquerade: boolean
   createdAt: string
   name: string | null
   email: string | null
@@ -138,15 +141,15 @@ export class MemberDirectoryService {
           targetRole: row.role,
           isSelf: actorId === userId,
         }).allowed,
+        mayMasquerade:
+          row.status === 'active' && actorId !== userId && canMasqueradeAs(actor.role, row.role),
         createdAt: row.created_at,
         name: row.display_name ?? null,
         email: row.email ?? null,
         signInConfirmed: tracking.enabled ? tracking.confirmations.has(userId) : null,
         isSelf: actorId === userId,
         ownershipCandidate:
-          row.role === 'admin' &&
-          row.status === 'active' &&
-          (await admission.isAdmitted(userId, trx)),
+          canReceiveOwnership(row.role, row.status) && (await admission.isAdmitted(userId, trx)),
         needsApproval: admissionRecord?.approval?.status !== 'approved',
         ...memberResourceFields,
       })

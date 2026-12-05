@@ -19,6 +19,7 @@ const member: TeamMember = {
   ownershipCandidate: false,
   needsApproval: false,
   manage: true,
+  mayMasquerade: true,
   resourceLink: null,
 }
 

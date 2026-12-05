@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { OwnershipTransferReceipt } from '@capacitylens/shared/account/types'
+import { canReceiveOwnership } from '@capacitylens/shared/domain/access'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
@@ -99,7 +100,7 @@ export class OwnershipTransferService {
         const target = await access.memberships.find(companyId, toUserId, trx)
         if (!target) throw new NotFoundException('Member not found.')
         // The package accepts any active member; CapacityLens hands ownership to an Admin only.
-        if (target.status !== 'active' || target.role !== 'admin') {
+        if (!canReceiveOwnership(target.role, target.status)) {
           throw new TargetIneligibleException('Target is no longer an active Admin.')
         }
         // A revoked Admin keeps the membership but is refused on every admitted route, so as Owner

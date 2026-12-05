@@ -574,7 +574,12 @@ describe('MembersSection — member lifecycle', () => {
         })
       )
     )
-    expect(fetchMock.requests.filter((request) => request.path.endsWith('/team'))).toHaveLength(2)
+    await waitFor(() =>
+      expect(within(row).getByTestId('member-resource-status')).toHaveTextContent(
+        m.settings_member_resource_not_linked()
+      )
+    )
+    expect(fetchMock.requests.filter((request) => request.path.endsWith('/team'))).toHaveLength(1)
   })
 
   // The server authorizes candidates; the Resources list only orders them. A candidate the client

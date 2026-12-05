@@ -161,6 +161,22 @@ export default defineConfig([
     },
   },
   {
+    // A team read outside the shared query must hold off cache patches (useTeamDirectory.ts).
+    files: ['apps/frontend/src/**/*.{ts,tsx}'],
+    ignores: ['apps/frontend/src/components/team/useTeamDirectory.ts', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'teamAccessApi',
+          property: 'getTeam',
+          message:
+            'Read the team through teamQueryOptions or useTeamDirectory, which hold off cache patches during the read.',
+        },
+      ],
+    },
+  },
+  {
     files: [
       'apps/frontend/vite.config.ts',
       'playwright.config.ts',
