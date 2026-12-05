@@ -3,16 +3,41 @@ import type { HttpContext } from '@adonisjs/core/http'
 import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import AccountDeletionCommittedException from '#exceptions/account_deletion_committed_exception'
+import { AccountNameNotificationService } from '#services/account_kit/account_name_notification_service'
 import { AccountRequestService } from '#services/account_kit/account_request_service'
-import { deleteAccountValidator } from '#validators/account'
+import { deleteAccountValidator, updateAccountValidator } from '#validators/account'
 
 /** The signed-in identity's own account. */
 @inject()
 export default class AccountController {
   #accountRequests: AccountRequestService
+  #nameNotifications: AccountNameNotificationService
 
-  constructor(accountRequests: AccountRequestService) {
+  constructor(
+    accountRequests: AccountRequestService,
+    nameNotifications: AccountNameNotificationService
+  ) {
     this.#accountRequests = accountRequests
+    this.#nameNotifications = nameNotifications
+  }
+
+  /** Updates the signed-in identity's display name and sends a best-effort confirmation email. */
+  async update({ auth, request, logger, serialize }: HttpContext) {
+    const { name } = await request.validateUsing(updateAccountValidator)
+    const input = await auth.use('web').current()
+    const outcome = await this.#accountRequests.updateDisplayName(input, name)
+    const { emailed } =
+      outcome.changed && outcome.email
+        ? await this.#nameNotifications.notifyNameChanged(
+            {
+              email: outcome.email,
+              previousName: outcome.previousName,
+              newName: outcome.name,
+            },
+            logger
+          )
+        : { emailed: false }
+    return serialize({ ok: true, name: outcome.name, changed: outcome.changed, emailed })
   }
 
   /**

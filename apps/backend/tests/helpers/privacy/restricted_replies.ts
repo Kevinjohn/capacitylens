@@ -363,6 +363,7 @@ export const replies: Record<string, Exposure> = {
   'api.admission_requests.store': { none: IDENTITY },
   'api.admission.show': { none: IDENTITY },
   'api.password.update': { none: IDENTITY },
+  'api.account.update': { none: IDENTITY },
   'api.account.destroy': { none: IDENTITY },
   'api.password_resets.show': { none: IDENTITY },
   'api.session.show': { none: IDENTITY },

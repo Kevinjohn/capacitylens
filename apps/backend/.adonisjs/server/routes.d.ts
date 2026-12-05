@@ -33,6 +33,7 @@ export type ScannedRoutes = {
     'api.email_verifications.update': { paramsTuple?: []; params?: {} }
     'api.password_confirmations.store': { paramsTuple?: []; params?: {} }
     'api.password.update': { paramsTuple?: []; params?: {} }
+    'api.account.update': { paramsTuple?: []; params?: {} }
     'api.account.destroy': { paramsTuple?: []; params?: {} }
     'api.email_verification_requests.store': { paramsTuple?: []; params?: {} }
     'api.session.destroy': { paramsTuple?: []; params?: {} }
@@ -143,6 +144,11 @@ export type ScannedRoutes = {
     'api.member_sign_in_tracking.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.member_resource_link.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
   }
+  PATCH: {
+    'api.account.update': { paramsTuple?: []; params?: {} }
+    'api.members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
+    'api.member_status.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
+  }
   DELETE: {
     'api.account.destroy': { paramsTuple?: []; params?: {} }
     'api.session.destroy': { paramsTuple?: []; params?: {} }
@@ -150,10 +156,6 @@ export type ScannedRoutes = {
     'api.invitations.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'id': ParamValue} }
     'api.member_resource_link.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
     'api.masquerade.destroy': { paramsTuple?: []; params?: {} }
-  }
-  PATCH: {
-    'api.members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
-    'api.member_status.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

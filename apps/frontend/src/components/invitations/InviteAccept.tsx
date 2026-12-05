@@ -7,6 +7,12 @@ import {
   MIN_PASSWORD_LENGTH,
   getPasswordLengthFailure,
 } from '@capacitylens/shared/domain/password'
+import {
+  MAX_NAME_LENGTH,
+  countUnicodeCharacters,
+  normalizeUserText,
+  parseUserName,
+} from '@capacitylens/shared/lib/strings'
 import { m } from '@/i18n'
 import { readInvitationPreview, signUpWithInvitation } from '@/account/invitationSignUpApi'
 import type { InvitationPreview } from '@/account/invitationSignUpApi'
@@ -33,7 +39,13 @@ function getRoleText(role: string | null) {
 }
 
 function describeSignUpError(name: string, password: string): string | null {
-  if (!name.trim()) return m.invite_err_name_required()
+  if (parseUserName(name) === null) {
+    if (!name.trim()) return m.invite_err_name_required()
+    if (countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH) {
+      return m.validation_text_too_long()
+    }
+    return m.validation_text_invalid()
+  }
   const lengthFailure = getPasswordLengthFailure(password)
   if (lengthFailure === 'too-short') return m.reset_err_short({ min: MIN_PASSWORD_LENGTH })
   if (lengthFailure === 'too-long') return m.reset_err_long({ max: MAX_PASSWORD_LENGTH })
@@ -107,10 +119,11 @@ function InviteAcceptForToken({ token }: { token: string | undefined }) {
     if (!token) return
     const invalid = describeSignUpError(name, password)
     setError(invalid)
-    if (invalid) return
+    const canonicalName = parseUserName(name)
+    if (invalid || canonicalName === null) return
     setState({ kind: 'working', preview })
     try {
-      const result = await signUpWithInvitation(token, { name: name.trim(), password })
+      const result = await signUpWithInvitation(token, { name: canonicalName, password })
       if (!active.current) return
       if (result.kind === 'signed-up') {
         // A full reload rechecks the session; after a 202 the account exists and sign-in shows.

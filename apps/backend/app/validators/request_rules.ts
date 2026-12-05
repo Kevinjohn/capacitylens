@@ -8,7 +8,7 @@ import {
   normalizeAccountEmail,
 } from '@capacitylens/shared/account/validation'
 import { getPasswordLengthFailure } from '@capacitylens/shared/domain/password'
-import { MAX_NAME_LENGTH, countUnicodeCharacters } from '@capacitylens/shared/lib/strings'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
 
 /**
  * The keys AdonisJS `request.validateUsing` places beside request data at the root. A validator
@@ -58,13 +58,14 @@ export const passwordLength = vine.createRule((value, _options, field) => {
   }
 })
 
+/**
+ * Shared display-name rule across account creation, invitation acceptance, and profile updates:
+ * validates character hygiene and length, and mutates the field to its canonical form.
+ */
 export const displayName = vine.createRule((value, _options, field) => {
-  if (
-    typeof value === 'string' &&
-    (!value.trim() || countUnicodeCharacters(value.trim()) > MAX_NAME_LENGTH)
-  ) {
-    field.report('Invalid name.', 'displayName', field)
-  }
+  const name = parseUserName(value)
+  if (name === null) field.report('Invalid name.', 'displayName', field)
+  else field.mutate(name, field)
 })
 
 /** Account identity ids accepted in admission, member and ownership requests. */

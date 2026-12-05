@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import type { ProductHttpErrorBody } from '@capacitylens/shared/api/httpErrors'
+import { MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
+import { m } from '@/i18n'
 import { InviteAccept } from './InviteAccept'
 import { createRequestLog, readRequestTarget } from '@/test/fetchRequests'
 import type { RequestLog } from '@/test/fetchRequests'
@@ -175,6 +177,36 @@ describe('InviteAccept outcomes', () => {
     expect(screen.queryByTestId('invite-uncertain')).not.toBeInTheDocument()
     const [signUp] = await acceptances(fetch)
     expect(signUp?.path).toBe('/api/v1/invitations/acceptance')
+    expect(JSON.parse(String(signUp?.body))).toEqual({
+      token: 'single-use-token',
+      name: 'Clark Kent',
+      password: 'invitation-password-2026',
+    })
+  })
+
+  it('validates disallowed and over-length names and canonicalizes whitespace before sending', async () => {
+    const fetch = answer(Response.json({ data: preview }), async () =>
+      Response.json({ errors: [{ code: 'E_EMAIL_IN_USE', message: 'In use.' }] }, { status: 409 })
+    )
+    renderPage()
+    const nameInput = await screen.findByTestId('invite-name')
+    fireEvent.change(screen.getByTestId('invite-password'), {
+      target: { value: 'invitation-password-2026' },
+    })
+
+    fireEvent.change(nameInput, { target: { value: 'A'.repeat(MAX_NAME_LENGTH + 1) } })
+    fireEvent.click(screen.getByTestId('invite-submit'))
+    expect(screen.getByRole('alert')).toHaveTextContent(m.validation_text_too_long())
+
+    fireEvent.change(nameInput, { target: { value: 'Clark 🚀' } })
+    fireEvent.click(screen.getByTestId('invite-submit'))
+    expect(screen.getByRole('alert')).toHaveTextContent(m.validation_text_invalid())
+    expect(await acceptances(fetch)).toHaveLength(0)
+
+    fireEvent.change(nameInput, { target: { value: '  Clark   Kent  ' } })
+    fireEvent.click(screen.getByTestId('invite-submit'))
+    await screen.findByText('An account already exists for this address. Sign in instead.')
+    const [signUp] = await acceptances(fetch)
     expect(JSON.parse(String(signUp?.body))).toEqual({
       token: 'single-use-token',
       name: 'Clark Kent',

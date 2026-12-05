@@ -32,6 +32,7 @@ router
               .group(() => {
                 router.post('/password-confirmation', [controllers.PasswordConfirmations, 'store'])
                 router.put('/password', [controllers.Password, 'update'])
+                router.patch('/account', [controllers.Account, 'update'])
                 router.delete('/account', [controllers.Account, 'destroy'])
                 router.post('/email-verification/requests', [
                   controllers.EmailVerificationRequests,

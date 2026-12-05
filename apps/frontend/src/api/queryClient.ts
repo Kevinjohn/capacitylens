@@ -268,10 +268,20 @@ const INACTIVE_READ_ROUTES = new Set<string | null>([
   routeKeyId(api.api.planningArchive.show.queryKey({ params: { companyId: '' } })[0]),
 ])
 
+const TEAM_SHOW_ROUTE_KEY = routeKeyId(api.api.team.show.queryKey({ params: { companyId: '' } })[0])
+
 /** Mark every inactive-row read stale after a lifecycle change so mounted readers refetch. */
 export function invalidateInactiveReads(cache: QueryClient): Promise<void> {
   // The route key follows the four scope segments of buildScopeQueryKey.
   return cache.invalidateQueries({
     predicate: ({ queryKey }) => INACTIVE_READ_ROUTES.has(routeKeyId(queryKey[4])),
+  })
+}
+
+/** Mark every cached team directory read stale so navigating back to `/team` refetches. */
+export function invalidateTeamQueries(cache: QueryClient): Promise<void> {
+  // The route key follows the four scope segments of buildScopeQueryKey.
+  return cache.invalidateQueries({
+    predicate: ({ queryKey }) => routeKeyId(queryKey[4]) === TEAM_SHOW_ROUTE_KEY,
   })
 }

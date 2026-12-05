@@ -126,6 +126,34 @@ describe('FormDialog', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
   })
+
+  it('follows a controlled dirty prop so reverting edits clears the dismissal guard and global dirty state', () => {
+    const onClose = vi.fn()
+    const { rerender } = render(
+      <FormDialog title="Controlled Dirty" onClose={onClose} dirty={false}>
+        <input aria-label="field" />
+      </FormDialog>
+    )
+
+    fireEvent.input(screen.getByLabelText('field'), { target: { value: 'changed' } })
+    rerender(
+      <FormDialog title="Controlled Dirty" onClose={onClose} dirty={true}>
+        <input aria-label="field" />
+      </FormDialog>
+    )
+    expect(useStore.getState().dirtyForm).toBe(true)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+
+    rerender(
+      <FormDialog title="Controlled Dirty" onClose={onClose} dirty={false}>
+        <input aria-label="field" />
+      </FormDialog>
+    )
+    expect(useStore.getState().dirtyForm).toBe(false)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
   it('keeps one editor globally dirty while a clean overlapping FormDialog mounts and unmounts', () => {
     type DialogsOptions = { showCleanOverlay: boolean }
     const dialogs = ({ showCleanOverlay }: DialogsOptions) => (
