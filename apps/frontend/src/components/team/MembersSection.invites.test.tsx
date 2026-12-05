@@ -192,7 +192,8 @@ describe('MembersSection — invite mint', () => {
             })
           : jsonResponse({ errors: [{ message: 'Invite reload failed.' }] }, 503)
       },
-      'POST /api/v1/invitations': () => jsonResponse({ data: { id: 3, emailed: true } }, 201),
+      'POST /api/v1/invitations': () =>
+        jsonResponse({ data: { committed: true, emailed: false } }, 202),
     })
     vi.stubGlobal('fetch', fetchMock)
     await renderInviteSection()
@@ -267,7 +268,21 @@ describe('MembersSection — invite mint', () => {
   ])('emails a new invitation and reports a %s delivery', async (status, emailed, notice) => {
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
       'POST /api/v1/invitations': () =>
-        jsonResponse({ data: emailed ? { id: 1, emailed } : { committed: true, emailed } }, status),
+        jsonResponse(
+          {
+            data: emailed
+              ? {
+                  id: 1,
+                  role: 'editor',
+                  preauthEmail: 'diana@example.test',
+                  expiresAt: liveInviteExpiry(),
+                  createdAt: '2026-07-17T00:00:00.000Z',
+                  emailed: true,
+                }
+              : { committed: true, emailed: false },
+          },
+          status
+        ),
     })
     vi.stubGlobal('fetch', fetchMock)
     await renderInviteSection()
@@ -283,6 +298,16 @@ describe('MembersSection — invite mint', () => {
       role: 'editor',
       email: 'diana@example.test',
     })
+    const countTeamReads = () =>
+      fetchMock.requests.filter(
+        (request) => request.method === 'GET' && request.path.endsWith('/team')
+      ).length
+    if (emailed) {
+      expect(await screen.findByText(/diana@example\.test/)).toBeInTheDocument()
+      expect(countTeamReads()).toBe(1)
+    } else {
+      await waitFor(() => expect(countTeamReads()).toBe(2))
+    }
   })
 
   it('requires an email for an invite without posting', async () => {

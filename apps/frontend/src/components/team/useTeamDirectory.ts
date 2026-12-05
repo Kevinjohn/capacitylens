@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
@@ -82,6 +83,66 @@ export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null,
 /** Reads members, invitations and admission requests for the shared team query. */
 export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
   return readOk(teamAccessApi.getTeam(companyId, signal))
+}
+
+// Tracks in-flight team reads that bypass TanStack Query's observer, per client and team key, so
+// concurrent cache patches fall back to a reload instead of superseding them. Only
+// `whileReadingTeamOutsideQuery` changes it; ESLint refuses a direct `getTeam` call elsewhere.
+const activeReconciliations = new WeakMap<QueryClient, Map<string, number>>()
+
+function adjustActiveReconciliations(
+  queryClient: QueryClient,
+  teamKey: readonly unknown[],
+  delta: 1 | -1
+) {
+  const key = JSON.stringify(teamKey)
+  let counts = activeReconciliations.get(queryClient)
+  if (!counts) {
+    counts = new Map()
+    activeReconciliations.set(queryClient, counts)
+  }
+  const next = (counts.get(key) ?? 0) + delta
+  if (next > 0) counts.set(key, next)
+  else counts.delete(key)
+}
+
+/** Runs `read`, a team read outside the shared query, with cache patches for `teamKey` refused. */
+async function whileReadingTeamOutsideQuery<T>(
+  queryClient: QueryClient,
+  teamKey: readonly unknown[],
+  read: () => Promise<T>
+): Promise<T> {
+  adjustActiveReconciliations(queryClient, teamKey, 1)
+  try {
+    return await read()
+  } finally {
+    adjustActiveReconciliations(queryClient, teamKey, -1)
+  }
+}
+
+function isReconciling(queryClient: QueryClient, teamKey: readonly unknown[]): boolean {
+  return (activeReconciliations.get(queryClient)?.get(JSON.stringify(teamKey)) ?? 0) > 0
+}
+
+/**
+ * Applies a confirmed mutation response directly to the shared team cache only when the query is
+ * settled in `success` with no fetch or reconciliation read in flight. Patching over an errored,
+ * fetching, or reconciling query would mask a failed read or supersede an authoritative refresh,
+ * so callers fall back to a fresh team read when this returns `false`.
+ */
+export function applyTeamSnapshotPatch(
+  queryClient: QueryClient,
+  teamKey: readonly unknown[],
+  updater: (current: TeamSnapshot) => TeamSnapshot
+): boolean {
+  if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
+  if (isReconciling(queryClient, teamKey)) return false
+  const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
+  if (state?.status !== 'success' || state.data === undefined) return false
+  queryClient.setQueryData<TeamSnapshot>(teamKey, (current) =>
+    current === undefined ? current : updater(current)
+  )
+  return true
 }
 
 const isAccessRefusal = (error: unknown): boolean =>
@@ -229,6 +290,11 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     },
     [queryClient, teamKey]
   )
+  const applyTeamPatch = useCallback(
+    (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
+      applyTeamSnapshotPatch(queryClient, teamKey, updater),
+    [queryClient, teamKey]
+  )
   const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
     const interruptedRead = queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0
     await queryClient.cancelQueries({ queryKey: teamKey, exact: true })
@@ -236,27 +302,29 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     const beforeState = queryClient.getQueryState(teamKey)
     const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
     const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
-    let replaced = false
-    try {
-      const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
-      if (result.kind !== 'ok') return result
-      const afterState = queryClient.getQueryState(teamKey)
-      const superseded =
-        afterState !== undefined &&
-        (afterState.fetchStatus === 'fetching' ||
-          afterState.dataUpdateCount !== baselineUpdateCount ||
-          afterState.errorUpdateCount !== baselineErrorCount)
-      if (!superseded) {
-        replaceAuthorizedDirectory(result.value)
-        replaced = true
-        // This read began after every generation requested so far, so it serves them all.
-        setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
+    return whileReadingTeamOutsideQuery(queryClient, teamKey, async () => {
+      let replaced = false
+      try {
+        const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
+        if (result.kind !== 'ok') return result
+        const afterState = queryClient.getQueryState(teamKey)
+        const superseded =
+          afterState !== undefined &&
+          (afterState.fetchStatus === 'fetching' ||
+            afterState.dataUpdateCount !== baselineUpdateCount ||
+            afterState.errorUpdateCount !== baselineErrorCount)
+        if (!superseded) {
+          replaceAuthorizedDirectory(result.value)
+          replaced = true
+          // This read began after every generation requested so far, so it serves them all.
+          setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
+        }
+        return result
+      } finally {
+        // The cancel above ended a read whose generation is still waiting; read again for it.
+        if (interruptedRead && !replaced) reload()
       }
-      return result
-    } finally {
-      // The cancel above ended a read whose generation is still waiting; read again for it.
-      if (interruptedRead && !replaced) reload()
-    }
+    })
   }, [queryClient, teamKey, activeCompanyId, replaceAuthorizedDirectory, reload])
 
   const directory = useMemo(
@@ -270,5 +338,6 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     reload,
     acceptedReadGeneration,
     reloadInvites,
+    applyTeamPatch,
   }
 }

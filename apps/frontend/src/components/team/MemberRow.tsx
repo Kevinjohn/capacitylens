@@ -1,9 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { m } from '@/i18n'
-import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { TeamMember } from '@/account/teamAccessApi'
-import { useCan } from '@/auth/permissionContext'
 import { resolveRoleLabel } from '@/lib/accessCopy'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,20 +13,15 @@ import { MemberResourceDialog, MemberResourceLink } from './MemberResourceLink'
 import { MemberMenuDialog } from './MemberMenuDialog'
 import type { MemberResourceLinkRequest } from './useMemberResourceLinkRequest'
 
-// The server decides `manage` with the Access Control package and authorizes each operation again.
-function buildMemberAffordances(
-  canUseMasquerade: boolean,
-  myRole: Role | undefined,
-  member: TeamMember
-): { mayMasquerade: boolean; mayTouch: boolean; hasMenu: boolean } {
+// The server decides `manage` and `mayMasquerade` and authorizes each operation again.
+function buildMemberAffordances(member: TeamMember): {
+  mayMasquerade: boolean
+  mayTouch: boolean
+  hasMenu: boolean
+} {
   const active = member.status === 'active'
   return {
-    mayMasquerade:
-      active &&
-      !member.isSelf &&
-      canUseMasquerade &&
-      !!myRole &&
-      canMasqueradeAs(myRole, member.role),
+    mayMasquerade: member.mayMasquerade,
     mayTouch: active && member.manage,
     hasMenu: member.manage,
   }
@@ -228,7 +221,7 @@ export function MemberRow({
   companyId: string | null
   resourceLinkRequest: MemberResourceLinkRequest
 }) {
-  const affordances = buildMemberAffordances(useCan('masquerade:use'), myRole, member)
+  const affordances = buildMemberAffordances(member)
   const memberLabel = resolveMemberLabel(member)
   return (
     <tr

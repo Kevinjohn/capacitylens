@@ -50,7 +50,7 @@ flowchart TD
   row --> status["MemberConfirmations shows status confirmation"]
   row -->|needsApproval and manage| approve["createAccessApproval sends teamAccessApi.decideAdmission approve"]
   approve --> admission["AdmissionDecisionService checks live approval authority; a suspended membership stays suspended"]
-  admission -->|Confirmed| refreshAll["Show Access approved and refresh Members and Waiting for approval"]
+  admission -->|Confirmed| refreshAll["Show Access approved; patch shared team cache for non-admin members when healthy and idle, or refresh for active Admins"]
   admission -->|Refused or uncertain| approvalError["Show the approval action error"]
   role -->|Save role| check["createRoleMutation skips unchanged roles"]
   status -->|Confirm status| checkStatus["createStatusMutation skips unchanged status"]

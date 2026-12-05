@@ -167,7 +167,10 @@ export const teamAccessApi = {
       role: InvitationRole
       email: string
     }
-  ): Promise<TeamAccessResult<{ emailed: boolean }> | { kind: 'alreadyInvited'; status: 409 }> {
+  ): Promise<
+    | TeamAccessResult<{ emailed: boolean; invitation: TeamInvitation | null }>
+    | { kind: 'alreadyInvited'; status: 409 }
+  > {
     const result = await requestMutation(send, { body: input })
     if (
       !result.ok &&
@@ -176,7 +179,10 @@ export const teamAccessApi = {
     ) {
       return { kind: 'alreadyInvited', status: 409 }
     }
-    return readOperationResult(result, ({ data }) => ({ emailed: data.emailed }))
+    return readOperationResult(result, ({ data }) => ({
+      emailed: data.emailed,
+      invitation: 'id' in data ? (toInvitation(data)[0] ?? null) : null,
+    }))
   },
 
   /** Sends a fresh link for a pending invitation; the earlier link stops working. */
@@ -184,11 +190,14 @@ export const teamAccessApi = {
     send: RouteMutation<'api.invitation_deliveries.store'>,
     companyId: string,
     invitationId: string
-  ): Promise<TeamAccessResult<{ emailed: boolean }>> {
+  ): Promise<TeamAccessResult<{ emailed: boolean; invitation: TeamInvitation | null }>> {
     const result = await requestMutation(send, {
       params: { companyId, id: invitationId },
     })
-    return readResult(result, ({ data }) => ({ emailed: data.emailed }))
+    return readResult(result, ({ data }) => ({
+      emailed: data.emailed,
+      invitation: 'id' in data ? (toInvitation(data)[0] ?? null) : null,
+    }))
   },
 
   async decideAdmission(

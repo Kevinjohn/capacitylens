@@ -15,8 +15,8 @@ As an Owner or Admin, I want to link a member to a person Resource so that their
 | Link to Resource | Select, accessible as **Choose Resource for {member}** | Optional. Defaults to the current person or **No Resource linked**. Shows active people unlinked to another member, including the current person when available. Appears for an active member with eligible choices and no retained inactive link. |
 
 - The link icon (**Link Resource for {member}**) opens **Link to Resource**. Selecting a person sets or changes the link immediately. Selecting **No Resource linked** clears it. **Remove link to resource** also clears an existing link, including for a suspended member or a retained inactive link. A retained inactive link shows **{name} (inactive — unlink only)**.
-- After dispatch, the controls stay disabled until a newer member-directory read is accepted. **Retry** is available if that read fails. Dismissing the dialog or collapsing the inactive group preserves the in-progress action.
-- The current link comes from the accepted read. Success is announced only when it matches the submitted choice. Refusal and uncertainty appear as errors which remain until the next change.
+- After dispatch, the controls stay disabled until the confirmed link response is applied to the shared team cache (when the team query is settled and healthy) or until a newer member-directory read is accepted (after a refusal, uncertainty, failure, or when a team read was already in flight or errored). **Retry** is available if a fallback read fails. Dismissing the dialog or collapsing the inactive group preserves the in-progress action.
+- Success is announced only when the member's link matches the submitted choice. Refusal and uncertainty appear as errors which remain until the next change.
 
 ## User flow
 
@@ -50,14 +50,16 @@ flowchart TD
   del -->|Refused or stale| error
   set -->|Unknown| unknown["Keep uncertainty message"]
   remove -->|Unknown| unknown
-  commit --> reread["useMemberResourceLinkRequest requests newer directory read"]
-  noop --> reread
-  local --> reread
+  commit --> patch["useMemberResourceLinkRequest applies the confirmed link and revision to the shared team cache when healthy and idle, or requests a newer directory read otherwise"]
+  noop --> patch
+  local --> patch
+  patch -->|Patched| unlock["Enable controls and use canonical link; announce success only for a confirmed match"]
+  patch -->|Fallback read| reread["useMemberResourceLinkRequest requests newer directory read"]
   error --> reread
   unknown --> reread
-  reread -->|Accepted| unlock["Enable controls and use canonical link; announce success only for a confirmed match"]
+  reread -->|Accepted| unlock
   reread -->|Failed| retry["Keep controls blocked and offer Retry"]
   retry --> reread
 ```
 
-**Code references:** [MemberResourceLink.tsx](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L30) · [Dialog actions](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L175) · [useMemberResourceLinkRequest.ts](../../apps/frontend/src/components/team/useMemberResourceLinkRequest.ts#L100) · [useTeamDirectory.ts](../../apps/frontend/src/components/team/useTeamDirectory.ts#L220) · [member_resource_link_controller.ts](../../apps/backend/app/controllers/member_resource_link_controller.ts#L24) · [member_resource_link_service.ts](../../apps/backend/app/services/member_resources/member_resource_link_service.ts#L61) · [admission_resource_links.spec.ts](../../apps/backend/tests/functional/auth/admission_resource_links.spec.ts#L168)
+**Code references:** [MemberResourceLink.tsx](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L31) · [Dialog actions](../../apps/frontend/src/components/team/MemberResourceLink.tsx#L154) · [useMemberResourceLinkRequest.ts](../../apps/frontend/src/components/team/useMemberResourceLinkRequest.ts#L100) · [useTeamDirectory.ts](../../apps/frontend/src/components/team/useTeamDirectory.ts#L93) · [member_resource_link_controller.ts](../../apps/backend/app/controllers/member_resource_link_controller.ts#L24) · [member_resource_link_service.ts](../../apps/backend/app/services/member_resources/member_resource_link_service.ts#L61) · [admission_resource_links.spec.ts](../../apps/backend/tests/functional/auth/admission_resource_links.spec.ts#L168)

@@ -8,6 +8,7 @@ import { LocationProbe } from '@/test/LocationProbe'
 import { AuthContext } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
 import type { Role } from '@capacitylens/shared/domain/access'
+import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import { permissionValue } from '@/test/permissionGrants'
 import type { AuthContextValue } from '@/auth/authContext'
 import { DEFAULT_COMPANY_ID, jsonResponse } from '@/test/fixtures'
@@ -30,17 +31,21 @@ export type RawMember = Partial<TeamMember> & Pick<TeamMember, 'userId' | 'role'
 
 /** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin; `needsApproval` to false. */
 export function makeRawMember(
-  overrides: Partial<RawMember> & { userId: string; role: RawMember['role'] }
+  overrides: Partial<RawMember> & { userId: string; role: RawMember['role'] },
+  actorRole: Role = 'owner'
 ): RawMember {
+  const status = overrides.status ?? 'active'
+  const isSelf = overrides.isSelf ?? false
   return {
-    status: 'active',
+    status,
     createdAt: '2026-01-01T00:00:00.000Z',
     name: null,
     email: `${overrides.userId}@x.io`,
-    isSelf: false,
-    manage: overrides.isSelf !== true && overrides.role !== 'owner',
+    isSelf,
+    manage: !isSelf && overrides.role !== 'owner',
+    mayMasquerade: status === 'active' && !isSelf && canMasqueradeAs(actorRole, overrides.role),
     // The server's answer for an admitted member: every active Admin may receive ownership.
-    ownershipCandidate: overrides.role === 'admin' && (overrides.status ?? 'active') === 'active',
+    ownershipCandidate: overrides.role === 'admin' && status === 'active',
     // The server's answer while the member's admission approval stands.
     needsApproval: false,
     ...overrides,
@@ -76,26 +81,25 @@ export function mockApi(
   overrides: Record<string, RouteHandler> = {}
 ): ApiFetchMock {
   const defaults: Record<string, RouteHandler> = {
-    'GET /team': () =>
-      'status' in members
-        ? jsonResponse({}, members.status)
-        : jsonResponse({
-            data: {
-              signInTrackingEnabled: members.some((member) => member.signInConfirmed !== undefined),
-              members: members.map((member) => makeRawMember(member)),
-              resourceCandidates: useStore
-                .getState()
-                .data.resources.filter(
-                  (resource) => resource.kind === 'person' && !resource.archivedAt
-                )
-                .map((resource) => ({
-                  resourceId: resource.id,
-                  label: resource.name ?? resource.jobTitle,
-                })),
-              invites: [],
-              admissionRequests: [],
-            },
-          }),
+    'GET /team': () => {
+      if ('status' in members) return jsonResponse({}, members.status)
+      const actorRole = members.find((member) => member.isSelf)?.role ?? 'owner'
+      return jsonResponse({
+        data: {
+          signInTrackingEnabled: members.some((member) => member.signInConfirmed !== undefined),
+          members: members.map((member) => makeRawMember(member, actorRole)),
+          resourceCandidates: useStore
+            .getState()
+            .data.resources.filter((resource) => resource.kind === 'person' && !resource.archivedAt)
+            .map((resource) => ({
+              resourceId: resource.id,
+              label: resource.name ?? resource.jobTitle,
+            })),
+          invites: [],
+          admissionRequests: [],
+        },
+      })
+    },
     'GET /api/v1/companies': () => {
       const self = Array.isArray(members) ? members.find((member) => member.isSelf) : undefined
       return jsonResponse({
@@ -146,6 +150,7 @@ export function makeSignInTrackingApi(): ApiFetchMock {
             email: `${member.userId}@x.io`,
             isSelf: false,
             manage: member.isSelf !== true && member.role !== 'owner',
+            mayMasquerade: member.isSelf !== true && member.role !== 'owner',
             ...member,
             signInConfirmed: trackingEnabled ? member.isSelf === true : null,
           })),

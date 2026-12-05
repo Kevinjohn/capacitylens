@@ -33,6 +33,7 @@ function makeMember(
     role: userId === 'me' ? 'owner' : 'editor',
     status: 'active',
     manage: userId !== 'me',
+    mayMasquerade: userId !== 'me',
     createdAt: '2026-01-01T00:00:00.000Z',
     name,
     email: `${userId}@x.io`,
@@ -114,13 +115,13 @@ async function closeDialog(user: User, dialog: HTMLElement): Promise<void> {
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 }
 
-// Clark's write leaves its read held; Barbara then writes while that read is still in flight.
+// Clark's unknown write starts a read that stays held; Barbara then writes while that read is in flight.
 async function startBarbaraWriteDuringClarkRead(user: User) {
   const requests = controlRequests()
   renderSection()
   const edDialog = await openResourceDialog(user, /ed@x\.io/)
   await choosePerson(user, edDialog, 'Bruce Wayne')
-  await requests.writes.settleNext({ kind: 'ok', status: 200, value: bruce })
+  await requests.writes.settleNext({ kind: 'unknown', status: 409, message: null })
   await waitFor(() => expect(requests.listMembers).toHaveBeenCalledTimes(2))
   await closeDialog(user, edDialog)
   const beaDialog = await openResourceDialog(user, /bea@x\.io/)
@@ -138,21 +139,20 @@ afterEach(() => {
 })
 
 describe('MembersSection — resource link read fence', () => {
-  it('keeps the link pending until a read requested after the write succeeds', async () => {
+  it('applies a confirmed link directly to the team cache without a follow-up team read', async () => {
     const user = userEvent.setup()
-    const { reads, writes, listMembers, setLink } = controlRequests()
+    const { writes, listMembers, setLink } = controlRequests()
     renderSection()
     const dialog = await openResourceDialog(user, /ed@x\.io/)
     await choosePerson(user, dialog, 'Bruce Wayne')
-    await writes.settleNext({ kind: 'ok', status: 200, value: bruce })
-
-    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2))
     expect(getSelector(dialog)).toBeDisabled()
     expect(within(dialog).getByRole('status')).toHaveTextContent(m.settings_members_updating())
 
-    await reads.settleNext(makeRead({ ed: bruce }))
+    await writes.settleNext({ kind: 'ok', status: 200, value: bruce })
     await waitFor(() => expect(getSelector(dialog)).toBeEnabled())
     expect(within(dialog).getByRole('status')).toHaveTextContent('Resource link updated.')
+    expect(listMembers).toHaveBeenCalledTimes(1)
+
     await choosePerson(user, dialog, 'Diana Prince')
     expect(setLink).toHaveBeenLastCalledWith(
       expect.any(Function),
@@ -160,22 +160,23 @@ describe('MembersSection — resource link read fence', () => {
     )
   })
 
-  it('does not let an earlier read that lands while the write is sending release it', async () => {
+  it('fences on a fresh read when a write finishes while an earlier team read is in flight', async () => {
     const user = userEvent.setup()
     const { reads, writes, listMembers, beaDialog } = await startBarbaraWriteDuringClarkRead(user)
-    await reads.settleNext(makeRead({ ed: bruce }))
-    expect(getSelector(beaDialog)).toBeDisabled()
     await writes.settleNext({ kind: 'ok', status: 200, value: diana })
     await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(3))
+    expect(getSelector(beaDialog)).toBeDisabled()
+
+    await reads.settleNext(makeRead({ ed: bruce }))
     expect(getSelector(beaDialog)).toBeDisabled()
 
     await reads.settleNext(makeRead({ ed: bruce, bea: diana }))
     await waitFor(() => expect(getSelector(beaDialog)).toBeEnabled())
   })
 
-  it('keeps the request pending across closing and reopening the dialog', async () => {
+  it('keeps an in-flight request pending across closing and reopening the dialog', async () => {
     const user = userEvent.setup()
-    const { reads, writes } = controlRequests()
+    const { writes, listMembers } = controlRequests()
     renderSection()
     const dialog = await openResourceDialog(user, /ed@x\.io/)
     await choosePerson(user, dialog, 'Bruce Wayne')
@@ -184,14 +185,9 @@ describe('MembersSection — resource link read fence', () => {
     const sendingDialog = await openResourceDialog(user, /ed@x\.io/)
     expect(getSelector(sendingDialog)).toBeDisabled()
     await writes.settleNext({ kind: 'ok', status: 200, value: bruce })
-    expect(getSelector(sendingDialog)).toBeDisabled()
-    await closeDialog(user, sendingDialog)
-
-    const refreshingDialog = await openResourceDialog(user, /ed@x\.io/)
-    expect(getSelector(refreshingDialog)).toBeDisabled()
-    await reads.settleNext(makeRead({ ed: bruce }))
-    await waitFor(() => expect(getSelector(refreshingDialog)).toBeEnabled())
-    expect(within(refreshingDialog).getByRole('status')).toHaveTextContent('Resource link updated.')
+    await waitFor(() => expect(getSelector(sendingDialog)).toBeEnabled())
+    expect(within(sendingDialog).getByRole('status')).toHaveTextContent('Resource link updated.')
+    expect(listMembers).toHaveBeenCalledTimes(1)
   })
 
   it('clears a finished success on reopen but keeps an unknown outcome', async () => {
@@ -201,7 +197,6 @@ describe('MembersSection — resource link read fence', () => {
     const dialog = await openResourceDialog(user, /ed@x\.io/)
     await choosePerson(user, dialog, 'Bruce Wayne')
     await writes.settleNext({ kind: 'ok', status: 200, value: bruce })
-    await reads.settleNext(makeRead({ ed: bruce }))
     await waitFor(() =>
       expect(within(dialog).getByRole('status')).toHaveTextContent('Resource link updated.')
     )
@@ -222,13 +217,13 @@ describe('MembersSection — resource link read fence', () => {
 
   // Revisions alone cannot tell this refresh apart: before the write and after the concurrent
   // unlink, the member has no link and so no revision.
-  it('releases on the fresh read after a concurrent unlink and retries from no link', async () => {
+  it('releases on the fresh read after a concurrent unlink conflict and retries from no link', async () => {
     const user = userEvent.setup()
     const { reads, writes, setLink } = controlRequests()
     renderSection()
     const dialog = await openResourceDialog(user, /ed@x\.io/)
     await choosePerson(user, dialog, 'Bruce Wayne')
-    await writes.settleNext({ kind: 'ok', status: 200, value: bruce })
+    await writes.settleNext({ kind: 'unknown', status: 409, message: null })
     await waitFor(() => expect(getSelector(dialog)).toBeDisabled())
 
     await reads.settleNext(makeRead({ ed: null }))
@@ -242,15 +237,14 @@ describe('MembersSection — resource link read fence', () => {
     )
   })
 
-  it('keeps an unlink pending after its row leaves and returns to the inactive group', async () => {
+  it('keeps an unlink pending while sending across leaving and returning to the inactive group', async () => {
     const user = userEvent.setup()
     const linked = { resourceId: 'r-bruce', revision: 'rev-1' }
-    const { reads, unlinks } = controlRequests(makeRead({ sam: linked }))
+    const { unlinks, listMembers } = controlRequests(makeRead({ sam: linked }))
     renderSection()
     await openInactiveGroup(user)
     const dialog = await openResourceDialog(user, /sam@x\.io/)
     await user.click(getRemoveButton(dialog))
-    await unlinks.settleNext({ kind: 'ok', status: 204, value: true })
     await closeDialog(user, dialog)
     await user.click(screen.getByTestId('members-inactive-toggle'))
     await waitFor(() => expect(screen.queryByTestId('members-inactive-table')).toBeNull())
@@ -258,22 +252,23 @@ describe('MembersSection — resource link read fence', () => {
     await openInactiveGroup(user)
     const reopened = await openResourceDialog(user, /sam@x\.io/)
     expect(getRemoveButton(reopened)).toBeDisabled()
-    await reads.settleNext(makeRead({ sam: null }))
+    await unlinks.settleNext({ kind: 'ok', status: 204, value: true })
     await waitFor(() =>
       expect(
         within(reopened).queryByRole('button', { name: /remove Resource link/i })
       ).not.toBeInTheDocument()
     )
+    expect(listMembers).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a write that is still sending pending across a failed member read', async () => {
     const user = userEvent.setup()
     const { reads, writes, listMembers } = controlRequests()
     renderSection()
-    // Barbara's finished write requests the read that fails while Clark's write is sending.
+    // Barbara's unknown write requests the read that fails while Clark's write is sending.
     const beaDialog = await openResourceDialog(user, /bea@x\.io/)
     await choosePerson(user, beaDialog, 'Diana Prince')
-    await writes.settleNext({ kind: 'ok', status: 200, value: diana })
+    await writes.settleNext({ kind: 'unknown', status: 409, message: null })
     await closeDialog(user, beaDialog)
     const edDialog = await openResourceDialog(user, /ed@x\.io/)
     await choosePerson(user, edDialog, 'Bruce Wayne')
@@ -285,9 +280,36 @@ describe('MembersSection — resource link read fence', () => {
     const reopened = await openResourceDialog(user, /ed@x\.io/)
     expect(getSelector(reopened)).toBeDisabled()
     await writes.settleNext({ kind: 'ok', status: 200, value: bruce })
-    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(4))
-    expect(getSelector(reopened)).toBeDisabled()
-    await reads.settleNext(makeRead({ ed: bruce, bea: diana }))
     await waitFor(() => expect(getSelector(reopened)).toBeEnabled())
+    expect(listMembers).toHaveBeenCalledTimes(3)
+  })
+
+  it('falls back to a fresh read instead of patching over an errored team query', async () => {
+    const user = userEvent.setup()
+    const { reads, writes, listMembers } = controlRequests()
+    renderSection()
+    // Barbara's unknown write triggers a reload that fails while Clark's write is still in flight.
+    const beaDialog = await openResourceDialog(user, /bea@x\.io/)
+    await choosePerson(user, beaDialog, 'Diana Prince')
+    await writes.settleNext({ kind: 'unknown', status: 409, message: null })
+    await closeDialog(user, beaDialog)
+
+    const edDialog = await openResourceDialog(user, /ed@x\.io/)
+    await choosePerson(user, edDialog, 'Bruce Wayne')
+    await reads.settleNext({ kind: 'rejected', status: 500, message: null })
+    expect(await screen.findByRole('button', { name: m.settings_members_retry() })).toBeVisible()
+
+    // Clark's write succeeds while the team query is errored: it must not clear the error or
+    // release Barbara's read fence until a fresh team read actually succeeds.
+    await writes.settleNext({ kind: 'ok', status: 200, value: bruce })
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(3))
+    expect(getSelector(edDialog)).toBeDisabled()
+
+    await reads.settleNext(makeRead({ bea: diana, ed: bruce }))
+    await waitFor(() => expect(getSelector(edDialog)).toBeEnabled())
+    await closeDialog(user, edDialog)
+
+    const beaReopened = await openResourceDialog(user, /bea@x\.io/)
+    expect(getSelector(beaReopened)).toBeEnabled()
   })
 })

@@ -44,13 +44,15 @@ flowchart TD
   check -->|Allowed| replace["Account Kit resend uses registered authorization, refuses an expired invitation as not found, checks the address is unregistered, replaces the token, then attempts delivery"]
   replace -->|Emailed| sent["Show resend notice"]
   replace -->|Saved with failed delivery| warned["Show saved-but-not-emailed warning"]
-  sent --> list["Reload invitations"]
+  sent --> patchResend["Update returned invitation in shared team cache when healthy and idle, else reload"]
+  patchResend -->|Fallback| list["Reload invitations"]
   warned --> list
   resend -->|Unknown or refused result| error
   replace -->|Not found, 404| gone["Show action error and reload invitations"]
   row -->|Revoke, unexpired row| revoke["useMemberInvites calls InvitationsController.destroy"]
   revoke --> kit["Check current manager; Account Kit revoke uses registered authorization and cancels the invitation"]
-  kit -->|Confirmed| list
+  kit -->|Confirmed| patchRevoke["Remove invitation from shared team cache when healthy and idle, else reload"]
+  patchRevoke -->|Fallback| list
   kit -->|Refused| error
   revoke -->|Unknown| reconcile["Reconcile directory before another attempt"]
 ```

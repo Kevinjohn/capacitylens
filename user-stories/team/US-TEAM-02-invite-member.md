@@ -55,7 +55,8 @@ flowchart TD
   pending --> reload
   kit -->|Saved and emailed| completed["Show emailed notice; clear the email and close the dialog"]
   kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email and close the dialog"]
-  completed --> reload["Reload invitations"]
+  completed --> patch["Insert returned invitation into shared team cache when healthy and idle, else reload"]
+  patch -->|Fallback| reload["Reload invitations"]
   warning --> reload
   request -->|Unknown outcome| reconcile["Show warning and reconcile directory before inviting again"]
 ```

@@ -207,28 +207,86 @@ describe('AdmissionRequestsPanel shared team refresh', () => {
         JSON.stringify((filters as { queryKey?: unknown }).queryKey) === JSON.stringify(teamKey)
     )
 
-  it.each(['approve', 'reject'] as const)(
-    'invalidates the shared team query after a %s decision',
-    async (decision) => {
-      const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
-      vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
-        kind: 'ok',
-        status: 200,
-        value: teamPayload([pendingRequest]),
-      })
-      vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
-        kind: 'ok',
-        status: 204,
-        value: true,
-      })
-      render(<AdmissionRequestsPanel companyId="acme" />)
-      await screen.findByTestId('admission-request')
-      fireEvent.click(
-        screen.getByTestId(decision === 'approve' ? 'admission-approve' : 'admission-reject')
-      )
-      await waitFor(() => expect(teamAccessApi.decideAdmission).toHaveBeenCalledOnce())
-      await waitFor(() => expect(invalidate).toHaveBeenCalled())
-      expect(refreshedTeam(invalidate)).toBe(true)
-    }
-  )
+  it('invalidates the shared team query after an approve decision', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
+      kind: 'ok',
+      status: 200,
+      value: teamPayload([pendingRequest]),
+    })
+    vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
+      kind: 'ok',
+      status: 204,
+      value: true,
+    })
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findByTestId('admission-request')
+    fireEvent.click(screen.getByTestId('admission-approve'))
+    await waitFor(() => expect(teamAccessApi.decideAdmission).toHaveBeenCalledOnce())
+    await waitFor(() => expect(invalidate).toHaveBeenCalled())
+    expect(refreshedTeam(invalidate)).toBe(true)
+  })
+
+  it('updates the cached admission request in place after a reject decision without re-reading the team', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    const getTeam = vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
+      kind: 'ok',
+      status: 200,
+      value: teamPayload([pendingRequest]),
+    })
+    vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
+      kind: 'ok',
+      status: 204,
+      value: true,
+    })
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findByTestId('admission-request')
+    fireEvent.click(screen.getByTestId('admission-reject'))
+    await waitFor(() => expect(teamAccessApi.decideAdmission).toHaveBeenCalledOnce())
+    expect(await screen.findByTestId('admission-decided')).toHaveTextContent('Declined')
+    expect(screen.queryByTestId('admission-reject')).not.toBeInTheDocument()
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(getTeam).toHaveBeenCalledTimes(1)
+  })
+
+  it('places a declined request where the next team read lists it', async () => {
+    const requested = (
+      userId: string,
+      email: string,
+      requestedAt: string,
+      approval: AdmissionRequest['approval']
+    ): AdmissionRequest => ({
+      userId,
+      email,
+      requestedAt,
+      invitedRole: null,
+      approval,
+    })
+    vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue({
+      kind: 'ok',
+      status: 200,
+      value: teamPayload([
+        requested('u1', 'barbara.gordon@example.com', '2026-12-01T03:00:00.000Z', 'pending'),
+        requested('u2', 'kara.danvers@example.com', '2026-12-01T01:00:00.000Z', 'rejected'),
+        requested('u3', 'jean.grey@example.com', '2026-12-01T00:00:00.000Z', 'revoked'),
+      ]),
+    })
+    vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue({
+      kind: 'ok',
+      status: 204,
+      value: true,
+    })
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findAllByTestId('admission-request')
+    fireEvent.click(screen.getByTestId('admission-reject'))
+    await waitFor(() => expect(screen.queryByTestId('admission-reject')).not.toBeInTheDocument())
+    const order = screen
+      .getAllByTestId('admission-request')
+      .map((row) => row.textContent.match(/[\w.]+@example\.com/)?.[0])
+    expect(order).toEqual([
+      'kara.danvers@example.com',
+      'barbara.gordon@example.com',
+      'jean.grey@example.com',
+    ])
+  })
 })
