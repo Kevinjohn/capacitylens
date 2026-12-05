@@ -26,12 +26,12 @@ flowchart TD
   edit -->|Set eligible person| submit["Submit selected person"]
   edit -->|Remove link or select No Resource linked| clear["Submit unlink"]
   edit -->|Close| close["Dismiss dialog"]
-  submit --> read["Wait for newer member-list read"]
-  clear --> read
-  read -->|Failure| retry["Select Retry; changes stay disabled"]
-  retry --> read
-  read -->|Matches confirmed choice| done["Hear success and see current link"]
-  read -->|Refused or uncertain| error["Read the error and review the current link"]
+  submit --> reconcile["Check the result and current link"]
+  clear --> reconcile
+  reconcile -->|Confirmed choice matches| done["Hear success and see the current link"]
+  reconcile -->|Fallback read fails| retry["Select Retry; changes stay disabled"]
+  retry --> reconcile
+  reconcile -->|Refused or uncertain| error["Read the error and review the current link"]
 ```
 
 ## Code flow

@@ -149,12 +149,12 @@ The matrix keeps every historical story discoverable by status.
 ## Coverage omissions addressed
 
 The **New** labels in [COVERAGE.md](COVERAGE.md) mark entries added in the catalogue's baseline
-expansion or documented subsequently. This refresh preserves all existing story paths and
-identifiers and adds [Sign out a member everywhere](team/US-TEAM-12-sign-out-member-sessions.md)
+expansion or documented subsequently. The earlier refresh added [Sign out a member everywhere](team/US-TEAM-12-sign-out-member-sessions.md)
 as a separate outcome from changing membership access, and
-[Create my account without an invitation](account/US-ACCOUNT-10-open-sign-up.md) for open sign-up. The
-[operator reference](REFERENCE.md#operator-actions) maps backup, staged restore and recovery to
-their runbooks.
+[Create my account without an invitation](account/US-ACCOUNT-10-open-sign-up.md) for open sign-up.
+This refresh preserves all existing story paths and identifiers and adds
+[Edit my display name](account/US-ACCOUNT-11-edit-display-name.md). The [operator reference](REFERENCE.md#operator-actions)
+maps backup, staged restore and recovery to their runbooks.
 
 ## Evidence limits
 

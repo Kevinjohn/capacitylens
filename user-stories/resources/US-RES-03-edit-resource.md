@@ -55,7 +55,7 @@ flowchart TD
   DIFF -->|No intent or store blocked| CLOSE
   DIFF -->|Changed| SEND["sendPlanningIntent sends resource.update with opening updatedAt"]
   SEND --> WRITE["ResourceIntentService.save → writeEntity. Check opening row timestamp and kind-specific rules before updating the scoped resource"]
-  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read. useEditSubmit can close"]
   SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
   SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```

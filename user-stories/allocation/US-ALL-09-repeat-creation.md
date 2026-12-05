@@ -35,7 +35,7 @@ flowchart TD
   Write -->|accepted| Saved["See the linked bookings and any advisory"]
   Write -->|refused| Error["Read the error; keep the draft"]
   Write -->|unconfirmed| Unknown["Check whether the series was created"]
-  Saved -->|follow-up read fails| Refresh["See read error until a successful refresh"]
+  Saved -->|Required fallback read fails| Refresh["See read error until a successful refresh"]
 ```
 
 ## Code flow
@@ -54,7 +54,7 @@ flowchart TD
   Send --> Commit["commit checks live write access, identity and base revision"]
   Commit --> First["AllocationIntentService.createGroup mints series ID; writeRepeat writes first row with create checks"]
   First --> Later["Expand repeat; mint later IDs and write with permissiveRepeatStart in same transaction"]
-  Later -->|committed receipt| Reconcile["acceptReceipt applies eligible rows and starts canonical refresh"]
+  Later -->|committed receipt| Reconcile["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read"]
   Reconcile --> Done["Close, then show any advisory for the whole written group"]
   First -->|known refusal| Error
   Later -->|known refusal| Error

@@ -45,7 +45,7 @@ flowchart TD
   SEND --> SERVER{"mutatePlanning checks planning authorization and revision. transitionLifecycle requires a scoped archived row"}
   SERVER -->|Refused or unconfirmed| ERROR["Show notice"]
   SERVER -->|Valid| WRITE["Clear archivedAt and advance updatedAt on target row. Commit revision and audit with projected receipt"]
-  WRITE --> NEXT["acceptReceipt attempts canonical read. On resolution invalidateInactiveReads marks archive queries stale"]
+  WRITE --> NEXT["acceptReceipt uses the shared receipt fast path or fallback read. On resolution invalidateInactiveReads marks archive queries stale"]
   NEXT --> RESULT["Resource, eligible bookings and time off return when their dependencies are visible."]
 ```
 

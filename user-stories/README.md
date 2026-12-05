@@ -8,7 +8,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-177 stories across 19 areas. The retired demo company-switching story has been removed.
+178 stories across 19 areas. The retired demo company-switching story has been removed.
 
 Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
 with links to its implementation sources.
@@ -41,6 +41,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-ACCOUNT-08](account/US-ACCOUNT-08-session-verification.md) | Retry session verification              | Current |
 | [US-ACCOUNT-09](account/US-ACCOUNT-09-limited-access.md)       | Join after admission                    | Current |
 | [US-ACCOUNT-10](account/US-ACCOUNT-10-open-sign-up.md)         | Create my account without an invitation | Current |
+| [US-ACCOUNT-11](account/US-ACCOUNT-11-edit-display-name.md)    | Edit my display name                    | Current |
 
 ## Activities
 

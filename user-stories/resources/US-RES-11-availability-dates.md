@@ -52,7 +52,7 @@ flowchart TD
   CREATE -->|ready to send| SERVER{"sendPlanningIntent sends typed resource intent"}
   UPDATE --> SERVER
   SERVER -->|Refused or unconfirmed| ERROR["Report the write problem if the form is still open"]
-  SERVER -->|Valid current receipt| COMMIT["acceptReceipt may apply rows and attempts canonical read. Form can close"]
+  SERVER -->|Valid current receipt| COMMIT["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read. Form can close"]
   COMMIT --> CAP["buildCapacitySection applies inclusive availability bounds to capacity and preserves existing booking load"]
   COMMIT --> PLACE{"A later allocation write proposes a new or changed placement?"}
   PLACE -->|Yes| CHECK["assertAllocationPlacement checks scheduled days against availability bounds"]

@@ -8,7 +8,7 @@ As an Editor, I want allocation details available on hover or focus so that I ca
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#check-a-booking-s-details)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#check-a-bookings-details)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 

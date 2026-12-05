@@ -34,7 +34,7 @@ flowchart TD
   SELECT -->|Other surfaced refusal| REPORT["The shell or toolbar can show the error. Refreshed data supplies history availability"]
   SELECT -->|Session lost| SIGNIN["App rechecks sign-in"]
   SELECT -->|Unconfirmed| CHECK["Check current planning data before trying again"]
-  RESULT -->|Canonical read still pending or failed| DISABLED
+  RESULT -->|Required fallback read still pending or failed| DISABLED
 ```
 
 ## Code flow
@@ -61,7 +61,7 @@ flowchart TD
   CLEANUP -->|Cleanup resolves| REFUSE
   CLEANUP -->|Cleanup rejects| CLEANERR["Return cleanup failure after the step rolled back"]
   CLEANERR --> CACHE
-  COMMIT --> ACK["acceptReceipt applies eligible rows then attempts canonical read for availability"]
+  COMMIT --> ACK["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read"]
   ACCESS -->|401| AUTH["Drop planning scope and recheck sign-in"]
   ACCESS -->|Other definite refusal| CACHE["Client reconciles history availability"]
   INPUT --> CACHE

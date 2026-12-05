@@ -39,7 +39,7 @@ flowchart TD
   SERVER -->|Accepted| COMMIT["Persist forward flag, revision and audit. Planning history derives inverse from before-state"]
   SERVER -->|Confirmed refusal| ERROR["FavouriteButton shows notice. Stored flag unchanged"]
   SERVER -->|Uncertain reply| RELOAD["Planning cache reconciles with authoritative read and surfaces error"]
-  COMMIT --> RECEIPT["acceptReceipt can apply rows before canonical read succeeds"]
+  COMMIT --> RECEIPT["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read"]
   RECEIPT --> ORDER["createResourceComparator uses shared favourite rank in roster and Schedule groups"]
   RELOAD -->|Current read succeeds| ORDER
   RELOAD -->|Current read fails| WAIT["Wait for normal planning read retry"]

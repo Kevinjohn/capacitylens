@@ -47,7 +47,6 @@ flowchart TD
   shell["AppShell renders GettingStarted for an active company with planning write permission outside View as member"] --> source{"Does planning state contain a company summary?"}
   source -->|Yes| summary["Use gettingStarted from the full planning snapshot; no separate summary query"]
   source -->|No, including before a full read or when no prior full summary was cached| query["useCompanyDismissal reads GettingStartedController.show through the scoped query"]
-  path["Path changes while no summary is present and the checklist is not dismissed"] --> query
   query -->|Revision key changes| prior["keepPreviousData retains prior fallback-query milestones until refreshed"]
   prior --> query
   query --> access{"Company route and current session pass the route's signed-in and planning:read checks?"}

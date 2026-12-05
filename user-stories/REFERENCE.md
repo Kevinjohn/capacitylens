@@ -17,7 +17,7 @@ agreed product. [DECISIONS.md](../DECISIONS.md) records the owner's product rule
 Read status together with access and entry conditions. A Current story can include an unavailable
 alternative, explicitly labelled as such. Status is source-reviewed availability, not a claim
 that its journey was exercised in a browser. A retained story does not authorise new functionality.
-This source review is pinned to [11a54e5ac23888cecaff87992670f07eef9572a9](https://github.com/Kevinjohn/capacitylens/commit/11a54e5ac23888cecaff87992670f07eef9572a9).
+This source review is pinned to [96d388c19d9a996605206578663b1d7c319accf9](https://github.com/Kevinjohn/capacitylens/commit/96d388c19d9a996605206578663b1d7c319accf9).
 
 ## Reading the diagrams
 
@@ -197,11 +197,15 @@ first company assigns Owner after the admission and installation checks.
    mutation ID and base revision. It dispatches the intent and then writes the new revision,
    commitment marker, audit and history. An accepted operation returns its projected changes
    and operation-specific results. Refusals before commit leave the transaction unchanged.
-4. [`acceptReceipt`](../apps/frontend/src/data/planning/planningCache.ts#L468) applies returned
-   rows on the matching base and reads again for the page's history availability. This read can
-   return unchanged metadata. If it fails, the acknowledged write stays committed. The valid
+4. [`acceptReceipt`](../apps/frontend/src/data/planning/planningCache.ts#L519) validates the receipt.
+   For the current context, a contiguous revision with returned history, no company-row upsert
+   and a still-current company date applies rows and history together and restores ready state
+   without another read. It aborts an older read before advancing the cache. Other accepted
+   receipts use the fallback read, applying rows first only on a matching base. That read can
+   return unchanged metadata. If it fails, the acknowledged write stays committed and the valid
    receipt can still resolve to the form, which may close. The cache shows the read problem
-   and holds further writes until it reconciles.
+   and holds further writes until it reconciles. Both receipt paths recompute any held Getting
+   Started steps and retire example-data availability when user content is present.
 5. A stale revision or another ordinary 409 records refusal and refreshes. Reconciliation can
    clear the refusal without a visible notice. A 401 drops planning scope and rechecks sign-in.
    A 403 alone preserves cached rows and history. A
@@ -278,12 +282,12 @@ change reconciles the projected receipt as described above.
 [Install one agency](installation/US-INS-01-install-one-agency.md) covers installation and browser
 setup. These independent actions are covered by the operator guides.
 
-| Action                                           | Guide and implementation                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create, list, verify and prune a backup          | [Scheduled and manual bundles](../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles). CapacityLens registers SQLite Backup's `db:backup` command in [`adonisrc.ts`](../apps/backend/adonisrc.ts#L28).                                                                |
-| Stage, verify and adopt a restore                | [Restore a bundle](../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage into a new path, validate it and preserve the original database during recovery.                                                                                                                 |
-| Recover a sole Owner's access                    | [Recover a sole Owner's local password](../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owner-s-local-password) and [`OwnerRecoveryService`](../apps/backend/app/services/operator/owner_recovery_service.ts). Stop the service and deliver the audited reset link privately. |
-| Resolve a blocked first-company setup            | [The native install guide](../docs-src/self-hosting/install-without-docker.md) and [`company:initialize`](../apps/backend/commands/company_initialize.ts). This is an operator recovery path.                                                                                                |
-| Approve an existing account                      | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). `admission:approve` records the approval; the domain restriction still applies.                                                                               |
-| Replace a disposable non-production installation | [Replace an installation](../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) and [`app:reset`](../apps/backend/commands/app_reset.ts). The command requires an unused destination and explicit disposable confirmation.                                                |
-| Choose the tagged Compose installation path      | [Install with Docker](../docs-src/self-hosting/install-with-docker.md). Use the guide for the chosen release. The first company still starts from the browser setup journey.                                                                                                                 |
+| Action                                           | Guide and implementation                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create, list, verify and prune a backup          | [Scheduled and manual bundles](../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles). CapacityLens registers SQLite Backup's `db:backup` command in [`adonisrc.ts`](../apps/backend/adonisrc.ts#L28).                                                               |
+| Stage, verify and adopt a restore                | [Restore a bundle](../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage into a new path, validate it and preserve the original database during recovery.                                                                                                                |
+| Recover a sole Owner's access                    | [Recover a sole Owner's local password](../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owners-local-password) and [`OwnerRecoveryService`](../apps/backend/app/services/operator/owner_recovery_service.ts). Stop the service and deliver the audited reset link privately. |
+| Resolve a blocked first-company setup            | [The native install guide](../docs-src/self-hosting/install-without-docker.md) and [`company:initialize`](../apps/backend/commands/company_initialize.ts). This is an operator recovery path.                                                                                               |
+| Approve an existing account                      | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). `admission:approve` records the approval; the domain restriction still applies.                                                                              |
+| Replace a disposable non-production installation | [Replace an installation](../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) and [`app:reset`](../apps/backend/commands/app_reset.ts). The command requires an unused destination and explicit disposable confirmation.                                               |
+| Choose the tagged Compose installation path      | [Install with Docker](../docs-src/self-hosting/install-with-docker.md). Use the guide for the chosen release. The first company still starts from the browser setup journey.                                                                                                                |

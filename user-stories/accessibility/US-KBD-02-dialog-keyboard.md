@@ -15,6 +15,7 @@ As a keyboard user, I want focus managed within dialogs so that I can complete o
 ## Acceptance criteria
 
 - Open dialog primitives contain keyboard focus. Close behavior follows the owning dialog.
+- In a **FormDialog**, if an interaction has already focused a field inside the dialog before the initial-focus handoff runs, focus stays on that field instead of jumping to the first field.
 - In a **FormDialog**, Escape or a regular outside click closes a clean form. A dirty form configured to warn stays open with an unsaved-changes notice. Explicit footer **Cancel** follows its own close action.
 - FormDialog restores the connected opener, or main content if it has gone. The person schedule panel calls its own focus-restoration handler. A trigger-backed primitive can return focus to a still-mounted trigger when the owner uses primitive close behavior. Externally controlled confirmations and sheets depend on their owner’s wiring.
 
@@ -23,6 +24,7 @@ As a keyboard user, I want focus managed within dialogs so that I can complete o
 ```mermaid
 flowchart TD
   OPEN["Open a dialog"] --> TAB["Focus enters the dialog and Tab stays inside"]
+  OPEN -->|A field is focused as the dialog opens| KEEP_FOCUS["Continue in that field without focus jumping to the first field"]
   TAB --> EXIT{"How is it closed?"}
   EXIT -->|Dirty form, Escape or outside| KEEP["Unsaved-changes notice keeps the form open"]
   EXIT -->|Explicit Cancel or allowed close| CLOSE["Dialog closes"]
@@ -40,6 +42,8 @@ flowchart TD
 flowchart TD
   OPEN["Owner opens a Base UI Dialog, AlertDialog or Sheet"] --> OWNER{"Which dialog owns dismissal?"}
   OWNER -->|Trigger-backed primitive| BASE["Primitive focus scope contains focus and restores an available trigger on close"]
+  OWNER -->|FormDialog opens| INITIAL["initialFocus skips its handoff if focus is already inside the popup; otherwise uses the touch or non-touch default"]
+  INITIAL --> SCOPE["Base UI focus scope contains keyboard focus"]
   OWNER -->|FormDialog Escape or regular outside pointer| POLICY["Ignore nested overlay or Ctrl outside presses. Otherwise requestClose checks warnOnDirty and live dirtyRef"]
   POLICY -->|Dirty and warned| KEEP["Publish unsaved-changes notice"]
   POLICY -->|Clean or warning disabled| CLOSE["Call onClose"]
@@ -54,4 +58,4 @@ The shell shortcut guard recognizes open dialogs and alert dialogs across portal
 
 See [desktop sidebar shortcut](../navigation/US-NAV-22-desktop-sidebar-toggle.md#code-flow) for the dialog check.
 
-**Code references:** [AlertDialog content](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [ConfirmDialog](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [Mobile Sheet](../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette dialog](../../apps/frontend/src/components/CommandPalette.tsx#L168) · [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [FormDialog close autofocus](../../apps/frontend/src/components/common/dialogs.tsx#L88) · [useFormDialogViewModel](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [Opener restoration](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:32](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)
+**Code references:** [AlertDialog content](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [ConfirmDialog](../../apps/frontend/src/components/common/dialogs.tsx#L189) · [Mobile Sheet](../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette dialog](../../apps/frontend/src/components/CommandPalette.tsx#L168) · [dialog.tsx:54](../../apps/frontend/src/components/ui/dialog.tsx#L54) · [FormDialog focus and dismissal](../../apps/frontend/src/components/common/dialogs.tsx#L88) · [FormDialog focus regression test](../../apps/frontend/src/components/common/dialogs.test.tsx#L93) · [useFormDialogViewModel](../../apps/frontend/src/components/common/dialogs.tsx#L102) · [Opener restoration](../../apps/frontend/src/components/common/dialogs.tsx#L139) · [PersonScheduleSheet.tsx:32](../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)
