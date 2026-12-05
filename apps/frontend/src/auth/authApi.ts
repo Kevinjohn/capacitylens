@@ -36,7 +36,6 @@ type AuthRoute = Extract<
   | 'api.password_resets.show'
   | 'api.password_resets.update'
   | 'api.password.update'
-  | 'api.account.update'
   | 'api.account.destroy'
   | 'api.email_verification_requests.store'
   | 'api.email_verifications.show'
@@ -83,8 +82,6 @@ export const authApi = {
     send('api.password_resets.update', input),
   /** Ends every sign-in, this one included, once the password changes. */
   changePassword: (input: PasswordChangeInput) => send('api.password.update', input),
-  /** Updates the signed-in identity's display name. */
-  updateAccount: (input: Route.Body<'api.account.update'>) => send('api.account.update', input),
   /** Deletes the signed-in identity after re-entering its password; the server ends the sign-in. */
   deleteAccount: (input: Route.Body<'api.account.destroy'>) => send('api.account.destroy', input),
   sendEmailVerification: () => send('api.email_verification_requests.store', {}),

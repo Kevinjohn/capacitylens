@@ -139,6 +139,28 @@ test.group('email-first open sign-up', (group) => {
     assert.notInclude(JSON.stringify([first.body(), second.body()]), calls[0].password)
   })
 
+  test('sign-up canonicalizes display-name whitespace and rejects disallowed characters', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    await company()
+    openSignUp(cleanup)
+    cleanup(captureMail()[Symbol.dispose])
+    const calls = await recordRegistrations(cleanup)
+
+    const rejected = await signUp(client, { email: visitor.email, name: 'Clark 🚀' })
+    rejected.assertStatus(422)
+    assert.lengthOf(calls, 0)
+
+    const accepted = await signUp(client, {
+      email: visitor.email,
+      name: '  Clark   Kent  ',
+    })
+    accepted.assertStatus(202)
+    assert.deepInclude(calls[0], { email: visitor.email, registrationData: { name: 'Clark Kent' } })
+  })
+
   test('a sign-up whose confirmation email failed reports it without creating a session', async ({
     client,
     assert,

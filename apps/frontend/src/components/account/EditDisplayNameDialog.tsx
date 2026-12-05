@@ -1,12 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   MAX_NAME_LENGTH,
   countUnicodeCharacters,
   normalizeUserText,
   parseUserName,
 } from '@capacitylens/shared/lib/strings'
-import { AUTH_STATUS_QUERY_KEY, queryClient } from '@/api/queryClient'
-import { authApi } from '@/auth/authApi'
+import {
+  AUTH_STATUS_QUERY_KEY,
+  api,
+  invalidateTeamQueries,
+  requestMutation,
+} from '@/api/queryClient'
 import type { AuthStatusResult } from '@/auth/authStatus'
 import { FormButtons, FormDialog, RequiredLegend, TextField } from '@/components/common/ui'
 import { FieldError } from '@/components/ui/field'
@@ -27,6 +32,8 @@ export function EditDisplayNameDialog({
   onUpdated,
 }: EditDisplayNameDialogProps) {
   const errorId = useId()
+  const queryClient = useQueryClient()
+  const updateAccount = useMutation(api.api.account.update.mutationOptions())
   const [name, setName] = useState(currentName)
   const [shownName, setShownName] = useState(currentName)
   const [busy, setBusy] = useState(false)
@@ -59,6 +66,7 @@ export function EditDisplayNameDialog({
   const displayError = apiError ?? validationError
   const unchanged = canonicalName === null || canonicalName === currentName
   const submitDisabled = busy || unchanged
+  const hasUnsavedChanges = !busy && canonicalName !== currentName && name !== currentName
 
   const handleClose = () => {
     if (busy || inFlightRef.current) return
@@ -78,12 +86,14 @@ export function EditDisplayNameDialog({
     setBusy(true)
     setApiError(null)
     try {
-      const result = await authApi.updateAccount({ name: canonicalName })
-      if (result.error) {
-        if (mountedRef.current) setApiError(result.error.message)
+      const result = await requestMutation(updateAccount.mutateAsync, {
+        body: { name: canonicalName },
+      })
+      if (!result.ok) {
+        if (mountedRef.current) setApiError(result.failure.message ?? m.error_unexpected())
         return
       }
-      const savedName = result.data?.name ?? canonicalName
+      const savedName = result.data.data.name || canonicalName
       // Publish the server-confirmed name into the cached auth snapshot before refreshing so a
       // transient bootstrap failure under `keep-previous` cannot leave a stale name behind.
       queryClient.setQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY, (previous) =>
@@ -91,6 +101,7 @@ export function EditDisplayNameDialog({
           ? { ...previous, user: { ...previous.user, name: savedName } }
           : previous
       )
+      void invalidateTeamQueries(queryClient)
       await onUpdated()
       if (!mountedRef.current) return
       onClose()
@@ -107,6 +118,7 @@ export function EditDisplayNameDialog({
     <FormDialog
       title={m.account_edit_name_title()}
       description={m.account_edit_name_description()}
+      dirty={hasUnsavedChanges}
       onClose={handleClose}
       onSubmit={() => void handleSubmit()}
       footer={
