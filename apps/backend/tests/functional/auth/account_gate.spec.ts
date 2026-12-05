@@ -38,6 +38,7 @@ test.group('account gate', (group) => {
     assert.deepEqual(access, {
       'GET,HEAD /*': 'public',
       'PUT /api/v1/auth/password': 'public',
+      'PATCH /api/v1/auth/account': 'public',
       'DELETE /api/v1/auth/account': 'public',
       'POST /api/v1/auth/password-reset/preview': 'public',
       'GET,HEAD /api/v1/auth/me': 'public',
