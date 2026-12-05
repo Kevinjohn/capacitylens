@@ -40,6 +40,7 @@ export function FormDialog({
   children,
   footer,
   warnOnDirty = true,
+  dirty,
   onEdit,
 }: {
   title: ReactNode
@@ -51,11 +52,14 @@ export function FormDialog({
   footer?: ReactNode
   /** Disable for confirmation-only dialogs whose inputs are a gate, not savable form data. */
   warnOnDirty?: boolean
+  /** Overrides internal edit tracking when the caller derives whether the form has unsaved changes. */
+  dirty?: boolean
   /** Called for every form edit, including edits after the form is already dirty. */
   onEdit?: () => void
 }) {
   const { markDirty, requestClose } = useFormDialogViewModel({
     warnOnDirty,
+    controlledDirty: dirty,
     onEdit,
     onClose,
   })
@@ -98,10 +102,12 @@ export function FormDialog({
 
 function useFormDialogViewModel({
   warnOnDirty,
+  controlledDirty,
   onEdit,
   onClose,
 }: {
   warnOnDirty: boolean
+  controlledDirty: boolean | undefined
   onEdit: (() => void) | undefined
   onClose: () => void
 }) {
@@ -110,20 +116,21 @@ function useFormDialogViewModel({
   const [dirtySource] = useState(() => Symbol('dialog-dirty'))
   const [invoker] = useState(() => document.activeElement as HTMLElement | null)
 
-  const [dirty, setDirty] = useState(false)
+  const [uncontrolledDirty, setUncontrolledDirty] = useState(false)
+  const dirty = controlledDirty ?? uncontrolledDirty
   const dirtyRef = useRef(dirty)
   useEffect(() => {
     dirtyRef.current = dirty
   }, [dirty])
   const markDirty = useCallback(() => {
     onEdit?.()
-    if (!warnOnDirty || dirtyRef.current) return
+    if (controlledDirty !== undefined || !warnOnDirty || dirtyRef.current) return
     // React can surface one native edit through both input and change capture before the dirty
     // state re-renders. Flip the live dirty warning immediately so one edit publishes one dirty transition.
     dirtyRef.current = true
     setDirtyFormSource({ source: dirtySource, dirty: true })
-    setDirty(true)
-  }, [dirtySource, warnOnDirty, onEdit, setDirtyFormSource])
+    setUncontrolledDirty(true)
+  }, [controlledDirty, dirtySource, warnOnDirty, onEdit, setDirtyFormSource])
   // Publish this FormDialog's contribution so global beforeunload and shortcut dirty warnings aggregate every open
   // owner. Cleanup releases only this token; a clean overlapping FormDialog cannot clear another form.
   useEffect(() => {
@@ -138,7 +145,8 @@ function useFormDialogViewModel({
   const requestClose = () => {
     // `dirtyRef` flips synchronously in markDirty, before the dirty state has re-rendered. Reading it
     // here closes that one-render escape hatch.
-    if (warnOnDirty && dirtyRef.current) {
+    const isDirty = controlledDirty ?? dirtyRef.current
+    if (warnOnDirty && isDirty) {
       setNotice(m.dialog_unsaved_changes())
       return
     }

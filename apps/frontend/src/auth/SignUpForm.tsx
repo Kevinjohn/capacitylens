@@ -1,7 +1,12 @@
 import { useId, useLayoutEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
-import { countUnicodeCharacters, MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
+import {
+  MAX_NAME_LENGTH,
+  countUnicodeCharacters,
+  normalizeUserText,
+  parseUserName,
+} from '@capacitylens/shared/lib/strings'
 import { m } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldGroup } from '@/components/ui/field'
@@ -14,9 +19,13 @@ type State =
 
 /** The browser's own checks before a request; the server validates again. */
 function describeSignUpError(name: string, email: string): string | null {
-  const trimmed = name.trim()
-  if (!trimmed) return m.invite_err_name_required()
-  if (countUnicodeCharacters(trimmed) > MAX_NAME_LENGTH) return m.validation_text_too_long()
+  if (parseUserName(name) === null) {
+    if (!name.trim()) return m.invite_err_name_required()
+    if (countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH) {
+      return m.validation_text_too_long()
+    }
+    return m.validation_text_invalid()
+  }
   if (!isAccountEmail(email)) return m.identity_err_email()
   return null
 }
@@ -54,10 +63,15 @@ export function SignUpForm({
       setState({ kind: 'form', error: invalid, busy: false })
       return
     }
+    const canonicalName = parseUserName(name)
+    if (canonicalName === null) {
+      setState({ kind: 'form', error: describeSignUpError(name, email), busy: false })
+      return
+    }
     const address = normalizeAccountEmail(email)
     setState({ kind: 'form', error: null, busy: true })
     try {
-      const result = await authApi.signUp({ name: name.trim(), email: address })
+      const result = await authApi.signUp({ name: canonicalName, email: address })
       if (result.error) {
         setState({
           kind: 'form',

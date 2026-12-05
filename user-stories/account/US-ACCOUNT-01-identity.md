@@ -11,7 +11,7 @@ As a signed-in person, I want to check which account I am using so that I can re
 ## Acceptance criteria
 
 - Account shows the real signed-in person's avatar, name and email. Hover or focus a shortened email to read it in full. On narrow screens the row can scroll sideways.
-- **View as member** changes the company view. Account still shows the signed-in person's identity and renders **Change password**, **Delete account** and **Sign out**. The server refuses password changes and deletions while viewing as someone else.
+- **View as member** changes the company view. Account still shows the signed-in person's identity and renders **Edit name**, **Change password**, **Delete account** and **Sign out**. The server refuses display-name updates, password changes and deletions while viewing as someone else.
 - The email confirmation, admission and join screens display the email if available and offer **Sign out**. **Set up your company** offers **Sign out** without displaying the email.
 
 ## User flow
@@ -44,4 +44,4 @@ flowchart TD
 
 See [Retry session verification](US-ACCOUNT-08-session-verification.md#code-flow) for how the session result is obtained and [Wait for the requested page](../navigation/US-NAV-03-loading-gate.md#code-flow) for directory recovery.
 
-**Code references:** [readActiveMasqueradeAuthStatus and parseAuthUser](../../apps/frontend/src/auth/fetchAuthStatus.ts#L34) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../apps/backend/app/services/auth/bootstrap_service.ts) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L285) · [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L213) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L72) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L131)
+**Code references:** [readActiveMasqueradeAuthStatus and parseAuthUser](../../apps/frontend/src/auth/fetchAuthStatus.ts#L34) · [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105) · [Bootstrap route](../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../apps/backend/app/services/auth/bootstrap_service.ts) · [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L285) · [AppShell.tsx](../../apps/frontend/src/components/AppShell.tsx#L213) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L76) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L25) · [CompanySetup.tsx](../../apps/frontend/src/auth/CompanySetup.tsx#L131)

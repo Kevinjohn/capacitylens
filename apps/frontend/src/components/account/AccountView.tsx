@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { SecuritySection } from '@/components/settings/SecuritySection'
 import type { SecurityDialog } from '@/components/settings/SecuritySection'
 import { SettingsSection } from '@/components/settings/SettingsSection'
+import { EditDisplayNameDialog } from './EditDisplayNameDialog'
 
 function resolveIdentity(auth: ReturnType<typeof useAuth>) {
   const identity = auth.user
@@ -41,18 +42,20 @@ function EmailCell({ email }: { email: string | undefined }) {
   )
 }
 
+type AccountDialog = SecurityDialog | 'name'
+
 /** Renders the signed-in person's identity and personal security controls outside company data. */
 export function AccountView() {
   const auth = useAuth()
   const { name, email, imageUrl } = resolveIdentity(auth)
-  const [activeDialog, setActiveDialog] = useState<SecurityDialog>('none')
+  const [activeDialog, setActiveDialog] = useState<AccountDialog>('none')
 
   return (
     <ListPage title={m.account_title()} wide>
       <div className="flex flex-col gap-6">
         <SettingsSection title={m.account_identity_title()} help={m.account_identity_help()}>
           <div className="max-w-full overflow-x-auto rounded-md border bg-card">
-            <table className="w-full min-w-[41rem] text-sm">
+            <table className="w-full min-w-[47rem] text-sm">
               <caption className="sr-only">{m.account_identity_title()}</caption>
               <thead>
                 <tr className="border-b text-left text-xs font-medium text-muted-foreground">
@@ -91,6 +94,14 @@ export function AccountView() {
                         type="button"
                         size="sm"
                         variant="outline"
+                        onClick={() => setActiveDialog('name')}
+                      >
+                        {m.account_edit_name()}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
                         onClick={() => setActiveDialog('password')}
                       >
                         {m.settings_security_change_password()}
@@ -114,7 +125,17 @@ export function AccountView() {
             </table>
           </div>
         </SettingsSection>
-        <SecuritySection activeDialog={activeDialog} onClose={() => setActiveDialog('none')} />
+        <SecuritySection
+          activeDialog={activeDialog === 'name' ? 'none' : activeDialog}
+          onClose={() => setActiveDialog('none')}
+        />
+        {activeDialog === 'name' && (
+          <EditDisplayNameDialog
+            currentName={auth.user?.name ?? ''}
+            onClose={() => setActiveDialog('none')}
+            onUpdated={auth.refreshAuth}
+          />
+        )}
       </div>
     </ListPage>
   )

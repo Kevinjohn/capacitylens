@@ -182,6 +182,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"password"]],
     types: placeholder as Registry['api.password.update']['types'],
   },
+  'api.account.update': {
+    methods: ["PATCH"],
+    pattern: '/api/v1/auth/account',
+    tokens: [[0,"api"],[0,"v1"],[0,"auth"],[0,"account"]],
+    types: placeholder as Registry['api.account.update']['types'],
+  },
   'api.account.destroy': {
     methods: ["DELETE"],
     pattern: '/api/v1/auth/account',

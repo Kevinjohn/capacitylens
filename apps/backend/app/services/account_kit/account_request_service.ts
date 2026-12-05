@@ -3,10 +3,12 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import {
   E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED,
+  E_ACCOUNT_KIT_INVALID_SESSION,
   E_ACCOUNT_KIT_INVALID_TOKEN,
   E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED,
   isCommittedFailure,
 } from '@kevinjohn/adonisjs-account-kit/errors'
+import User from '#models/user'
 import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
 import CurrentPasswordIncorrectException from '#exceptions/current_password_incorrect_exception'
 import EmailInUseException from '#exceptions/email_in_use_exception'
@@ -44,6 +46,25 @@ export class AccountRequestService {
   /** Deletes an identity's account data; a wrong current password is the product's refusal. */
   deleteAccountData(input: Parameters<Kit['accountData']['delete']>[0]) {
     return this.#answerRefusals(accountKit.accountData.delete(input), refuseWrongPassword)
+  }
+
+  /**
+   * Updates the signed-in identity's display name inside Account Kit's locked session transaction
+   * so a concurrent session revocation, credential change or account deletion is observed first.
+   */
+  updateDisplayName(input: Parameters<Kit['authentication']['withCurrent']>[0], name: string) {
+    return accountKit.authentication.withCurrent(input, async ({ account, signInId, trx }) => {
+      if (signInId === undefined) throw new E_ACCOUNT_KIT_INVALID_SESSION()
+      const user = await User.query({ client: trx }).where('id', String(account.id)).first()
+      if (!user) throw new E_ACCOUNT_KIT_INVALID_SESSION()
+      const previousName = user.displayName
+      if (previousName === name) {
+        return { changed: false, email: user.email, previousName, name }
+      }
+      user.displayName = name
+      await user.useTransaction(trx).save()
+      return { changed: true, email: user.email, previousName, name }
+    })
   }
 
   /** Spends a reset link to set a new password; a committed reset whose follow-up failed is a 503. */

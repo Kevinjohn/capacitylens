@@ -1,5 +1,5 @@
 import { createLucidAdapter } from '@kevinjohn/adonisjs-account-kit'
-import { MAX_NAME_LENGTH, countUnicodeCharacters } from '@capacitylens/shared/lib/strings'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 /**
@@ -8,10 +8,8 @@ import InvariantViolationException from '#exceptions/invariant_violation_excepti
  */
 export function requireRegistrationDisplayName(data: unknown) {
   const name =
-    data && typeof data === 'object' && typeof (data as { name?: unknown }).name === 'string'
-      ? (data as { name: string }).name.trim()
-      : ''
-  if (!name || countUnicodeCharacters(name) > MAX_NAME_LENGTH) {
+    data && typeof data === 'object' ? parseUserName((data as { name?: unknown }).name) : null
+  if (name === null) {
     throw new InvariantViolationException('A display name is required.')
   }
   return name

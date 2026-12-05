@@ -30,10 +30,7 @@ export const createInvitationValidator = vine.create(
 export const acceptInvitationSignUpValidator = vine.create(
   vine
     .object({
-      name: vine
-        .string()
-        .use(displayName())
-        .transform((value) => value.trim()),
+      name: vine.string().use(displayName()),
       password: vine.string().use(passwordLength()),
       token: vine.string().use(bearerToken()),
       headers: userAgentHeaders(),

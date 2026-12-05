@@ -16,10 +16,7 @@ export const signUpValidator = vine.create(
   vine
     .object({
       email: vine.string().use(accountEmail()).transform(normalizeAccountEmail),
-      name: vine
-        .string()
-        .use(displayName())
-        .transform((value) => value.trim()),
+      name: vine.string().use(displayName()),
       headers: userAgentHeaders(),
     })
     .use(allowedFields({ fields: ['email', 'name', ...REQUEST_CONTEXT_FIELDS] }))

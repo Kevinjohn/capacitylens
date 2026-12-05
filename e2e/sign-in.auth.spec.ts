@@ -115,6 +115,7 @@ test.describe('sign-in screen (password sign-in)', () => {
       ])
       const actions = page.getByTestId('account-identity-row').locator('td').nth(3)
       await expect(actions.getByRole('button')).toHaveText([
+        'Edit name',
         'Change password',
         'Delete account',
         'Sign out',

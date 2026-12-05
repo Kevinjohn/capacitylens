@@ -1,13 +1,13 @@
 ---
 title: Account
-description: Check your signed-in identity, change your password, delete your account and recover access.
+description: Check your signed-in identity, edit your display name, change your password, delete your account and recover access.
 prev: false
 next: false
 ---
 
 # Account
 
-Check who you're signed in as, change your password or delete your account. Every member can
+Check who you're signed in as, edit your display name, change your password or delete your account. Every member can
 use it, including a Viewer.
 
 ![Account showing James Gordon’s identity and email, with Change password, Delete account and Sign out](../screenshots/flows/account_identity_current.jpg)
@@ -17,6 +17,14 @@ name, email and the actions available to you. Hover over or focus a shortened em
 full. On a narrow screen, scroll the row sideways.
 
 Check **Team & access → Your access** for your role in the company.
+
+## Edit your display name
+
+1. Select **Edit name**.
+2. Enter your new **Display name** and select **Save name**.
+
+Your updated name appears in the left menu and across company member lists. When email delivery is
+configured, CapacityLens sends a confirmation notice to your email address.
 
 ## Change your password
 

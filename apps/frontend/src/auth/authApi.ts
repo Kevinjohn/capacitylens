@@ -65,7 +65,7 @@ async function request<Name extends AuthRoute>(
 
 const send = <Name extends AuthRoute>(name: Name, body: Route.Body<Name>) =>
   // Every auth route takes no path parameters, so the body is its whole request; the route's own
-  // verb (POST, PUT or DELETE) comes from the generated registry.
+  // verb (POST, PUT, PATCH or DELETE) comes from the generated registry.
   request(name, { body } as unknown as RequestArgs<ProductRoutes[Name]>)
 
 /** Typed browser client for the product's session, credential, confirmation and admission endpoints. */

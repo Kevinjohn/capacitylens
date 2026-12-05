@@ -479,6 +479,25 @@ test.group('company invitations', (group) => {
     await dbAssert.assertHas('memberships', { scope_id: companyId }, 2)
   })
 
+  test('acceptance canonicalizes display-name whitespace and rejects disallowed characters', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    using mail = captureMail()
+    const ownerUser = await User.findOrFail(await company())
+    await invite(client, ownerUser, invitee)
+    const token = mail.tokenFor(invitee)
+
+    const rejected = await accept(client, token, { name: 'Clark 🚀' })
+    rejected.assertStatus(422)
+    assert.deepEqual(failedFields(rejected.body()), ['name'])
+
+    const accepted = await accept(client, token, { name: '  Clark   Kent  ' })
+    accepted.assertStatus(201)
+    await dbAssert.assertHas('users', { email: invitee, display_name: 'Clark Kent' }, 1)
+  })
+
   test('a sender demoted after manager approval cannot insert or email an invitation', async ({
     client,
     assert,

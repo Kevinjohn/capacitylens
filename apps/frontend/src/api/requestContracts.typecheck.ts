@@ -109,6 +109,10 @@ export function checkBodyContracts() {
       currentPassword: 42,
     } satisfies Route.Body<'api.password.update'>,
     {
+      // @ts-expect-error The display name is a string.
+      name: 42,
+    } satisfies Route.Body<'api.account.update'>,
+    {
       // @ts-expect-error The current password is a string.
       currentPassword: 42,
     } satisfies Route.Body<'api.account.destroy'>,
