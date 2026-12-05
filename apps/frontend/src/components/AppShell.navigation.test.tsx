@@ -127,14 +127,16 @@ describe('AppShell navigation links', () => {
     expect(screen.queryByTestId('export-data')).not.toBeInTheDocument()
     expect(screen.queryByTestId('import-data')).not.toBeInTheDocument()
   })
-  it('keeps the avatar-led Account row as the only sidebar session control', () => {
+  it('keeps the icon-led Account row as the only sidebar session control', () => {
     renderAppShell({})
 
     expect(screen.queryByText('Test Co')).not.toBeInTheDocument()
     expect(screen.queryByTestId('active-role')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Switch company' })).not.toBeInTheDocument()
     const account = screen.getByRole('link', { name: 'Account' })
-    expect(account.querySelector("[data-slot='avatar']")).not.toBeNull()
+    expect(account.querySelector("[data-slot='avatar']")).toBeNull()
+    expect(account.querySelector('svg')).not.toBeNull()
+    expect(account.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByTestId('nav-sign-out')).not.toBeInTheDocument()
   })
   it('pins Team & access and Settings, in that order, after every other destination', async () => {
