@@ -51,7 +51,7 @@ flowchart TD
   UPDATE --> SERVER
   SERVER -->|Local readiness error| ERROR
   SERVER -->|Refused or unconfirmed| ERROR["Report the write problem if the form is still open"]
-  SERVER -->|Valid current receipt| COMMIT["acceptReceipt may apply rows and attempts canonical read. Form can close"]
+  SERVER -->|Valid current receipt| COMMIT["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read. Form can close"]
   COMMIT --> SPLIT{"hasResourceEngagementGrouping finds active Supplementary resources?"}
   SPLIT -->|Yes| SECTIONS["partitionResources and PeopleSections show Studio and Supplementary"]
   SPLIT -->|No| SINGLE["PeopleSections uses the combined people list"]

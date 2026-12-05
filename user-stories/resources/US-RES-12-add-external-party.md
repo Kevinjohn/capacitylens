@@ -46,7 +46,7 @@ flowchart TD
   CREATE -->|Blocked| HOLD["Keep form open"]
   CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
   SEND --> WRITE["ResourceIntentService.save → writeEntity. Validate external fields and fixed capacity defaults, then insert the scoped resource"]
-  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt can apply rows and attempts canonical read. useEditSubmit can close"]
+  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read. useEditSubmit can close"]
   SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
   SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```

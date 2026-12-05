@@ -25,7 +25,7 @@ flowchart TD
   edit -->|Sign-in ended| lost["Recheck sign-in before opening company data"]
   edit -->|Outcome unclear| uncertain["Reread the company and check whether the edit is there"]
   confirmed --> reload["Reload → see the committed data"]
-  confirmed -->|Follow-up read fails| retry["See the read error and reload the page to retry"]
+  confirmed -->|Required fallback read fails| retry["See the read error and reload the page to retry"]
   uncertain -->|Read fails| retry
   stale -->|Read fails| retry
 ```
@@ -38,7 +38,8 @@ flowchart TD
   availability --> send["planningTransport sends intent, company, base revision and mutation ID"]
   send --> server["PlanningMutationsController invokes authorized mutatePlanning"]
   server -->|Valid commit| receipt["acceptReceipt validates response and applies rows when its base matches the cache"]
-  receipt -->|Accepted| read["Reread with current revision where available; snapshot may carry metadata only"]
+  receipt -->|Current contiguous receipt with history, no company upsert and current company date| fast["Apply rows and history; abort older read; ready without rereading"]
+  receipt -->|Other accepted receipt| read["Reread with current revision where available; snapshot may carry metadata only"]
   server -->|401| lose["Drop planning scope and revalidate auth"]
   server -->|403| forbidden["Report refusal and retain previously accepted rows and history"]
   server -->|409 other than reused ID| stale["Record refusal and reread"]

@@ -30,7 +30,7 @@ flowchart TD
   RESULT -->|403| REFUSED["Shell shows That schedule change was refused, so it wasn’t saved"]
   RESULT -->|Other surfaced refusal| CALLER["The action can show an error notice"]
   RESULT -->|Outcome uncertain| UNKNOWN["Check current planning data before trying again"]
-  RESULT -->|Acknowledged, next read fails| BANNER
+  RESULT -->|Acknowledged, required fallback read fails| BANNER
   UNKNOWN -->|Read still failing| BANNER
   BANNER -->|Reload or a later qualifying check succeeds| READY["Current data and eligible write controls return"]
   UNKNOWN -->|Read succeeds| READY
@@ -51,9 +51,12 @@ flowchart TD
   CONFLICT -->|Canonical read fails| PHASE
   RESULT -->|Other definite refusal| REFUSE["markRefused. Refused history steps refresh"]
   RESULT -->|Lost or invalid receipt, reused identity| UNKNOWN["settleUnconfirmed resets history and reads without replay"]
-  RESULT -->|Valid receipt| ACK["acceptReceipt may apply projected rows then attempts canonical read"]
-  ACK -->|Read fails| PHASE
-  ACK -->|Read succeeds| READY["Canonical read restores ready phase"]
+  RESULT -->|Valid receipt| ACK{"Current contiguous receipt has history, no company upsert and current company date?"}
+  ACK -->|Yes| FAST["Apply rows and history; abort older read; ready without another read"]
+  FAST --> READY["Planning is ready"]
+  ACK -->|No| FALLBACK["Apply rows only on matching base; refresh planning"]
+  FALLBACK -->|Read fails| PHASE
+  FALLBACK -->|Read succeeds| READY
   REFUSE --> NOTICE{"readPlanningProblem classifies recorded read error or lastWrite"}
   UNKNOWN --> NOTICE
   PHASE --> NOTICE

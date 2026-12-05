@@ -16,7 +16,7 @@ As an Owner or Admin, I want to change an eligible member's role or active statu
 
 - The **Edit {member}** pencil or **More actions** opens **Change member role?**, with a summary for the selected role. **Save role** closes the dialog and dispatches only a changed role. **Cancel** leaves the current role.
 - **Suspend** and **Restore membership** appear in **More actions** for the applicable active or suspended member. Each asks for explicit confirmation. Suspending signs the member out of every session in the same change, stops access and keeps the role. Restoring uses that role and leaves sessions alone.
-- A member whose admission approval is not granted (waiting, declined or withdrawn) shows **Blocked — needs approval** and is never presented as a plain active member. A manageable one also offers **Approve access** (**Approve access for {member}**), which approves through the [admission decision](../settings/US-SET-19-company-admission.md) without a confirmation, shows **Access approved.** and refreshes **Members** and **Waiting for approval**. A refusal or failure shows the Waiting for approval error.
+- A member whose admission approval is not granted (waiting, declined or withdrawn) shows **Blocked — needs approval** and is never presented as a plain active member. A manageable one also offers **Approve access** (**Approve access for {member}**), which approves through the [admission decision](../settings/US-SET-19-company-admission.md) without a confirmation and shows **Access approved.** The shared team cache updates in place for non-admin members when settled and healthy; otherwise it reloads, and active-Admin approval always reloads the full projection. A refusal or failure shows the error and reloads the shared team query.
 - Suspension and approval are independent. A suspended member whose approval is not granted shows **Suspended** and **Blocked — needs approval** with both **Restore membership** and **Approve access**. Restoring leaves **Blocked — needs approval** until they are approved, and approving never lifts a suspension.
 - Successful changes show a notice and refresh **Members** and **No longer active**. A confirmed refusal shows its error. An uncertain reply shows an uncertainty notice and reconciles authoritative access before another action.
 
@@ -50,8 +50,12 @@ flowchart TD
   row --> status["MemberConfirmations shows status confirmation"]
   row -->|needsApproval and manage| approve["createAccessApproval sends teamAccessApi.decideAdmission approve"]
   approve --> admission["AdmissionDecisionService checks live approval authority; a suspended membership stays suspended"]
-  admission -->|Confirmed| refreshAll["Show Access approved; patch shared team cache for non-admin members when healthy and idle, or refresh for active Admins"]
-  admission -->|Refused or uncertain| approvalError["Show the approval action error"]
+  admission -->|Confirmed| approved["Show Access approved"]
+  approved --> patch["Patch non-admin member in a settled healthy cache; otherwise reload. Always reload active-Admin approval for ownership-candidate projection"]
+  patch -->|Cache patched| done["Use the patched member directory"]
+  patch -->|Fallback or active Admin| refreshAll["Reload shared Members and Waiting for approval query"]
+  admission -->|Refused or failed| approvalError["Show the approval action error and reload the shared team query"]
+  approvalError --> refreshAll
   role -->|Save role| check["createRoleMutation skips unchanged roles"]
   status -->|Confirm status| checkStatus["createStatusMutation skips unchanged status"]
   check -->|Changed| roleApi["teamAccessApi.changeMemberRole sends role request"]
@@ -71,4 +75,4 @@ flowchart TD
   statusApi -->|Unknown| recover
 ```
 
-**Code references:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L119) · [More actions](../../apps/frontend/src/components/team/MemberRow.tsx#L257) · [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L40) · [createMemberMutations.ts](../../apps/frontend/src/components/team/createMemberMutations.ts#L58) · [membership.ts](../../apps/backend/start/routes/membership.ts#L14) · [member_mutation_service.ts](../../apps/backend/app/services/membership/member_mutation_service.ts#L39) · [member_administration.spec.ts](../../apps/backend/tests/functional/membership/member_administration.spec.ts#L336)
+**Code references:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L119) · [More actions](../../apps/frontend/src/components/team/MemberRow.tsx#L257) · [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L40) · [createMemberMutations.createAccessApproval](../../apps/frontend/src/components/team/createMemberMutations.ts#L193) · [useMembersOrchestration.ts](../../apps/frontend/src/components/team/useMembersOrchestration.ts#L320) · [useTeamDirectory.applyTeamSnapshotPatch](../../apps/frontend/src/components/team/useTeamDirectory.ts#L133) · [membership.ts](../../apps/backend/start/routes/membership.ts#L14) · [member_mutation_service.ts](../../apps/backend/app/services/membership/member_mutation_service.ts#L39) · [member_administration.spec.ts](../../apps/backend/tests/functional/membership/member_administration.spec.ts#L336)
