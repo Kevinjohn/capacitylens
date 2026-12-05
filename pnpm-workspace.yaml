@@ -22,13 +22,19 @@ resolvePeersFromWorkspaceRoot: false
 dedupePeerDependents: false
 
 # Conditional floors address the current advisory ranges while allowing later compatible releases.
-# The documented exceptions are VitePress's Vite 6 transition and the SMTP-only Nodemailer 10
-# transition.
+# The documented exceptions are VitePress's Vite 6 transition, the SMTP-only Nodemailer 10
+# transition, and the temporary paired test-exclude/glob + minimatch 11 override (#2795).
 overrides:
   # Mail exposes only SMTP here; 10.1.4 fixes three parser advisories while retaining Nodemailer 10.
   '@adonisjs/mail>nodemailer': ^10.1.4
   # VitePress 1.x declares Vite 5 but its Vue plugin accepts Vite 6; use an updated 6.x release.
   vitepress>vite: ^6.4.5
+  # Temporary paired override until test-exclude > 8.0.0 adopts glob 15 + minimatch 11 (#2795).
+  # glob@13 inspects Minimatch#set with `instanceof RegExp` (broken under minimatch@11), so
+  # test-exclude>glob must move to ^15.0.0 alongside minimatch >= 11.0.8 (GHSA-g3hv-75wg-m249,
+  # GHSA-c859-jr93-m5j4).
+  test-exclude>glob: ^15.0.0
+  test-exclude>minimatch: ^11.0.8
   # Fixes the active fast-uri advisories without replacing consumer-supported major lines.
   fast-uri@>=3.0.0 <3.1.9: ^3.1.9
   fast-uri@>=4.0.0 <4.2.3: ^4.2.3
