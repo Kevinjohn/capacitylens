@@ -8,7 +8,7 @@ As an Editor, I want to collapse and expand discipline groups so that I can focu
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#find-a-person-s-row)
+**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#find-a-persons-row)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
