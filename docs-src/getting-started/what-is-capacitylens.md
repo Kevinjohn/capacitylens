@@ -67,8 +67,8 @@ it to see their own week.
 
 - **Leaving.** Your data is one SQLite database file on your server, and **Export JSON** in
   Settings downloads the company's scheduling records. The GPL lets anyone continue the code.
-- **Status.** Beta (`0.101.0-beta`); `0.100.0-beta` is the fresh-install baseline. Check the release notes
-  before upgrading between beta releases.
+- **Status.** Beta (`0.101.0-beta`). Until the first stable release each beta is a fresh install:
+  move planning between betas with a JSON export, not an in-place upgrade.
 - **Outside services.** Email delivery is the only one. Invitations, address confirmation,
   password resets and account and ownership notices are sent by email.
 - **Support.** Community help on a best-effort basis, with no guaranteed response time.
