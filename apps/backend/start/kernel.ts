@@ -26,11 +26,12 @@ server.use([
   () => import('#middleware/request_logging_middleware'),
   // Security headers come first so static files and server-stack refusals carry them; Shield repeats them on routed responses.
   () => import('#middleware/security_headers_middleware'),
-  () => import('@kevinjohn/adonisjs-origin-guard/origin_guard_middleware'),
   () => import('@adonisjs/static/static_middleware'),
   () => import('#middleware/force_json_response_middleware'),
   () => import('#middleware/container_bindings_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),
+  // After CORS, so a refused write carries the CORS headers and the browser can read the 403.
+  () => import('@kevinjohn/adonisjs-origin-guard/origin_guard_middleware'),
 ])
 
 /**

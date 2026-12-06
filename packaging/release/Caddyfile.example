@@ -6,9 +6,10 @@
 # Caddy sends HSTS on every HTTPS response, its own errors included, and drops the copy the server
 # sends, so each response carries exactly one.
 #
-# Caddy writes no access log unless a `log` directive is added. If you add one, exclude
-# /reset-password/* and /verify-email/*, plus legacy /invitation/* and /api/v1/invitations/*,
-# to keep single-use secrets out of request logs.
+# Caddy writes no access log unless a `log` directive is added. Current links carry their
+# single-use secret in a `#token=` fragment, which never reaches the server. If you add a log,
+# exclude the legacy /reset-password/*, /verify-email/*, /invitation/* and /api/v1/invitations/*
+# paths that links mailed by earlier releases still use.
 capacity.example.com {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"

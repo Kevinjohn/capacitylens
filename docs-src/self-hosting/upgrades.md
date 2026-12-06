@@ -45,9 +45,9 @@ copy with the new tag's file and copy over everything that changed, the `map` bl
 servers as well as the `location` blocks, before starting the service. Upgrades never replace it.
 
 For a database that already has tables, `app:upgrade` delegates to SQLite Backup's
-`db:upgrade --no-schema-generate`. The package writes and verifies an online pre-upgrade backup and
-runs pending migrations through Lucid's migration runner. An empty database needs no pre-upgrade
-backup. After a successful package run, CapacityLens checks that the migration journal records
+`db:upgrade --no-schema-generate`. When migrations are pending, the package writes and verifies an
+online pre-upgrade backup, then runs them through Lucid's migration runner. An empty database, or
+one with nothing to migrate, gets no pre-upgrade backup. After a successful package run, CapacityLens checks that the migration journal records
 every migration in the release. If any step fails, keep the service stopped, preserve the source
 database and recovery files, and investigate the refusal.
 

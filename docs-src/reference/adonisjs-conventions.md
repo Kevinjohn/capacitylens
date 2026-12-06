@@ -228,8 +228,8 @@ Source: [Routing](https://docs.adonisjs.com/guides/basics/routing) and
   `PATCH` changes part, `DELETE` removes. Paths are nouns: sign-in is `POST /auth/session` and
   sign-out `DELETE /auth/session`. Password reset and address confirmation read their token with
   `POST …/preview` and spend it with `PUT`, sending it in the body (departure 48). Invitation
-  preview and acceptance both send the bearer in a `POST` body. Reset and confirmation browser
-  links still have tokens in their paths. Keep those paths out of logs.
+  preview and acceptance both send the bearer in a `POST` body. Every emailed link carries its
+  token in the `#token=` fragment, so no bearer appears in a request path.
 - Constrain a route parameter with `.where()` or `router.matchers`.
 - An unmatched request raises `E_ROUTE_NOT_FOUND`, and the exception handler answers it.
 - Routes are split by area into plain route files, `start/routes/<area>.ts`, that

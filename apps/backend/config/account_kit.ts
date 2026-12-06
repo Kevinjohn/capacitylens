@@ -17,6 +17,7 @@ import {
 import { SESSION_ABSOLUTE_EXPIRY, SESSION_IDLE_EXPIRY } from '#config/session'
 import capacitylens from '#config/capacitylens'
 
+// Each link carries its token as `#token=…`, which browsers never send to the server.
 const urls = createActionUrls({
   backendOrigin: publicOrigin.origin,
   appFrontendUrl: publicOrigin.origin,
@@ -24,15 +25,10 @@ const urls = createActionUrls({
     passwordReset: 'reset-password',
     emailVerification: 'verify-email',
     emailChange: 'confirm-email-change',
+    invitation: 'invitation',
   },
   environment: app.inProduction ? 'production' : app.inTest ? 'test' : 'development',
 })
-
-urls.invitation = (token) => {
-  const link = new URL('/invitation', publicOrigin.origin)
-  link.hash = new URLSearchParams({ token }).toString()
-  return link.href
-}
 
 const mailNotifications = createMailNotifications({
   from: env.get('CAPACITYLENS_MAIL_FROM') || 'noreply@capacitylens.local',

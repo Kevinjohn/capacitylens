@@ -29,7 +29,7 @@ test.group('owner reset command', () => {
 
       const attempted = f.command(['account-kit:reset-link', '--help'])
       assert.notEqual(attempted.status, 0, attempted.output)
-      assert.notInclude(attempted.output, '/reset-password/')
+      assert.notInclude(attempted.output, '/reset-password#token=')
     } finally {
       f.cleanup()
     }
@@ -55,7 +55,7 @@ test.group('owner reset command', () => {
       assert.equal(first.status, 0, first.output)
       const firstResult = JSON.parse(first.stdout.trim()) as { link: string; companyIds: string[] }
       assert.deepEqual(firstResult.companyIds, ['a-studio'])
-      assert.match(firstResult.link, /^http:\/\/localhost:8787\/reset-password\//)
+      assert.match(firstResult.link, /^http:\/\/localhost:8787\/reset-password#token=[^&]+$/)
       const second = f.command(args)
       assert.equal(second.status, 0, second.output)
       const secondResult = JSON.parse(second.stdout.trim()) as { link: string }
@@ -65,7 +65,7 @@ test.group('owner reset command', () => {
       assert.lengthOf(audits, 2)
       assert.equal(audits[0]!.actor_id, null)
       assert.equal(audits[0]!.operation, 'identity.owner_recovery_issued')
-      assert.notInclude(JSON.stringify(audits), firstResult.link.split('/').at(-1)!)
+      assert.notInclude(JSON.stringify(audits), firstResult.link.split('#token=').at(-1)!)
       assert.equal(inspect.prepare('SELECT password FROM users').get()!.password, 'old-credential')
       inspect.close()
     } finally {
@@ -119,7 +119,7 @@ test.group('owner reset command', () => {
       const failed = f.command(args)
       const after = f.inspect()
       assert.notEqual(failed.status, 0)
-      assert.notInclude(failed.output, '/reset-password/')
+      assert.notInclude(failed.output, '/reset-password#token=')
       assert.equal(after.prepare('SELECT COUNT(*) AS n FROM audit_entries').get()!.n, 1)
       after.close()
     } finally {
@@ -192,7 +192,7 @@ test.group('owner reset command', () => {
       database.close()
       const result = f.command(args)
       assert.notEqual(result.status, 0)
-      assert.notInclude(result.output, '/reset-password/')
+      assert.notInclude(result.output, '/reset-password#token=')
       const inspect = f.inspect()
       assert.equal(inspect.prepare('SELECT COUNT(*) AS n FROM audit_entries').get()!.n, 0)
       inspect.close()
@@ -225,7 +225,9 @@ test.group('owner reset command', () => {
       database.close()
       const issued = f.command(args)
       assert.equal(issued.status, 0, issued.output)
-      const token = new URL(JSON.parse(issued.stdout.trim()).link).pathname.split('/').at(-1)!
+      const token = new URLSearchParams(
+        new URL(JSON.parse(issued.stdout.trim()).link).hash.slice(1)
+      ).get('token')!
       await withOperatorServer(f, async (origin) => {
         const reset = () =>
           fetch(`${origin}/api/v1/auth/password-reset`, {

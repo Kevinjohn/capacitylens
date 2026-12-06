@@ -21,17 +21,17 @@ test.group('view-as route classification', () => {
    * account and carries `accountKitAccountBlocker`, which refuses it while a view-as mode is active.
    */
   const reviewedUnclassified = [
-    'GET,HEAD /api/v1/auth/me [UNCLASSIFIED READ] (Account Kit blocker registered)',
-    'POST /api/v1/auth/account [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/session [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'GET,HEAD /api/v1/auth/me [UNCLASSIFIED READ] (account blocker AccountKitAccountBlocker registered)',
+    'POST /api/v1/auth/account [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'POST /api/v1/auth/session [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
     'DELETE /api/v1/auth/session [UNCLASSIFIED MUTATION]',
-    'POST /api/v1/auth/password-reset/requests [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/password-reset/preview [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'PUT /api/v1/auth/password-reset [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/email-verification/preview [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'PUT /api/v1/auth/email-verification [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/invitations/preview [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/invitations/acceptance [UNCLASSIFIED MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/auth/password-reset/requests [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'POST /api/v1/auth/password-reset/preview [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'PUT /api/v1/auth/password-reset [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'POST /api/v1/auth/email-verification/preview [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'PUT /api/v1/auth/email-verification [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'POST /api/v1/invitations/preview [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'POST /api/v1/invitations/acceptance [UNCLASSIFIED MUTATION] (account blocker AccountKitAccountBlocker registered)',
     'GET,HEAD /api/v1/masquerade [UNCLASSIFIED READ]',
     'GET,HEAD /api/v1/bootstrap [UNCLASSIFIED READ]',
     'GET,HEAD /health/live [UNCLASSIFIED READ]',
@@ -54,11 +54,11 @@ test.group('view-as route classification', () => {
 
   /** The view-as controls and authenticated own-account routes, which always run as the signed-in person. */
   const signedInPersonRoutes = [
-    'POST /api/v1/auth/password-confirmation [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
-    'PUT /api/v1/auth/password [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
-    'PATCH /api/v1/auth/account [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
-    'DELETE /api/v1/auth/account [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
-    'POST /api/v1/auth/email-verification/requests [RAW-GUARD BUSINESS MUTATION] (Account Kit blocker registered)',
+    'POST /api/v1/auth/password-confirmation [RAW-GUARD BUSINESS MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'PUT /api/v1/auth/password [RAW-GUARD BUSINESS MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'PATCH /api/v1/auth/account [RAW-GUARD BUSINESS MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'DELETE /api/v1/auth/account [RAW-GUARD BUSINESS MUTATION] (account blocker AccountKitAccountBlocker registered)',
+    'POST /api/v1/auth/email-verification/requests [RAW-GUARD BUSINESS MUTATION] (account blocker AccountKitAccountBlocker registered)',
     'POST /api/v1/companies/:companyId/masquerade [RAW-GUARD BUSINESS MUTATION]',
     'DELETE /api/v1/masquerade [RAW-GUARD BUSINESS MUTATION]',
   ]

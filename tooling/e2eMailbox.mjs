@@ -192,14 +192,14 @@ export function mailboxCursor(directory) {
   return highest
 }
 
-/** The link to `/<destination>/…` in the newest captured message to `recipient` after `after`, if any. */
+/** The `/<destination>#token=…` link in the newest captured message to `recipient` after `after`, if any. */
 function findMailedLink(directory, recipient, destination, after = 0) {
   const address = recipient.toLowerCase()
   const names = readdirSync(directory)
     .filter((name) => messageNumber(name) > after)
     .sort()
     .reverse()
-  const pattern = new RegExp(`https?://[^\\s"'<>]+/${escapeRegExp(destination)}/[^\\s"'<>]+`)
+  const pattern = new RegExp(`https?://[^\\s"'<>]+/${escapeRegExp(destination)}#token=[^\\s"'<>]+`)
   for (const name of names) {
     const { recipients, message } = JSON.parse(readFileSync(join(directory, name), 'utf8'))
     if (!recipients.includes(address)) continue
@@ -210,7 +210,7 @@ function findMailedLink(directory, recipient, destination, after = 0) {
 }
 
 /**
- * Waits for a captured message to `recipient` that carries a `/<destination>/…` link, and returns
+ * Waits for a captured message to `recipient` that carries a `/<destination>#token=…` link, and returns
  * the newest such link. Pass `after` (from `mailboxCursor`) to ignore earlier messages.
  * @throws When none arrives within `timeout` milliseconds, or when `signal` aborts.
  */
@@ -226,14 +226,14 @@ export async function waitForMailedLink(
     const link = findMailedLink(directory, recipient, destination, after)
     if (link) return link
     if (Date.now() >= deadline)
-      throw new Error(`No /${destination}/ link was mailed to ${recipient} within ${timeout} ms.`)
+      throw new Error(`No /${destination} link was mailed to ${recipient} within ${timeout} ms.`)
     await delay(50, undefined, signal ? { signal } : undefined)
   }
 }
 
-/** The token a mailed action link carries as its last path segment. */
+/** The token a mailed action link carries in its `#token=` fragment. */
 export function mailedLinkToken(link) {
-  const token = new URL(link).pathname.split('/').at(-1)
+  const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token')
   if (!token) throw new Error('The mailed link carries no token.')
-  return decodeURIComponent(token)
+  return token
 }

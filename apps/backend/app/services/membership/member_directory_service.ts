@@ -136,7 +136,7 @@ export class MemberDirectoryService {
         userId,
         role: row.role,
         status: row.status,
-        manage: access.canManage({
+        manage: access.decideManagement({
           actorRole: actor.role,
           targetRole: row.role,
           isSelf: actorId === userId,

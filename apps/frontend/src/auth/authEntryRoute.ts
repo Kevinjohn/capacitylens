@@ -3,12 +3,17 @@ import { matchPath } from 'react-router'
 /** Public authentication route that can take precedence over the sign-in screen. */
 export type PublicAuthEntry = 'password-reset' | 'invitation' | 'email-verification' | null
 
-/** Route patterns for token-based public authentication entries. */
+/** Route patterns for public authentication entries; each emailed link carries `#token=…`. */
 export const PUBLIC_AUTH_ENTRY_PATHS = {
-  passwordReset: '/reset-password/:token',
+  passwordReset: '/reset-password',
   invitation: '/invitation',
-  emailVerification: '/verify-email/:token',
+  emailVerification: '/verify-email',
 } as const
+
+/** The proof an emailed link carries in its `#token=` fragment, which never reaches the server. */
+export function readLinkToken(hash: string): string | undefined {
+  return new URLSearchParams(hash.slice(1)).get('token') ?? undefined
+}
 
 /** Classify the only routes allowed to render before authentication using the same patterns and
  * matching semantics as the router. Malformed or nested URLs remain behind the normal sign-in wall. */
@@ -28,7 +33,7 @@ export function takeInvitationLink(): { token: string | undefined } | undefined 
   const { pathname, hash, search } = window.location
   if (!hash || resolvePublicAuthEntry(pathname) !== 'invitation') return undefined
   window.history.replaceState(window.history.state, '', pathname + search)
-  takenInvitationToken = new URLSearchParams(hash.slice(1)).get('token') ?? undefined
+  takenInvitationToken = readLinkToken(hash)
   return { token: takenInvitationToken }
 }
 
@@ -36,9 +41,7 @@ export function takeInvitationLink(): { token: string | undefined } | undefined 
 export function readInvitationToken(): string | undefined {
   const { pathname, hash } = window.location
   if (resolvePublicAuthEntry(pathname) !== 'invitation') return undefined
-  return hash
-    ? (new URLSearchParams(hash.slice(1)).get('token') ?? undefined)
-    : takenInvitationToken
+  return hash ? readLinkToken(hash) : takenInvitationToken
 }
 
 /** Puts the invitation proof back in the address bar, so a reload opens the same invitation. */

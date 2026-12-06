@@ -21,7 +21,7 @@ export function startMailSink(directory: string): Promise<MailSink>
 export function mailboxCursor(directory: string): number
 
 /**
- * Waits for a captured message to `recipient` that carries a `/<destination>/…` link, and returns
+ * Waits for a captured message to `recipient` that carries a `/<destination>#token=…` link, and returns
  * the newest such link. Pass `after` (from `mailboxCursor`) to ignore earlier messages.
  * @throws When none arrives within `timeout` milliseconds, or when `signal` aborts.
  */
@@ -32,5 +32,5 @@ export function waitForMailedLink(
   options?: { timeout?: number; signal?: AbortSignal; after?: number }
 ): Promise<string>
 
-/** The token a mailed action link carries as its last path segment. */
+/** The token a mailed action link carries in its `#token=` fragment. */
 export function mailedLinkToken(link: string): string

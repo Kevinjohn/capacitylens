@@ -168,7 +168,7 @@ describe('AuthProvider — server mode', () => {
       },
     ],
   ])('opens an emailed password-reset link past every limited screen (%o)', async (gates) => {
-    window.history.replaceState(null, '', '/reset-password/single-use-token')
+    window.history.replaceState(null, '', '/reset-password#token=single-use-token')
     try {
       vi.stubGlobal(
         'fetch',

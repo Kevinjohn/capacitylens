@@ -10,7 +10,7 @@ As a hosting operator, I want to install and upgrade the release so that one age
 
 ## Acceptance criteria
 
-- In the native guide, the operator builds the tagged release, configures its private environment, SQLite path and HTTPS origin, and runs `app:upgrade` using the service environment. A fresh database is initialised. For an existing database, the command verifies a pre-migration backup before running pending migrations.
+- In the native guide, the operator builds the tagged release, configures its private environment, SQLite path and HTTPS origin, and runs `app:upgrade` using the service environment. A fresh database is initialised. For an existing database with pending migrations, the command verifies a pre-migration backup before running them.
 - A backup, migration or migration-record failure stops the upgrade and the operator keeps the service stopped for recovery. The migration check confirms that the running build's migration names are recorded.
 - After startup, `/health/ready` returns 200 on a ready database or 503 on a failed readiness check. Check startup or scheduled backup outcomes separately. Scheduling requires a configured local backup directory.
 - With a local backup directory configured, the web provider takes a backup at startup and once each day. After a successful backup it asks the backup package to prune cooperatively; retention failures are logged and do not turn an already-created backup into a failed result.

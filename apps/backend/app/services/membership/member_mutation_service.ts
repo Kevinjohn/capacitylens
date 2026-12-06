@@ -124,7 +124,7 @@ export class MemberMutationService {
     input: { companyId: string; actorId: string; actorRole: Role; userId: string }
   ) {
     const member = await this.#requireTargetMember(trx, input.companyId, input.userId)
-    const decision = access.canManage({
+    const decision = access.decideManagement({
       actorRole: input.actorRole,
       targetRole: member.role,
       isSelf: input.userId === input.actorId,

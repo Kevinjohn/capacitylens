@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useParams } from 'react-router'
+import { useLocation } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import {
   MAX_PASSWORD_LENGTH,
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { authApi } from './authApi'
+import { readLinkToken } from './authEntryRoute'
 
 /** `unavailable`: the link could not be checked; `uncertain`: the outcome of confirming is unknown. */
 type State = 'checking' | 'unavailable' | 'form' | 'working' | 'done' | 'invalid' | 'uncertain'
@@ -23,7 +24,7 @@ type State = 'checking' | 'unavailable' | 'form' | 'working' | 'done' | 'invalid
  * every sign-in, so the page returns to sign-in through a full reload.
  */
 export function VerifyEmail() {
-  const { token } = useParams<{ token: string }>()
+  const token = readLinkToken(useLocation().hash)
   return <VerifyEmailView key={token} token={token} />
 }
 

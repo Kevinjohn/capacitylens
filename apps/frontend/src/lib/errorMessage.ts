@@ -75,6 +75,9 @@ const PACKAGE_ERROR_MESSAGES: Partial<Record<PackageErrorCode, () => string>> = 
   E_ADMISSION_REQUIRED: m.server_error_admission_required,
   E_ADMISSION_FORBIDDEN: m.server_error_access_denied,
   E_ADMISSION_CONFLICT: m.server_error_account_request_rejected,
+  E_ADMISSION_INVALID_TRANSITION: m.server_error_account_request_rejected,
+  E_ADMISSION_INVITATION_ALREADY_RECORDED: m.server_error_account_request_rejected,
+  E_ADMISSION_BOOTSTRAP_APPROVAL_CHANGED: m.server_error_account_request_rejected,
   E_ADMISSION_POST_COMMIT: m.server_error_account_operation_failed,
   E_PASSWORD_CONFIRMATION_FORBIDDEN: m.server_error_confirm_again,
 }

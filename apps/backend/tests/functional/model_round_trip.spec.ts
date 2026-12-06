@@ -137,7 +137,7 @@ test.group('model round trip', (group) => {
     // database, so the write needs neither a transaction nor its company row.
     await assert.rejects(
       () => Client.create(rowAttributes(Client, { ...row, updatedAt: '2026-11-24T10:11:12Z' })),
-      /Invalid persisted timestamp in clients\.updated_at/
+      /Invalid timestamp value for clients\.updated_at/
     )
     await dbAssert.assertMissing('clients', { id: String(row.id) })
   })

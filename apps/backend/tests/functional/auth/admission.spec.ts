@@ -601,7 +601,7 @@ test.group('admission and membership completion', (group) => {
       body: {
         errors: [
           {
-            code: 'E_ADMISSION_CONFLICT',
+            code: 'E_ADMISSION_INVALID_TRANSITION',
             message: 'Cannot approve an account whose approval is approved',
           },
         ],

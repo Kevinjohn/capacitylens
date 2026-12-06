@@ -31,7 +31,7 @@ test.group('E2E mail sink', () => {
     })
     // Longer than a quoted-printable line, so the encoded link is split across lines.
     const token = 'Kal-El_Fortress'.repeat(8)
-    const link = `http://localhost:8887/verify-email/${token}`
+    const link = `http://localhost:8887/verify-email#token=${token}`
     try {
       await transport.send({
         from: 'e2e@capacitylens.dev',
@@ -53,7 +53,7 @@ test.group('E2E mail sink', () => {
           waitForMailedLink(directory, 'bruce.wayne@wayne.example', 'verify-email', {
             timeout: 100,
           }),
-        /No \/verify-email\/ link was mailed to bruce.wayne@wayne.example/
+        /No \/verify-email link was mailed to bruce.wayne@wayne.example/
       )
       // Regex metacharacters in `destination` match literally rather than acting as wildcards.
       await assert.rejects(
@@ -61,7 +61,7 @@ test.group('E2E mail sink', () => {
           waitForMailedLink(directory, 'clark.kent@wayne.example', 'verify.email', {
             timeout: 100,
           }),
-        /No \/verify\.email\/ link was mailed to clark.kent@wayne.example/
+        /No \/verify\.email link was mailed to clark.kent@wayne.example/
       )
       // Passing `after` from `mailboxCursor` skips earlier messages to the same recipient.
       const cursor = mailboxCursor(directory)
@@ -71,9 +71,9 @@ test.group('E2E mail sink', () => {
             timeout: 100,
             after: cursor,
           }),
-        /No \/verify-email\/ link was mailed to clark.kent@wayne.example/
+        /No \/verify-email link was mailed to clark.kent@wayne.example/
       )
-      const secondLink = 'http://localhost:8887/verify-email/second-token'
+      const secondLink = 'http://localhost:8887/verify-email#token=second-token'
       await transport.send({
         from: 'e2e@capacitylens.dev',
         to: [{ address: 'Clark.Kent@wayne.example', name: 'Clark Kent' }],
