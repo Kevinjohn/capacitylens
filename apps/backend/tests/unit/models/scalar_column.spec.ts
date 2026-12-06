@@ -99,11 +99,11 @@ test.group('product timestamp columns', () => {
       0,
       DateTime.fromISO('2026-07-18T00:00:00.000Z'),
     ]) {
-      for (const step of [column.consume!, column.prepare!]) {
-        assert.throws(
-          () => step(value, 'createdAt', new Client()),
-          /Invalid persisted timestamp in clients\.created_at/
-        )
+      for (const [step, refusal] of [
+        [column.consume!, /Invalid persisted timestamp in clients\.created_at/],
+        [column.prepare!, /Invalid timestamp value for clients\.created_at/],
+      ] as const) {
+        assert.throws(() => step(value, 'createdAt', new Client()), refusal)
       }
     }
   })

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useParams } from 'react-router'
+import { useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -14,6 +14,7 @@ import {
 import { resolveResetPasswordFailureMessage } from './resetPasswordFailure'
 import { m } from '@/i18n'
 import { authApi } from './authApi'
+import { readLinkToken } from './authEntryRoute'
 
 // Password recovery must render before a session exists. The server enforces token consumption and password policy.
 
@@ -228,7 +229,7 @@ function ResetPasswordView(props: ResetPasswordViewProps) {
 
 /** Redeems a single-use password-reset token and shows the result. A successful reset returns to sign-in through a full reload so authentication is rechecked. */
 export function ResetPassword() {
-  const { token } = useParams<{ token: string }>()
+  const token = readLinkToken(useLocation().hash)
   return <ResetPasswordFlow key={token} token={token} />
 }
 

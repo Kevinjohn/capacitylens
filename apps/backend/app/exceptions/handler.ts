@@ -10,6 +10,7 @@ import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-contro
 import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import {
   E_ACCOUNT_KIT,
+  E_ACCOUNT_KIT_CAPABILITY_DISABLED,
   E_ACCOUNT_KIT_INVALID_ACCESS_DECISION,
   accountErrorResponse,
 } from '@kevinjohn/adonisjs-account-kit'
@@ -56,7 +57,11 @@ const accessControlFaults = new Set([
  * any other error. Such an exception answers for itself.
  */
 function selfRenderedStatus(error: unknown): number | undefined {
-  if (error instanceof E_ACCOUNT_KIT || error instanceof E_ACCOUNT_KIT_INVALID_ACCESS_DECISION) {
+  if (
+    error instanceof E_ACCOUNT_KIT ||
+    error instanceof E_ACCOUNT_KIT_CAPABILITY_DISABLED ||
+    error instanceof E_ACCOUNT_KIT_INVALID_ACCESS_DECISION
+  ) {
     return accountErrorResponse(error)?.status
   }
   if (error instanceof masqueradeErrors.MasqueradeRequestException) return error.status

@@ -172,7 +172,7 @@ and the tests, not here.
   reset and confirmation bearer paths and the fixed invitation path keep their exact matchers;
   malformed signed-out entries stay behind the sign-in wall.
 - Migrations create one table each, are forward-only and run through Lucid. `app:upgrade` writes
-  an online backup before migrating; the backup is the rollback. Production refuses `down()`, and
+  an online backup before running pending migrations; the backup is the rollback. Production refuses `down()`, and
   there is no checksum ledger. Startup, readiness, diagnostics and the operator commands refuse a database
   that has not recorded every migration the running build ships; nothing compares the schema itself.
 - An online SQLite backup runs at startup and on a schedule, with count-based retention of

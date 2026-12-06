@@ -16,12 +16,12 @@ beforeEach(() => {
   inspect = vi.spyOn(authApi, 'inspectPasswordReset').mockResolvedValue(validLink)
 })
 
-function renderForm(path = '/reset-password/single-use-token', route = '/reset-password/:token') {
+function renderForm(path = '/reset-password#token=single-use-token') {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <Link to="/reset-password/replacement-token">Open replacement link</Link>
+      <Link to="/reset-password#token=replacement-token">Open replacement link</Link>
       <Routes>
-        <Route path={route} element={<ResetPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Routes>
     </MemoryRouter>
   )
@@ -101,7 +101,7 @@ describe('ResetPassword — one-shot request outcomes', () => {
   it('reports a link with no token without fetching or offering the form', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    renderForm('/reset-password', '/reset-password')
+    renderForm('/reset-password')
 
     expect(await screen.findByTestId('reset-invalid')).toHaveTextContent(
       m.reset_err_missing_token()

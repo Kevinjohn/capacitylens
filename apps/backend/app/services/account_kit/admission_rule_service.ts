@@ -71,7 +71,8 @@ export class AdmissionRuleService {
       const subjectRole = await this.#getCompanyRole(String(userId), trx)
       const isSelf = String(actor.id) === String(userId)
       return (
-        !subjectRole || access.canManage({ actorRole, targetRole: subjectRole, isSelf }).allowed
+        !subjectRole ||
+        access.decideManagement({ actorRole, targetRole: subjectRole, isSelf }).allowed
       )
     },
     // The Kit checks the decider's own admission; listing, which discloses addresses, needs the same.

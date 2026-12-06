@@ -9,10 +9,10 @@ const chosen = 'chosen-password-2026'
 
 function renderPage() {
   render(
-    <MemoryRouter initialEntries={['/verify-email/single-use-token']}>
-      <Link to="/verify-email/replacement-token">Open replacement link</Link>
+    <MemoryRouter initialEntries={['/verify-email#token=single-use-token']}>
+      <Link to="/verify-email#token=replacement-token">Open replacement link</Link>
       <Routes>
-        <Route path="/verify-email/:token" element={<VerifyEmail />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
       </Routes>
     </MemoryRouter>
   )

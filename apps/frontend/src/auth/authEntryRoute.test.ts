@@ -3,16 +3,16 @@ import { resolvePublicAuthEntry, takeInvitationLink } from './authEntryRoute'
 
 describe('publicAuthEntryForPath', () => {
   it.each([
-    ['/reset-password/token', 'password-reset'],
-    ['/reset-password/token/', 'password-reset'],
-    ['/Reset-Password/token', 'password-reset'],
+    ['/reset-password', 'password-reset'],
+    ['/reset-password/', 'password-reset'],
+    ['/Reset-Password', 'password-reset'],
     ['/invitation', 'invitation'],
     ['/invitation/', 'invitation'],
     ['/Invitation', 'invitation'],
-    ['/verify-email/token', 'email-verification'],
-    ['/verify-email/token/extra', null],
+    ['/verify-email', 'email-verification'],
+    ['/verify-email/token', null],
     ['/join/a-studio', null],
-    ['/reset-password/', null],
+    ['/reset-password/token', null],
     ['/invitation/token', null],
     ['/invitation/token/extra', null],
     ['/settings', null],

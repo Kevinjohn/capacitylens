@@ -626,7 +626,7 @@ export function printTestInvitation(
   )
 }
 
-/** Provisions a reset link through Account Kit's operator API; returns its path. */
+/** Provisions a reset link through Account Kit's operator API; returns its path and fragment. */
 export function printTestResetLink(email: string): string {
   assertAuthE2EFixturePath(AUTH_E2E_DATABASE)
   const result = spawnSync(
@@ -643,7 +643,8 @@ export function printTestResetLink(email: string): string {
     throw new Error(`Auth E2E reset-link fixture failed (${result.status ?? 'spawn'}).`)
   const url = /"url":"([^"]+)"/.exec(result.stdout)?.[1]
   if (!url) throw new Error('The auth E2E reset-link fixture returned no link.')
-  return new URL(url).pathname
+  const { pathname, hash } = new URL(url)
+  return pathname + hash
 }
 
 function printOperatorLink(args: string[], label: string): string {

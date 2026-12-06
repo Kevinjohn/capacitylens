@@ -4,6 +4,7 @@ import { errors as httpServerErrors } from '@adonisjs/core/http'
 import {
   E_ACCOUNT_KIT_THROTTLED,
   E_ACCOUNT_KIT_POST_COMMIT,
+  E_ACCOUNT_KIT_CAPABILITY_DISABLED,
   accountErrorResponse,
 } from '@kevinjohn/adonisjs-account-kit'
 import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
@@ -405,7 +406,11 @@ test.group('product error adapters', () => {
     test(`${adapter} lets Account Kit answer with its codes, status, headers and committed metadata`, async ({
       assert,
     }) => {
-      for (const error of [new E_ACCOUNT_KIT_THROTTLED(37), new E_ACCOUNT_KIT_POST_COMMIT()]) {
+      for (const error of [
+        new E_ACCOUNT_KIT_THROTTLED(37),
+        new E_ACCOUNT_KIT_POST_COMMIT(),
+        new E_ACCOUNT_KIT_CAPABILITY_DISABLED(),
+      ]) {
         const { ctx, result } = context(error)
         if (adapter === 'global') await new HttpExceptionHandler().handle(error, ctx)
         else Object.assign(result, await answerOnPlanning(error))
@@ -515,9 +520,14 @@ test.group('product error adapters', () => {
         { status: 409, body: errorBody('E_ADMISSION_CONFLICT', 'Cannot approve.') },
       ],
       [
+        new admissionErrors.E_ADMISSION_INVALID_TRANSITION('Cannot approve.'),
+        { status: 409, body: errorBody('E_ADMISSION_INVALID_TRANSITION', 'Cannot approve.') },
+      ],
+      [
         new admissionErrors.E_ADMISSION_POST_COMMIT({
           kind: 'observer',
           observer: new Error('mail unavailable'),
+          notification: { type: 'admission.requested', userId: 1, operationId: 'operation' },
         }),
         {
           status: 500,
@@ -629,6 +639,7 @@ test.group('product error adapters', () => {
         new admissionErrors.E_ADMISSION_POST_COMMIT({
           kind: 'observer',
           observer: new Error('mail unavailable'),
+          notification: { type: 'admission.requested', userId: 1, operationId: 'operation' },
         }),
         { errorType: 'account_kit_failure', status: 500 },
       ],

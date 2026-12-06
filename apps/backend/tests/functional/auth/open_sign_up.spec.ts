@@ -134,9 +134,9 @@ test.group('email-first open sign-up', (group) => {
     }
     assert.deepInclude(calls[0], { email: visitor.email, registrationData: { name: visitor.name } })
     // 32 random bytes, never sent back and different every time.
-    for (const call of calls) assert.match(call.password, /^[A-Za-z0-9_-]{43}$/)
+    for (const call of calls) assert.match(call.password ?? '', /^[A-Za-z0-9_-]{43}$/)
     assert.notEqual(calls[0].password, calls[1].password)
-    assert.notInclude(JSON.stringify([first.body(), second.body()]), calls[0].password)
+    assert.notInclude(JSON.stringify([first.body(), second.body()]), String(calls[0].password))
   })
 
   test('sign-up canonicalizes display-name whitespace and rejects disallowed characters', async ({

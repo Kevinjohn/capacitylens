@@ -33,9 +33,16 @@ describe('extractApiErrorMessage', () => {
         body('E_ACCESS_CONTROL_RANK_TOO_LOW', 'You cannot manage someone with a higher role.')
       )
     ).toBe('Forbidden.')
-    expect(
-      extractApiErrorMessage(body('E_ADMISSION_CONFLICT', 'Cannot approve an approved account'))
-    ).toBe('Account request rejected.')
+    for (const code of [
+      'E_ADMISSION_CONFLICT',
+      'E_ADMISSION_INVALID_TRANSITION',
+      'E_ADMISSION_INVITATION_ALREADY_RECORDED',
+      'E_ADMISSION_BOOTSTRAP_APPROVAL_CHANGED',
+    ]) {
+      expect(extractApiErrorMessage(body(code, 'Cannot approve an approved account'))).toBe(
+        'Account request rejected.'
+      )
+    }
     expect(
       extractApiErrorMessage(
         body('E_PASSWORD_CONFIRMATION_THROTTLED', 'Too many attempts. Try again in 2 minutes.')

@@ -148,18 +148,15 @@ export async function fixtureSession(userId: string, expiresAt = '2999-01-01T00:
   return Number(id)
 }
 
-/** The proof token in an Account Kit action link. */
+/** The proof token an Account Kit action link carries in its `#token=` fragment. */
 export function linkToken(url: string) {
   const parsed = new URL(url)
-  if (parsed.pathname === '/invitation') {
-    const token = new URLSearchParams(parsed.hash.slice(1)).get('token')
-    if (token && !parsed.search) return token
-    throw new Error('Expected the invitation bearer in the link fragment.')
+  if (parsed.pathname.split('/').filter(Boolean).length !== 1) {
+    throw new Error('Expected a fixed landing path with no token segment.')
   }
-  if (parsed.pathname.startsWith('/invitation/')) {
-    throw new Error('Expected the fixed invitation landing path.')
-  }
-  return parsed.searchParams.get('token') ?? parsed.pathname.split('/').filter(Boolean).at(-1)!
+  const token = new URLSearchParams(parsed.hash.slice(1)).get('token')
+  if (token && !parsed.search) return token
+  throw new Error('Expected the bearer in the link fragment.')
 }
 
 /** Issues the operator bootstrap invitation and returns its token, as the install command does. */

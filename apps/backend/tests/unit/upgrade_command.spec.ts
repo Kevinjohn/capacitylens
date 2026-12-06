@@ -1,5 +1,13 @@
 import { test } from '@japa/runner'
-import { mkdtempSync, rmSync, writeFileSync, cpSync, readdirSync, symlinkSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { mkdtemp, realpath, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -237,7 +245,14 @@ test.group('upgrade command', () => {
       const live = join(root, 'live.db')
       assert.equal(ace(appRoot, live, 'app:upgrade').status, 0)
       const directory = join(root, 'scheduled')
-      const upgrade = ace(appRoot, live, 'app:upgrade', directory)
+      // With nothing pending the package writes no bundle, so nothing prepares the destination.
+      const current = ace(appRoot, live, 'app:upgrade', directory)
+      assert.equal(current.status, 0, current.output)
+      assert.isFalse(existsSync(directory))
+      const scratch = scratchApp(root, {
+        '209912310001_add_upgrade_table': `import { BaseSchema } from '@adonisjs/lucid/schema'\nexport default class extends BaseSchema { async up() { this.schema.createTable('upgrade_added', (table) => table.increments('id')) } }\n`,
+      })
+      const upgrade = ace(scratch, live, 'app:upgrade', directory)
       assert.equal(upgrade.status, 0, upgrade.output)
       assert.deepEqual(new BackupArchive(directory).list(), [])
       const actual = join(directory, 'pre-migration')
