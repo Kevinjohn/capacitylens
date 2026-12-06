@@ -35,6 +35,12 @@ export default class extends BaseSchema {
       table.timestamp('created_at', { useTz: true, precision: 3 }).notNullable()
       table.timestamp('updated_at', { useTz: true, precision: 3 }).notNullable()
       table.index(['created_at', 'id'], 'account_admissions_created_at_id_index')
+      // Status-filtered approval pages and clearing a deleted approver from other rows.
+      table.index(
+        ['approval_status', 'created_at', 'id'],
+        'account_admissions_status_created_at_id_index'
+      )
+      table.index(['approval_actor_id'], 'account_admissions_approval_actor_id_index')
       table.check(
         '(user_id IS NOT NULL AND bootstrap_email IS NULL) ' +
           'OR (user_id IS NULL AND bootstrap_email IS NOT NULL AND requested_at IS NULL ' +

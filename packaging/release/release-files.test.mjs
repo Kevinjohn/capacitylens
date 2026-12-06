@@ -26,7 +26,7 @@ const headerValues = (conf) =>
     ].map((match) => [match[1], match[2] ?? match[3] ?? match[4]])
   )
 
-test("the nginx site's headers and log suppression stay in step with the web image", async () => {
+test("the nginx site's headers stay in step with the web image", async () => {
   const site = await read('packaging/release/capacitylens.nginx.conf')
   const edge = await read('nginx.conf')
   const expected = headerValues(await read('nginx-security-headers.conf'))
@@ -87,10 +87,6 @@ test("the nginx site's headers and log suppression stay in step with the web ima
     /map\s+\$status\s+\$capacitylens_root_asset_cache_control\s*\{[^}]*default\s+"no-store";[^}]*"200"\s+"no-cache";[^}]*"304"\s+"no-cache";/s
   )
 
-  const silenced = (conf) =>
-    [...conf.matchAll(/location\s+(~[^{]*)\{\s*access_log off;/g)].map((match) => match[1])
-  assert.equal(silenced(edge).length, 2)
-  assert.deepEqual(silenced(site), silenced(edge))
   // One HSTS header per response: the site sends it once and drops the backend's copy from every
   // proxied location, none of which may declare a proxy_hide_header that would stop inheritance.
   assert.equal(site.match(/add_header Strict-Transport-Security /g)?.length, 1)
@@ -137,42 +133,4 @@ test('the Caddy example sends one HSTS header on every HTTPS response', async ()
     caddyfile,
     /reverse_proxy 127\.0\.0\.1:8787 \{\s*header_down -Strict-Transport-Security\s*\}/
   )
-})
-
-test('every shipped nginx config keeps bearer routes out of the access log', async () => {
-  for (const path of ['nginx.conf', 'packaging/release/capacitylens.nginx.conf']) {
-    const conf = await read(path)
-    const locations = [...conf.matchAll(/location\s+(~\*?)\s+([^\s{]+)\s*\{([^}]+)\}/g)].map(
-      ([, operator, expression, body]) => ({
-        matcher: new RegExp(expression, operator === '~*' ? 'i' : ''),
-        body,
-      })
-    )
-    const bearerRoutes = [
-      ['/invitation/opaque-bearer', '/InViTaTiOn/opaque-bearer/'],
-      ['/reset-password/opaque-bearer', '/ReSeT-PaSsWoRd/opaque-bearer/'],
-      ['/verify-email/opaque-bearer', '/VeRiFy-EmAiL/opaque-bearer/'],
-    ]
-    const apiBearerRoutes = [
-      '/api/v1/invitations/opaque-bearer/preview',
-      '/api/v1/invitations/opaque-bearer/acceptance',
-      '/api/v1/invitations/preview',
-      '/api/v1/invitations/acceptance',
-    ]
-    for (const route of [...bearerRoutes.flat(), ...apiBearerRoutes]) {
-      const location = locations.find(({ matcher }) => matcher.test(route))
-      assert.ok(location, `${path}: ${route}`)
-      assert.match(location.body, /access_log off;/)
-    }
-    for (const route of [
-      '/projects/ordinary-path',
-      '/invitation',
-      '/invitees/ordinary-path',
-      '/api/v1/invitations',
-      '/api/v1/companies/opaque-company/invitations/opaque-id/deliveries',
-    ]) {
-      const location = locations.find(({ matcher }) => matcher.test(route))
-      assert.equal(location, undefined, `${path}: ordinary route ${route} must not match`)
-    }
-  }
 })

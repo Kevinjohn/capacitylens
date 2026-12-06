@@ -41,7 +41,8 @@ copy from proxied responses, so each response carries exactly one, and declares 
 text it serves. On plain HTTP it redirects
 page requests to HTTPS and refuses `/api/` and `/health/` requests with `421` rather than
 redirecting them, so a client misconfigured for HTTP fails instead of sending data in the clear.
-Keep secret-bearing paths out of access logs. Do not add a second proxy
+Emailed links carry their secret in the URL fragment, which never reaches the proxy, so access
+logs need no exclusions. Do not add a second proxy
 hop that appends untrusted `X-Forwarded-*` values.
 
 ## Listener and firewall
