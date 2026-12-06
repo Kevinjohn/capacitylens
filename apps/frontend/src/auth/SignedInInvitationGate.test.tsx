@@ -75,6 +75,42 @@ describe('SignedInInvitationGate', () => {
     expect(reloadedAt).toBe('/invitation#token=diana-invite-fixture')
   })
 
+  it('reloads the newer link when it opens while sign-out on the first is in flight', async () => {
+    const fetchSpy = openInvitationLink(200)
+    let finishSignOut: (response: Response) => void = () => {}
+    const preview = fetchSpy.getMockImplementation()
+    if (!preview) throw new Error('openInvitationLink installs the fetch fake')
+    fetchSpy.mockImplementation((input: RequestInfo | URL, init?: RequestInit) =>
+      readRequestTarget(input, init).method === 'DELETE'
+        ? new Promise<Response>((resolve) => {
+            finishSignOut = resolve
+          })
+        : preview(input, init)
+    )
+    let reloadedAt: string | undefined
+    const reload = vi.fn(() => {
+      reloadedAt = `${window.location.pathname}${window.location.hash}`
+    })
+    render(<SignedInInvitationGate email="bruce@wayne.example" reload={reload} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await waitFor(() =>
+      expect(
+        fetchSpy.mock.calls.some(
+          ([input, init]) => readRequestTarget(input, init).method === 'DELETE'
+        )
+      ).toBe(true)
+    )
+    act(() => {
+      window.history.replaceState({}, '', '/invitation#token=diana-invite-fixture')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await act(async () => {
+      finishSignOut(new Response(null, { status: 204 }))
+    })
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    expect(reloadedAt).toBe('/invitation#token=diana-invite-fixture')
+  })
+
   it('still offers sign-out when the invitation cannot be checked', async () => {
     openInvitationLink(503)
     render(<SignedInInvitationGate email="bruce@wayne.example" reload={vi.fn()} />)

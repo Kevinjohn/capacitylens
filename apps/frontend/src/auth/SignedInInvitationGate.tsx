@@ -51,7 +51,7 @@ export function SignedInInvitationGate(props: SignedInInvitationGateProps) {
   useEffect(() => {
     const onHashChange = () => {
       const link = takeInvitationLink()
-      // Dismiss the old card before a pending sign-out can reload its link.
+      // Replace the card at once, as the signed-out invitation page does.
       if (link) flushSync(() => setToken(link.token))
     }
     window.addEventListener('hashchange', onHashChange)
@@ -71,8 +71,10 @@ function SignedInInvitationCard({
   }, [])
   const signOut = () =>
     signOutAndReload({
+      // A sign-out still in flight when a newer link opened reloads that newer link.
       reload: () => {
-        if (token) restoreInvitationLink(token)
+        const newest = readInvitationToken() ?? token
+        if (newest) restoreInvitationLink(newest)
         reload()
       },
     })
