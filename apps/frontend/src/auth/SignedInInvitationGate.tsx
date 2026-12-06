@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { m } from '@/i18n'
 import { Button } from '@/components/ui/button'
@@ -50,7 +51,8 @@ export function SignedInInvitationGate(props: SignedInInvitationGateProps) {
   useEffect(() => {
     const onHashChange = () => {
       const link = takeInvitationLink()
-      if (link) setToken(link.token)
+      // Dismiss the old card before a pending sign-out can reload its link.
+      if (link) flushSync(() => setToken(link.token))
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)

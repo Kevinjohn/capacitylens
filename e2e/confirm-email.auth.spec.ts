@@ -31,8 +31,9 @@ test('a mailed confirmation link opens the page, sets the password once and is t
     'Your email address is confirmed. Sign in with the password you chose.'
   )
 
-  // Opening the same link again shows it as spent before any typing.
-  await page.goto(`${link.pathname}${link.hash}`)
+  // Reloading the link opens it again as a real visitor would (a second goto to the same URL only
+  // moves within the page): the page checks it first and shows it spent before any typing.
+  await page.reload()
   await expect(page.getByTestId('verify-invalid')).toBeVisible()
   await expect(page.getByTestId('verify-password')).toHaveCount(0)
 
