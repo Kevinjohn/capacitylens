@@ -103,7 +103,9 @@ Scheduling exports do not contain this control data.
 
 Migrations are forward-only; there are no down migrations. To roll back an application release,
 stop the service and restore the verified pre-upgrade backup to a separate database path, check out
-and build the earlier tag, then point `CAPACITYLENS_DB` at that restored copy before starting it. Preserve the
+and build the earlier tag, then point `CAPACITYLENS_DB` at that restored copy before starting it.
+An upgrade with no pending migrations writes no pre-upgrade backup and leaves the schema unchanged,
+so the earlier tag runs on the current database without a restore. Preserve the
 upgraded database and all recovery files until the rollback is confirmed.
 
 See [Backups and restore](/self-hosting/backups-and-restore) for backup handling and

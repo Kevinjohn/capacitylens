@@ -58,7 +58,7 @@ until a restore has passed startup checks. See [Backups and restore](/self-hosti
 
 No. Stop the service and follow [Upgrades](/self-hosting/upgrades#upgrade-to-a-new-tag). Run the
 upgrade in the new build directory as the service user with the service environment. The command
-backs up the existing database before migrating. Start the service only after the command succeeds.
+backs up the existing database before running any pending migrations. Start the service only after the command succeeds.
 
 ### How do I recover the sole Owner's access?
 

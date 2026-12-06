@@ -21,8 +21,8 @@ As a hosting operator, I want to install and upgrade the release so that one age
 ```mermaid
 flowchart TD
   prepare["Prepare tagged release and service environment"] --> upgrade["Run app:upgrade with the service stopped"]
-  upgrade -->|Existing database| backup["Back up existing database before applying migrations"]
-  upgrade -->|Fresh database| migrate["Initialise database and check migration records"]
+  upgrade -->|Existing database, migrations pending| backup["Back up existing database before applying migrations"]
+  upgrade -->|Fresh database or nothing pending| migrate["Initialise or migrate the database and check migration records"]
   backup --> migrate
   backup -->|Backup failed| recovery["Keep service stopped and follow upgrade recovery"]
   migrate -->|Migration or journal check failed| recovery
@@ -40,8 +40,8 @@ flowchart TD
 flowchart TD
   operator["Run AppUpgrade with service environment"] --> delegate["AppUpgrade.run calls db:upgrade with --no-schema-generate"]
   delegate -->|Failed| stopped["Exit with failure; operator keeps the service stopped"]
-  delegate -->|Non-empty file database| preMigration["DbUpgrade creates and verifies a pre-migration bundle"]
-  delegate -->|Empty database| migrate["Run forward migrations through Lucid"]
+  delegate -->|Non-empty file database with pending migrations| preMigration["DbUpgrade creates and verifies a pre-migration bundle"]
+  delegate -->|Empty database or nothing pending| migrate["Run forward migrations through Lucid"]
   preMigration -->|Verified| migrate
   preMigration -->|Failed| stopped
   migrate -->|Failed| stopped

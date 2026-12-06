@@ -4,7 +4,7 @@
 // trusted. With no Origin, only `Sec-Fetch-Site: same-origin` is accepted.
 // `@kevinjohn/adonisjs-origin-guard` supplies the check, the origin parsers and the private-peer
 // list used for proxy trust. Its middleware runs after the security headers and CORS
-// (`start/kernel.ts`), so a refusal carries both.
+// (`start/kernel.ts`), so a refusal still carries the security headers.
 
 import { defineConfig } from '@kevinjohn/adonisjs-origin-guard'
 import { originEnvironment, publicOrigin } from '#config/public_origin'

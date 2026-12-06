@@ -30,7 +30,7 @@ server.use([
   () => import('#middleware/force_json_response_middleware'),
   () => import('#middleware/container_bindings_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),
-  // After CORS, so a refused write carries the CORS headers and the browser can read the 403.
+  // After CORS, where Origin Guard's own configure step places it.
   () => import('@kevinjohn/adonisjs-origin-guard/origin_guard_middleware'),
 ])
 

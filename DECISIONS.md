@@ -391,7 +391,8 @@ removed entry retires its number.
 20. Retired. Keeping single-file types in-file and shared types beside their feature is not a
     departure.
 21. Before the first release the migrations are edited in place: no installed database exists,
-    and the alpha tags that carried them do not make them released (#2345 decision D4). Released
+    and the alpha and beta tags that carried them do not make them released (#2345 decision D4;
+    betas included by the owner on 2026-12-06). Released
     migrations are append-only. Production refuses rollbacks (`disableRollbacksInProduction`).
 22. Credential and bearer-token routes read the request body alone via
     `validateUsing(validator, { data })`, so passwords and tokens are never accepted from a URL
@@ -473,10 +474,9 @@ removed entry retires its number.
 48. The password reset and address confirmation APIs preview with `POST …/preview` and consume
     with `PUT` on the singular resource, with the token in the request body (RTE-7, #2644).
     Invitation preview and acceptance use `POST` with the bearer in the request body (#2670).
-    Invitation browser links carry the bearer in a fragment which the app removes from the current
-    history entry when the link opens, including when the invitation page is already open. The
-    bearer stays in memory for the open page. Keep
-    reset and address confirmation browser paths and legacy invitation paths out of logs. API
+    Every emailed link carries its bearer in a `#token=` fragment, which never reaches the server.
+    The invitation page removes it from the current history entry when the link opens, including
+    when the page is already open, and keeps it in memory for the open page. API
     request validators refuse credential and token input from query strings as in 22.
 49. Tests replace a logger or model method by assignment only where no framework fake injects the
     fault (TST-9). `tests/helpers/data/log_capture.ts` is the one place that replaces logger

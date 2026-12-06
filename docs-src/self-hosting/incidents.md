@@ -29,7 +29,7 @@ success.
 ## An upgrade failed
 
 Do not start the new release after `node ace.js app:upgrade` refuses or fails. Preserve the current
-database, the pre-upgrade backup and the service logs. Do not edit the migration journal
+database, any pre-upgrade backup the command wrote and the service logs. Do not edit the migration journal
 or retry over a partial destination.
 Use [Upgrades](/self-hosting/upgrades) for rollback and recovery.
 

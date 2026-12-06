@@ -64,7 +64,7 @@ can choose the address its requests are limited by.
 ## First start
 
 Compose runs `app:upgrade` as a separate, one-shot service before starting the API. It creates a
-fresh database, or backs up an existing database and runs pending migrations. Do not copy a database from the retired server into the current volume.
+fresh database, or, when migrations are pending, backs up the existing database and runs them. Do not copy a database from the retired server into the current volume.
 
 Print the one-time setup link for the first person, open it, choose a password and create your
 company:
