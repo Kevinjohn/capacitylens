@@ -37,7 +37,7 @@ export function takeInvitationLink(): { token: string | undefined } | undefined 
   return { token: takenInvitationToken }
 }
 
-/** The invitation proof this page opened with: the one still in the address bar, or the taken one. */
+/** The newest invitation proof: the one still in the address bar, or the last one taken from it. */
 export function readInvitationToken(): string | undefined {
   const { pathname, hash } = window.location
   if (resolvePublicAuthEntry(pathname) !== 'invitation') return undefined

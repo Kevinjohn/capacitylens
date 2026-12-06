@@ -71,9 +71,10 @@ function SignedInInvitationCard({
   }, [])
   const signOut = () =>
     signOutAndReload({
-      // A sign-out still in flight when a newer link opened reloads that newer link.
+      // The newest link taken in this tab, so a sign-out still in flight when another link opened
+      // reloads that one, as the signed-out page would show it, even when it carries no token.
       reload: () => {
-        const newest = readInvitationToken() ?? token
+        const newest = readInvitationToken()
         if (newest) restoreInvitationLink(newest)
         reload()
       },

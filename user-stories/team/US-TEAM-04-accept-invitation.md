@@ -10,7 +10,7 @@ As an invited person, I want to check the invitation before accepting it so that
 
 ## Acceptance criteria
 
-- A person who is already signed in sees **Sign out to accept this invitation** with their email, **Sign out** and **Go to CapacityLens** instead of the preview, whatever access step would otherwise apply. **Sign out** ends the session and reloads the same invitation link, which then opens signed out. While the check is pending, the page shows its checking status and **Go to CapacityLens**. A missing, used or expired link shows **This invitation can't be used** with only **Go to CapacityLens**. If the check is unavailable, **Sign out** is still offered.
+- A person who is already signed in sees **Sign out to accept this invitation** with their email, **Sign out** and **Go to CapacityLens** instead of the preview, whatever access step would otherwise apply. **Sign out** ends the session and reloads the invitation link, which then opens signed out. Opening a different invitation link in the same signed-in tab replaces the one shown, and **Sign out** reloads that newest link even if it was pressed before the link opened. While the check is pending, the page shows its checking status and **Go to CapacityLens**. A missing, used or expired link shows **This invitation can't be used** with only **Go to CapacityLens**. If the check is unavailable, **Sign out** is still offered.
 - The browser removes the invitation fragment from the address bar before preview. Reloading the page requires opening the original link again. On the signed-out invitation form, opening a different link replaces the preview and clears the draft.
 - A valid link shows its fixed email and **Invitation role**. Where a company exists, the **Company** row shows the installation's company and the role comes from the invitation. Before setup the role text is **Company setup** and the company row is absent.
 - The preview leaves the link usable. Its company information describes the installation and does not determine whether the invitation acceptance creates a membership. [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md) owns the form, acceptance and next steps.
@@ -44,7 +44,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   page["takeInvitationLink removes the fragment on initial load"] --> identity{"Accepted signed-in session?"}
-  identity -->|Yes| gate["SignedInInvitationGate uses the retained in-memory token and checks it"]
+  identity -->|Yes| gate["SignedInInvitationGate uses the newest taken token, replaced on each fragment change, and checks it"]
   gate -->|Token present| endpoint["readInvitationPreview posts the bearer; InvitationLinksController validates and calls Account Kit inspect"]
   gate -->|Missing token| spent["Show unavailable invitation and Go to CapacityLens"]
   gate --> root["Go to CapacityLens always opens the app root"]
@@ -56,7 +56,7 @@ flowchart TD
   endpoint -->|Valid, signed out| form["Render email, installation company and role context with the acceptance form"]
   endpoint -->|Valid or unavailable, signed in| signOut["Offer Sign out and Go to CapacityLens"]
   endpoint -->|HTTP 400, 404 or 422, signed in| spent
-  signOut -->|Confirmed| restore["signOutAndReload restores this link to reload it while signed out"]
+  signOut -->|Confirmed| restore["signOutAndReload restores the newest taken link to reload it while signed out"]
   restore --> page
   signOut -->|Failed| inline["SignOutButton displays the error and allows retry"]
   endpoint -->|HTTP 400, 404 or 422, signed out| invalid["Render invalid invitation"]

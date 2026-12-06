@@ -28,14 +28,6 @@ of every implementation guarantee.
   marked or focused for that refusal. A resource failure can also lack a rendered picker when
   the create form uses a fixed resource. Reconcile these mappings with the field-focus contract.
 
-- **A replacement invitation fragment can be missed while signed in.**
-  [The browser-link decision](../DECISIONS.md#adonisjs-framework-departures) requires removing
-  the fragment even when the invitation page is already open. The
-  [signed-in invitation gate](../apps/frontend/src/auth/SignedInInvitationGate.tsx#L48)
-  captures its first token once. Unlike the signed-out invitation route, it has no fragment-change
-  listener. A same-document replacement can retain the original checked token and leave the new
-  fragment in the address bar. Reconcile this signed-in path with the decision.
-
 - **Removing a working day can remove its ordinary allocation load from capacity figures.**
   [Scheduling invariants](../DECISIONS.md#scheduling-invariants) say narrowing a working pattern
   leaves existing allocations in place so the resulting over-capacity remains visible. The
