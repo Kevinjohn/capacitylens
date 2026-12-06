@@ -4,7 +4,7 @@ import { m } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { readInvitationPreview } from '@/account/invitationSignUpApi'
-import { readInvitationToken, restoreInvitationLink } from './authEntryRoute'
+import { readInvitationToken, restoreInvitationLink, takeInvitationLink } from './authEntryRoute'
 import { signOutAndReload } from './signOut'
 import { SignOutButton } from './SignOutButton'
 
@@ -33,20 +33,36 @@ function useInvitationLinkState(token: string | undefined): LinkState {
   return state
 }
 
+interface SignedInInvitationGateProps {
+  email: string | null
+  /** Reloads the page once the invitation link is back in the address bar. */
+  reload?: () => void
+}
+
 /**
  * Shown instead of the app when a signed-in person opens an invitation link. An invitation creates
  * a new account, so it can only be accepted signed out: Sign out ends this session and reloads the
  * same link. A link that was already used or has expired offers only the way back to the app.
+ * Another invitation link opened in the same tab replaces the one shown, as the signed-out page does.
  */
-export function SignedInInvitationGate({
+export function SignedInInvitationGate(props: SignedInInvitationGateProps) {
+  const [token, setToken] = useState(readInvitationToken)
+  useEffect(() => {
+    const onHashChange = () => {
+      const link = takeInvitationLink()
+      if (link) setToken(link.token)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+  return <SignedInInvitationCard key={token ?? ''} token={token} {...props} />
+}
+
+function SignedInInvitationCard({
+  token,
   email,
   reload = () => window.location.reload(),
-}: {
-  email: string | null
-  /** Reloads the page once the invitation link is back in the address bar. */
-  reload?: () => void
-}) {
-  const [token] = useState(readInvitationToken)
+}: SignedInInvitationGateProps & { token: string | undefined }) {
   const linkState = useInvitationLinkState(token)
   useEffect(() => {
     document.title = `${m.signed_in_invitation_title()} · ${APP_NAME}`
