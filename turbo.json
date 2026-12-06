@@ -15,12 +15,27 @@
       "dependsOn": ["^build", "@capacitylens/backend#build"],
       "cache": false
     },
-    "@capacitylens/frontend#lint": {
+    "@capacitylens/backend#typecheck:client": {
       "dependsOn": ["^build", "@capacitylens/backend#build"],
+      "outputs": [
+        "node_modules/.cache/capacitylens-client-types/**",
+        "node_modules/.tmp/tsconfig.client.tsbuildinfo"
+      ]
+    },
+    "@capacitylens/frontend#lint": {
+      "dependsOn": [
+        "^build",
+        "@capacitylens/backend#build",
+        "@capacitylens/backend#typecheck:client"
+      ],
       "outputs": []
     },
     "@capacitylens/frontend#typecheck": {
-      "dependsOn": ["^build", "@capacitylens/backend#build"],
+      "dependsOn": [
+        "^build",
+        "@capacitylens/backend#build",
+        "@capacitylens/backend#typecheck:client"
+      ],
       "outputs": []
     }
   }
