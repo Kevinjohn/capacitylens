@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { readRequestTarget } from '@/test/fetchRequests'
 import { takeInvitationLink } from './authEntryRoute'
 import { SignedInInvitationGate } from './SignedInInvitationGate'
@@ -53,6 +53,26 @@ describe('SignedInInvitationGate', () => {
     const appLink = screen.getByRole('link', { name: 'Go to CapacityLens' })
     expect(appLink).toHaveAttribute('href', '/')
     expect(appLink.closest('button')).toBeNull()
+  })
+
+  it('replaces the invitation when another link opens in the same tab', async () => {
+    const fetchSpy = openInvitationLink(200)
+    let reloadedAt: string | undefined
+    const reload = vi.fn(() => {
+      reloadedAt = `${window.location.pathname}${window.location.hash}`
+    })
+    render(<SignedInInvitationGate email="bruce@wayne.example" reload={reload} />)
+    await screen.findByRole('button', { name: 'Sign out' })
+    act(() => {
+      window.history.replaceState({}, '', '/invitation#token=diana-invite-fixture')
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(window.location.hash).toBe('')
+    // The second link is checked on its own, then sign-out reopens it rather than the first.
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    expect(reloadedAt).toBe('/invitation#token=diana-invite-fixture')
   })
 
   it('still offers sign-out when the invitation cannot be checked', async () => {

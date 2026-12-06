@@ -116,9 +116,17 @@ function cookiesOf(setCookie: string): string {
 }
 
 /**
- * Confirms a signed-up fixture identity as its owner would: reads the confirmation link the server
- * mailed to the auth E2E mail sink and spends it through the confirmation page's route, choosing
- * `password` (AUTH_PASSWORD by default).
+ * Reads the address-confirmation link the server mailed `email` from the auth E2E mail sink.
+ * @throws When no confirmation link arrives.
+ */
+export function readMailedConfirmationLink(email: string): Promise<string> {
+  return waitForMailedLink(AUTH_E2E_MAILBOX, email, 'verify-email')
+}
+
+/**
+ * Confirms a signed-up fixture identity: reads the mailed confirmation link and spends its token
+ * through the API route the confirmation page calls, choosing `password` (AUTH_PASSWORD by
+ * default). `confirm-email.auth.spec.ts` covers the page itself.
  * @throws When no confirmation link arrives.
  */
 export async function confirmFixtureIdentity(
@@ -126,7 +134,7 @@ export async function confirmFixtureIdentity(
   email: string,
   password = AUTH_PASSWORD
 ): Promise<void> {
-  const link = await waitForMailedLink(AUTH_E2E_MAILBOX, email, 'verify-email')
+  const link = await readMailedConfirmationLink(email)
   const confirmation = await ctx.put(`${AUTH_API}/api/v1/auth/email-verification`, {
     data: { token: mailedLinkToken(link), password },
     headers: { 'sec-fetch-site': 'same-origin' },
