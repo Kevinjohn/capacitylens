@@ -4,7 +4,7 @@ services:
   # `docker compose up` pulls the published release images named below. `docker compose up --build`
   # builds the same images from a source checkout instead.
   api:
-    image: ghcr.io/kevinjohn/capacitylens-api:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.100.0-beta}
+    image: ghcr.io/kevinjohn/capacitylens-api:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.101.0-beta}
     build:
       context: .
       target: api
@@ -54,7 +54,7 @@ services:
 
   # Finish backup and migration checks before the web process can open the database.
   upgrade:
-    image: ghcr.io/kevinjohn/capacitylens-api:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.100.0-beta}
+    image: ghcr.io/kevinjohn/capacitylens-api:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.101.0-beta}
     build:
       context: .
       target: api
@@ -73,7 +73,7 @@ services:
       disable: true
 
   web:
-    image: ghcr.io/kevinjohn/capacitylens-web:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.100.0-beta}
+    image: ghcr.io/kevinjohn/capacitylens-web:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.101.0-beta}
     build:
       context: .
       target: web
