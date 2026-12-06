@@ -150,16 +150,16 @@ function ActivityRoute() {
 }
 
 // Clear the fragment before the router records the initial location.
-let initialInvitation = takeInvitationLink()
+takeInvitationLink()
 
 function InvitationRoute() {
-  // The signed-in invitation screen may have taken a newer link since this module loaded.
+  // The newest link taken in this tab: the one this page loaded with, a newer one the signed-in
+  // screen took, or the same one when this page is shown again after a session check.
   const [invitation, setInvitation] = useState(() => ({
-    token: initialInvitation ? readInvitationToken() : undefined,
+    token: readInvitationToken(),
     revision: 0,
   }))
   useLayoutEffect(() => {
-    initialInvitation = undefined
     const replaceInvitation = (link: NonNullable<ReturnType<typeof takeInvitationLink>>) => {
       setInvitation(({ revision }) => ({ token: link.token, revision: revision + 1 }))
     }
