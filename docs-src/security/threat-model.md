@@ -42,7 +42,8 @@ priority over keeping a misconfigured production process running.
 The browser talks to the application over the configured public origin. Operators terminate public
 TLS and protect the host, database and backups. SMTP is the only default outbound application
 service; its configured connection requires TLS and certificate verification. Emailed action links
-place bearer values in URL paths, so access logs at the proxy or mail service must not record them.
+carry bearer values in the URL fragment, which browsers do not send to the proxy or application;
+mail service and mailbox logs must still not record the links.
 
 ## Actors
 
@@ -92,9 +93,9 @@ Test paths below are relative to `apps/backend/tests/functional/` unless the ful
   audit rows. Treat command access as privileged host access and retain shell audit evidence.
 - Sign-in outcomes are not product audit rows. The opt-in application log records password sign-in
   success, credential failure and throttling separately from the request completion event.
-- Password reset and address confirmation browser links put bearers in URL paths. Application
-  route logging suppresses sensitive path values. Invitation links put the bearer in a fragment
-  which the browser removes before preview. The invitation API accepts it in request bodies.
+- Invitation, password reset and address confirmation links put the bearer in a `#token=`
+  fragment, which the browser never sends; the invitation page also removes it before preview.
+  The APIs accept bearers only in request bodies.
   Proxy, SMTP and mailbox access remain operator-controlled boundaries.
 - SMTP delivery, mailbox security and retention, public TLS, encrypted host volumes, secret-manager
   use, clock synchronisation, log retention and off-host collection require deployment evidence.
