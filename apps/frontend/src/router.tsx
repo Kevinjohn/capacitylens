@@ -3,7 +3,11 @@ import { lazy, Suspense, useLayoutEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router'
-import { PUBLIC_AUTH_ENTRY_PATHS, readInvitationToken, takeInvitationLink } from './auth/authEntryRoute'
+import {
+  PUBLIC_AUTH_ENTRY_PATHS,
+  readInvitationToken,
+  takeInvitationLink,
+} from './auth/authEntryRoute'
 import { AppShell } from './components/AppShell'
 import { SchedulerView } from './components/scheduler/SchedulerView'
 import { RouteError } from './components/common/ErrorBoundary'
