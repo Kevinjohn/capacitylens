@@ -25,7 +25,7 @@ export function resolvePublicAuthEntry(pathname: string): PublicAuthEntry {
 }
 
 // The last invitation proof taken from the address bar, kept in memory only so a signed-in person
-// who signs out to accept it reloads the same link.
+// who signs out to accept it reloads the same link, or lands on it if the session ends elsewhere.
 let takenInvitationToken: string | undefined
 
 /** Takes the emailed invitation proof out of the current history entry when the link opens. */

@@ -11,7 +11,7 @@ As an invited person, I want to check the invitation before accepting it so that
 ## Acceptance criteria
 
 - A person who is already signed in sees **Sign out to accept this invitation** with their email, **Sign out** and **Go to CapacityLens** instead of the preview, whatever access step would otherwise apply. **Sign out** ends the session and reloads the same invitation link, which then opens signed out. While the check is pending, the page shows its checking status and **Go to CapacityLens**. A missing, used or expired link shows **This invitation can't be used** with only **Go to CapacityLens**. If the check is unavailable, **Sign out** is still offered.
-- The browser removes the invitation fragment from the address bar before preview. Reloading the page requires opening the original link again. On the signed-out invitation form, opening a different link replaces the preview and clears the draft.
+- The browser removes the invitation fragment from the address bar before preview. Reloading the page requires opening the original link again. Opening another invitation link in the same tab replaces the active invitation on both the signed-in screen and the signed-out form, clearing any draft and carrying the newest link across sign-out or a session ended elsewhere.
 - A valid link shows its fixed email and **Invitation role**. Where a company exists, the **Company** row shows the installation's company and the role comes from the invitation. Before setup the role text is **Company setup** and the company row is absent.
 - The preview leaves the link usable. Its company information describes the installation and does not determine whether the invitation acceptance creates a membership. [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md) owns the form, acceptance and next steps.
 - An invalid or expired link shows an error and **Go to App**. If the preview cannot be read, the page reports the unavailable status or network error, asks the person to reopen the original link, and offers the same exit.
@@ -44,7 +44,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   page["takeInvitationLink removes the fragment on initial load"] --> identity{"Accepted signed-in session?"}
-  identity -->|Yes| gate["SignedInInvitationGate uses the retained in-memory token and checks it"]
+  identity -->|Yes| gate["SignedInInvitationGate reads the active token through useInvitationLink; a new fragment remounts and re-checks it"]
   gate -->|Token present| endpoint["readInvitationPreview posts the bearer; InvitationLinksController validates and calls Account Kit inspect"]
   gate -->|Missing token| spent["Show unavailable invitation and Go to CapacityLens"]
   gate --> root["Go to CapacityLens always opens the app root"]
@@ -69,4 +69,4 @@ flowchart TD
 
 The form continues in [Create my account from an invitation](../account/US-ACCOUNT-06-sign-up.md#code-flow).
 
-**Code references:** [InvitationRoute](../../apps/frontend/src/router.tsx#L173) · [AuthProvider](../../apps/frontend/src/auth/AuthProvider.tsx#L324) · [SignedInInvitationGate](../../apps/frontend/src/auth/SignedInInvitationGate.tsx#L41) · [takeInvitationLink](../../apps/frontend/src/auth/authEntryRoute.ts#L32) · [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L55) · [Preview and form](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L148) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L47) · [invitation_links_controller.ts](../../apps/backend/app/controllers/invitation_links_controller.ts#L17) · [admission.ts](../../apps/backend/start/routes/admission.ts#L27) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L182)
+**Code references:** [InvitationRoute](../../apps/frontend/src/router.tsx#L151) · [AuthProvider](../../apps/frontend/src/auth/AuthProvider.tsx#L324) · [SignedInInvitationGate](../../apps/frontend/src/auth/SignedInInvitationGate.tsx#L49) · [useInvitationLink](../../apps/frontend/src/auth/useInvitationLink.ts#L15) · [takeInvitationLink](../../apps/frontend/src/auth/authEntryRoute.ts#L32) · [InviteAccept.tsx](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L55) · [Preview and form](../../apps/frontend/src/components/invitations/InviteAccept.tsx#L148) · [invitationSignUpApi.ts](../../apps/frontend/src/account/invitationSignUpApi.ts#L47) · [invitation_links_controller.ts](../../apps/backend/app/controllers/invitation_links_controller.ts#L17) · [admission.ts](../../apps/backend/start/routes/admission.ts#L27) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L182)

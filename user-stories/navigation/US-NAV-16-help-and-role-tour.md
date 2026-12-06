@@ -61,4 +61,4 @@ flowchart TD
   route -->|diagnostics decision allowed| diag["HelpView renders Diagnostics link"]
 ```
 
-**Code references:** [tourSteps.ts:47](../../apps/frontend/src/lib/tourSteps.ts#L47) · [Tour anchor handling](../../apps/frontend/src/lib/tour.ts#L1) · [Diagnostics permission](../../apps/frontend/src/components/diagnostics/useDiagnosticsAccessDecision.ts#L9) · [HelpView.tsx:15](../../apps/frontend/src/components/HelpView.tsx#L15) · [useTourOperation.ts:8](../../apps/frontend/src/hooks/useTourOperation.ts#L8) · [tour.ts:70](../../apps/frontend/src/lib/tour.ts#L70) · [router.tsx:199](../../apps/frontend/src/router.tsx#L199)
+**Code references:** [tourSteps.ts:47](../../apps/frontend/src/lib/tourSteps.ts#L47) · [Tour anchor handling](../../apps/frontend/src/lib/tour.ts#L1) · [Diagnostics permission](../../apps/frontend/src/components/diagnostics/useDiagnosticsAccessDecision.ts#L9) · [HelpView.tsx:15](../../apps/frontend/src/components/HelpView.tsx#L15) · [useTourOperation.ts:8](../../apps/frontend/src/hooks/useTourOperation.ts#L8) · [tour.ts:70](../../apps/frontend/src/lib/tour.ts#L70) · [router.tsx:194](../../apps/frontend/src/router.tsx#L194)
