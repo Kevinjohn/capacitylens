@@ -11,8 +11,10 @@ running the migration command.
 
 ## Upgrade to a new tag
 
-These steps apply to beta and later installations (`0.100.0-beta` onward). Upgrading from earlier
-alpha releases is not supported — start from a fresh installation and database instead.
+Until the first stable release, migrations are edited in place, so a beta database cannot be
+upgraded to a newer release: start a fresh installation and database, and move planning with a
+[beta export](#restore-beta-planning-into-a-fresh-installation). Upgrading from alpha releases is not
+supported either. These steps apply from the first stable release onward.
 
 Stop the service first: the build replaces the directory the running server reads. Then fetch
 the new tag, install the locked dependencies and build:
@@ -83,7 +85,7 @@ not migrate authentication. Redacted and malformed documents are refused.
 
 Startup and the operator commands refuse a database that has not recorded every migration this
 release ships, with a `Database schema drift` message; run `app:upgrade` to apply them. They do
-not compare the schema itself. Any database created by a pre-beta alpha release cannot be upgraded
+not compare the schema itself. Any database created by an alpha or beta release cannot be upgraded
 in place, whether or not it passes that check. Start a fresh database instead:
 
 1. Stop the service and keep the old database file where it is.
