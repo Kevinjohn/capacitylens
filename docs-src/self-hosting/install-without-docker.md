@@ -95,8 +95,8 @@ Fill in the mail settings before inviting anyone else. See
 ### 4. Upgrade the database and start the service
 
 Run the upgrade as the service user with the same environment file. It initialises a fresh database;
-for an existing database, it writes and verifies a pre-upgrade backup before running pending
-migrations.
+for an existing database with pending migrations, it writes and verifies a pre-upgrade backup
+before running them.
 
 ```bash
 sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \

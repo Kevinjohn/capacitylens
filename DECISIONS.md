@@ -391,7 +391,8 @@ removed entry retires its number.
 20. Retired. Keeping single-file types in-file and shared types beside their feature is not a
     departure.
 21. Before the first release the migrations are edited in place: no installed database exists,
-    and the alpha tags that carried them do not make them released (#2345 decision D4). Released
+    and the alpha and beta tags that carried them do not make them released (#2345 decision D4;
+    betas included by the owner on 2026-12-06). Released
     migrations are append-only. Production refuses rollbacks (`disableRollbacksInProduction`).
 22. Credential and bearer-token routes read the request body alone via
     `validateUsing(validator, { data })`, so passwords and tokens are never accepted from a URL

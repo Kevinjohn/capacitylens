@@ -44,8 +44,8 @@ Every `/api/*` response receives `Cache-Control: no-store` and `Pragma: no-cache
 no advertising, analytics or crash-reporting integration. SMTP is the only default outbound
 application service. Its configured connection requires TLS and certificate verification, with
 5-second connection and greeting timeouts and a 10-second socket timeout. Authentication mail
-contains a one-time bearer link; operators should prevent proxy, SMTP and mailbox logs from
-retaining its URL path.
+contains a one-time bearer link whose secret is in the `#token=` fragment, which never reaches the
+proxy or application; operators should prevent SMTP and mailbox logs from retaining the whole link.
 
 ## Cryptographic inventory
 
@@ -98,7 +98,7 @@ policy and backup-encryption controls.
 
 | Layer | Events | Format/destination | Sensitive-data rule |
 | --- | --- | --- | --- |
-| API request log | Event, method, route, status, outcome and `request_id` when request logging is enabled; no latency is recorded | Pino JSON stdout | No request/response bodies, cookie or authorization values; sensitive bearer path segments are redacted |
+| API request log | Event, method, route, status, outcome and `request_id` when request logging is enabled; no latency is recorded | Pino JSON stdout | No request/response bodies, cookie or authorization values; the route pattern is logged, never the request path |
 | Application audit | Actor, company, action, entity, id and changed field names | Transactional SQLite `audit_entries` table | No entity values, passwords or bearer tokens |
 | Member-view lifecycle | Actor, target, revision, time, outcome and transition kind | Package-owned SQLite control/event tables, included in database backups | Historical product audit remains; new events omit company and legacy end classifications; excluded from scheduling exports |
 | Authentication events | When `CAPACITYLENS_LOG=1`, password sign-in success, credential failure and throttling are structured `auth.sign_in` events with outcome and `request_id` | Pino JSON stdout, correlated with the HTTP completion record | Events omit email, IP, user-agent, password, session and bearer values; log access and retention remain operator responsibilities |

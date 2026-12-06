@@ -28,8 +28,8 @@ Add the block from `packaging/release/Caddyfile.example` to `/etc/caddy/Caddyfil
 hostname, then reload Caddy. Caddy obtains and renews public
 certificates and proxies the whole site to the loopback application listener. Caddy sends the
 one-year HSTS header on every HTTPS response, its own errors included, and drops the copy the
-application sends, so each response carries exactly one. If you add access
-logging, exclude password reset, address confirmation and legacy invitation paths.
+application sends, so each response carries exactly one. Emailed links carry their secret in the
+URL fragment, so access logging needs no path exclusions.
 
 ## nginx
 
