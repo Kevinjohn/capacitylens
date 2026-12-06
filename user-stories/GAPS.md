@@ -120,8 +120,9 @@ of every implementation guarantee.
 - **Replacement invitation fragment while signed in — resolved.** The
   [signed-in invitation gate](../apps/frontend/src/auth/SignedInInvitationGate.tsx#L49) and the
   signed-out [invitation route](../apps/frontend/src/router.tsx#L151) share
-  [`useInvitationLink`](../apps/frontend/src/auth/useInvitationLink.ts#L15), which drains any
-  pending fragment on mount, strips replacement fragments on `hashchange` and remounts the view.
+  [`useInvitationLink`](../apps/frontend/src/auth/useInvitationLink.ts#L36), which drains any
+  pending fragment on mount, strips replacement fragments on `hashchange` (including while
+  `AuthProvider` is checking or retrying) and remounts the view.
   Sign-out reloads the active taken invitation rather than a superseded card's link. See
   [Check my invitation link](team/US-TEAM-04-accept-invitation.md).
 

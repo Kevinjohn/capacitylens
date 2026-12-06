@@ -44,6 +44,11 @@ export function readInvitationToken(): string | undefined {
   return hash ? readLinkToken(hash) : takenInvitationToken
 }
 
+/** Discards the retained in-memory invitation proof without altering the address bar. */
+export function clearInvitationToken(): void {
+  takenInvitationToken = undefined
+}
+
 /** Puts the invitation proof back in the address bar, so a reload opens the same invitation. */
 export function restoreInvitationLink(token: string) {
   const { pathname, search } = window.location

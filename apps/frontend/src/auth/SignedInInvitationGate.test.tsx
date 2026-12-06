@@ -2,14 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createDeferred } from '@/test/createDeferred'
 import { readFetchRequest, readRequestTarget } from '@/test/fetchRequests'
-import { readInvitationToken, takeInvitationLink } from './authEntryRoute'
+import { clearInvitationToken, readInvitationToken, takeInvitationLink } from './authEntryRoute'
 import { SignedInInvitationGate } from './SignedInInvitationGate'
 
 const TOKEN = 'clark-invite-fixture'
 
 afterEach(() => {
-  window.history.replaceState({}, '', '/invitation#reset')
-  takeInvitationLink()
+  clearInvitationToken()
   window.history.replaceState({}, '', '/')
   localStorage.clear()
   vi.unstubAllGlobals()
@@ -177,5 +176,18 @@ describe('SignedInInvitationGate', () => {
     openInvitationLink(503)
     render(<SignedInInvitationGate email="bruce@wayne.example" reload={vi.fn()} />)
     expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
+  it('clears the retained token when unmounting after leaving /invitation', async () => {
+    openInvitationLink(200)
+    const { unmount } = render(
+      <SignedInInvitationGate email="bruce@wayne.example" reload={vi.fn()} />
+    )
+    await screen.findByRole('button', { name: 'Sign out' })
+
+    window.history.replaceState({}, '', '/')
+    unmount()
+    window.history.replaceState({}, '', '/invitation')
+    expect(readInvitationToken()).toBeUndefined()
   })
 })

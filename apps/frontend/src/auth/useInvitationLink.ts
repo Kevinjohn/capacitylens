@@ -1,11 +1,32 @@
 import { useLayoutEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { readInvitationToken, takeInvitationLink } from './authEntryRoute'
+import {
+  clearInvitationToken,
+  readInvitationToken,
+  resolvePublicAuthEntry,
+  takeInvitationLink,
+} from './authEntryRoute'
 
 export interface InvitationLinkState {
   token: string | undefined
   /** Increments on each fragment replacement so callers remount even for the same token. */
   revision: number
+}
+
+/**
+ * Strips any replacement invitation fragment while the auth boot gate is checking or failed and
+ * neither invitation screen is mounted, so the bearer never lingers in the address bar.
+ */
+export function usePendingInvitationFragment(active: boolean): void {
+  useLayoutEffect(() => {
+    if (!active) return
+    takeInvitationLink()
+    const onHashChange = () => {
+      takeInvitationLink()
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [active])
 }
 
 /**
@@ -37,7 +58,12 @@ export function useInvitationLink(): InvitationLinkState {
       })
     }
     window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
+    return () => {
+      window.removeEventListener('hashchange', onHashChange)
+      if (resolvePublicAuthEntry(window.location.pathname) !== 'invitation') {
+        clearInvitationToken()
+      }
+    }
   }, [])
   return invitation
 }
