@@ -4,7 +4,7 @@ As a company member, I want to retry loading the active company so that I can co
 
 **Status:** Removed — the separate recovery screen for loading selected-company planning data was deleted. Current planning failures surface in the shell.
 
-**Access:** Owner, Admin, Editor, Viewer.
+**Access:** Historical journey for company members.
 
 **Entry:** None.
 

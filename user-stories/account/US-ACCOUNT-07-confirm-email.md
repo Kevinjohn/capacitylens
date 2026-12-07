@@ -40,7 +40,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  gate["AuthProvider renders AccessScreen with the confirmation gate"] --> send["authApi.sendEmailVerification calls EmailVerificationRequestsController.store"]
+  gate["AuthProvider renders AccessScreen with the confirmation gate"] --> send["authApi.sendEmailVerification calls POST /api/v1/auth/email-verification/requests"]
   send --> check["EmailVerificationRequestsController.store checks mail setup and reads the signed-in account through auth.use(web).getUserOrFail()"]
   check -->|Mail configured and signed-in account available| kitMail["Account Kit issues and sends a verification link when needed"]
   check -->|Mail unavailable| admin["Show contact-admin message"]
@@ -48,13 +48,13 @@ flowchart TD
   kitMail -->|Accepted, including recent issue or already verified| sent["Show inbox acknowledgement"]
   kitMail -->|Committed delivery failure| admin
   send -->|Other error| sendError["Show request error"]
-  link["VerifyEmail opens the bearer URL when AuthProvider permits that route"] --> inspect["authApi.inspectEmailVerification calls EmailVerificationsController.show for non-consuming inspection"]
+  link["VerifyEmail opens the bearer URL when AuthProvider permits that route"] --> inspect["authApi.inspectEmailVerification calls POST /api/v1/auth/email-verification/preview for non-consuming inspection"]
   inspect -->|Unavailable| retry["Try again reruns inspection"]
   retry --> inspect
   inspect -->|Invalid or expired| invalid["Show invalid link"]
   inspect -->|Valid| form["Show password form"]
   form -->|Invalid password| form
-  form -->|Valid submit| complete["authApi.completeEmailVerification calls EmailVerificationsController.update"]
+  form -->|Valid submit| complete["authApi.completeEmailVerification calls PUT /api/v1/auth/email-verification"]
   complete --> kit["EmailVerificationsController calls AccountRequestService; Account Kit spends the proof, sets the password, claims live invitations for the address and revokes existing sessions in the transaction"]
   kit -->|Success or E_VERIFICATION_COMMITTED| done["Clear password and show completion with sign-in"]
   kit -->|E_INVALID_TOKEN| invalid
@@ -65,4 +65,4 @@ flowchart TD
 
 See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check used to send the link.
 
-**Code references:** [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L315) · [AccessScreens.tsx](../../apps/frontend/src/auth/AccessScreens.tsx#L115) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L38) · [VerifyEmail.tsx](../../apps/frontend/src/auth/VerifyEmail.tsx#L67) · [email_verification_requests_controller.ts](../../apps/backend/app/controllers/email_verification_requests_controller.ts#L16) · [email_verifications_controller.ts](../../apps/backend/app/controllers/email_verifications_controller.ts#L14) · [AccountRequestService.completeEmailVerification](../../apps/backend/app/services/account_kit/account_request_service.ts#L58) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L659)
+**Code references:** [AuthProvider route precedence](../../apps/frontend/src/auth/AuthProvider.tsx#L372) · [Email-confirmation gate](../../apps/frontend/src/auth/AccessScreens.tsx#L115) · [VerifyEmail route token](../../apps/frontend/src/auth/VerifyEmail.tsx#L26) · [VerifyEmail completion](../../apps/frontend/src/auth/VerifyEmail.tsx#L71) · [Email confirmation preview and update routes](../../apps/backend/start/routes/auth.ts#L25) · [email_verification_requests_controller.ts](../../apps/backend/app/controllers/email_verification_requests_controller.ts#L16) · [email_verifications_controller.ts](../../apps/backend/app/controllers/email_verifications_controller.ts#L14) · [AccountRequestService.completeEmailVerification](../../apps/backend/app/services/account_kit/account_request_service.ts#L79) · [Invitation effects callback](../../apps/backend/providers/package_callbacks_provider.ts#L84) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts#L659)

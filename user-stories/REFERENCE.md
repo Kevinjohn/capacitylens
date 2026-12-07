@@ -17,7 +17,7 @@ agreed product. [DECISIONS.md](../DECISIONS.md) records the owner's product rule
 Read status together with access and entry conditions. A Current story can include an unavailable
 alternative, explicitly labelled as such. Status is source-reviewed availability, not a claim
 that its journey was exercised in a browser. A retained story does not authorise new functionality.
-This source review is pinned to [96d388c19d9a996605206578663b1d7c319accf9](https://github.com/Kevinjohn/capacitylens/commit/96d388c19d9a996605206578663b1d7c319accf9).
+The catalogue was reconciled against [c3e3a8f3cb69679a93df868ad174a1b408b1ac9b](https://github.com/Kevinjohn/capacitylens/commit/c3e3a8f3cb69679a93df868ad174a1b408b1ac9b). The application and hosting source is the same as the [December review pin](https://github.com/Kevinjohn/capacitylens/commit/9728a6c59f60f0178e69aeab64dd617f1ab51b56). The intervening change updated the pull request merge rule in `AGENTS.md`.
 
 ## Reading the diagrams
 
@@ -68,6 +68,33 @@ The [app entry gate](../apps/frontend/src/components/AppEntryGate.tsx) handles l
 navigation. Use the source-linked story for a form's exact fields, rather than repeating those
 fields in this reference. English labels are in
 [messages](../apps/frontend/messages/en.json).
+
+### Emailed account links
+
+| Fixed browser path | Preview and completion                                                                   | Story                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/invitation`      | `POST /api/v1/invitations/preview` and `POST /api/v1/invitations/acceptance`             | [Check my invitation link](team/US-TEAM-04-accept-invitation.md) and [Create my account from an invitation](account/US-ACCOUNT-06-sign-up.md) |
+| `/verify-email`    | `POST /api/v1/auth/email-verification/preview` and `PUT /api/v1/auth/email-verification` | [Confirm my email address](account/US-ACCOUNT-07-confirm-email.md)                                                                            |
+| `/reset-password`  | `POST /api/v1/auth/password-reset/preview` and `PUT /api/v1/auth/password-reset`         | [Recover a forgotten password](account/US-ACCOUNT-03-password-reset.md)                                                                       |
+
+The browser reads `#token=…` and sends the proof in the API request body. Older reset and
+confirmation addresses with the proof in the path follow ordinary navigation rules.
+The exact public [entry matchers](../apps/frontend/src/auth/authEntryRoute.ts#L7) are shared with
+the [browser router](../apps/frontend/src/router.tsx#L161). The
+[auth routes](../apps/backend/start/routes/auth.ts) and
+[invitation routes](../apps/backend/start/routes/admission.ts) own the receiving API operations.
+Preview checks the link without consuming it. Each completion story traces its own validation
+and mutation.
+
+Invitation capture starts before the router records its initial location. The browser replaces
+the current history entry with the same path and query and retains the latest invitation proof
+in memory. During a pending or failed session check, the
+[boot gate](../apps/frontend/src/auth/AuthProvider.tsx#L329) takes replacement fragments. Both
+invitation views use [the same link hook](../apps/frontend/src/auth/useInvitationLink.ts#L36).
+A replacement while mounted retires the previous view and its pending feedback. Navigating away
+discards the retained proof when the invitation view unmounts. Signing out from the invitation
+card can carry the latest link across the reload for signed-out acceptance. The reset and
+confirmation forms read the fragment from the router location and remount when its token changes.
 
 ## Shared product boundaries
 
@@ -127,7 +154,10 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 - Account controllers delegate open sign-up, password changes, reset completion, email confirmation,
   invitation acceptance and account deletion to
   [`AccountRequestService`](../apps/backend/app/services/account_kit/account_request_service.ts).
-  It translates the relevant Kit refusals into product exceptions. A committed outcome remains
+  It translates the relevant Kit refusals into product exceptions. The server middleware stack
+  applies security headers before CORS and Origin Guard ([server stack](../apps/backend/start/kernel.ts#L25)). The shared browser error map displays
+  the relevant account request rejection for invalid admission transitions, previously recorded
+  invitation evidence or a changed bootstrap approval. A committed outcome remains
   distinct from a refusal before commit; the story for each action traces its recovery.
 - An Owner or Admin can [sign a member out everywhere](team/US-TEAM-12-sign-out-member-sessions.md).
   The [member mutation](../apps/backend/app/services/membership/member_mutation_service.ts)
@@ -168,7 +198,7 @@ first company assigns Owner after the admission and installation checks.
   [join explicitly](../apps/backend/app/services/membership/admission_membership_service.ts#L39).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
   needs restoration and the first company uses its own setup journey.
-- The hosting operator can [approve an existing account](../docs-src/sign-in/index.md) by email
+- The hosting operator can [approve an existing account](installation/US-INS-09-approve-admission.md) by email
   with `admission:approve`. Invitation evidence is optional, so `admission:grant-invitation` is
   disabled. Confirmed email and the configured domain restriction still apply before an active
   member can enter or an admitted person can join.
@@ -177,7 +207,7 @@ first company assigns Owner after the admission and installation checks.
 
 1. [`planningTransport`](../apps/frontend/src/data/planning/planningTransport.ts) sends a typed
    company read with the page history ID and, when available, the revision already held.
-   [`PlanningService.readPlanning`](../apps/backend/app/services/planning_service.ts#L144) checks
+   [`PlanningService.readPlanning`](../apps/backend/app/services/planning_service.ts#L164) checks
    access and reads revision, company Today and history on one transaction handle. A matching
    revision returns `content: 'unchanged'` with that metadata. It still reads the company time
    zone to calculate Today. A full read returns role-projected rows. The browser calculates capacity from the confirmed rows and server Today.
@@ -249,13 +279,14 @@ groups and ends previous history in the commit.
 
 - [The archive recovery query](../apps/frontend/src/hooks/useArchiveRecovery.ts) calls the sensitive
   company archive read (`GET /api/v1/companies/:companyId/planning/archive`) for every role that
-  holds `planning:write` (Owner, Admin and Editor). Viewers and View as member have no archive
-  section. Inside the transaction,
-  [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L220) requires write
-  access and calls [`archiveRecovery`](../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L31)
+  holds `planning:write` (Owner, Admin and Editor) when the selected company has a ready projection
+  and the resolved actor and effective actor both match the signed-in person. Viewers and View as
+  member have no archive section. All writer roles hide the rows during a planning write and
+  display a query failure inline. Inside the transaction,
+  [`readArchiveRecovery`](../apps/backend/app/services/planning_service.ts#L236) requires write
+  access and calls [`archiveRecovery`](../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L38)
   to return role-projected rows: Editors receive identity and parent labels only, while Owners and
-  Admins (`members:manage`) also receive each resource's job title as `detail`. A read failure is
-  shown inline.
+  Admins (`members:manage`) also receive each resource's job title as `detail`.
 - [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) renders the
   returned rows, with a Restore action for an archived row, ancestor links where applicable, and an
   Anonymise action on directly archived resources when the reader holds `resources:anonymise`.
@@ -279,15 +310,37 @@ change reconciles the projected receipt as described above.
 
 ### Operator actions
 
-[Install one agency](installation/US-INS-01-install-one-agency.md) covers installation and browser
-setup. These independent actions are covered by the operator guides.
-
-| Action                                           | Guide and implementation                                                                                                                                                                                                                                                                    |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create, list, verify and prune a backup          | [Scheduled and manual bundles](../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles). CapacityLens registers SQLite Backup's `db:backup` command in [`adonisrc.ts`](../apps/backend/adonisrc.ts#L28).                                                               |
-| Stage, verify and adopt a restore                | [Restore a bundle](../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle). Stage into a new path, validate it and preserve the original database during recovery.                                                                                                                |
-| Recover a sole Owner's access                    | [Recover a sole Owner's local password](../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owners-local-password) and [`OwnerRecoveryService`](../apps/backend/app/services/operator/owner_recovery_service.ts). Stop the service and deliver the audited reset link privately. |
-| Resolve a blocked first-company setup            | [The native install guide](../docs-src/self-hosting/install-without-docker.md) and [`company:initialize`](../apps/backend/commands/company_initialize.ts). This is an operator recovery path.                                                                                               |
-| Approve an existing account                      | [Sign-in and access](../docs-src/sign-in/index.md) and [Account Admission configuration](../apps/backend/config/admission.ts). `admission:approve` records the approval; the domain restriction still applies.                                                                              |
-| Replace a disposable non-production installation | [Replace an installation](../docs-src/self-hosting/backups-and-restore.md#replace-an-installation) and [`app:reset`](../apps/backend/commands/app_reset.ts). The command requires an unused destination and explicit disposable confirmation.                                               |
-| Choose the tagged Compose installation path      | [Install with Docker](../docs-src/self-hosting/install-with-docker.md). Use the guide for the chosen release. The first company still starts from the browser setup journey.                                                                                                                |
+- [Install one agency instance](installation/US-INS-01-install-one-agency.md) covers the release build,
+  native startup and first Owner setup. [Install with Docker](../docs-src/self-hosting/install-with-docker.md)
+  covers the tagged Compose alternative and uses the same browser setup.
+- [Upgrade a supported installation](installation/US-INS-04-upgrade-release.md) covers pending migrations
+  in a compatible release family. [Restore beta planning into a fresh installation](installation/US-INS-03-restore-beta-planning.md)
+  covers a full planning export, fresh destination, preview and import, verification and team access.
+- [Monitor service and backup health](installation/US-INS-02-monitor-service-and-backups.md) covers
+  public health probes and checks of stored bundles. Use [Create and verify a recovery bundle](installation/US-INS-05-create-backup.md),
+  [Stage and restore a verified database bundle](installation/US-INS-06-restore-backup.md) and
+  [Prune old backup bundles](installation/US-INS-11-prune-backups.md) for the corresponding operator commands.
+- [Recover a locked-out sole Owner password](installation/US-INS-07-recover-owner-password.md),
+  [Recover first-company setup](installation/US-INS-08-recover-first-company.md) and
+  [Approve an account from the operator command](installation/US-INS-09-approve-admission.md)
+  cover different account and installation recovery points.
+- [Replace a disposable installation](installation/US-INS-10-reset-disposable-installation.md)
+  covers the non-production reset command, verified archive and fresh destination.
+- [Issue an operator invitation](installation/US-INS-19-issue-operator-invitation.md)
+  covers the server-side account invitation, with optional company membership on acceptance.
+  It leaves admission approval to the existing approval paths.
+- [Prune expired account records](installation/US-INS-16-prune-expired-account-records.md)
+  covers the bounded operator sweep. [Diagnose account and membership configuration](installation/US-INS-17-check-account-configuration.md)
+  covers account and membership diagnostics. [Check View as member route coverage](installation/US-INS-18-check-view-as-route-coverage.md)
+  covers the route middleware report.
+- For a server-side **View as member** investigation, [list active modes](installation/US-INS-13-list-active-view-as-modes.md),
+  [stop selected modes](installation/US-INS-14-stop-view-as-modes.md), or
+  [prune expired modes and retained audit events](installation/US-INS-15-prune-view-as-modes.md).
+- [Benchmark planning on a scratch database](installation/US-INS-12-benchmark-planning.md)
+  covers disposable planning fixtures and timings for maintainers.
+- [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher to prepare, seed and open a temporary fictional company.
+- Registered Account Kit maintainer tooling includes `account-kit:openapi` for the package's API description,
+  `account-kit:retirement-impact` for reviewing package schema retirement, and `account-kit:setup`
+  for package migration setup. CapacityLens installations use the shipped migrations and the
+  [installation instructions](installation/US-INS-01-install-one-agency.md).
+  See [command registration](../apps/backend/adonisrc.ts#L29).

@@ -15,7 +15,6 @@ As a company member, I want to choose this device’s light or dark appearance s
 ## Acceptance criteria
 
 - Settings → My display → **Appearance on this device** offers **Light**, **Dark** and **Match system**. The sidebar has no theme action. The choice applies across companies on this device. With no stored choice, appearance starts in **Light**. **Match system** follows live operating-system appearance changes. If browser storage is unavailable, appearance still updates for the current session.
-- With the operating system’s reduced-motion setting, CSS animations and transitions are shortened to a near-zero duration.
 
 ## User flow
 
@@ -30,7 +29,7 @@ flowchart TD
 
 ## Code flow
 
-The CSS uses the resolved scheme. Reduced-motion CSS responds independently to the OS motion preference.
+The CSS uses the resolved scheme.
 
 ```mermaid
 flowchart TD
@@ -44,4 +43,4 @@ flowchart TD
   watch -->|no| keep["Keep the explicit scheme"]
 ```
 
-**Code references:** [index.css:511](../../apps/frontend/src/index.css#L511) · [SettingsAppearanceSection.tsx:55](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L55) · [readRuntimeInitialState](../../apps/frontend/src/store/slices/runtimeSlice.ts#L73) · [setTheme](../../apps/frontend/src/store/slices/runtimeSlice.ts#L151) · [main.tsx:21](../../apps/frontend/src/main.tsx#L21) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [theme.ts:49](../../apps/frontend/src/lib/theme.ts#L49)
+**Code references:** [SettingsAppearanceSection.tsx:55](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L55) · [readRuntimeInitialState](../../apps/frontend/src/store/slices/runtimeSlice.ts#L73) · [setTheme](../../apps/frontend/src/store/slices/runtimeSlice.ts#L151) · [main.tsx:21](../../apps/frontend/src/main.tsx#L21) · [theme.ts:25](../../apps/frontend/src/lib/theme.ts#L25) · [theme.ts:49](../../apps/frontend/src/lib/theme.ts#L49)

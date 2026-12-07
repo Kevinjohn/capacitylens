@@ -53,10 +53,19 @@ sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
 Use `list`, `verify --bundle <name>` or `prune` in place of `create` for the other actions.
 
 Manual create prepares the configured directory; confirm its storage is mounted first. It creates a
-bundle without pruning; use `prune` explicitly afterward. Prune keeps the newest configured count in
-name order and removes unfinished bundles under the directory lock. `--keep <count>` overrides the
-retention count for that prune. `list`, `verify` and `restore-prepare` accept `--directory <path>` to
-read another backup root, including when scheduling is disabled. Create and prune use the configured root.
+bundle without pruning; use `prune` explicitly afterward. Prune verifies candidates, keeps the newest
+verified READY bundles in name order, and removes eligible older and unfinished bundles under the
+directory lock. `--keep <count>` overrides the retention count for that prune. When a backup directory
+is configured, the default is 48; with no configured backup directory, an explicit `--directory` uses
+the package default of 7 unless `--keep` is supplied. `list`, `verify`, `restore-prepare` and `prune` accept
+`--directory <path>` to read or prune another backup root, including when scheduling is disabled.
+Create uses the configured root.
+
+If any prune item fails, the command can still have partial progress and exits with code 1. A bundle
+selected for removal loses its READY marker before its directory is deleted, so a failed removal can
+leave a partial, unpublished directory; do not rely on that selected bundle as a recovery point. A
+bundle that fails verification is reported and left untouched. The newest verified bundles covered by
+the effective keep count remain protected.
 
 Pre-upgrade bundles go to `<configured backup directory>/pre-migration`, or `<database path>.backups`
 when scheduling is disabled. Reset archives live beside the original database. Scheduled retention does
@@ -96,9 +105,13 @@ Stage into a new path so the current database remains available for investigatio
    Omit `--directory` to use the configured root. Both commands work with an explicit directory while
    scheduling is disabled. The target must be new, outside the backup root and live database/sidecar
    paths, with no existing sidecars. `restore-prepare` checks the staged copy and never replaces the live file.
-3. Point `CAPACITYLENS_DB` at the staged copy in `/etc/capacitylens.env`, then run the upgrade as
-   the service user with the service environment. The command backs up an existing database,
-   runs pending migrations and checks their journal entries:
+3. Point `CAPACITYLENS_DB` at the staged copy in `/etc/capacitylens.env`, then run `app:upgrade` as
+   the service user with the service environment, using a release whose migrations are compatible
+   with the restored database. The command creates a pre-upgrade backup only when migrations are
+   pending; an empty database or one with nothing to migrate gets no pre-upgrade backup. It then
+   runs pending migrations and checks their journal entries. Beta and alpha databases cannot be
+   upgraded in place: do not restore one and run a newer beta against it. Use a fresh installation
+   and [restore planning from its beta export](/self-hosting/upgrades#restore-beta-planning-into-a-fresh-installation) instead.
 
    ```bash
    sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \

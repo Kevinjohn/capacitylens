@@ -21,7 +21,7 @@ As an Editor, I want invalid allocation fields to be identified so that I can co
 | End          | Date input   | Hours mode and external resources: required; not before Start; span up to 36,500 calendar days                                                                                                                                                                                                                       |
 | Hours / day  | Select       | Hours mode: supplied value must be more than 0 and at most 24. The picker offers presets, as in [US-ALL-01](US-ALL-01-create.md).                                                                                                                                                                                    |
 | Days of work | Number input | Days mode: greater than 0; at most 24 hours per day over Days over                                                                                                                                                                                                                                                   |
-| Days over    | Number input | Days and Blocks modes: positive whole number up to the supported maximum, which can decrease near the end of the supported date domain                                                                                                                                                                               |
+| Days over    | Number input | Days and Blocks modes: positive whole number up to 36,500, which can decrease near the end of the supported date domain                                                                                                                                                                                              |
 | Repeat until | Date input   | When repeating: required; not before today or Start; at most six calendar months after Start within the supported date range; must allow at least one later occurrence                                                                                                                                               |
 
 ## User flow
@@ -75,7 +75,7 @@ First-placement errors for Start and a fixed Assignee can appear in the form ale
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L80)
+- [parseAllocationIntentDraft](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L92)
 - [allocationDraft.ts](../../apps/frontend/src/components/scheduler/allocationDraft.ts#L68)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)

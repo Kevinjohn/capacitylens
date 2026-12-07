@@ -50,7 +50,7 @@ flowchart TD
 
 **Code references:**
 
-- [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L75)
+- [AuthProvider.tsx](../../apps/frontend/src/auth/AuthProvider.tsx#L118)
 - [fetchBootstrapAuthStatus](../../apps/frontend/src/auth/fetchAuthStatus.ts#L105)
 - [planningRefresh.ts](../../apps/frontend/src/store/planningRefresh.ts#L7)
 - [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L183)

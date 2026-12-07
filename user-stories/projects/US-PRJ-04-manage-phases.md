@@ -16,8 +16,8 @@ The following are the retained intended controls, unavailable in the current UI.
 | ---------- | ---------- | -------------------------------------------------------------- |
 | Phase name | Text input | A name for each new phase; scoped to the project being edited. |
 
-- Add or remove phases within the Project edit dialog, then Save the project.
-- A new phase becomes selectable for that project's activities and allocations only.
+- Add, rename or remove phases within the Project edit dialog, then Save the project.
+- A new phase belongs to its project and is intended for attribution through that project’s activities. Allocation activity options can already show retained phase labels to distinguish duplicate names.
 - Removing a phase leaves its activities in place without a phase.
 
 ## User flow

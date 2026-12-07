@@ -10,7 +10,7 @@ As an Editor, I want to cancel an allocation form so that an unsaved draft is di
 
 ## Acceptance criteria
 
-- The footer **Cancel** discards the unsent draft. Escape or outside dismissal closes a clean form. A dirty form warns and stays open. Closing after dispatch leaves any pending allocation write to settle. Separately saved inline activities remain.
+- The footer **Cancel** discards the unsent draft. Escape or outside dismissal closes a clean form. A dirty form warns and stays open. Ctrl-click outside or an open nested select or popover leaves the form open without dismissing it. Closing after dispatch leaves any pending allocation write to settle. Separately saved inline activities remain.
 
 ## User flow
 
@@ -29,6 +29,7 @@ flowchart TD
 flowchart TD
   Dialog["SchedulerDialogHost mounts AllocationDialog with grid close callback"] --> Footer["AllocationFooter Cancel calls onClose"]
   Dialog --> Passive["FormDialog Escape or outside dismissal calls requestClose"]
+  Passive -->|nested overlay or Ctrl outside press| IGNORE["Leave the form open"]
   Passive -->|clean| Close["useFormLifetimeClose closes grid dialog and unmounts local draft"]
   Passive -->|dirty| Notice["Unsaved-changes notice; keep dialog open"]
   Footer --> Close

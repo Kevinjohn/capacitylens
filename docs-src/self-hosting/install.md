@@ -8,9 +8,9 @@ next:
 
 # Install CapacityLens
 
-CapacityLens `0.100.0-beta` is a fresh-install baseline. Install from a release tag on a Linux host
-or with [Docker Compose](/self-hosting/install-with-docker). Upgrading from earlier alpha releases
-is not supported.
+CapacityLens `0.101.0-beta` is a fresh-install baseline. Install from a release tag on a Linux host
+or with [Docker Compose](/self-hosting/install-with-docker). Upgrading an alpha or beta database is
+not supported; [move planning to a fresh installation with a beta export](/self-hosting/upgrades#restore-beta-planning-into-a-fresh-installation).
 
 ## Host requirements
 

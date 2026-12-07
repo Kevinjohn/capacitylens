@@ -158,9 +158,11 @@ unchanged. A redacted file cannot restore this installation.
 
 After completing the fresh Owner and company setup above, open **Import JSON** in the same section
 on the destination. Select the file, review the preview and the replacement in the same
-dialog and select **Replace data**. Confirm with the destination Owner's password. The source company's scheduling
-records, relationships, name and supported settings replace the new company's initial data.
-Scheduling IDs stay unchanged; the destination company keeps its own ID and sign-in records.
+dialog and select **Replace data**. Confirm with the new destination Owner's current password. The
+source company's scheduling records, relationships, name and supported settings replace the new
+company's initial data. Scheduling IDs stay unchanged; the destination company keeps its own ID,
+identity, memberships, admission records and sessions. The export never transfers source identities,
+passwords, memberships or sessions.
 
 Check the imported people, catalogue, schedule and company settings. Add or edit an allocation,
 then reload to check persistence. Invite other members again and link them to imported people as

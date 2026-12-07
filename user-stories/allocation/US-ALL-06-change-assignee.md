@@ -14,9 +14,9 @@ As an Editor, I want to change an allocation’s assignee so that work can move 
 
 ## Acceptance criteria
 
-| Field    | Control | Required/default/conditions                                                                                                                                                                                                                                                                    |
-| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Assignee | Select  | Required; prefilled with the current resource. Offers active resources of enabled kinds plus the current assignee even when their kind is hidden. Choosing a bound placeholder fixes Project and clears Activity. The other edit fields remain as described in [US-ALL-02](US-ALL-02-edit.md). |
+| Field    | Control | Required/default/conditions                                                                                                                                                                                                                                                                                                                                                                  |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Assignee | Select  | Required; prefilled with the current resource. Offers active resources of enabled kinds plus the current assignee even when their kind is hidden. Choosing a bound placeholder fixes Project and clears Activity. Other choices leave the current Project and Activity selected, subject to validation on Save. The other edit fields remain as described in [US-ALL-02](US-ALL-02-edit.md). |
 
 ## User flow
 
@@ -54,7 +54,7 @@ flowchart TD
   Commit -->|lost or invalid reply| Unknown["Canonical read may already show new assignee; no replay"]
 ```
 
-The opening context and revision check is local, as traced in [US-ALL-02](US-ALL-02-edit.md). Ignore working days can bypass the working-day check for a reassignment. Availability dates, time off and applicable closures still constrain the new start. The pointer gesture uses [allocation.reassign](../scheduler/US-SCH-06-reassign-drag.md).
+External assignees have no Hours / day control and save zero hours. Moving to a person can require a valid workload, according to the form’s scheduling mode. The opening context and revision check is local, as traced in [US-ALL-02](US-ALL-02-edit.md). Ignore working days can bypass the working-day check for a reassignment. Availability dates, time off and applicable closures still constrain the new start. The pointer gesture uses [allocation.reassign](../scheduler/US-SCH-06-reassign-drag.md).
 
 **Code references:**
 
