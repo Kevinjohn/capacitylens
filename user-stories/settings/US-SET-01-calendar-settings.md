@@ -3,7 +3,7 @@
 As a company member, I want to see the company name, week start and time zone so that I can understand the shared calendar context, and to rename the company when I have edit access.
 
 **Status:** Current
-**Access:** Owner, Admin, Editor, Viewer
+**Access:** Editors and higher can rename; Viewers read company details.
 **Entry:** Settings → Data and support → Company details
 **Documentation:** [Settings](../../docs-src/using/settings.md#company-details-calendar)
 **Source:** [SettingsCompanySections.tsx](../../apps/frontend/src/components/settings/SettingsCompanySections.tsx)

@@ -14,7 +14,7 @@ As a company member, I want to search resources by name or job title so that I c
 
 ## Acceptance criteria
 
-- **Search people…** matches resource display name, stored name or job title, ignoring case and accents. An unnamed placeholder can match its displayed name. The input limits search to 256 UTF-16 code units and reports an overlong paste.
+- **Search people…** matches resource display name, stored name or job title, using substring matching that ignores case and accents. Leading and trailing whitespace is ignored. An unnamed placeholder can match its displayed name. The input limits search to 256 UTF-16 code units and refuses an overlong paste with **This is too long.**
 - Deleting the query removes search while keeping the other filters. An accepted edit or paste clears the overlong-paste error. **Clear Filters** resets the query and other filters; a displayed paste error can remain until another accepted input or the filter row closes.
 
 ## User flow
@@ -22,7 +22,7 @@ As a company member, I want to search resources by name or job title so that I c
 ```mermaid
 flowchart TD
   N1["Open Show filters and enter a name or job title in Search people"]
-  N2["matching resources remain"]
+  N2["Matching resources remain after the search settles"]
   B1["No matches: see the empty state and clear filters"]
   B2["Clear the query: matching rows return"]
   N1 --> N2
@@ -58,4 +58,4 @@ The in-memory filters apply to Schedule for every reader, including Viewer and V
 - [`createRowBuilder`](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L155) matches bars across the materialised timeline. A row with a matching bar shows matching work. If a lens has no matching bar on a row, [`buildSchedulerModel`](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L206) hides it unless **Show unallocated** is enabled. Retained rows are dimmed and can show other in-timeline bars allowed by **Tentative**.
 - [`buildPlanningCapacity`](../../apps/frontend/src/store/planningCapacity.ts#L24) calculates capacity from confirmed planning rows and the company date, including hidden tentative work. [`useSchedulerModelProjection`](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L102) overlays pending allocation displays separately and uses `applyVisibleUtilisation` to calculate utilisation for the visible window. The retained rows use confirmed load independent of the filter. The Schedule summary averages only tracked rows in the projected groups, including collapsed rows. Dates with zero availability are excluded from the utilisation ratio.
 
-**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L221) · [localQueryInput.ts](../../apps/frontend/src/lib/localQueryInput.ts#L5) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L22) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L26) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L552)
+**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L206) · [localQueryInput.ts](../../apps/frontend/src/lib/localQueryInput.ts#L5) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L36) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L26) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L552)

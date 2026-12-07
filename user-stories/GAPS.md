@@ -147,17 +147,26 @@ The matrix keeps every historical story discoverable by status.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
   describe those rendered actions. **Members** offers **Approve access** for a member whose approval is
-  not granted ([US-TEAM-06](team/US-TEAM-06-change-membership.md)); nothing withdraws an approval.
+  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action.
 
 ## Coverage omissions addressed
 
-The **New** labels in [COVERAGE.md](COVERAGE.md) mark entries added in the catalogue's baseline
-expansion or documented subsequently. The earlier refresh added [Sign out a member everywhere](team/US-TEAM-12-sign-out-member-sessions.md)
-as a separate outcome from changing membership access, and
-[Create my account without an invitation](account/US-ACCOUNT-10-open-sign-up.md) for open sign-up.
-That refresh also added [Edit my display name](account/US-ACCOUNT-11-edit-display-name.md). This refresh adds [Monitor service and backup health](installation/US-INS-02-monitor-service-and-backups.md)
-for ongoing checks after installation. The [operator reference](REFERENCE.md#operator-actions)
-maps backup creation, staged restore and recovery to their runbooks.
+- [Fresh beta planning migration](installation/US-INS-03-restore-beta-planning.md) covers the source Owner’s
+  full export, a fresh destination, import and restoring the team’s access. The [operator reference](REFERENCE.md#operator-actions)
+  indexes installation, release upgrades, monitoring, backup creation, restoration, pruning, account
+  recovery and disposable reset by outcome.
+- [Team coverage](COVERAGE.md#team) distinguishes resending and revoking invitations and changing
+  a member’s role, suspension and restoration. Admission approval and session revocation have their
+  own entries.
+- Active browsing has separate entries for [activities](activities/US-ACT-06-browse-activities.md),
+  [clients](clients/US-CLI-07-browse-clients.md), [projects](projects/US-PRJ-07-browse-projects.md) and
+  [disciplines](disciplines/US-DIS-05-browse-disciplines.md).
+  The existing archive stories now describe the shared ready-only archive query and inline failures
+  for every writer role. [Review company closures](time-off/US-TOF-10-review-company-closures.md)
+  covers the forward-looking closure list separately from personal time off.
+- [Reduced motion](navigation/US-NAV-23-respect-reduced-motion.md) follows the system preference.
+  [Deleting the rest of a booking series](allocation/US-ALL-12-delete-future-occurrences.md) covers
+  the distinct batch deletion and undo outcome.
 
 ## Evidence limits
 

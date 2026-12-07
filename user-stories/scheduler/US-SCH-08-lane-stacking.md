@@ -14,8 +14,8 @@ As an Editor, I want overlapping allocations to appear in separate lanes so that
 
 ## Acceptance criteria
 
-- Overlapping allocations on one resource occupy separate lanes.
-- Non-overlapping allocations can share a lane.
+- Booking dates are inclusive. Allocations on the same resource that share an end or start date occupy separate lanes. Bookings on separate dates can share a lane.
+- Row height follows the bookings in view. Work entirely off screen does not add lanes. A partially visible final date is included in lane packing to keep its bars separate.
 
 ## User flow
 

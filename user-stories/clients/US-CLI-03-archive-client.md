@@ -13,7 +13,7 @@ As an Editor, I want to archive a client so that its work leaves active views wh
 - Selecting **Archive {name}** opens **Archive client?** with **Archive** and **Cancel** controls.
 - The dialog explains that descendants are hidden and restorable, and states no count. After **Archive**, a notice reports the hidden projects, phases and allocations when there are any.
 - **Cancel** closes the dialog without archiving. **Archive** archives the record.
-- The archived record appears in its archived section with a **Restore** control.
+- The archived record appears in its archived section with a **Restore** control. This archive ends Schedule Undo history.
 
 ## User flow
 

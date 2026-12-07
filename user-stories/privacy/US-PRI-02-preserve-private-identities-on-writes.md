@@ -30,7 +30,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   form["ClientForm or ProjectForm omits protected controls and disables Name for an existing private row"] --> check{"Is the draft valid in the browser?"}
-  check -->|Quoted Name exceeds the limit| local["Show the field error without sending"]
+  check -->|Invalid, including quoted Name over the limit| local["Show the field error without sending"]
+  check -->|No changed ordinary value| SAME["Close without sending an update"]
   check -->|Valid| mutate["mutatePlanning checks live planning access"]
   mutate -->|Allowed| write["writeEntity checks restricted field presence before preparing the row"]
   mutate -->|Refused| denied["Refuse without persisting"]
@@ -44,4 +45,4 @@ flowchart TD
 
 See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for mutation reconciliation and [Review archived records](../settings/US-SET-12-archived-deleted.md) for lifecycle actions.
 
-**Code references:** [ClientForm.tsx](../../apps/frontend/src/components/clients/ClientForm.tsx#L43) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L155) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [Restricted fields](../../apps/backend/app/services/planning/entity_rules.ts#L58) · [Begin write](../../apps/backend/app/services/planning/entity_rules.ts#L287) · [Complete write](../../apps/backend/app/services/planning/entity_rules.ts#L333) · [Receipt projection](../../apps/backend/app/services/planning_service.ts#L323) · [operations.spec.ts](../../apps/backend/tests/functional/planning/operations.spec.ts#L292)
+**Code references:** [ClientForm.tsx](../../apps/frontend/src/components/clients/ClientForm.tsx#L43) · [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx#L155) · [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [Restricted fields](../../apps/backend/app/services/planning/entity_rules.ts#L58) · [Begin write](../../apps/backend/app/services/planning/entity_rules.ts#L288) · [Complete write](../../apps/backend/app/services/planning/entity_rules.ts#L334) · [Receipt projection](../../apps/backend/app/services/planning_service.ts#L395) · [operations.spec.ts](../../apps/backend/tests/functional/planning/operations.spec.ts#L292)

@@ -8,7 +8,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-179 stories across 19 areas. The retired demo company-switching story has been removed.
+206 stories across 19 areas. The retired demo company-switching story has been removed.
 
 Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
 with links to its implementation sources.
@@ -52,22 +52,24 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-ACT-03](activities/US-ACT-03-edit-activity.md)           | Edit an activity                                                   | Current |
 | [US-ACT-04](activities/US-ACT-04-delete-activity-cascade.md) | Archive an activity (allocations hidden)                           | Current |
 | [US-ACT-05](activities/US-ACT-05-restore-activity.md)        | Restore an archived activity                                       | Current |
+| [US-ACT-06](activities/US-ACT-06-browse-activities.md)       | Browse activities by work kind                                     | Current |
 
 ## Allocation
 
-| Story                                                          | Action                                         | Status  |
-| -------------------------------------------------------------- | ---------------------------------------------- | ------- |
-| [US-ALL-01](allocation/US-ALL-01-create.md)                    | Create an allocation via the dialog            | Current |
-| [US-ALL-02](allocation/US-ALL-02-edit.md)                      | Edit an existing allocation                    | Current |
-| [US-ALL-03](allocation/US-ALL-03-duplicate.md)                 | Duplicate an allocation                        | Current |
-| [US-ALL-04](allocation/US-ALL-04-delete.md)                    | Delete an allocation                           | Current |
-| [US-ALL-05](allocation/US-ALL-05-add-activity-inline.md)       | Add a new activity inline from the dialog      | Current |
-| [US-ALL-06](allocation/US-ALL-06-change-assignee.md)           | Change an allocation's assignee                | Current |
-| [US-ALL-07](allocation/US-ALL-07-placeholder-locks-project.md) | Placeholder assignee locks the project         | Current |
-| [US-ALL-08](allocation/US-ALL-08-validation.md)                | The dialog rejects bad input                   | Current |
-| [US-ALL-09](allocation/US-ALL-09-repeat-creation.md)           | Create repeating weekly or monthly allocations | Current |
-| [US-ALL-10](allocation/US-ALL-10-task-field.md)                | Add an optional task to an allocation          | Current |
-| [US-ALL-11](allocation/US-ALL-11-cancel-allocation-form.md)    | Cancel allocation create or edit               | Current |
+| Story                                                          | Action                                                     | Status  |
+| -------------------------------------------------------------- | ---------------------------------------------------------- | ------- |
+| [US-ALL-01](allocation/US-ALL-01-create.md)                    | Create an allocation via the dialog                        | Current |
+| [US-ALL-02](allocation/US-ALL-02-edit.md)                      | Edit an existing allocation                                | Current |
+| [US-ALL-03](allocation/US-ALL-03-duplicate.md)                 | Duplicate an allocation                                    | Current |
+| [US-ALL-04](allocation/US-ALL-04-delete.md)                    | Delete an allocation                                       | Current |
+| [US-ALL-05](allocation/US-ALL-05-add-activity-inline.md)       | Add a new activity inline from the dialog                  | Current |
+| [US-ALL-06](allocation/US-ALL-06-change-assignee.md)           | Change an allocation's assignee                            | Current |
+| [US-ALL-07](allocation/US-ALL-07-placeholder-locks-project.md) | Placeholder assignee locks the project                     | Current |
+| [US-ALL-08](allocation/US-ALL-08-validation.md)                | The dialog rejects bad input                               | Current |
+| [US-ALL-09](allocation/US-ALL-09-repeat-creation.md)           | Create repeating weekly or monthly allocations             | Current |
+| [US-ALL-10](allocation/US-ALL-10-task-field.md)                | Add an optional task to an allocation                      | Current |
+| [US-ALL-11](allocation/US-ALL-11-cancel-allocation-form.md)    | Cancel allocation create or edit                           | Current |
+| [US-ALL-12](allocation/US-ALL-12-delete-future-occurrences.md) | Delete the remaining occurrences of a repeating allocation | Current |
 
 ## Capacity Overview
 
@@ -85,6 +87,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-CLI-04](clients/US-CLI-04-internal-client.md)          | The built-in "Internal" client         | Current |
 | [US-CLI-05](clients/US-CLI-05-private-client-code-name.md) | Mark a client private with a code name | Current |
 | [US-CLI-06](clients/US-CLI-06-restore-client.md)           | Restore an archived client             | Current |
+| [US-CLI-07](clients/US-CLI-07-browse-clients.md)           | Browse active clients                  | Current |
 
 ## Data
 
@@ -107,6 +110,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-DIS-02](disciplines/US-DIS-02-edit-discipline.md)            | Edit a discipline                                      | Current |
 | [US-DIS-03](disciplines/US-DIS-03-delete-discipline-ungroups.md) | Delete a discipline (resources ungrouped, not deleted) | Current |
 | [US-DIS-04](disciplines/US-DIS-04-sort-order.md)                 | Disciplines use a predictable order on each surface    | Current |
+| [US-DIS-05](disciplines/US-DIS-05-browse-disciplines.md)         | Browse active disciplines                              | Current |
 
 ## Filters
 
@@ -125,10 +129,27 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Installation
 
-| Story                                                              | Action                                  | Status   |
-| ------------------------------------------------------------------ | --------------------------------------- | -------- |
-| [US-INS-01](installation/US-INS-01-install-one-agency.md)          | Install and upgrade one agency instance | Operator |
-| [US-INS-02](installation/US-INS-02-monitor-service-and-backups.md) | Monitor service and backup health       | Operator |
+| Story                                                                | Action                                          | Status   |
+| -------------------------------------------------------------------- | ----------------------------------------------- | -------- |
+| [US-INS-01](installation/US-INS-01-install-one-agency.md)            | Install one agency instance                     | Operator |
+| [US-INS-02](installation/US-INS-02-monitor-service-and-backups.md)   | Monitor service and backup health               | Operator |
+| [US-INS-03](installation/US-INS-03-restore-beta-planning.md)         | Restore beta planning into a fresh installation | Operator |
+| [US-INS-04](installation/US-INS-04-upgrade-release.md)               | Upgrade a supported installation                | Operator |
+| [US-INS-05](installation/US-INS-05-create-backup.md)                 | Create and verify a recovery bundle             | Operator |
+| [US-INS-06](installation/US-INS-06-restore-backup.md)                | Stage and restore a verified database bundle    | Operator |
+| [US-INS-07](installation/US-INS-07-recover-owner-password.md)        | Recover a locked-out sole Owner password        | Operator |
+| [US-INS-08](installation/US-INS-08-recover-first-company.md)         | Recover first-company setup                     | Operator |
+| [US-INS-09](installation/US-INS-09-approve-admission.md)             | Approve an account from the operator command    | Operator |
+| [US-INS-10](installation/US-INS-10-reset-disposable-installation.md) | Replace a disposable installation               | Operator |
+| [US-INS-11](installation/US-INS-11-prune-backups.md)                 | Prune old backup bundles                        | Operator |
+| [US-INS-12](installation/US-INS-12-benchmark-planning.md)            | Benchmark planning on a scratch database        | Operator |
+| [US-INS-13](installation/US-INS-13-list-active-view-as-modes.md)     | List active View as member modes                | Operator |
+| [US-INS-14](installation/US-INS-14-stop-view-as-modes.md)            | End active View as member modes                 | Operator |
+| [US-INS-15](installation/US-INS-15-prune-view-as-modes.md)           | Prune expired View as member modes and events   | Operator |
+| [US-INS-16](installation/US-INS-16-prune-expired-account-records.md) | Prune expired account records                   | Operator |
+| [US-INS-17](installation/US-INS-17-check-account-configuration.md)   | Diagnose account and membership configuration   | Operator |
+| [US-INS-18](installation/US-INS-18-check-view-as-route-coverage.md)  | Check View as member route coverage             | Operator |
+| [US-INS-19](installation/US-INS-19-issue-operator-invitation.md)     | Issue an operator invitation                    | Operator |
 
 ## Navigation
 
@@ -152,6 +173,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-NAV-18](navigation/US-NAV-18-not-found-route.md)          | Recover from an unmatched address             | Current |
 | [US-NAV-20](navigation/US-NAV-20-company-load-recovery.md)    | Recover when the active company fails to load | Removed |
 | [US-NAV-22](navigation/US-NAV-22-desktop-sidebar-toggle.md)   | Collapse or expand desktop navigation         | Current |
+| [US-NAV-23](navigation/US-NAV-23-respect-reduced-motion.md)   | Respect reduced-motion preference             | Current |
 
 ## Privacy
 
@@ -170,6 +192,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-PRJ-04](projects/US-PRJ-04-manage-phases.md)             | Manage phases inside a project          | Hidden  |
 | [US-PRJ-05](projects/US-PRJ-05-private-project-code-name.md) | Mark a project private with a code name | Current |
 | [US-PRJ-06](projects/US-PRJ-06-restore-project.md)           | Restore an archived project             | Current |
+| [US-PRJ-07](projects/US-PRJ-07-browse-projects.md)           | Browse active projects by client        | Current |
 
 ## Resources
 
@@ -211,7 +234,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-SCH-13](scheduler/US-SCH-13-utilisation-flag.md)            | Per-resource near-term utilisation flag                            | Current |
 | [US-SCH-14](scheduler/US-SCH-14-utilisation-summary.md)         | Overall and per-discipline utilisation summary                     | Current |
 | [US-SCH-15](scheduler/US-SCH-15-bar-popover.md)                 | Allocation detail popover on hover/focus                           | Current |
-| [US-SCH-16](scheduler/US-SCH-16-collapse-group.md)              | Collapse and expand a discipline group                             | Current |
+| [US-SCH-16](scheduler/US-SCH-16-collapse-group.md)              | Collapse and expand a Schedule group                               | Current |
 | [US-SCH-17](scheduler/US-SCH-17-row-quick-create.md)            | Quick-create an allocation from a row's "+" button                 | Current |
 | [US-SCH-18](scheduler/US-SCH-18-quick-create-visible-window.md) | Quick-create defaults to the date you're looking at                | Current |
 | [US-SCH-19](scheduler/US-SCH-19-status-and-note-distinct.md)    | Allocation status and notes are visually distinct on the bar       | Current |
@@ -251,32 +274,36 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Team
 
-| Story                                                     | Action                           | Status  |
-| --------------------------------------------------------- | -------------------------------- | ------- |
-| [US-TEAM-01](team/US-TEAM-01-check-access.md)             | Check company access             | Current |
-| [US-TEAM-02](team/US-TEAM-02-invite-member.md)            | Invite a teammate                | Current |
-| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md)        | Resend or revoke an invitation   | Current |
-| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md)        | Check my invitation link         | Current |
-| [US-TEAM-05](team/US-TEAM-05-request-admission.md)        | Request company admission        | Current |
-| [US-TEAM-06](team/US-TEAM-06-change-membership.md)        | Change a member's role or access | Current |
-| [US-TEAM-07](team/US-TEAM-07-link-resource.md)            | Link a member to a Resource      | Current |
-| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)           | View the company as a member     | Current |
-| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)         | Record member sign-ins           | Hidden  |
-| [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md) | Sign out a member everywhere     | Current |
+| Story                                                     | Action                       | Status  |
+| --------------------------------------------------------- | ---------------------------- | ------- |
+| [US-TEAM-01](team/US-TEAM-01-check-access.md)             | Check company access         | Current |
+| [US-TEAM-02](team/US-TEAM-02-invite-member.md)            | Invite a teammate            | Current |
+| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md)        | Resend an invitation         | Current |
+| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md)        | Check my invitation link     | Current |
+| [US-TEAM-05](team/US-TEAM-05-request-admission.md)        | Request company admission    | Current |
+| [US-TEAM-06](team/US-TEAM-06-change-membership.md)        | Change a member's role       | Current |
+| [US-TEAM-07](team/US-TEAM-07-link-resource.md)            | Link a member to a Resource  | Current |
+| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)           | View the company as a member | Current |
+| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)         | Record member sign-ins       | Hidden  |
+| [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md) | Sign out a member everywhere | Current |
+| [US-TEAM-13](team/US-TEAM-13-revoke-invitation.md)        | Revoke an invitation         | Current |
+| [US-TEAM-14](team/US-TEAM-14-suspend-member.md)           | Suspend a member             | Current |
+| [US-TEAM-15](team/US-TEAM-15-restore-member.md)           | Restore a suspended member   | Current |
 
 ## Time Off
 
-| Story                                                     | Action                                                          | Status  |
-| --------------------------------------------------------- | --------------------------------------------------------------- | ------- |
-| [US-TOF-01](time-off/US-TOF-01-book-time-off.md)          | Book time off for a resource                                    | Current |
-| [US-TOF-02](time-off/US-TOF-02-edit-time-off.md)          | Edit a time-off entry                                           | Current |
-| [US-TOF-03](time-off/US-TOF-03-delete-time-off.md)        | Delete a time-off entry (confirmed)                             | Current |
-| [US-TOF-04](time-off/US-TOF-04-type-label.md)             | Time-off list reads terse; the type label lives on the timeline | Current |
-| [US-TOF-05](time-off/US-TOF-05-grouped-forward-view.md)   | Scan current and future time off by resource                    | Current |
-| [US-TOF-06](time-off/US-TOF-06-company-wide-closure.md)   | Record a named company closure                                  | Current |
-| [US-TOF-07](time-off/US-TOF-07-repeat-time-off.md)        | Create repeated personal time off                               | Current |
-| [US-TOF-08](time-off/US-TOF-08-edit-company-closure.md)   | Edit a company closure                                          | Current |
-| [US-TOF-09](time-off/US-TOF-09-delete-company-closure.md) | Delete a company closure                                        | Current |
+| Story                                                      | Action                                                          | Status  |
+| ---------------------------------------------------------- | --------------------------------------------------------------- | ------- |
+| [US-TOF-01](time-off/US-TOF-01-book-time-off.md)           | Book time off for a resource                                    | Current |
+| [US-TOF-02](time-off/US-TOF-02-edit-time-off.md)           | Edit a time-off entry                                           | Current |
+| [US-TOF-03](time-off/US-TOF-03-delete-time-off.md)         | Delete a time-off entry (confirmed)                             | Current |
+| [US-TOF-04](time-off/US-TOF-04-type-label.md)              | Time-off list reads terse; the type label lives on the timeline | Current |
+| [US-TOF-05](time-off/US-TOF-05-grouped-forward-view.md)    | Scan current and future time off by resource                    | Current |
+| [US-TOF-06](time-off/US-TOF-06-company-wide-closure.md)    | Record a named company closure                                  | Current |
+| [US-TOF-07](time-off/US-TOF-07-repeat-time-off.md)         | Create repeated personal time off                               | Current |
+| [US-TOF-08](time-off/US-TOF-08-edit-company-closure.md)    | Edit a company closure                                          | Current |
+| [US-TOF-09](time-off/US-TOF-09-delete-company-closure.md)  | Delete a company closure                                        | Current |
+| [US-TOF-10](time-off/US-TOF-10-review-company-closures.md) | Review current and upcoming company closures                    | Current |
 
 ## Toolbar
 

@@ -3,7 +3,7 @@
 As an Editor, I want to remove a discipline so that its resources become ungrouped without being deleted.
 
 **Status:** Current
-**Access:** Editor and above (Editor, Admin, Owner)
+**Access:** Editor, Admin or Owner. **Use disciplines** must be enabled to reach the page.
 **Entry:** Disciplines screen → discipline row → Delete {discipline name}
 **Documentation:** [Guide](../../docs-src/using/disciplines.md)
 **Source:** [DisciplineList.tsx](../../apps/frontend/src/components/disciplines/DisciplineList.tsx) · [ConfirmDialog.tsx](../../apps/frontend/src/components/common/dialogs.tsx)
