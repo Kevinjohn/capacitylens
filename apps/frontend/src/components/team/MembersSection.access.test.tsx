@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { TeamMemberQueryProvider } from '@/components/team/TeamMemberQueryProvider'
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -118,7 +119,9 @@ describe('MembersSection — self-gate', () => {
       <QueryClientProvider client={new QueryClient()}>
         <AuthContext.Provider value={makeAuthValue({ user: null })}>
           <MemoryRouter>
-            <MembersSection />
+            <TeamMemberQueryProvider>
+              <MembersSection />
+            </TeamMemberQueryProvider>
           </MemoryRouter>
         </AuthContext.Provider>
       </QueryClientProvider>

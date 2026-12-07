@@ -2,8 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { m } from '@/i18n'
-import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
-import { confirmMemberAction, renderSection, waitForMemberRow } from '@/test/MembersSectionTestKit'
+import { DEFAULT_COMPANY_ID, jsonResponse, resetStoreWithCompany } from '@/test/fixtures'
+import {
+  chooseMemberAction,
+  confirmMemberAction,
+  renderSection,
+  waitForMemberRow,
+} from '@/test/MembersSectionTestKit'
 import type { RawMember } from '@/test/MembersSectionTestKit'
 import { makeEditors, makePagedTeamServer, readTeamQueries } from '@/test/pagedTeamServer'
 
@@ -31,6 +36,13 @@ const waitForMemberText = (email: RegExp) =>
 const activePagination = () =>
   screen.getByRole('navigation', { name: m.settings_members_pages_active() })
 
+const footerSummary = (text: string) =>
+  within(screen.getByTestId('list-pagination')).getByText(text)
+
+// The results status region is not the visible footer summary, which carries no role.
+const announced = (text: string) =>
+  screen.getAllByRole('status').some((element) => element.textContent === text)
+
 describe('MembersSection member pages', () => {
   it('hides the page footer while every member fits on one page', async () => {
     vi.stubGlobal('fetch', makePagedTeamServer([OWNER, ...makeEditors(24)]))
@@ -48,24 +60,32 @@ describe('MembersSection member pages', () => {
 
     await waitForMemberRow(/editor24@wayne\.test/)
     expect(
-      screen.getByText(m.pagination_showing_range({ first: 1, last: 25, total: 30 }))
+      footerSummary(m.pagination_showing_range({ first: 1, last: 25, total: 30 }))
     ).toBeInTheDocument()
     const pages = activePagination()
     expect(within(pages).queryAllByRole('link')).toHaveLength(0)
     expect(
       within(pages).getByRole('button', { name: m.pagination_page({ page: 1 }) })
     ).toHaveAttribute('aria-current', 'page')
-    expect(within(pages).getByRole('button', { name: /Previous/ })).toBeDisabled()
+    expect(within(pages).getByRole('button', { name: /Previous/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
 
     await user.click(within(pages).getByRole('button', { name: /Next/ }))
 
     await waitForMemberText(/editor29@wayne\.test/)
     expect(screen.queryByText(/editor24@wayne\.test/)).not.toBeInTheDocument()
     expect(
-      screen.getByText(m.pagination_showing_range({ first: 26, last: 30, total: 30 }))
+      footerSummary(m.pagination_showing_range({ first: 26, last: 30, total: 30 }))
     ).toBeInTheDocument()
-    expect(within(activePagination()).getByRole('button', { name: /Next/ })).toBeDisabled()
+    expect(within(activePagination()).getByRole('button', { name: /Next/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
     expect(readTeamQueries(fetchMock).at(-1)?.get('activePage')).toBe('2')
+    // Focus stays on Next, so the new range is announced instead of read from the footer.
+    expect(announced(m.pagination_showing_range({ first: 26, last: 30, total: 30 }))).toBe(true)
   })
 
   it('searches on the server after a pause and starts again from the first page', async () => {
@@ -156,5 +176,103 @@ describe('MembersSection member pages', () => {
     )
     // The page shown is now the first, so the directory follows the server's clamped page.
     await waitFor(() => expect(readTeamQueries(fetchMock).at(-1)?.has('activePage')).toBe(false))
+  })
+
+  it('says no active member matches when the search finds only inactive members', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      makePagedTeamServer([
+        OWNER,
+        ...makeEditors(3),
+        {
+          userId: 'harvey',
+          role: 'viewer',
+          name: 'Harvey Dent',
+          email: 'harvey@gotham.test',
+          status: 'suspended',
+        },
+      ])
+    )
+    renderSection()
+    await waitForMemberRow(/editor03@wayne\.test/)
+
+    await user.type(
+      screen.getByRole('searchbox', { name: m.settings_members_search_label() }),
+      'Harvey'
+    )
+
+    const noMatches = await screen.findByTestId('list-search-no-matches')
+    expect(noMatches).toHaveTextContent(m.settings_members_no_active_matches({ query: 'Harvey' }))
+    expect(screen.getByTestId('members-inactive-toggle')).toHaveTextContent(
+      m.settings_members_inactive_group({ count: 1 })
+    )
+    expect(announced(m.settings_members_no_active_matches({ query: 'Harvey' }))).toBe(true)
+  })
+
+  it('offers every member again when a search cannot be read', async () => {
+    const user = userEvent.setup()
+    const server = makePagedTeamServer([OWNER, ...makeEditors(3)])
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+          'http://localhost'
+        )
+        if (url.searchParams.get('search') === 'Bane') return jsonResponse({}, 500)
+        return server(input, init)
+      })
+    )
+    renderSection()
+    await waitForMemberRow(/editor03@wayne\.test/)
+
+    await user.type(
+      screen.getByRole('searchbox', { name: m.settings_members_search_label() }),
+      'Bane'
+    )
+    await user.click(await screen.findByRole('button', { name: m.settings_members_show_all() }))
+
+    await waitForMemberRow(/editor03@wayne\.test/)
+    expect(screen.getByRole('searchbox', { name: m.settings_members_search_label() })).toHaveValue(
+      ''
+    )
+  })
+
+  it('stays on a page the server once clamped after members return to it', async () => {
+    const user = userEvent.setup()
+    const fetchMock = makePagedTeamServer([OWNER, ...makeEditors(25)])
+    vi.stubGlobal('fetch', fetchMock)
+    renderSection()
+    await waitForMemberRow(/editor24@wayne\.test/)
+    await user.click(within(activePagination()).getByRole('button', { name: /Next/ }))
+    const lastRow = await waitForMemberRow(/editor25@wayne\.test/)
+    await confirmMemberAction({
+      user,
+      row: lastRow,
+      testId: 'member-suspend',
+      confirmationName: /Suspend/,
+    })
+    await waitFor(() => expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument())
+
+    await user.click(screen.getByTestId('members-inactive-toggle'))
+    const inactiveRow = within(await screen.findByTestId('members-inactive-table'))
+      .getByText(/editor25@wayne\.test/)
+      .closest('tr') as HTMLElement
+    await chooseMemberAction(user, inactiveRow, 'member-restore')
+    const dialog = screen.queryByRole('alertdialog')
+    if (dialog) await user.click(within(dialog).getByRole('button', { name: /Restore/ }))
+    await waitFor(() => expect(activePagination()).toBeInTheDocument())
+
+    // The cached second page still says the server sent page 1; the fresh read must win.
+    await user.click(within(activePagination()).getByRole('button', { name: /Next/ }))
+
+    await waitForMemberText(/editor25@wayne\.test/)
+    await waitFor(() =>
+      expect(
+        footerSummary(m.pagination_showing_range({ first: 26, last: 26, total: 26 }))
+      ).toBeInTheDocument()
+    )
+    expect(readTeamQueries(fetchMock).at(-1)?.get('activePage')).toBe('2')
   })
 })

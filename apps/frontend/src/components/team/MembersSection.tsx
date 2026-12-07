@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useAuth } from '@/auth/authContext'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'
@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { ListPagination } from '@/components/common/ListPagination'
+import { isDefaultMemberQuery } from './teamMemberQuery'
+import { ListResultsStatus } from '@/components/common/ListResultsStatus'
 import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSearch'
+import { resolvePageRange } from '@/components/common/listPagination'
 import { InviteMemberPanel } from './InviteMemberPanel'
 import { MemberConfirmations } from './MemberConfirmations'
 import { MemberRow } from './MemberRow'
@@ -49,6 +52,11 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
           errorId={orchestration.errorId}
           error={orchestration.error}
           reload={orchestration.reload}
+          showAll={
+            isDefaultMemberQuery(orchestration.memberQuery.query)
+              ? null
+              : orchestration.memberQuery.showAll
+          }
         />
       )
     }
@@ -136,10 +144,13 @@ function MembersErrorCard({
   errorId,
   error,
   reload,
+  showAll,
 }: {
   errorId: string
   error: string | null
   reload(): void
+  /** Leaves a failing page or search for the first page of every member, when one is shown. */
+  showAll: (() => void) | null
 }) {
   return (
     <Card data-testid="members-section">
@@ -150,9 +161,16 @@ function MembersErrorCard({
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3">
         <FieldError id={errorId}>{error}</FieldError>
-        <Button type="button" variant="outline" size="sm" onClick={reload}>
-          {m.settings_members_retry()}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={reload}>
+            {m.settings_members_retry()}
+          </Button>
+          {showAll && (
+            <Button type="button" variant="outline" size="sm" onClick={showAll}>
+              {m.settings_members_show_all()}
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   )
@@ -216,27 +234,58 @@ function MembersTable({
   )
 }
 
+type MemberPageSection = 'active' | 'inactive'
+
+// Describes the section last paged, or what a search found, for the results status region. Empty
+// while the previous page stays on screen, so the same text is announced again once it lands.
+function describeMemberResults(
+  pages: TeamSnapshot['memberPages'],
+  input: { search: string; section: MemberPageSection; showingPreviousPage: boolean }
+): string {
+  if (input.showingPreviousPage) return ''
+  const { active, inactive } = pages
+  if (input.search !== '' && active.total === 0) {
+    return inactive.total === 0
+      ? m.settings_members_no_matches({ query: input.search })
+      : m.settings_members_no_active_matches({ query: input.search })
+  }
+  const page = input.section === 'inactive' ? inactive : active
+  if (page.total === 0) return ''
+  return m.pagination_showing_range({
+    ...resolvePageRange(page.currentPage, page.total, page.perPage),
+    total: page.total,
+  })
+}
+
 function MemberDirectory({
   directory,
   snapshot,
+  showingPreviousPage,
   clearSearch,
 }: {
   directory: DirectoryDependencies
   snapshot: Pick<TeamSnapshot, 'memberPages' | 'linkedResourceIds'>
+  /** Whether the rows are still the previous page or search while the requested one loads. */
+  showingPreviousPage: boolean
   /** Clears the search and returns focus to its field. */
   clearSearch(): void
 }) {
   const { active, inactive } = snapshot.memberPages
   const { query, setActivePage, setInactivePage } = directory.memberQuery
+  const [pagedSection, setPagedSection] = useState<MemberPageSection>('active')
   const linkedResourceIds = new Set(snapshot.linkedResourceIds)
+  // Totals from the previous search say nothing yet about this one.
+  const settled = !showingPreviousPage
   let activeContent = null
-  if (query.search !== '' && active.total === 0) {
+  if (settled && query.search !== '' && active.total === 0) {
     activeContent = (
       <ListSearchNoMatches onClear={clearSearch}>
-        {m.settings_members_no_matches({ query: query.search })}
+        {inactive.total === 0
+          ? m.settings_members_no_matches({ query: query.search })
+          : m.settings_members_no_active_matches({ query: query.search })}
       </ListSearchNoMatches>
     )
-  } else if (active.total === 0 && inactive.total === 0) {
+  } else if (settled && active.total === 0 && inactive.total === 0) {
     activeContent = (
       <p className="py-2 text-sm text-muted-foreground">{m.settings_members_empty()}</p>
     )
@@ -254,7 +303,10 @@ function MemberDirectory({
           currentPage={active.currentPage}
           total={active.total}
           pageSize={active.perPage}
-          onPageChange={setActivePage}
+          onPageChange={(page) => {
+            setPagedSection('active')
+            setActivePage(page)
+          }}
           label={m.settings_members_pages_active()}
         />
       </>
@@ -264,6 +316,13 @@ function MemberDirectory({
   if (directory.inactiveOpen) disclosureIcon = <ChevronDown data-icon="inline-start" />
   return (
     <>
+      <ListResultsStatus>
+        {describeMemberResults(snapshot.memberPages, {
+          search: query.search,
+          section: query.search === '' ? pagedSection : 'active',
+          showingPreviousPage,
+        })}
+      </ListResultsStatus>
       {activeContent}
       {inactive.total > 0 && (
         <section className="flex flex-col gap-2">
@@ -291,7 +350,10 @@ function MemberDirectory({
                 currentPage={inactive.currentPage}
                 total={inactive.total}
                 pageSize={inactive.perPage}
-                onPageChange={setInactivePage}
+                onPageChange={(page) => {
+                  setPagedSection('inactive')
+                  setInactivePage(page)
+                }}
                 label={m.settings_members_pages_inactive()}
               />
             </div>
@@ -358,7 +420,12 @@ function MembersDirectorySection({
             </Button>
           </div>
         )}
-        <MemberDirectory directory={members} snapshot={snapshot} clearSearch={clearSearch} />
+        <MemberDirectory
+          directory={members}
+          snapshot={snapshot}
+          showingPreviousPage={members.showingPreviousPage}
+          clearSearch={clearSearch}
+        />
       </div>
     </section>
   )

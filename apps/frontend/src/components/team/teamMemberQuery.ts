@@ -9,6 +9,8 @@ export interface TeamMemberQueryControls {
   searchInput: string
   setSearchInput(value: string): void
   clearSearch(): void
+  /** Returns to the first page of every member with no search. */
+  showAll(): void
   setActivePage(page: number): void
   setInactivePage(page: number): void
 }
@@ -39,16 +41,22 @@ export function useMemberQueryState(): TeamMemberQueryControls {
       ),
     []
   )
+  const { clear } = search
+  const showAll = useCallback(() => {
+    clear()
+    setQuery(DEFAULT_TEAM_MEMBER_QUERY)
+  }, [clear])
   return useMemo(
     () => ({
       query,
       searchInput: search.input,
       setSearchInput: search.setInput,
-      clearSearch: search.clear,
+      clearSearch: clear,
+      showAll,
       setActivePage,
       setInactivePage,
     }),
-    [query, search.input, search.setInput, search.clear, setActivePage, setInactivePage]
+    [query, search.input, search.setInput, clear, showAll, setActivePage, setInactivePage]
   )
 }
 
@@ -58,11 +66,21 @@ export function useTeamMemberQuery(): TeamMemberQuery {
 }
 
 /**
- * Returns the member page and search controls: the provider's when one is mounted, otherwise
- * state local to the caller, so the directory still pages when rendered on its own.
+ * Returns the member page and search controls of the enclosing `TeamMemberQueryProvider`.
+ *
+ * @throws `Error` when no provider is mounted above the caller.
  */
 export function useTeamMemberQueryControls(): TeamMemberQueryControls {
-  const shared = useContext(TeamMemberQueryContext)
-  const local = useMemberQueryState()
-  return shared ?? local
+  const controls = useContext(TeamMemberQueryContext)
+  if (!controls) throw new Error('Member page controls need a TeamMemberQueryProvider.')
+  return controls
+}
+
+/** Whether `query` asks for anything other than the first page of every member. */
+export function isDefaultMemberQuery(query: TeamMemberQuery): boolean {
+  return (
+    query.search === DEFAULT_TEAM_MEMBER_QUERY.search &&
+    query.activePage === DEFAULT_TEAM_MEMBER_QUERY.activePage &&
+    query.inactivePage === DEFAULT_TEAM_MEMBER_QUERY.inactivePage
+  )
 }

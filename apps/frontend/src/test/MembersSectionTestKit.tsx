@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
+import { TeamMemberQueryProvider } from '@/components/team/TeamMemberQueryProvider'
 import type userEvent from '@testing-library/user-event'
 import { expect, vi } from 'vitest'
 import type { Mock } from 'vitest'
@@ -181,7 +182,9 @@ export function renderSection(authOverrides: Partial<AuthContextValue> = {}, rol
       <AuthContext.Provider value={makeAuthValue(authOverrides)}>
         <PermissionContext.Provider value={permissionValue(role)}>
           <MemoryRouter initialEntries={['/team']}>
-            <MembersSection />
+            <TeamMemberQueryProvider>
+              <MembersSection />
+            </TeamMemberQueryProvider>
             <LocationProbe />
           </MemoryRouter>
         </PermissionContext.Provider>

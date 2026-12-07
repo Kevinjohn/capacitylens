@@ -81,8 +81,8 @@ accepted should sign in and [check their access](/sign-in/#when-you-see-a-limite
 <span id="managing-someone-who-already-joined"></span>
 
 Send new members [See your work](/using/). Members are listed by role, Owner first, then by name.
-**Search members** finds people by name or email address. **Members** and **No longer active**
-each show 25 people at a time; when there are more, use **Previous**, the page numbers and **Next**
+**Search members** finds people by name or email address, whatever the case or accents.
+**Members** and **No longer active** each show 25 people at a time; when there are more, use **Previous**, the page numbers and **Next**
 below the list. Each row offers the actions you may take on that member; nobody can change the
 Owner or their own membership:
 
