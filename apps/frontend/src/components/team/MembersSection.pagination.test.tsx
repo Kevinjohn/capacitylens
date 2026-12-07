@@ -356,6 +356,41 @@ describe('MembersSection member pages', () => {
     )
   })
 
+  it('keeps the invitation draft when a search cannot be read', async () => {
+    const user = userEvent.setup()
+    const server = makePagedTeamServer([OWNER, ...makeEditors(3)])
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+          'http://localhost'
+        )
+        if (url.searchParams.get('search') === 'Bane') return jsonResponse({}, 500)
+        return server(input, init)
+      })
+    )
+    renderSection()
+    await waitForMemberRow(/editor03@wayne\.test/)
+    await user.click(screen.getByTestId('invite-open'))
+    await user.type(await screen.findByTestId('invite-preauth'), 'diana@themyscira.test')
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Invite someone' })).getByRole('button', {
+        name: 'Cancel',
+      })
+    )
+
+    await user.type(
+      screen.getByRole('searchbox', { name: m.settings_members_search_label() }),
+      'Bane'
+    )
+    await user.click(await screen.findByRole('button', { name: m.settings_members_show_all() }))
+    await waitForMemberRow(/editor03@wayne\.test/)
+    await user.click(screen.getByTestId('invite-open'))
+
+    expect(await screen.findByTestId('invite-preauth')).toHaveValue('diana@themyscira.test')
+  })
+
   it('stays on a page the server once clamped after members return to it', async () => {
     const user = userEvent.setup()
     const fetchMock = makePagedTeamServer([OWNER, ...makeEditors(25)])

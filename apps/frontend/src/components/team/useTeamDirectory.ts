@@ -46,7 +46,14 @@ type DirectoryState =
   | {
       kind: 'error'
       companyId: string
-      content: { kind: 'authorized'; snapshot: DirectorySnapshot } | { kind: 'unavailable' }
+      /**
+       * `authorized` keeps the last directory read for this query; `unavailable` means access was
+       * refused; `failed` means the read failed with nothing to show for this page or search.
+       */
+      content:
+        | { kind: 'authorized'; snapshot: DirectorySnapshot }
+        | { kind: 'unavailable' }
+        | { kind: 'failed' }
     }
 
 /** A team read whose answer was not `ok`. Thrown so the query keeps its last successful data. */
@@ -234,7 +241,7 @@ function deriveDirectory(
     return {
       kind: 'error',
       companyId,
-      content: snapshot ? { kind: 'authorized', snapshot } : { kind: 'unavailable' },
+      content: snapshot ? { kind: 'authorized', snapshot } : { kind: 'failed' },
     }
   }
   return snapshot ? { kind: 'ready', companyId, snapshot } : { kind: 'loading', companyId }
