@@ -17,6 +17,7 @@ import { fetchBootstrapAuthStatus } from './fetchAuthStatus'
 import { AuthLoading } from './authScreens'
 import { AccessScreen } from './AccessScreens'
 import { SignedInInvitationGate } from './SignedInInvitationGate'
+import { usePendingInvitationFragment } from './useInvitationLink'
 import { useAuthContextValue } from './useAuthContextValue'
 
 // Auth gate checks GET /api/v1/bootstrap at boot and on the session-recheck triggers; a signed-out answer replaces everything
@@ -325,6 +326,10 @@ function AuthenticatedAppProvider({
   useCompanyAccessReady(status, onCompanyAccessReady)
   useAuthRevalidation({ planningAuthLossVersion, refreshAuth, recheckSession })
   useAuthInvalidation({ checkAuth, setStatus })
+  usePendingInvitationFragment(
+    (status.kind === 'checking' || status.kind === 'error') &&
+      resolvePublicAuthEntry(window.location.pathname) === 'invitation'
+  )
 
   useEffect(() => {
     if (status.kind === 'error') {

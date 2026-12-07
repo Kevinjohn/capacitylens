@@ -67,9 +67,9 @@ The horizon covers the remainder of the company week and subsequent full weeks. 
 
 **Code references:**
 
-- [CompanyDateRoute](../../apps/frontend/src/router.tsx#L101)
+- [CompanyDateRoute](../../apps/frontend/src/router.tsx#L96)
 - [Planning read notice](../../apps/frontend/src/data/planning/planningNotices.ts#L27)
-- [router.tsx](../../apps/frontend/src/router.tsx#L120)
+- [router.tsx](../../apps/frontend/src/router.tsx#L112)
 - [OverviewToolbar](../../apps/frontend/src/components/capacity-overview/OverviewToolbar.tsx#L23)
 - [Overview access field](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L36)
 - [Overview access write authority](../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L39)

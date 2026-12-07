@@ -1,13 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- route config, not a component module */
-import { lazy, Suspense, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
-import { flushSync } from 'react-dom'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router'
-import {
-  PUBLIC_AUTH_ENTRY_PATHS,
-  readInvitationToken,
-  takeInvitationLink,
-} from './auth/authEntryRoute'
+import { PUBLIC_AUTH_ENTRY_PATHS, takeInvitationLink } from './auth/authEntryRoute'
+import { useInvitationLink } from './auth/useInvitationLink'
 import { AppShell } from './components/AppShell'
 import { SchedulerView } from './components/scheduler/SchedulerView'
 import { RouteError } from './components/common/ErrorBoundary'
@@ -150,31 +146,10 @@ function ActivityRoute() {
 }
 
 // Clear the fragment before the router records the initial location.
-let initialInvitation = takeInvitationLink()
+takeInvitationLink()
 
 function InvitationRoute() {
-  // The signed-in invitation screen may have taken a newer link since this module loaded.
-  const [invitation, setInvitation] = useState(() => ({
-    token: initialInvitation ? readInvitationToken() : undefined,
-    revision: 0,
-  }))
-  useLayoutEffect(() => {
-    initialInvitation = undefined
-    const replaceInvitation = (link: NonNullable<ReturnType<typeof takeInvitationLink>>) => {
-      setInvitation(({ revision }) => ({ token: link.token, revision: revision + 1 }))
-    }
-    const pendingLink = takeInvitationLink()
-    if (pendingLink) replaceInvitation(pendingLink)
-
-    const onHashChange = () => {
-      const link = takeInvitationLink()
-      if (!link) return
-      // Dismiss the old form before any of its pending requests can act on the new link.
-      flushSync(() => replaceInvitation(link))
-    }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
+  const invitation = useInvitationLink()
   return (
     <Suspense fallback={<RouteLoading />}>
       <InviteAccept key={invitation.revision} token={invitation.token} />

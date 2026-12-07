@@ -28,14 +28,6 @@ of every implementation guarantee.
   marked or focused for that refusal. A resource failure can also lack a rendered picker when
   the create form uses a fixed resource. Reconcile these mappings with the field-focus contract.
 
-- **A replacement invitation fragment can be missed while signed in.**
-  [The browser-link decision](../DECISIONS.md#adonisjs-framework-departures) requires removing
-  the fragment even when the invitation page is already open. The
-  [signed-in invitation gate](../apps/frontend/src/auth/SignedInInvitationGate.tsx#L48)
-  captures its first token once. Unlike the signed-out invitation route, it has no fragment-change
-  listener. A same-document replacement can retain the original checked token and leave the new
-  fragment in the address bar. Reconcile this signed-in path with the decision.
-
 - **Removing a working day can remove its ordinary allocation load from capacity figures.**
   [Scheduling invariants](../DECISIONS.md#scheduling-invariants) say narrowing a working pattern
   leaves existing allocations in place so the resulting over-capacity remains visible. The
@@ -124,6 +116,15 @@ of every implementation guarantee.
   validation, save and Undo path. Time zone and week start remain fixed for ordinary settings
   edits; the full-import operation above is separate. This closes the deferred control in
   [#2461](https://github.com/Kevinjohn/capacitylens/issues/2461).
+
+- **Replacement invitation fragment while signed in — resolved.** The
+  [signed-in invitation gate](../apps/frontend/src/auth/SignedInInvitationGate.tsx#L49) and the
+  signed-out [invitation route](../apps/frontend/src/router.tsx#L151) share
+  [`useInvitationLink`](../apps/frontend/src/auth/useInvitationLink.ts#L36), which drains any
+  pending fragment on mount, strips replacement fragments on `hashchange` (including while
+  `AuthProvider` is checking or retrying) and remounts the view.
+  Sign-out reloads the active taken invitation rather than a superseded card's link. See
+  [Check my invitation link](team/US-TEAM-04-accept-invitation.md).
 
 ## Deliberately retained features
 

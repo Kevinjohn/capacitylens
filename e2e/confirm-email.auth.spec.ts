@@ -22,6 +22,7 @@ test('a mailed confirmation link opens the page, sets the password once and is t
 
   const link = new URL(await readMailedConfirmationLink(email))
   expect(link.pathname).toBe('/verify-email')
+  expect(link.search).toBe('')
   expect(link.hash).toMatch(/^#token=/)
   await page.goto(`${link.pathname}${link.hash}`)
   await expect(page.getByRole('heading', { name: 'Confirm email address' })).toBeVisible()
@@ -30,12 +31,14 @@ test('a mailed confirmation link opens the page, sets the password once and is t
   await expect(page.getByTestId('verify-success')).toHaveText(
     'Your email address is confirmed. Sign in with the password you chose.'
   )
+  await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/')
 
   // Reloading the link opens it again as a real visitor would (a second goto to the same URL only
   // moves within the page): the page checks it first and shows it spent before any typing.
   await page.reload()
   await expect(page.getByTestId('verify-invalid')).toBeVisible()
   await expect(page.getByTestId('verify-password')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/')
 
   const signIn = await request.post(`${API}/api/v1/auth/session`, {
     headers,

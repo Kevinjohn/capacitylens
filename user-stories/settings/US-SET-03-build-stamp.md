@@ -36,4 +36,4 @@ flowchart TD
   section -->|valid feedback href| feedback["Render feedback link independently of stamp"]
 ```
 
-**Code references:** [router.tsx:145](../../apps/frontend/src/router.tsx#L145) · [DiagnosticsBuildDetails.tsx:6](../../apps/frontend/src/components/diagnostics/DiagnosticsBuildDetails.tsx#L6) · [buildInfo.ts:64](../../apps/frontend/src/data/buildInfo.ts#L64) · [buildInfo.ts:208](../../apps/frontend/src/data/buildInfo.ts#L208)
+**Code references:** [router.tsx:130](../../apps/frontend/src/router.tsx#L130) · [DiagnosticsBuildDetails.tsx:6](../../apps/frontend/src/components/diagnostics/DiagnosticsBuildDetails.tsx#L6) · [buildInfo.ts:64](../../apps/frontend/src/data/buildInfo.ts#L64) · [buildInfo.ts:208](../../apps/frontend/src/data/buildInfo.ts#L208)
