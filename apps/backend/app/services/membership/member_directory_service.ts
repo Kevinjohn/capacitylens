@@ -9,11 +9,12 @@ import {
   type Role,
 } from '@capacitylens/shared/account/types'
 import { canMasqueradeAs, canReceiveOwnership } from '@capacitylens/shared/domain/access'
+import { foldText } from '@capacitylens/shared/lib/strings'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import access from '#config/access_control'
+import { FOLD_TEXT_SQL_FUNCTION } from '#config/database'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
-import { FOLD_TEXT_SQL_FUNCTION, foldText } from '#services/fold_text'
 import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
 import {
   type MemberResourceFields,

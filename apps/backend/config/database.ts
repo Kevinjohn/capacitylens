@@ -1,7 +1,13 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/lucid'
-import { FOLD_TEXT_SQL_FUNCTION, foldText } from '#services/fold_text'
+import { foldText } from '@capacitylens/shared/lib/strings'
 import env from '#start/env'
+
+/**
+ * The SQL function that applies `foldText` on each database connection, since SQLite's `lower()`
+ * and `LIKE` fold ASCII letters only.
+ */
+export const FOLD_TEXT_SQL_FUNCTION = 'fold_text'
 
 const dbConfig = defineConfig({
   connection: 'sqlite',

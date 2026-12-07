@@ -127,12 +127,23 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
     assert.equal(meta(clamped).currentPage, 1)
     assert.lengthOf(clamped.body().data, 10)
 
-    for (const wildcard of ['%', '_', '\\']) {
-      for (const status of ['active', 'suspended']) {
-        const literal = await list({ status, search: wildcard })
-        literal.assertStatus(200)
-        assert.lengthOf(literal.body().data, 0, `${wildcard} matches only itself`)
-      }
+    // An underscore in an address is matched as itself, not as any one character.
+    const underscoreId = await createIdentity('jean_grey@xavier.example', { name: 'Jean Grey' })
+    await MembershipFactory.merge({
+      scopeId: companyId,
+      userId: underscoreId,
+      role: 'viewer',
+    }).create()
+    for (const [wildcard, matches] of [
+      ['%', []],
+      ['_', [underscoreId]],
+      ['\\', []],
+    ] as const) {
+      const literal = await list({ status: 'active', search: wildcard })
+      literal.assertStatus(200)
+      assert.deepEqual(ids(literal.body().data), [...matches], `${wildcard} matches only itself`)
+      const suspendedLiteral = await list({ status: 'suspended', search: wildcard })
+      assert.lengthOf(suspendedLiteral.body().data, 0)
     }
   })
 

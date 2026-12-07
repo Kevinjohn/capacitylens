@@ -117,3 +117,12 @@ export function cleanText(
   }
   return truncated.trim()
 }
+
+/**
+ * Text with accents removed and letters case-folded, so `Élodie` and `elodie` compare equal, and
+ * so do `Straße` and `STRASSE`. Searches and name orders fold both sides with it.
+ */
+export function foldText(text: string): string {
+  // Upper-casing first expands letters such as ß to the form their capitals take.
+  return text.normalize('NFKD').replaceAll(/\p{M}/gu, '').toUpperCase().toLowerCase()
+}

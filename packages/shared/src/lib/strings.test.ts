@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanText, hasDisallowedChars, MAX_NAME_LENGTH } from './strings.js'
+import { cleanText, foldText, hasDisallowedChars, MAX_NAME_LENGTH } from './strings.js'
 
 // Build numeric fixtures so invisible or ambiguous characters cannot conceal what the test checks.
 // This fixture is the party popper emoji.
@@ -172,5 +172,12 @@ describe('cleanText', () => {
     // "abc def" cut to 4 chars lands mid-whitespace ("abc "); the final .trim()
     // after slice must clean that up, not leave a trailing space.
     expect(cleanText('abc def', { maxLength: 4 })).toBe('abc')
+  })
+})
+
+describe('foldText', () => {
+  it('folds accents and case, including letters whose case changes their length', () => {
+    expect(foldText('Élodie')).toBe(foldText('ELODIE'))
+    expect(foldText('Straße')).toBe(foldText('STRASSE'))
   })
 })
