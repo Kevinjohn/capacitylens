@@ -31,6 +31,22 @@ function resolveResourceStatus({
 }
 
 /** The generated link and unlink mutations, run through TanStack Query. */
+// The page in the cache may no longer hold the member, such as after a page change while the
+// request was in flight; the link the request started from then stands in for the cached one.
+function buildLinkedResourceIds(
+  current: TeamSnapshot,
+  change: { userId: string; requestedFromResourceId: string | null; nextResourceId: string | null }
+): string[] {
+  const entry = current.members.find((item) => item.userId === change.userId)
+  const previousResourceId = entry
+    ? (entry.resourceLink?.resourceId ?? null)
+    : change.requestedFromResourceId
+  const linked = new Set(current.linkedResourceIds)
+  if (previousResourceId !== null) linked.delete(previousResourceId)
+  if (change.nextResourceId !== null) linked.add(change.nextResourceId)
+  return [...linked]
+}
+
 interface ResourceLinkWrites {
   setMemberResourceLink: RouteMutation<'api.member_resource_link.update'>
   clearMemberResourceLink: RouteMutation<'api.member_resource_link.destroy'>
@@ -166,6 +182,11 @@ export function useMemberResourceLinkRequests({
         const patched =
           applyTeamPatch?.((current) => ({
             ...current,
+            linkedResourceIds: buildLinkedResourceIds(current, {
+              userId,
+              requestedFromResourceId: member.resourceLink?.resourceId ?? null,
+              nextResourceId: nextLink?.resourceId ?? null,
+            }),
             members: current.members.map((item) => {
               if (item.userId !== userId) return item
               if (nextLink === null) return { ...item, resourceLink: null }

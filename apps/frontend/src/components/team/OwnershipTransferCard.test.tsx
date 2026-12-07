@@ -13,6 +13,7 @@ import { useStore } from '@/store/useStore'
 import { publishBootstrapCompanySummaries } from '@/auth/useCompanySummaries'
 import { OwnershipTransferCard } from './OwnershipTransferCard'
 import { grantFor, permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
+import { makeTeamPageFields } from '@/test/teamPageFields'
 
 const client = vi.hoisted(() => ({ getTeam: vi.fn(), transferOwnership: vi.fn() }))
 const reproject = vi.hoisted(() => vi.fn(async () => true))
@@ -126,6 +127,7 @@ beforeEach(async () => {
     status: 200,
     value: {
       members: [OWNER, ADMIN, INACTIVE_ADMIN],
+      ...makeTeamPageFields([OWNER, ADMIN, INACTIVE_ADMIN]),
       signInTrackingEnabled: false,
       resourceCandidates: [],
       invites: [],
@@ -261,6 +263,7 @@ describe('OwnershipTransferCard', () => {
       status: 200,
       value: {
         members: [OWNER, ADMIN, REVOKED_ADMIN],
+        ...makeTeamPageFields([OWNER, ADMIN, REVOKED_ADMIN]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],
@@ -281,6 +284,7 @@ describe('OwnershipTransferCard', () => {
       status: 200,
       value: {
         members: [OWNER, INACTIVE_ADMIN, REVOKED_ADMIN],
+        ...makeTeamPageFields([OWNER, INACTIVE_ADMIN, REVOKED_ADMIN]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],

@@ -1,4 +1,5 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import access from '#config/access_control'
 import Resource from '#models/resource'
 
 /** Keeps archived resources identifiable in the member directory. */
@@ -27,6 +28,23 @@ export class MemberResourceDirectoryService {
       resourceId: String(row.id),
       label: String(row.name ?? row.jobTitle),
     }))
+  }
+
+  /** Lists the resources linked to a current member of the company, in id order. */
+  async listLinkedResourceIds(trx: TransactionClientContract, companyId: string) {
+    const rows = await trx
+      .from('account_member_resources as link')
+      .join(`${access.config.membershipsTable} as member`, function () {
+        this.on('member.user_id', '=', 'link.user_id').andOn(
+          'member.scope_id',
+          '=',
+          'link.company_id'
+        )
+      })
+      .where('link.company_id', companyId)
+      .select('link.resource_id')
+      .orderBy('link.resource_id', 'asc')
+    return rows.map((row: { resource_id: unknown }) => String(row.resource_id))
   }
 
   /** Reads a selected set of same-company association fields, keyed by member ID. */

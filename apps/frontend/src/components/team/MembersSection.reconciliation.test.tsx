@@ -15,6 +15,7 @@ import {
   renderSection,
   saveRoleVia,
 } from '@/test/MembersSectionTestKit'
+import { makeTeamPageFields } from '@/test/teamPageFields'
 
 interface RoleFailureCaseInput {
   status: number
@@ -57,6 +58,7 @@ describe('MembersSection — mutation failure reconciliation', () => {
             : jsonResponse({
                 data: {
                   members: ownerAndEditor.map((member) => makeRawMember(member)),
+                  ...makeTeamPageFields(ownerAndEditor.map((member) => makeRawMember(member))),
                   signInTrackingEnabled: false,
                   resourceCandidates: [],
                   invites: [],
@@ -107,6 +109,7 @@ describe('MembersSection — mutation failure reconciliation', () => {
           return jsonResponse({
             data: {
               members: ownerAndEditor.map((member) => makeRawMember(member)),
+              ...makeTeamPageFields(ownerAndEditor.map((member) => makeRawMember(member))),
               signInTrackingEnabled: false,
               resourceCandidates: [],
               invites: [],
@@ -148,6 +151,7 @@ describe('MembersSection — mutation failure reconciliation', () => {
             return jsonResponse({
               data: {
                 members: ownerAndEditor.map((member) => makeRawMember(member)),
+                ...makeTeamPageFields(ownerAndEditor.map((member) => makeRawMember(member))),
                 signInTrackingEnabled: false,
                 resourceCandidates: [],
                 invites: [],

@@ -32,4 +32,4 @@ flowchart TD
 
 See [Check company access](../team/US-TEAM-01-check-access.md#code-flow) for the grant and pending-permission branches.
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L42) · [CurrentAccessCard](../../apps/frontend/src/components/team/TeamAccessView.tsx#L80)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L43) · [CurrentAccessCard](../../apps/frontend/src/components/team/TeamAccessView.tsx#L81)

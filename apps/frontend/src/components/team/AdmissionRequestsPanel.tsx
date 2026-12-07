@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useStore } from '@/store/useStore'
 import { applyTeamSnapshotPatch, teamQueryOptions } from './useTeamDirectory'
+import { useTeamMemberQuery } from './teamMemberQuery'
 
 /**
  * Lists people waiting for admission and lets an Owner or Admin approve or decline each one. Declined
@@ -20,7 +21,11 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   const scope = useQueryScope()
   const queryClient = useQueryClient()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
-  const options = teamQueryOptions(scope, companyId, companyId !== null && !masqueradeActive)
+  const memberQuery = useTeamMemberQuery()
+  const options = teamQueryOptions(scope, companyId, {
+    enabled: companyId !== null && !masqueradeActive,
+    memberQuery,
+  })
   const queryKey = options.queryKey
   const query = useQuery(options)
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())

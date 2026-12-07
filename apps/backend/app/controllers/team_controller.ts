@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { TeamService } from '#services/membership/team_service'
 import { showTeamValidator } from '#validators/team'
 
-/** Returns company members, open invitations and admission requests in one read. */
+/** Returns one page of company members, open invitations and admission requests in one read. */
 @inject()
 export default class TeamController {
   #team: TeamService
@@ -13,7 +13,7 @@ export default class TeamController {
   }
 
   async show({ signIn, request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(showTeamValidator)
-    return serialize(await this.#team.read(signIn, params.companyId))
+    const { params, ...query } = await request.validateUsing(showTeamValidator)
+    return serialize(await this.#team.read(signIn, params.companyId, query))
   }
 }

@@ -133,21 +133,23 @@ test.group('direct member resource association', (group) => {
     response.assertStatus(200)
     const body = response.body().data as {
       members: Array<{ userId: string; resourceLink: null | Record<string, unknown> }>
+      linkedResourceIds: string[]
       resourceCandidates: Array<{ resourceId: string; label: string }>
     }
     assert.deepEqual(
       body.members.map((member) => member.userId),
-      [ownerId, clarkId, dianaId, barbaraId]
+      [ownerId, barbaraId, clarkId, dianaId]
     )
     assert.isNull(body.members[0]!.resourceLink)
-    assert.deepEqual(body.members[1]!.resourceLink, {
+    assert.isNull(body.members[1]!.resourceLink)
+    assert.deepEqual(body.members[2]!.resourceLink, {
       resourceId: 'r-active',
       revision: 'rev-clark',
       resourceName: 'r-active',
       resourceStatus: 'active',
     })
-    assert.equal(body.members[2]!.resourceLink?.resourceStatus, 'archived')
-    assert.isNull(body.members[3]!.resourceLink)
+    assert.equal(body.members[3]!.resourceLink?.resourceStatus, 'archived')
+    assert.deepEqual(body.linkedResourceIds, ['r-active', 'r-archived'])
     assert.sameDeepMembers(body.resourceCandidates, [{ resourceId: 'r-active', label: 'r-active' }])
     assert.notInclude(JSON.stringify(body), 'r-stark')
   })

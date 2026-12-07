@@ -18,6 +18,7 @@ import type { TeamMember } from '@/account/teamAccessTypes'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
 import { MembersSection } from '@/components/team/MembersSection'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 interface ConfirmMemberActionInput {
   user: User
@@ -85,7 +86,7 @@ export function mockApi(
       if ('status' in members) return jsonResponse({}, members.status)
       const actorRole = members.find((member) => member.isSelf)?.role ?? 'owner'
       return jsonResponse({
-        data: {
+        data: withTeamPageFields({
           signInTrackingEnabled: members.some((member) => member.signInConfirmed !== undefined),
           members: members.map((member) => makeRawMember(member, actorRole)),
           resourceCandidates: useStore
@@ -97,7 +98,7 @@ export function mockApi(
             })),
           invites: [],
           admissionRequests: [],
-        },
+        }),
       })
     },
     'GET /api/v1/companies': () => {
@@ -141,7 +142,7 @@ export function makeSignInTrackingApi(): ApiFetchMock {
     if (endpoint.endsWith('/team') && request.method === 'GET') {
       // Compute signInConfirmed from the live tracking setting so the response tests opt-in changes rather than a fixed per-member value.
       return jsonResponse({
-        data: {
+        data: withTeamPageFields({
           signInTrackingEnabled: trackingEnabled,
           members: members.map((member) => ({
             status: 'active',
@@ -157,7 +158,7 @@ export function makeSignInTrackingApi(): ApiFetchMock {
           resourceCandidates: [],
           invites: [],
           admissionRequests: [],
-        },
+        }),
       })
     }
     return new Response(null, { status: 204 })

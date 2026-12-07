@@ -7,14 +7,21 @@ import { requestApi, requestMutation } from '@/api/queryClient'
 import type { RouteMutation } from '@/api/queryClient'
 import { readApiFailure } from '@/api/productHttpError'
 import { readOperationResult, readResult } from './accessResult'
+import { buildTeamReadQuery } from './teamReadQuery'
 import type { TeamAccessResult } from './accessResult'
-import type { AdmissionRequest, TeamInvitation, TeamSnapshot } from './teamAccessTypes'
+import type {
+  AdmissionRequest,
+  TeamInvitation,
+  TeamMemberQuery,
+  TeamSnapshot,
+} from './teamAccessTypes'
 
 export { resolveRefusalMessage, type TeamAccessResult } from './accessResult'
 export type {
   TeamMember,
   TeamDirectory,
   TeamInvitation,
+  TeamMemberQuery,
   AdmissionRequest,
   TeamSnapshot,
 } from './teamAccessTypes'
@@ -43,13 +50,22 @@ function toInvitation({
  * route's `useMutation(api.<route>.mutationOptions())` and reads the answer.
  */
 export const teamAccessApi = {
-  async getTeam(companyId: string, signal?: AbortSignal): Promise<TeamAccessResult<TeamSnapshot>> {
+  async getTeam(
+    companyId: string,
+    options: { signal?: AbortSignal; memberQuery?: TeamMemberQuery | undefined } = {}
+  ): Promise<TeamAccessResult<TeamSnapshot>> {
+    const query = buildTeamReadQuery(options.memberQuery)
     const result = await requestApi('api.team.show', {
       params: { companyId },
-      ...withSignal(signal),
+      ...(Object.keys(query).length > 0 ? { query } : {}),
+      ...withSignal(options.signal),
     })
     return readResult(result, ({ data }) => ({
       members: data.members,
+      memberPages: data.memberPages,
+      viewerRole: data.viewerRole,
+      linkedResourceIds: data.linkedResourceIds,
+      ownershipCandidates: data.ownershipCandidates,
       signInTrackingEnabled: data.signInTrackingEnabled,
       resourceCandidates: data.resourceCandidates,
       invites: data.invites.flatMap(toInvitation),

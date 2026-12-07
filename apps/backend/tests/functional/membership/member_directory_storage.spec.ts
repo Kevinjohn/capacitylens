@@ -177,7 +177,10 @@ test.group('member directory malformed storage', (group) => {
       await assert.rejects(
         () =>
           db.transaction((trx) =>
-            memberDirectory.read(trx, directoryCompanyId, { actorId: ownerId, role: 'owner' })
+            memberDirectory.read(trx, {
+              companyId: directoryCompanyId,
+              actor: { actorId: ownerId, role: 'owner' },
+            })
           ),
         Error,
         new RegExp('^' + corruption.checkMessage.replace('.', '\\.') + '$'),

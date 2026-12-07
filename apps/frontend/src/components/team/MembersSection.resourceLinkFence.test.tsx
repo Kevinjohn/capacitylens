@@ -13,6 +13,7 @@ import {
   waitForMemberRow,
 } from '@/test/MembersSectionTestKit'
 import type { User } from '@/test/MembersSectionTestKit'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 type MembersRead = Awaited<ReturnType<typeof teamAccessApi.getTeam>>
 type LinkWrite = Awaited<ReturnType<typeof teamAccessApi.setMemberResourceLink>>
@@ -53,7 +54,7 @@ function makeRead(
     links.sam === undefined
       ? []
       : [{ ...makeMember('sam', 'Bruce Banner', links.sam), status: 'suspended' as const }]
-  const value: TeamSnapshot = {
+  const value: TeamSnapshot = withTeamPageFields({
     signInTrackingEnabled: false,
     resourceCandidates: [
       { resourceId: 'r-bruce', label: 'Bruce Wayne' },
@@ -67,7 +68,7 @@ function makeRead(
     ],
     invites: [],
     admissionRequests: [],
-  }
+  })
   return { kind: 'ok', status: 200, value }
 }
 

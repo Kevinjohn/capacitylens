@@ -27,9 +27,9 @@ export default class MembersController {
   }
 
   async index({ signIn, request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(listMembersValidator)
+    const { params, ...query } = await request.validateUsing(listMembersValidator)
     const directory = await this.#currentActor.withActor(signIn, (context) =>
-      this.#memberDirectory.readManaged(context, params.companyId)
+      this.#memberDirectory.readManaged(context, params.companyId, query)
     )
     return serialize(directory)
   }

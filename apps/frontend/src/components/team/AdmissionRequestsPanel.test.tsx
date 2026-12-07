@@ -6,6 +6,7 @@ import type { AdmissionRequest, TeamSnapshot } from '@/account/teamAccessApi'
 import { QueryClient } from '@tanstack/react-query'
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
 import { teamQueryKey } from './useTeamDirectory'
+import { makeTeamPageFields } from '@/test/teamPageFields'
 
 const pendingRequest: AdmissionRequest = {
   userId: 'u1',
@@ -18,6 +19,7 @@ const pendingRequest: AdmissionRequest = {
 function teamPayload(admissionRequests: AdmissionRequest[]): TeamSnapshot {
   return {
     members: [],
+    ...makeTeamPageFields([]),
     signInTrackingEnabled: false,
     resourceCandidates: [],
     invites: [],

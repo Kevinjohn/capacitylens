@@ -20,41 +20,35 @@ function member({
 }
 
 describe('member directory presentation', () => {
-  it('orders active and inactive members by role, name, then stable id', () => {
+  it('splits a server page into active and inactive rows in the order the server sent', () => {
     const result = buildMemberDirectoryPresentation(
       [
-        member({ userId: 'viewer', role: 'viewer', name: 'Bruce Wayne' }),
-        member({ userId: 'editor-z', role: 'editor', name: 'Clark Kent' }),
-        member({ userId: 'admin-b', role: 'admin', name: 'Alfred Pennyworth' }),
         member({ userId: 'owner', role: 'owner', name: 'Lucius Fox' }),
-        member({ userId: 'admin-a', role: 'admin', name: 'Alfred Pennyworth' }),
+        member({ userId: 'viewer', role: 'viewer', name: 'Bruce Wayne' }),
         member({
           userId: 'inactive-viewer',
           role: 'viewer',
           name: 'Diana Prince',
           status: 'suspended',
         }),
-        member({
-          userId: 'inactive-owner',
-          role: 'owner',
-          name: 'Thomas Wayne',
-          status: 'suspended',
-        }),
+        member({ userId: 'admin', role: 'admin', name: 'Alfred Pennyworth' }),
       ],
-      []
+      [],
+      'admin'
     )
 
-    expect(result.activeMembers?.map(({ userId }) => userId)).toEqual([
-      'owner',
-      'admin-a',
-      'admin-b',
-      'editor-z',
-      'viewer',
-    ])
-    expect(result.inactiveMembers.map(({ userId }) => userId)).toEqual([
-      'inactive-owner',
-      'inactive-viewer',
-    ])
+    expect(result.activeMembers?.map(({ userId }) => userId)).toEqual(['owner', 'viewer', 'admin'])
+    expect(result.inactiveMembers.map(({ userId }) => userId)).toEqual(['inactive-viewer'])
+  })
+
+  it('takes the reader role from the server, not from a row on the page', () => {
+    const offPage = buildMemberDirectoryPresentation(
+      [member({ userId: 'viewer', role: 'viewer', name: 'Bruce Wayne' })],
+      [],
+      'admin'
+    )
+    expect(offPage.myRole).toBe('admin')
+    expect(buildMemberDirectoryPresentation(null, [], undefined).activeMembers).toBeNull()
   })
 
   it('orders invitations by role, email, creation time, then id', () => {

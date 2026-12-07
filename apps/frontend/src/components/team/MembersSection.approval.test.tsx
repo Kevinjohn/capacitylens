@@ -23,6 +23,7 @@ import {
 import type { RawMember } from '@/test/MembersSectionTestKit'
 import { MembersSection } from './MembersSection'
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 beforeEach(async () => {
   await resetStoreWithCompany()
@@ -43,7 +44,7 @@ function statefulApi(member: RawMember) {
   return fakeApiFetch((path, request) => {
     if (request.method === 'GET' && path.endsWith('/team')) {
       return jsonResponse({
-        data: {
+        data: withTeamPageFields({
           signInTrackingEnabled: false,
           members: [
             makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
@@ -52,7 +53,7 @@ function statefulApi(member: RawMember) {
           resourceCandidates: [],
           invites: [],
           admissionRequests: [],
-        },
+        }),
       })
     }
     if (request.method === 'POST' && path === decisionPath(current.userId)) {

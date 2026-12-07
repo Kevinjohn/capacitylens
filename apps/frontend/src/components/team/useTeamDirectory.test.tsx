@@ -11,11 +11,12 @@ import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
 import { makeAuthValue } from '@/test/MembersSectionTestKit'
 import { teamQueryKey, useTeamDirectory } from './useTeamDirectory'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 type TeamRead = Awaited<ReturnType<typeof teamAccessApi.getTeam>>
 
 function makeTeam(resourceLink: { resourceId: string; revision: string } | null): TeamSnapshot {
-  return {
+  return withTeamPageFields({
     signInTrackingEnabled: false,
     resourceCandidates: [{ resourceId: 'r-bruce', label: 'Bruce Wayne' }],
     members: [
@@ -39,7 +40,7 @@ function makeTeam(resourceLink: { resourceId: string; revision: string } | null)
     ],
     invites: [],
     admissionRequests: [],
-  }
+  })
 }
 
 // Resolves the first team read at once and holds every later read until the test settles it.

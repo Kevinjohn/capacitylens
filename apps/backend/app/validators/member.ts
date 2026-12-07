@@ -11,7 +11,21 @@ import {
 const companyParams = () => vine.object({ companyId: companyIdParam() })
 const memberParams = () => vine.object({ companyId: companyIdParam(), userId: userIdParam() })
 
-export const listMembersValidator = vine.create({ params: companyParams() })
+/**
+ * The member directory's page and search fields, shared by the members list and the Team & access
+ * read. A query string carries strings, so the page numbers are converted rather than strict.
+ */
+export const memberDirectoryQueryFields = () => ({
+  search: vine.string().trim().maxLength(200).optional(),
+  activePage: vine.number().min(1).max(100_000).withoutDecimals().optional(),
+  inactivePage: vine.number().min(1).max(100_000).withoutDecimals().optional(),
+})
+
+/** Validates the company and the directory page and search on the members list. */
+export const listMembersValidator = vine.create({
+  ...memberDirectoryQueryFields(),
+  params: companyParams(),
+})
 
 export const updateMemberTrackingValidator = vine.create(
   vine

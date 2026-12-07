@@ -19,6 +19,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { m } from '@/i18n'
+import { TeamMemberQueryProvider } from './TeamMemberQueryProvider'
 
 interface PermissionRow {
   label: string
@@ -156,6 +157,9 @@ export function TeamAccessView() {
   const role = useRole()
   const permissionStatus = usePermissionStatus()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
+  const masqueradeGeneration = useStore((state) =>
+    state.masquerade.kind === 'inactive' ? 0 : state.masquerade.generation
+  )
   const resolvedRole = permissionStatus === 'resolved' ? role : null
   const effectiveRole: Role | null = resolvedRole
   const grant = useAccessGrant()
@@ -171,36 +175,41 @@ export function TeamAccessView() {
     ? m.notice_masquerade_read_only()
     : resolveAccessSummary(accessCopyInput)
 
+  // Each user, company and view-as generation starts the member directory on its first page.
+  const memberQueryScope = JSON.stringify([user?.id ?? null, activeCompanyId, masqueradeGeneration])
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-6">
-      <header>
-        <h1 className="text-xl font-semibold text-ink">{m.access_title()}</h1>
-      </header>
+    <TeamMemberQueryProvider key={memberQueryScope}>
+      <div className="mx-auto flex max-w-4xl flex-col gap-5 p-6">
+        <header>
+          <h1 className="text-xl font-semibold text-ink">{m.access_title()}</h1>
+        </header>
 
-      <CurrentAccessCard
-        accessLabel={accessLabel}
-        accessSummary={accessSummary}
-        effectiveRole={effectiveRole}
-        grant={grant}
-      />
-
-      {/* Resolve permission before mounting: lower roles must not issue privileged directory reads
-          merely by visiting this page. */}
-      <AccessManagement
-        masqueradeActive={masqueradeActive}
-        mayManage={mayManage}
-        permissionStatus={permissionStatus}
-      />
-
-      {!masqueradeActive && isOwnerOrAdmin(resolvedRole) && (
-        <AdmissionRequestsPanel
-          key={JSON.stringify([activeCompanyId, user?.id])}
-          companyId={activeCompanyId}
+        <CurrentAccessCard
+          accessLabel={accessLabel}
+          accessSummary={accessSummary}
+          effectiveRole={effectiveRole}
+          grant={grant}
         />
-      )}
 
-      {/* Ownership changes remain an online action of the real Owner, never the masqueraded target. */}
-      {!masqueradeActive && mayTransferOwnership && <OwnershipTransferCard />}
-    </div>
+        {/* Resolve permission before mounting: lower roles must not issue privileged directory reads
+          merely by visiting this page. */}
+        <AccessManagement
+          masqueradeActive={masqueradeActive}
+          mayManage={mayManage}
+          permissionStatus={permissionStatus}
+        />
+
+        {!masqueradeActive && isOwnerOrAdmin(resolvedRole) && (
+          <AdmissionRequestsPanel
+            key={JSON.stringify([activeCompanyId, user?.id])}
+            companyId={activeCompanyId}
+          />
+        )}
+
+        {/* Ownership changes remain an online action of the real Owner, never the masqueraded target. */}
+        {!masqueradeActive && mayTransferOwnership && <OwnershipTransferCard />}
+      </div>
+    </TeamMemberQueryProvider>
   )
 }

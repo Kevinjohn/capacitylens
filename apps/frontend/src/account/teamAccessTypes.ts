@@ -7,11 +7,24 @@ type TeamReadResponse = Route.Response<'api.team.show'>['data']
 /** A company member and the resource-link state shown in team access. */
 export type TeamMember = TeamReadResponse['members'][number]
 
-/** Members, sign-in tracking state, and resource candidates for a company. */
+/** One page of members, its position, sign-in tracking state, and resource candidates. */
 export type TeamDirectory = Pick<
   TeamReadResponse,
-  'members' | 'signInTrackingEnabled' | 'resourceCandidates'
+  | 'members'
+  | 'memberPages'
+  | 'viewerRole'
+  | 'linkedResourceIds'
+  | 'ownershipCandidates'
+  | 'signInTrackingEnabled'
+  | 'resourceCandidates'
 >
+
+/** Which member page of each section the Team & access read returns, and the search text. */
+export interface TeamMemberQuery {
+  search: string
+  activePage: number
+  inactivePage: number
+}
 
 /** A pending invitation for one address. */
 export interface TeamInvitation {

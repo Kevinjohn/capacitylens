@@ -26,6 +26,7 @@ import {
   requireValue,
 } from '@/test/MembersSectionTestKit'
 import type { RawMember } from '@/test/MembersSectionTestKit'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 const companyTransitionMocks = vi.hoisted(() => ({
   startMasquerade: vi.fn(async () => true),
@@ -496,7 +497,7 @@ describe('MembersSection — member lifecycle', () => {
       {
         'GET /team': () =>
           jsonResponse({
-            data: {
+            data: withTeamPageFields({
               signInTrackingEnabled: false,
               members: [
                 makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
@@ -517,7 +518,7 @@ describe('MembersSection — member lifecycle', () => {
               resourceCandidates: [{ resourceId: resource.id, label: 'Bruce Wayne' }],
               invites: [],
               admissionRequests: [],
-            },
+            }),
           }),
         'PUT /members/ed/resource-link': () => {
           linked = true
@@ -609,7 +610,7 @@ describe('MembersSection — member lifecycle', () => {
       {
         'GET /team': () =>
           jsonResponse({
-            data: {
+            data: withTeamPageFields({
               signInTrackingEnabled: false,
               members: [
                 makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
@@ -632,7 +633,7 @@ describe('MembersSection — member lifecycle', () => {
               ],
               invites: [],
               admissionRequests: [],
-            },
+            }),
           }),
       }
     )

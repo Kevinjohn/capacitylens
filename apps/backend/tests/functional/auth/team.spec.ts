@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { ResourceFactory } from '#database/factories/resource_factory'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -238,5 +239,190 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     const refused = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
     refused.assertStatus(409)
     assert.equal(firstError(refused).code, 'E_MULTIPLE_COMPANIES')
+  })
+})
+
+test.group('GET /api/v1/companies/:companyId/team member pages', (group) => {
+  const companyId = 'a-studio'
+  const ownerEmail = 'bruce.wayne@wayne.example'
+
+  group.setup(() => freshDatabase())
+  group.each.setup(async () => {
+    await resetState(false)
+    await clearIdentities()
+    await limiter.clear()
+  })
+
+  interface PagedMember {
+    userId: string
+    name: string | null
+    role: string
+    status: string
+  }
+
+  // Twenty-nine editors named Editor 01 to Editor 29, so the active section spans two pages.
+  async function seedLargeCompany() {
+    const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
+    const owner = await User.findOrFail(ownerId)
+    const adminId = await createIdentity('zatanna.zatara@wayne.example', { name: 'Zatanna Zatara' })
+    await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
+    const editorIds: string[] = []
+    for (let index = 1; index <= 28; index++) {
+      const label = String(index).padStart(2, '0')
+      const editorId = await createIdentity(`editor.${label}@wayne.example`, {
+        name: `Editor ${label}`,
+      })
+      await MembershipFactory.merge({
+        scopeId: companyId,
+        userId: editorId,
+        role: 'editor',
+      }).create()
+      editorIds.push(editorId)
+    }
+    const suspendedId = await createIdentity('jason.todd@wayne.example', { name: 'Jason Todd' })
+    await MembershipFactory.merge({
+      scopeId: companyId,
+      userId: suspendedId,
+      role: 'viewer',
+      status: 'suspended',
+    }).create()
+    return { owner, ownerId, adminId, editorIds, suspendedId }
+  }
+
+  test('pages each section by role, then name, then id, and clamps a page past the end', async ({
+    client,
+    assert,
+  }) => {
+    const { owner, ownerId, adminId, editorIds, suspendedId } = await seedLargeCompany()
+    const read = (query: Record<string, string>) =>
+      signedInAs(client.visit('api.team.show', { companyId }).qs(query), owner).send()
+
+    const first = await read({})
+    first.assertStatus(200)
+    const firstBody = first.body().data
+    assert.deepEqual(firstBody.memberPages, {
+      active: { currentPage: 1, perPage: 25, total: 30 },
+      inactive: { currentPage: 1, perPage: 25, total: 1 },
+    })
+    assert.deepEqual(
+      firstBody.members.map((member: PagedMember) => member.userId),
+      [ownerId, adminId, ...editorIds.slice(0, 23), suspendedId]
+    )
+    assert.equal(firstBody.viewerRole, 'owner')
+
+    const second = await read({ activePage: '2' })
+    second.assertStatus(200)
+    assert.deepEqual(second.body().data.memberPages.active, {
+      currentPage: 2,
+      perPage: 25,
+      total: 30,
+    })
+    assert.deepEqual(
+      second.body().data.members.map((member: PagedMember) => member.userId),
+      [...editorIds.slice(23), suspendedId]
+    )
+
+    const pastEnd = await read({ activePage: '9', inactivePage: '4' })
+    pastEnd.assertStatus(200)
+    assert.deepEqual(pastEnd.body().data.memberPages, {
+      active: { currentPage: 2, perPage: 25, total: 30 },
+      inactive: { currentPage: 1, perPage: 25, total: 1 },
+    })
+    assert.deepEqual(pastEnd.body().data.members, second.body().data.members)
+  })
+
+  test('searches names and emails without case and treats wildcards as text', async ({
+    client,
+    assert,
+  }) => {
+    const { owner, editorIds, suspendedId } = await seedLargeCompany()
+    const read = (search: string, activePage?: string) =>
+      signedInAs(
+        client
+          .visit('api.team.show', { companyId })
+          .qs(activePage ? { search, activePage } : { search }),
+        owner
+      ).send()
+
+    const byName = await read('  editor 1')
+    byName.assertStatus(200)
+    assert.deepEqual(
+      byName.body().data.members.map((member: PagedMember) => member.userId),
+      editorIds.slice(9, 19)
+    )
+    assert.deepEqual(byName.body().data.memberPages, {
+      active: { currentPage: 1, perPage: 25, total: 10 },
+      inactive: { currentPage: 1, perPage: 25, total: 0 },
+    })
+
+    const byEmail = await read('JASON.TODD@')
+    assert.deepEqual(
+      byEmail.body().data.members.map((member: PagedMember) => member.userId),
+      [suspendedId]
+    )
+    assert.equal(byEmail.body().data.memberPages.active.total, 0)
+
+    // A search narrows the section before its page is chosen, so page 2 of ten clamps to page 1.
+    const clamped = await read('editor 1', '2')
+    assert.equal(clamped.body().data.memberPages.active.currentPage, 1)
+    assert.lengthOf(clamped.body().data.members, 10)
+
+    for (const wildcard of ['%', '_', '\\']) {
+      const literal = await read(wildcard)
+      literal.assertStatus(200)
+      assert.lengthOf(literal.body().data.members, 0, `${wildcard} matches only itself`)
+    }
+  })
+
+  test('returns off-page links, the reader role and every ownership candidate', async ({
+    client,
+    assert,
+  }) => {
+    const { owner, adminId, editorIds } = await seedLargeCompany()
+    const resource = await ResourceFactory.merge({
+      companyId,
+      name: 'Dick Grayson',
+      kind: 'person',
+    }).create()
+    const lastEditorId = editorIds.at(-1) as string
+    await MemberResourceFactory.merge({
+      companyId,
+      userId: lastEditorId,
+      resourceId: resource.id,
+      revision: 'test',
+    }).create()
+
+    const response = await signedInAs(
+      client.visit('api.team.show', { companyId }).qs({ search: 'Editor 01' }),
+      owner
+    ).send()
+    response.assertStatus(200)
+    const body = response.body().data
+    assert.notInclude(
+      body.members.map((member: PagedMember) => member.userId),
+      lastEditorId
+    )
+    assert.deepEqual(body.linkedResourceIds, [resource.id])
+    assert.deepEqual(
+      body.ownershipCandidates.map((member: PagedMember) => member.userId),
+      [adminId]
+    )
+    assert.equal(body.viewerRole, 'owner')
+  })
+
+  test('refuses a page below one and an overlong search before reading', async ({ client }) => {
+    const { owner } = await seedLargeCompany()
+    for (const query of [
+      { activePage: '0' },
+      { inactivePage: '1.5' },
+      { search: 'x'.repeat(201) },
+    ]) {
+      const refused = await signedInAs(
+        client.visit('api.team.show', { companyId }).qs(query),
+        owner
+      ).send()
+      refused.assertStatus(422)
+    }
   })
 })

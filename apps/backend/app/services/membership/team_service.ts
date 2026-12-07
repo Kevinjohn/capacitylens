@@ -10,6 +10,7 @@ import { CurrentActorService, type RequestSignIn } from '#services/auth/current_
 import { InstallationCompanyService } from '#services/installation_company_service'
 import {
   type MemberDirectory,
+  type MemberDirectoryQuery,
   MemberDirectoryService,
 } from '#services/membership/member_directory_service'
 
@@ -48,9 +49,14 @@ export class TeamService {
   /**
    * Authorizes the caller for member and invitation management on the installation company and
    * reads members, open invitations and admission requests sequentially across the package
-   * boundaries so SQLite's single-connection pool never sees nested transactions.
+   * boundaries so SQLite's single-connection pool never sees nested transactions. `query` picks
+   * the member page and search; invitations and admission requests are always complete.
    */
-  async read(signIn: RequestSignIn, companyId: string): Promise<TeamRead> {
+  async read(
+    signIn: RequestSignIn,
+    companyId: string,
+    query: MemberDirectoryQuery = {}
+  ): Promise<TeamRead> {
     const current = await signIn.session.current()
     const { actorId, directory } = await this.#currentActor.withActor(
       signIn,
@@ -67,7 +73,11 @@ export class TeamService {
         if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
           throw new NotFoundException('Company not found.')
         }
-        const memberDirectory = await this.#memberDirectory.read(trx, companyId, authorized)
+        const memberDirectory = await this.#memberDirectory.read(trx, {
+          companyId,
+          actor: authorized,
+          query,
+        })
         return { actorId: authorized.actorId, directory: memberDirectory }
       }
     )

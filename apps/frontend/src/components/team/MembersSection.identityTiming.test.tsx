@@ -12,6 +12,7 @@ import { MembersSection } from './MembersSection'
 import { fakeApiFetch, mockApi, makeRawMember } from '@/test/MembersSectionTestKit'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import { createDeferred } from '@/test/createDeferred'
+import { withTeamPageFields } from '@/test/teamPageFields'
 function CurrentUser() {
   return <span data-testid="user">{useAuth().user?.id}</span>
 }
@@ -86,7 +87,7 @@ afterEach(() => {
 })
 function directory() {
   return jsonResponse({
-    data: {
+    data: withTeamPageFields({
       members: [
         makeRawMember({ userId: currentUserId, role: 'owner', isSelf: true }),
         makeRawMember({ userId: 'clark', role: 'editor', name: 'Clark Kent' }),
@@ -103,7 +104,7 @@ function directory() {
         },
       ],
       admissionRequests: [],
-    },
+    }),
   })
 }
 function renderMembers() {

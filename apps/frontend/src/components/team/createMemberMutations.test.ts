@@ -4,6 +4,7 @@ import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamMember, TeamSnapshot } from '@/account/teamAccessApi'
 import { createMemberMutations } from './createMemberMutations'
 import type { MemberMutationDependencies } from './createMemberMutations'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 function makeMember(overrides: Partial<TeamMember> & { userId: string }): TeamMember {
   return {
@@ -24,7 +25,7 @@ function makeMember(overrides: Partial<TeamMember> & { userId: string }): TeamMe
 }
 
 function makeSnapshot(overrides: Partial<TeamSnapshot> = {}): TeamSnapshot {
-  return {
+  return withTeamPageFields({
     members: [
       makeMember({
         userId: 'owner',
@@ -40,7 +41,7 @@ function makeSnapshot(overrides: Partial<TeamSnapshot> = {}): TeamSnapshot {
     invites: [],
     admissionRequests: [],
     ...overrides,
-  }
+  })
 }
 
 const unusedMutation = () => {

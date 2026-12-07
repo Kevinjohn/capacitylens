@@ -5,11 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ListPagination } from '@/components/common/ListPagination'
+import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSearch'
 import { InviteMemberPanel } from './InviteMemberPanel'
 import { MemberConfirmations } from './MemberConfirmations'
 import { MemberRow } from './MemberRow'
 import { useMembersOrchestration } from './useMembersOrchestration'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember, TeamSnapshot } from '@/account/teamAccessApi'
 
 // Member controls require an authoritative Owner/Admin directory read, while server authorization remains independent. Fresh invitation secrets are displayed once and never read back.
 
@@ -117,12 +119,16 @@ type MemberTableDependencies = Pick<
 type DirectoryDependencies = MemberTableDependencies &
   Pick<
     MembersOrchestration,
-    'activeMembers' | 'inactiveMembers' | 'inactiveOpen' | 'setInactiveOpen'
+    'activeMembers' | 'inactiveMembers' | 'inactiveOpen' | 'setInactiveOpen' | 'memberQuery'
   >
 type MembersDirectoryDependencies = DirectoryDependencies &
   Pick<
     MembersOrchestration,
-    'directory' | 'mayManageSignInTracking' | 'changeSignInTracking' | 'reload'
+    | 'directory'
+    | 'mayManageSignInTracking'
+    | 'changeSignInTracking'
+    | 'reload'
+    | 'showingPreviousPage'
   >
 
 function MembersErrorCard({
@@ -155,18 +161,14 @@ function MembersTable({
   rows,
   testId,
   memberActions,
-  allMembers,
+  linkedResourceIds,
 }: {
   rows: TeamMember[]
   testId: string
   memberActions: MemberTableDependencies
-  allMembers: TeamMember[]
+  /** Every resource linked to a member on any page, so a row offers only unlinked people. */
+  linkedResourceIds: ReadonlySet<string>
 }) {
-  const linkedResourceIds = new Set(
-    allMembers.flatMap((candidate) =>
-      candidate.resourceLink ? [candidate.resourceLink.resourceId] : []
-    )
-  )
   return (
     <div className="overflow-x-auto rounded-md border bg-card">
       <table className="w-full text-sm" data-testid={testId}>
@@ -215,24 +217,43 @@ function MembersTable({
 
 function MemberDirectory({
   directory,
-  members,
+  snapshot,
 }: {
   directory: DirectoryDependencies
-  members: TeamMember[]
+  snapshot: Pick<TeamSnapshot, 'memberPages' | 'linkedResourceIds'>
 }) {
+  const { active, inactive } = snapshot.memberPages
+  const { query, clearSearch, setActivePage, setInactivePage } = directory.memberQuery
+  const linkedResourceIds = new Set(snapshot.linkedResourceIds)
   let activeContent = null
-  if (members.length === 0) {
+  if (query.search !== '' && active.total === 0) {
+    activeContent = (
+      <ListSearchNoMatches onClear={clearSearch}>
+        {m.settings_members_no_matches({ query: query.search })}
+      </ListSearchNoMatches>
+    )
+  } else if (active.total === 0 && inactive.total === 0) {
     activeContent = (
       <p className="py-2 text-sm text-muted-foreground">{m.settings_members_empty()}</p>
     )
-  } else if (directory.activeMembers) {
+  } else if (directory.activeMembers && directory.activeMembers.length > 0) {
     activeContent = (
-      <MembersTable
-        rows={directory.activeMembers}
-        testId="members-table"
-        memberActions={directory}
-        allMembers={members}
-      />
+      <>
+        <MembersTable
+          rows={directory.activeMembers}
+          testId="members-table"
+          memberActions={directory}
+          linkedResourceIds={linkedResourceIds}
+        />
+        <ListPagination
+          kind="total"
+          currentPage={active.currentPage}
+          total={active.total}
+          pageSize={active.perPage}
+          onPageChange={setActivePage}
+          label={m.settings_members_pages_active()}
+        />
+      </>
     )
   }
   let disclosureIcon = <ChevronRight data-icon="inline-start" />
@@ -240,7 +261,7 @@ function MemberDirectory({
   return (
     <>
       {activeContent}
-      {directory.inactiveMembers.length > 0 && (
+      {inactive.total > 0 && (
         <section className="flex flex-col gap-2">
           <button
             type="button"
@@ -251,15 +272,23 @@ function MemberDirectory({
             onClick={() => directory.setInactiveOpen((open) => !open)}
           >
             {disclosureIcon}
-            {m.settings_members_inactive_group({ count: directory.inactiveMembers.length })}
+            {m.settings_members_inactive_group({ count: inactive.total })}
           </button>
           {directory.inactiveOpen && (
-            <div id="members-inactive">
+            <div id="members-inactive" className="flex flex-col gap-2">
               <MembersTable
                 rows={directory.inactiveMembers}
                 testId="members-inactive-table"
                 memberActions={directory}
-                allMembers={members}
+                linkedResourceIds={linkedResourceIds}
+              />
+              <ListPagination
+                kind="total"
+                currentPage={inactive.currentPage}
+                total={inactive.total}
+                pageSize={inactive.perPage}
+                onPageChange={setInactivePage}
+                label={m.settings_members_pages_inactive()}
               />
             </div>
           )}
@@ -283,11 +312,21 @@ function MembersDirectorySection({
         ? members.directory.content.snapshot
         : null
   if (!snapshot) return null
-  const { members: memberRows } = snapshot
+  const { memberQuery } = members
   return (
-    <section data-testid="members-section" aria-busy={members.busy} className="flex flex-col gap-4">
-      <header className="flex flex-col gap-2">
+    <section
+      data-testid="members-section"
+      aria-busy={members.busy || members.showingPreviousPage}
+      className="flex flex-col gap-4"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">{m.settings_members_heading()}</h2>
+        <ListSearchInput
+          value={memberQuery.searchInput}
+          onValueChange={memberQuery.setSearchInput}
+          label={m.settings_members_search_label()}
+          placeholder={m.settings_members_search_placeholder()}
+        />
       </header>
       <div className="flex flex-col gap-4">
         <p
@@ -309,7 +348,7 @@ function MembersDirectorySection({
             </Button>
           </div>
         )}
-        <MemberDirectory directory={members} members={memberRows} />
+        <MemberDirectory directory={members} snapshot={snapshot} />
       </div>
     </section>
   )

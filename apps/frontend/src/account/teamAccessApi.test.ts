@@ -24,6 +24,7 @@ import type { MutationObserverOptions } from '@tanstack/react-query'
 import { api, queryClient } from '@/api/queryClient'
 import { resolveRefusalMessage, teamAccessApi } from './teamAccessApi'
 import type { FetchRequest } from '@/test/fetchRequests'
+import { makeTeamPageFields, withTeamPageFields } from '@/test/teamPageFields'
 
 /** Runs a generated route mutation as `useMutation(...).mutateAsync` does. */
 function mutation<Data, Failure, Variables>(
@@ -193,18 +194,20 @@ describe('teamAccessApi combined team read', () => {
   it('keeps only invitable roles with their dates and names each invitation by a string id', async () => {
     const row = { expiresAt: '2026-08-27T10:00:00.000Z', createdAt: '2026-07-27T10:00:00.000Z' }
     mocks.reply.mockReturnValue(
-      json({
-        members: [],
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-        invites: [
-          { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
-          { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
-          { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
-          { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
-        ],
-        admissionRequests: [],
-      })
+      json(
+        withTeamPageFields({
+          members: [],
+          signInTrackingEnabled: false,
+          resourceCandidates: [],
+          invites: [
+            { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
+            { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
+            { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
+            { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
+          ],
+          admissionRequests: [],
+        })
+      )
     )
 
     await expect(teamAccessApi.getTeam('company-1')).resolves.toEqual({
@@ -212,6 +215,7 @@ describe('teamAccessApi combined team read', () => {
       status: 200,
       value: {
         members: [],
+        ...makeTeamPageFields([]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [{ ...row, id: '1', role: 'viewer', preauthEmail: 'selina@wayne.test' }],
@@ -315,6 +319,7 @@ describe('teamAccessApi routes', () => {
     mocks.reply.mockImplementation(() =>
       json({
         members: [],
+        ...makeTeamPageFields([]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],
@@ -445,6 +450,7 @@ describe('teamAccessApi admission requests', () => {
     mocks.reply.mockReturnValue(
       json({
         members: [],
+        ...makeTeamPageFields([]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],
@@ -472,6 +478,7 @@ describe('teamAccessApi admission requests', () => {
       status: 200,
       value: {
         members: [],
+        ...makeTeamPageFields([]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],
@@ -501,6 +508,7 @@ describe('teamAccessApi admission requests', () => {
       controller.abort()
       return json({
         members: [],
+        ...makeTeamPageFields([]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],
@@ -508,7 +516,9 @@ describe('teamAccessApi admission requests', () => {
       })
     })
 
-    await expect(teamAccessApi.getTeam('company-1', controller.signal)).resolves.toMatchObject({
+    await expect(
+      teamAccessApi.getTeam('company-1', { signal: controller.signal })
+    ).resolves.toMatchObject({
       kind: 'ok',
     })
     const requests = await mocks.requests.read()

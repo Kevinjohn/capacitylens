@@ -4,10 +4,12 @@ import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
+import { buildTeamReadQuery } from '@/account/teamReadQuery'
 import type {
   TeamAccessResult,
   TeamInvitation,
   TeamMember,
+  TeamMemberQuery,
   TeamSnapshot,
 } from '@/account/teamAccessApi'
 import type { FieldError } from '@/hooks/useFieldError'
@@ -19,13 +21,18 @@ import { useStore } from '@/store/useStore'
 interface TeamDirectoryOptions {
   enabled: boolean
   activeCompanyId: string | null
+  /** The member page and search to read; the first page with no search when absent. */
+  memberQuery?: TeamMemberQuery
   fail: FieldError['fail']
   clear?: FieldError['clear']
   /** The message the error slot shows now, so read recovery clears only its own notice. */
   error?: FieldError['error']
 }
 
-interface DirectorySnapshot {
+interface DirectorySnapshot extends Pick<
+  TeamSnapshot,
+  'memberPages' | 'viewerRole' | 'linkedResourceIds'
+> {
   members: TeamMember[]
   invites: TeamInvitation[]
   signInTrackingEnabled: boolean
@@ -58,31 +65,63 @@ async function readOk<T>(read: Promise<TeamAccessResult<T>>): Promise<T> {
   return result.value
 }
 
-/** The one team query key for a scope and company; every Team & access reader shares it. */
-export function teamQueryKey(scope: ApiQueryScope, companyId: string | null) {
+/**
+ * The one team query key for a scope, company and member query; every Team & access reader shares
+ * it. The default member query adds nothing, so the default read keeps its plain key.
+ */
+export function teamQueryKey(
+  scope: ApiQueryScope,
+  companyId: string | null,
+  memberQuery?: TeamMemberQuery
+) {
+  const routeKey = api.api.team.show.queryKey({ params: { companyId: companyId ?? '' } })
+  const query = buildTeamReadQuery(memberQuery)
   return buildScopeQueryKey(
     scope,
-    api.api.team.show.queryKey({ params: { companyId: companyId ?? '' } })
+    Object.keys(query).length > 0 ? [...routeKey, { memberQuery: query }] : routeKey
   )
 }
 
-/** Shared query options for the combined Team & access read, scoped to the active identity. */
-export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null, enabled: boolean) {
-  return scopedRouteQuery(
-    api.api.team.show.queryOptions({ params: { companyId: companyId ?? '' } }),
-    scope,
-    ({ signal }) => readTeam(companyId ?? '', signal),
-    {
-      enabled,
-      refetchOnWindowFocus: false,
-      retry: false,
-    }
-  )
+/**
+ * Shared query options for the combined Team & access read, scoped to the active identity. While a
+ * new member page or search loads, the previous page stays on screen, but only within the same
+ * scope and company, so a switch never shows another scope's members.
+ */
+export function teamQueryOptions(
+  scope: ApiQueryScope,
+  companyId: string | null,
+  options: { enabled: boolean; memberQuery?: TeamMemberQuery | undefined }
+) {
+  const { memberQuery } = options
+  const query = buildTeamReadQuery(memberQuery)
+  const baseKey = teamQueryKey(scope, companyId)
+  const sameScope = (key: readonly unknown[]) =>
+    JSON.stringify(key.slice(0, baseKey.length)) === JSON.stringify(baseKey)
+  return {
+    ...scopedRouteQuery(
+      api.api.team.show.queryOptions({ params: { companyId: companyId ?? '' } }),
+      scope,
+      ({ signal }) => readTeam(companyId ?? '', { signal, memberQuery }),
+      {
+        enabled: options.enabled,
+        refetchOnWindowFocus: false,
+        retry: false,
+        ...(Object.keys(query).length > 0 ? { extraKey: [{ memberQuery: query }] } : {}),
+      }
+    ),
+    placeholderData: (
+      previous: TeamSnapshot | undefined,
+      previousQuery: { queryKey: readonly unknown[] } | undefined
+    ) => (previousQuery && sameScope(previousQuery.queryKey) ? previous : undefined),
+  }
 }
 
 /** Reads members, invitations and admission requests for the shared team query. */
-export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
-  return readOk(teamAccessApi.getTeam(companyId, signal))
+export function readTeam(
+  companyId: string,
+  options: { signal: AbortSignal; memberQuery?: TeamMemberQuery | undefined }
+): Promise<TeamSnapshot> {
+  return readOk(teamAccessApi.getTeam(companyId, options))
 }
 
 // Tracks in-flight team reads that bypass TanStack Query's observer, per client and team key, so
@@ -159,6 +198,9 @@ function resolveFailureMessage(error: unknown, fallback: (status: number) => str
 function toSnapshot(team: TeamSnapshot): DirectorySnapshot {
   return {
     members: team.members,
+    memberPages: team.memberPages,
+    viewerRole: team.viewerRole,
+    linkedResourceIds: team.linkedResourceIds,
     signInTrackingEnabled: team.signInTrackingEnabled,
     resourceCandidates: team.resourceCandidates,
     invites: team.invites,
@@ -189,19 +231,26 @@ function deriveDirectory(
 }
 
 function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) {
-  const { enabled, activeCompanyId } = options
+  const { enabled, activeCompanyId, memberQuery } = options
   const { userId, masqueradeGeneration } = scope
   // Stable key, so the reload and replace callbacks keep their identity between renders.
   const teamKey = useMemo(
     () =>
-      teamQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }, activeCompanyId),
-    [userId, activeCompanyId, masqueradeGeneration]
+      teamQueryKey(
+        { userId, companyId: activeCompanyId, masqueradeGeneration },
+        activeCompanyId,
+        memberQuery
+      ),
+    [userId, activeCompanyId, masqueradeGeneration, memberQuery]
   )
   const teamQuery = useQuery<TeamSnapshot>(
     teamQueryOptions(
       { userId, companyId: activeCompanyId, masqueradeGeneration },
       activeCompanyId,
-      enabled && !!activeCompanyId
+      {
+        enabled: enabled && !!activeCompanyId,
+        memberQuery,
+      }
     )
   )
   return { teamKey, teamQuery }
@@ -239,7 +288,7 @@ function useReadFailureNotices(
 
 /** Owns authoritative team reads, self-gating and reload generations. */
 export function useTeamDirectory(options: TeamDirectoryOptions) {
-  const { activeCompanyId } = options
+  const { activeCompanyId, memberQuery } = options
   const queryClient = useQueryClient()
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
@@ -305,7 +354,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     return whileReadingTeamOutsideQuery(queryClient, teamKey, async () => {
       let replaced = false
       try {
-        const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
+        const result = await teamAccessApi.getTeam(activeCompanyId ?? '', { memberQuery })
         if (result.kind !== 'ok') return result
         const afterState = queryClient.getQueryState(teamKey)
         const superseded =
@@ -325,7 +374,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
         if (interruptedRead && !replaced) reload()
       }
     })
-  }, [queryClient, teamKey, activeCompanyId, replaceAuthorizedDirectory, reload])
+  }, [queryClient, teamKey, activeCompanyId, memberQuery, replaceAuthorizedDirectory, reload])
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
@@ -334,6 +383,8 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
 
   return {
     directory,
+    /** Whether the directory still shows the previous member page while the requested one loads. */
+    showingPreviousPage: teamQuery.isPlaceholderData,
     reconcileDirectory,
     reload,
     acceptedReadGeneration,

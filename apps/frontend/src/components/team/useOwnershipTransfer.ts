@@ -13,6 +13,7 @@ import { useCan, usePermissionStatus } from '@/auth/permissionContext'
 import { reprojectAccess } from '@/auth/reprojectAccess'
 import { readFreshBootstrapDirectory } from '@/auth/useCompanySummaries'
 import { teamQueryOptions, TeamReadError } from './useTeamDirectory'
+import { useTeamMemberQuery } from './teamMemberQuery'
 import { useStore } from '@/store/useStore'
 
 interface OwnershipTransferState {
@@ -43,9 +44,13 @@ function useOwnerDirectory({
   scope: ApiQueryScope
   userId: string | null
 }) {
-  // The same team query the directory and admission requests read, so the list is held once.
-  const query = useQuery(teamQueryOptions(scope, companyId, available && companyId !== null))
-  const members = query.isSuccess ? query.data.members : EMPTY_MEMBERS
+  // The same team query the directory and admission requests read, so the list is held once. The
+  // server lists every candidate whatever member page or search that read is on.
+  const memberQuery = useTeamMemberQuery()
+  const query = useQuery(
+    teamQueryOptions(scope, companyId, { enabled: available && companyId !== null, memberQuery })
+  )
+  const members = query.isSuccess ? query.data.ownershipCandidates : EMPTY_MEMBERS
   const candidates = useMemo(
     () => members.filter((member) => member.ownershipCandidate && member.userId !== userId),
     [members, userId]
