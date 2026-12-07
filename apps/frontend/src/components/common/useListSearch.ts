@@ -6,7 +6,8 @@ export const LIST_SEARCH_MAX_LENGTH = 200
 /**
  * Holds a search field's text and commits its trimmed value after `delayMs` without typing, so a
  * server-searched list sends one read per pause rather than one per key. Clearing commits at once.
- * `commit` runs only when the trimmed text differs from `committed`.
+ * Control characters, such as a tab in pasted text, are searched as spaces, since the server
+ * refuses them. `commit` runs only when the trimmed text differs from `committed`.
  */
 export function useListSearch({
   committed,
@@ -23,7 +24,7 @@ export function useListSearch({
     commitRef.current = commit
   }, [commit])
   useEffect(() => {
-    const next = input.trim()
+    const next = input.replaceAll(/\p{Cc}+/gu, ' ').trim()
     if (next === committed) return
     if (next === '') {
       commitRef.current('')
