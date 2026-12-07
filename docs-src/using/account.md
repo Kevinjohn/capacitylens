@@ -45,12 +45,19 @@ local part of at least four Unicode characters, or the product name. This check 
 correct the error and try again. **Cancel** clears the form.
 
 If the connection fails and the result cannot be confirmed, try signing in with the new password
-before submitting another change.
+before submitting another change. A successful reset also confirms the email address. If an
+unexpired invitation is waiting for that address, CapacityLens applies its admission and membership
+rules during the reset. Follow any company-access step shown after signing in.
 
 ## Sign out
 
 Select **Sign out** when you finish, especially on a shared device. It ends this browser's
 session only; your membership and scheduling records stay.
+
+If you open an invitation while signed in, select **Sign out** on the invitation page to continue.
+CapacityLens reopens the active invitation in this tab while signed out. If another invitation link
+replaces it before sign-out completes, the newer link takes its place. A tokenless replacement, a
+page reload or leaving the page clears the active link; reopen the invitation from the email.
 
 Account doesn't list your other sessions. Changing your password signs out every browser and
 device. An Owner or Admin can also [sign a member out everywhere](/admin/invite-teammates#stop-access)

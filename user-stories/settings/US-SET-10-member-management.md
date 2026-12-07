@@ -38,7 +38,8 @@ flowchart TD
   directory -->|Pending| hidden
   request -->|Other failure or 403 after prior success| retry["Show error alert and Retry over unavailable or retained snapshot"]
   retry --> directory
-  request -->|Accepted| rows["Render scoped directory, eligible row actions, invitations and resource candidates"]
+  request -->|Accepted| manage["MemberDirectoryService calls Access Control decideManagement for each row"]
+  manage --> rows["Render the scoped snapshot and available actions using the projected management decisions"]
   rows -->|Effective grant includes invitations:manage| panel["Render InviteMemberPanel from shared snapshot invites"]
   panel --> visible["Show Invite someone and any available invitation rows"]
 ```

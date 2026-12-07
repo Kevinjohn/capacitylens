@@ -17,7 +17,7 @@ agreed product. [DECISIONS.md](../DECISIONS.md) records the owner's product rule
 Read status together with access and entry conditions. A Current story can include an unavailable
 alternative, explicitly labelled as such. Status is source-reviewed availability, not a claim
 that its journey was exercised in a browser. A retained story does not authorise new functionality.
-This source review is pinned to [96d388c19d9a996605206578663b1d7c319accf9](https://github.com/Kevinjohn/capacitylens/commit/96d388c19d9a996605206578663b1d7c319accf9).
+The reviewed source is [9728a6c59f60f0178e69aeab64dd617f1ab51b56](https://github.com/Kevinjohn/capacitylens/commit/9728a6c59f60f0178e69aeab64dd617f1ab51b56). This refresh reconciles changes since the [previously reviewed source](https://github.com/Kevinjohn/capacitylens/commit/96d388c19d9a996605206578663b1d7c319accf9), using the prior review for flows whose source and controlling contracts still agree.
 
 ## Reading the diagrams
 
@@ -68,6 +68,33 @@ The [app entry gate](../apps/frontend/src/components/AppEntryGate.tsx) handles l
 navigation. Use the source-linked story for a form's exact fields, rather than repeating those
 fields in this reference. English labels are in
 [messages](../apps/frontend/messages/en.json).
+
+### Emailed account links
+
+| Fixed browser path | Preview and completion                                                                   | Story                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/invitation`      | `POST /api/v1/invitations/preview` and `POST /api/v1/invitations/acceptance`             | [Check my invitation link](team/US-TEAM-04-accept-invitation.md) and [Create my account from an invitation](account/US-ACCOUNT-06-sign-up.md) |
+| `/verify-email`    | `POST /api/v1/auth/email-verification/preview` and `PUT /api/v1/auth/email-verification` | [Confirm my email address](account/US-ACCOUNT-07-confirm-email.md)                                                                            |
+| `/reset-password`  | `POST /api/v1/auth/password-reset/preview` and `PUT /api/v1/auth/password-reset`         | [Recover a forgotten password](account/US-ACCOUNT-03-password-reset.md)                                                                       |
+
+The browser reads `#token=…` and sends the proof in the API request body. Older reset and
+confirmation addresses with the proof in the path follow ordinary navigation rules.
+The exact public [entry matchers](../apps/frontend/src/auth/authEntryRoute.ts#L7) are shared with
+the [browser router](../apps/frontend/src/router.tsx#L161). The
+[auth routes](../apps/backend/start/routes/auth.ts) and
+[invitation routes](../apps/backend/start/routes/admission.ts) own the receiving API operations.
+Preview checks the link without consuming it. Each completion story traces its own validation
+and mutation.
+
+Invitation capture starts before the router records its initial location. The browser replaces
+the current history entry with the same path and query and retains the latest invitation proof
+in memory. During a pending or failed session check, the
+[boot gate](../apps/frontend/src/auth/AuthProvider.tsx#L329) takes replacement fragments. Both
+invitation views use [the same link hook](../apps/frontend/src/auth/useInvitationLink.ts#L36).
+A replacement while mounted retires the previous view and its pending feedback. Navigating away
+discards the retained proof when the invitation view unmounts. Signing out from the invitation
+card can carry the latest link across the reload for signed-out acceptance. The reset and
+confirmation forms read the fragment from the router location and remount when its token changes.
 
 ## Shared product boundaries
 
@@ -127,7 +154,10 @@ use the existing tests and [testing guide](../docs-src/reference/how-it-is-teste
 - Account controllers delegate open sign-up, password changes, reset completion, email confirmation,
   invitation acceptance and account deletion to
   [`AccountRequestService`](../apps/backend/app/services/account_kit/account_request_service.ts).
-  It translates the relevant Kit refusals into product exceptions. A committed outcome remains
+  It translates the relevant Kit refusals into product exceptions. The server middleware stack
+  applies security headers before CORS and Origin Guard ([server stack](../apps/backend/start/kernel.ts#L25)). The shared browser error map displays
+  the relevant account request rejection for invalid admission transitions, previously recorded
+  invitation evidence or a changed bootstrap approval. A committed outcome remains
   distinct from a refusal before commit; the story for each action traces its recovery.
 - An Owner or Admin can [sign a member out everywhere](team/US-TEAM-12-sign-out-member-sessions.md).
   The [member mutation](../apps/backend/app/services/membership/member_mutation_service.ts)
@@ -280,7 +310,9 @@ change reconciles the projected receipt as described above.
 ### Operator actions
 
 [Install one agency](installation/US-INS-01-install-one-agency.md) covers installation and browser
-setup. These independent actions are covered by the operator guides.
+setup. [Monitor service and backup health](installation/US-INS-02-monitor-service-and-backups.md)
+traces the public probes and separate backup checks. [Import a company export](data/US-DAT-02-import-json.md)
+covers moving planning into the fresh beta company. These additional operator actions have runbooks.
 
 | Action                                           | Guide and implementation                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

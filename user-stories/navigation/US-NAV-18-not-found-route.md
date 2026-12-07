@@ -14,7 +14,7 @@ As a company member, I want an unmatched address to explain that the page was no
 
 ## Acceptance criteria
 
-- An unmatched application route renders **Page not found** (“That page does not exist or may have moved.”) with a **Go to schedule** link. Missing assets and API paths use HTTP errors. The SPA fallback also treats a dot in the final trimmed segment as asset-like. Safe trailing-slash page requests redirect while preserving the original query. Valid invitation, address confirmation and password-reset paths have their own entry checks.
+- An unmatched application route renders **Page not found** (“That page does not exist or may have moved.”) with a **Go to schedule** link. Missing assets and API paths use HTTP errors. The SPA fallback also treats a dot in the final trimmed segment as asset-like. Safe trailing-slash page requests redirect while preserving the original query. The fixed /invitation, /verify-email and /reset-password routes open their own link screens under the applicable access rules. Emailed links carry the proof in a URL fragment. Old URLs with a token in the path and nested lookalike paths follow ordinary sign-in or not-found handling. A fixed link route with a missing proof can still display that route’s own link error.
 
 ## User flow
 
@@ -51,7 +51,8 @@ flowchart TD
   RETRY --> AUTH
   AUTH -->|Signed out on ordinary address| SIGN["SignInGate shows SignInScreen"]
   AUTH -->|Limited or setup required| GATE["Show applicable gate"]
-  AUTH -->|Exact public entry permitted| MATCH["Render specific recovery or invitation route"]
+  AUTH -->|Signed out on a fixed public path, or permitted reset or verification while signed in| MATCH["Mount RouterProvider for the link screen"]
+  AUTH -->|Signed in on /invitation| INVITE["SignedInInvitationGate handles the link before the router"]
   AUTH -->|Admitted workspace access| ROUTE{"Router matches page?"}
   ROUTE -->|Known| MATCH
   ROUTE -->|Unknown| MISS["NotFound renders outside AppShell"]
@@ -59,6 +60,6 @@ flowchart TD
   LINK --> LOAD["AppShell and CompanyDateRoute gate SchedulerView"]
 ```
 
-See [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for the company entry and date gates.
+See [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for the company entry and date gates. [Emailed account links](../REFERENCE.md#emailed-account-links) maps each fixed route to its own form and recovery flow.
 
-**Code references:** [spa_fallback_controller.ts:13](../../apps/backend/app/controllers/spa_fallback_controller.ts#L13) · [not_found_controller.ts:4](../../apps/backend/app/controllers/not_found_controller.ts#L4) · [authEntryRoute.ts:5](../../apps/frontend/src/auth/authEntryRoute.ts#L5) · [routes.ts:34](../../apps/backend/start/routes.ts#L34) · [main.tsx:31](../../apps/frontend/src/main.tsx#L31) · [AuthProvider.tsx:301](../../apps/frontend/src/auth/AuthProvider.tsx#L301) · [router.tsx:161](../../apps/frontend/src/router.tsx#L161) · [router.tsx:200](../../apps/frontend/src/router.tsx#L200) · [router.tsx:228](../../apps/frontend/src/router.tsx#L228) · [NotFound.tsx:1](../../apps/frontend/src/components/common/NotFound.tsx#L1)
+**Code references:** [spa_fallback_controller.ts:13](../../apps/backend/app/controllers/spa_fallback_controller.ts#L13) · [not_found_controller.ts:4](../../apps/backend/app/controllers/not_found_controller.ts#L4) · [authEntryRoute.ts:5](../../apps/frontend/src/auth/authEntryRoute.ts#L5) · [routes.ts:34](../../apps/backend/start/routes.ts#L34) · [main.tsx:31](../../apps/frontend/src/main.tsx#L31) · [AuthProvider.tsx:346](../../apps/frontend/src/auth/AuthProvider.tsx#L346) · [router.tsx:161](../../apps/frontend/src/router.tsx#L161) · [router.tsx:200](../../apps/frontend/src/router.tsx#L200) · [router.tsx:228](../../apps/frontend/src/router.tsx#L228) · [NotFound.tsx:1](../../apps/frontend/src/components/common/NotFound.tsx#L1)

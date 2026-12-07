@@ -27,27 +27,31 @@ As an Editor, I want to create a project so that the team can schedule work agai
 
 ## Acceptance criteria
 
-| Field         | Control         | Required/default/conditions                                                                             |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
-| Name          | Text input      | Required, initially blank, at most 100 Unicode characters after normalisation.                          |
-| Client        | Client picker   | Required, initially unset. Internal first and other active clients by name.                             |
-| Colour        | Preset swatches | Starts at the project palette default (`#da2d92`). Hidden for Internal, which displays in neutral grey. |
-| Use code name | Switch          | Owner only, off by default.                                                                             |
-| Code name     | Text input      | Required when Use code name is on. Initially blank, at most 100 Unicode characters after normalisation. |
+| Field         | Control         | Required/default/conditions                                                                                                                           |
+| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name          | Text input      | Required, initially blank, at least two letters or digits and at most 100 characters after normalisation.                                             |
+| Client        | Client picker   | Required, initially unset. Internal first and other active clients by name.                                                                           |
+| Colour        | Preset swatches | Starts at the project palette default (`#da2d92`). Hidden for Internal, which displays in neutral grey.                                               |
+| Use code name | Switch          | Owner only, off by default.                                                                                                                           |
+| Code name     | Text input      | Visible to Owners when Use code name is on. Required, initially blank, at least two letters or digits and at most 100 characters after normalisation. |
 
 - **Save** submits valid details. The form closes on success and stays open on refusal.
 - **Cancel** closes the draft. During submission, **Save** and the form fields are disabled.
-  **Cancel** stays available and closes the form without cancelling a request already sent.
+  **Cancel** stays available and closes the form without cancelling a request already sent. Escape
+  or clicking outside closes a clean draft; a dirty draft stays open and shows a warning.
 
 ## User flow
 
 ```mermaid
 flowchart TD
     A["Open Projects and choose Add project"] --> B["Enter project details"]
-    B -->|Cancel| C["Close the draft"]
+    B -->|Cancel or dismiss a clean draft| C["Close the draft"]
+    B -->|Escape or click outside a dirty draft| W["Read the warning and keep the draft open"]
+    W --> B
     B -->|Save| I["Submit the change"]
     I -->|Cancel while pending| H["Close the form while the request continues"]
     I -->|Reply while open| D{"Save accepted?"}
+    D -->|Blocked| J["Keep the draft open"]
     D -->|Correctable refusal| E["Read the error and correct the form"]
     E --> B
     D -->|Outcome unknown| F["Check the project list before trying again"]
@@ -61,7 +65,9 @@ This example traces the form through the store handoff. See the
 
 ```mermaid
 flowchart TD
-    A["ProjectList opens ProjectForm"] --> B["prepareProjectSave validates the fields"]
+    A["ProjectList opens ProjectForm"] --> U{"Choose an action"}
+    U -->|Cancel| X["Dismiss form; useFormLifetimeClose guards late effects"]
+    U -->|Save| B["prepareProjectSave validates the fields"]
     B -->|Invalid| C["useFieldError keeps the form open"]
     B -->|Valid| D["useEditSubmit runs the returned callback to call addProject"]
     D --> E["Shared planning write"]

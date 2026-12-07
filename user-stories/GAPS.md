@@ -120,10 +120,12 @@ of every implementation guarantee.
 - **Replacement invitation fragment while signed in — resolved.** The
   [signed-in invitation gate](../apps/frontend/src/auth/SignedInInvitationGate.tsx#L49) and the
   signed-out [invitation route](../apps/frontend/src/router.tsx#L151) share
-  [`useInvitationLink`](../apps/frontend/src/auth/useInvitationLink.ts#L36), which drains any
-  pending fragment on mount, strips replacement fragments on `hashchange` (including while
-  `AuthProvider` is checking or retrying) and remounts the view.
-  Sign-out reloads the active taken invitation rather than a superseded card's link. See
+  [`useInvitationLink`](../apps/frontend/src/auth/useInvitationLink.ts#L36). Browser startup,
+  the pending or failed session gate and both mounted screens take the current fragment.
+  A hash change remounts the active view. When an invitation view unmounts after navigation away,
+  its cleanup clears the retained proof.
+  The sign-out action reopens the latest invitation after reload, and a session that ends elsewhere
+  can hand the retained link to the signed-out screen in the same page. See
   [Check my invitation link](team/US-TEAM-04-accept-invitation.md).
 
 ## Deliberately retained features
@@ -153,9 +155,9 @@ The **New** labels in [COVERAGE.md](COVERAGE.md) mark entries added in the catal
 expansion or documented subsequently. The earlier refresh added [Sign out a member everywhere](team/US-TEAM-12-sign-out-member-sessions.md)
 as a separate outcome from changing membership access, and
 [Create my account without an invitation](account/US-ACCOUNT-10-open-sign-up.md) for open sign-up.
-This refresh preserves all existing story paths and identifiers and adds
-[Edit my display name](account/US-ACCOUNT-11-edit-display-name.md). The [operator reference](REFERENCE.md#operator-actions)
-maps backup, staged restore and recovery to their runbooks.
+That refresh also added [Edit my display name](account/US-ACCOUNT-11-edit-display-name.md). This refresh adds [Monitor service and backup health](installation/US-INS-02-monitor-service-and-backups.md)
+for ongoing checks after installation. The [operator reference](REFERENCE.md#operator-actions)
+maps backup creation, staged restore and recovery to their runbooks.
 
 ## Evidence limits
 
