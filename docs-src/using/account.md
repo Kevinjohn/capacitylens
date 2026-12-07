@@ -45,9 +45,7 @@ local part of at least four Unicode characters, or the product name. This check 
 correct the error and try again. **Cancel** clears the form.
 
 If the connection fails and the result cannot be confirmed, try signing in with the new password
-before submitting another change. A successful reset also confirms the email address. If an
-unexpired invitation is waiting for that address, CapacityLens applies its admission and membership
-rules during the reset. Follow any company-access step shown after signing in.
+before submitting another change.
 
 ## Sign out
 
@@ -92,7 +90,9 @@ ownership there, then delete.
 
 Select **Forgot password?** when it appears on the sign-in page and open the emailed link. If the
 control is unavailable or the email does not arrive, ask your installer. Resetting your password
-ends your existing sessions on every browser and device.
+ends your existing sessions on every browser and device. If the reset confirms a previously
+unconfirmed address, CapacityLens also applies its admission and membership rules to any waiting
+unexpired invitation. Follow any company access step shown after signing in.
 
 The reset page checks the link before showing the password fields. A used or expired link says so
 and offers **Go to sign in**, where you can request a new one. If the page cannot check the link
