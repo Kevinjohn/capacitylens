@@ -452,12 +452,16 @@ test.group('GET /api/v1/companies/:companyId/team member pages', (group) => {
     assert.equal(body.viewerRole, 'owner')
   })
 
-  test('refuses a page below one and an overlong search before reading', async ({ client }) => {
+  test('refuses a page below one, an overlong search and control characters before reading', async ({
+    client,
+  }) => {
     const { owner } = await seedLargeCompany()
     for (const query of [
       { activePage: '0' },
       { inactivePage: '1.5' },
       { search: 'x'.repeat(201) },
+      { search: '\u0000' },
+      { search: 'bruce\u007f' },
     ]) {
       const refused = await signedInAs(
         client.visit('api.team.show', { companyId }).qs(query),

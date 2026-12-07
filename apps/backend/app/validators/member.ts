@@ -16,7 +16,14 @@ const memberParams = () => vine.object({ companyId: companyIdParam(), userId: us
  * read. A query string carries strings, so the page numbers are converted rather than strict.
  */
 export const memberDirectoryQueryFields = () => ({
-  search: vine.string().trim().maxLength(200).optional(),
+  // SQLite's LIKE ends a pattern at NUL, so a search holding one would match every member; no
+  // control character belongs in a name or email search.
+  search: vine
+    .string()
+    .trim()
+    .maxLength(200)
+    .regex(/^\P{Cc}*$/u)
+    .optional(),
   activePage: vine.number().min(1).max(100_000).withoutDecimals().optional(),
   inactivePage: vine.number().min(1).max(100_000).withoutDecimals().optional(),
 })
