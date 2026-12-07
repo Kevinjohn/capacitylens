@@ -70,6 +70,12 @@ export interface MemberListQuery {
   page?: number
 }
 
+/** Where the list is served, so its metadata links to its own pages. */
+export interface MemberListLinks {
+  /** The list route's path, without its query string. */
+  baseUrl: string
+}
+
 /** One page of members with one status, and the framework's paginator metadata. */
 export interface MemberList {
   entries: MemberDirectoryEntry[]
@@ -127,27 +133,30 @@ export class MemberDirectoryService {
   async listManaged(
     context: Pick<ActorTransactionContext, 'actor' | 'trx'>,
     companyId: string,
-    query: MemberListQuery
+    query: MemberListQuery,
+    links?: MemberListLinks
   ): Promise<MemberList> {
     const actor = await this.#authorization.assertCompanyPermission(
       companyId,
       'members:manage',
       context
     )
-    return this.list(context.trx, { companyId, actor }, query)
+    return this.list(context.trx, { companyId, actor }, query, links)
   }
 
   /**
    * Lists one page of the members with `query.status`, after the caller authorizes company member
    * management. Members order by role, then name, then user id; a page past the end returns the
-   * last page instead.
+   * last page instead. With `links`, the metadata's page URLs carry the route and its status and
+   * search.
    *
    * @throws `Error` when a stored role or status is not one the product knows.
    */
   async list(
     trx: TransactionClientContract,
     { companyId, actor }: MemberDirectoryReadInput,
-    query: MemberListQuery
+    query: MemberListQuery,
+    links?: MemberListLinks
   ): Promise<MemberList> {
     const search = query.search?.trim() ?? ''
     const rows = this.#selectMembers(trx, companyId)
@@ -167,6 +176,11 @@ export class MemberDirectoryService {
     let paginator = await rows.clone().paginate(query.page ?? 1, MEMBER_PAGE_SIZE)
     if (paginator.currentPage > paginator.lastPage) {
       paginator = await rows.clone().paginate(paginator.lastPage, MEMBER_PAGE_SIZE)
+    }
+    if (links) {
+      paginator
+        .baseUrl(links.baseUrl)
+        .queryString({ status: query.status, ...(search === '' ? {} : { search }) })
     }
     const tracking = await this.#signInTracking.readTracking(companyId, trx)
     return {

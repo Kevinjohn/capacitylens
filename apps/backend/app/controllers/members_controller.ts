@@ -30,7 +30,9 @@ export default class MembersController {
   async index({ signIn, request, serialize }: HttpContext) {
     const { params, ...query } = await request.validateUsing(listMembersValidator)
     const page = await this.#currentActor.withActor(signIn, (context) =>
-      this.#memberDirectory.listManaged(context, params.companyId, query)
+      this.#memberDirectory.listManaged(context, params.companyId, query, {
+        baseUrl: request.url(),
+      })
     )
     return serialize(MemberTransformer.paginate(page.entries, page.meta))
   }

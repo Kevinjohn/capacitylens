@@ -58,6 +58,8 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
     perPage: number
     currentPage: number
     lastPage: number
+    nextPageUrl: string | null
+    previousPageUrl: string | null
   }
   // The serializer types metadata as offset or cursor metadata; this list always sends offset.
   const meta = (response: { body(): { metadata: unknown } }) =>
@@ -77,6 +79,8 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
       perPage: 25,
       currentPage: 1,
       lastPage: 2,
+      nextPageUrl: `/api/v1/companies/${companyId}/members?status=active&page=2`,
+      previousPageUrl: null,
     })
 
     const second = await list({ status: 'active', page: '2' })
@@ -110,6 +114,13 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
     assert.deepEqual(ids(byEmail.body().data), [suspendedId])
     const notActive = await list({ status: 'active', search: 'JASON.TODD@' })
     assert.equal(meta(notActive).total, 0)
+
+    // Page links keep the route, the status and the search.
+    const searchedFirst = await list({ status: 'active', search: 'editor' })
+    assert.equal(
+      meta(searchedFirst).nextPageUrl,
+      `/api/v1/companies/${companyId}/members?status=active&search=editor&page=2`
+    )
 
     // A search narrows the list before its page is chosen, so page 2 of ten clamps to page 1.
     const clamped = await list({ status: 'active', search: 'editor 1', page: '2' })
