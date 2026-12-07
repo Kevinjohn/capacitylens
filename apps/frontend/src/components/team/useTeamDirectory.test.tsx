@@ -339,6 +339,40 @@ describe('useTeamDirectory read generations', () => {
   })
 })
 
+function holdRead() {
+  let resolve: (read: TeamRead) => void = () => {}
+  const promise = new Promise<TeamRead>((settle) => {
+    resolve = settle
+  })
+  return { promise, resolve }
+}
+
+const okTeam = (signInTrackingEnabled: boolean): TeamRead => ({
+  kind: 'ok',
+  status: 200,
+  value: { ...makeTeam(null), signInTrackingEnabled },
+})
+
+function renderPagedDirectory(initialProps: { search: string; activePage: number }) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={makeAuthValue()}>{children}</AuthContext.Provider>
+    </QueryClientProvider>
+  )
+  const view = renderHook(
+    ({ search, activePage }: { search: string; activePage: number }) =>
+      useTeamDirectory({
+        enabled: true,
+        activeCompanyId: DEFAULT_COMPANY_ID,
+        memberQuery: { search, activePage, inactivePage: 1 },
+        fail: vi.fn<FieldError['fail']>(),
+      }),
+    { wrapper, initialProps }
+  )
+  return { ...view, queryClient }
+}
+
 describe('useTeamDirectory member pages', () => {
   it('accepts a reload requested from the page shown before a page change', async () => {
     const getTeam = vi
@@ -376,5 +410,79 @@ describe('useTeamDirectory member pages', () => {
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(generation))
     expect(getTeam.mock.calls.length).toBeGreaterThan(readsBefore)
     expect(getTeam.mock.calls.at(-1)?.[1]?.memberQuery?.activePage).toBe(2)
+  })
+
+  it('reads a search again when a reload lands while its first read is in flight', async () => {
+    const firstSearchRead = holdRead()
+    let searchReads = 0
+    vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) => {
+      if (options?.memberQuery?.search !== 'kara') return Promise.resolve(okTeam(false))
+      searchReads += 1
+      // The first search read began before the change the reload is for.
+      return searchReads === 1 ? firstSearchRead.promise : Promise.resolve(okTeam(true))
+    })
+    const { result, rerender } = renderPagedDirectory({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    rerender({ search: 'kara', activePage: 1 })
+    await waitFor(() => expect(searchReads).toBe(1))
+
+    let generation = 0
+    act(() => {
+      generation = result.current.reload()
+    })
+    await waitFor(() => expect(searchReads).toBe(2))
+    firstSearchRead.resolve(okTeam(false))
+
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(generation))
+    expect(result.current.directory).toMatchObject({ snapshot: { signInTrackingEnabled: true } })
+  })
+
+  it('accepts a reload once a page change during it has read the new page', async () => {
+    const reloadRead = holdRead()
+    const secondPageRead = holdRead()
+    let firstPageReads = 0
+    vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) => {
+      if (options?.memberQuery?.activePage === 2) return secondPageRead.promise
+      firstPageReads += 1
+      return firstPageReads === 1 ? Promise.resolve(okTeam(false)) : reloadRead.promise
+    })
+    const { result, rerender } = renderPagedDirectory({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+
+    let generation = 0
+    act(() => {
+      generation = result.current.reload()
+    })
+    await waitFor(() => expect(firstPageReads).toBe(2))
+    rerender({ search: '', activePage: 2 })
+    reloadRead.resolve(okTeam(false))
+    // The reload's own read has settled while the new page is still loading.
+    await act(async () => {
+      await new Promise((settle) => setTimeout(settle, 20))
+    })
+    expect(result.current.acceptedReadGeneration).toBeLessThan(generation)
+    secondPageRead.resolve(okTeam(true))
+
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(generation))
+  })
+
+  it('patches every cached page, so a page shown again carries the change', async () => {
+    vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue(okTeam(false))
+    const { result, rerender, queryClient } = renderPagedDirectory({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    rerender({ search: '', activePage: 2 })
+    await waitFor(() => expect(result.current.pageSettled).toBe(true))
+
+    act(() => {
+      expect(
+        result.current.applyTeamPatch((current) => ({ ...current, signInTrackingEnabled: true }))
+      ).toBe(true)
+    })
+
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    const firstPage = queryClient.getQueryData<TeamSnapshot>(
+      teamQueryKey(scope, DEFAULT_COMPANY_ID)
+    )
+    expect(firstPage?.signInTrackingEnabled).toBe(true)
   })
 })

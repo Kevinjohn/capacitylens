@@ -164,21 +164,25 @@ function isReconciling(queryClient: QueryClient, teamKey: readonly unknown[]): b
 }
 
 /**
- * Applies a confirmed mutation response directly to the shared team cache only when the query is
- * settled in `success` with no fetch or reconciliation read in flight. Patching over an errored,
- * fetching, or reconciling query would mask a failed read or supersede an authoritative refresh,
- * so callers fall back to a fresh team read when this returns `false`.
+ * Applies a confirmed mutation response directly to the shared team cache only when the query
+ * shown is settled in `success` with no fetch or reconciliation read in flight. Patching over an
+ * errored, fetching, or reconciling query would mask a failed read or supersede an authoritative
+ * refresh, so callers fall back to a fresh team read when this returns `false`.
+ *
+ * The patch reaches every cached member page and search of the scope, because each holds the same
+ * invitations and admission queue; a page shown again never replays rows the change removed. Each
+ * updater must therefore match rows by id rather than assume which members a page holds.
  */
 export function applyTeamSnapshotPatch(
   queryClient: QueryClient,
-  teamKey: readonly unknown[],
+  keys: { shown: readonly unknown[]; scope: readonly unknown[] },
   updater: (current: TeamSnapshot) => TeamSnapshot
 ): boolean {
-  if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
-  if (isReconciling(queryClient, teamKey)) return false
-  const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
+  if (queryClient.isFetching({ queryKey: keys.shown, exact: true }) > 0) return false
+  if (isReconciling(queryClient, keys.shown)) return false
+  const state = queryClient.getQueryState<TeamSnapshot>(keys.shown)
   if (state?.status !== 'success' || state.data === undefined) return false
-  queryClient.setQueryData<TeamSnapshot>(teamKey, (current) =>
+  queryClient.setQueriesData<TeamSnapshot>({ queryKey: keys.scope }, (current) =>
     current === undefined ? current : updater(current)
   )
   return true
@@ -323,17 +327,33 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
 
   // A reply can land after the member page or search changed, so reloads read the key shown now.
   const currentTeamKey = useRef(teamKey)
+  const currentMemberQuery = useRef(memberQuery)
   useLayoutEffect(() => {
     currentTeamKey.current = teamKey
-  }, [teamKey])
+    currentMemberQuery.current = memberQuery
+  }, [teamKey, memberQuery])
   const reload = useCallback((): number => {
     const generation = ++requestedGeneration.current
     const requestedKey = currentTeamKey.current
     const requestedAt = Date.now()
     const dataUpdatesBefore = queryClient.getQueryState(requestedKey)?.dataUpdateCount ?? 0
-    // Every page of this scope is invalidated: the one shown refetches and the others refetch
-    // when shown again.
-    void queryClient.invalidateQueries({ queryKey: scopeTeamKey }).then(() => {
+    void (async () => {
+      // A key with no data yet joins its read in flight instead of reading again, and that read
+      // may have started before the change being reloaded for, so cancel it first.
+      await queryClient.cancelQueries({
+        queryKey: scopeTeamKey,
+        predicate: (query) => query.state.data === undefined,
+      })
+      // Every page of this scope is invalidated: the one shown refetches and the others refetch
+      // when shown again.
+      await queryClient.invalidateQueries({ queryKey: scopeTeamKey })
+      // A page or search change during the reload starts a read of its own, after this request.
+      if (queryClient.isFetching({ queryKey: currentTeamKey.current, exact: true }) > 0) {
+        await queryClient.refetchQueries(
+          { queryKey: currentTeamKey.current, exact: true },
+          { cancelRefetch: false }
+        )
+      }
       const shownKey = currentTeamKey.current
       const state = queryClient.getQueryState(shownKey)
       if (state?.status !== 'success') return
@@ -346,46 +366,49 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
         wasErroredRef.current = false
         setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
       }
-    })
+    })()
     return generation
   }, [queryClient, scopeTeamKey])
   const reloadInvites = useCallback(
     () => queryClient.invalidateQueries({ queryKey: scopeTeamKey }),
     [queryClient, scopeTeamKey]
   )
-  const replaceAuthorizedDirectory = useCallback(
-    (next: TeamSnapshot) => {
-      if (queryClient.getQueryData(teamKey) === undefined) return
-      queryClient.setQueryData(teamKey, next)
-    },
-    [queryClient, teamKey]
-  )
-  // Cached pages other than the one shown read again when shown, so only the shown page is patched.
   const applyTeamPatch = useCallback(
     (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
-      applyTeamSnapshotPatch(queryClient, currentTeamKey.current, updater),
-    [queryClient]
+      applyTeamSnapshotPatch(
+        queryClient,
+        { shown: currentTeamKey.current, scope: scopeTeamKey },
+        updater
+      ),
+    [queryClient, scopeTeamKey]
   )
+  // Reconciliation reads the page and search shown when it runs, not when the change started.
   const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
-    const interruptedRead = queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0
-    await queryClient.cancelQueries({ queryKey: teamKey, exact: true })
+    const shownKey = currentTeamKey.current
+    const shownMemberQuery = currentMemberQuery.current
+    const interruptedRead = queryClient.isFetching({ queryKey: shownKey, exact: true }) > 0
+    await queryClient.cancelQueries({ queryKey: shownKey, exact: true })
     const generation = requestedGeneration.current
-    const beforeState = queryClient.getQueryState(teamKey)
+    const beforeState = queryClient.getQueryState(shownKey)
     const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
     const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
-    return whileReadingTeamOutsideQuery(queryClient, teamKey, async () => {
+    return whileReadingTeamOutsideQuery(queryClient, shownKey, async () => {
       let replaced = false
       try {
-        const result = await teamAccessApi.getTeam(activeCompanyId ?? '', { memberQuery })
+        const result = await teamAccessApi.getTeam(activeCompanyId ?? '', {
+          memberQuery: shownMemberQuery,
+        })
         if (result.kind !== 'ok') return result
-        const afterState = queryClient.getQueryState(teamKey)
+        const afterState = queryClient.getQueryState(shownKey)
         const superseded =
           afterState !== undefined &&
           (afterState.fetchStatus === 'fetching' ||
             afterState.dataUpdateCount !== baselineUpdateCount ||
             afterState.errorUpdateCount !== baselineErrorCount)
         if (!superseded) {
-          replaceAuthorizedDirectory(result.value)
+          if (queryClient.getQueryData(shownKey) !== undefined) {
+            queryClient.setQueryData(shownKey, result.value)
+          }
           replaced = true
           // This read began after every generation requested so far, so it serves them all.
           setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
@@ -396,7 +419,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
         if (interruptedRead && !replaced) reload()
       }
     })
-  }, [queryClient, teamKey, activeCompanyId, memberQuery, replaceAuthorizedDirectory, reload])
+  }, [queryClient, activeCompanyId, reload])
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
@@ -407,6 +430,8 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     directory,
     /** Whether the directory still shows the previous member page while the requested one loads. */
     showingPreviousPage: teamQuery.isPlaceholderData,
+    /** Whether the page shown is the server's answer to the member query shown, read just now. */
+    pageSettled: !teamQuery.isPlaceholderData && !teamQuery.isFetching,
     reconcileDirectory,
     reload,
     acceptedReadGeneration,
