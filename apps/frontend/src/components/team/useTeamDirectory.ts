@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
@@ -243,6 +243,12 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
       ),
     [userId, activeCompanyId, masqueradeGeneration, memberQuery]
   )
+  // Every member page and search of this scope and company starts with this key.
+  const scopeTeamKey = useMemo(
+    () =>
+      teamQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }, activeCompanyId),
+    [userId, activeCompanyId, masqueradeGeneration]
+  )
   const teamQuery = useQuery<TeamSnapshot>(
     teamQueryOptions(
       { userId, companyId: activeCompanyId, masqueradeGeneration },
@@ -253,7 +259,7 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
       }
     )
   )
-  return { teamKey, teamQuery }
+  return { teamKey, scopeTeamKey, teamQuery }
 }
 
 function useReadFailureNotices(
@@ -293,7 +299,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   // The key takes the company from the caller; the scope supplies the user and view-as generation.
-  const { teamKey, teamQuery } = useDirectoryQuery(
+  const { teamKey, scopeTeamKey, teamQuery } = useDirectoryQuery(
     { ...options, enabled: options.enabled && !masqueradeActive },
     scope
   )
@@ -315,22 +321,37 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     }
   }, [teamQuery.status, teamQuery.isFetching, teamQuery.dataUpdatedAt])
 
+  // A reply can land after the member page or search changed, so reloads read the key shown now.
+  const currentTeamKey = useRef(teamKey)
+  useLayoutEffect(() => {
+    currentTeamKey.current = teamKey
+  }, [teamKey])
   const reload = useCallback((): number => {
     const generation = ++requestedGeneration.current
-    const dataUpdatesBefore = queryClient.getQueryState(teamKey)?.dataUpdateCount ?? 0
-    void queryClient.invalidateQueries({ queryKey: teamKey, exact: true }).then(() => {
-      const state = queryClient.getQueryState(teamKey)
+    const requestedKey = currentTeamKey.current
+    const requestedAt = Date.now()
+    const dataUpdatesBefore = queryClient.getQueryState(requestedKey)?.dataUpdateCount ?? 0
+    // Every page of this scope is invalidated: the one shown refetches and the others refetch
+    // when shown again.
+    void queryClient.invalidateQueries({ queryKey: scopeTeamKey }).then(() => {
+      const shownKey = currentTeamKey.current
+      const state = queryClient.getQueryState(shownKey)
+      if (state?.status !== 'success') return
       // A cancelled read settles on the data it started from, which this generation never read.
-      if (state?.status === 'success' && state.dataUpdateCount > dataUpdatesBefore) {
+      const readAfterRequest =
+        shownKey === requestedKey
+          ? state.dataUpdateCount > dataUpdatesBefore
+          : state.dataUpdatedAt >= requestedAt
+      if (readAfterRequest) {
         wasErroredRef.current = false
         setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
       }
     })
     return generation
-  }, [queryClient, teamKey])
+  }, [queryClient, scopeTeamKey])
   const reloadInvites = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: teamKey, exact: true }),
-    [queryClient, teamKey]
+    () => queryClient.invalidateQueries({ queryKey: scopeTeamKey }),
+    [queryClient, scopeTeamKey]
   )
   const replaceAuthorizedDirectory = useCallback(
     (next: TeamSnapshot) => {
@@ -339,10 +360,11 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     },
     [queryClient, teamKey]
   )
+  // Cached pages other than the one shown read again when shown, so only the shown page is patched.
   const applyTeamPatch = useCallback(
     (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
-      applyTeamSnapshotPatch(queryClient, teamKey, updater),
-    [queryClient, teamKey]
+      applyTeamSnapshotPatch(queryClient, currentTeamKey.current, updater),
+    [queryClient]
   )
   const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
     const interruptedRead = queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0

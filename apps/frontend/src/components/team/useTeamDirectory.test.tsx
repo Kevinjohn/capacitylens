@@ -338,3 +338,43 @@ describe('useTeamDirectory read generations', () => {
     expect(result.current.team.applyTeamPatch((current) => current)).toBe(true)
   })
 })
+
+describe('useTeamDirectory member pages', () => {
+  it('accepts a reload requested from the page shown before a page change', async () => {
+    const getTeam = vi
+      .spyOn(teamAccessApi, 'getTeam')
+      .mockResolvedValue({ kind: 'ok', status: 200, value: makeTeam(null) })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <AuthContext.Provider value={makeAuthValue()}>{children}</AuthContext.Provider>
+      </QueryClientProvider>
+    )
+    const { result, rerender } = renderHook(
+      ({ activePage }: { activePage: number }) =>
+        useTeamDirectory({
+          enabled: true,
+          activeCompanyId: DEFAULT_COMPANY_ID,
+          memberQuery: { search: '', activePage, inactivePage: 1 },
+          fail: vi.fn<FieldError['fail']>(),
+        }),
+      { wrapper, initialProps: { activePage: 1 } }
+    )
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    // A request started on page 1 keeps this callback, as a resource link change does.
+    const reloadFromFirstPage = result.current.reload
+
+    rerender({ activePage: 2 })
+    await waitFor(() => expect(result.current.showingPreviousPage).toBe(false))
+    const readsBefore = getTeam.mock.calls.length
+
+    let generation = 0
+    act(() => {
+      generation = reloadFromFirstPage()
+    })
+
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(generation))
+    expect(getTeam.mock.calls.length).toBeGreaterThan(readsBefore)
+    expect(getTeam.mock.calls.at(-1)?.[1]?.memberQuery?.activePage).toBe(2)
+  })
+})
