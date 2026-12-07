@@ -244,6 +244,17 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
     const owner = await User.findOrFail(ownerId)
+    // Twenty-five admins named Admin 01 to Admin 25 fill the first active page after the Owner, so
+    // Zatanna Zatara, the last admin by name, is listed on the second page.
+    const pageOneAdminIds: string[] = []
+    for (let index = 1; index <= 25; index++) {
+      const label = String(index).padStart(2, '0')
+      const userId = await createIdentity(`admin.${label}@wayne.example`, {
+        name: `Admin ${label}`,
+      })
+      await MembershipFactory.merge({ scopeId: companyId, userId, role: 'admin' }).create()
+      pageOneAdminIds.push(userId)
+    }
     const adminId = await createIdentity('zatanna.zatara@wayne.example', { name: 'Zatanna Zatara' })
     await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
     const suspendedAdminId = await createIdentity('jason.todd@wayne.example', {
@@ -267,13 +278,33 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
       revision: 'test',
     }).create()
 
+    const secondPageResource = await ResourceFactory.merge({
+      companyId,
+      name: 'John Constantine',
+      kind: 'person',
+    }).create()
+    await MemberResourceFactory.merge({
+      companyId,
+      userId: adminId,
+      resourceId: secondPageResource.id,
+      revision: 'test',
+    }).create()
+    const firstPage = await signedInAs(
+      client.visit('api.members.index', { companyId }).qs({ status: 'active' }),
+      owner
+    ).send()
+    assert.notInclude(
+      firstPage.body().data.map((member) => member.userId),
+      adminId
+    )
+
     const response = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
     response.assertStatus(200)
     const body = response.body().data
-    assert.deepEqual(body.linkedResourceIds, [resource.id])
+    assert.sameMembers(body.linkedResourceIds, [resource.id, secondPageResource.id])
     assert.deepEqual(
       body.ownershipCandidates.map((member) => member.userId),
-      [adminId]
+      [...pageOneAdminIds, adminId]
     )
   })
 
