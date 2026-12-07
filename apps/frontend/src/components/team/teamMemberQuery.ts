@@ -19,6 +19,8 @@ export interface MemberListControls {
 export interface TeamMemberQueryControls {
   query: TeamMemberQuery
   lists: Readonly<Record<MembershipStatus, MemberListControls>>
+  /** The list whose page or search changed last, which the results announcement describes. */
+  changedList: MembershipStatus
   /** Returns every member list to its first page with no search. */
   showAll(): void
 }
@@ -26,26 +28,43 @@ export interface TeamMemberQueryControls {
 /** Carries the shared member pages and searches below `TeamMemberQueryProvider`. */
 export const TeamMemberQueryContext = createContext<TeamMemberQueryControls | null>(null)
 
+interface MemberQueryState {
+  query: TeamMemberQuery
+  changedList: MembershipStatus
+}
+
+const DEFAULT_MEMBER_QUERY_STATE: MemberQueryState = {
+  query: DEFAULT_TEAM_MEMBER_QUERY,
+  changedList: 'active',
+}
+
 function useMemberListState(
   status: MembershipStatus,
   query: TeamMemberQuery,
-  setQuery: Dispatch<SetStateAction<TeamMemberQuery>>
+  setState: Dispatch<SetStateAction<MemberQueryState>>
 ): MemberListControls {
   const listQuery = query[status]
   // A new search always starts on the list's first page.
   const commitSearch = useCallback(
-    (search: string) => setQuery((current) => ({ ...current, [status]: { search, page: 1 } })),
-    [status, setQuery]
+    (search: string) =>
+      setState((current) => ({
+        query: { ...current.query, [status]: { search, page: 1 } },
+        changedList: status,
+      })),
+    [status, setState]
   )
   const search = useListSearch({ committed: listQuery.search, commit: commitSearch })
   const setPage = useCallback(
     (page: number) =>
-      setQuery((current) =>
-        current[status].page === page
+      setState((current) =>
+        current.query[status].page === page
           ? current
-          : { ...current, [status]: { ...current[status], page } }
+          : {
+              query: { ...current.query, [status]: { ...current.query[status], page } },
+              changedList: status,
+            }
       ),
-    [status, setQuery]
+    [status, setState]
   )
   return useMemo(
     () => ({
@@ -61,19 +80,19 @@ function useMemberListState(
 
 /** Creates member list state that starts every list on its first page with no search. */
 export function useMemberQueryState(): TeamMemberQueryControls {
-  const [query, setQuery] = useState<TeamMemberQuery>(DEFAULT_TEAM_MEMBER_QUERY)
-  const active = useMemberListState('active', query, setQuery)
-  const suspended = useMemberListState('suspended', query, setQuery)
+  const [{ query, changedList }, setState] = useState(DEFAULT_MEMBER_QUERY_STATE)
+  const active = useMemberListState('active', query, setState)
+  const suspended = useMemberListState('suspended', query, setState)
   const clearActive = active.clearSearch
   const clearSuspended = suspended.clearSearch
   const showAll = useCallback(() => {
     clearActive()
     clearSuspended()
-    setQuery(DEFAULT_TEAM_MEMBER_QUERY)
+    setState(DEFAULT_MEMBER_QUERY_STATE)
   }, [clearActive, clearSuspended])
   return useMemo(
-    () => ({ query, lists: { active, suspended }, showAll }),
-    [query, active, suspended, showAll]
+    () => ({ query, lists: { active, suspended }, changedList, showAll }),
+    [query, active, suspended, changedList, showAll]
   )
 }
 

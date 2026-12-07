@@ -279,8 +279,6 @@ interface MemberListProps {
   /** Whether the rows are still the previous page or search while the requested one loads. */
   showingPreviousPage: boolean
   busy: boolean
-  /** Records that this list was paged or searched, so the status region describes it. */
-  onQueryChange(): void
   testId: string
   /** Status and error lines shown between the heading and the rows. */
   children?: ReactNode
@@ -294,7 +292,6 @@ function MemberListContent({
   memberActions,
   linkedResourceIds,
   showingPreviousPage,
-  onQueryChange,
   clearSearch,
 }: Omit<MemberListProps, 'busy' | 'testId' | 'children'> & { clearSearch(): void }) {
   const copy = MEMBER_LIST_COPY[status]
@@ -323,10 +320,7 @@ function MemberListContent({
         currentPage={page.currentPage}
         total={page.total}
         pageSize={page.perPage}
-        onPageChange={(next) => {
-          onQueryChange()
-          list.setPage(next)
-        }}
+        onPageChange={list.setPage}
         label={copy.pages()}
       />
     </>
@@ -336,7 +330,7 @@ function MemberListContent({
 /** One member list: its heading and own search, then its rows and page footer. */
 function MemberList({ busy, testId, children, ...content }: MemberListProps) {
   const searchRef = useRef<HTMLInputElement>(null)
-  const { status, list, onQueryChange } = content
+  const { status, list } = content
   const copy = MEMBER_LIST_COPY[status]
   return (
     <section data-testid={testId} aria-busy={busy} className="flex flex-col gap-4">
@@ -344,10 +338,7 @@ function MemberList({ busy, testId, children, ...content }: MemberListProps) {
         <h2 className="font-semibold">{copy.heading()}</h2>
         <ListSearchInput
           value={list.searchInput}
-          onValueChange={(value) => {
-            onQueryChange()
-            list.setSearchInput(value)
-          }}
+          onValueChange={list.setSearchInput}
           label={copy.searchLabel()}
           placeholder={m.settings_members_search_placeholder()}
           inputRef={searchRef}
@@ -367,6 +358,14 @@ function MemberList({ busy, testId, children, ...content }: MemberListProps) {
   )
 }
 
+// Whether something `shown` now stays shown: while `pending`, it keeps showing if it showed when
+// the last read settled.
+function useShownUntilSettled(shown: boolean, pending: boolean): boolean {
+  const [settledShown, setSettledShown] = useState(shown)
+  if (!pending && settledShown !== shown) setSettledShown(shown)
+  return shown || (pending && settledShown)
+}
+
 function MembersDirectorySection({
   members,
   setActionStatusElement,
@@ -374,15 +373,24 @@ function MembersDirectorySection({
   members: MembersDirectoryDependencies
   setActionStatusElement(element: HTMLParagraphElement | null): void
 }) {
-  const [announcedList, setAnnouncedList] = useState<MembershipStatus>('active')
   const snapshot =
     members.directory.kind === 'ready'
       ? members.directory.snapshot
       : members.directory.kind === 'error' && members.directory.content.kind === 'authorized'
         ? members.directory.content.snapshot
         : null
+  const { lists, changedList: announcedList } = members.memberQuery
+  // The suspended list stays while it has members or a search, so clearing a search never removes
+  // the field that holds focus. While a read is pending the totals shown are the previous query's,
+  // so the list keeps whether it was shown until the read lands.
+  const suspended = lists.suspended
+  const showSuspended = useShownUntilSettled(
+    (snapshot?.memberPages.suspended.total ?? 0) > 0 ||
+      suspended.query.search !== '' ||
+      suspended.searchInput !== '',
+    members.showingPreviousPage
+  )
   if (!snapshot) return null
-  const { lists } = members.memberQuery
   const pages = snapshot.memberPages
   const linkedResourceIds = new Set(snapshot.linkedResourceIds)
   const listProps = (status: MembershipStatus) => ({
@@ -393,13 +401,7 @@ function MembersDirectorySection({
     linkedResourceIds,
     showingPreviousPage: members.showingPreviousPage,
     busy: members.busy || members.showingPreviousPage,
-    onQueryChange: () => setAnnouncedList(status),
   })
-  // The suspended list stays while it has members or a search, so clearing a search never removes
-  // the field that holds focus.
-  const suspended = lists.suspended
-  const showSuspended =
-    pages.suspended.total > 0 || suspended.query.search !== '' || suspended.searchInput !== ''
   return (
     <>
       <MemberList

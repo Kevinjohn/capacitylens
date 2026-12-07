@@ -255,6 +255,78 @@ describe('MembersSection member pages', () => {
     expect(announced(m.pagination_showing_range({ first: 26, last: 27, total: 27 }))).toBe(true)
   })
 
+  it('keeps the suspended list and its focus while a cleared search loads', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      makePagedTeamServer([
+        OWNER,
+        ...makeEditors(3),
+        { userId: 'harvey', role: 'viewer', name: 'Harvey Dent', status: 'suspended' },
+      ])
+    )
+    renderSection()
+    await findSuspendedTable()
+    const suspendedSection = screen.getByTestId('suspended-members-section')
+    const suspendedSearch = screen.getByRole('searchbox', {
+      name: m.settings_members_suspended_search_label(),
+    })
+    await user.type(suspendedSearch, 'Selina')
+    await within(suspendedSection).findByTestId('list-search-no-matches')
+    // A Members search makes the cleared suspended search a combination never read before.
+    await user.type(
+      screen.getByRole('searchbox', { name: m.settings_members_search_label() }),
+      'editor'
+    )
+    await waitFor(() => expect(screen.getAllByTestId('member-row')).toHaveLength(3))
+    let removed = false
+    const watcher = new MutationObserver(() => {
+      if (!suspendedSection.isConnected) removed = true
+    })
+    watcher.observe(document.body, { childList: true, subtree: true })
+
+    await user.click(
+      within(within(suspendedSection).getByTestId('list-search-no-matches')).getByRole('button', {
+        name: m.list_search_clear(),
+      })
+    )
+
+    expect(await findSuspendedTable()).toHaveTextContent('Harvey Dent')
+    watcher.disconnect()
+    expect(removed).toBe(false)
+    expect(suspendedSearch).toHaveFocus()
+  })
+
+  it('announces a list only once its search is sent, not while typing', async () => {
+    const user = userEvent.setup()
+    const suspended = Array.from({ length: 27 }, (_, index): RawMember => {
+      const label = String(index + 1).padStart(2, '0')
+      return {
+        userId: `former-${label}`,
+        role: 'viewer',
+        name: `Former ${label}`,
+        email: `former${label}@gotham.test`,
+        status: 'suspended',
+      }
+    })
+    vi.stubGlobal('fetch', makePagedTeamServer([OWNER, ...makeEditors(29), ...suspended]))
+    renderSection()
+    await findSuspendedTable()
+    const activeRange = m.pagination_showing_range({ first: 1, last: 25, total: 30 })
+    expect(announced(activeRange)).toBe(true)
+
+    await user.type(
+      screen.getByRole('searchbox', { name: m.settings_members_suspended_search_label() }),
+      'Former 0'
+    )
+
+    expect(announced(activeRange)).toBe(true)
+    expect(announced(m.pagination_showing_range({ first: 1, last: 25, total: 27 }))).toBe(false)
+    await waitFor(() =>
+      expect(announced(m.pagination_showing_range({ first: 1, last: 9, total: 9 }))).toBe(true)
+    )
+  })
+
   it('offers every member again when a search cannot be read', async () => {
     const user = userEvent.setup()
     const server = makePagedTeamServer([OWNER, ...makeEditors(3)])
