@@ -329,12 +329,13 @@ describe('useTeamDirectory read generations', () => {
       await reconcilePromise
     })
 
-    expect(result.current.team.directory.kind).toBe('ready')
-    if (result.current.team.directory.kind === 'ready') {
-      expect(result.current.team.directory.snapshot.members[0]?.resourceLink?.revision).toBe(
-        'rev-9'
-      )
-    }
+    // The query cache notifies its observers on the next task.
+    await waitFor(() =>
+      expect(result.current.team.directory).toMatchObject({
+        kind: 'ready',
+        snapshot: { members: [{ resourceLink: reconciledLink }] },
+      })
+    )
     expect(result.current.team.applyTeamPatch((current) => current)).toBe(true)
   })
 })
@@ -467,6 +468,127 @@ describe('useTeamDirectory member pages', () => {
     secondPageRead.resolve(okTeam(true))
 
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(generation))
+  })
+
+  it('accepts a reload once the page shown after two page changes has read', async () => {
+    const reloadRead = holdRead()
+    const secondPageRead = holdRead()
+    const thirdPageRead = holdRead()
+    let firstPageReads = 0
+    vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) => {
+      const page = options?.memberQuery?.active.page
+      if (page === 2) return secondPageRead.promise
+      if (page === 3) return thirdPageRead.promise
+      firstPageReads += 1
+      return firstPageReads === 1 ? Promise.resolve(okTeam(false)) : reloadRead.promise
+    })
+    const { result, rerender } = renderPagedDirectory({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+
+    let generation = 0
+    act(() => {
+      generation = result.current.reload()
+    })
+    await waitFor(() => expect(firstPageReads).toBe(2))
+    rerender({ search: '', activePage: 2 })
+    reloadRead.resolve(okTeam(false))
+    // The reload now waits on page 2, which the next page change leaves unread.
+    await act(async () => {
+      await new Promise((settle) => setTimeout(settle, 20))
+    })
+    rerender({ search: '', activePage: 3 })
+    await act(async () => {
+      await new Promise((settle) => setTimeout(settle, 20))
+    })
+    thirdPageRead.resolve(okTeam(true))
+
+    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(generation))
+  })
+
+  it('reads a page again when reconciliation cancelled its first read', async () => {
+    const firstSecondPageRead = holdRead()
+    let secondPageReads = 0
+    vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) => {
+      // Reconciliation reads outside the query, with no abort signal.
+      if (!options?.signal) return Promise.resolve(okTeam(true))
+      if (options.memberQuery?.active.page !== 2) return Promise.resolve(okTeam(false))
+      secondPageReads += 1
+      return secondPageReads === 1 ? firstSecondPageRead.promise : Promise.resolve(okTeam(true))
+    })
+    const { result, rerender } = renderPagedDirectory({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    rerender({ search: '', activePage: 2 })
+    await waitFor(() => expect(secondPageReads).toBe(1))
+
+    await act(async () => {
+      await result.current.reconcileDirectory()
+    })
+
+    await waitFor(() => expect(result.current.pageSettled).toBe(true))
+    expect(secondPageReads).toBe(2)
+    expect(result.current.directory).toMatchObject({ snapshot: { signInTrackingEnabled: true } })
+  })
+
+  it('refuses a patch on one page while another page is reconciling', async () => {
+    const reconcileRead = holdRead()
+    vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) =>
+      options?.signal ? Promise.resolve(okTeam(false)) : reconcileRead.promise
+    )
+    const { result, rerender, queryClient } = renderPagedDirectory({ search: '', activePage: 2 })
+    await waitFor(() => expect(result.current.pageSettled).toBe(true))
+    rerender({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.pageSettled).toBe(true))
+
+    let reconciliation: Promise<TeamRead> | undefined
+    act(() => {
+      reconciliation = result.current.reconcileDirectory()
+    })
+    rerender({ search: '', activePage: 2 })
+    await waitFor(() => expect(result.current.pageSettled).toBe(true))
+
+    let patched = true
+    act(() => {
+      patched = result.current.applyTeamPatch((current) => ({ ...current, invites: [] }))
+    })
+    expect(patched).toBe(false)
+    reconcileRead.resolve({
+      kind: 'ok',
+      status: 200,
+      value: makeTeam({ resourceId: 'r-bruce', revision: 'rev-9' }),
+    })
+    await act(async () => {
+      await reconciliation
+    })
+
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    const firstPage = queryClient.getQueryData<TeamSnapshot>(
+      teamQueryKey(scope, DEFAULT_COMPANY_ID)
+    )
+    expect(firstPage?.members[0]?.resourceLink?.revision).toBe('rev-9')
+  })
+
+  it('reads a page again when invitations reload during its first read', async () => {
+    const firstSecondPageRead = holdRead()
+    let secondPageReads = 0
+    vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) => {
+      if (options?.memberQuery?.active.page !== 2) return Promise.resolve(okTeam(false))
+      secondPageReads += 1
+      return secondPageReads === 1 ? firstSecondPageRead.promise : Promise.resolve(okTeam(true))
+    })
+    const { result, rerender } = renderPagedDirectory({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    rerender({ search: '', activePage: 2 })
+    await waitFor(() => expect(secondPageReads).toBe(1))
+
+    await act(async () => {
+      await result.current.reloadInvites()
+    })
+    // The first read began before the invitation change, so its answer must not stand.
+    firstSecondPageRead.resolve(okTeam(false))
+
+    await waitFor(() => expect(result.current.pageSettled).toBe(true))
+    expect(secondPageReads).toBe(2)
+    expect(result.current.directory).toMatchObject({ snapshot: { signInTrackingEnabled: true } })
   })
 
   it('patches every cached page, so a page shown again carries the change', async () => {
