@@ -1,4 +1,5 @@
 import type * as React from 'react'
+import { Button as ButtonPrimitive } from '@base-ui/react/button'
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react'
 
 import { m } from '@/i18n'
@@ -6,7 +7,8 @@ import { cn } from '@/lib/cn'
 import { buttonVariants } from '@/components/ui/button'
 
 // Local shadcn deviation: page controls are buttons rather than links, because list pages are
-// component state and never URLs, and the labels come from the message catalogue.
+// component state and never URLs, and the labels come from the message catalogue. They stay
+// focusable when disabled, so reaching the last page with Next keeps keyboard focus on it.
 
 /** Renders the navigation landmark that holds a list's page controls. */
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
@@ -39,7 +41,8 @@ function PaginationItem(props: React.ComponentProps<'li'>) {
 type PaginationButtonProps = {
   isActive?: boolean
   size?: 'default' | 'sm' | 'icon' | 'icon-sm'
-} & React.ComponentProps<'button'>
+  className?: string
+} & Omit<React.ComponentProps<typeof ButtonPrimitive>, 'className'>
 
 /** Renders a page button; the active page carries `aria-current="page"`. */
 function PaginationLink({
@@ -49,19 +52,23 @@ function PaginationLink({
   ...props
 }: PaginationButtonProps) {
   return (
-    <button
-      type="button"
+    <ButtonPrimitive
+      focusableWhenDisabled
       aria-current={isActive ? 'page' : undefined}
       data-slot="pagination-link"
       data-active={isActive}
-      className={cn(buttonVariants({ variant: isActive ? 'outline' : 'ghost', size }), className)}
+      className={cn(
+        buttonVariants({ variant: isActive ? 'outline' : 'ghost', size }),
+        'data-disabled:pointer-events-none data-disabled:opacity-50',
+        className
+      )}
       {...props}
     />
   )
 }
 
 /** Renders the button that moves to the previous page. */
-function PaginationPrevious({ className, ...props }: React.ComponentProps<'button'>) {
+function PaginationPrevious({ className, ...props }: PaginationButtonProps) {
   return (
     <PaginationLink size="sm" className={cn('gap-1 px-2.5', className)} {...props}>
       <ChevronLeftIcon aria-hidden="true" />
@@ -71,7 +78,7 @@ function PaginationPrevious({ className, ...props }: React.ComponentProps<'butto
 }
 
 /** Renders the button that moves to the next page. */
-function PaginationNext({ className, ...props }: React.ComponentProps<'button'>) {
+function PaginationNext({ className, ...props }: PaginationButtonProps) {
   return (
     <PaginationLink size="sm" className={cn('gap-1 px-2.5', className)} {...props}>
       <span>{m.pagination_next()}</span>

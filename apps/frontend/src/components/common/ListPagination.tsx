@@ -8,7 +8,12 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination'
-import { LIST_PAGE_SIZE, buildPageItems, resolvePageCount } from './listPagination'
+import {
+  LIST_PAGE_SIZE,
+  buildPageItems,
+  resolvePageCount,
+  resolvePageRange,
+} from './listPagination'
 
 /** A list whose total is known: numbered pages and `Showing 1–25 of 64`. */
 interface TotalPaginationProps {
@@ -54,8 +59,7 @@ function TotalPagination({
   if (total <= pageSize) return null
   const pageCount = resolvePageCount(total, pageSize)
   const page = Math.min(Math.max(1, currentPage), pageCount)
-  const first = (page - 1) * pageSize + 1
-  const last = Math.min(page * pageSize, total)
+  const { first, last } = resolvePageRange(page, total, pageSize)
   return (
     <ListPaginationBar summary={m.pagination_showing_range({ first, last, total })} label={label}>
       <PaginationItem>
@@ -124,7 +128,7 @@ function ListPaginationBar({
     >
       <p className="text-sm text-muted-foreground">{summary}</p>
       <Pagination className="justify-end" {...(label ? { 'aria-label': label } : {})}>
-        <PaginationContent>{children}</PaginationContent>
+        <PaginationContent className="flex-wrap">{children}</PaginationContent>
       </Pagination>
     </div>
   )

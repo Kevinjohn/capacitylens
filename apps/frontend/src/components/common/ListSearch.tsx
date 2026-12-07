@@ -4,7 +4,13 @@ import { SearchIcon, XIcon } from 'lucide-react'
 import { m } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group'
 import { LIST_SEARCH_MAX_LENGTH } from './useListSearch'
 
 /**
@@ -31,12 +37,8 @@ export function ListSearchInput({
   const ownInputRef = useRef<HTMLInputElement>(null)
   const inputRef = givenInputRef ?? ownInputRef
   return (
-    <div className={cn('relative w-full max-w-xs', className)}>
-      <SearchIcon
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-      <Input
+    <InputGroup className={cn('max-w-xs', className)}>
+      <InputGroupInput
         ref={inputRef}
         type="search"
         value={value}
@@ -44,25 +46,27 @@ export function ListSearchInput({
         aria-label={label}
         placeholder={placeholder}
         onChange={(event) => onValueChange(event.target.value)}
-        className="h-8 pr-8 pl-8 [&::-webkit-search-cancel-button]:appearance-none"
+        className="[&::-webkit-search-cancel-button]:appearance-none"
       />
+      <InputGroupAddon>
+        <SearchIcon aria-hidden="true" />
+      </InputGroupAddon>
       {value !== '' && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={m.list_search_clear()}
-          title={m.list_search_clear()}
-          className="absolute top-1/2 right-1.5 -translate-y-1/2"
-          onClick={() => {
-            onValueChange('')
-            inputRef.current?.focus()
-          }}
-        >
-          <XIcon aria-hidden="true" />
-        </Button>
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            size="icon-xs"
+            aria-label={m.list_search_clear()}
+            title={m.list_search_clear()}
+            onClick={() => {
+              onValueChange('')
+              inputRef.current?.focus()
+            }}
+          >
+            <XIcon aria-hidden="true" />
+          </InputGroupButton>
+        </InputGroupAddon>
       )}
-    </div>
+    </InputGroup>
   )
 }
 
@@ -79,14 +83,18 @@ export function ListSearchNoMatches({
   onClear(): void
 }) {
   return (
-    <div
-      data-testid="list-search-no-matches"
-      className="flex flex-col items-start gap-2 py-2 text-sm text-muted-foreground"
-    >
-      <p>{children}</p>
-      <Button type="button" variant="outline" size="sm" onClick={onClear}>
-        {m.list_search_clear()}
-      </Button>
-    </div>
+    <Empty data-testid="list-search-no-matches" className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <SearchIcon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>{children}</EmptyTitle>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button type="button" variant="outline" size="sm" onClick={onClear}>
+          {m.list_search_clear()}
+        </Button>
+      </EmptyContent>
+    </Empty>
   )
 }

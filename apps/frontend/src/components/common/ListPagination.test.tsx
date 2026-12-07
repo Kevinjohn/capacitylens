@@ -25,9 +25,14 @@ describe('ListPagination', () => {
     expect(
       screen.getByRole('button', { name: m.pagination_page({ page: 1 }) })
     ).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Next/ })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled()
 
+    // The boundary control keeps keyboard focus, as when Next has just reached the last page.
+    const next = screen.getByRole('button', { name: /Next/ })
+    next.focus()
+    expect(next).toHaveFocus()
+    fireEvent.click(next)
     fireEvent.click(screen.getByRole('button', { name: /Previous/ }))
     fireEvent.click(screen.getByRole('button', { name: m.pagination_page({ page: 1 }) }))
     fireEvent.click(current)
@@ -49,7 +54,10 @@ describe('ListPagination', () => {
     )
     expect(screen.getByText(m.pagination_showing_count({ count: 25 }))).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Admission request pages' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Previous/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
     fireEvent.click(screen.getByRole('button', { name: /Next/ }))
     expect(onNext).toHaveBeenCalledOnce()
 

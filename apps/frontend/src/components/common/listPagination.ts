@@ -39,6 +39,19 @@ export function resolvePageCount(total: number, pageSize = LIST_PAGE_SIZE): numb
   return Math.max(1, Math.ceil(total / pageSize))
 }
 
+/** Returns the 1-based positions of the first and last rows on `currentPage`. Pure. */
+export function resolvePageRange(
+  currentPage: number,
+  total: number,
+  pageSize = LIST_PAGE_SIZE
+): { first: number; last: number } {
+  const page = Math.min(Math.max(1, currentPage), resolvePageCount(total, pageSize))
+  return {
+    first: Math.min((page - 1) * pageSize + 1, total),
+    last: Math.min(page * pageSize, total),
+  }
+}
+
 /**
  * Builds one page of a client-paged list. A page past the end, such as after the last row of the
  * final page was removed, returns the last page that has rows. Pure.
