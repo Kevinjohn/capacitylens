@@ -13,6 +13,7 @@ import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
+import { FOLD_TEXT_SQL_FUNCTION, foldText } from '#services/fold_text'
 import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
 import {
   type MemberResourceFields,
@@ -103,9 +104,10 @@ export interface MemberDirectory {
 const ROLE_ORDER_SQL = `CASE member.role ${ROLES.map(() => 'WHEN ? THEN ?').join(' ')} ELSE ? END`
 const ROLE_ORDER_BINDINGS = [...ROLES.flatMap((role, index) => [role, index]), ROLES.length]
 
-// A backslash escapes LIKE wildcards so a search for `50%` matches the text, not a pattern.
+// A backslash escapes LIKE wildcards so a search for `50%` matches the text, not a pattern. The
+// search is folded the way the compared columns are, so accents and case do not decide a match.
 function buildContainsPattern(search: string): string {
-  return `%${search.replaceAll(/[\\%_]/g, (character) => `\\${character}`)}%`
+  return `%${foldText(search).replaceAll(/[\\%_]/g, (character) => `\\${character}`)}%`
 }
 
 /** The company member directory an Owner or Admin manages. */
@@ -215,7 +217,7 @@ export class MemberDirectoryService {
         'member_user.email'
       )
       .orderByRaw(ROLE_ORDER_SQL, ROLE_ORDER_BINDINGS)
-      .orderByRaw(`lower(trim(coalesce(member_user.display_name, ''))) asc`)
+      .orderByRaw(`${FOLD_TEXT_SQL_FUNCTION}(trim(coalesce(member_user.display_name, ''))) asc`)
       .orderBy('member.user_id', 'asc')
   }
 
@@ -231,12 +233,15 @@ export class MemberDirectoryService {
         (query) => query.where('member.status', 'active'),
         (query) => query.whereNot('member.status', 'active')
       )
-      // SQLite's LIKE ignores ASCII case, so `Bruce` and `bruce` match the same members.
       .if(section.search !== '', (query) =>
         query.where((match) =>
           match
-            .whereRaw(`member_user.display_name like ? escape '\\'`, [pattern])
-            .orWhereRaw(`member_user.email like ? escape '\\'`, [pattern])
+            .whereRaw(`${FOLD_TEXT_SQL_FUNCTION}(member_user.display_name) like ? escape '\\'`, [
+              pattern,
+            ])
+            .orWhereRaw(`${FOLD_TEXT_SQL_FUNCTION}(member_user.email) like ? escape '\\'`, [
+              pattern,
+            ])
         )
       )
     let paginator = await rows.clone().paginate(section.page, MEMBER_PAGE_SIZE)

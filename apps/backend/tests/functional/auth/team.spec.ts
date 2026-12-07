@@ -375,6 +375,47 @@ test.group('GET /api/v1/companies/:companyId/team member pages', (group) => {
     }
   })
 
+  test('searches and orders names without regard to accents or case', async ({
+    client,
+    assert,
+  }) => {
+    const { owner } = await seedLargeCompany()
+    const accentedIds: string[] = []
+    for (const [email, name] of [
+      ['e.prince@wayne.example', 'Élodie Prince'],
+      ['emile.zatara@wayne.example', 'Émile Zatara'],
+    ]) {
+      const userId = await createIdentity(email, { name })
+      await MembershipFactory.merge({ scopeId: companyId, userId, role: 'viewer' }).create()
+      accentedIds.push(userId)
+    }
+    const plainId = await createIdentity('diana.prince@wayne.example', { name: 'Diana Prince' })
+    await MembershipFactory.merge({ scopeId: companyId, userId: plainId, role: 'viewer' }).create()
+    const lastId = await createIdentity('zod@wayne.example', { name: 'Zod' })
+    await MembershipFactory.merge({ scopeId: companyId, userId: lastId, role: 'viewer' }).create()
+    const read = (query: Record<string, string>) =>
+      signedInAs(client.visit('api.team.show', { companyId }).qs(query), owner).send()
+
+    const found = await read({ search: 'elodie' })
+    found.assertStatus(200)
+    assert.deepEqual(
+      found.body().data.members.map((member: PagedMember) => member.userId),
+      [accentedIds[0]]
+    )
+
+    const secondPage = await read({ activePage: '2' })
+    secondPage.assertStatus(200)
+    assert.deepEqual(
+      secondPage
+        .body()
+        .data.members.filter(
+          (member: PagedMember) => member.role === 'viewer' && member.status === 'active'
+        )
+        .map((member: PagedMember) => member.name),
+      ['Diana Prince', 'Élodie Prince', 'Émile Zatara', 'Zod']
+    )
+  })
+
   test('returns off-page links, the reader role and every ownership candidate', async ({
     client,
     assert,

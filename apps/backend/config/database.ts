@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/lucid'
+import { FOLD_TEXT_SQL_FUNCTION, foldText } from '#services/fold_text'
 import env from '#start/env'
 
 const dbConfig = defineConfig({
@@ -28,6 +29,11 @@ const dbConfig = defineConfig({
             connection.pragma('synchronous = FULL')
             connection.pragma('foreign_keys = ON')
             connection.pragma('busy_timeout = 1000')
+            connection.function(
+              FOLD_TEXT_SQL_FUNCTION,
+              { deterministic: true },
+              (value: string | null) => (value === null ? null : foldText(value))
+            )
             done(null, connection)
           } catch (error) {
             done(error, connection)
