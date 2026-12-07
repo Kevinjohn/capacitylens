@@ -6,12 +6,7 @@ import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamMember, TeamSnapshot } from '@/account/teamAccessApi'
 import { resetStoreWithCompany } from '@/test/fixtures'
 import { holdCalls } from '@/test/holdCalls'
-import {
-  mockApi,
-  openInactiveGroup,
-  renderSection,
-  waitForMemberRow,
-} from '@/test/MembersSectionTestKit'
+import { mockApi, renderSection, waitForMemberRow } from '@/test/MembersSectionTestKit'
 import type { User } from '@/test/MembersSectionTestKit'
 import { withTeamPageFields } from '@/test/teamPageFields'
 
@@ -46,14 +41,7 @@ function makeMember(
   }
 }
 
-function makeRead(
-  links: { ed?: ResourceLinkInput; bea?: ResourceLinkInput; sam?: ResourceLinkInput } = {}
-): MembersRead {
-  // Sam is suspended, so his row lives in the collapsible inactive group.
-  const suspended =
-    links.sam === undefined
-      ? []
-      : [{ ...makeMember('sam', 'Bruce Banner', links.sam), status: 'suspended' as const }]
+function makeRead(links: { ed?: ResourceLinkInput; bea?: ResourceLinkInput } = {}): MembersRead {
   const value: TeamSnapshot = withTeamPageFields({
     signInTrackingEnabled: false,
     resourceCandidates: [
@@ -64,7 +52,6 @@ function makeRead(
       makeMember('me', 'Selina Kyle'),
       makeMember('ed', 'Clark Kent', links.ed),
       makeMember('bea', 'Barbara Gordon', links.bea),
-      ...suspended,
     ],
     invites: [],
     admissionRequests: [],
@@ -100,10 +87,6 @@ async function openResourceDialog(user: User, email: RegExp): Promise<HTMLElemen
 
 function getSelector(dialog: HTMLElement): HTMLElement {
   return within(dialog).getByRole('combobox', { name: /choose Resource/i })
-}
-
-function getRemoveButton(dialog: HTMLElement): HTMLElement {
-  return within(dialog).getByRole('button', { name: /remove Resource link/i })
 }
 
 async function choosePerson(user: User, dialog: HTMLElement, name: string): Promise<void> {
@@ -236,30 +219,6 @@ describe('MembersSection — resource link read fence', () => {
       expect.any(Function),
       expect.objectContaining({ resourceId: 'r-bruce', expectedRevision: null })
     )
-  })
-
-  it('keeps an unlink pending while sending across leaving and returning to the inactive group', async () => {
-    const user = userEvent.setup()
-    const linked = { resourceId: 'r-bruce', revision: 'rev-1' }
-    const { unlinks, listMembers } = controlRequests(makeRead({ sam: linked }))
-    renderSection()
-    await openInactiveGroup(user)
-    const dialog = await openResourceDialog(user, /sam@x\.io/)
-    await user.click(getRemoveButton(dialog))
-    await closeDialog(user, dialog)
-    await user.click(screen.getByTestId('members-inactive-toggle'))
-    await waitFor(() => expect(screen.queryByTestId('members-inactive-table')).toBeNull())
-
-    await openInactiveGroup(user)
-    const reopened = await openResourceDialog(user, /sam@x\.io/)
-    expect(getRemoveButton(reopened)).toBeDisabled()
-    await unlinks.settleNext({ kind: 'ok', status: 204, value: true })
-    await waitFor(() =>
-      expect(
-        within(reopened).queryByRole('button', { name: /remove Resource link/i })
-      ).not.toBeInTheDocument()
-    )
-    expect(listMembers).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a write that is still sending pending across a failed member read', async () => {

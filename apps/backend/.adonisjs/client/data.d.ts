@@ -7,6 +7,7 @@
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type AdmissionRequestTransformer from '#transformers/admission_request_transformer'
 import type CompanySummaryTransformer from '#transformers/company_summary_transformer'
+import type MemberTransformer from '#transformers/member_transformer'
 
 export namespace Data {
   export type AdmissionRequest = InferData<AdmissionRequestTransformer>
@@ -16,5 +17,9 @@ export namespace Data {
   export type CompanySummary = InferData<CompanySummaryTransformer>
   export namespace CompanySummary {
     export type Variants = InferVariants<CompanySummaryTransformer>
+  }
+  export type Member = InferData<MemberTransformer>
+  export namespace Member {
+    export type Variants = InferVariants<MemberTransformer>
   }
 }

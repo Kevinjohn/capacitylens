@@ -81,10 +81,11 @@ accepted should sign in and [check their access](/sign-in/#when-you-see-a-limite
 <span id="managing-someone-who-already-joined"></span>
 
 Send new members [See your work](/using/). Members are listed by role, Owner first, then by name.
-**Search members** finds people by name or email address, whatever the case or accents.
-**Members** and **No longer active** each show 25 people at a time; when there are more, use **Previous**, the page numbers and **Next**
-below the list. Each row offers the actions you may take on that member; nobody can change the
-Owner or their own membership:
+Suspended members are listed apart, under **Suspended members**, which appears only while someone
+is suspended. Each list has its own search, which finds people by name or email address whatever
+the case or accents, and shows 25 people at a time; when there are more, use **Previous**, the page
+numbers and **Next** below the list. Each row offers the actions you may take on that member;
+nobody can change the Owner or their own membership:
 
 - The edit icon changes their role. The dialog explains the consequences before you **Save role**.
 - The **link icon** opens **Link to Resource**. Choosing a person saves immediately and does not
@@ -99,7 +100,7 @@ they should contact the installer.
 ## Stop access
 
 Select **Suspend** in **More actions**. It signs them out on every device at once and keeps their
-role and history. They move to **No longer active** and cannot rejoin on
+role and history. They move to **Suspended members** and cannot rejoin on
 their own; **Restore membership** brings them back with the same role. You cannot suspend yourself
 or the Owner.
 

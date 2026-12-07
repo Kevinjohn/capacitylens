@@ -4,7 +4,7 @@ As an Owner or Admin, I want to end a member's sessions without changing their a
 
 **Status:** Current
 **Access:** Owner or Admin with member-management authority. The target must be another manageable member; the current actor and Owner are ineligible. Active and suspended members can be targets.
-**Entry:** Team & access → Members or No longer active → More actions → Sign out everywhere
+**Entry:** Team & access → Members or Suspended members → More actions → Sign out everywhere
 **Documentation:** [Stop access](../../docs-src/admin/invite-teammates.md#stop-access)
 **Source:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx); [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx)
 **Coverage:** [Member session revocation](../../apps/backend/tests/functional/membership/member_session_revocation.spec.ts)
@@ -19,7 +19,7 @@ As an Owner or Admin, I want to end a member's sessions without changing their a
 
 ```mermaid
 flowchart TD
-  open["Open Team & access"] --> row["Find a manageable member in Members, or expand No longer active"]
+  open["Open Team & access"] --> row["Find a manageable member in Members or Suspended members"]
   row --> action["More actions → Sign out everywhere"]
   action --> confirm{"Sign this member out everywhere?"}
   confirm -->|Cancel| closed["Close without changing sessions"]

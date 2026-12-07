@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { MembershipStatus } from '@capacitylens/shared/account/types'
 import { useAuth } from '@/auth/authContext'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
-import { ChevronDown, ChevronRight } from 'lucide-react'
 import { ListPagination } from '@/components/common/ListPagination'
 import { isDefaultMemberQuery } from './teamMemberQuery'
 import { ListResultsStatus } from '@/components/common/ListResultsStatus'
@@ -15,7 +16,8 @@ import { InviteMemberPanel } from './InviteMemberPanel'
 import { MemberConfirmations } from './MemberConfirmations'
 import { MemberRow } from './MemberRow'
 import { useMembersOrchestration } from './useMembersOrchestration'
-import type { TeamMember, TeamSnapshot } from '@/account/teamAccessApi'
+import type { MemberPage, TeamMember } from '@/account/teamAccessApi'
+import type { MemberListControls } from './teamMemberQuery'
 
 // Member controls require an authoritative Owner/Admin directory read, while server authorization remains independent. Fresh invitation secrets are displayed once and never read back.
 
@@ -126,10 +128,7 @@ type MemberTableDependencies = Pick<
   | 'errorId'
 >
 type DirectoryDependencies = MemberTableDependencies &
-  Pick<
-    MembersOrchestration,
-    'activeMembers' | 'inactiveMembers' | 'inactiveOpen' | 'setInactiveOpen' | 'memberQuery'
-  >
+  Pick<MembersOrchestration, 'activeMembers' | 'suspendedMembers' | 'memberQuery'>
 type MembersDirectoryDependencies = DirectoryDependencies &
   Pick<
     MembersOrchestration,
@@ -234,22 +233,35 @@ function MembersTable({
   )
 }
 
-type MemberPageSection = 'active' | 'inactive'
+// Copy for each member list, resolved at render so it follows the active locale.
+const MEMBER_LIST_COPY = {
+  active: {
+    heading: () => m.settings_members_heading(),
+    searchLabel: () => m.settings_members_search_label(),
+    noMatches: (query: string) => m.settings_members_no_matches({ query }),
+    pages: () => m.settings_members_pages_active(),
+    tableTestId: 'members-table',
+  },
+  suspended: {
+    heading: () => m.settings_members_suspended_heading(),
+    searchLabel: () => m.settings_members_suspended_search_label(),
+    noMatches: (query: string) => m.settings_members_suspended_no_matches({ query }),
+    pages: () => m.settings_members_pages_suspended(),
+    tableTestId: 'suspended-members-table',
+  },
+} satisfies Record<MembershipStatus, unknown>
 
-// Describes the section last paged, or what a search found, for the results status region. Empty
-// while the previous page stays on screen, so the same text is announced again once it lands.
+// Describes the list last paged or searched for the results status region. Empty while the
+// previous page stays on screen, so the same text is announced again once it lands.
 function describeMemberResults(
-  pages: TeamSnapshot['memberPages'],
-  input: { search: string; section: MemberPageSection; showingPreviousPage: boolean }
+  status: MembershipStatus,
+  page: MemberPage,
+  input: { search: string; showingPreviousPage: boolean }
 ): string {
   if (input.showingPreviousPage) return ''
-  const { active, inactive } = pages
-  if (input.search !== '' && active.total === 0) {
-    return inactive.total === 0
-      ? m.settings_members_no_matches({ query: input.search })
-      : m.settings_members_no_active_matches({ query: input.search })
+  if (input.search !== '' && page.total === 0) {
+    return MEMBER_LIST_COPY[status].noMatches(input.search)
   }
-  const page = input.section === 'inactive' ? inactive : active
   if (page.total === 0) return ''
   return m.pagination_showing_range({
     ...resolvePageRange(page.currentPage, page.total, page.perPage),
@@ -257,110 +269,101 @@ function describeMemberResults(
   })
 }
 
-function MemberDirectory({
-  directory,
-  snapshot,
-  showingPreviousPage,
-  clearSearch,
-}: {
-  directory: DirectoryDependencies
-  snapshot: Pick<TeamSnapshot, 'memberPages' | 'linkedResourceIds'>
+interface MemberListProps {
+  status: MembershipStatus
+  rows: TeamMember[]
+  page: MemberPage
+  list: MemberListControls
+  memberActions: MemberTableDependencies
+  linkedResourceIds: ReadonlySet<string>
   /** Whether the rows are still the previous page or search while the requested one loads. */
   showingPreviousPage: boolean
-  /** Clears the search and returns focus to its field. */
-  clearSearch(): void
-}) {
-  const { active, inactive } = snapshot.memberPages
-  const { query, setActivePage, setInactivePage } = directory.memberQuery
-  const [pagedSection, setPagedSection] = useState<MemberPageSection>('active')
-  const linkedResourceIds = new Set(snapshot.linkedResourceIds)
+  busy: boolean
+  /** Records that this list was paged or searched, so the status region describes it. */
+  onQueryChange(): void
+  testId: string
+  /** Status and error lines shown between the heading and the rows. */
+  children?: ReactNode
+}
+
+function MemberListContent({
+  status,
+  rows,
+  page,
+  list,
+  memberActions,
+  linkedResourceIds,
+  showingPreviousPage,
+  onQueryChange,
+  clearSearch,
+}: Omit<MemberListProps, 'busy' | 'testId' | 'children'> & { clearSearch(): void }) {
+  const copy = MEMBER_LIST_COPY[status]
   // Totals from the previous search say nothing yet about this one.
   const settled = !showingPreviousPage
-  let activeContent = null
-  if (settled && query.search !== '' && active.total === 0) {
-    activeContent = (
-      <ListSearchNoMatches onClear={clearSearch}>
-        {inactive.total === 0
-          ? m.settings_members_no_matches({ query: query.search })
-          : m.settings_members_no_active_matches({ query: query.search })}
-      </ListSearchNoMatches>
-    )
-  } else if (settled && active.total === 0 && inactive.total === 0) {
-    activeContent = (
-      <p className="py-2 text-sm text-muted-foreground">{m.settings_members_empty()}</p>
-    )
-  } else if (directory.activeMembers && directory.activeMembers.length > 0) {
-    activeContent = (
-      <>
-        <MembersTable
-          rows={directory.activeMembers}
-          testId="members-table"
-          memberActions={directory}
-          linkedResourceIds={linkedResourceIds}
-        />
-        <ListPagination
-          kind="total"
-          currentPage={active.currentPage}
-          total={active.total}
-          pageSize={active.perPage}
-          onPageChange={(page) => {
-            setPagedSection('active')
-            setActivePage(page)
-          }}
-          label={m.settings_members_pages_active()}
-        />
-      </>
-    )
+  const search = list.query.search
+  if (settled && search !== '' && page.total === 0) {
+    return <ListSearchNoMatches onClear={clearSearch}>{copy.noMatches(search)}</ListSearchNoMatches>
   }
-  let disclosureIcon = <ChevronRight data-icon="inline-start" />
-  if (directory.inactiveOpen) disclosureIcon = <ChevronDown data-icon="inline-start" />
+  if (settled && page.total === 0) {
+    return status === 'active' ? (
+      <p className="py-2 text-sm text-muted-foreground">{m.settings_members_empty()}</p>
+    ) : null
+  }
+  if (rows.length === 0) return null
   return (
     <>
-      <ListResultsStatus>
-        {describeMemberResults(snapshot.memberPages, {
-          search: query.search,
-          section: query.search === '' ? pagedSection : 'active',
-          showingPreviousPage,
-        })}
-      </ListResultsStatus>
-      {activeContent}
-      {inactive.total > 0 && (
-        <section className="flex flex-col gap-2">
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 self-start text-sm font-medium text-brand underline-offset-2 hover:underline"
-            aria-expanded={directory.inactiveOpen}
-            aria-controls="members-inactive"
-            data-testid="members-inactive-toggle"
-            onClick={() => directory.setInactiveOpen((open) => !open)}
-          >
-            {disclosureIcon}
-            {m.settings_members_inactive_group({ count: inactive.total })}
-          </button>
-          {directory.inactiveOpen && (
-            <div id="members-inactive" className="flex flex-col gap-2">
-              <MembersTable
-                rows={directory.inactiveMembers}
-                testId="members-inactive-table"
-                memberActions={directory}
-                linkedResourceIds={linkedResourceIds}
-              />
-              <ListPagination
-                kind="total"
-                currentPage={inactive.currentPage}
-                total={inactive.total}
-                pageSize={inactive.perPage}
-                onPageChange={(page) => {
-                  setPagedSection('inactive')
-                  setInactivePage(page)
-                }}
-                label={m.settings_members_pages_inactive()}
-              />
-            </div>
-          )}
-        </section>
-      )}
+      <MembersTable
+        rows={rows}
+        testId={copy.tableTestId}
+        memberActions={memberActions}
+        linkedResourceIds={linkedResourceIds}
+      />
+      <ListPagination
+        kind="total"
+        currentPage={page.currentPage}
+        total={page.total}
+        pageSize={page.perPage}
+        onPageChange={(next) => {
+          onQueryChange()
+          list.setPage(next)
+        }}
+        label={copy.pages()}
+      />
     </>
+  )
+}
+
+/** One member list: its heading and own search, then its rows and page footer. */
+function MemberList({ busy, testId, children, ...content }: MemberListProps) {
+  const searchRef = useRef<HTMLInputElement>(null)
+  const { status, list, onQueryChange } = content
+  const copy = MEMBER_LIST_COPY[status]
+  return (
+    <section data-testid={testId} aria-busy={busy} className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">{copy.heading()}</h2>
+        <ListSearchInput
+          value={list.searchInput}
+          onValueChange={(value) => {
+            onQueryChange()
+            list.setSearchInput(value)
+          }}
+          label={copy.searchLabel()}
+          placeholder={m.settings_members_search_placeholder()}
+          inputRef={searchRef}
+        />
+      </header>
+      <div className="flex flex-col gap-4">
+        {children}
+        <MemberListContent
+          {...content}
+          clearSearch={() => {
+            list.clearSearch()
+            searchRef.current?.focus()
+          }}
+        />
+      </div>
+    </section>
   )
 }
 
@@ -371,7 +374,7 @@ function MembersDirectorySection({
   members: MembersDirectoryDependencies
   setActionStatusElement(element: HTMLParagraphElement | null): void
 }) {
-  const searchRef = useRef<HTMLInputElement>(null)
+  const [announcedList, setAnnouncedList] = useState<MembershipStatus>('active')
   const snapshot =
     members.directory.kind === 'ready'
       ? members.directory.snapshot
@@ -379,28 +382,31 @@ function MembersDirectorySection({
         ? members.directory.content.snapshot
         : null
   if (!snapshot) return null
-  const { memberQuery } = members
-  const clearSearch = () => {
-    memberQuery.clearSearch()
-    searchRef.current?.focus()
-  }
+  const { lists } = members.memberQuery
+  const pages = snapshot.memberPages
+  const linkedResourceIds = new Set(snapshot.linkedResourceIds)
+  const listProps = (status: MembershipStatus) => ({
+    status,
+    page: pages[status],
+    list: lists[status],
+    memberActions: members,
+    linkedResourceIds,
+    showingPreviousPage: members.showingPreviousPage,
+    busy: members.busy || members.showingPreviousPage,
+    onQueryChange: () => setAnnouncedList(status),
+  })
+  // The suspended list stays while it has members or a search, so clearing a search never removes
+  // the field that holds focus.
+  const suspended = lists.suspended
+  const showSuspended =
+    pages.suspended.total > 0 || suspended.query.search !== '' || suspended.searchInput !== ''
   return (
-    <section
-      data-testid="members-section"
-      aria-busy={members.busy || members.showingPreviousPage}
-      className="flex flex-col gap-4"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{m.settings_members_heading()}</h2>
-        <ListSearchInput
-          value={memberQuery.searchInput}
-          onValueChange={memberQuery.setSearchInput}
-          label={m.settings_members_search_label()}
-          placeholder={m.settings_members_search_placeholder()}
-          inputRef={searchRef}
-        />
-      </header>
-      <div className="flex flex-col gap-4">
+    <>
+      <MemberList
+        {...listProps('active')}
+        rows={members.activeMembers ?? []}
+        testId="members-section"
+      >
         <p
           ref={setActionStatusElement}
           role="status"
@@ -410,6 +416,12 @@ function MembersDirectorySection({
         >
           {members.busy ? m.settings_members_updating() : ''}
         </p>
+        <ListResultsStatus>
+          {describeMemberResults(announcedList, pages[announcedList], {
+            search: lists[announcedList].query.search,
+            showingPreviousPage: members.showingPreviousPage,
+          })}
+        </ListResultsStatus>
         <FieldError id={members.errorId}>
           {members.errorField === null ? members.error : null}
         </FieldError>
@@ -420,13 +432,14 @@ function MembersDirectorySection({
             </Button>
           </div>
         )}
-        <MemberDirectory
-          directory={members}
-          snapshot={snapshot}
-          showingPreviousPage={members.showingPreviousPage}
-          clearSearch={clearSearch}
+      </MemberList>
+      {showSuspended && (
+        <MemberList
+          {...listProps('suspended')}
+          rows={members.suspendedMembers}
+          testId="suspended-members-section"
         />
-      </div>
-    </section>
+      )}
+    </>
   )
 }

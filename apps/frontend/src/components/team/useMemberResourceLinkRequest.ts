@@ -103,7 +103,7 @@ export interface MemberResourceLinkRequest {
 
 /**
  * Resource-link requests for every member of the section, keyed by member id so a request outlives
- * its row and dialog: closing the dialog, collapsing the inactive group or a failed directory read
+ * its row and dialog: closing the dialog, a page or search change or a failed directory read
  * all unmount them. A request owns effects only while it is that member's newest in the same
  * company, so late replies cannot overwrite a newer choice or cross companies. A confirmed write
  * applies the server-returned link and revision directly to the shared team cache when no read is

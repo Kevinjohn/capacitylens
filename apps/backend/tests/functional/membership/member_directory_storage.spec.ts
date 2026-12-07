@@ -36,16 +36,10 @@ test.group('member directory malformed storage', (group) => {
   ]
 
   function readDirectoryMemberEntry(body: unknown, userId: string) {
-    if (
-      typeof body !== 'object' ||
-      body === null ||
-      Array.isArray(body) ||
-      !('members' in body) ||
-      !Array.isArray(body.members)
-    ) {
-      throw new Error('Member directory response is missing its member list.')
+    if (!Array.isArray(body)) {
+      throw new Error('Member list response is missing its member page.')
     }
-    return body.members.find(
+    return body.find(
       (member: unknown): member is Record<string, unknown> =>
         typeof member === 'object' &&
         member !== null &&
@@ -100,6 +94,7 @@ test.group('member directory malformed storage', (group) => {
   function ownerGet({ client, owner, masqueradeToken }: OwnerGetInput) {
     return client
       .visit('api.members.index', { companyId: directoryCompanyId })
+      .qs({ status: 'active' })
       .loginAs(owner)
       .header('sec-fetch-site', 'same-origin')
       .header('X-Masquerade-Context', masqueradeToken)
@@ -177,10 +172,11 @@ test.group('member directory malformed storage', (group) => {
       await assert.rejects(
         () =>
           db.transaction((trx) =>
-            memberDirectory.read(trx, {
-              companyId: directoryCompanyId,
-              actor: { actorId: ownerId, role: 'owner' },
-            })
+            memberDirectory.list(
+              trx,
+              { companyId: directoryCompanyId, actor: { actorId: ownerId, role: 'owner' } },
+              { status: 'active' }
+            )
           ),
         Error,
         new RegExp('^' + corruption.checkMessage.replace('.', '\\.') + '$'),

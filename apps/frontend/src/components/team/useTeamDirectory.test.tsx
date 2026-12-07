@@ -365,7 +365,7 @@ function renderPagedDirectory(initialProps: { search: string; activePage: number
       useTeamDirectory({
         enabled: true,
         activeCompanyId: DEFAULT_COMPANY_ID,
-        memberQuery: { search, activePage, inactivePage: 1 },
+        memberQuery: { active: { search, page: activePage }, suspended: { search: '', page: 1 } },
         fail: vi.fn<FieldError['fail']>(),
       }),
     { wrapper, initialProps }
@@ -389,7 +389,10 @@ describe('useTeamDirectory member pages', () => {
         useTeamDirectory({
           enabled: true,
           activeCompanyId: DEFAULT_COMPANY_ID,
-          memberQuery: { search: '', activePage, inactivePage: 1 },
+          memberQuery: {
+            active: { search: '', page: activePage },
+            suspended: { search: '', page: 1 },
+          },
           fail: vi.fn<FieldError['fail']>(),
         }),
       { wrapper, initialProps: { activePage: 1 } }
@@ -409,14 +412,14 @@ describe('useTeamDirectory member pages', () => {
 
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(generation))
     expect(getTeam.mock.calls.length).toBeGreaterThan(readsBefore)
-    expect(getTeam.mock.calls.at(-1)?.[1]?.memberQuery?.activePage).toBe(2)
+    expect(getTeam.mock.calls.at(-1)?.[1]?.memberQuery?.active.page).toBe(2)
   })
 
   it('reads a search again when a reload lands while its first read is in flight', async () => {
     const firstSearchRead = holdRead()
     let searchReads = 0
     vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) => {
-      if (options?.memberQuery?.search !== 'kara') return Promise.resolve(okTeam(false))
+      if (options?.memberQuery?.active.search !== 'kara') return Promise.resolve(okTeam(false))
       searchReads += 1
       // The first search read began before the change the reload is for.
       return searchReads === 1 ? firstSearchRead.promise : Promise.resolve(okTeam(true))
@@ -442,7 +445,7 @@ describe('useTeamDirectory member pages', () => {
     const secondPageRead = holdRead()
     let firstPageReads = 0
     vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) => {
-      if (options?.memberQuery?.activePage === 2) return secondPageRead.promise
+      if (options?.memberQuery?.active.page === 2) return secondPageRead.promise
       firstPageReads += 1
       return firstPageReads === 1 ? Promise.resolve(okTeam(false)) : reloadRead.promise
     })

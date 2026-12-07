@@ -45,7 +45,7 @@ test.group('company route identifier bounds', (group) => {
       response.assertStatus(404)
     }
     const listed = await signedInAs(
-      client.visit('api.members.index', { companyId: 'a-studio' }),
+      client.visit('api.members.index', { companyId: 'a-studio' }).qs({ status: 'active' }),
       user
     ).send()
     listed.assertStatus(200)

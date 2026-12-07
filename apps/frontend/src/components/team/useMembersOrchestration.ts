@@ -84,7 +84,6 @@ function useMemberViewState(
     })
   }
   const [openMenuFor, setOpenMenuFor] = useState<string | null>(null)
-  const [inactiveOpen, setInactiveOpen] = useState(false)
   return {
     roleEdit: activeDialog.kind === 'editRole' ? activeDialog.edit : null,
     setRoleEdit,
@@ -95,8 +94,6 @@ function useMemberViewState(
     closeInviteDialog,
     openMenuFor,
     setOpenMenuFor,
-    inactiveOpen,
-    setInactiveOpen,
   }
 }
 
@@ -217,23 +214,21 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
 }
 
 // The server answers a page past the end, such as after the last member on it was suspended, with
-// the section's last page; follow it so the next Previous or Next starts from the page shown.
+// the list's last page; follow it so the next Previous or Next starts from the page shown.
 function useServerPageClamp(
   directoryState: Pick<ReturnType<typeof useTeamDirectory>, 'directory' | 'pageSettled'>,
-  memberQuery: Pick<
-    ReturnType<typeof useTeamMemberQueryControls>,
-    'setActivePage' | 'setInactivePage'
-  >
+  memberQuery: Pick<ReturnType<typeof useTeamMemberQueryControls>, 'lists'>
 ) {
   const pages = selectAuthorizedDirectory(directoryState.directory)?.memberPages
   const { pageSettled } = directoryState
-  const { setActivePage, setInactivePage } = memberQuery
+  const setActivePage = memberQuery.lists.active.setPage
+  const setSuspendedPage = memberQuery.lists.suspended.setPage
   useEffect(() => {
     // Cached pages can predate a clamp, so follow only an answer read for the page shown now.
     if (!pages || !pageSettled) return
     setActivePage(pages.active.currentPage)
-    setInactivePage(pages.inactive.currentPage)
-  }, [pages, pageSettled, setActivePage, setInactivePage])
+    setSuspendedPage(pages.suspended.currentPage)
+  }, [pages, pageSettled, setActivePage, setSuspendedPage])
 }
 
 interface MemberMutationStateInput {

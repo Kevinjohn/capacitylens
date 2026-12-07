@@ -1,21 +1,35 @@
-import type { TeamMemberQuery } from './teamAccessTypes'
+import { MEMBERSHIP_STATUSES } from '@capacitylens/shared/account/types'
+import type { MembershipStatus } from '@capacitylens/shared/account/types'
+import type { MemberListQuery, TeamMemberQuery } from './teamAccessTypes'
 
-/** The first page of each member section with no search: the read every other reader shares. */
-export const DEFAULT_TEAM_MEMBER_QUERY: Readonly<TeamMemberQuery> = Object.freeze({
-  search: '',
-  activePage: 1,
-  inactivePage: 1,
+const FIRST_PAGE: Readonly<MemberListQuery> = Object.freeze({ search: '', page: 1 })
+
+/** The first page of each member list with no search: the read every other reader shares. */
+export const DEFAULT_TEAM_MEMBER_QUERY: TeamMemberQuery = Object.freeze({
+  active: FIRST_PAGE,
+  suspended: FIRST_PAGE,
 })
 
+// The search and page that differ from the first page with no search.
+function describeListQuery({ search, page }: MemberListQuery) {
+  const trimmed = search.trim()
+  return { ...(trimmed === '' ? {} : { search: trimmed }), ...(page > 1 ? { page } : {}) }
+}
+
+/** Builds one member list's query string, leaving out each default. Pure. */
+export function buildMemberListQuery(status: MembershipStatus, listQuery: MemberListQuery) {
+  return { status, ...describeListQuery(listQuery) }
+}
+
 /**
- * Builds the query string for a member page and search, leaving out each default so the default
- * read keeps its plain URL and query key. Pure.
+ * Describes each member list's page and search that differ from the default, so the default read
+ * keeps its plain query key. Pure.
  */
-export function buildTeamReadQuery(memberQuery: TeamMemberQuery = DEFAULT_TEAM_MEMBER_QUERY) {
-  const search = memberQuery.search.trim()
-  return {
-    ...(search === '' ? {} : { search }),
-    ...(memberQuery.activePage > 1 ? { activePage: memberQuery.activePage } : {}),
-    ...(memberQuery.inactivePage > 1 ? { inactivePage: memberQuery.inactivePage } : {}),
+export function describeTeamMemberQuery(memberQuery: TeamMemberQuery = DEFAULT_TEAM_MEMBER_QUERY) {
+  const described: Partial<Record<MembershipStatus, ReturnType<typeof describeListQuery>>> = {}
+  for (const status of MEMBERSHIP_STATUSES) {
+    const query = describeListQuery(memberQuery[status])
+    if (Object.keys(query).length > 0) described[status] = query
   }
+  return described
 }

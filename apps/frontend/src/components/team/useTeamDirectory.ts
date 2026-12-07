@@ -4,7 +4,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
-import { buildTeamReadQuery } from '@/account/teamReadQuery'
+import { describeTeamMemberQuery } from '@/account/teamReadQuery'
 import type {
   TeamAccessResult,
   TeamInvitation,
@@ -75,7 +75,7 @@ export function teamQueryKey(
   memberQuery?: TeamMemberQuery
 ) {
   const routeKey = api.api.team.show.queryKey({ params: { companyId: companyId ?? '' } })
-  const query = buildTeamReadQuery(memberQuery)
+  const query = describeTeamMemberQuery(memberQuery)
   return buildScopeQueryKey(
     scope,
     Object.keys(query).length > 0 ? [...routeKey, { memberQuery: query }] : routeKey
@@ -93,7 +93,7 @@ export function teamQueryOptions(
   options: { enabled: boolean; memberQuery?: TeamMemberQuery | undefined }
 ) {
   const { memberQuery } = options
-  const query = buildTeamReadQuery(memberQuery)
+  const query = describeTeamMemberQuery(memberQuery)
   const baseKey = teamQueryKey(scope, companyId)
   const sameScope = (key: readonly unknown[]) =>
     JSON.stringify(key.slice(0, baseKey.length)) === JSON.stringify(baseKey)

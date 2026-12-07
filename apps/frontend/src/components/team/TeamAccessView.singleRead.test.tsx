@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { m } from '@/i18n'
-import { makeEditors, makePagedTeamServer, readTeamQueries } from '@/test/pagedTeamServer'
+import { makeEditors, makePagedTeamServer, readMemberListQueries } from '@/test/pagedTeamServer'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { AuthContext } from '@/auth/authContext'
@@ -23,7 +23,7 @@ afterEach(() => {
 })
 
 describe('TeamAccessView single-read boot', () => {
-  it('loads members, invitations, admission requests and transfer candidates in one HTTP request', async () => {
+  it('loads members, invitations, admission requests and transfer candidates in one shared read', async () => {
     const fetchMock = fakeApiFetch((path, request) => {
       if (request.method === 'GET' && path === `/api/v1/companies/${DEFAULT_COMPANY_ID}/team`) {
         return jsonResponse({
@@ -77,8 +77,11 @@ describe('TeamAccessView single-read boot', () => {
     expect(await screen.findByText('stephanie@wayne.test')).toBeInTheDocument()
     expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
 
+    // One read: the Team read and the first page of each member list, every reader sharing it.
     expect(fetchMock.requests.map((req) => `${req.method} ${req.path}`)).toEqual([
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/team`,
+      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=active`,
+      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=suspended`,
     ])
   })
 
@@ -95,7 +98,7 @@ describe('TeamAccessView single-read boot', () => {
 
     await screen.findByText('editor24@wayne.test')
     expect(screen.queryByText('Zatanna Zatara')).not.toBeInTheDocument()
-    expect(readTeamQueries(fetchMock)).toHaveLength(1)
+    expect(readMemberListQueries(fetchMock, 'active')).toHaveLength(1)
 
     // Ownership candidates come from the server whatever member page the directory shows.
     await user.click(screen.getByTestId('ownership-transfer-open'))
@@ -106,16 +109,16 @@ describe('TeamAccessView single-read boot', () => {
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: m.ownership_transfer_close() }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    const readsBeforePaging = readTeamQueries(fetchMock).length
+    const readsBeforePaging = readMemberListQueries(fetchMock, 'active').length
 
     const pages = screen.getByRole('navigation', { name: m.settings_members_pages_active() })
     await user.click(within(pages).getByRole('button', { name: /Next/ }))
 
     await screen.findByText('editor28@wayne.test')
-    const reads = readTeamQueries(fetchMock)
+    const reads = readMemberListQueries(fetchMock, 'active')
     expect(reads).toHaveLength(readsBeforePaging + 1)
-    expect(reads.slice(0, readsBeforePaging).every((query) => query.size === 0)).toBe(true)
-    expect(reads.at(-1)?.get('activePage')).toBe('2')
+    expect(reads.slice(0, readsBeforePaging).every((query) => !query.has('page'))).toBe(true)
+    expect(reads.at(-1)?.get('page')).toBe('2')
   })
 })
 

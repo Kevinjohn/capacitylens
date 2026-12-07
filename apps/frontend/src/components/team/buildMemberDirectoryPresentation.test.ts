@@ -20,13 +20,13 @@ function member({
 }
 
 describe('member directory presentation', () => {
-  it('splits a server page into active and inactive rows in the order the server sent', () => {
+  it('splits the read into active and suspended rows in the order the server sent', () => {
     const result = buildMemberDirectoryPresentation(
       [
         member({ userId: 'owner', role: 'owner', name: 'Lucius Fox' }),
         member({ userId: 'viewer', role: 'viewer', name: 'Bruce Wayne' }),
         member({
-          userId: 'inactive-viewer',
+          userId: 'suspended-viewer',
           role: 'viewer',
           name: 'Diana Prince',
           status: 'suspended',
@@ -38,7 +38,7 @@ describe('member directory presentation', () => {
     )
 
     expect(result.activeMembers?.map(({ userId }) => userId)).toEqual(['owner', 'viewer', 'admin'])
-    expect(result.inactiveMembers.map(({ userId }) => userId)).toEqual(['inactive-viewer'])
+    expect(result.suspendedMembers.map(({ userId }) => userId)).toEqual(['suspended-viewer'])
   })
 
   it('takes the reader role from the server, not from a row on the page', () => {

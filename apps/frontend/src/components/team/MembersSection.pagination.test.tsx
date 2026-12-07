@@ -6,11 +6,12 @@ import { DEFAULT_COMPANY_ID, jsonResponse, resetStoreWithCompany } from '@/test/
 import {
   chooseMemberAction,
   confirmMemberAction,
+  findSuspendedTable,
   renderSection,
   waitForMemberRow,
 } from '@/test/MembersSectionTestKit'
 import type { RawMember } from '@/test/MembersSectionTestKit'
-import { makeEditors, makePagedTeamServer, readTeamQueries } from '@/test/pagedTeamServer'
+import { makeEditors, makePagedTeamServer, readMemberListQueries } from '@/test/pagedTeamServer'
 
 const OWNER: RawMember = {
   userId: 'me',
@@ -36,8 +37,14 @@ const waitForMemberText = (email: RegExp) =>
 const activePagination = () =>
   screen.getByRole('navigation', { name: m.settings_members_pages_active() })
 
+// The footer of the Members list, not the suspended members list.
 const footerSummary = (text: string) =>
-  within(screen.getByTestId('list-pagination')).getByText(text)
+  within(within(screen.getByTestId('members-section')).getByTestId('list-pagination')).getByText(
+    text
+  )
+
+const activeReads = (fetchMock: Parameters<typeof readMemberListQueries>[0]) =>
+  readMemberListQueries(fetchMock, 'active')
 
 // The results status region is not the visible footer summary, which carries no role.
 const announced = (text: string) =>
@@ -83,7 +90,7 @@ describe('MembersSection member pages', () => {
       'aria-disabled',
       'true'
     )
-    expect(readTeamQueries(fetchMock).at(-1)?.get('activePage')).toBe('2')
+    expect(activeReads(fetchMock).at(-1)?.get('page')).toBe('2')
     // Focus stays on Next, so the new range is announced instead of read from the footer.
     expect(announced(m.pagination_showing_range({ first: 26, last: 30, total: 30 }))).toBe(true)
   })
@@ -104,11 +111,15 @@ describe('MembersSection member pages', () => {
 
     await waitForMemberText(/editor07@wayne\.test/)
     expect(screen.queryByText(/editor29@wayne\.test/)).not.toBeInTheDocument()
-    const lastRead = readTeamQueries(fetchMock).at(-1)
+    const lastRead = activeReads(fetchMock).at(-1)
     expect(lastRead?.get('search')).toBe('EDITOR 07')
-    expect(lastRead?.has('activePage')).toBe(false)
+    expect(lastRead?.has('page')).toBe(false)
     // The search is sent once, after typing pauses, rather than once per key.
-    expect(readTeamQueries(fetchMock).filter((query) => query.has('search'))).toHaveLength(1)
+    expect(activeReads(fetchMock).filter((query) => query.has('search'))).toHaveLength(1)
+    // The suspended list keeps its own search.
+    expect(
+      readMemberListQueries(fetchMock, 'suspended').every((query) => !query.has('search'))
+    ).toBe(true)
     expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
   })
 
@@ -133,7 +144,7 @@ describe('MembersSection member pages', () => {
     expect(search).toHaveValue('')
     // The action that held focus is gone, so focus returns to the search field.
     expect(search).toHaveFocus()
-    expect(readTeamQueries(fetchMock).at(-1)?.has('search')).toBe(false)
+    expect(activeReads(fetchMock).at(-1)?.has('search')).toBe(false)
   })
 
   it('clears the search from the field button and returns focus to the field', async () => {
@@ -171,29 +182,25 @@ describe('MembersSection member pages', () => {
 
     await waitForMemberText(/editor24@wayne\.test/)
     expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
-    expect(screen.getByTestId('members-inactive-toggle')).toHaveTextContent(
-      m.settings_members_inactive_group({ count: 1 })
-    )
+    expect(await findSuspendedTable()).toHaveTextContent(/editor25@wayne\.test/)
     // The page shown is now the first, so the directory follows the server's clamped page.
-    await waitFor(() => expect(readTeamQueries(fetchMock).at(-1)?.has('activePage')).toBe(false))
+    await waitFor(() => expect(activeReads(fetchMock).at(-1)?.has('page')).toBe(false))
   })
 
-  it('says no active member matches when the search finds only inactive members', async () => {
+  it('searches each list on its own and says which list has no match', async () => {
     const user = userEvent.setup()
-    vi.stubGlobal(
-      'fetch',
-      makePagedTeamServer([
-        OWNER,
-        ...makeEditors(3),
-        {
-          userId: 'harvey',
-          role: 'viewer',
-          name: 'Harvey Dent',
-          email: 'harvey@gotham.test',
-          status: 'suspended',
-        },
-      ])
-    )
+    const fetchMock = makePagedTeamServer([
+      OWNER,
+      ...makeEditors(3),
+      {
+        userId: 'harvey',
+        role: 'viewer',
+        name: 'Harvey Dent',
+        email: 'harvey@gotham.test',
+        status: 'suspended',
+      },
+    ])
+    vi.stubGlobal('fetch', fetchMock)
     renderSection()
     await waitForMemberRow(/editor03@wayne\.test/)
 
@@ -203,11 +210,49 @@ describe('MembersSection member pages', () => {
     )
 
     const noMatches = await screen.findByTestId('list-search-no-matches')
-    expect(noMatches).toHaveTextContent(m.settings_members_no_active_matches({ query: 'Harvey' }))
-    expect(screen.getByTestId('members-inactive-toggle')).toHaveTextContent(
-      m.settings_members_inactive_group({ count: 1 })
+    expect(noMatches).toHaveTextContent(m.settings_members_no_matches({ query: 'Harvey' }))
+    expect(announced(m.settings_members_no_matches({ query: 'Harvey' }))).toBe(true)
+    // The suspended list keeps showing every suspended member.
+    expect(await findSuspendedTable()).toHaveTextContent(/harvey@gotham\.test/)
+
+    await user.type(
+      screen.getByRole('searchbox', { name: m.settings_members_suspended_search_label() }),
+      'Selina'
     )
-    expect(announced(m.settings_members_no_active_matches({ query: 'Harvey' }))).toBe(true)
+
+    const suspendedSection = screen.getByTestId('suspended-members-section')
+    expect(await within(suspendedSection).findByTestId('list-search-no-matches')).toHaveTextContent(
+      m.settings_members_suspended_no_matches({ query: 'Selina' })
+    )
+    expect(announced(m.settings_members_suspended_no_matches({ query: 'Selina' }))).toBe(true)
+    expect(readMemberListQueries(fetchMock, 'suspended').at(-1)?.get('search')).toBe('Selina')
+    expect(activeReads(fetchMock).at(-1)?.get('search')).toBe('Harvey')
+  })
+
+  it('pages the suspended list on its own', async () => {
+    const user = userEvent.setup()
+    const suspended = Array.from({ length: 27 }, (_, index): RawMember => {
+      const label = String(index + 1).padStart(2, '0')
+      return {
+        userId: `former-${label}`,
+        role: 'viewer',
+        name: `Former ${label}`,
+        email: `former${label}@gotham.test`,
+        status: 'suspended',
+      }
+    })
+    const fetchMock = makePagedTeamServer([OWNER, ...makeEditors(2), ...suspended])
+    vi.stubGlobal('fetch', fetchMock)
+    renderSection()
+    await findSuspendedTable()
+
+    const pages = screen.getByRole('navigation', { name: m.settings_members_pages_suspended() })
+    await user.click(within(pages).getByRole('button', { name: /Next/ }))
+
+    await waitForMemberText(/former27@gotham\.test/)
+    expect(readMemberListQueries(fetchMock, 'suspended').at(-1)?.get('page')).toBe('2')
+    expect(activeReads(fetchMock).every((query) => !query.has('page'))).toBe(true)
+    expect(announced(m.pagination_showing_range({ first: 26, last: 27, total: 27 }))).toBe(true)
   })
 
   it('offers every member again when a search cannot be read', async () => {
@@ -255,11 +300,10 @@ describe('MembersSection member pages', () => {
     })
     await waitFor(() => expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument())
 
-    await user.click(screen.getByTestId('members-inactive-toggle'))
-    const inactiveRow = within(await screen.findByTestId('members-inactive-table'))
+    const suspendedRow = within(await findSuspendedTable())
       .getByText(/editor25@wayne\.test/)
       .closest('tr') as HTMLElement
-    await chooseMemberAction(user, inactiveRow, 'member-restore')
+    await chooseMemberAction(user, suspendedRow, 'member-restore')
     const dialog = screen.queryByRole('alertdialog')
     if (dialog) await user.click(within(dialog).getByRole('button', { name: /Restore/ }))
     await waitFor(() => expect(activePagination()).toBeInTheDocument())
@@ -273,6 +317,6 @@ describe('MembersSection member pages', () => {
         footerSummary(m.pagination_showing_range({ first: 26, last: 26, total: 26 }))
       ).toBeInTheDocument()
     )
-    expect(readTeamQueries(fetchMock).at(-1)?.get('activePage')).toBe('2')
+    expect(activeReads(fetchMock).at(-1)?.get('page')).toBe('2')
   })
 })

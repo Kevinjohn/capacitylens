@@ -2,7 +2,9 @@ import { MemberResourceFactory } from '#database/factories/member_resource_facto
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
+import { MemberDirectoryService } from '#services/membership/member_directory_service'
 import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import { resetState } from '#tests/helpers/state_fixture'
 import { createUser } from '#tests/helpers/identities'
@@ -127,31 +129,39 @@ test.group('direct member resource association', (group) => {
     }).create()
 
     const response = await signedInAs(
-      client.visit('api.members.index', { companyId: 'a-studio' }),
+      client.visit('api.members.index', { companyId: 'a-studio' }).qs({ status: 'active' }),
       ownerUser
     ).send()
     response.assertStatus(200)
-    const body = response.body().data as {
-      members: Array<{ userId: string; resourceLink: null | Record<string, unknown> }>
-      linkedResourceIds: string[]
-      resourceCandidates: Array<{ resourceId: string; label: string }>
-    }
+    const members = response.body().data
     assert.deepEqual(
-      body.members.map((member) => member.userId),
+      members.map((member) => member.userId),
       [ownerId, barbaraId, clarkId, dianaId]
     )
-    assert.isNull(body.members[0]!.resourceLink)
-    assert.isNull(body.members[1]!.resourceLink)
-    assert.deepEqual(body.members[2]!.resourceLink, {
+    assert.isNull(members[0]!.resourceLink)
+    assert.isNull(members[1]!.resourceLink)
+    assert.deepEqual(members[2]!.resourceLink, {
       resourceId: 'r-active',
       revision: 'rev-clark',
       resourceName: 'r-active',
       resourceStatus: 'active',
     })
-    assert.equal(body.members[3]!.resourceLink?.resourceStatus, 'archived')
-    assert.deepEqual(body.linkedResourceIds, ['r-active', 'r-archived'])
-    assert.sameDeepMembers(body.resourceCandidates, [{ resourceId: 'r-active', label: 'r-active' }])
-    assert.notInclude(JSON.stringify(body), 'r-stark')
+    assert.equal(members[3]!.resourceLink?.resourceStatus, 'archived')
+    assert.notInclude(JSON.stringify(members), 'r-stark')
+
+    // The Team read refuses a database holding a second company, so read its directory directly.
+    const memberDirectory = await app.container.make(MemberDirectoryService)
+    const directory = await db.transaction((trx) =>
+      memberDirectory.read(trx, {
+        companyId: 'a-studio',
+        actor: { actorId: ownerId, role: 'owner' },
+      })
+    )
+    assert.deepEqual(directory.linkedResourceIds, ['r-active', 'r-archived'])
+    assert.sameDeepMembers(directory.resourceCandidates, [
+      { resourceId: 'r-active', label: 'r-active' },
+    ])
+    assert.notInclude(JSON.stringify(directory), 'r-stark')
   })
 
   test('direct links enforce company, person, occupancy and current-revision constraints', async ({

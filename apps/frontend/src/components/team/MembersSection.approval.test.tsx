@@ -17,7 +17,6 @@ import {
   makeAuthValue,
   makeRawMember,
   mockApi,
-  openInactiveGroup,
   renderSection,
   waitForMemberRow,
 } from '@/test/MembersSectionTestKit'
@@ -205,7 +204,6 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     renderSection()
-    await openInactiveGroup(user)
     const row = await waitForMemberRow(/diana@x\.io/)
     expect(
       within(row)

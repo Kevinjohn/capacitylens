@@ -273,15 +273,11 @@ test.group('atomic ownership transfer', (group) => {
     const { ownerId, adminId, ownerCookie } = await ownershipFixture(client)
     const candidate = async () => {
       const directory = await withSessionCookie(
-        client.visit('api.members.index', { companyId: 'a-studio' }),
+        client.visit('api.members.index', { companyId: 'a-studio' }).qs({ status: 'active' }),
         ownerCookie
       ).send()
       directory.assertStatus(200)
-      const members = directory.body().data.members as Array<{
-        userId: string
-        ownershipCandidate: boolean
-      }>
-      return members.find((member) => member.userId === adminId)?.ownershipCandidate
+      return directory.body().data.find((member) => member.userId === adminId)?.ownershipCandidate
     }
     assert.isTrue(await candidate())
     await withdrawApproval('clark.kent@wayne.example')

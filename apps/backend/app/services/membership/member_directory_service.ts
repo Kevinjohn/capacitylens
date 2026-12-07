@@ -63,35 +63,29 @@ interface MemberResourceCandidate {
   label: string
 }
 
-/** One section's position in the paged member directory. */
-export interface MemberPage {
-  /** The page returned, clamped to the last page that has rows. */
-  currentPage: number
-  perPage: number
-  /** Members in this section that match the search. */
-  total: number
-}
-
-/** Which page of each section to read, and the name or email text to match. */
-export interface MemberDirectoryQuery {
+/** Which members to list: one status, a page and the name or email text to match. */
+export interface MemberListQuery {
+  status: MembershipStatus
   search?: string
-  activePage?: number
-  inactivePage?: number
+  page?: number
 }
 
-/** The member directory read for one company, actor and query. */
+/** One page of members with one status, and the framework's paginator metadata. */
+export interface MemberList {
+  entries: MemberDirectoryEntry[]
+  /** The paginator's `getMeta()`, sent as the list's metadata. */
+  meta: Record<string, unknown>
+}
+
+/** The member directory read for one company and actor. */
 export interface MemberDirectoryReadInput {
   companyId: string
   actor: { actorId: string; role: Role }
-  query?: MemberDirectoryQuery
 }
 
-/** The company-scoped membership directory response. */
+/** The company-wide part of the member directory, which no page or search changes. */
 export interface MemberDirectory {
-  /** The requested page of active members, then the requested page of inactive members. */
-  members: MemberDirectoryEntry[]
-  memberPages: { active: MemberPage; inactive: MemberPage }
-  /** The reader's own role, which the current page may not include. */
+  /** The reader's own role, which a member page may not include. */
   viewerRole: Role
   /** Every resource linked to a member, so a page can offer only unlinked people. */
   linkedResourceIds: string[]
@@ -100,6 +94,8 @@ export interface MemberDirectory {
   signInTrackingEnabled: boolean
   resourceCandidates: MemberResourceCandidate[]
 }
+
+type SignInTracking = Awaited<ReturnType<MemberSignInTrackingService['readTracking']>>
 
 const ROLE_ORDER_SQL = `CASE member.role ${ROLES.map(() => 'WHEN ? THEN ?').join(' ')} ELSE ? END`
 const ROLE_ORDER_BINDINGS = [...ROLES.flatMap((role, index) => [role, index]), ROLES.length]
@@ -127,77 +123,104 @@ export class MemberDirectoryService {
     this.#signInTracking = signInTracking
   }
 
-  /** The member directory, for a caller who holds member management in the company now. */
-  async readManaged(
+  /** One page of members, for a caller who holds member management in the company now. */
+  async listManaged(
     context: Pick<ActorTransactionContext, 'actor' | 'trx'>,
     companyId: string,
-    query: MemberDirectoryQuery = {}
-  ): Promise<MemberDirectory> {
+    query: MemberListQuery
+  ): Promise<MemberList> {
     const actor = await this.#authorization.assertCompanyPermission(
       companyId,
       'members:manage',
       context
     )
-    return this.read(context.trx, { companyId, actor, query })
+    return this.list(context.trx, { companyId, actor }, query)
   }
 
   /**
-   * Builds one page of each member section after the caller authorizes company member
-   * management. Sections order by role, then name, then user id; a page past the end returns the
-   * section's last page instead.
+   * Lists one page of the members with `query.status`, after the caller authorizes company member
+   * management. Members order by role, then name, then user id; a page past the end returns the
+   * last page instead.
+   *
+   * @throws `Error` when a stored role or status is not one the product knows.
+   */
+  async list(
+    trx: TransactionClientContract,
+    { companyId, actor }: MemberDirectoryReadInput,
+    query: MemberListQuery
+  ): Promise<MemberList> {
+    const search = query.search?.trim() ?? ''
+    const rows = this.#selectMembers(trx, companyId)
+      .where('member.status', query.status)
+      .if(search !== '', (builder) => {
+        const pattern = buildContainsPattern(search)
+        return builder.where((match) =>
+          match
+            .whereRaw(`${FOLD_TEXT_SQL_FUNCTION}(member_user.display_name) like ? escape '\\'`, [
+              pattern,
+            ])
+            .orWhereRaw(`${FOLD_TEXT_SQL_FUNCTION}(member_user.email) like ? escape '\\'`, [
+              pattern,
+            ])
+        )
+      })
+    let paginator = await rows.clone().paginate(query.page ?? 1, MEMBER_PAGE_SIZE)
+    if (paginator.currentPage > paginator.lastPage) {
+      paginator = await rows.clone().paginate(paginator.lastPage, MEMBER_PAGE_SIZE)
+    }
+    const tracking = await this.#signInTracking.readTracking(companyId, trx)
+    return {
+      entries: await this.#buildEntries(trx, { companyId, actor, tracking }, paginator.all()),
+      meta: paginator.getMeta(),
+    }
+  }
+
+  /**
+   * Builds the company-wide part of the member directory after the caller authorizes company
+   * member management.
    *
    * @throws `Error` when a stored role or status is not one the product knows.
    */
   async read(
     trx: TransactionClientContract,
-    { companyId, actor, query = {} }: MemberDirectoryReadInput
+    { companyId, actor }: MemberDirectoryReadInput
   ): Promise<MemberDirectory> {
-    const search = query.search?.trim() ?? ''
-    const [active, inactive, candidateRows, tracking, resourceCandidates, linkedResourceIds] =
-      await Promise.all([
-        this.#readSection(trx, companyId, {
-          search,
-          status: 'active',
-          page: query.activePage ?? 1,
-        }),
-        this.#readSection(trx, companyId, {
-          search,
-          status: 'inactive',
-          page: query.inactivePage ?? 1,
-        }),
-        this.#selectMembers(trx, companyId)
-          .where('member.role', 'admin')
-          .where('member.status', 'active'),
-        this.#signInTracking.readTracking(companyId, trx),
-        this.#memberResources.readCandidates(trx, companyId),
-        this.#memberResources.listLinkedResourceIds(trx, companyId),
-      ])
-    const buildEntries = async (rows: MembershipDirectoryRow[]) => {
-      const resourceFields = await this.#memberResources.readMemberFields(
-        trx,
-        companyId,
-        rows.map((row) => row.user_id)
-      )
-      const entries: MemberDirectoryEntry[] = []
-      for (const row of rows) {
-        // The lookup producer seeds every requested member ID before applying any links.
-        const fields = resourceFields.get(row.user_id) as MemberResourceFields
-        entries.push(await this.#buildEntry(trx, { row, actor, fields, tracking }))
-      }
-      return entries
-    }
-    const members = await buildEntries([...active.rows, ...inactive.rows])
-    const candidateEntries = await buildEntries(candidateRows)
-    const ownershipCandidates = candidateEntries.filter((entry) => entry.ownershipCandidate)
+    const [candidateRows, tracking, resourceCandidates, linkedResourceIds] = await Promise.all([
+      this.#selectMembers(trx, companyId)
+        .where('member.role', 'admin')
+        .where('member.status', 'active'),
+      this.#signInTracking.readTracking(companyId, trx),
+      this.#memberResources.readCandidates(trx, companyId),
+      this.#memberResources.listLinkedResourceIds(trx, companyId),
+    ])
+    const candidates = await this.#buildEntries(trx, { companyId, actor, tracking }, candidateRows)
     return {
-      members,
-      memberPages: { active: active.page, inactive: inactive.page },
       viewerRole: actor.role,
       linkedResourceIds,
-      ownershipCandidates,
+      ownershipCandidates: candidates.filter((entry) => entry.ownershipCandidate),
       signInTrackingEnabled: tracking.enabled,
       resourceCandidates,
     }
+  }
+
+  async #buildEntries(
+    trx: TransactionClientContract,
+    context: MemberDirectoryReadInput & { tracking: SignInTracking },
+    rows: MembershipDirectoryRow[]
+  ): Promise<MemberDirectoryEntry[]> {
+    const { companyId, actor, tracking } = context
+    const resourceFields = await this.#memberResources.readMemberFields(
+      trx,
+      companyId,
+      rows.map((row) => row.user_id)
+    )
+    const entries: MemberDirectoryEntry[] = []
+    for (const row of rows) {
+      // The lookup producer seeds every requested member ID before applying any links.
+      const fields = resourceFields.get(row.user_id) as MemberResourceFields
+      entries.push(await this.#buildEntry(trx, { row, actor, fields, tracking }))
+    }
+    return entries
   }
 
   #selectMembers(
@@ -221,50 +244,13 @@ export class MemberDirectoryService {
       .orderBy('member.user_id', 'asc')
   }
 
-  async #readSection(
-    trx: TransactionClientContract,
-    companyId: string,
-    section: { search: string; status: 'active' | 'inactive'; page: number }
-  ): Promise<{ rows: MembershipDirectoryRow[]; page: MemberPage }> {
-    const pattern = buildContainsPattern(section.search)
-    const rows = this.#selectMembers(trx, companyId)
-      .if(
-        section.status === 'active',
-        (query) => query.where('member.status', 'active'),
-        (query) => query.whereNot('member.status', 'active')
-      )
-      .if(section.search !== '', (query) =>
-        query.where((match) =>
-          match
-            .whereRaw(`${FOLD_TEXT_SQL_FUNCTION}(member_user.display_name) like ? escape '\\'`, [
-              pattern,
-            ])
-            .orWhereRaw(`${FOLD_TEXT_SQL_FUNCTION}(member_user.email) like ? escape '\\'`, [
-              pattern,
-            ])
-        )
-      )
-    let paginator = await rows.clone().paginate(section.page, MEMBER_PAGE_SIZE)
-    if (paginator.currentPage > paginator.lastPage) {
-      paginator = await rows.clone().paginate(paginator.lastPage, MEMBER_PAGE_SIZE)
-    }
-    return {
-      rows: paginator.all(),
-      page: {
-        currentPage: paginator.currentPage,
-        perPage: paginator.perPage,
-        total: paginator.total,
-      },
-    }
-  }
-
   async #buildEntry(
     trx: TransactionClientContract,
     input: {
       row: MembershipDirectoryRow
       actor: { actorId: string; role: Role }
       fields: MemberResourceFields
-      tracking: Awaited<ReturnType<MemberSignInTrackingService['readTracking']>>
+      tracking: SignInTracking
     }
   ): Promise<MemberDirectoryEntry> {
     const { row, actor, fields, tracking } = input

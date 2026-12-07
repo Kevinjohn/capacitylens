@@ -1,8 +1,7 @@
 import { jsonResponse } from '@/test/fixtures'
 import { fakeApiFetch, makeRawMember } from '@/test/MembersSectionTestKit'
 import type { ApiFetchMock, RawMember } from '@/test/MembersSectionTestKit'
-
-const PAGE_SIZE = 25
+import { pageMemberList } from '@/test/teamPageFields'
 
 /** Builds `count` active editors named `Editor 01` onwards, in the order the server sorts them. */
 export function makeEditors(count: number): RawMember[] {
@@ -17,70 +16,56 @@ export function makeEditors(count: number): RawMember[] {
   })
 }
 
-function readPage(value: string | null): number {
-  return value === null ? 1 : Number(value)
-}
-
 /**
- * A fake Team & access server that pages and searches members as the backend does: active and
- * inactive sections of 25, name or email search without case, and a page past the end answered
- * with the last page. Status changes move a member between sections.
+ * A fake Team & access server that lists members as the backend does: the active and the
+ * suspended lists each paged 25 at a time and searched by name or email without case, a page past
+ * the end answered with the last page. Status changes move a member between the lists.
  */
 export function makePagedTeamServer(initial: RawMember[]): ApiFetchMock {
   const members = initial.map((member) => makeRawMember(member))
-  return fakeApiFetch((path, request) => {
-    const url = new URL(path, 'http://localhost')
-    const statusMatch = /\/members\/([^/]+)\/status$/.exec(url.pathname)
-    if (request.method === 'PATCH' && statusMatch) {
-      const target = members.find((member) => member.userId === statusMatch[1])
-      if (target) target.status = (JSON.parse(String(request.body)) as RawMember).status ?? 'active'
-      return new Response(null, { status: 204 })
-    }
-    if (request.method !== 'GET' || !url.pathname.endsWith('/team')) {
-      return new Response(null, { status: 204 })
-    }
-    const search = (url.searchParams.get('search') ?? '').toLowerCase()
-    const matching = members.filter(
-      (member) =>
-        search === '' ||
-        (member.name ?? '').toLowerCase().includes(search) ||
-        (member.email ?? '').toLowerCase().includes(search)
-    )
-    const section = (rows: RawMember[], requested: number) => {
-      const lastPage = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
-      const currentPage = Math.min(requested, lastPage)
-      return {
-        rows: rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
-        page: { currentPage, perPage: PAGE_SIZE, total: rows.length },
+  return fakeApiFetch(
+    (path, request) => {
+      const url = new URL(path, 'http://localhost')
+      const statusMatch = /\/members\/([^/]+)\/status$/.exec(url.pathname)
+      if (request.method === 'PATCH' && statusMatch) {
+        const target = members.find((member) => member.userId === statusMatch[1])
+        if (target) {
+          target.status = (JSON.parse(String(request.body)) as RawMember).status ?? 'active'
+        }
+        return new Response(null, { status: 204 })
       }
-    }
-    const active = section(
-      matching.filter((member) => member.status === 'active'),
-      readPage(url.searchParams.get('activePage'))
-    )
-    const inactive = section(
-      matching.filter((member) => member.status !== 'active'),
-      readPage(url.searchParams.get('inactivePage'))
-    )
-    return jsonResponse({
-      data: {
-        members: [...active.rows, ...inactive.rows],
-        memberPages: { active: active.page, inactive: inactive.page },
-        viewerRole: 'owner',
-        linkedResourceIds: [],
-        ownershipCandidates: members.filter((member) => member.ownershipCandidate === true),
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-        invites: [],
-        admissionRequests: [],
-      },
-    })
-  })
+      if (request.method !== 'GET') return new Response(null, { status: 204 })
+      if (url.pathname.endsWith('/members')) {
+        return jsonResponse(pageMemberList(members, url.searchParams))
+      }
+      if (!url.pathname.endsWith('/team')) return new Response(null, { status: 204 })
+      return jsonResponse({
+        data: {
+          viewerRole: 'owner',
+          linkedResourceIds: [],
+          ownershipCandidates: members.filter((member) => member.ownershipCandidate === true),
+          signInTrackingEnabled: false,
+          resourceCandidates: [],
+          invites: [],
+          admissionRequests: [],
+        },
+      })
+    },
+    { memberLists: false }
+  )
 }
 
-/** Lists the query string of every Team & access read the fake served, in order. */
-export function readTeamQueries(fetchMock: ApiFetchMock): URLSearchParams[] {
+/** Lists the query string of every read of the `status` member list the fake served, in order. */
+export function readMemberListQueries(
+  fetchMock: ApiFetchMock,
+  status: 'active' | 'suspended'
+): URLSearchParams[] {
   return fetchMock.requests
-    .filter((request) => request.method === 'GET' && request.path.split('?')[0]?.endsWith('/team'))
-    .map((request) => new URL(request.path, 'http://localhost').searchParams)
+    .filter(
+      (request) =>
+        request.method === 'GET' &&
+        request.url.pathname.endsWith('/members') &&
+        request.url.searchParams.get('status') === status
+    )
+    .map((request) => request.url.searchParams)
 }

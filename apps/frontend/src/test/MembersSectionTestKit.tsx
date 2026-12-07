@@ -19,7 +19,7 @@ import type { TeamMember } from '@/account/teamAccessTypes'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
 import { MembersSection } from '@/components/team/MembersSection'
-import { withTeamPageFields } from '@/test/teamPageFields'
+import { withMemberLists, withTeamPageFields } from '@/test/teamPageFields'
 
 interface ConfirmMemberActionInput {
   user: User
@@ -64,13 +64,21 @@ export type ApiFetchMock = Mock<
   requests: FetchRequest[]
 }
 
-/** Builds a fetch fake that normalises each call before handing it to `handler`. */
-export function fakeApiFetch(handler: ApiHandler): ApiFetchMock {
+/**
+ * Builds a fetch fake that normalises each call before handing it to `handler`. Member list reads
+ * are answered from `handler`'s Team & access answer ({@link withMemberLists}), so a fixture
+ * describes the member directory once; `memberLists: false` hands them to `handler` instead.
+ */
+export function fakeApiFetch(
+  handler: ApiHandler,
+  { memberLists = true }: { memberLists?: boolean } = {}
+): ApiFetchMock {
   const requests: FetchRequest[] = []
+  const answer = memberLists ? withMemberLists(handler) : handler
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = await readFetchRequest(input, init)
     requests.push(request)
-    return handler(request.path, request)
+    return answer(request.path, request)
   })
   return Object.assign(mock, { requests })
 }
@@ -214,11 +222,9 @@ export async function openMemberMenu(user: User, row: HTMLElement): Promise<void
   await screen.findByText(m.settings_member_settings_heading())
 }
 
-/** Suspended rows live behind a collapsed disclosure, open it before reaching
- * for one. Returns once the second table is on screen. */
-export async function openInactiveGroup(user: User): Promise<HTMLElement> {
-  await user.click(await screen.findByTestId('members-inactive-toggle'))
-  return screen.findByTestId('members-inactive-table')
+/** Waits for the suspended members list and returns its table. */
+export function findSuspendedTable(): Promise<HTMLElement> {
+  return screen.findByTestId('suspended-members-table')
 }
 
 /** Open a row's gear menu and choose one action by test id. */

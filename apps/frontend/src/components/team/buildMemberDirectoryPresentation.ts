@@ -26,7 +26,7 @@ export function sortInvitationsForPresentation(
 /**
  * Derives role and invitation display state from the current member page, the reader's role and
  * grant. Pure. Rows keep the server's order (role, then name, then user id) so a page never
- * reorders against its neighbours; inactive rows remain available through a disclosure.
+ * reorders against its neighbours; suspended members form their own list.
  */
 export function buildMemberDirectoryPresentation(
   members: Member[] | null,
@@ -36,18 +36,16 @@ export function buildMemberDirectoryPresentation(
   const myRole = viewerRole
   const mayManageInvites = permissions.includes('invitations:manage')
   const mayManageSignInTracking = permissions.includes('members:signInTracking')
-  const grouped = { active: [] as Member[], inactive: [] as Member[] }
-  for (const member of members ?? []) {
-    grouped[member.status === 'active' ? 'active' : 'inactive'].push(member)
-  }
+  const grouped = { active: [] as Member[], suspended: [] as Member[] }
+  for (const member of members ?? []) grouped[member.status].push(member)
   const activeMembers = members ? grouped.active : null
-  const inactiveMembers = grouped.inactive
+  const suspendedMembers = grouped.suspended
 
   const roleOptions = ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) }))
 
   return {
     activeMembers,
-    inactiveMembers,
+    suspendedMembers,
     myRole,
     mayManageInvites,
     mayManageSignInTracking,

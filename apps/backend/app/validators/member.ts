@@ -11,11 +11,9 @@ import {
 const companyParams = () => vine.object({ companyId: companyIdParam() })
 const memberParams = () => vine.object({ companyId: companyIdParam(), userId: userIdParam() })
 
-/**
- * The member directory's page and search fields, shared by the members list and the Team & access
- * read. A query string carries strings, so the page numbers are converted rather than strict.
- */
-export const memberDirectoryQueryFields = () => ({
+/** Validates the company, the member status listed and its page and search. */
+export const listMembersValidator = vine.create({
+  status: vine.enum(MEMBERSHIP_STATUSES),
   // SQLite's LIKE ends a pattern at NUL, so a search holding one would match every member; no
   // control character belongs in a name or email search.
   search: vine
@@ -24,13 +22,8 @@ export const memberDirectoryQueryFields = () => ({
     .maxLength(200)
     .regex(/^\P{Cc}*$/u)
     .optional(),
-  activePage: vine.number().min(1).max(100_000).withoutDecimals().optional(),
-  inactivePage: vine.number().min(1).max(100_000).withoutDecimals().optional(),
-})
-
-/** Validates the company and the directory page and search on the members list. */
-export const listMembersValidator = vine.create({
-  ...memberDirectoryQueryFields(),
+  // A query string carries strings, so the page number is converted rather than strict.
+  page: vine.number().min(1).max(100_000).withoutDecimals().optional(),
   params: companyParams(),
 })
 
