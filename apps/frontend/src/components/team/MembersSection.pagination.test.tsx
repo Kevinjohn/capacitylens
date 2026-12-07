@@ -111,6 +111,8 @@ describe('MembersSection member pages', () => {
 
     await waitForMemberRow(/editor03@wayne\.test/)
     expect(search).toHaveValue('')
+    // The action that held focus is gone, so focus returns to the search field.
+    expect(search).toHaveFocus()
     expect(readTeamQueries(fetchMock).at(-1)?.has('search')).toBe(false)
   })
 

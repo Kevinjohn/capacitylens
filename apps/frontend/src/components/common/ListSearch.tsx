@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { SearchIcon, XIcon } from 'lucide-react'
 import { m } from '@/i18n'
 import { cn } from '@/lib/cn'
@@ -17,6 +17,7 @@ export function ListSearchInput({
   label,
   placeholder,
   className,
+  inputRef: givenInputRef,
 }: {
   value: string
   onValueChange(value: string): void
@@ -24,8 +25,11 @@ export function ListSearchInput({
   label: string
   placeholder?: string
   className?: string
+  /** The field, for a caller that returns focus to it, as after *Clear search*. */
+  inputRef?: RefObject<HTMLInputElement | null>
 }) {
-  const inputRef = useRef<HTMLInputElement>(null)
+  const ownInputRef = useRef<HTMLInputElement>(null)
+  const inputRef = givenInputRef ?? ownInputRef
   return (
     <div className={cn('relative w-full max-w-xs', className)}>
       <SearchIcon
@@ -64,7 +68,8 @@ export function ListSearchInput({
 
 /**
  * Shows that a search matched nothing, with a *Clear search* action. Keep it apart from a list's
- * empty state, which offers to create the first row instead.
+ * empty state, which offers to create the first row instead. The action disappears once the search
+ * clears, so `onClear` should return focus to the search field.
  */
 export function ListSearchNoMatches({
   children,

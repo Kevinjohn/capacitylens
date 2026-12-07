@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useAuth } from '@/auth/authContext'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'
@@ -218,12 +219,15 @@ function MembersTable({
 function MemberDirectory({
   directory,
   snapshot,
+  clearSearch,
 }: {
   directory: DirectoryDependencies
   snapshot: Pick<TeamSnapshot, 'memberPages' | 'linkedResourceIds'>
+  /** Clears the search and returns focus to its field. */
+  clearSearch(): void
 }) {
   const { active, inactive } = snapshot.memberPages
-  const { query, clearSearch, setActivePage, setInactivePage } = directory.memberQuery
+  const { query, setActivePage, setInactivePage } = directory.memberQuery
   const linkedResourceIds = new Set(snapshot.linkedResourceIds)
   let activeContent = null
   if (query.search !== '' && active.total === 0) {
@@ -305,6 +309,7 @@ function MembersDirectorySection({
   members: MembersDirectoryDependencies
   setActionStatusElement(element: HTMLParagraphElement | null): void
 }) {
+  const searchRef = useRef<HTMLInputElement>(null)
   const snapshot =
     members.directory.kind === 'ready'
       ? members.directory.snapshot
@@ -313,6 +318,10 @@ function MembersDirectorySection({
         : null
   if (!snapshot) return null
   const { memberQuery } = members
+  const clearSearch = () => {
+    memberQuery.clearSearch()
+    searchRef.current?.focus()
+  }
   return (
     <section
       data-testid="members-section"
@@ -326,6 +335,7 @@ function MembersDirectorySection({
           onValueChange={memberQuery.setSearchInput}
           label={m.settings_members_search_label()}
           placeholder={m.settings_members_search_placeholder()}
+          inputRef={searchRef}
         />
       </header>
       <div className="flex flex-col gap-4">
@@ -348,7 +358,7 @@ function MembersDirectorySection({
             </Button>
           </div>
         )}
-        <MemberDirectory directory={members} snapshot={snapshot} />
+        <MemberDirectory directory={members} snapshot={snapshot} clearSearch={clearSearch} />
       </div>
     </section>
   )
