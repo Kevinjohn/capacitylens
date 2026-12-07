@@ -34,13 +34,15 @@ flowchart TD
 ```mermaid
 flowchart TD
   team["TeamAccessView resolves members:manage for current access"] -->|Unavailable| hidden["Keep member controls hidden"]
-  team -->|Allowed| directory["MembersSection mounts the scoped useTeamDirectory read"]
+  team -->|Allowed| directory["MembersSection mounts the scoped useTeamDirectory read: the Team read plus one members list read per status, page and search"]
   team -->|Effective Owner or Admin outside View as member| approval["Waiting for approval reads the shared teamQueryOptions query"]
   directory --> request["TeamController.show validates the company; withActor and TeamService.read check live members:manage and invitations:manage"]
   request -->|403 without prior data| hidden
   directory -->|Pending| hidden
   request -->|Other failure or 403 after prior success| retry["Show error alert and Retry over unavailable or retained snapshot"]
   retry --> directory
+  directory --> lists["MembersController.index validates status, search and page; MemberDirectoryService.listManaged checks live members:manage and returns one page"]
+  lists -->|Any read refused or failed| retry
   request -->|Accepted| manage["MemberDirectoryService calls Access Control decideManagement for each row"]
   manage --> rows["Render the scoped snapshot and available actions using the projected management decisions"]
   rows -->|Effective grant includes invitations:manage| panel["Render InviteMemberPanel from shared snapshot invites"]
@@ -49,4 +51,4 @@ flowchart TD
 
 Continue to [Invite a teammate](../team/US-TEAM-02-invite-member.md#code-flow), [Resend an invitation](../team/US-TEAM-03-manage-invitation.md#code-flow), [Revoke an invitation](../team/US-TEAM-13-revoke-invitation.md#code-flow), [Change a member's role](../team/US-TEAM-06-change-membership.md#code-flow), [Suspend a member](../team/US-TEAM-14-suspend-member.md#code-flow), [Restore a suspended member](../team/US-TEAM-15-restore-member.md#code-flow), [Link a member to a Resource](../team/US-TEAM-07-link-resource.md#code-flow) or [View the company as a member](../team/US-TEAM-08-view-as-member.md#code-flow).
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx) · [MembersSection.tsx](../../apps/frontend/src/components/team/MembersSection.tsx) · [useTeamDirectory.ts](../../apps/frontend/src/components/team/useTeamDirectory.ts) · [team_controller.ts](../../apps/backend/app/controllers/team_controller.ts) · [team_service.ts](../../apps/backend/app/services/membership/team_service.ts) · [member_directory_service.ts](../../apps/backend/app/services/membership/member_directory_service.ts)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx) · [MembersSection.tsx](../../apps/frontend/src/components/team/MembersSection.tsx) · [useTeamDirectory.ts](../../apps/frontend/src/components/team/useTeamDirectory.ts) · [team_controller.ts](../../apps/backend/app/controllers/team_controller.ts) · [members_controller.ts](../../apps/backend/app/controllers/members_controller.ts) · [team_service.ts](../../apps/backend/app/services/membership/team_service.ts) · [member_directory_service.ts](../../apps/backend/app/services/membership/member_directory_service.ts)
