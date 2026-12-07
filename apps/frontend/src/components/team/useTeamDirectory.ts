@@ -131,17 +131,17 @@ export function readTeam(
   return readOk(teamAccessApi.getTeam(companyId, options))
 }
 
-// Tracks in-flight team reads that bypass TanStack Query's observer, per client and team key, so
+// Tracks in-flight team reads that bypass TanStack Query's observer, per client and scope key, so
 // concurrent cache patches fall back to a reload instead of superseding them. Only
 // `whileReadingTeamOutsideQuery` changes it; ESLint refuses a direct `getTeam` call elsewhere.
 const activeReconciliations = new WeakMap<QueryClient, Map<string, number>>()
 
 function adjustActiveReconciliations(
   queryClient: QueryClient,
-  teamKey: readonly unknown[],
+  scopeKey: readonly unknown[],
   delta: 1 | -1
 ) {
-  const key = JSON.stringify(teamKey)
+  const key = JSON.stringify(scopeKey)
   let counts = activeReconciliations.get(queryClient)
   if (!counts) {
     counts = new Map()
@@ -152,39 +152,33 @@ function adjustActiveReconciliations(
   else counts.delete(key)
 }
 
-/** Runs `read`, a team read outside the shared query, with cache patches for `teamKey` refused. */
+/** Runs `read`, a team read outside the shared query, with cache patches for `scopeKey` refused. */
 async function whileReadingTeamOutsideQuery<T>(
   queryClient: QueryClient,
-  teamKey: readonly unknown[],
+  scopeKey: readonly unknown[],
   read: () => Promise<T>
 ): Promise<T> {
-  adjustActiveReconciliations(queryClient, teamKey, 1)
+  adjustActiveReconciliations(queryClient, scopeKey, 1)
   try {
     return await read()
   } finally {
-    adjustActiveReconciliations(queryClient, teamKey, -1)
+    adjustActiveReconciliations(queryClient, scopeKey, -1)
   }
 }
 
-// Whether a reconciliation read is in flight for any member page or search under `scopeKey`.
-function isReconcilingInScope(queryClient: QueryClient, scopeKey: readonly unknown[]): boolean {
-  const scope = JSON.stringify(scopeKey)
-  const pagePrefix = `${scope.slice(0, -1)},`
-  for (const key of activeReconciliations.get(queryClient)?.keys() ?? []) {
-    if (key === scope || key.startsWith(pagePrefix)) return true
-  }
-  return false
+function isReconciling(queryClient: QueryClient, scopeKey: readonly unknown[]): boolean {
+  return (activeReconciliations.get(queryClient)?.get(JSON.stringify(scopeKey)) ?? 0) > 0
 }
 
 /**
- * Applies a confirmed mutation response directly to the shared team cache only when the query
- * shown is settled in `success` with no fetch in flight and no page of the scope is reconciling.
- * Patching over an errored, fetching or reconciling query would mask a failed read or supersede an
- * authoritative refresh, so callers fall back to a fresh team read when this returns `false`.
+ * Applies a confirmed mutation response directly to every cached member page and search of the
+ * scope, only when the page shown is settled in `success` with no read in flight, through the query
+ * or reconciling outside it. A read in flight would overwrite or discard the patch and an errored
+ * page would hide its failure, so callers read again when this returns `false`. A page no longer
+ * shown has no read in flight: the query cancels a read when its last observer leaves.
  *
- * The patch reaches every cached member page and search of the scope, because each holds the same
- * invitations and admission queue; a page shown again never replays rows the change removed. Each
- * updater must therefore match rows by id rather than assume which members a page holds.
+ * Every page holds the same invitations and admission queue, so a page shown again never replays
+ * rows the change removed; each updater must match rows by id.
  */
 export function applyTeamSnapshotPatch(
   queryClient: QueryClient,
@@ -192,7 +186,7 @@ export function applyTeamSnapshotPatch(
   updater: (current: TeamSnapshot) => TeamSnapshot
 ): boolean {
   if (queryClient.isFetching({ queryKey: keys.shown, exact: true }) > 0) return false
-  if (isReconcilingInScope(queryClient, keys.scope)) return false
+  if (isReconciling(queryClient, keys.scope)) return false
   const state = queryClient.getQueryState<TeamSnapshot>(keys.shown)
   if (state?.status !== 'success' || state.data === undefined) return false
   queryClient.setQueriesData<TeamSnapshot>({ queryKey: keys.scope }, (current) =>
@@ -322,75 +316,37 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
   )
   useReadFailureNotices(options, teamQuery)
 
-  // Each reload requests a new read generation. A generation is accepted once the team read it
-  // started settles successfully, including when another shared consumer recovers a failed query.
-  const requestedGeneration = useRef(0)
-  const requestedAtRef = useRef(0)
-  const wasErroredRef = useRef(false)
+  // Each reload requests a read generation and records when. A generation is accepted once the page
+  // shown settles, with no read in flight, on data updated at or after its request. Reload cancels
+  // every read of the scope in flight and starts a new one, and a reconciliation answer stands only
+  // when no read began while it was reading, so that data was read after the change asked for.
+  const reloadRequestedAt = useRef<number[]>([])
   const [acceptedReadGeneration, setAcceptedReadGeneration] = useState(0)
   useEffect(() => {
-    if (teamQuery.status === 'error') {
-      wasErroredRef.current = true
-      return
-    }
     if (teamQuery.status !== 'success' || teamQuery.isFetching) return
-    // The page shown settled on a read that finished after the latest reload was requested, even
-    // when page changes during the reload left that reload waiting on another page.
-    const readSinceRequest =
-      !teamQuery.isPlaceholderData && teamQuery.dataUpdatedAt >= requestedAtRef.current
-    if (wasErroredRef.current || readSinceRequest) {
-      wasErroredRef.current = false
-      setAcceptedReadGeneration((accepted) => Math.max(accepted, requestedGeneration.current))
-    }
-  }, [teamQuery.status, teamQuery.isFetching, teamQuery.isPlaceholderData, teamQuery.dataUpdatedAt])
+    const served = reloadRequestedAt.current.filter((at) => at <= teamQuery.dataUpdatedAt).length
+    setAcceptedReadGeneration((accepted) => Math.max(accepted, served))
+  }, [teamQuery.status, teamQuery.isFetching, teamQuery.dataUpdatedAt])
 
-  // A reply can land after the member page or search changed, so reloads read the key shown now.
+  // A reply can land after the member page or search changed, so callers act on the key shown now.
   const currentTeamKey = useRef(teamKey)
   const currentMemberQuery = useRef(memberQuery)
   useLayoutEffect(() => {
     currentTeamKey.current = teamKey
     currentMemberQuery.current = memberQuery
   }, [teamKey, memberQuery])
-  // A key with no data yet joins its read in flight instead of reading again, and that read may
-  // have started before the change being reloaded for, so it is cancelled first. Every page of the
-  // scope is invalidated: the one shown refetches and the others refetch when shown again.
+  // A read in flight may have begun before the change being reloaded for, and a key with no data
+  // would join it instead of reading again, so reads are cancelled first. The page shown then reads
+  // again, and the others read again when shown.
   const refreshScope = useCallback(async () => {
-    await queryClient.cancelQueries({
-      queryKey: scopeTeamKey,
-      predicate: (query) => query.state.data === undefined,
-    })
+    await queryClient.cancelQueries({ queryKey: scopeTeamKey })
     await queryClient.invalidateQueries({ queryKey: scopeTeamKey })
   }, [queryClient, scopeTeamKey])
   const reload = useCallback((): number => {
-    const generation = ++requestedGeneration.current
-    const requestedKey = currentTeamKey.current
-    const requestedAt = Date.now()
-    requestedAtRef.current = requestedAt
-    const dataUpdatesBefore = queryClient.getQueryState(requestedKey)?.dataUpdateCount ?? 0
-    void (async () => {
-      await refreshScope()
-      // A page or search change during the reload starts a read of its own, after this request.
-      if (queryClient.isFetching({ queryKey: currentTeamKey.current, exact: true }) > 0) {
-        await queryClient.refetchQueries(
-          { queryKey: currentTeamKey.current, exact: true },
-          { cancelRefetch: false }
-        )
-      }
-      const shownKey = currentTeamKey.current
-      const state = queryClient.getQueryState(shownKey)
-      if (state?.status !== 'success') return
-      // A cancelled read settles on the data it started from, which this generation never read.
-      const readAfterRequest =
-        shownKey === requestedKey
-          ? state.dataUpdateCount > dataUpdatesBefore
-          : state.dataUpdatedAt >= requestedAt
-      if (readAfterRequest) {
-        wasErroredRef.current = false
-        setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
-      }
-    })()
-    return generation
-  }, [queryClient, refreshScope])
+    reloadRequestedAt.current.push(Date.now())
+    void refreshScope()
+    return reloadRequestedAt.current.length
+  }, [refreshScope])
   const reloadInvites = refreshScope
   const applyTeamPatch = useCallback(
     (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
@@ -407,11 +363,10 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     const shownMemberQuery = currentMemberQuery.current
     const interruptedRead = queryClient.isFetching({ queryKey: shownKey, exact: true }) > 0
     await queryClient.cancelQueries({ queryKey: shownKey, exact: true })
-    const generation = requestedGeneration.current
     const beforeState = queryClient.getQueryState(shownKey)
     const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
     const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
-    return whileReadingTeamOutsideQuery(queryClient, shownKey, async () => {
+    return whileReadingTeamOutsideQuery(queryClient, scopeTeamKey, async () => {
       let replaced = false
       try {
         const result = await teamAccessApi.getTeam(activeCompanyId ?? '', {
@@ -428,16 +383,14 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
         if (!superseded && queryClient.getQueryData(shownKey) !== undefined) {
           queryClient.setQueryData(shownKey, result.value)
           replaced = true
-          // This read began after every generation requested so far, so it serves them all.
-          setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
         }
         return result
       } finally {
-        // The cancel above ended a read whose generation is still waiting; read again for it.
+        // The cancel above ended a read a generation may still wait on; read again for it.
         if (interruptedRead && !replaced) reload()
       }
     })
-  }, [queryClient, activeCompanyId, reload])
+  }, [queryClient, scopeTeamKey, activeCompanyId, reload])
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
