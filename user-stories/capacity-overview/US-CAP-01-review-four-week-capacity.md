@@ -14,9 +14,9 @@ As a company member, I want to compare available capacity across the selected we
 
 ## Acceptance criteria
 
-- The **Overview horizon** control offers 4 weeks, 8 weeks or 12 weeks, defaults to 4 weeks and returns to 4 weeks when the page is reopened; the first column runs from today to the end of the current week.
-- **Ledger** and **Load curve** switch the cell display; Ledger is the default. Each shows the same capacity and remains accessible to assistive technology.
-- **Tentative**, **Has availability** and **Totals** change the displayed demand, people or weekly summary; they default to on, off and off respectively.
+- The **Overview horizon** segmented control offers **4 weeks**, **8 weeks** and **12 weeks**. It starts at **4 weeks**. The first column runs from the company’s current date to the end of its week.
+- The **Cell display** segmented control offers **Ledger** by default and **Load curve**. Each shows the same capacity and remains accessible to assistive technology.
+- **Tentative**, **Has availability** and **Totals** change the displayed demand, people or weekly summary; they default to on, off and off respectively. These controls are local to the page and return to their defaults when it is reopened.
 - **Has availability** keeps people with at least a quarter day free in any displayed period and placeholders with positive demand. **Totals** combines the precise hours of people who pass the filter, including people in collapsed groups, before formatting.
 - With disciplines enabled, people are grouped by discipline, and people without one appear under **Unassigned**; with disciplines off, people appear under **Overall**. Either fallback splits into **Studio** and **Supplementary** when an active Supplementary person exists. Each group heading collapses or expands its rows. When the table region is focused, Left and Right scroll it horizontally.
 - Active placeholders appear under **Unassigned demand** only when placeholders are enabled. External, archived and deleted resources are excluded.
@@ -59,8 +59,9 @@ flowchart TD
   Table -->|toggle group| Collapse["CapacityTable updates local collapsedGroups and CapacityTableBody hides or shows group rows"]
   Table -->|Left or Right in table region| Scroll["CapacityTable scrolls the focused region horizontally"]
   Table -->|eligible avatar| Sheet["usePersonScheduleDrawer → US-SCH-20"]
-  View --> Controls["OverviewToolbar updates local view state"]
-  Controls --> View
+  View --> Controls["OverviewToolbar stays mounted even in Blocks mode and handles local state changes"]
+  Controls -->|Horizon, Tentative or Has availability| View
+  Controls -->|Cell display or Totals in measured mode| Table
 ```
 
 The horizon covers the remainder of the company week and subsequent full weeks. Has availability and Totals start off. `buildPlanningCapacity` derives daily figures from confirmed planning data and company Today. `buildCapacityOverviewModel` groups the figures into the selected weeks and applies the availability filter. Horizon and Tentative changes recalculate those periods locally. Tentative toggles between all load and confirmed/completed load. Free capacity rounds down and overload rounds up to quarter days using eight hours per day. Overview access is a page-visibility setting. The page consumes the authorized, role-projected [planning read](../REFERENCE.md#planning-reads-and-writes). The Settings control sends a company setting write; the server checks Owner or Admin authority for this field and commits it through the [company settings path](../REFERENCE.md#company-setting-writes). The avatar path continues in [US-SCH-20](../scheduler/US-SCH-20-person-schedule-drawer.md).
@@ -79,7 +80,7 @@ The horizon covers the remainder of the company week and subsequent full weeks. 
 - [capacityOverviewModel.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts#L69)
 - [capacityOverviewModel.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts#L207)
 - [CapacityOverviewTable.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewTable.tsx#L47)
-- [CapacityOverviewTableGrid.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewTableGrid.tsx#L247)
-- [capacityOverviewBar.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewBar.ts#L98)
+- [CapacityTable](../../apps/frontend/src/components/capacity-overview/CapacityOverviewTableGrid.tsx#L236)
+- [buildPeriodTotals](../../apps/frontend/src/components/capacity-overview/capacityOverviewBar.ts#L103)
 - [CapacityOverviewCells.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewCells.tsx#L135)
 - [capacityOverview.test.ts](../../apps/frontend/src/components/capacity-overview/capacityOverview.test.ts#L254)

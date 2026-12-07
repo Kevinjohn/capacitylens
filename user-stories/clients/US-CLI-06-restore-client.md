@@ -10,7 +10,7 @@ As an Editor, I want to restore an archived client so that its active work retur
 
 ## Acceptance criteria
 
-- A directly archived client has an accessible **Restore** control. The Owner/Admin list disables its Restore controls during the operation. The Editor list is hidden while planning is writing and returns when planning is ready and its archive read supplies rows. Selecting it clears archive status. Dependent records return where they remain otherwise eligible.
+- A directly archived client has **Restore** (accessible name **Restore {name}**). All three writer roles use the same archive list. Restore is unavailable while an operation is pending. The archive query hides its rows while planning is writing, then shows applicable rows again when the planning context is ready. A read failure is shown inline. Selecting **Restore** clears the archive status. The client returns to active views when its dependencies are active.
 - Clients have no parent record. When a client is the first archived ancestor of a project or activity, the archived list shows **Hidden because Client {name} is archived.** and **View archived parent**, which links to the client’s archived row. Restoring the client reveals otherwise eligible descendants.
 
 ## User flow
@@ -18,9 +18,8 @@ As an Editor, I want to restore an archived client so that its active work retur
 ```mermaid
 flowchart TD
   A["Open Archived clients"] --> Load{"Archive data available?"}
-  Load -->|Editor read failed| Inline["See inline error"]
-  Load -->|privileged read denied| Hide["Section disappears"]
-  Load -->|other privileged error| Notice["See error notice"]
+  Load -->|Read failed| Inline["See inline error"]
+  Load -->|No rows or not ready| Hide["No archive rows appear"]
   Load -->|yes| List["Inspect archived rows"]
   List -->|directly archived, choose Restore| Try["Request restore"]
   Try -->|accepted| Done["Record can return to active views when its dependencies are active"]
@@ -55,7 +54,7 @@ flowchart TD
 **Code references:**
 
 - [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L79)
-- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L186)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L266)
 - [Archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)

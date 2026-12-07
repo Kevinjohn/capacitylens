@@ -1,7 +1,7 @@
 {
   "name": "capacitylens",
   "private": true,
-  "version": "0.101.0-beta",
+  "version": "0.102.0-beta",
   "description": "Agency resource & capacity scheduler — a helicopter view of who's busy, free, or overworked, week by week. Self-hosted, deliberately small.",
   "license": "GPL-3.0-or-later",
   "author": "Kevinjohn Gallagher",

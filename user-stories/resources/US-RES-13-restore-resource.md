@@ -3,7 +3,7 @@
 As an Editor, I want to restore an archived resource so that it returns to active resource views.
 
 **Status:** Current
-**Access:** Editor and above (Editor, Admin, Owner); only Owner/Admin see full inactive data
+**Access:** Real Editor, Admin or Owner identity with resolved `planning:write` permission and ready planning context; Viewer and view-as sessions have no archive recovery section
 **Entry:** Resources screen → archived resource row → Restore
 **Documentation:** [Resources guide](../../docs-src/using/resources.md)
 **Source:** [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx)
@@ -17,12 +17,13 @@ As an Editor, I want to restore an archived resource so that it returns to activ
 
 ```mermaid
 flowchart TD
-  A["Open archived resources below Resources"] --> B{"Archive state or access"}
-  B -->|Direct archive| C["Select Restore"]
-  B -->|Hidden only by an archived parent| E["Select View archived parent and restore the parent there"]
-  B -->|Editor read failed| LOAD["See the inline error"]
-  B -->|privileged read denied with 403| NO["No archive section or error notice"]
-  B -->|other privileged read failure| NOTICE["See the error notice"]
+  A["Open archived resources below Resources"] --> B{"Real identity, permission and planning context"}
+  B -->|Viewer, view-as, unresolved or not ready| NO["No archive section or recovery read"]
+  B -->|Editor, Admin or Owner and ready| READ["Load the shared ready-only archive recovery read"]
+  READ -->|Query error, including denied or failed response| LOAD["See the inline error"]
+  READ -->|Rows returned| ROWS{"Archive state"}
+  ROWS -->|Direct archive| C["Select Restore"]
+  ROWS -->|Hidden only by an archived parent| E["Select View archived parent and restore the parent there"]
   C -->|Acknowledged| D["Resource becomes active wherever its dependencies and kind are visible"]
   C -->|Refused or unconfirmed| G["Notice shows the problem. Check current planning data before retrying"]
   C -->|Company left before dispatch| OUT["No restore starts"]
@@ -49,6 +50,6 @@ flowchart TD
   NEXT --> RESULT["Resource, eligible bookings and time off return when their dependencies are visible."]
 ```
 
-The archive read checks `planning:write` against the real identity and projects rows by role: Owners and Admins (`members:manage`) also receive each resource's job title (`detail`), while Editors receive identity fields only. An already active row is a server `E_NO_CHANGE`. `endsHistory` omits the history id. The list renders resource groups from the returned group field. A placeholder hidden by its archived project offers the available parent link. A directly archived placeholder can also be restored while still hidden by that project. The restored kind must still be enabled to appear in the active roster or Schedule. See [Archived records](../REFERENCE.md#archived-records) for the archive read and [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for write and refresh outcomes.
+The single archive read requires real-identity `planning:write`, resolved permission, matching company and actor context, and planning phase `ready`; it is not split into Owner/Admin and Editor read paths. Query failures from any write role render the same inline alert. The server projects identity fields to write roles and adds each resource's job title (`detail`) for Owners and Admins (`members:manage`). An already active row is a server `E_NO_CHANGE`. `endsHistory` omits the history id. The list renders resource groups from the returned group field. A placeholder hidden by its archived project offers the available parent link. A directly archived placeholder can also be restored while still hidden by that project. The restored kind must still be enabled to appear in the active roster or Schedule. See [Archived records](../REFERENCE.md#archived-records) for the archive read and [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for write and refresh outcomes.
 
 **Code references:** [queryClient.ts:266](../../apps/frontend/src/api/queryClient.ts#L266) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [Archive section](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L186) · [Archive recovery read](../../apps/backend/app/services/planning_service.ts#L220) · [Archive recovery projection](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L31) · [Archive query](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L34) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53) · [planning_writer_service.ts](../../apps/backend/app/services/planning/planning_writer_service.ts#L73) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Archive route](../../apps/backend/start/routes/planning.ts#L15) · [Planning mutation route](../../apps/backend/start/routes/planning.ts#L16) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L480) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L470)

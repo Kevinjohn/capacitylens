@@ -18,7 +18,7 @@ As an Editor, I want to draw a date range on an empty resource lane so that I ca
 - The form uses that resource. Hours and external-party forms retain the literal **Start Date** and **End**. For tracked resources in Days or Blocks, **Days over** counts working days in the drawn span and the form computes the end. That can shorten a span drawn through a trailing non-working day.
 
 - A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
-- Changing the materialized timeline dates, column geometry or lane resource cancels an active draw and removes its preview immediately.
+- Escape, pointer cancellation, or changing the materialized timeline dates, column geometry or lane resource cancels the draw and clears its preview.
 
 ## User flow
 

@@ -3,8 +3,8 @@
 As a company Editor, I want to find archived records on their owning pages so that I can see what can be restored and what depends on a parent.
 
 **Status:** Current
-**Access:** The browser offers the archived section to readers with `planning:write` (Owner, Admin and Editor). Viewers and View as member have no browser section. The server read requires live `planning:write` and projects resource job titles only for roles with `members:manage`.
-**Entry:** Archived sections on Resources, Clients, Projects and Activities
+**Access:** Owner, Admin and Editor with a resolved real-member `planning:write` projection; Viewers and View as member have no browser section. The query also waits for the selected company’s planning phase to be ready and requires the same active actor and effective actor. The server independently checks live `planning:write`; only Owners and Admins (`members:manage`) receive resource job titles.
+**Entry:** The separate Archived section on Resources, Clients, Projects or Activities
 **Documentation:** [Settings](../../docs-src/using/settings.md)
 **Source:** [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx); [useArchiveRecovery.ts](../../apps/frontend/src/hooks/useArchiveRecovery.ts)
 
@@ -12,6 +12,7 @@ As a company Editor, I want to find archived records on their owning pages so th
 
 - An archived row can show **Restore**, even when an archived parent would still hide the restored row. An otherwise active row hidden by a parent shows that reason and a link when available, with restoration offered on the parent.
 - Owners and Admins see resource job titles and **Anonymise** on directly archived resources; Editors see identity labels only. Archive read errors show inline.
+- While planning is writing or its projection is not ready, the archive query is disabled and the archived rows are absent. When enabled, all three roles use the same read and inline query-error behavior; role differences affect only projected resource details and the separately authorised **Anonymise** action.
 - Follow the owning story for an action. Client, Project and Resource archive and restore use the lifecycle commands. [Activities archive](../activities/US-ACT-04-delete-activity-cascade.md) uses the Activities list action with Undo. Individual [resource anonymisation](../resources/US-RES-16-anonymise-resource.md) is a separate authorised archived-resource action. [Anonymise all people](US-SET-26-anonymise-all-people.md) is the separate company-wide action in Settings.
 
 ## User flow

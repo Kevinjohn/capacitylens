@@ -14,7 +14,7 @@ As a company member, I want to hide tentative allocations so that I can present 
 
 ## Acceptance criteria
 
-- Turning **Tentative** off hides tentative bars; turning it on restores them.
+- **Tentative** starts on. Turning it off hides tentative bars; turning it on restores them.
 - Capacity indicators use confirmed planning data, including tentative work hidden by this toggle. Turning the toggle back on restores bars eligible under the other filters.
 
 ## User flow
@@ -44,4 +44,4 @@ flowchart TD
 
 These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. Pressing Tentative again restores bars eligible under the other filters. The toolbar commits any draft search with the toggle. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity.
 
-**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152) · [setToolbarFilters](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L41) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L92) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L31) · [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L164) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L114) · [schedulerModel.filters.test.ts](../../apps/frontend/src/components/scheduler/schedulerModel.filters.test.ts#L86) · [schedulerModel.filters.test.ts](../../apps/frontend/src/components/scheduler/schedulerModel.filters.test.ts#L231)
+**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L150) · [setToolbarFilters](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L41) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L92) · [schedulerModelFilters.ts](../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L31) · [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L164) · [schedulerModel.ts](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L114) · [schedulerModel.filters.test.ts](../../apps/frontend/src/components/scheduler/schedulerModel.filters.test.ts#L86) · [schedulerModel.filters.test.ts](../../apps/frontend/src/components/scheduler/schedulerModel.filters.test.ts#L231)

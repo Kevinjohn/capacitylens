@@ -52,7 +52,7 @@ The shortcut guard recognizes open modal dialogs and alert dialogs across portal
 
 **Code references:**
 
-- [useAppShellViewModel.ts](../../apps/frontend/src/components/useAppShellViewModel.ts#L49)
+- [useAppShellViewModel.ts](../../apps/frontend/src/components/useAppShellViewModel.ts#L46)
 - [globalShortcuts.ts](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L34)
 - [planningHistoryNotice.ts](../../apps/frontend/src/store/planningHistoryNotice.ts#L10)
 - [shortcutFilters.ts](../../apps/frontend/src/lib/shortcutFilters.ts#L19)

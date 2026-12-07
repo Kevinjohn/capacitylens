@@ -13,7 +13,7 @@ As an Editor, I want to archive a project so that its work leaves active views w
 - Selecting **Archive {name}** opens **Archive project?** with **Archive** and **Cancel** controls.
 - The confirmation says the project will be hidden from the Schedule and can be restored by an Owner, Admin or Editor. After an accepted archive, a separate notice shows how many phases or allocations were newly hidden when applicable.
 - **Cancel** closes the dialog without archiving. **Archive** archives the record.
-- The archived record appears in its archived section with a **Restore** control.
+- The archived record appears in its archived section with a **Restore** control. This archive ends Schedule Undo history.
 
 ## User flow
 

@@ -120,10 +120,12 @@ of every implementation guarantee.
 - **Replacement invitation fragment while signed in — resolved.** The
   [signed-in invitation gate](../apps/frontend/src/auth/SignedInInvitationGate.tsx#L49) and the
   signed-out [invitation route](../apps/frontend/src/router.tsx#L151) share
-  [`useInvitationLink`](../apps/frontend/src/auth/useInvitationLink.ts#L36), which drains any
-  pending fragment on mount, strips replacement fragments on `hashchange` (including while
-  `AuthProvider` is checking or retrying) and remounts the view.
-  Sign-out reloads the active taken invitation rather than a superseded card's link. See
+  [`useInvitationLink`](../apps/frontend/src/auth/useInvitationLink.ts#L36). Browser startup,
+  the pending or failed session gate and both mounted screens take the current fragment.
+  A hash change remounts the active view. When an invitation view unmounts after navigation away,
+  its cleanup clears the retained proof.
+  The sign-out action reopens the latest invitation after reload, and a session that ends elsewhere
+  can hand the retained link to the signed-out screen in the same page. See
   [Check my invitation link](team/US-TEAM-04-accept-invitation.md).
 
 ## Deliberately retained features
@@ -145,17 +147,26 @@ The matrix keeps every historical story discoverable by status.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
   describe those rendered actions. **Members** offers **Approve access** for a member whose approval is
-  not granted ([US-TEAM-06](team/US-TEAM-06-change-membership.md)); nothing withdraws an approval.
+  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action.
 
 ## Coverage omissions addressed
 
-The **New** labels in [COVERAGE.md](COVERAGE.md) mark entries added in the catalogue's baseline
-expansion or documented subsequently. The earlier refresh added [Sign out a member everywhere](team/US-TEAM-12-sign-out-member-sessions.md)
-as a separate outcome from changing membership access, and
-[Create my account without an invitation](account/US-ACCOUNT-10-open-sign-up.md) for open sign-up.
-This refresh preserves all existing story paths and identifiers and adds
-[Edit my display name](account/US-ACCOUNT-11-edit-display-name.md). The [operator reference](REFERENCE.md#operator-actions)
-maps backup, staged restore and recovery to their runbooks.
+- [Fresh beta planning migration](installation/US-INS-03-restore-beta-planning.md) covers the source Owner’s
+  full export, a fresh destination, import and restoring the team’s access. The [operator reference](REFERENCE.md#operator-actions)
+  indexes installation, release upgrades, monitoring, backup creation, restoration, pruning, account
+  recovery and disposable reset by outcome.
+- [Team coverage](COVERAGE.md#team) distinguishes resending and revoking invitations and changing
+  a member’s role, suspension and restoration. Admission approval and session revocation have their
+  own entries.
+- Active browsing has separate entries for [activities](activities/US-ACT-06-browse-activities.md),
+  [clients](clients/US-CLI-07-browse-clients.md), [projects](projects/US-PRJ-07-browse-projects.md) and
+  [disciplines](disciplines/US-DIS-05-browse-disciplines.md).
+  The existing archive stories now describe the shared ready-only archive query and inline failures
+  for every writer role. [Review company closures](time-off/US-TOF-10-review-company-closures.md)
+  covers the forward-looking closure list separately from personal time off.
+- [Reduced motion](navigation/US-NAV-23-respect-reduced-motion.md) follows the system preference.
+  [Deleting the rest of a booking series](allocation/US-ALL-12-delete-future-occurrences.md) covers
+  the distinct batch deletion and undo outcome.
 
 ## Evidence limits
 

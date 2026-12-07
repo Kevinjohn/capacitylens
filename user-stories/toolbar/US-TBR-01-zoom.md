@@ -14,7 +14,7 @@ As a company member, I want to choose how many weeks are visible so that I can t
 
 ## Acceptance criteria
 
-- The selector offers **1 week**, **2 weeks**, **4 weeks**, **6 weeks** and **8 weeks**. The default is **2 weeks** and the accessible name includes the current span, for example **Weeks visible, 2 weeks**.
+- The selector offers **1 week**, **2 weeks**, **4 weeks**, **6 weeks** and **8 weeks**. The default is **2 weeks** and closing the dropdown without selecting keeps the current span. The accessible name includes the current span, for example **Weeks visible, 2 weeks**.
 - Choosing a span changes zoom and the utilisation sample. Timeline columns are at least 8 px wide, so on a narrow screen fewer dates can fit than the selected window. The in-memory zoom stays selected when **Today** or palette **Go to date** recentres the Schedule.
 
 ## User flow
@@ -23,7 +23,8 @@ As a company member, I want to choose how many weeks are visible so that I can t
 flowchart TD
   A["Viewer chooses 1, 2, 4, 6 or 8 weeks in Weeks visible"]
   B["The timeline rescales subject to the minimum day width"]
-  A --> B
+  A -->|Select a span| B
+  A -->|Close without selection| KEEP["Keep the current span"]
   B --> C["Utilisation uses the selected weeks even if fewer days fit"]
 ```
 

@@ -3,7 +3,7 @@
 As an Editor, I want to add a named, coloured discipline so that resources can be grouped on the schedule.
 
 **Status:** Current
-**Access:** Editor and above (Editor, Admin, Owner)
+**Access:** Editor, Admin or Owner. **Use disciplines** must be enabled to reach the page.
 **Entry:** Disciplines screen → Add discipline
 **Documentation:** [Guide](../../docs-src/using/disciplines.md)
 **Source:** [DisciplineList.tsx](../../apps/frontend/src/components/disciplines/DisciplineList.tsx) · [DisciplineForm.tsx](../../apps/frontend/src/components/disciplines/DisciplineForm.tsx)

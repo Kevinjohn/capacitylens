@@ -52,12 +52,12 @@ flowchart TD
   PLUS --> FORM
 ```
 
-The initial lane gate includes closures even for Time off. The final `openDrawDialog` Time off check supplies no closures. See [Draw Work](../scheduler/US-SCH-02-draw-allocation.md), [draw Time off](../scheduler/US-SCH-03-draw-time-off.md) and [row +](../scheduler/US-SCH-17-row-quick-create.md) for their form handoffs.
+Pressing Escape, cancelling the pointer, or changing the lane’s dates, geometry or resource cancels an active draw. The initial lane gate includes closures even for Time off. The final `openDrawDialog` Time off check supplies no closures. See [Draw Work](../scheduler/US-SCH-02-draw-allocation.md), [draw Time off](../scheduler/US-SCH-03-draw-time-off.md) and [row +](../scheduler/US-SCH-17-row-quick-create.md) for their form handoffs.
 
-**Code references:** [schedulerRowModel.ts:129](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L129) · [useResourceLaneInteraction.ts:34](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L34) · [SchedulerGridRow.tsx:95](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
+**Code references:** [schedulerRowModel.ts:129](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L129) · [useResourceLaneInteraction.ts:79](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L79) · [SchedulerGridRow.tsx:95](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 
 - [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L72)
-- [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L152)
+- [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L150)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L50)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L166)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)

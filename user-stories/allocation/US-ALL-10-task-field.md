@@ -10,9 +10,11 @@ As an Editor, I want to add a short task description so that an allocation can c
 
 ## Acceptance criteria
 
-| Field | Control    | Required/default/conditions                                                                                                                        |
-| ----- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task  | Text input | Optional; up to 100 characters; shown only when the company enables Show task field in schedule. Hidden task text is kept when the setting is off. |
+| Field | Control    | Required/default/conditions                                                                                                                                                                                                                                                       |
+| ----- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task  | Text input | Optional single-line field up to 100 characters after normalization. Blank on create, current value prefilled on edit. Clearing and saving removes Task. It is shown only when the company enables Show task field in schedule. Hidden task text is kept when the setting is off. |
+
+The work list also shows a saved Task when this setting is on. See [Open a read-only person schedule](../scheduler/US-SCH-20-person-schedule-drawer.md).
 
 ## User flow
 
@@ -40,7 +42,7 @@ flowchart TD
   Parse -->|valid| Diff["Draft carries normalized Task text or null for an empty value"]
   Diff -->|unchanged edit| Close["Close without dispatch"]
   Diff -->|create or changed edit| Commit["Scoped planning mutation authorizes and validates before persistence"]
-  Commit -->|accepted receipt| Display["AllocationBar includes Task in its accessible name and popover when enabled"]
+  Commit -->|accepted receipt| Display["AllocationBar includes Task in its accessible name and popover when enabled; PersonScheduleEntry shows it in the read-only work list"]
   Commit -->|refused| Error["Form error; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read lets the user check the value without replay"]
 ```

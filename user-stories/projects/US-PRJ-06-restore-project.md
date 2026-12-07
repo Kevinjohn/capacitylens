@@ -10,7 +10,7 @@ As an Editor, I want to restore an archived project so that its active work retu
 
 ## Acceptance criteria
 
-- A directly archived project has an accessible **Restore** control. The Owner/Admin list disables its Restore controls during the operation. The Editor list is hidden while planning is writing and returns when planning is ready and its archive read supplies rows. Selecting it clears the archive status. The project returns to active views when its parent and other requirements are active.
+- A directly archived project has **Restore** (accessible name **Restore {name}**). All three writer roles use the same archive list. Restore is unavailable while an operation is pending. The archive query hides its rows while planning is writing, then shows applicable rows again when the planning context is ready. A read failure is shown inline. Selecting **Restore** clears the archive status. The project returns to active views when its dependencies are active.
 - A row hidden only by an archived parent reads **Hidden because {type} {name} is archived.** and offers **View archived parent**, which links to the parent’s archived row; restoring the parent reveals descendants that remain active.
 
 ## User flow
@@ -18,9 +18,8 @@ As an Editor, I want to restore an archived project so that its active work retu
 ```mermaid
 flowchart TD
   A["Open Archived projects"] --> Load{"Archive data available?"}
-  Load -->|Editor read failed| Inline["See inline error"]
-  Load -->|privileged read denied| Hide["Section disappears"]
-  Load -->|other privileged error| Notice["See error notice"]
+  Load -->|Read failed| Inline["See inline error"]
+  Load -->|No rows or not ready| Hide["No archive rows appear"]
   Load -->|yes| List["Inspect archived rows"]
   List -->|hidden only by an archived parent| Parent["Follow View archived parent when available"]
   List -->|directly archived, choose Restore| Try["Request restore"]
@@ -57,7 +56,7 @@ flowchart TD
 **Code references:**
 
 - [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L92)
-- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L186)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L266)
 - [Archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)

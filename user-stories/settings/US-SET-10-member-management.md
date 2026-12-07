@@ -41,11 +41,12 @@ flowchart TD
   directory -->|Pending| hidden
   request -->|Other failure or 403 after prior success| retry["Show error alert and Retry over unavailable or retained snapshot"]
   retry --> directory
-  request -->|Accepted| rows["Render scoped directory, eligible row actions, invitations and resource candidates"]
+  request -->|Accepted| manage["MemberDirectoryService calls Access Control decideManagement for each row"]
+  manage --> rows["Render the scoped snapshot and available actions using the projected management decisions"]
   rows -->|Effective grant includes invitations:manage| panel["Render InviteMemberPanel from shared snapshot invites"]
   panel --> visible["Show Invite someone and any available invitation rows"]
 ```
 
-Continue to [Invite a teammate](../team/US-TEAM-02-invite-member.md#code-flow), [Resend or revoke an invitation](../team/US-TEAM-03-manage-invitation.md#code-flow), [Change a member's role or access](../team/US-TEAM-06-change-membership.md#code-flow), [Link a member to a Resource](../team/US-TEAM-07-link-resource.md#code-flow) or [View the company as a member](../team/US-TEAM-08-view-as-member.md#code-flow).
+Continue to [Invite a teammate](../team/US-TEAM-02-invite-member.md#code-flow), [Resend an invitation](../team/US-TEAM-03-manage-invitation.md#code-flow), [Revoke an invitation](../team/US-TEAM-13-revoke-invitation.md#code-flow), [Change a member's role](../team/US-TEAM-06-change-membership.md#code-flow), [Suspend a member](../team/US-TEAM-14-suspend-member.md#code-flow), [Restore a suspended member](../team/US-TEAM-15-restore-member.md#code-flow), [Link a member to a Resource](../team/US-TEAM-07-link-resource.md#code-flow) or [View the company as a member](../team/US-TEAM-08-view-as-member.md#code-flow).
 
 **Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx) · [MembersSection.tsx](../../apps/frontend/src/components/team/MembersSection.tsx) · [useTeamDirectory.ts](../../apps/frontend/src/components/team/useTeamDirectory.ts) · [team_controller.ts](../../apps/backend/app/controllers/team_controller.ts) · [team_service.ts](../../apps/backend/app/services/membership/team_service.ts) · [member_directory_service.ts](../../apps/backend/app/services/membership/member_directory_service.ts)

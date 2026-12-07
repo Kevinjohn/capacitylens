@@ -10,7 +10,7 @@
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](.nvmrc)
 [![license: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE.md)
 
-> Beta (`0.101.0-beta`). Free and open source under [GPL-3.0-or-later](LICENSE.md). See the
+> Beta (`0.102.0-beta`). Free and open source under [GPL-3.0-or-later](LICENSE.md). See the
 > [latest release](https://github.com/Kevinjohn/capacitylens/releases/latest).
 
 **Who's free in three weeks?**
