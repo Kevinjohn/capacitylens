@@ -51,17 +51,3 @@ export function resolvePageRange(
     last: Math.min(page * pageSize, total),
   }
 }
-
-/**
- * Builds one page of a client-paged list. A page past the end, such as after the last row of the
- * final page was removed, returns the last page that has rows. Pure.
- */
-export function buildPagedRows<Row>(
-  rows: readonly Row[],
-  page: number,
-  pageSize = LIST_PAGE_SIZE
-): { rows: Row[]; currentPage: number; total: number } {
-  const currentPage = Math.min(Math.max(1, page), resolvePageCount(rows.length, pageSize))
-  const start = (currentPage - 1) * pageSize
-  return { rows: rows.slice(start, start + pageSize), currentPage, total: rows.length }
-}

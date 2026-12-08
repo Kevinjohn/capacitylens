@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPageItems, buildPagedRows, resolvePageCount } from './listPagination'
+import { buildPageItems, resolvePageCount } from './listPagination'
 
 const labels = (currentPage: number, pageCount: number) =>
   buildPageItems(currentPage, pageCount)
@@ -22,18 +22,5 @@ describe('list pagination', () => {
     expect(resolvePageCount(0)).toBe(1)
     expect(resolvePageCount(25)).toBe(1)
     expect(resolvePageCount(26)).toBe(2)
-  })
-
-  it('slices a client-paged list and returns the last page when the requested one emptied', () => {
-    const rows = Array.from({ length: 51 }, (_, index) => index + 1)
-    expect(buildPagedRows(rows, 2)).toMatchObject({ currentPage: 2, total: 51 })
-    expect(buildPagedRows(rows, 3).rows).toEqual([51])
-
-    // Removing row 51 leaves page 3 empty, so the list falls back to page 2.
-    const afterRemoval = buildPagedRows(rows.slice(0, 50), 3)
-    expect(afterRemoval.currentPage).toBe(2)
-    expect(afterRemoval.rows).toHaveLength(25)
-    expect(afterRemoval.rows[0]).toBe(26)
-    expect(buildPagedRows([], 4)).toEqual({ rows: [], currentPage: 1, total: 0 })
   })
 })
