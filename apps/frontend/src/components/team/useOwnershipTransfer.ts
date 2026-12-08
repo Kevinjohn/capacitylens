@@ -45,7 +45,8 @@ function useOwnerDirectory({
 }) {
   // The same team query the directory and admission requests read, so the list is held once.
   const query = useQuery(teamQueryOptions(scope, companyId, available && companyId !== null))
-  const members = query.isSuccess ? query.data.members : EMPTY_MEMBERS
+  // The server lists every candidate, whatever member list page is shown.
+  const members = query.isSuccess ? query.data.ownershipCandidates : EMPTY_MEMBERS
   const candidates = useMemo(
     () => members.filter((member) => member.ownershipCandidate && member.userId !== userId),
     [members, userId]

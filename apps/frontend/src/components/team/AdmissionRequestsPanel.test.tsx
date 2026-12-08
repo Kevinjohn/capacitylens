@@ -17,7 +17,9 @@ const pendingRequest: AdmissionRequest = {
 
 function teamPayload(admissionRequests: AdmissionRequest[]): TeamSnapshot {
   return {
-    members: [],
+    viewerRole: 'owner',
+    linkedResourceIds: [],
+    ownershipCandidates: [],
     signInTrackingEnabled: false,
     resourceCandidates: [],
     invites: [],

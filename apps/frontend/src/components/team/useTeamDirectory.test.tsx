@@ -16,27 +16,11 @@ type TeamRead = Awaited<ReturnType<typeof teamAccessApi.getTeam>>
 
 function makeTeam(resourceLink: { resourceId: string; revision: string } | null): TeamSnapshot {
   return {
+    viewerRole: 'owner',
+    linkedResourceIds: resourceLink ? [resourceLink.resourceId] : [],
+    ownershipCandidates: [],
     signInTrackingEnabled: false,
     resourceCandidates: [{ resourceId: 'r-bruce', label: 'Bruce Wayne' }],
-    members: [
-      {
-        userId: 'ed',
-        role: 'editor',
-        status: 'active',
-        manage: true,
-        mayMasquerade: true,
-        createdAt: '2026-01-01T00:00:00.000Z',
-        name: 'Clark Kent',
-        email: 'ed@x.io',
-        signInConfirmed: null,
-        isSelf: false,
-        ownershipCandidate: false,
-        needsApproval: false,
-        resourceLink: resourceLink
-          ? { resourceName: null, resourceStatus: 'active', ...resourceLink }
-          : null,
-      },
-    ],
     invites: [],
     admissionRequests: [],
   }
@@ -126,7 +110,7 @@ describe('useTeamDirectory read generations', () => {
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(retryGeneration))
     expect(result.current.directory).toMatchObject({
       kind: 'ready',
-      snapshot: { members: [{ resourceLink: linked }] },
+      snapshot: { linkedResourceIds: [linked.resourceId] },
     })
   })
 
@@ -148,7 +132,9 @@ describe('useTeamDirectory read generations', () => {
     })
     // The query cache notifies its observers on the next task.
     await waitFor(() =>
-      expect(result.current.directory).toMatchObject({ snapshot: { members: replaced.members } })
+      expect(result.current.directory).toMatchObject({
+        snapshot: { linkedResourceIds: replaced.linkedResourceIds },
+      })
     )
     expect(result.current.acceptedReadGeneration).toBe(accepted)
 
@@ -156,77 +142,6 @@ describe('useTeamDirectory read generations', () => {
     await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(requested))
   })
 
-  it('does not accept a reload that an unknown-outcome reconciliation cancels', async () => {
-    const reads = controlTeamReads()
-    const { result } = renderDirectory()
-    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
-    const accepted = result.current.acceptedReadGeneration
-
-    let requested = 0
-    act(() => {
-      requested = result.current.reload()
-    })
-    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
-    let reconciliation: Promise<TeamRead> | undefined
-    await act(async () => {
-      reconciliation = result.current.reconcileDirectory()
-      await Promise.resolve()
-    })
-    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(3))
-    // The cancelled reload left the pre-change snapshot in place, so its generation still waits.
-    expect(result.current.acceptedReadGeneration).toBe(accepted)
-    expect(result.current.directory).toMatchObject({
-      snapshot: { members: [{ resourceLink: null }] },
-    })
-
-    // The cancelled read's answer is discarded; the reconciliation's own read serves the reload.
-    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
-    await act(async () => {
-      await reconciliation
-    })
-    await waitFor(() => expect(result.current.acceptedReadGeneration).toBe(requested))
-    expect(result.current.directory).toMatchObject({
-      kind: 'ready',
-      snapshot: { members: [{ resourceLink: linked }] },
-    })
-  })
-
-  it('reads again for a cancelled reload when the reconciliation read fails', async () => {
-    const reads = controlTeamReads()
-    const { result } = renderDirectory()
-    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
-
-    let requested = 0
-    act(() => {
-      requested = result.current.reload()
-    })
-    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
-    let reconciliation: Promise<TeamRead> | undefined
-    await act(async () => {
-      reconciliation = result.current.reconcileDirectory()
-      await Promise.resolve()
-    })
-    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(3))
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
-    await reads.settleNext({ kind: 'rejected', status: 503, message: null })
-    await act(async () => {
-      await reconciliation
-    })
-    expect(result.current.acceptedReadGeneration).toBeLessThan(requested)
-
-    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(4))
-    const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })
-    await waitFor(() => expect(result.current.acceptedReadGeneration).toBeGreaterThan(requested))
-    expect(result.current.directory).toMatchObject({
-      kind: 'ready',
-      snapshot: { members: [{ resourceLink: linked }] },
-    })
-  })
-
-  // A revisit within the cache lifetime must not accept a cached read from an earlier visit.
   it('requests a generation that a remount cannot satisfy from the shared query cache', async () => {
     const reads = controlTeamReads()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -301,39 +216,5 @@ describe('useTeamDirectory read generations', () => {
     await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(null) })
     await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
     expect(result.current.slot.error).toBe(refusal)
-  })
-
-  it('refuses applyTeamPatch while reconcileDirectory is in flight so reconciliation is not superseded', async () => {
-    const reads = controlTeamReads()
-    const { result } = renderDirectoryWithErrorSlot()
-    await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
-
-    let reconcilePromise!: ReturnType<typeof result.current.team.reconcileDirectory>
-    act(() => {
-      reconcilePromise = result.current.team.reconcileDirectory()
-    })
-    await waitFor(() => expect(reads.getTeam).toHaveBeenCalledTimes(2))
-
-    // A concurrent cache patch must return false instead of bumping dataUpdateCount and
-    // causing reconcileDirectory to discard its fresh server snapshot.
-    const patchedDuringReconcile = result.current.team.applyTeamPatch((current) => ({
-      ...current,
-      invites: [],
-    }))
-    expect(patchedDuringReconcile).toBe(false)
-
-    const reconciledLink = { resourceId: 'r-bruce', revision: 'rev-9' }
-    await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(reconciledLink) })
-    await act(async () => {
-      await reconcilePromise
-    })
-
-    expect(result.current.team.directory.kind).toBe('ready')
-    if (result.current.team.directory.kind === 'ready') {
-      expect(result.current.team.directory.snapshot.members[0]?.resourceLink?.revision).toBe(
-        'rev-9'
-      )
-    }
-    expect(result.current.team.applyTeamPatch((current) => current)).toBe(true)
   })
 })

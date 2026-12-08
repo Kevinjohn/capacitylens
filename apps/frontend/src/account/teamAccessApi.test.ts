@@ -44,6 +44,19 @@ const json = (body: unknown, status = 200) =>
 const refusal = (status: number, code: string, message: string) =>
   Response.json({ errors: [{ code, message }] }, { status })
 
+// The company-wide Team read fields a test does not look at.
+const TEAM_FIELDS = {
+  viewerRole: 'owner',
+  linkedResourceIds: [],
+  ownershipCandidates: [],
+  signInTrackingEnabled: false,
+  resourceCandidates: [],
+}
+
+function replyTeam(team: () => unknown) {
+  mocks.reply.mockImplementation(() => json(team()))
+}
+
 // The server mints the operation identity for a request that carries none, so the browser sends none.
 function expectPlainRequest(sent: FetchRequest | undefined, method: string): void {
   expect(sent?.method).toBe(method)
@@ -189,31 +202,25 @@ describe('teamAccessApi member resource links', () => {
   })
 })
 
-describe('teamAccessApi combined team read', () => {
+describe('teamAccessApi team read', () => {
   it('keeps only invitable roles with their dates and names each invitation by a string id', async () => {
     const row = { expiresAt: '2026-08-27T10:00:00.000Z', createdAt: '2026-07-27T10:00:00.000Z' }
-    mocks.reply.mockReturnValue(
-      json({
-        members: [],
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-        invites: [
-          { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
-          { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
-          { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
-          { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
-        ],
-        admissionRequests: [],
-      })
-    )
+    replyTeam(() => ({
+      ...TEAM_FIELDS,
+      invites: [
+        { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
+        { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
+        { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
+        { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
+      ],
+      admissionRequests: [],
+    }))
 
     await expect(teamAccessApi.getTeam('company-1')).resolves.toEqual({
       kind: 'ok',
       status: 200,
       value: {
-        members: [],
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
+        ...TEAM_FIELDS,
         invites: [{ ...row, id: '1', role: 'viewer', preauthEmail: 'selina@wayne.test' }],
         admissionRequests: [],
       },
@@ -311,21 +318,41 @@ describe('teamAccessApi writes while the browser reports offline', () => {
 })
 
 describe('teamAccessApi routes', () => {
-  it('reads the combined team directory of the encoded company', async () => {
-    mocks.reply.mockImplementation(() =>
-      json({
-        members: [],
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-        invites: [],
-        admissionRequests: [],
-      })
-    )
+  it('reads the Team read of the encoded company', async () => {
+    replyTeam(() => ({ ...TEAM_FIELDS, invites: [], admissionRequests: [] }))
     await teamAccessApi.getTeam('company / one')
 
     const sent = await mocks.requests.read()
     expect(sent.map(({ path }) => path)).toEqual(['/api/v1/companies/company%20%2F%20one/team'])
-    sent.forEach((request) => expectPlainRequest(request, 'GET'))
+    expectPlainRequest(sent[0], 'GET')
+  })
+
+  it('reads one member list page with its status, page and search', async () => {
+    const member = { userId: 'selina', role: 'editor', status: 'active' }
+    mocks.reply.mockImplementation(() =>
+      Response.json({
+        data: [member],
+        metadata: { currentPage: 2, perPage: 25, total: 26, lastPage: 2 },
+      })
+    )
+
+    const read = await teamAccessApi.listMembers('company-1', {
+      status: 'active',
+      page: 2,
+      search: 'Selina',
+    })
+    await teamAccessApi.listMembers('company-1', { status: 'suspended', page: 1, search: '' })
+
+    const sent = await mocks.requests.read()
+    expect(sent.map(({ path }) => path)).toEqual([
+      '/api/v1/companies/company-1/members?status=active&page=2&search=Selina',
+      '/api/v1/companies/company-1/members?status=suspended&page=1',
+    ])
+    expect(read).toEqual({
+      kind: 'ok',
+      status: 200,
+      value: { members: [member], page: { currentPage: 2, perPage: 25, total: 26 } },
+    })
   })
 
   it('sends the bound proof to the typed ownership route', async () => {
@@ -442,38 +469,32 @@ describe('rejectionMessage', () => {
 
 describe('teamAccessApi admission requests', () => {
   it('maps admission requests in the combined team response and keeps userId as string', async () => {
-    mocks.reply.mockReturnValue(
-      json({
-        members: [],
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-        invites: [],
-        admissionRequests: [
-          {
-            userId: 7,
-            email: 'bruce@wayne.test',
-            requestedAt: 'not-a-date',
-            invitedRole: 'editor',
-            approval: 'pending',
-          },
-          {
-            userId: '8',
-            email: 'jason@wayne.test',
-            requestedAt: null,
-            invitedRole: null,
-            approval: 'rejected',
-          },
-        ],
-      })
-    )
+    replyTeam(() => ({
+      ...TEAM_FIELDS,
+      invites: [],
+      admissionRequests: [
+        {
+          userId: 7,
+          email: 'bruce@wayne.test',
+          requestedAt: 'not-a-date',
+          invitedRole: 'editor',
+          approval: 'pending',
+        },
+        {
+          userId: '8',
+          email: 'jason@wayne.test',
+          requestedAt: null,
+          invitedRole: null,
+          approval: 'rejected',
+        },
+      ],
+    }))
 
     await expect(teamAccessApi.getTeam('company-1')).resolves.toEqual({
       kind: 'ok',
       status: 200,
       value: {
-        members: [],
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
+        ...TEAM_FIELDS,
         invites: [],
         admissionRequests: [
           {
@@ -497,15 +518,9 @@ describe('teamAccessApi admission requests', () => {
 
   it('preserves credentials and cancellation signal on team reads', async () => {
     const controller = new AbortController()
-    mocks.reply.mockImplementation(() => {
+    replyTeam(() => {
       controller.abort()
-      return json({
-        members: [],
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-        invites: [],
-        admissionRequests: [],
-      })
+      return { ...TEAM_FIELDS, invites: [], admissionRequests: [] }
     })
 
     await expect(teamAccessApi.getTeam('company-1', controller.signal)).resolves.toMatchObject({
@@ -513,9 +528,10 @@ describe('teamAccessApi admission requests', () => {
     })
     const requests = await mocks.requests.read()
     expect(requests).toHaveLength(1)
-    expect(requests[0]?.url.pathname).toBe('/api/v1/companies/company-1/team')
-    expect(requests[0]?.credentials).toBe('include')
-    expect(requests[0]?.signal.aborted).toBe(true)
+    for (const request of requests) {
+      expect(request.credentials).toBe('include')
+      expect(request.signal.aborted).toBe(true)
+    }
   })
 
   it.each(['approve', 'reject'] as const)(

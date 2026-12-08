@@ -1,17 +1,31 @@
-import type { InvitationRole } from '@capacitylens/shared/account/types'
+import type { InvitationRole, MembershipStatus } from '@capacitylens/shared/account/types'
 import type { Route } from '@capacitylens/backend/registry'
 
-/** The combined Team & access payload returned by `GET /api/v1/companies/:companyId/team`. */
+/** The company-wide payload returned by `GET /api/v1/companies/:companyId/team`. */
 type TeamReadResponse = Route.Response<'api.team.show'>['data']
 
 /** A company member and the resource-link state shown in team access. */
-export type TeamMember = TeamReadResponse['members'][number]
+export type TeamMember = Route.Response<'api.members.index'>['data'][number]
 
-/** Members, sign-in tracking state, and resource candidates for a company. */
-export type TeamDirectory = Pick<
-  TeamReadResponse,
-  'members' | 'signInTrackingEnabled' | 'resourceCandidates'
->
+/** Where one member list's page sits: the page shown, its size and how many members match. */
+export interface MemberPage {
+  currentPage: number
+  perPage: number
+  total: number
+}
+
+/** One page of one member list, as `GET /api/v1/companies/:companyId/members` answers it. */
+export interface MemberList {
+  members: TeamMember[]
+  page: MemberPage
+}
+
+/** The status, page and search text of one member list read. */
+export interface MemberListQuery {
+  status: MembershipStatus
+  page: number
+  search: string
+}
 
 /** A pending invitation for one address. */
 export interface TeamInvitation {
@@ -33,8 +47,15 @@ export interface AdmissionRequest {
   approval: 'pending' | 'rejected' | 'revoked'
 }
 
-/** The complete authorized snapshot held for the Team & access screen. */
-export interface TeamSnapshot extends TeamDirectory {
+/** The company-wide Team & access read: everything on the screen except the member lists. */
+export type TeamSnapshot = Pick<
+  TeamReadResponse,
+  | 'viewerRole'
+  | 'linkedResourceIds'
+  | 'ownershipCandidates'
+  | 'signInTrackingEnabled'
+  | 'resourceCandidates'
+> & {
   invites: TeamInvitation[]
   admissionRequests: AdmissionRequest[]
 }

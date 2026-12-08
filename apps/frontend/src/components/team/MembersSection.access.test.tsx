@@ -18,6 +18,7 @@ import {
   waitForMemberRow,
 } from '@/test/MembersSectionTestKit'
 import { masqueradeGrantFor } from '@/test/permissionGrants'
+import { makeTeamPageFields, withTeamPageFields } from '@/test/teamPageFields'
 
 const companyTransitionMocks = vi.hoisted(() => ({
   startMasquerade: vi.fn(async () => true),
@@ -46,7 +47,7 @@ describe('MembersSection — self-gate', () => {
       const isRead = request.method === 'GET'
       if (target.endsWith(`/${DEFAULT_COMPANY_ID}/team`) && isRead) {
         return jsonResponse({
-          data: {
+          data: withTeamPageFields({
             members: [
               makeRawMember({
                 userId: 'first-owner',
@@ -59,7 +60,7 @@ describe('MembersSection — self-gate', () => {
             resourceCandidates: [],
             invites: [],
             admissionRequests: [],
-          },
+          }),
         })
       }
       if (target.endsWith(`/${nextCompanyId}/team`) && isRead) {
@@ -81,7 +82,7 @@ describe('MembersSection — self-gate', () => {
     await act(async () => {
       resolveNextMembers?.(
         jsonResponse({
-          data: {
+          data: withTeamPageFields({
             members: [
               makeRawMember({
                 userId: 'second-owner',
@@ -94,7 +95,7 @@ describe('MembersSection — self-gate', () => {
             resourceCandidates: [],
             invites: [],
             admissionRequests: [],
-          },
+          }),
         })
       )
     })
@@ -146,6 +147,9 @@ describe('MembersSection — self-gate', () => {
                 data: {
                   signInTrackingEnabled: false,
                   members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+                  ...makeTeamPageFields([
+                    makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
+                  ]),
                   resourceCandidates: [],
                   invites: [],
                   admissionRequests: [],
@@ -240,6 +244,7 @@ describe('MembersSection — directory error retention', () => {
             data: {
               signInTrackingEnabled: false,
               members: members.map((member) => makeRawMember(member)),
+              ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
               resourceCandidates: [],
               invites: [],
               admissionRequests: [],
@@ -290,6 +295,7 @@ describe('MembersSection — directory error retention', () => {
                 data: {
                   signInTrackingEnabled: false,
                   members: members.map((member) => makeRawMember(member)),
+                  ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
                   invites: [],
                   admissionRequests: [],
@@ -343,6 +349,7 @@ describe('MembersSection — transient directory state', () => {
                 data: {
                   signInTrackingEnabled: false,
                   members: members.map((member) => makeRawMember(member)),
+                  ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
                   invites: [],
                   admissionRequests: [],

@@ -26,6 +26,7 @@ vi.mock('@/components/settings/SecuritySection', () => ({
 }))
 
 import { AccountView } from './AccountView'
+import { makeTeamPageFields } from '@/test/teamPageFields'
 
 const signOut = vi.fn()
 const refreshAuth = vi.fn(async () => {})
@@ -176,6 +177,7 @@ describe('AccountView', () => {
     cache.setQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY, initialAuth)
     cache.setQueryData(teamKey, {
       members: [],
+      ...makeTeamPageFields([]),
       invites: [],
       admissionRequests: [],
       signInTrackingEnabled: false,
@@ -239,6 +241,7 @@ describe('AccountView', () => {
     cache.setQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY, initialAuth)
     cache.setQueryData(teamKey, {
       members: [],
+      ...makeTeamPageFields([]),
       invites: [],
       admissionRequests: [],
       signInTrackingEnabled: false,

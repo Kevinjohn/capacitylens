@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { MemberDirectoryService } from '#services/membership/member_directory_service'
 import { MemberMutationService } from '#services/membership/member_mutation_service'
 import { MemberMutationRequestService } from '#services/membership/member_mutation_request_service'
+import MemberTransformer from '#transformers/member_transformer'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { changeRoleValidator, listMembersValidator } from '#validators/member'
 
@@ -27,11 +28,13 @@ export default class MembersController {
   }
 
   async index({ signIn, request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(listMembersValidator)
-    const directory = await this.#currentActor.withActor(signIn, (context) =>
-      this.#memberDirectory.readManaged(context, params.companyId)
+    const { params, ...query } = await request.validateUsing(listMembersValidator)
+    const page = await this.#currentActor.withActor(signIn, (context) =>
+      this.#memberDirectory.listManaged(context, params.companyId, query, {
+        baseUrl: request.url(),
+      })
     )
-    return serialize(directory)
+    return serialize(MemberTransformer.paginate(page.entries, page.meta))
   }
 
   async update({ signIn, request, serialize }: HttpContext) {

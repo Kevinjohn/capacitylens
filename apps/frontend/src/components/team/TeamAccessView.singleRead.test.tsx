@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { m } from '@/i18n'
+import { makeEditors, makePagedTeamServer, readMemberListQueries } from '@/test/pagedTeamServer'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { AuthContext } from '@/auth/authContext'
@@ -8,6 +11,7 @@ import { permissionValue } from '@/test/permissionGrants'
 import { DEFAULT_COMPANY_ID, jsonResponse, resetStoreWithCompany } from '@/test/fixtures'
 import { fakeApiFetch, makeAuthValue, makeRawMember } from '@/test/MembersSectionTestKit'
 import { TeamAccessView } from './TeamAccessView'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 beforeEach(async () => {
   await resetStoreWithCompany(DEFAULT_COMPANY_ID)
@@ -18,12 +22,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('TeamAccessView single-read boot', () => {
-  it('loads members, invitations, admission requests and transfer candidates in one HTTP request', async () => {
+describe('TeamAccessView reads', () => {
+  it('loads invitations, admission requests and transfer candidates in one shared Team read', async () => {
     const fetchMock = fakeApiFetch((path, request) => {
       if (request.method === 'GET' && path === `/api/v1/companies/${DEFAULT_COMPANY_ID}/team`) {
         return jsonResponse({
-          data: {
+          data: withTeamPageFields({
             signInTrackingEnabled: false,
             members: [
               makeRawMember({ userId: 'me', role: 'owner', name: 'Bruce Wayne', isSelf: true }),
@@ -48,7 +52,7 @@ describe('TeamAccessView single-read boot', () => {
                 approval: 'pending',
               },
             ],
-          },
+          }),
         })
       }
       throw new Error(`Unexpected request: ${request.method} ${path}`)
@@ -73,8 +77,66 @@ describe('TeamAccessView single-read boot', () => {
     expect(await screen.findByText('stephanie@wayne.test')).toBeInTheDocument()
     expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
 
-    expect(fetchMock.requests.map((req) => `${req.method} ${req.path}`)).toEqual([
+    // One Team read every reader shares, and the first page of each member list.
+    expect(fetchMock.requests.map((req) => `${req.method} ${req.path}`).sort()).toEqual([
+      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=active&page=1`,
+      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=suspended&page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/team`,
     ])
   })
+
+  it('reads only the active member list again when it pages', async () => {
+    const user = userEvent.setup()
+    const fetchMock = makePagedTeamServer([
+      { userId: 'me', role: 'owner', name: 'Bruce Wayne', isSelf: true },
+      ...makeEditors(28),
+      // Served last, so this candidate is not on the first page the directory shows.
+      { userId: 'zatanna', role: 'admin', name: 'Zatanna Zatara', ownershipCandidate: true },
+    ])
+    vi.stubGlobal('fetch', fetchMock)
+    renderTeamAccessView()
+
+    await screen.findByText('editor24@wayne.test')
+    expect(screen.queryByText('Zatanna Zatara')).not.toBeInTheDocument()
+    expect(readMemberListQueries(fetchMock, 'active')).toHaveLength(1)
+
+    // Ownership candidates come from the server whatever member page the directory shows.
+    await user.click(screen.getByTestId('ownership-transfer-open'))
+    await user.click(
+      await screen.findByRole('combobox', { name: m.ownership_transfer_nominee_label() })
+    )
+    expect(await screen.findByRole('option', { name: 'Zatanna Zatara' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: m.ownership_transfer_close() }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const readsBeforePaging = readMemberListQueries(fetchMock, 'active').length
+    const otherReads = () =>
+      fetchMock.requests.filter((request) => !request.url.searchParams.has('status', 'active'))
+        .length
+    const otherReadsBeforePaging = otherReads()
+
+    const pages = screen.getByRole('navigation', { name: m.settings_members_pages_active() })
+    await user.click(within(pages).getByRole('button', { name: /Next/ }))
+
+    await screen.findByText('editor28@wayne.test')
+    const reads = readMemberListQueries(fetchMock, 'active')
+    expect(reads).toHaveLength(readsBeforePaging + 1)
+    expect(reads.at(-1)?.get('page')).toBe('2')
+    expect(otherReads()).toBe(otherReadsBeforePaging)
+  })
 })
+
+function renderTeamAccessView() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={makeAuthValue()}>
+        <PermissionContext.Provider value={permissionValue('owner', 'resolved')}>
+          <MemoryRouter>
+            <TeamAccessView />
+          </MemoryRouter>
+        </PermissionContext.Provider>
+      </AuthContext.Provider>
+    </QueryClientProvider>
+  )
+}

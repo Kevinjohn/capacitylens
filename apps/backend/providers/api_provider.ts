@@ -1,6 +1,5 @@
 import { HttpContext } from '@adonisjs/core/http'
 import { BaseSerializer } from '@adonisjs/core/transformers'
-import { type SimplePaginatorMetaKeys } from '@adonisjs/lucid/types/querybuilder'
 import type {
   CollectionContract,
   ItemContract,
@@ -8,7 +7,29 @@ import type {
 } from '@adonisjs/core/types/transformers'
 
 type CursorPaginationMetaData = { nextCursor: string | null }
-type PaginationMetaData = SimplePaginatorMetaKeys | CursorPaginationMetaData
+// The values a Lucid paginator's `getMeta()` sends. Lucid's `SimplePaginatorMetaKeys` types only
+// the key names, as strings, so it cannot describe the values.
+type OffsetPaginationMetaData = {
+  total: number
+  perPage: number
+  currentPage: number
+  lastPage: number
+  firstPage: number
+  firstPageUrl: string
+  lastPageUrl: string
+  nextPageUrl: string | null
+  previousPageUrl: string | null
+}
+type PaginationMetaData = OffsetPaginationMetaData | CursorPaginationMetaData
+
+function isOffsetPaginationMetaData(value: unknown): value is OffsetPaginationMetaData {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'currentPage' in value &&
+    typeof value.currentPage === 'number'
+  )
+}
 
 function isCursorPaginationMetaData(value: unknown): value is CursorPaginationMetaData {
   return (
@@ -27,8 +48,8 @@ class ApiSerializer extends BaseSerializer<{
   wrap: 'data' = 'data'
 
   definePaginationMetaData(metaData: unknown): PaginationMetaData {
-    if (this.isLucidPaginatorMetaData(metaData)) {
-      return metaData as SimplePaginatorMetaKeys
+    if (this.isLucidPaginatorMetaData(metaData) && isOffsetPaginationMetaData(metaData)) {
+      return metaData
     }
     if (isCursorPaginationMetaData(metaData)) {
       return metaData

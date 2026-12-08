@@ -5,9 +5,10 @@ import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type {
+  MemberList,
+  MemberListQuery,
   TeamAccessResult,
   TeamInvitation,
-  TeamMember,
   TeamSnapshot,
 } from '@/account/teamAccessApi'
 import type { FieldError } from '@/hooks/useFieldError'
@@ -25,12 +26,10 @@ interface TeamDirectoryOptions {
   error?: FieldError['error']
 }
 
-interface DirectorySnapshot {
-  members: TeamMember[]
-  invites: TeamInvitation[]
-  signInTrackingEnabled: boolean
-  resourceCandidates: { resourceId: string; label: string }[]
-}
+type DirectorySnapshot = Pick<
+  TeamSnapshot,
+  'viewerRole' | 'linkedResourceIds' | 'signInTrackingEnabled' | 'resourceCandidates'
+> & { invites: TeamInvitation[] }
 
 type DirectoryState =
   | { kind: 'hidden'; companyId: string | null }
@@ -80,55 +79,48 @@ export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null,
   )
 }
 
-/** Reads members, invitations and admission requests for the shared team query. */
+/** Reads invitations, admission requests and the other company-wide fields for the team query. */
 export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
   return readOk(teamAccessApi.getTeam(companyId, signal))
 }
 
-// Tracks in-flight team reads that bypass TanStack Query's observer, per client and team key, so
-// concurrent cache patches fall back to a reload instead of superseding them. Only
-// `whileReadingTeamOutsideQuery` changes it; ESLint refuses a direct `getTeam` call elsewhere.
-const activeReconciliations = new WeakMap<QueryClient, Map<string, number>>()
+/** The key every member list read of a scope starts with, for invalidation. */
+export function memberListsQueryKey(scope: ApiQueryScope) {
+  return buildScopeQueryKey(scope, api.api.members.index.pathKey())
+}
 
-function adjustActiveReconciliations(
-  queryClient: QueryClient,
-  teamKey: readonly unknown[],
-  delta: 1 | -1
+/**
+ * Query options for one page of one member list. While another page or search loads, the previous
+ * one stays on screen, but only within the same scope and company, so a different user, company or
+ * view as never shows the previous scope's rows.
+ */
+export function memberListQueryOptions(
+  scope: ApiQueryScope,
+  companyId: string | null,
+  query: MemberListQuery,
+  enabled: boolean
 ) {
-  const key = JSON.stringify(teamKey)
-  let counts = activeReconciliations.get(queryClient)
-  if (!counts) {
-    counts = new Map()
-    activeReconciliations.set(queryClient, counts)
+  const listsKey = JSON.stringify(memberListsQueryKey(scope))
+  const sameScope = (key: readonly unknown[]) => JSON.stringify(key.slice(0, -1)) === listsKey
+  return {
+    ...scopedRouteQuery(
+      api.api.members.index.queryOptions({ params: { companyId: companyId ?? '' }, query }),
+      scope,
+      ({ signal }): Promise<MemberList> =>
+        readOk(teamAccessApi.listMembers(companyId ?? '', query, signal)),
+      { enabled, refetchOnWindowFocus: false, retry: false }
+    ),
+    placeholderData: (
+      previous: MemberList | undefined,
+      previousQuery?: { queryKey: readonly unknown[] }
+    ) => (previousQuery && sameScope(previousQuery.queryKey) ? previous : undefined),
   }
-  const next = (counts.get(key) ?? 0) + delta
-  if (next > 0) counts.set(key, next)
-  else counts.delete(key)
-}
-
-/** Runs `read`, a team read outside the shared query, with cache patches for `teamKey` refused. */
-async function whileReadingTeamOutsideQuery<T>(
-  queryClient: QueryClient,
-  teamKey: readonly unknown[],
-  read: () => Promise<T>
-): Promise<T> {
-  adjustActiveReconciliations(queryClient, teamKey, 1)
-  try {
-    return await read()
-  } finally {
-    adjustActiveReconciliations(queryClient, teamKey, -1)
-  }
-}
-
-function isReconciling(queryClient: QueryClient, teamKey: readonly unknown[]): boolean {
-  return (activeReconciliations.get(queryClient)?.get(JSON.stringify(teamKey)) ?? 0) > 0
 }
 
 /**
  * Applies a confirmed mutation response directly to the shared team cache only when the query is
- * settled in `success` with no fetch or reconciliation read in flight. Patching over an errored,
- * fetching, or reconciling query would mask a failed read or supersede an authoritative refresh,
- * so callers fall back to a fresh team read when this returns `false`.
+ * settled in `success` with no read in flight. Patching over an errored or fetching query would
+ * mask a failed read or be overwritten by it, so callers read again when this returns `false`.
  */
 export function applyTeamSnapshotPatch(
   queryClient: QueryClient,
@@ -136,7 +128,6 @@ export function applyTeamSnapshotPatch(
   updater: (current: TeamSnapshot) => TeamSnapshot
 ): boolean {
   if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
-  if (isReconciling(queryClient, teamKey)) return false
   const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
   if (state?.status !== 'success' || state.data === undefined) return false
   queryClient.setQueryData<TeamSnapshot>(teamKey, (current) =>
@@ -148,7 +139,11 @@ export function applyTeamSnapshotPatch(
 const isAccessRefusal = (error: unknown): boolean =>
   error instanceof TeamReadError && error.result.kind === 'rejected' && error.result.status === 403
 
-function resolveFailureMessage(error: unknown, fallback: (status: number) => string): string {
+/** The message for a failed team or member list read; `fallback` words a status with no message. */
+export function describeTeamReadFailure(
+  error: unknown,
+  fallback: (status: number) => string
+): string {
   if (!(error instanceof TeamReadError)) {
     return m.settings_err_server({ error: resolveErrorMessage(error) })
   }
@@ -158,7 +153,8 @@ function resolveFailureMessage(error: unknown, fallback: (status: number) => str
 
 function toSnapshot(team: TeamSnapshot): DirectorySnapshot {
   return {
-    members: team.members,
+    viewerRole: team.viewerRole,
+    linkedResourceIds: team.linkedResourceIds,
     signInTrackingEnabled: team.signInTrackingEnabled,
     resourceCandidates: team.resourceCandidates,
     invites: team.invites,
@@ -197,6 +193,10 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
       teamQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }, activeCompanyId),
     [userId, activeCompanyId, masqueradeGeneration]
   )
+  const listsKey = useMemo(
+    () => memberListsQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }),
+    [userId, activeCompanyId, masqueradeGeneration]
+  )
   const teamQuery = useQuery<TeamSnapshot>(
     teamQueryOptions(
       { userId, companyId: activeCompanyId, masqueradeGeneration },
@@ -204,12 +204,14 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
       enabled && !!activeCompanyId
     )
   )
-  return { teamKey, teamQuery }
+  return { teamKey, listsKey, teamQuery }
 }
 
 function useReadFailureNotices(
   { fail, clear, error: shownError }: Pick<TeamDirectoryOptions, 'fail' | 'clear' | 'error'>,
-  teamQuery: ReturnType<typeof useDirectoryQuery>['teamQuery']
+  teamQuery: ReturnType<typeof useDirectoryQuery>['teamQuery'],
+  /** When the failed read a reconciliation already reported was answered, so it is not reported twice. */
+  reportedErrorAt: { readonly current: number }
 ) {
   const hadDirectory = teamQuery.data !== undefined
   const readNoticeRef = useRef<string | null>(null)
@@ -228,27 +230,37 @@ function useReadFailureNotices(
       return
     }
     if (isAccessRefusal(error) && !hadDirectory) return
+    if (teamQuery.errorUpdatedAt === reportedErrorAt.current) return
     const notice = isAccessRefusal(error)
       ? m.settings_members_err_access_changed()
-      : resolveFailureMessage(error, (status) => m.settings_members_err_load({ status }))
+      : describeTeamReadFailure(error, (status) => m.settings_members_err_load({ status }))
     readNoticeRef.current = notice
     fail(null, notice)
     // Report each failed read once and clear its notice when the shared read recovers.
-  }, [teamQuery.error, teamQuery.errorUpdatedAt, teamQuery.status, hadDirectory, fail, clear])
+  }, [
+    teamQuery.error,
+    teamQuery.errorUpdatedAt,
+    teamQuery.status,
+    hadDirectory,
+    fail,
+    clear,
+    reportedErrorAt,
+  ])
 }
 
-/** Owns authoritative team reads, self-gating and reload generations. */
+/** Owns the company-wide team read, self-gating and reload generations. */
 export function useTeamDirectory(options: TeamDirectoryOptions) {
   const { activeCompanyId } = options
   const queryClient = useQueryClient()
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   // The key takes the company from the caller; the scope supplies the user and view-as generation.
-  const { teamKey, teamQuery } = useDirectoryQuery(
+  const { teamKey, listsKey, teamQuery } = useDirectoryQuery(
     { ...options, enabled: options.enabled && !masqueradeActive },
     scope
   )
-  useReadFailureNotices(options, teamQuery)
+  const reportedErrorAt = useRef(0)
+  useReadFailureNotices(options, teamQuery, reportedErrorAt)
 
   // Each reload requests a new read generation. A generation is accepted once the team read it
   // started settles successfully, including when another shared consumer recovers a failed query.
@@ -266,28 +278,40 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     }
   }, [teamQuery.status, teamQuery.isFetching, teamQuery.dataUpdatedAt])
 
+  // Reads the team and every member list shown again for `generation`, and accepts it once the
+  // team read it started succeeds and no list read failed. A cancelled read settles on the data it
+  // started from, which this generation never read.
+  const readAgain = useCallback(
+    async (generation: number): Promise<boolean> => {
+      const dataUpdatesBefore = queryClient.getQueryState(teamKey)?.dataUpdateCount ?? 0
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: teamKey, exact: true }),
+        queryClient.invalidateQueries({ queryKey: listsKey }),
+      ])
+      const state = queryClient.getQueryState(teamKey)
+      if (state?.status !== 'success' || state.dataUpdateCount <= dataUpdatesBefore) return false
+      const lists = queryClient.getQueryCache().findAll({ queryKey: listsKey, type: 'active' })
+      if (lists.some((list) => list.state.status === 'error')) return false
+      wasErroredRef.current = false
+      setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
+      return true
+    },
+    [queryClient, teamKey, listsKey]
+  )
   const reload = useCallback((): number => {
     const generation = ++requestedGeneration.current
-    const dataUpdatesBefore = queryClient.getQueryState(teamKey)?.dataUpdateCount ?? 0
-    void queryClient.invalidateQueries({ queryKey: teamKey, exact: true }).then(() => {
-      const state = queryClient.getQueryState(teamKey)
-      // A cancelled read settles on the data it started from, which this generation never read.
-      if (state?.status === 'success' && state.dataUpdateCount > dataUpdatesBefore) {
-        wasErroredRef.current = false
-        setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
-      }
-    })
+    void readAgain(generation)
     return generation
-  }, [queryClient, teamKey])
+  }, [readAgain])
+  /** Reads everything again after a change whose outcome is unknown; `false` if the read failed. */
+  const reconcileDirectory = useCallback(async (): Promise<boolean> => {
+    const read = await readAgain(++requestedGeneration.current)
+    // The caller reports a failed reconciliation in its own words.
+    if (!read) reportedErrorAt.current = queryClient.getQueryState(teamKey)?.errorUpdatedAt ?? 0
+    return read
+  }, [readAgain, queryClient, teamKey])
   const reloadInvites = useCallback(
     () => queryClient.invalidateQueries({ queryKey: teamKey, exact: true }),
-    [queryClient, teamKey]
-  )
-  const replaceAuthorizedDirectory = useCallback(
-    (next: TeamSnapshot) => {
-      if (queryClient.getQueryData(teamKey) === undefined) return
-      queryClient.setQueryData(teamKey, next)
-    },
     [queryClient, teamKey]
   )
   const applyTeamPatch = useCallback(
@@ -295,37 +319,6 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
       applyTeamSnapshotPatch(queryClient, teamKey, updater),
     [queryClient, teamKey]
   )
-  const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
-    const interruptedRead = queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0
-    await queryClient.cancelQueries({ queryKey: teamKey, exact: true })
-    const generation = requestedGeneration.current
-    const beforeState = queryClient.getQueryState(teamKey)
-    const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
-    const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
-    return whileReadingTeamOutsideQuery(queryClient, teamKey, async () => {
-      let replaced = false
-      try {
-        const result = await teamAccessApi.getTeam(activeCompanyId ?? '')
-        if (result.kind !== 'ok') return result
-        const afterState = queryClient.getQueryState(teamKey)
-        const superseded =
-          afterState !== undefined &&
-          (afterState.fetchStatus === 'fetching' ||
-            afterState.dataUpdateCount !== baselineUpdateCount ||
-            afterState.errorUpdateCount !== baselineErrorCount)
-        if (!superseded) {
-          replaceAuthorizedDirectory(result.value)
-          replaced = true
-          // This read began after every generation requested so far, so it serves them all.
-          setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
-        }
-        return result
-      } finally {
-        // The cancel above ended a read whose generation is still waiting; read again for it.
-        if (interruptedRead && !replaced) reload()
-      }
-    })
-  }, [queryClient, teamKey, activeCompanyId, replaceAuthorizedDirectory, reload])
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),

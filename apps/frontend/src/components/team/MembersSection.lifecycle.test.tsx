@@ -18,7 +18,7 @@ import {
   waitForMemberRow,
   makeSignInTrackingApi,
   mockApi,
-  openInactiveGroup,
+  findSuspendedTable,
   openMemberMenu,
   makeRawMember,
   renderSection,
@@ -26,6 +26,7 @@ import {
   requireValue,
 } from '@/test/MembersSectionTestKit'
 import type { RawMember } from '@/test/MembersSectionTestKit'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 const companyTransitionMocks = vi.hoisted(() => ({
   startMasquerade: vi.fn(async () => true),
@@ -171,7 +172,7 @@ describe('MembersSection — member lifecycle', () => {
     ])
     vi.stubGlobal('fetch', fetchMock)
     renderSection()
-    await openInactiveGroup(user)
+    await findSuspendedTable()
     const edRow = await waitForMemberRow(/ed@x\.io/)
     // A non-active member must stay reachable and legible, or the state is unreversible.
     expect(within(edRow).getByTestId('member-status')).toHaveTextContent(
@@ -196,8 +197,7 @@ describe('MembersSection — member lifecycle', () => {
       )
     )
   })
-  it('keeps non-active members out of the main table and behind a collapsed disclosure', async () => {
-    const user = userEvent.setup()
+  it('lists suspended members apart, under their own heading, with the same columns', async () => {
     vi.stubGlobal(
       'fetch',
       mockApi([
@@ -212,38 +212,34 @@ describe('MembersSection — member lifecycle', () => {
     expect(within(mainTable).getAllByTestId('member-row')).toHaveLength(1)
     expect(within(mainTable).queryByText(/ed@x\.io/)).not.toBeInTheDocument()
 
-    const toggle = screen.getByTestId('members-inactive-toggle')
-    expect(toggle).toHaveTextContent(m.settings_members_inactive_group({ count: 2 }))
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByTestId('members-inactive-table')).not.toBeInTheDocument()
-
-    const inactiveTable = await openInactiveGroup(user)
+    const suspendedTable = await findSuspendedTable()
+    const suspendedSection = screen.getByTestId('suspended-members-section')
+    expect(
+      within(suspendedSection).getByRole('heading', {
+        name: m.settings_members_suspended_heading(),
+      })
+    ).toBeInTheDocument()
+    expect(
+      within(suspendedSection).getByRole('searchbox', {
+        name: m.settings_members_suspended_search_label(),
+      })
+    ).toBeInTheDocument()
     const expectedColumns = ['Name', 'Role', 'Email', 'Link to Resource', 'Actions']
+    for (const table of [mainTable, suspendedTable]) {
+      expect(
+        within(table)
+          .getAllByRole('columnheader')
+          .map((header) => header.textContent)
+      ).toEqual(expectedColumns)
+    }
     expect(
-      within(mainTable)
-        .getAllByRole('columnheader')
-        .map((header) => header.textContent)
-    ).toEqual(expectedColumns)
-    expect(
-      within(inactiveTable)
-        .getAllByRole('columnheader')
-        .map((header) => header.textContent)
-    ).toEqual(expectedColumns)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-
-    const badges = within(inactiveTable)
-      .getAllByTestId('member-status')
-      .map((badge) => badge.textContent)
-    expect(badges).toEqual([
-      m.settings_member_status_suspended(),
-      m.settings_member_status_suspended(),
-    ])
-
-    await user.click(toggle)
-    expect(screen.queryByTestId('members-inactive-table')).not.toBeInTheDocument()
+      within(suspendedTable)
+        .getAllByTestId('member-status')
+        .map((badge) => badge.textContent)
+    ).toEqual([m.settings_member_status_suspended(), m.settings_member_status_suspended()])
   })
 
-  it('omits the disclosure entirely when every membership is active', async () => {
+  it('shows no suspended members list while nobody is suspended', async () => {
     vi.stubGlobal(
       'fetch',
       mockApi([
@@ -254,7 +250,7 @@ describe('MembersSection — member lifecycle', () => {
     renderSection()
 
     await screen.findByTestId('members-table')
-    expect(screen.queryByTestId('members-inactive-toggle')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('suspended-members-section')).not.toBeInTheDocument()
   })
   it('offers no member action against the Owner or against yourself', async () => {
     vi.stubGlobal(
@@ -412,7 +408,11 @@ describe('MembersSection — member lifecycle', () => {
     expect(mutations[0]?.path).toContain('/status')
     requireCallback(release, 'the pending member mutation release callback')()
     await waitFor(() =>
-      expect(fetchMock.requests.filter((request) => request.method === 'GET')).toHaveLength(2)
+      expect(
+        fetchMock.requests.filter(
+          (request) => request.method === 'GET' && request.path.endsWith('/team')
+        )
+      ).toHaveLength(2)
     )
   })
   it('reconciles an uncertain Resource link and invalidates derived pictures', async () => {
@@ -496,7 +496,7 @@ describe('MembersSection — member lifecycle', () => {
       {
         'GET /team': () =>
           jsonResponse({
-            data: {
+            data: withTeamPageFields({
               signInTrackingEnabled: false,
               members: [
                 makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
@@ -517,7 +517,7 @@ describe('MembersSection — member lifecycle', () => {
               resourceCandidates: [{ resourceId: resource.id, label: 'Bruce Wayne' }],
               invites: [],
               admissionRequests: [],
-            },
+            }),
           }),
         'PUT /members/ed/resource-link': () => {
           linked = true
@@ -542,20 +542,39 @@ describe('MembersSection — member lifecycle', () => {
     await useStore
       .getState()
       .updateResource(resource.id, { archivedAt: '2026-09-14T10:00:00.000Z' })
-    const fetchMock = mockApi([
+    let unlinked = false
+    const members = (): RawMember[] => [
       { userId: 'me', role: 'owner', isSelf: true },
       {
         userId: 'ed',
         role: 'editor',
         name: 'Clark Kent',
-        resourceLink: {
-          resourceId: resource.id,
-          resourceName: 'Bruce Wayne',
-          revision: 'rev-1',
-          resourceStatus: 'active',
-        },
+        resourceLink: unlinked
+          ? null
+          : {
+              resourceId: resource.id,
+              resourceName: 'Bruce Wayne',
+              revision: 'rev-1',
+              resourceStatus: 'active',
+            },
       },
-    ])
+    ]
+    const fetchMock = mockApi(members(), {
+      'GET /team': () =>
+        jsonResponse({
+          data: withTeamPageFields({
+            signInTrackingEnabled: false,
+            members: members().map((member) => makeRawMember(member)),
+            resourceCandidates: [],
+            invites: [],
+            admissionRequests: [],
+          }),
+        }),
+      'DELETE /members/ed/resource-link': () => {
+        unlinked = true
+        return new Response(null, { status: 204 })
+      },
+    })
     vi.stubGlobal('fetch', fetchMock)
     renderSection()
     const row = await waitForMemberRow(/ed@x\.io/)
@@ -579,7 +598,7 @@ describe('MembersSection — member lifecycle', () => {
         m.settings_member_resource_not_linked()
       )
     )
-    expect(fetchMock.requests.filter((request) => request.path.endsWith('/team'))).toHaveLength(1)
+    expect(fetchMock.requests.filter((request) => request.path.endsWith('/team'))).toHaveLength(2)
   })
 
   // The server authorizes candidates; the Resources list only orders them. A candidate the client
@@ -609,7 +628,7 @@ describe('MembersSection — member lifecycle', () => {
       {
         'GET /team': () =>
           jsonResponse({
-            data: {
+            data: withTeamPageFields({
               signInTrackingEnabled: false,
               members: [
                 makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
@@ -632,7 +651,7 @@ describe('MembersSection — member lifecycle', () => {
               ],
               invites: [],
               admissionRequests: [],
-            },
+            }),
           }),
       }
     )

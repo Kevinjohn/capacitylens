@@ -8,12 +8,21 @@ import type { RouteMutation } from '@/api/queryClient'
 import { readApiFailure } from '@/api/productHttpError'
 import { readOperationResult, readResult } from './accessResult'
 import type { TeamAccessResult } from './accessResult'
-import type { AdmissionRequest, TeamInvitation, TeamSnapshot } from './teamAccessTypes'
+import type {
+  AdmissionRequest,
+  MemberList,
+  MemberListQuery,
+  MemberPage,
+  TeamInvitation,
+  TeamSnapshot,
+} from './teamAccessTypes'
 
 export { resolveRefusalMessage, type TeamAccessResult } from './accessResult'
 export type {
   TeamMember,
-  TeamDirectory,
+  MemberList,
+  MemberPage,
+  MemberListQuery,
   TeamInvitation,
   AdmissionRequest,
   TeamSnapshot,
@@ -38,18 +47,30 @@ function toInvitation({
   return [{ id: String(id), role, preauthEmail, expiresAt, createdAt }]
 }
 
+type MemberListMetadata = Route.Response<'api.members.index'>['metadata']
+
+// The members list always pages by offset; cursor metadata here would be a server defect.
+function toMemberPage(metadata: MemberListMetadata): MemberPage {
+  if (!('currentPage' in metadata)) throw new Error('The members list answered without a page.')
+  const { currentPage, perPage, total } = metadata
+  return { currentPage, perPage, total }
+}
+
 /**
  * Typed requests for team and access administration. Each write takes the `mutateAsync` of its
  * route's `useMutation(api.<route>.mutationOptions())` and reads the answer.
  */
 export const teamAccessApi = {
+  /** Reads the company-wide Team & access state: invitations, admission requests and the rest. */
   async getTeam(companyId: string, signal?: AbortSignal): Promise<TeamAccessResult<TeamSnapshot>> {
     const result = await requestApi('api.team.show', {
       params: { companyId },
       ...withSignal(signal),
     })
     return readResult(result, ({ data }) => ({
-      members: data.members,
+      viewerRole: data.viewerRole,
+      linkedResourceIds: data.linkedResourceIds,
+      ownershipCandidates: data.ownershipCandidates,
       signInTrackingEnabled: data.signInTrackingEnabled,
       resourceCandidates: data.resourceCandidates,
       invites: data.invites.flatMap(toInvitation),
@@ -60,6 +81,23 @@ export const teamAccessApi = {
         invitedRole: item.invitedRole,
         approval: item.approval,
       })),
+    }))
+  },
+
+  /** Reads one page of the members with `status`, matching `search` when it is not empty. */
+  async listMembers(
+    companyId: string,
+    { status, page, search }: MemberListQuery,
+    signal?: AbortSignal
+  ): Promise<TeamAccessResult<MemberList>> {
+    const result = await requestApi('api.members.index', {
+      params: { companyId },
+      query: { status, page, ...(search === '' ? {} : { search }) },
+      ...withSignal(signal),
+    })
+    return readResult(result, ({ data, metadata }) => ({
+      members: data,
+      page: toMemberPage(metadata),
     }))
   },
 

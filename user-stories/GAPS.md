@@ -141,7 +141,7 @@ The matrix keeps every historical story discoverable by status.
 
 - **Member sign-in tracking:** the server route and mutation support recording sign-ins, but
   [MembersSection](../apps/frontend/src/components/team/MembersSection.tsx) renders neither its
-  toggle nor its column; the [existing visibility test](../apps/frontend/src/components/team/MembersSection.lifecycle.test.tsx#L315)
+  toggle nor its column; the [existing visibility test](../apps/frontend/src/components/team/MembersSection.lifecycle.test.tsx#L316)
   explicitly expects them to be hidden. The retained team story is Hidden, not a claim of a
   current menu action.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)

@@ -16,13 +16,13 @@ import {
   makeAuthValue,
   makeRawMember,
   mockApi,
-  openInactiveGroup,
   renderSection,
   waitForMemberRow,
 } from '@/test/MembersSectionTestKit'
 import type { RawMember } from '@/test/MembersSectionTestKit'
 import { MembersSection } from './MembersSection'
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
+import { withTeamPageFields } from '@/test/teamPageFields'
 
 beforeEach(async () => {
   await resetStoreWithCompany()
@@ -43,7 +43,7 @@ function statefulApi(member: RawMember) {
   return fakeApiFetch((path, request) => {
     if (request.method === 'GET' && path.endsWith('/team')) {
       return jsonResponse({
-        data: {
+        data: withTeamPageFields({
           signInTrackingEnabled: false,
           members: [
             makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
@@ -52,7 +52,7 @@ function statefulApi(member: RawMember) {
           resourceCandidates: [],
           invites: [],
           admissionRequests: [],
-        },
+        }),
       })
     }
     if (request.method === 'POST' && path === decisionPath(current.userId)) {
@@ -123,7 +123,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     )
     expect(within(refreshed).queryByTestId('member-approve-access')).not.toBeInTheDocument()
     expect(screen.queryByTestId('admission-request')).not.toBeInTheDocument()
-    expect(getTeam).toHaveBeenCalledTimes(1)
+    expect(getTeam).toHaveBeenCalledTimes(2)
   })
 
   it('re-reads the shared team query when approving an active Admin so ownershipCandidate stays server-projected', async () => {
@@ -201,7 +201,6 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     renderSection()
-    await openInactiveGroup(user)
     const row = await waitForMemberRow(/diana@x\.io/)
     expect(
       within(row)

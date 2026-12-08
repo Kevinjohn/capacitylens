@@ -31,8 +31,8 @@ through [an ownership transfer](#hand-the-company-to-someone-else). An Admin can
 or change the role of any other member except the Owner. Nobody, not even the Owner, can suspend or
 change the role of the Owner or themselves.
 
-**Team & access** lists members by role, Owner first. Suspended members move to the collapsed
-**No longer active** table beneath.
+**Team & access** lists members by role, Owner first. Suspended members move to the separate
+**Suspended members** list beneath.
 [Change a member's role or schedule row](/admin/invite-teammates#managing-someone-who-already-joined)
 covers each action. If a company has no Owner at all, follow
 [the guidance for a company with no Owner](/self-hosting/incidents#a-company-has-no-owner).

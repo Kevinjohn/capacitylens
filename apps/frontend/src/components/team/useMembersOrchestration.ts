@@ -25,6 +25,8 @@ import { STATUS_FOR_ACTION } from './memberConfirmationCopy'
 import type { MemberConfirmation, MemberConfirmationAction } from './memberConfirmationCopy'
 import { buildMemberDirectoryPresentation } from './buildMemberDirectoryPresentation'
 import { useResourceListModel } from '@/components/resources/useResourceListModel'
+import { useMemberList } from './useMemberList'
+import type { MembershipStatus } from '@capacitylens/shared/account/types'
 
 const NO_INVITES: readonly TeamInvitation[] = Object.freeze([])
 
@@ -82,7 +84,6 @@ function useMemberViewState(
     })
   }
   const [openMenuFor, setOpenMenuFor] = useState<string | null>(null)
-  const [inactiveOpen, setInactiveOpen] = useState(false)
   return {
     roleEdit: activeDialog.kind === 'editRole' ? activeDialog.edit : null,
     setRoleEdit,
@@ -93,8 +94,6 @@ function useMemberViewState(
     closeInviteDialog,
     openMenuFor,
     setOpenMenuFor,
-    inactiveOpen,
-    setInactiveOpen,
   }
 }
 
@@ -167,7 +166,7 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
   // One member or invitation action runs at a time; its busy flag drives the busy announcement.
   const memberOperation = useExclusiveOperation()
   const authorizedDirectory = selectAuthorizedDirectory(directoryState.directory)
-  const members = authorizedDirectory?.members ?? null
+  const viewerRole = authorizedDirectory?.viewerRole
   const invites = authorizedDirectory?.invites ?? NO_INVITES
   const resourceCandidates = authorizedDirectory?.resourceCandidates ?? []
   const requestCompanyId = (): string => {
@@ -197,7 +196,7 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
   return {
     ...directoryState,
     busy: memberOperation.busy,
-    members,
+    viewerRole,
     resourceCandidates,
     renderedAt,
     actionDependencies: {
@@ -236,7 +235,6 @@ function createMemberMutationState(input: MemberMutationStateInput) {
     ...input.directoryState.actionDependencies,
     ...reconciliation,
     reload: input.directoryState.reload,
-    applyTeamPatch: input.directoryState.applyTeamPatch,
     ...input.memberWrites,
   })
   const inviteActions = input.createInviteActions({
@@ -273,6 +271,20 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     error,
     setNotice,
   })
+  // The list whose page or search changed last, which the results announcement describes.
+  const [announcedList, setAnnouncedList] = useState<MembershipStatus>('active')
+  const memberLists = {
+    active: useMemberList('active', {
+      companyId: activeCompanyId,
+      enabled,
+      onQueryChange: setAnnouncedList,
+    }),
+    suspended: useMemberList('suspended', {
+      companyId: activeCompanyId,
+      enabled,
+      onQueryChange: setAnnouncedList,
+    }),
+  }
   const viewState = useMemberViewState(directoryState.directory.kind)
   const memberInvites = useMemberInvites(viewState.closeInviteDialog)
   const { resetInviteDraft, createActions: createInviteActions, ...inviteState } = memberInvites
@@ -317,7 +329,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     companyId: activeCompanyId,
     reload: directoryState.reload,
     acceptedReadGeneration: directoryState.acceptedReadGeneration,
-    applyTeamPatch: directoryState.applyTeamPatch,
   })
   const setActionStatusElement = useActionStatusFocus(directoryState.busy)
   const { permissions } = useAccessGrant()
@@ -331,9 +342,10 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     clear,
     reload: directoryState.reload,
     getResourceLinkRequest,
-    members: directoryState.members,
+    memberLists,
+    announcedList,
     resourceCandidates,
-    ...buildMemberDirectoryPresentation(directoryState.members, permissions),
+    ...buildMemberDirectoryPresentation(permissions, directoryState.viewerRole),
     changeSignInTracking: mutationState.actions.changeSignInTracking,
     busy: directoryState.busy,
     ...inviteState,

@@ -4,7 +4,7 @@ As an Owner or Admin, I want to end a member's sessions without changing their a
 
 **Status:** Current
 **Access:** Owner or Admin with member-management authority. The target must be another manageable member; the current actor and Owner are ineligible. Active and suspended members can be targets.
-**Entry:** Team & access → Members or No longer active → More actions → Sign out everywhere
+**Entry:** Team & access → Members or Suspended members → More actions → Sign out everywhere
 **Documentation:** [Stop access](../../docs-src/admin/invite-teammates.md#stop-access)
 **Source:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx); [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx)
 **Coverage:** [Member session revocation](../../apps/backend/tests/functional/membership/member_session_revocation.spec.ts)
@@ -19,7 +19,7 @@ As an Owner or Admin, I want to end a member's sessions without changing their a
 
 ```mermaid
 flowchart TD
-  open["Open Team & access"] --> row["Find a manageable member in Members, or expand No longer active"]
+  open["Open Team & access"] --> row["Find a manageable member in Members or Suspended members"]
   row --> action["More actions → Sign out everywhere"]
   action --> confirm{"Sign this member out everywhere?"}
   confirm -->|Cancel| closed["Close without changing sessions"]
@@ -57,4 +57,4 @@ flowchart TD
 
 The browser sends no account-operation headers. For a direct API request with a matching `X-Account-Operation-Id` and `Idempotency-Key` pair, the server rechecks current member-management access before returning the prior receipt and does not revoke sessions again. The API returns the member ID and revoked session count; the browser shows a confirmation.
 
-**Code references:** [MemberRow manage gate and menu items](../../apps/frontend/src/components/team/MemberRow.tsx#L276) · [Session revocation menu item](../../apps/frontend/src/components/team/MemberRow.tsx#L178) · [Confirmation rendering](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L91) · [Confirmation wording](../../apps/frontend/src/components/team/memberConfirmationCopy.ts#L34) · [Mutation result handling](../../apps/frontend/src/components/team/createMemberMutations.ts#L130) · [TanStack mutation producer](../../apps/frontend/src/components/team/useMembersOrchestration.ts#L247) · [Session revocation response reader](../../apps/frontend/src/account/teamAccessApi.ts#L106) · [Masquerade context middleware](../../apps/backend/start/kernel.ts#L46) · [Member sessions route](../../apps/backend/start/routes/membership.ts#L20) · [member_sessions_controller.ts](../../apps/backend/app/controllers/member_sessions_controller.ts#L22) · [member_mutation_request_service.ts](../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [member_mutation_service.ts](../../apps/backend/app/services/membership/member_mutation_service.ts#L122) · [View-as refusal coverage](../../apps/backend/tests/functional/membership/member_session_revocation.spec.ts#L227)
+**Code references:** [MemberRow manage gate and menu items](../../apps/frontend/src/components/team/MemberRow.tsx#L276) · [Session revocation menu item](../../apps/frontend/src/components/team/MemberRow.tsx#L178) · [Confirmation rendering](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L91) · [Confirmation wording](../../apps/frontend/src/components/team/memberConfirmationCopy.ts#L34) · [Mutation result handling](../../apps/frontend/src/components/team/createMemberMutations.ts#L130) · [TanStack mutation producer](../../apps/frontend/src/components/team/useMembersOrchestration.ts#L295) · [Session revocation response reader](../../apps/frontend/src/account/teamAccessApi.ts#L171) · [Masquerade context middleware](../../apps/backend/start/kernel.ts#L46) · [Member sessions route](../../apps/backend/start/routes/membership.ts#L20) · [member_sessions_controller.ts](../../apps/backend/app/controllers/member_sessions_controller.ts#L22) · [member_mutation_request_service.ts](../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [member_mutation_service.ts](../../apps/backend/app/services/membership/member_mutation_service.ts#L122) · [View-as refusal coverage](../../apps/backend/tests/functional/membership/member_session_revocation.spec.ts#L227)

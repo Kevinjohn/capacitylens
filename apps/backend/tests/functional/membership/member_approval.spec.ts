@@ -61,16 +61,15 @@ test.group('members whose approval is not granted', (group) => {
   }
 
   async function readDirectory(client: ApiClient, owner: User) {
-    const response = await signedInAs(
-      client.visit('api.members.index', { companyId: 'a-studio' }),
-      owner
-    ).send()
-    response.assertStatus(200)
-    const members = response.body().data.members as Array<{
-      userId: string
-      status: string
-      needsApproval: boolean
-    }>
+    const members = []
+    for (const status of ['active', 'suspended'] as const) {
+      const response = await signedInAs(
+        client.visit('api.members.index', { companyId: 'a-studio' }).qs({ status }),
+        owner
+      ).send()
+      response.assertStatus(200)
+      members.push(...response.body().data)
+    }
     return new Map(members.map((member) => [member.userId, member]))
   }
 

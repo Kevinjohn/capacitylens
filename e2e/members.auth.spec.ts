@@ -171,10 +171,10 @@ async function manageAdminMembers(
   await page.getByRole('dialog').getByTestId('member-role-save').click()
   await expect
     .poll(async () => {
-      const res = await request.get(`${API}/api/v1/companies/${companyId}/members`, {
+      const res = await request.get(`${API}/api/v1/companies/${companyId}/members?status=active`, {
         headers: { cookie: admin.cookie },
       })
-      const members = (await res.json()).data.members as Array<{ userId: string; role: string }>
+      const members = (await res.json()).data as Array<{ userId: string; role: string }>
       return members.find((member) => member.userId === editor.userId)?.role
     })
     .toBe('viewer')
@@ -256,20 +256,18 @@ async function manageOwnerMembers(
   await expect(
     ownerPage.getByTestId('members-table').getByTestId('member-row').filter({ hasText: EDITOR })
   ).toHaveCount(0)
-  const inactiveToggle = ownerPage.getByTestId('members-inactive-toggle')
-  await expect(inactiveToggle).toHaveAttribute('aria-expanded', 'false')
-  await inactiveToggle.click()
-  const inactiveTarget = ownerPage
-    .getByTestId('members-inactive-table')
+  const suspendedTarget = ownerPage
+    .getByTestId('suspended-members-table')
     .getByTestId('member-row')
     .filter({ hasText: EDITOR })
-  await expect(inactiveTarget).toContainText('Suspended')
+  await expect(suspendedTarget).toContainText('Suspended')
   await expect
     .poll(async () => {
-      const res = await request.get(`${API}/api/v1/companies/${companyId}/members`, {
-        headers: { cookie: owner.cookie },
-      })
-      const members = (await res.json()).data.members as Array<{ userId: string; status: string }>
+      const res = await request.get(
+        `${API}/api/v1/companies/${companyId}/members?status=suspended`,
+        { headers: { cookie: owner.cookie } }
+      )
+      const members = (await res.json()).data as Array<{ userId: string; status: string }>
       return members.find((member) => member.userId === editor.userId)?.status
     })
     .toBe('suspended')
@@ -278,7 +276,7 @@ async function manageOwnerMembers(
     headers: { cookie: editor.cookie },
   })
   expect(suspendedRead.status()).toBe(401)
-  await inactiveTarget.getByTestId('member-menu').click()
+  await suspendedTarget.getByTestId('member-menu').click()
   await expect(ownerPage.getByTestId('member-suspend')).toHaveCount(0)
   await ownerPage.getByTestId('member-restore').click()
   await ownerPage
@@ -286,7 +284,7 @@ async function manageOwnerMembers(
     .getByRole('button', { name: 'Restore membership' })
     .click()
   await expect(ownerTarget).not.toContainText('Suspended')
-  await expect(ownerPage.getByTestId('members-inactive-toggle')).toHaveCount(0)
+  await expect(ownerPage.getByTestId('suspended-members-section')).toHaveCount(0)
   // Restoring does not bring sessions back; the member signs in again.
   const restoredEditor = { ...editor, cookie: await signInUser(request, EDITOR) }
   await signEditorOutEverywhere(ownerPage, request, restoredEditor)

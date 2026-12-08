@@ -37,7 +37,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   panel["TeamAccessView renders AdmissionRequestsPanel for real management access"] --> list["Read pending, rejected and revoked admission requests from the shared GET /team query (TeamController.show)"]
-  list --> read["Sensitive read middleware and effective authentication; TeamService.read reads members, open invitations and AdmissionDecisionService.listAllRequests"]
+  list --> read["Sensitive read middleware and effective authentication; TeamService.read reads the company-wide member directory, open invitations and AdmissionDecisionService.listAllRequests"]
   read -->|Actor is admitted and has live invitation authority| rows["Render available decisions from the complete list"]
   read -->|Read failed| retry["Render Retry"]
   retry --> list

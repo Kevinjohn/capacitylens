@@ -15,7 +15,7 @@ As an Owner or Admin, I want to change an eligible member's role so that company
 | Member role | Select  | Required. Prefilled with the current role. Options are Admin, Editor and Viewer; the Owner role is not offered. Shown for manageable active members. |
 
 - **Save role** closes the dialog and sends a request only when the selected role differs from the current role. **Cancel** closes without changing the role.
-- **Change member role?** shows a summary of the selected role. A successful change shows **Role updated.** and refreshes the Members and No longer active lists. A refusal shows its error; an uncertain result warns and reconciles authoritative access before another attempt.
+- **Change member role?** shows a summary of the selected role. A successful change shows **Role updated.** and refreshes the Members and Suspended members lists. A refusal shows its error; an uncertain result warns and reconciles authoritative access before another attempt.
 - A target that becomes ineligible is refused by the server. Ownership changes use [Transfer company ownership](../settings/US-SET-18-ownership-transfer.md). Admission approval is managed through [Waiting for approval](../settings/US-SET-19-company-admission.md).
 
 ## User flow
@@ -51,4 +51,4 @@ flowchart TD
   api -->|Unknown outcome| reconcile["Warn and reconcile authoritative access before retry"]
 ```
 
-**Code references:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L119) · [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L27) · [createMemberMutations.createRoleMutation](../../apps/frontend/src/components/team/createMemberMutations.ts#L78) · [MemberMutationRequestService.run](../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [MembersController.update](../../apps/backend/app/controllers/members_controller.ts#L37) · [MemberMutationService.changeRole](../../apps/backend/app/services/membership/member_mutation_service.ts#L50)
+**Code references:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L119) · [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L27) · [createMemberMutations.createRoleMutation](../../apps/frontend/src/components/team/createMemberMutations.ts#L78) · [MemberMutationRequestService.run](../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [MembersController.update](../../apps/backend/app/controllers/members_controller.ts#L40) · [MemberMutationService.changeRole](../../apps/backend/app/services/membership/member_mutation_service.ts#L50)

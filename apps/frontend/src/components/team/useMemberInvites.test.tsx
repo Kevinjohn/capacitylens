@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
 import type { TeamInvitation, TeamSnapshot } from '@/account/teamAccessApi'
 import { useMemberInvites } from './useMemberInvites'
+import { makeTeamPageFields } from '@/test/teamPageFields'
 
 function renderInvites(
   email: string,
@@ -107,7 +108,7 @@ describe('useMemberInvites', () => {
 
   it('patches the cached invitation list directly on confirmed create, resend and revoke without reloading', async () => {
     let snapshot: TeamSnapshot = {
-      members: [],
+      ...makeTeamPageFields([]),
       signInTrackingEnabled: false,
       resourceCandidates: [],
       invites: [],
@@ -164,7 +165,7 @@ describe('useMemberInvites', () => {
     }
     const other: TeamInvitation = { ...expired, id: 'inv-other', preauthEmail: 'bruce@example.com' }
     let snapshot: TeamSnapshot = {
-      members: [],
+      ...makeTeamPageFields([]),
       signInTrackingEnabled: false,
       resourceCandidates: [],
       invites: [expired, other],

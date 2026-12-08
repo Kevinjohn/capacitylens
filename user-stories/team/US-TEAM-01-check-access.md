@@ -40,4 +40,4 @@ flowchart TD
   list -->|Hide all permissions| card
 ```
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L42) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L81) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L154) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L221) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L43) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L83) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L156) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L221) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)

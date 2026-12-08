@@ -19,7 +19,7 @@ export interface TeamRead extends MemberDirectory {
   admissionRequests: TeamAdmissionRequest[]
 }
 
-/** Composes members, open invitations and admission requests into one Team & access read. */
+/** Composes the member directory, open invitations and admission requests into one read. */
 @inject()
 export class TeamService {
   #currentActor: CurrentActorService
@@ -47,8 +47,9 @@ export class TeamService {
 
   /**
    * Authorizes the caller for member and invitation management on the installation company and
-   * reads members, open invitations and admission requests sequentially across the package
-   * boundaries so SQLite's single-connection pool never sees nested transactions.
+   * reads the company-wide member directory, open invitations and admission requests sequentially
+   * across the package boundaries so SQLite's single-connection pool never sees nested
+   * transactions. Members themselves are listed a page at a time by the members list.
    */
   async read(signIn: RequestSignIn, companyId: string): Promise<TeamRead> {
     const current = await signIn.session.current()
@@ -67,7 +68,10 @@ export class TeamService {
         if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
           throw new NotFoundException('Company not found.')
         }
-        const memberDirectory = await this.#memberDirectory.read(trx, companyId, authorized)
+        const memberDirectory = await this.#memberDirectory.read(trx, {
+          companyId,
+          actor: authorized,
+        })
         return { actorId: authorized.actorId, directory: memberDirectory }
       }
     )

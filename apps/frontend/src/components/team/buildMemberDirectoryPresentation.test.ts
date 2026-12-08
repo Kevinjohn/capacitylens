@@ -1,60 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { TeamInvitation, TeamMember } from '@/account/teamAccessApi'
+import type { TeamInvitation } from '@/account/teamAccessApi'
 import {
   buildMemberDirectoryPresentation,
   sortInvitationsForPresentation,
 } from './buildMemberDirectoryPresentation'
 
-function member({
-  userId,
-  role,
-  name,
-  status = 'active',
-}: {
-  userId: string
-  role: TeamMember['role']
-  name: string
-  status?: TeamMember['status']
-}) {
-  return { userId, role, name, status } as TeamMember
-}
-
 describe('member directory presentation', () => {
-  it('orders active and inactive members by role, name, then stable id', () => {
-    const result = buildMemberDirectoryPresentation(
-      [
-        member({ userId: 'viewer', role: 'viewer', name: 'Bruce Wayne' }),
-        member({ userId: 'editor-z', role: 'editor', name: 'Clark Kent' }),
-        member({ userId: 'admin-b', role: 'admin', name: 'Alfred Pennyworth' }),
-        member({ userId: 'owner', role: 'owner', name: 'Lucius Fox' }),
-        member({ userId: 'admin-a', role: 'admin', name: 'Alfred Pennyworth' }),
-        member({
-          userId: 'inactive-viewer',
-          role: 'viewer',
-          name: 'Diana Prince',
-          status: 'suspended',
-        }),
-        member({
-          userId: 'inactive-owner',
-          role: 'owner',
-          name: 'Thomas Wayne',
-          status: 'suspended',
-        }),
-      ],
-      []
-    )
-
-    expect(result.activeMembers?.map(({ userId }) => userId)).toEqual([
-      'owner',
-      'admin-a',
-      'admin-b',
-      'editor-z',
-      'viewer',
-    ])
-    expect(result.inactiveMembers.map(({ userId }) => userId)).toEqual([
-      'inactive-owner',
-      'inactive-viewer',
-    ])
+  it('takes the reader role from the server and the grant from permissions', () => {
+    const result = buildMemberDirectoryPresentation(['invitations:manage'], 'admin')
+    expect(result.myRole).toBe('admin')
+    expect(result.mayManageInvites).toBe(true)
+    expect(result.mayManageSignInTracking).toBe(false)
+    expect(result.roleOptions.map(({ value }) => value)).not.toContain('owner')
   })
 
   it('orders invitations by role, email, creation time, then id', () => {

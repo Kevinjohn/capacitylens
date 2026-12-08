@@ -89,4 +89,4 @@ delivery. Without it, CapacityLens says so instead of sending.
 ## When someone leaves
 
 In **Team & access**, select **Suspend**. They lose company access on their next request and cannot
-rejoin until an Owner or Admin selects **Restore membership** under **No longer active**.
+rejoin until an Owner or Admin selects **Restore membership** under **Suspended members**.

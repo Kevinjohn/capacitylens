@@ -217,15 +217,15 @@ describe('MembersSection — admin affordances', () => {
     await waitFor(() =>
       expect(screen.getByTestId('members-section')).toHaveAttribute('aria-busy', 'true')
     )
-    const status = screen.getByRole('status')
-    expect(status).toHaveTextContent(m.settings_members_updating())
+    const status = screen.getByText(m.settings_members_updating())
+    expect(status).toHaveAttribute('role', 'status')
     expect(status).toHaveFocus()
 
     releasePatch()
     await waitFor(() =>
       expect(screen.getByTestId('members-section')).toHaveAttribute('aria-busy', 'false')
     )
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(status).toBeEmptyDOMElement()
   })
 })
 

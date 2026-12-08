@@ -1,6 +1,5 @@
 import { ROLES } from '@capacitylens/shared/account/types'
 import type { PermissionKey, Role } from '@capacitylens/shared/domain/access'
-import type { TeamMember as Member } from '@/account/teamAccessApi'
 import type { TeamInvitation } from '@/account/teamAccessApi'
 import { resolveRoleLabel } from '@/lib/accessCopy'
 
@@ -9,14 +8,6 @@ const ASSIGNABLE_ROLES: readonly Role[] = ROLES.filter((role) => role !== 'owner
 const ROLE_PRIORITY: Readonly<Record<Role, number>> = { owner: 0, admin: 1, editor: 2, viewer: 3 }
 const compareText = (left: string | null | undefined, right: string | null | undefined) =>
   (left ?? '').localeCompare(right ?? '', undefined, { sensitivity: 'base' })
-
-function compareMembers(left: Member, right: Member): number {
-  return (
-    ROLE_PRIORITY[left.role] - ROLE_PRIORITY[right.role] ||
-    compareText(left.name?.trim(), right.name?.trim()) ||
-    compareText(left.userId, right.userId)
-  )
-}
 
 /** Orders invitations consistently for the member directory. */
 export function sortInvitationsForPresentation(
@@ -31,30 +22,15 @@ export function sortInvitationsForPresentation(
   )
 }
 
-/** Derives role and invitation display state from the current member list and the caller's grant. */
+/** Derives role and invitation display state from the reader's role and grant. Pure. */
 export function buildMemberDirectoryPresentation(
-  members: Member[] | null,
-  permissions: readonly PermissionKey[]
+  permissions: readonly PermissionKey[],
+  viewerRole: Role | undefined
 ) {
-  const myRole = members?.find((member) => member.isSelf)?.role
-  const mayManageInvites = permissions.includes('invitations:manage')
-  const mayManageSignInTracking = permissions.includes('members:signInTracking')
-  // Active and inactive members use the same role-first presentation order, independent of server join-date ordering. Inactive rows remain available through a disclosure.
-  const grouped = { active: [] as Member[], inactive: [] as Member[] }
-  for (const member of members ?? []) {
-    grouped[member.status === 'active' ? 'active' : 'inactive'].push(member)
-  }
-  const activeMembers = members ? grouped.active.sort(compareMembers) : null
-  const inactiveMembers = grouped.inactive.sort(compareMembers)
-
-  const roleOptions = ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) }))
-
   return {
-    activeMembers,
-    inactiveMembers,
-    myRole,
-    mayManageInvites,
-    mayManageSignInTracking,
-    roleOptions,
+    myRole: viewerRole,
+    mayManageInvites: permissions.includes('invitations:manage'),
+    mayManageSignInTracking: permissions.includes('members:signInTracking'),
+    roleOptions: ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) })),
   }
 }

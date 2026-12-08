@@ -83,16 +83,20 @@ test.group('company member access and tracking', (group) => {
       userId: editorId,
       role: 'editor',
     }).create()
-    const initial = await signedInAs(
-      client.visit('api.members.index', { companyId: 'a-studio' }),
+    const readActive = () =>
+      signedInAs(
+        client.visit('api.members.index', { companyId: 'a-studio' }).qs({ status: 'active' }),
+        ownerUser
+      ).send()
+    const team = await signedInAs(
+      client.visit('api.team.show', { companyId: 'a-studio' }),
       ownerUser
     ).send()
+    team.assertStatus(200)
+    assert.isFalse(team.body().data.signInTrackingEnabled)
+    const initial = await readActive()
     initial.assertStatus(200)
-    assert.isFalse(initial.body().data.signInTrackingEnabled)
-    assert.isNull(
-      initial.body().data.members.find((member: { userId: string }) => member.userId === editorId)!
-        .signInConfirmed
-    )
+    assert.isNull(initial.body().data.find((member) => member.userId === editorId)!.signInConfirmed)
     const enabled = await signedInAs(
       client.visit('api.member_sign_in_tracking.update', { companyId: 'a-studio' }),
       ownerUser
@@ -106,14 +110,10 @@ test.group('company member access and tracking', (group) => {
       .json({ email: 'clark.kent@wayne.example', password })
       .send()
     signedIn.assertStatus(200)
-    const observed = await signedInAs(
-      client.visit('api.members.index', { companyId: 'a-studio' }),
-      ownerUser
-    ).send()
+    const observed = await readActive()
     observed.assertStatus(200)
     assert.isTrue(
-      observed.body().data.members.find((member: { userId: string }) => member.userId === editorId)!
-        .signInConfirmed
+      observed.body().data.find((member) => member.userId === editorId)!.signInConfirmed
     )
     const editorMember = { companyId: 'a-studio', userId: editorId }
     const suspended = await signedInAs(
@@ -136,15 +136,9 @@ test.group('company member access and tracking', (group) => {
       .json({ status: 'active' })
       .send()
     restored.assertStatus(200)
-    const after = await signedInAs(
-      client.visit('api.members.index', { companyId: 'a-studio' }),
-      ownerUser
-    ).send()
+    const after = await readActive()
     after.assertStatus(200)
-    assert.isFalse(
-      after.body().data.members.find((member: { userId: string }) => member.userId === editorId)!
-        .signInConfirmed
-    )
+    assert.isFalse(after.body().data.find((member) => member.userId === editorId)!.signInConfirmed)
     const { cookie: restoredCookie } = await signInThroughRoute(
       client,
       'clark.kent@wayne.example',

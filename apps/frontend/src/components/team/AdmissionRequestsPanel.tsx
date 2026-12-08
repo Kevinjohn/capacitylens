@@ -10,7 +10,7 @@ import { resolveRoleLabel } from '@/lib/accessCopy'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useStore } from '@/store/useStore'
-import { applyTeamSnapshotPatch, teamQueryOptions } from './useTeamDirectory'
+import { applyTeamSnapshotPatch, memberListsQueryKey, teamQueryOptions } from './useTeamDirectory'
 
 /**
  * Lists people waiting for admission and lets an Owner or Admin approve or decline each one. Declined
@@ -22,6 +22,11 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   const options = teamQueryOptions(scope, companyId, companyId !== null && !masqueradeActive)
   const queryKey = options.queryKey
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey, exact: true }),
+      queryClient.invalidateQueries({ queryKey: memberListsQueryKey(scope) }),
+    ])
   const query = useQuery(options)
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
   const [busy, setBusy] = useState(false)
@@ -55,7 +60,7 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       if (!live.current) return
       if (result.kind !== 'ok') {
         setError(resolveRefusalMessage(result, m.settings_admission_failed()))
-        await queryClient.invalidateQueries({ queryKey, exact: true })
+        await refresh()
         return
       }
       if (decision === 'reject') {
@@ -69,8 +74,8 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
         }))
         if (patched) return
       }
-      // Approval may grant a new company membership, so refresh the shared team query.
-      await queryClient.invalidateQueries({ queryKey, exact: true })
+      // Approval may grant a new company membership, so refresh the team and the member lists.
+      await refresh()
     } catch (failure) {
       if (!live.current) return
       console.warn('AdmissionRequestsPanel: decision failed', failure)

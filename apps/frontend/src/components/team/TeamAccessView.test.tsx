@@ -11,6 +11,7 @@ import type { AdmissionRequest } from '@/account/teamAccessApi'
 import { TeamAccessView } from './TeamAccessView'
 import { useStore } from '@/store/useStore'
 import { permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
+import { makeTeamPageFields } from '@/test/teamPageFields'
 
 vi.mock('./MembersSection', () => ({
   MembersSection: () => <div data-testid="member-management">Member controls</div>,
@@ -239,7 +240,7 @@ describe('TeamAccessView member management', () => {
           kind: 'ok',
           status: 200,
           value: {
-            members: [],
+            ...makeTeamPageFields([]),
             signInTrackingEnabled: false,
             resourceCandidates: [],
             invites: [],
@@ -250,7 +251,7 @@ describe('TeamAccessView member management', () => {
           kind: 'ok',
           status: 200,
           value: {
-            members: [],
+            ...makeTeamPageFields([]),
             signInTrackingEnabled: false,
             resourceCandidates: [],
             invites: [],

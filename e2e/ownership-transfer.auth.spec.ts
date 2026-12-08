@@ -58,11 +58,11 @@ async function readRoles(
   companyId: string,
   userIds: readonly string[]
 ) {
-  const response = await request.get(`${API}/api/v1/companies/${companyId}/members`, {
+  const response = await request.get(`${API}/api/v1/companies/${companyId}/members?status=active`, {
     headers: { cookie },
   })
   expect(response.status()).toBe(200)
-  const members = (await response.json()).data.members as Array<{ userId: string; role: string }>
+  const members = (await response.json()).data as Array<{ userId: string; role: string }>
   return userIds.map((userId) => members.find((member) => member.userId === userId)?.role)
 }
 

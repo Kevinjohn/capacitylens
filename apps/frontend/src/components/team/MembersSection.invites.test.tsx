@@ -13,6 +13,7 @@ import {
   makeRawMember,
   renderSection,
 } from '@/test/MembersSectionTestKit'
+import { makeTeamPageFields, withTeamPageFields } from '@/test/teamPageFields'
 
 interface InviteFailureCaseInput {
   status: number
@@ -101,7 +102,7 @@ describe('MembersSection — invite mint', () => {
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
       'GET /team': () =>
         jsonResponse({
-          data: {
+          data: withTeamPageFields({
             members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
             signInTrackingEnabled: false,
             resourceCandidates: [],
@@ -115,7 +116,7 @@ describe('MembersSection — invite mint', () => {
               },
             ],
             admissionRequests: [],
-          },
+          }),
         }),
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -137,7 +138,7 @@ describe('MembersSection — invite mint', () => {
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
       'GET /team': () =>
         jsonResponse({
-          data: {
+          data: withTeamPageFields({
             members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
             signInTrackingEnabled: false,
             resourceCandidates: [],
@@ -151,7 +152,7 @@ describe('MembersSection — invite mint', () => {
               },
             ],
             admissionRequests: [],
-          },
+          }),
         }),
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -184,6 +185,9 @@ describe('MembersSection — invite mint', () => {
           ? jsonResponse({
               data: {
                 members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+                ...makeTeamPageFields([
+                  makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
+                ]),
                 signInTrackingEnabled: false,
                 resourceCandidates: [],
                 invites: [existingInvite],
@@ -213,7 +217,7 @@ describe('MembersSection — invite mint', () => {
       if (target.endsWith('/team') && isRead) {
         const second = target.includes(`/${nextCompanyId}/`)
         return jsonResponse({
-          data: {
+          data: withTeamPageFields({
             members: [
               second
                 ? makeRawMember({
@@ -228,7 +232,7 @@ describe('MembersSection — invite mint', () => {
             resourceCandidates: [],
             invites: [],
             admissionRequests: [],
-          },
+          }),
         })
       }
       if (target.endsWith('/api/v1/invitations') && request.method === 'POST') {
@@ -457,6 +461,9 @@ describe('MembersSection — invite mint', () => {
             return jsonResponse({
               data: {
                 members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+                ...makeTeamPageFields([
+                  makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
+                ]),
                 signInTrackingEnabled: false,
                 resourceCandidates: [],
                 invites: [invite],
@@ -497,6 +504,7 @@ describe('MembersSection — invite mint', () => {
           return jsonResponse({
             data: {
               members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
+              ...makeTeamPageFields([makeRawMember({ userId: 'me', role: 'owner', isSelf: true })]),
               signInTrackingEnabled: false,
               resourceCandidates: [],
               invites: [invite],

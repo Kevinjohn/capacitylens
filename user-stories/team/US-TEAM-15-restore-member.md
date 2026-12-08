@@ -4,7 +4,7 @@ As an Owner or Admin, I want to restore a suspended member so that they can use 
 
 **Status:** Current
 **Access:** Owner or Admin with current member-management authority. The target must be another manageable suspended member; the actor and Owner cannot be restored by this operation.
-**Entry:** Team & access → No longer active → More actions → Restore membership
+**Entry:** Team & access → Suspended members → More actions → Restore membership
 **Documentation:** [Stop access](../../docs-src/admin/invite-teammates.md#stop-access)
 **Source:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx); [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx)
 
@@ -19,7 +19,7 @@ As an Owner or Admin, I want to restore a suspended member so that they can use 
 
 ```mermaid
 flowchart TD
-  row["Open a manageable member in No longer active"] --> menu["More actions → Restore membership"]
+  row["Open a manageable member in Suspended members"] --> menu["More actions → Restore membership"]
   menu --> confirm{"Restore this member?"}
   confirm -->|Cancel| close["Close without changing membership"]
   confirm -->|Restore membership| request["Restore active membership"]
@@ -50,4 +50,4 @@ flowchart TD
   done -->|Approval not granted| blocked["Directory keeps Blocked — needs approval; admission decision is a separate action"]
 ```
 
-**Code references:** [Password sign-in with limited access](../../apps/backend/app/services/auth/password_sign_in_service.ts#L77) · [Session check](../../apps/backend/app/services/auth/session_service.ts#L75) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L164) · [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L87) · [useMembersOrchestration confirmation dispatch](../../apps/frontend/src/components/team/useMembersOrchestration.ts#L112) · [createMemberMutations.createStatusMutation](../../apps/frontend/src/components/team/createMemberMutations.ts#L119) · [MemberStatusController.update](../../apps/backend/app/controllers/member_status_controller.ts#L21) · [MemberMutationRequestService.run](../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [MemberMutationService.changeStatus](../../apps/backend/app/services/membership/member_mutation_service.ts#L87) · [Member administration coverage](../../apps/backend/tests/functional/membership/member_administration.spec.ts#L336)
+**Code references:** [Password sign-in with limited access](../../apps/backend/app/services/auth/password_sign_in_service.ts#L77) · [Session check](../../apps/backend/app/services/auth/session_service.ts#L75) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L164) · [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx#L87) · [useMembersOrchestration confirmation dispatch](../../apps/frontend/src/components/team/useMembersOrchestration.ts#L111) · [createMemberMutations.createStatusMutation](../../apps/frontend/src/components/team/createMemberMutations.ts#L119) · [MemberStatusController.update](../../apps/backend/app/controllers/member_status_controller.ts#L21) · [MemberMutationRequestService.run](../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [MemberMutationService.changeStatus](../../apps/backend/app/services/membership/member_mutation_service.ts#L87) · [Member administration coverage](../../apps/backend/tests/functional/membership/member_administration.spec.ts#L336)

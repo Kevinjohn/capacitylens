@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
+import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { ResourceFactory } from '#database/factories/resource_factory'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -26,7 +27,7 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     await limiter.clear()
   })
 
-  test('returns members, open invitations and admission requests ordered pending first for an Owner or Admin', async ({
+  test('returns the member directory, open invitations and admission requests ordered pending first for an Owner or Admin', async ({
     client,
     assert,
   }) => {
@@ -85,10 +86,9 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
       response.assertStatus(200)
       const body = response.body().data
 
-      assert.sameMembers(
-        body.members.map((member: { userId: string }) => member.userId),
-        [ownerId, adminId]
-      )
+      // Members are listed a page at a time by the members list, never by the Team read.
+      assert.notProperty(body, 'members')
+      assert.equal(body.viewerRole, caller === owner ? 'owner' : 'admin')
       assert.isFalse(body.signInTrackingEnabled)
       assert.deepEqual(body.resourceCandidates, [
         { resourceId: resource.id, label: 'Dick Grayson' },
@@ -207,9 +207,20 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     const byUser = (members: Array<{ userId: string; mayMasquerade: boolean }>) =>
       Object.fromEntries(members.map((member) => [member.userId, member.mayMasquerade]))
 
-    const ownerRead = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
-    ownerRead.assertStatus(200)
-    assert.deepEqual(byUser(ownerRead.body().data.members), {
+    const listAll = async (caller: User) => {
+      const members = []
+      for (const status of ['active', 'suspended'] as const) {
+        const page = await signedInAs(
+          client.visit('api.members.index', { companyId }).qs({ status }),
+          caller
+        ).send()
+        page.assertStatus(200)
+        members.push(...page.body().data)
+      }
+      return members
+    }
+
+    assert.deepEqual(byUser(await listAll(owner)), {
       [ownerId]: false,
       [adminId]: true,
       [peerAdminId]: true,
@@ -217,15 +228,84 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
       [suspendedId]: false,
     })
 
-    const adminRead = await signedInAs(client.visit('api.team.show', { companyId }), admin).send()
-    adminRead.assertStatus(200)
-    assert.deepEqual(byUser(adminRead.body().data.members), {
+    assert.deepEqual(byUser(await listAll(admin)), {
       [ownerId]: false,
       [adminId]: false,
       [peerAdminId]: true,
       [editorId]: true,
       [suspendedId]: false,
     })
+  })
+
+  test('returns every linked resource and ownership candidate, whichever page lists them', async ({
+    client,
+    assert,
+  }) => {
+    const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
+    const owner = await User.findOrFail(ownerId)
+    // Twenty-five admins named Admin 01 to Admin 25 fill the first active page after the Owner, so
+    // Zatanna Zatara, the last admin by name, is listed on the second page.
+    const pageOneAdminIds: string[] = []
+    for (let index = 1; index <= 25; index++) {
+      const label = String(index).padStart(2, '0')
+      const userId = await createIdentity(`admin.${label}@wayne.example`, {
+        name: `Admin ${label}`,
+      })
+      await MembershipFactory.merge({ scopeId: companyId, userId, role: 'admin' }).create()
+      pageOneAdminIds.push(userId)
+    }
+    const adminId = await createIdentity('zatanna.zatara@wayne.example', { name: 'Zatanna Zatara' })
+    await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
+    const suspendedAdminId = await createIdentity('jason.todd@wayne.example', {
+      name: 'Jason Todd',
+    })
+    await MembershipFactory.merge({
+      scopeId: companyId,
+      userId: suspendedAdminId,
+      role: 'admin',
+      status: 'suspended',
+    }).create()
+    const resource = await ResourceFactory.merge({
+      companyId,
+      name: 'Dick Grayson',
+      kind: 'person',
+    }).create()
+    await MemberResourceFactory.merge({
+      companyId,
+      userId: suspendedAdminId,
+      resourceId: resource.id,
+      revision: 'test',
+    }).create()
+
+    const secondPageResource = await ResourceFactory.merge({
+      companyId,
+      name: 'John Constantine',
+      kind: 'person',
+    }).create()
+    await MemberResourceFactory.merge({
+      companyId,
+      userId: adminId,
+      resourceId: secondPageResource.id,
+      revision: 'test',
+    }).create()
+    const firstPage = await signedInAs(
+      client.visit('api.members.index', { companyId }).qs({ status: 'active' }),
+      owner
+    ).send()
+    assert.notInclude(
+      firstPage.body().data.map((member) => member.userId),
+      adminId
+    )
+
+    const response = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
+    response.assertStatus(200)
+    const body = response.body().data
+    assert.sameMembers(body.linkedResourceIds, [resource.id, secondPageResource.id])
+    assert.deepEqual(
+      body.ownershipCandidates.map((member) => member.userId),
+      [...pageOneAdminIds, adminId]
+    )
   })
 
   test('refuses a database holding a second company', async ({ client, assert }) => {
