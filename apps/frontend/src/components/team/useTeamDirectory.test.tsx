@@ -529,44 +529,6 @@ describe('useTeamDirectory member pages', () => {
     expect(result.current.directory).toMatchObject({ snapshot: { signInTrackingEnabled: true } })
   })
 
-  it('refuses a patch on one page while another page is reconciling', async () => {
-    const reconcileRead = holdRead()
-    vi.spyOn(teamAccessApi, 'getTeam').mockImplementation((_company, options) =>
-      options?.signal ? Promise.resolve(okTeam(false)) : reconcileRead.promise
-    )
-    const { result, rerender, queryClient } = renderPagedDirectory({ search: '', activePage: 2 })
-    await waitFor(() => expect(result.current.pageSettled).toBe(true))
-    rerender({ search: '', activePage: 1 })
-    await waitFor(() => expect(result.current.pageSettled).toBe(true))
-
-    let reconciliation: Promise<TeamRead> | undefined
-    act(() => {
-      reconciliation = result.current.reconcileDirectory()
-    })
-    rerender({ search: '', activePage: 2 })
-    await waitFor(() => expect(result.current.pageSettled).toBe(true))
-
-    let patched = true
-    act(() => {
-      patched = result.current.applyTeamPatch((current) => ({ ...current, invites: [] }))
-    })
-    expect(patched).toBe(false)
-    reconcileRead.resolve({
-      kind: 'ok',
-      status: 200,
-      value: makeTeam({ resourceId: 'r-bruce', revision: 'rev-9' }),
-    })
-    await act(async () => {
-      await reconciliation
-    })
-
-    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
-    const firstPage = queryClient.getQueryData<TeamSnapshot>(
-      teamQueryKey(scope, DEFAULT_COMPANY_ID)
-    )
-    expect(firstPage?.members[0]?.resourceLink?.revision).toBe('rev-9')
-  })
-
   it('reads a page again when invitations reload during its first read', async () => {
     const firstSecondPageRead = holdRead()
     let secondPageReads = 0
@@ -589,25 +551,5 @@ describe('useTeamDirectory member pages', () => {
     await waitFor(() => expect(result.current.pageSettled).toBe(true))
     expect(secondPageReads).toBe(2)
     expect(result.current.directory).toMatchObject({ snapshot: { signInTrackingEnabled: true } })
-  })
-
-  it('patches every cached page, so a page shown again carries the change', async () => {
-    vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue(okTeam(false))
-    const { result, rerender, queryClient } = renderPagedDirectory({ search: '', activePage: 1 })
-    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
-    rerender({ search: '', activePage: 2 })
-    await waitFor(() => expect(result.current.pageSettled).toBe(true))
-
-    act(() => {
-      expect(
-        result.current.applyTeamPatch((current) => ({ ...current, signInTrackingEnabled: true }))
-      ).toBe(true)
-    })
-
-    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
-    const firstPage = queryClient.getQueryData<TeamSnapshot>(
-      teamQueryKey(scope, DEFAULT_COMPANY_ID)
-    )
-    expect(firstPage?.signInTrackingEnabled).toBe(true)
   })
 })

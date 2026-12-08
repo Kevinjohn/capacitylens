@@ -131,17 +131,17 @@ export function readTeam(
   return readOk(teamAccessApi.getTeam(companyId, options))
 }
 
-// Tracks in-flight team reads that bypass TanStack Query's observer, per client and scope key, so
+// Tracks in-flight team reads that bypass TanStack Query's observer, per client and team key, so
 // concurrent cache patches fall back to a reload instead of superseding them. Only
 // `whileReadingTeamOutsideQuery` changes it; ESLint refuses a direct `getTeam` call elsewhere.
 const activeReconciliations = new WeakMap<QueryClient, Map<string, number>>()
 
 function adjustActiveReconciliations(
   queryClient: QueryClient,
-  scopeKey: readonly unknown[],
+  teamKey: readonly unknown[],
   delta: 1 | -1
 ) {
-  const key = JSON.stringify(scopeKey)
+  const key = JSON.stringify(teamKey)
   let counts = activeReconciliations.get(queryClient)
   if (!counts) {
     counts = new Map()
@@ -152,46 +152,40 @@ function adjustActiveReconciliations(
   else counts.delete(key)
 }
 
-/** Runs `read`, a team read outside the shared query, with cache patches for `scopeKey` refused. */
+/** Runs `read`, a team read outside the shared query, with cache patches for `teamKey` refused. */
 async function whileReadingTeamOutsideQuery<T>(
   queryClient: QueryClient,
-  scopeKey: readonly unknown[],
+  teamKey: readonly unknown[],
   read: () => Promise<T>
 ): Promise<T> {
-  adjustActiveReconciliations(queryClient, scopeKey, 1)
+  adjustActiveReconciliations(queryClient, teamKey, 1)
   try {
     return await read()
   } finally {
-    adjustActiveReconciliations(queryClient, scopeKey, -1)
+    adjustActiveReconciliations(queryClient, teamKey, -1)
   }
 }
 
-function isReconciling(queryClient: QueryClient, scopeKey: readonly unknown[]): boolean {
-  return (activeReconciliations.get(queryClient)?.get(JSON.stringify(scopeKey)) ?? 0) > 0
+function isReconciling(queryClient: QueryClient, teamKey: readonly unknown[]): boolean {
+  return (activeReconciliations.get(queryClient)?.get(JSON.stringify(teamKey)) ?? 0) > 0
 }
 
 /**
- * Applies a confirmed mutation response directly to every cached member page and search of the
- * scope, only when the page shown is settled in `success` with no read in flight, through the query
- * or reconciling outside it. A read in flight would overwrite or discard the patch and an errored
- * page would hide its failure, so callers read again when this returns `false`. A page no longer
- * shown has no read in flight: the query cancels a read when its last observer leaves.
- *
- * Every page holds the same invitations and admission queue, so a page shown again never replays
- * rows the change removed; each updater must match rows by id.
+ * Applies a confirmed mutation response directly to the page shown, only when it is settled in
+ * `success` with no read in flight, through the query or reconciling outside it. A read in flight
+ * would overwrite or discard the patch and an errored page would hide its failure, so callers read
+ * again when this returns `false`. Other cached pages read again when shown.
  */
 export function applyTeamSnapshotPatch(
   queryClient: QueryClient,
-  keys: { shown: readonly unknown[]; scope: readonly unknown[] },
+  teamKey: readonly unknown[],
   updater: (current: TeamSnapshot) => TeamSnapshot
 ): boolean {
-  if (queryClient.isFetching({ queryKey: keys.shown, exact: true }) > 0) return false
-  if (isReconciling(queryClient, keys.scope)) return false
-  const state = queryClient.getQueryState<TeamSnapshot>(keys.shown)
+  if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
+  if (isReconciling(queryClient, teamKey)) return false
+  const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
   if (state?.status !== 'success' || state.data === undefined) return false
-  queryClient.setQueriesData<TeamSnapshot>({ queryKey: keys.scope }, (current) =>
-    current === undefined ? current : updater(current)
-  )
+  queryClient.setQueryData<TeamSnapshot>(teamKey, updater(state.data))
   return true
 }
 
@@ -350,12 +344,8 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
   const reloadInvites = refreshScope
   const applyTeamPatch = useCallback(
     (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
-      applyTeamSnapshotPatch(
-        queryClient,
-        { shown: currentTeamKey.current, scope: scopeTeamKey },
-        updater
-      ),
-    [queryClient, scopeTeamKey]
+      applyTeamSnapshotPatch(queryClient, currentTeamKey.current, updater),
+    [queryClient]
   )
   // Reconciliation reads the page and search shown when it runs, not when the change started.
   const reconcileDirectory = useCallback(async (): Promise<TeamAccessResult<TeamSnapshot>> => {
@@ -366,7 +356,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     const beforeState = queryClient.getQueryState(shownKey)
     const baselineUpdateCount = beforeState?.dataUpdateCount ?? 0
     const baselineErrorCount = beforeState?.errorUpdateCount ?? 0
-    return whileReadingTeamOutsideQuery(queryClient, scopeTeamKey, async () => {
+    return whileReadingTeamOutsideQuery(queryClient, shownKey, async () => {
       let replaced = false
       try {
         const result = await teamAccessApi.getTeam(activeCompanyId ?? '', {
@@ -390,7 +380,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
         if (interruptedRead && !replaced) reload()
       }
     })
-  }, [queryClient, scopeTeamKey, activeCompanyId, reload])
+  }, [queryClient, activeCompanyId, reload])
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),

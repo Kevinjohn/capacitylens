@@ -26,8 +26,8 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
     enabled: companyId !== null && !masqueradeActive,
     memberQuery,
   })
-  // A decision can settle after the member page or search changed, so patch the page shown then
-  // and refresh every page of this scope; other cached pages read again when shown.
+  // A decision can settle after the member page or search changed, so patch the page shown then,
+  // or refresh every page of this scope.
   const shownQueryKey = useRef(options.queryKey)
   useLayoutEffect(() => {
     shownQueryKey.current = options.queryKey
@@ -71,17 +71,13 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       }
       if (decision === 'reject') {
         // Declining keeps the person out of the member list; update the cached queue in place.
-        const patched = applyTeamSnapshotPatch(
-          queryClient,
-          { shown: shownQueryKey.current, scope: scopeQueryKey },
-          (current) => ({
-            ...current,
-            admissionRequests: [
-              ...current.admissionRequests.filter((item) => item.userId !== request.userId),
-              { ...request, approval: 'rejected' as const },
-            ].sort(compareAdmissionQueueEntries),
-          })
-        )
+        const patched = applyTeamSnapshotPatch(queryClient, shownQueryKey.current, (current) => ({
+          ...current,
+          admissionRequests: [
+            ...current.admissionRequests.filter((item) => item.userId !== request.userId),
+            { ...request, approval: 'rejected' as const },
+          ].sort(compareAdmissionQueueEntries),
+        }))
         if (patched) return
       }
       // Approval may grant a new company membership, so refresh the shared team query.
