@@ -4,8 +4,9 @@ Read this file with [DECISIONS.md](DECISIONS.md) and the official AdonisJS docum
 
 ## Scope and architecture
 
-- Make the smallest complete change within the accepted issue or plan. Keep unrelated cleanup and speculative features out.
-- CapacityLens is a week-granularity scheduler for small agencies. Budgets, timesheets, hour-by-hour workflows and mobile scheduling are non-goals.
+- Make the smallest complete change within the accepted issue or plan. Keep unrelated cleanup and speculative features, helpers or modes for future issues out.
+- CapacityLens is a week-granularity scheduler for small agencies (a handful of admins, tens to low hundreds of rows). Budgets, timesheets, hour-by-hour workflows and mobile scheduling are non-goals. Cross-session concurrency, same-millisecond races between overlapping clicks or reloads, and atomic multi-query UI snapshots are also out of scope unless an issue explicitly asks for them.
+- Prefer standard framework and library primitives (such as separate TanStack `useQuery` keys with `invalidateQueries`, and standard Lucid/Vine behaviour) over custom cache-patching, ref-synchronised query keys, or manual cancellation and reconciliation state machines. If a straightforward feature starts requiring custom `useLayoutEffect` ref-tracking, manual query cancellation or multi-step timing tests, step back and simplify the abstraction instead of patching the edge cases.
 - The AdonisJS backend lives in `apps/backend`, the SPA in `apps/frontend`, and `packages/shared` is the pure domain and wire-contract package. Keep backend code out of shared.
 - SQLite is the supported product database. One application process owns one database file and a pool of one connection; do not add a second writer, PostgreSQL support or nested package transactions.
 - Keep network and mail work outside database transactions. Use explicit transaction handles for product writes and preserve the operation's authorisation, audit and failure ordering.
@@ -43,6 +44,7 @@ Read this file with [DECISIONS.md](DECISIONS.md) and the official AdonisJS docum
 - Record new implementation, design or investigation plans in a GitHub issue; do not add repository Markdown plans. Keep settled scope and existing plans authoritative.
 - Use the Node version in `.nvmrc` and `pnpm` for JavaScript package operations. Do not use npm, npx or yarn.
 - Run focused checks while implementing: `pnpm run check:changed --static origin/<base>` plus the change's focused tests. The submission gate (`pnpm run gate:all` plus `pnpm run e2e`) runs on GitHub, not locally: the pull request's checks, then one `Validation` run with `full=true` for each batch of changes, unless the accepted scope defines a narrower required gate. Do not add fixed file-size, test-size, coverage-floor or suppression-ratchet requirements; a mechanical check is added only for a rule the owner has set or to protect a concrete invariant that experience has shown needs it. Do not run Docker for routine work.
+- Cap review and audit passes to one pass per pull request unless the owner asks for another, and run `Validation` (`full=true`) once when the pull request is ready rather than after every intermediate tweak. Treat low-severity theoretical races and same-round-trip edge cases as out of scope rather than adding code or tests for them.
 - Commit each feature change with `git commit -s`. Never push task commits to `main`; publish a ready pull request only after review and required checks.
 - Decide implementation questions yourself and record the choice in the pull request. Ask the owner only about product decisions: behaviour users see, scope, public interfaces, breaking changes and data loss.
 - A pull request stays open until the owner explicitly authorises merging that specific pull request. Preserve unrelated work; never rewrite history without explicit authorisation.
