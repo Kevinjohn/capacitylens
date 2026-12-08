@@ -416,6 +416,36 @@ describe('useTeamDirectory member pages', () => {
     expect(getTeam.mock.calls.at(-1)?.[1]?.memberQuery?.active.page).toBe(2)
   })
 
+  it('drops the other cached member pages when a change patches the page shown', async () => {
+    vi.spyOn(teamAccessApi, 'getTeam').mockResolvedValue(okTeam(false))
+    const { result, rerender, queryClient } = renderPagedDirectory({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
+    rerender({ search: '', activePage: 2 })
+    await waitFor(() => expect(result.current.showingPreviousPage).toBe(false))
+    const secondPageKey = teamQueryKey(
+      { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 },
+      DEFAULT_COMPANY_ID,
+      {
+        active: { search: '', page: 2 },
+        suspended: { search: '', page: 1 },
+      }
+    )
+    rerender({ search: '', activePage: 1 })
+    await waitFor(() => expect(result.current.showingPreviousPage).toBe(false))
+    expect(queryClient.getQueryData(secondPageKey)).toBeDefined()
+
+    let patched = false
+    act(() => {
+      patched = result.current.applyTeamPatch((team) => ({ ...team, signInTrackingEnabled: true }))
+    })
+
+    expect(patched).toBe(true)
+    expect(queryClient.getQueryData(secondPageKey)).toBeUndefined()
+    await waitFor(() =>
+      expect(result.current.directory).toMatchObject({ snapshot: { signInTrackingEnabled: true } })
+    )
+  })
+
   it('reads a search again when a reload lands while its first read is in flight', async () => {
     const firstSearchRead = holdRead()
     let searchReads = 0

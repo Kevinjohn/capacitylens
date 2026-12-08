@@ -174,7 +174,8 @@ function isReconciling(queryClient: QueryClient, teamKey: readonly unknown[]): b
  * Applies a confirmed mutation response directly to the page shown, only when it is settled in
  * `success` with no read in flight, through the query or reconciling outside it. A read in flight
  * would overwrite or discard the patch and an errored page would hide its failure, so callers read
- * again when this returns `false`. Other cached pages read again when shown.
+ * again when this returns `false`. Other cached pages are dropped, so a page shown again never
+ * shows company-wide state from before the change while it reads.
  */
 export function applyTeamSnapshotPatch(
   queryClient: QueryClient,
@@ -186,8 +187,13 @@ export function applyTeamSnapshotPatch(
   const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
   if (state?.status !== 'success' || state.data === undefined) return false
   queryClient.setQueryData<TeamSnapshot>(teamKey, updater(state.data))
+  const scopeKey = teamKey.filter((part) => !isMemberQueryPart(part))
+  queryClient.removeQueries({ queryKey: scopeKey, type: 'inactive' })
   return true
 }
+
+const isMemberQueryPart = (part: unknown): boolean =>
+  typeof part === 'object' && part !== null && 'memberQuery' in part
 
 const isAccessRefusal = (error: unknown): boolean =>
   error instanceof TeamReadError && error.result.kind === 'rejected' && error.result.status === 403
