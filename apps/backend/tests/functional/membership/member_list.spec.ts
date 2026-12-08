@@ -147,28 +147,25 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
     }
   })
 
-  test('searches and orders names without regard to accents or case', async ({
-    client,
-    assert,
-  }) => {
+  test('searches and orders names without regard to case', async ({ client, assert }) => {
     const { list } = await seedLargeCompany(client)
-    const accentedIds: string[] = []
+    const viewerIds: Record<string, string> = {}
     for (const [email, name] of [
-      ['e.prince@wayne.example', 'Élodie Prince'],
-      ['emile.zatara@wayne.example', 'Émile Zatara'],
+      ['diana.prince@wayne.example', 'Diana Prince'],
+      ['barry.allen@wayne.example', 'barry Allen'],
+      ['zod@wayne.example', 'Zod'],
     ]) {
-      const userId = await createIdentity(email, { name })
-      await MembershipFactory.merge({ scopeId: companyId, userId, role: 'viewer' }).create()
-      accentedIds.push(userId)
+      viewerIds[name] = await createIdentity(email, { name })
+      await MembershipFactory.merge({
+        scopeId: companyId,
+        userId: viewerIds[name],
+        role: 'viewer',
+      }).create()
     }
-    const plainId = await createIdentity('diana.prince@wayne.example', { name: 'Diana Prince' })
-    await MembershipFactory.merge({ scopeId: companyId, userId: plainId, role: 'viewer' }).create()
-    const lastId = await createIdentity('zod@wayne.example', { name: 'Zod' })
-    await MembershipFactory.merge({ scopeId: companyId, userId: lastId, role: 'viewer' }).create()
 
-    const found = await list({ status: 'active', search: 'elodie' })
+    const found = await list({ status: 'active', search: 'DIANA' })
     found.assertStatus(200)
-    assert.deepEqual(ids(found.body().data), [accentedIds[0]])
+    assert.deepEqual(ids(found.body().data), [viewerIds['Diana Prince']])
 
     const secondPage = await list({ status: 'active', page: '2' })
     secondPage.assertStatus(200)
@@ -177,7 +174,7 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
         .body()
         .data.filter((member) => member.role === 'viewer')
         .map((member) => member.name),
-      ['Diana Prince', 'Élodie Prince', 'Émile Zatara', 'Zod']
+      ['barry Allen', 'Diana Prince', 'Zod']
     )
   })
 
