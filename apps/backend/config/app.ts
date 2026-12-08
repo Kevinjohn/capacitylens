@@ -4,7 +4,17 @@ import env from '#start/env'
 import { defineConfig } from '@adonisjs/core/http'
 import proxyAddr from 'proxy-addr'
 
-const proxyTrust = env.get('CAPACITYLENS_TRUST_PROXY_HEADERS')
+function trustedProxies(setting: 'off' | 'loopback' | 'private' | string[]) {
+  if (Array.isArray(setting)) return proxyAddr.compile(setting)
+  switch (setting) {
+    case 'off':
+      return () => false
+    case 'loopback':
+      return undefined
+    case 'private':
+      return isPrivatePeer
+  }
+}
 
 export const http = defineConfig({
   requestTimeout: 30_000,
@@ -19,9 +29,7 @@ export const http = defineConfig({
    * the packaged nginx on the Compose network, or from exactly the listed addresses and ranges.
    * Otherwise no peer is trusted.
    */
-  trustProxy: Array.isArray(proxyTrust)
-    ? proxyAddr.compile(proxyTrust)
-    : { off: () => false, loopback: undefined, private: isPrivatePeer }[proxyTrust],
+  trustProxy: trustedProxies(env.get('CAPACITYLENS_TRUST_PROXY_HEADERS')),
 
   router: {
     matcher: 'tree',
