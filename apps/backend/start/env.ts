@@ -1,5 +1,7 @@
+import { isIP } from 'node:net'
 import { Env } from '@adonisjs/core/env'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
+import proxyAddr from 'proxy-addr'
 const optional = Env.schema.string.optional()
 const optionalBoolean = Env.schema.boolean.optional()
 // Keep the caller's string contract while rejecting malformed supplied operator values.
@@ -56,17 +58,32 @@ type OptionalNumberValidator = ReturnType<typeof Env.schema.number.optional>
 type OptionalBooleanValidator = ReturnType<typeof Env.schema.boolean.optional>
 type OptionalSecretValidator = ReturnType<typeof Env.schema.secret.optional>
 type EnumValidator<Value extends string> = ReturnType<typeof Env.schema.enum<Value>>
-type ProxyTrustValidator = (key: string, value?: string) => 'off' | 'loopback' | 'private'
+type ProxyTrustValidator = (
+  key: string,
+  value?: string
+) => 'off' | 'loopback' | 'private' | string[]
 
 /**
- * True keeps loopback-only trust and `private` also trusts private-network peers. Unset is `off`
+ * True keeps loopback-only trust, `private` also trusts private-network peers, and a
+ * comma-separated list of IP addresses and CIDR ranges trusts exactly those peers. Unset is `off`
  * rather than undefined, because `env.get` would fall back to the raw text for undefined.
  */
 const parseProxyTrust: ProxyTrustValidator = (key, value) => {
   if (value === undefined || value === '' || value === 'false' || value === '0') return 'off'
   if (value === 'true' || value === '1') return 'loopback'
   if (value === 'private') return 'private'
-  throw new Error(`${key} must be true, false, 1, 0 or private`)
+  const refusal = `${key} must be true, false, 1, 0, private or a comma-separated list of IP addresses and CIDR ranges`
+  const addresses = value.split(',').map((entry) => entry.trim())
+  // proxy-addr also accepts range names such as `uniquelocal`; the documented setting takes literal
+  // addresses and ranges only.
+  if (addresses.some((entry) => isIP(entry.replace(/\/.*$/, '')) === 0)) throw new Error(refusal)
+  try {
+    proxyAddr.compile(addresses)
+  } catch (error) {
+    // proxy-addr's message names the malformed prefix; it stays attached as the cause.
+    throw new Error(refusal, { cause: error })
+  }
+  return addresses
 }
 
 type OptionalStringKey =

@@ -101,6 +101,48 @@ test.group('HTTP proxy, transport and cookie contract', (group) => {
     )
   })
 
+  test('listed proxy trust: a peer inside a listed range supplies the forwarded address', async ({
+    assert,
+  }) => {
+    await withServer(
+      { CAPACITYLENS_TRUST_PROXY_HEADERS: '192.0.2.7, 10.20.0.0/16', CAPACITYLENS_RATE_LIMIT: '1' },
+      { peer: '10.20.3.4' },
+      async (server) => {
+        assert.notEqual(await limitedRead(server, '203.0.113.5'), 429)
+        assert.equal(await limitedRead(server, '203.0.113.5'), 429, 'the same client is limited')
+        assert.notEqual(
+          await limitedRead(server, '198.51.100.7'),
+          429,
+          'another forwarded client has its own budget'
+        )
+      }
+    )
+  })
+
+  test('listed proxy trust: an unlisted private peer cannot supply a forwarded address', async ({
+    assert,
+  }) => {
+    await withServer(
+      { CAPACITYLENS_TRUST_PROXY_HEADERS: '192.0.2.7, 10.20.0.0/16', CAPACITYLENS_RATE_LIMIT: '1' },
+      { peer: '10.30.0.5' },
+      async (server) => {
+        assert.notEqual(await limitedRead(server, '203.0.113.5'), 429)
+        assert.equal(
+          await limitedRead(server, '198.51.100.7'),
+          429,
+          'both requests are keyed by the peer 10.30.0.5'
+        )
+      }
+    )
+  })
+
+  test('a malformed proxy trust range stops the server before serving', async ({ assert }) => {
+    await assert.rejects(
+      () => withServer({ CAPACITYLENS_TRUST_PROXY_HEADERS: '10.20.0.0/33' }, {}, async () => {}),
+      /CAPACITYLENS_TRUST_PROXY_HEADERS must be true, false, 1, 0, private or a comma-separated list/
+    )
+  })
+
   test('an https public URL sends one-year HSTS covering subdomains', async ({ assert }) => {
     await withServer(
       { CAPACITYLENS_PUBLIC_URL: 'https://capacity.example.test' },

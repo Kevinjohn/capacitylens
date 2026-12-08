@@ -77,20 +77,17 @@ server at startup. Pre-upgrade
 bundles in the separate `pre-migration/` directory and reset archives are excluded from scheduled retention. Manual create uses `db:backup create`; run `db:backup prune` explicitly for manual retention. Check backup logs and
 completed files separately from database readiness; see [Backups and restore](/self-hosting/backups-and-restore).
 
-For the native installation, a proxy on a separate machine or in a separate container is not
-supported: every client behind it would share the proxy's request-limit budget. The
-[Docker Compose stack](/self-hosting/install-with-docker) is the exception: its API trusts forwarded
-headers only from the private Compose network. Use a same-machine proxy that connects over loopback; do not widen trust to arbitrary
-forwarded headers.
-
 ## Network and logging
 
-Set `CAPACITYLENS_TRUST_PROXY_HEADERS=1` only when the application listener is reachable solely
-through a trusted proxy on the same host that overwrites forwarded headers. The application then
-trusts forwarded client address headers from loopback connections only. The Docker
-Compose stack sets `private`, which also trusts peers on private networks (10.0.0.0/8,
-172.16.0.0/12, 192.168.0.0/16 and fc00::/7); use it only when the listener is unreachable from
-anything but the proxy on that network. Keep `APP_URL`
+`CAPACITYLENS_TRUST_PROXY_HEADERS` decides which peers' forwarded client address and protocol
+headers are believed; unset trusts none. Set `1` only when the application listener is reachable
+solely through a trusted proxy on the same host that overwrites forwarded headers: the application
+then trusts loopback connections only. For a proxy on a separate machine or in a separate
+container, list its addresses as IP addresses and CIDR ranges separated by commas, such as
+`10.0.4.12, 10.0.5.0/24`; an entry that is not one stops the server at start-up. The Docker
+Compose stack sets `private`, which trusts peers on private networks (10.0.0.0/8, 172.16.0.0/12,
+192.168.0.0/16 and fc00::/7). Use a list or `private` only when a firewall keeps every other host
+away from the listener; see [TLS and networking](/self-hosting/tls-and-networking). Keep `APP_URL`
 and `CAPACITYLENS_PUBLIC_URL` aligned with the browser-visible address. An HTTPS public URL makes
 the application send a one-year HSTS header that covers subdomains and mark its cookies `Secure`;
 an HTTP public URL sends no HSTS and uses plain cookies. Because the header covers subdomains, a

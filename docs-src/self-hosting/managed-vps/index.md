@@ -45,10 +45,10 @@ API from the same process. Do not add a second server or public listener for the
 
 ## Route HTTPS traffic
 
-Terminate public TLS at the platform proxy or a Caddy/nginx service on the same machine. A proxy
-in another container or on another machine is not yet supported. Forward requests to
-the loopback listener and overwrite forwarded host, address and scheme headers at that trusted
-boundary. Do not expose the application port directly. See [TLS and networking](/self-hosting/tls-and-networking).
+Terminate public TLS at the platform proxy or a Caddy/nginx service on the same machine, and
+forward requests to the loopback listener. A proxy in another container or on another machine
+needs its address in `CAPACITYLENS_TRUST_PROXY_HEADERS` and a firewall that admits only it.
+Overwrite forwarded host, address and scheme headers at that trusted boundary. Do not expose the application port directly. See [TLS and networking](/self-hosting/tls-and-networking).
 
 ## First start and handover
 
