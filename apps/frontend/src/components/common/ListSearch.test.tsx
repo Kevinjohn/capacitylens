@@ -64,17 +64,4 @@ describe('useListSearch', () => {
     expect(result.current.input).toBe('')
     expect(commit.mock.calls).toEqual([['Wayne'], ['']])
   })
-
-  it('searches pasted control characters as spaces, which the server would refuse', () => {
-    vi.useFakeTimers()
-    const commit = vi.fn()
-    const { result } = renderHook(() => useListSearch({ committed: '', commit, delayMs: 300 }))
-
-    act(() => result.current.setInput('Clark\tKent\u0000'))
-    act(() => {
-      vi.advanceTimersByTime(300)
-    })
-
-    expect(commit.mock.calls).toEqual([['Clark Kent']])
-  })
 })

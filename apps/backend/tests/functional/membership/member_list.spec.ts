@@ -195,7 +195,21 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
     )
   })
 
-  test('refuses a missing or unknown status, a page below one, an overlong search and control characters before reading', async ({
+  test('searches control characters as spaces', async ({ client, assert }) => {
+    const { list } = await seedLargeCompany(client)
+    const tabbed = await list({ status: 'active', search: 'Editor\t01' })
+    tabbed.assertStatus(200)
+    assert.deepEqual(
+      tabbed.body().data.map((member) => member.name),
+      ['Editor 01']
+    )
+    // A NUL alone is no search at all, not a pattern SQLite would cut short.
+    const nul = await list({ status: 'active', search: '\u0000' })
+    nul.assertStatus(200)
+    assert.equal(meta(nul).total, 30)
+  })
+
+  test('refuses a missing or unknown status, a page below one and an overlong search before reading', async ({
     client,
   }) => {
     const { list } = await seedLargeCompany(client)
@@ -205,8 +219,6 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
       { status: 'active', page: '0' },
       { status: 'active', page: '1.5' },
       { status: 'active', search: 'x'.repeat(201) },
-      { status: 'active', search: '\u0000' },
-      { status: 'active', search: 'bruce\u007f' },
     ]
     for (const query of queries) {
       const refused = await list(query)
