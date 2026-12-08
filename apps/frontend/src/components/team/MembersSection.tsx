@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { ListPagination } from '@/components/common/ListPagination'
-import { isDefaultMemberQuery } from './teamMemberQuery'
 import { ListResultsStatus } from '@/components/common/ListResultsStatus'
 import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSearch'
 import { resolvePageRange } from '@/components/common/listPagination'
@@ -16,8 +15,8 @@ import { InviteMemberPanel } from './InviteMemberPanel'
 import { MemberConfirmations } from './MemberConfirmations'
 import { MemberRow } from './MemberRow'
 import { useMembersOrchestration } from './useMembersOrchestration'
-import type { MemberPage, TeamMember } from '@/account/teamAccessApi'
-import type { MemberListControls } from './teamMemberQuery'
+import type { TeamMember } from '@/account/teamAccessApi'
+import type { MemberListState } from './useMemberList'
 
 // Member controls require an authoritative Owner/Admin directory read, while server authorization remains independent. Fresh invitation secrets are displayed once and never read back.
 
@@ -54,11 +53,6 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
           errorId={orchestration.errorId}
           error={orchestration.error}
           reload={orchestration.reload}
-          showAll={
-            isDefaultMemberQuery(orchestration.memberQuery.query)
-              ? null
-              : orchestration.memberQuery.showAll
-          }
         />
       )
     }
@@ -128,28 +122,21 @@ type MemberTableDependencies = Pick<
   | 'errorId'
 >
 type DirectoryDependencies = MemberTableDependencies &
-  Pick<MembersOrchestration, 'activeMembers' | 'suspendedMembers' | 'memberQuery'>
+  Pick<MembersOrchestration, 'memberLists' | 'announcedList'>
 type MembersDirectoryDependencies = DirectoryDependencies &
   Pick<
     MembersOrchestration,
-    | 'directory'
-    | 'mayManageSignInTracking'
-    | 'changeSignInTracking'
-    | 'reload'
-    | 'showingPreviousPage'
+    'directory' | 'mayManageSignInTracking' | 'changeSignInTracking' | 'reload'
   >
 
 function MembersErrorCard({
   errorId,
   error,
   reload,
-  showAll,
 }: {
   errorId: string
   error: string | null
   reload(): void
-  /** Leaves a failing page or search for the first page of every member, when one is shown. */
-  showAll: (() => void) | null
 }) {
   return (
     <Card data-testid="members-section">
@@ -160,16 +147,9 @@ function MembersErrorCard({
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-3">
         <FieldError id={errorId}>{error}</FieldError>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={reload}>
-            {m.settings_members_retry()}
-          </Button>
-          {showAll && (
-            <Button type="button" variant="outline" size="sm" onClick={showAll}>
-              {m.settings_members_show_all()}
-            </Button>
-          )}
-        </div>
+        <Button type="button" variant="outline" size="sm" onClick={reload}>
+          {m.settings_members_retry()}
+        </Button>
       </CardContent>
     </Card>
   )
@@ -253,15 +233,11 @@ const MEMBER_LIST_COPY = {
 
 // Describes the list last paged or searched for the results status region. Empty while the
 // previous page stays on screen, so the same text is announced again once it lands.
-function describeMemberResults(
-  status: MembershipStatus,
-  page: MemberPage,
-  input: { search: string; showingPreviousPage: boolean }
-): string {
-  if (input.showingPreviousPage) return ''
-  if (input.search !== '' && page.total === 0) {
-    return MEMBER_LIST_COPY[status].noMatches(input.search)
-  }
+function describeMemberResults(list: MemberListState): string {
+  const page = list.data?.page
+  if (!page || list.showingPreviousPage) return ''
+  const { search } = list.query
+  if (search !== '' && page.total === 0) return MEMBER_LIST_COPY[list.status].noMatches(search)
   if (page.total === 0) return ''
   return m.pagination_showing_range({
     ...resolvePageRange(page.currentPage, page.total, page.perPage),
@@ -270,14 +246,11 @@ function describeMemberResults(
 }
 
 interface MemberListProps {
-  status: MembershipStatus
-  rows: TeamMember[]
-  page: MemberPage
-  list: MemberListControls
+  list: MemberListState
+  /** Reads the team and both lists again, as Retry does. */
+  reload(): void
   memberActions: MemberTableDependencies
   linkedResourceIds: ReadonlySet<string>
-  /** Whether the rows are still the previous page or search while the requested one loads. */
-  showingPreviousPage: boolean
   busy: boolean
   testId: string
   /** Status and error lines shown between the heading and the rows. */
@@ -285,27 +258,58 @@ interface MemberListProps {
 }
 
 function MemberListContent({
-  status,
-  rows,
-  page,
+  list,
+  reload,
+  memberActions,
+  linkedResourceIds,
+  clearSearch,
+}: Pick<MemberListProps, 'list' | 'reload' | 'memberActions' | 'linkedResourceIds'> & {
+  clearSearch(): void
+}) {
+  return (
+    <>
+      {/* A failed read keeps the rows it last read, as the Team read does. */}
+      {list.error !== null && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-destructive">{list.error}</p>
+          <Button type="button" variant="outline" size="sm" onClick={reload}>
+            {m.settings_members_retry()}
+          </Button>
+        </div>
+      )}
+      <MemberRows
+        list={list}
+        memberActions={memberActions}
+        linkedResourceIds={linkedResourceIds}
+        clearSearch={clearSearch}
+      />
+    </>
+  )
+}
+
+function MemberRows({
   list,
   memberActions,
   linkedResourceIds,
-  showingPreviousPage,
   clearSearch,
-}: Omit<MemberListProps, 'busy' | 'testId' | 'children'> & { clearSearch(): void }) {
-  const copy = MEMBER_LIST_COPY[status]
+}: Pick<MemberListProps, 'list' | 'memberActions' | 'linkedResourceIds'> & {
+  clearSearch(): void
+}) {
+  const copy = MEMBER_LIST_COPY[list.status]
+  const page = list.data?.page
+  if (!page) return null
   // Totals from the previous search say nothing yet about this one.
-  const settled = !showingPreviousPage
-  const search = list.query.search
+  const settled = !list.showingPreviousPage
+  const { search } = list.query
   if (settled && search !== '' && page.total === 0) {
     return <ListSearchNoMatches onClear={clearSearch}>{copy.noMatches(search)}</ListSearchNoMatches>
   }
   if (settled && page.total === 0) {
-    return status === 'active' ? (
+    return list.status === 'active' ? (
       <p className="py-2 text-sm text-muted-foreground">{m.settings_members_empty()}</p>
     ) : null
   }
+  const rows = list.data?.members ?? []
   if (rows.length === 0) return null
   return (
     <>
@@ -329,8 +333,8 @@ function MemberListContent({
 /** One member list: its heading and own search, then its rows and page footer. */
 function MemberList({ busy, testId, children, ...content }: MemberListProps) {
   const searchRef = useRef<HTMLInputElement>(null)
-  const { status, list } = content
-  const copy = MEMBER_LIST_COPY[status]
+  const { list } = content
+  const copy = MEMBER_LIST_COPY[list.status]
   return (
     <section data-testid={testId} aria-busy={busy} className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -378,36 +382,29 @@ function MembersDirectorySection({
       : members.directory.kind === 'error' && members.directory.content.kind === 'authorized'
         ? members.directory.content.snapshot
         : null
-  const { lists, changedList: announcedList } = members.memberQuery
-  // The suspended list stays while it has members or a search, so clearing a search never removes
-  // the field that holds focus. While a read is pending the totals shown are the previous query's,
-  // so the list keeps whether it was shown until the read lands.
-  const suspended = lists.suspended
+  const { active, suspended } = members.memberLists
+  // The suspended list stays while it has members, a search or a failed read, so clearing a search
+  // never removes the field that holds focus. While a read is pending the total shown is the
+  // previous query's, so the list keeps whether it was shown until the read lands.
   const showSuspended = useShownUntilSettled(
-    (snapshot?.memberPages.suspended.total ?? 0) > 0 ||
+    (suspended.data?.page.total ?? 0) > 0 ||
       suspended.query.search !== '' ||
-      suspended.searchInput !== '',
-    members.showingPreviousPage
+      suspended.searchInput !== '' ||
+      suspended.error !== null,
+    suspended.showingPreviousPage
   )
   if (!snapshot) return null
-  const pages = snapshot.memberPages
   const linkedResourceIds = new Set(snapshot.linkedResourceIds)
-  const listProps = (status: MembershipStatus) => ({
-    status,
-    page: pages[status],
-    list: lists[status],
+  const listProps = (list: MemberListState) => ({
+    list,
+    reload: members.reload,
     memberActions: members,
     linkedResourceIds,
-    showingPreviousPage: members.showingPreviousPage,
-    busy: members.busy || members.showingPreviousPage,
+    busy: members.busy || list.showingPreviousPage,
   })
   return (
     <>
-      <MemberList
-        {...listProps('active')}
-        rows={members.activeMembers ?? []}
-        testId="members-section"
-      >
+      <MemberList {...listProps(active)} testId="members-section">
         <p
           ref={setActionStatusElement}
           role="status"
@@ -418,10 +415,7 @@ function MembersDirectorySection({
           {members.busy ? m.settings_members_updating() : ''}
         </p>
         <ListResultsStatus>
-          {describeMemberResults(announcedList, pages[announcedList], {
-            search: lists[announcedList].query.search,
-            showingPreviousPage: members.showingPreviousPage,
-          })}
+          {describeMemberResults(members.memberLists[members.announcedList])}
         </ListResultsStatus>
         <FieldError id={members.errorId}>
           {members.errorField === null ? members.error : null}
@@ -434,13 +428,7 @@ function MembersDirectorySection({
           </div>
         )}
       </MemberList>
-      {showSuspended && (
-        <MemberList
-          {...listProps('suspended')}
-          rows={members.suspendedMembers}
-          testId="suspended-members-section"
-        />
-      )}
+      {showSuspended && <MemberList {...listProps(suspended)} testId="suspended-members-section" />}
     </>
   )
 }

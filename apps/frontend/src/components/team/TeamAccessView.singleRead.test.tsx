@@ -22,8 +22,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('TeamAccessView single-read boot', () => {
-  it('loads members, invitations, admission requests and transfer candidates in one shared read', async () => {
+describe('TeamAccessView reads', () => {
+  it('loads invitations, admission requests and transfer candidates in one shared Team read', async () => {
     const fetchMock = fakeApiFetch((path, request) => {
       if (request.method === 'GET' && path === `/api/v1/companies/${DEFAULT_COMPANY_ID}/team`) {
         return jsonResponse({
@@ -77,15 +77,15 @@ describe('TeamAccessView single-read boot', () => {
     expect(await screen.findByText('stephanie@wayne.test')).toBeInTheDocument()
     expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
 
-    // One read: the Team read and the first page of each member list, every reader sharing it.
-    expect(fetchMock.requests.map((req) => `${req.method} ${req.path}`)).toEqual([
+    // One Team read every reader shares, and the first page of each member list.
+    expect(fetchMock.requests.map((req) => `${req.method} ${req.path}`).sort()).toEqual([
+      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=active&page=1`,
+      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=suspended&page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/team`,
-      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=active`,
-      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=suspended`,
     ])
   })
 
-  it('moves every Team & access reader to the next member page in one shared read', async () => {
+  it('reads only the active member list again when it pages', async () => {
     const user = userEvent.setup()
     const fetchMock = makePagedTeamServer([
       { userId: 'me', role: 'owner', name: 'Bruce Wayne', isSelf: true },
@@ -110,6 +110,10 @@ describe('TeamAccessView single-read boot', () => {
     await user.click(screen.getByRole('button', { name: m.ownership_transfer_close() }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const readsBeforePaging = readMemberListQueries(fetchMock, 'active').length
+    const otherReads = () =>
+      fetchMock.requests.filter((request) => !request.url.searchParams.has('status', 'active'))
+        .length
+    const otherReadsBeforePaging = otherReads()
 
     const pages = screen.getByRole('navigation', { name: m.settings_members_pages_active() })
     await user.click(within(pages).getByRole('button', { name: /Next/ }))
@@ -117,8 +121,8 @@ describe('TeamAccessView single-read boot', () => {
     await screen.findByText('editor28@wayne.test')
     const reads = readMemberListQueries(fetchMock, 'active')
     expect(reads).toHaveLength(readsBeforePaging + 1)
-    expect(reads.slice(0, readsBeforePaging).every((query) => !query.has('page'))).toBe(true)
     expect(reads.at(-1)?.get('page')).toBe('2')
+    expect(otherReads()).toBe(otherReadsBeforePaging)
   })
 })
 

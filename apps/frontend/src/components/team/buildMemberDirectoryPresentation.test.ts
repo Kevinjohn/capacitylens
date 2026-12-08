@@ -1,54 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { TeamInvitation, TeamMember } from '@/account/teamAccessApi'
+import type { TeamInvitation } from '@/account/teamAccessApi'
 import {
   buildMemberDirectoryPresentation,
   sortInvitationsForPresentation,
 } from './buildMemberDirectoryPresentation'
 
-function member({
-  userId,
-  role,
-  name,
-  status = 'active',
-}: {
-  userId: string
-  role: TeamMember['role']
-  name: string
-  status?: TeamMember['status']
-}) {
-  return { userId, role, name, status } as TeamMember
-}
-
 describe('member directory presentation', () => {
-  it('splits the read into active and suspended rows in the order the server sent', () => {
-    const result = buildMemberDirectoryPresentation(
-      [
-        member({ userId: 'owner', role: 'owner', name: 'Lucius Fox' }),
-        member({ userId: 'viewer', role: 'viewer', name: 'Bruce Wayne' }),
-        member({
-          userId: 'suspended-viewer',
-          role: 'viewer',
-          name: 'Diana Prince',
-          status: 'suspended',
-        }),
-        member({ userId: 'admin', role: 'admin', name: 'Alfred Pennyworth' }),
-      ],
-      [],
-      'admin'
-    )
-
-    expect(result.activeMembers?.map(({ userId }) => userId)).toEqual(['owner', 'viewer', 'admin'])
-    expect(result.suspendedMembers.map(({ userId }) => userId)).toEqual(['suspended-viewer'])
-  })
-
-  it('takes the reader role from the server, not from a row on the page', () => {
-    const offPage = buildMemberDirectoryPresentation(
-      [member({ userId: 'viewer', role: 'viewer', name: 'Bruce Wayne' })],
-      [],
-      'admin'
-    )
-    expect(offPage.myRole).toBe('admin')
-    expect(buildMemberDirectoryPresentation(null, [], undefined).activeMembers).toBeNull()
+  it('takes the reader role from the server and the grant from permissions', () => {
+    const result = buildMemberDirectoryPresentation(['invitations:manage'], 'admin')
+    expect(result.myRole).toBe('admin')
+    expect(result.mayManageInvites).toBe(true)
+    expect(result.mayManageSignInTracking).toBe(false)
+    expect(result.roleOptions.map(({ value }) => value)).not.toContain('owner')
   })
 
   it('orders invitations by role, email, creation time, then id', () => {

@@ -7,26 +7,23 @@ import { requestApi, requestMutation } from '@/api/queryClient'
 import type { RouteMutation } from '@/api/queryClient'
 import { readApiFailure } from '@/api/productHttpError'
 import { readOperationResult, readResult } from './accessResult'
-import { DEFAULT_TEAM_MEMBER_QUERY, buildMemberListQuery } from './teamReadQuery'
 import type { TeamAccessResult } from './accessResult'
 import type {
   AdmissionRequest,
+  MemberList,
   MemberListQuery,
   MemberPage,
   TeamInvitation,
-  TeamMember,
-  TeamMemberQuery,
   TeamSnapshot,
 } from './teamAccessTypes'
 
 export { resolveRefusalMessage, type TeamAccessResult } from './accessResult'
 export type {
   TeamMember,
+  MemberList,
   MemberPage,
   MemberListQuery,
-  TeamDirectory,
   TeamInvitation,
-  TeamMemberQuery,
   AdmissionRequest,
   TeamSnapshot,
 } from './teamAccessTypes'
@@ -59,68 +56,51 @@ function toMemberPage(metadata: MemberListMetadata): MemberPage {
   return { currentPage, perPage, total }
 }
 
-function listMembers(
-  companyId: string,
-  status: MembershipStatus,
-  listQuery: MemberListQuery,
-  signal: AbortSignal | undefined
-): Promise<TeamAccessResult<{ members: TeamMember[]; page: MemberPage }>> {
-  return requestApi('api.members.index', {
-    params: { companyId },
-    query: buildMemberListQuery(status, listQuery),
-    ...withSignal(signal),
-  }).then((result) =>
-    readResult(result, ({ data, metadata }) => ({ members: data, page: toMemberPage(metadata) }))
-  )
-}
-
 /**
  * Typed requests for team and access administration. Each write takes the `mutateAsync` of its
  * route's `useMutation(api.<route>.mutationOptions())` and reads the answer.
  */
 export const teamAccessApi = {
-  /**
-   * Reads the Team & access directory, invitations and admission requests, with the asked page and
-   * search of the active and the suspended member lists. Any refused read refuses the whole.
-   */
-  async getTeam(
-    companyId: string,
-    options: { signal?: AbortSignal; memberQuery?: TeamMemberQuery | undefined } = {}
-  ): Promise<TeamAccessResult<TeamSnapshot>> {
-    const memberQuery = options.memberQuery ?? DEFAULT_TEAM_MEMBER_QUERY
-    const [team, active, suspended] = await Promise.all([
-      requestApi('api.team.show', { params: { companyId }, ...withSignal(options.signal) }).then(
-        (result) => readResult(result, ({ data }) => data)
-      ),
-      listMembers(companyId, 'active', memberQuery.active, options.signal),
-      listMembers(companyId, 'suspended', memberQuery.suspended, options.signal),
-    ])
-    if (team.kind !== 'ok') return team
-    if (active.kind !== 'ok') return active
-    if (suspended.kind !== 'ok') return suspended
-    const data = team.value
-    return {
-      kind: 'ok',
-      status: team.status,
-      value: {
-        members: [...active.value.members, ...suspended.value.members],
-        memberPages: { active: active.value.page, suspended: suspended.value.page },
-        viewerRole: data.viewerRole,
-        linkedResourceIds: data.linkedResourceIds,
-        ownershipCandidates: data.ownershipCandidates,
-        signInTrackingEnabled: data.signInTrackingEnabled,
-        resourceCandidates: data.resourceCandidates,
-        invites: data.invites.flatMap(toInvitation),
-        admissionRequests: data.admissionRequests.map((item): AdmissionRequest => ({
-          userId: String(item.userId),
-          email: item.email,
-          requestedAt: item.requestedAt,
-          invitedRole: item.invitedRole,
-          approval: item.approval,
-        })),
-      },
-    }
+  /** Reads the company-wide Team & access state: invitations, admission requests and the rest. */
+  async getTeam(companyId: string, signal?: AbortSignal): Promise<TeamAccessResult<TeamSnapshot>> {
+    const result = await requestApi('api.team.show', {
+      params: { companyId },
+      ...withSignal(signal),
+    })
+    return readResult(result, ({ data }) => ({
+      viewerRole: data.viewerRole,
+      linkedResourceIds: data.linkedResourceIds,
+      ownershipCandidates: data.ownershipCandidates,
+      signInTrackingEnabled: data.signInTrackingEnabled,
+      resourceCandidates: data.resourceCandidates,
+      invites: data.invites.flatMap(toInvitation),
+      admissionRequests: data.admissionRequests.map((item): AdmissionRequest => ({
+        userId: String(item.userId),
+        email: item.email,
+        requestedAt: item.requestedAt,
+        invitedRole: item.invitedRole,
+        approval: item.approval,
+      })),
+    }))
   },
+
+  /** Reads one page of the members with `status`, matching `search` when it is not empty. */
+  async listMembers(
+    companyId: string,
+    { status, page, search }: MemberListQuery,
+    signal?: AbortSignal
+  ): Promise<TeamAccessResult<MemberList>> {
+    const result = await requestApi('api.members.index', {
+      params: { companyId },
+      query: { status, page, ...(search === '' ? {} : { search }) },
+      ...withSignal(signal),
+    })
+    return readResult(result, ({ data, metadata }) => ({
+      members: data,
+      page: toMemberPage(metadata),
+    }))
+  },
+
   async setMemberSignInTracking(
     send: RouteMutation<'api.member_sign_in_tracking.update'>,
     {

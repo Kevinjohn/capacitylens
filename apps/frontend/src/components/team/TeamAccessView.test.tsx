@@ -240,7 +240,6 @@ describe('TeamAccessView member management', () => {
           kind: 'ok',
           status: 200,
           value: {
-            members: [],
             ...makeTeamPageFields([]),
             signInTrackingEnabled: false,
             resourceCandidates: [],
@@ -252,7 +251,6 @@ describe('TeamAccessView member management', () => {
           kind: 'ok',
           status: 200,
           value: {
-            members: [],
             ...makeTeamPageFields([]),
             signInTrackingEnabled: false,
             resourceCandidates: [],

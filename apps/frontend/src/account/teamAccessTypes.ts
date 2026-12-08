@@ -1,7 +1,7 @@
 import type { InvitationRole, MembershipStatus } from '@capacitylens/shared/account/types'
 import type { Route } from '@capacitylens/backend/registry'
 
-/** The combined Team & access payload returned by `GET /api/v1/companies/:companyId/team`. */
+/** The company-wide payload returned by `GET /api/v1/companies/:companyId/team`. */
 type TeamReadResponse = Route.Response<'api.team.show'>['data']
 
 /** A company member and the resource-link state shown in team access. */
@@ -14,30 +14,18 @@ export interface MemberPage {
   total: number
 }
 
-/**
- * The company-wide member directory, with the page of each member list shown now: `members` holds
- * the active page, then the suspended page.
- */
-export type TeamDirectory = Pick<
-  TeamReadResponse,
-  | 'viewerRole'
-  | 'linkedResourceIds'
-  | 'ownershipCandidates'
-  | 'signInTrackingEnabled'
-  | 'resourceCandidates'
-> & {
+/** One page of one member list, as `GET /api/v1/companies/:companyId/members` answers it. */
+export interface MemberList {
   members: TeamMember[]
-  memberPages: Record<MembershipStatus, MemberPage>
+  page: MemberPage
 }
 
-/** The page and search text of one member list. */
+/** The status, page and search text of one member list read. */
 export interface MemberListQuery {
-  search: string
+  status: MembershipStatus
   page: number
+  search: string
 }
-
-/** The page and search of each member list, active and suspended, read with the Team & access read. */
-export type TeamMemberQuery = Readonly<Record<MembershipStatus, MemberListQuery>>
 
 /** A pending invitation for one address. */
 export interface TeamInvitation {
@@ -59,8 +47,15 @@ export interface AdmissionRequest {
   approval: 'pending' | 'rejected' | 'revoked'
 }
 
-/** The complete authorized snapshot held for the Team & access screen. */
-export interface TeamSnapshot extends TeamDirectory {
+/** The company-wide Team & access read: everything on the screen except the member lists. */
+export type TeamSnapshot = Pick<
+  TeamReadResponse,
+  | 'viewerRole'
+  | 'linkedResourceIds'
+  | 'ownershipCandidates'
+  | 'signInTrackingEnabled'
+  | 'resourceCandidates'
+> & {
   invites: TeamInvitation[]
   admissionRequests: AdmissionRequest[]
 }

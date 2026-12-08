@@ -1,6 +1,5 @@
 import { ROLES } from '@capacitylens/shared/account/types'
 import type { PermissionKey, Role } from '@capacitylens/shared/domain/access'
-import type { TeamMember as Member } from '@/account/teamAccessApi'
 import type { TeamInvitation } from '@/account/teamAccessApi'
 import { resolveRoleLabel } from '@/lib/accessCopy'
 
@@ -23,32 +22,15 @@ export function sortInvitationsForPresentation(
   )
 }
 
-/**
- * Derives role and invitation display state from the current member page, the reader's role and
- * grant. Pure. Rows keep the server's order (role, then name, then user id) so a page never
- * reorders against its neighbours; suspended members form their own list.
- */
+/** Derives role and invitation display state from the reader's role and grant. Pure. */
 export function buildMemberDirectoryPresentation(
-  members: Member[] | null,
   permissions: readonly PermissionKey[],
   viewerRole: Role | undefined
 ) {
-  const myRole = viewerRole
-  const mayManageInvites = permissions.includes('invitations:manage')
-  const mayManageSignInTracking = permissions.includes('members:signInTracking')
-  const grouped = { active: [] as Member[], suspended: [] as Member[] }
-  for (const member of members ?? []) grouped[member.status].push(member)
-  const activeMembers = members ? grouped.active : null
-  const suspendedMembers = grouped.suspended
-
-  const roleOptions = ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) }))
-
   return {
-    activeMembers,
-    suspendedMembers,
-    myRole,
-    mayManageInvites,
-    mayManageSignInTracking,
-    roleOptions,
+    myRole: viewerRole,
+    mayManageInvites: permissions.includes('invitations:manage'),
+    mayManageSignInTracking: permissions.includes('members:signInTracking'),
+    roleOptions: ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) })),
   }
 }

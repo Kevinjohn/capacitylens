@@ -21,9 +21,9 @@ async function reloadAuthorizedDirectory({
   message: string
 }): Promise<{ kind: 'ready' } | { kind: 'stale' } | { kind: 'failed'; error: unknown }> {
   try {
-    const teamResult = await reconcileDirectory()
+    const read = await reconcileDirectory()
     if (!isActiveCompany(companyId)) return { kind: 'stale' }
-    if (teamResult.kind !== 'ok') {
+    if (!read) {
       return { kind: 'failed', error: new Error(m.settings_members_err_authoritative_reload()) }
     }
     setNotice(m.settings_members_reconcile_directory({ message }), 'warning')

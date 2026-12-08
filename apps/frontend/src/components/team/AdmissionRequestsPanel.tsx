@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
@@ -10,8 +10,7 @@ import { resolveRoleLabel } from '@/lib/accessCopy'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useStore } from '@/store/useStore'
-import { applyTeamSnapshotPatch, teamQueryKey, teamQueryOptions } from './useTeamDirectory'
-import { useTeamMemberQuery } from './teamMemberQuery'
+import { applyTeamSnapshotPatch, memberListsQueryKey, teamQueryOptions } from './useTeamDirectory'
 
 /**
  * Lists people waiting for admission and lets an Owner or Admin approve or decline each one. Declined
@@ -21,18 +20,13 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   const scope = useQueryScope()
   const queryClient = useQueryClient()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
-  const memberQuery = useTeamMemberQuery()
-  const options = teamQueryOptions(scope, companyId, {
-    enabled: companyId !== null && !masqueradeActive,
-    memberQuery,
-  })
-  // A decision can settle after the member page or search changed, so patch the page shown then,
-  // or refresh every page of this scope.
-  const shownQueryKey = useRef(options.queryKey)
-  useLayoutEffect(() => {
-    shownQueryKey.current = options.queryKey
-  })
-  const scopeQueryKey = teamQueryKey(scope, companyId)
+  const options = teamQueryOptions(scope, companyId, companyId !== null && !masqueradeActive)
+  const queryKey = options.queryKey
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey, exact: true }),
+      queryClient.invalidateQueries({ queryKey: memberListsQueryKey(scope) }),
+    ])
   const query = useQuery(options)
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
   const [busy, setBusy] = useState(false)
@@ -66,12 +60,12 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       if (!live.current) return
       if (result.kind !== 'ok') {
         setError(resolveRefusalMessage(result, m.settings_admission_failed()))
-        await queryClient.invalidateQueries({ queryKey: scopeQueryKey })
+        await refresh()
         return
       }
       if (decision === 'reject') {
         // Declining keeps the person out of the member list; update the cached queue in place.
-        const patched = applyTeamSnapshotPatch(queryClient, shownQueryKey.current, (current) => ({
+        const patched = applyTeamSnapshotPatch(queryClient, queryKey, (current) => ({
           ...current,
           admissionRequests: [
             ...current.admissionRequests.filter((item) => item.userId !== request.userId),
@@ -80,8 +74,8 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
         }))
         if (patched) return
       }
-      // Approval may grant a new company membership, so refresh the shared team query.
-      await queryClient.invalidateQueries({ queryKey: scopeQueryKey })
+      // Approval may grant a new company membership, so refresh the team and the member lists.
+      await refresh()
     } catch (failure) {
       if (!live.current) return
       console.warn('AdmissionRequestsPanel: decision failed', failure)

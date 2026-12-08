@@ -113,7 +113,7 @@ describe('MembersSection member pages', () => {
     expect(screen.queryByText(/editor29@wayne\.test/)).not.toBeInTheDocument()
     const lastRead = activeReads(fetchMock).at(-1)
     expect(lastRead?.get('search')).toBe('EDITOR 07')
-    expect(lastRead?.has('page')).toBe(false)
+    expect(lastRead?.get('page')).toBe('1')
     // The search is sent once, after typing pauses, rather than once per key.
     expect(activeReads(fetchMock).filter((query) => query.has('search'))).toHaveLength(1)
     // The suspended list keeps its own search.
@@ -184,7 +184,7 @@ describe('MembersSection member pages', () => {
     expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
     expect(await findSuspendedTable()).toHaveTextContent(/editor25@wayne\.test/)
     // The page shown is now the first, so the directory follows the server's clamped page.
-    await waitFor(() => expect(activeReads(fetchMock).at(-1)?.has('page')).toBe(false))
+    await waitFor(() => expect(activeReads(fetchMock).at(-1)?.get('page')).toBe('1'))
   })
 
   it('searches each list on its own and says which list has no match', async () => {
@@ -251,7 +251,7 @@ describe('MembersSection member pages', () => {
 
     await waitForMemberText(/former27@gotham\.test/)
     expect(readMemberListQueries(fetchMock, 'suspended').at(-1)?.get('page')).toBe('2')
-    expect(activeReads(fetchMock).every((query) => !query.has('page'))).toBe(true)
+    expect(activeReads(fetchMock).every((query) => query.get('page') === '1')).toBe(true)
     expect(announced(m.pagination_showing_range({ first: 26, last: 27, total: 27 }))).toBe(true)
   })
 
@@ -327,36 +327,7 @@ describe('MembersSection member pages', () => {
     )
   })
 
-  it('offers every member again when a search cannot be read', async () => {
-    const user = userEvent.setup()
-    const server = makePagedTeamServer([OWNER, ...makeEditors(3)])
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = new URL(
-          input instanceof Request ? input.url : String(input),
-          'http://localhost'
-        )
-        if (url.searchParams.get('search') === 'Bane') return jsonResponse({}, 500)
-        return server(input, init)
-      })
-    )
-    renderSection()
-    await waitForMemberRow(/editor03@wayne\.test/)
-
-    await user.type(
-      screen.getByRole('searchbox', { name: m.settings_members_search_label() }),
-      'Bane'
-    )
-    await user.click(await screen.findByRole('button', { name: m.settings_members_show_all() }))
-
-    await waitForMemberRow(/editor03@wayne\.test/)
-    expect(screen.getByRole('searchbox', { name: m.settings_members_search_label() })).toHaveValue(
-      ''
-    )
-  })
-
-  it('keeps the invitation draft when a search cannot be read', async () => {
+  it('shows a search that cannot be read in its list and keeps the invitation draft', async () => {
     const user = userEvent.setup()
     const server = makePagedTeamServer([OWNER, ...makeEditors(3)])
     vi.stubGlobal(
@@ -380,14 +351,17 @@ describe('MembersSection member pages', () => {
       })
     )
 
-    await user.type(
-      screen.getByRole('searchbox', { name: m.settings_members_search_label() }),
-      'Bane'
-    )
-    await user.click(await screen.findByRole('button', { name: m.settings_members_show_all() }))
+    const search = screen.getByRole('searchbox', { name: m.settings_members_search_label() })
+    await user.type(search, 'Bane')
+    const section = screen.getByTestId('members-section')
+    expect(
+      await within(section).findByText(m.settings_members_err_load({ status: 500 }))
+    ).toBeInTheDocument()
+    expect(within(section).getByRole('button', { name: m.settings_members_retry() })).toBeVisible()
+
+    await user.clear(search)
     await waitForMemberRow(/editor03@wayne\.test/)
     await user.click(screen.getByTestId('invite-open'))
-
     expect(await screen.findByTestId('invite-preauth')).toHaveValue('diana@themyscira.test')
   })
 

@@ -6,7 +6,6 @@ import type { AdmissionRequest, TeamSnapshot } from '@/account/teamAccessApi'
 import { QueryClient } from '@tanstack/react-query'
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
 import { teamQueryKey } from './useTeamDirectory'
-import { makeTeamPageFields } from '@/test/teamPageFields'
 
 const pendingRequest: AdmissionRequest = {
   userId: 'u1',
@@ -18,8 +17,9 @@ const pendingRequest: AdmissionRequest = {
 
 function teamPayload(admissionRequests: AdmissionRequest[]): TeamSnapshot {
   return {
-    members: [],
-    ...makeTeamPageFields([]),
+    viewerRole: 'owner',
+    linkedResourceIds: [],
+    ownershipCandidates: [],
     signInTrackingEnabled: false,
     resourceCandidates: [],
     invites: [],
@@ -163,22 +163,13 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
     const refreshResponse = new Promise<Response>((resolve) => {
       resolveRefresh = resolve
     })
-    // Team reads only; each read also lists both member pages, answered empty.
     const calls: { path: string; signal: AbortSignal | null }[] = []
-    const listReads: AbortSignal[] = []
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input), 'http://api.test')
       const method = (
         init?.method ?? (input instanceof Request ? input.method : 'GET')
       ).toUpperCase()
       if (method === 'POST') return new Response(null, { status: 204 })
-      if (url.pathname.endsWith('/members')) {
-        listReads.push(init?.signal as AbortSignal)
-        return Response.json({
-          data: [],
-          metadata: { currentPage: 1, perPage: 25, total: 0, lastPage: 1 },
-        })
-      }
 
       calls.push({ path: url.pathname, signal: init?.signal as AbortSignal | null })
       if (calls.length === 2) {
@@ -206,9 +197,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
     })
 
     expect(calls.every((call) => call.path === '/api/v1/companies/acme/team')).toBe(true)
-    expect(calls).toHaveLength(2)
-    expect(listReads).toHaveLength(4)
-    expect(listReads.slice(2).every((signal) => signal.aborted)).toBe(true)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 })
 

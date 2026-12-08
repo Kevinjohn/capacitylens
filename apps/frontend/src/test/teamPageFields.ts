@@ -20,19 +20,15 @@ const MEMBER_PAGE_SIZE = 25
 const MEMBER_LIST_PATH = /\/companies\/[^/]+\/members$/
 
 /**
- * Builds the fields a Team & access read holds beside `members`, as the server would for a
- * directory that fits on one page: each list's page, the reader's role (the self row's, else
- * Owner), every linked resource and every ownership candidate. A fake Team answer may carry the
- * page fields too; the client takes them from the member lists instead.
+ * Builds the company-wide fields a Team & access read holds for `members`, as the server would:
+ * the reader's role (the self row's, else Owner), every linked resource and every ownership
+ * candidate. A fake Team answer may also carry `members`, which the member list fake pages.
  */
 export function makeTeamPageFields<Member extends PageableMember>(
   members: readonly Member[],
   viewerRole?: Role
 ) {
-  const activeCount = members.filter((member) => (member.status ?? 'active') === 'active').length
-  const page = (total: number) => ({ currentPage: 1, perPage: MEMBER_PAGE_SIZE, total })
   return {
-    memberPages: { active: page(activeCount), suspended: page(members.length - activeCount) },
     viewerRole: viewerRole ?? members.find((member) => member.isSelf)?.role ?? 'owner',
     linkedResourceIds: members.flatMap((member) =>
       member.resourceLink ? [member.resourceLink.resourceId] : []

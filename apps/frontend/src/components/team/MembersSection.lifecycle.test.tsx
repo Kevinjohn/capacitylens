@@ -542,20 +542,39 @@ describe('MembersSection — member lifecycle', () => {
     await useStore
       .getState()
       .updateResource(resource.id, { archivedAt: '2026-09-14T10:00:00.000Z' })
-    const fetchMock = mockApi([
+    let unlinked = false
+    const members = (): RawMember[] => [
       { userId: 'me', role: 'owner', isSelf: true },
       {
         userId: 'ed',
         role: 'editor',
         name: 'Clark Kent',
-        resourceLink: {
-          resourceId: resource.id,
-          resourceName: 'Bruce Wayne',
-          revision: 'rev-1',
-          resourceStatus: 'active',
-        },
+        resourceLink: unlinked
+          ? null
+          : {
+              resourceId: resource.id,
+              resourceName: 'Bruce Wayne',
+              revision: 'rev-1',
+              resourceStatus: 'active',
+            },
       },
-    ])
+    ]
+    const fetchMock = mockApi(members(), {
+      'GET /team': () =>
+        jsonResponse({
+          data: withTeamPageFields({
+            signInTrackingEnabled: false,
+            members: members().map((member) => makeRawMember(member)),
+            resourceCandidates: [],
+            invites: [],
+            admissionRequests: [],
+          }),
+        }),
+      'DELETE /members/ed/resource-link': () => {
+        unlinked = true
+        return new Response(null, { status: 204 })
+      },
+    })
     vi.stubGlobal('fetch', fetchMock)
     renderSection()
     const row = await waitForMemberRow(/ed@x\.io/)
@@ -579,7 +598,7 @@ describe('MembersSection — member lifecycle', () => {
         m.settings_member_resource_not_linked()
       )
     )
-    expect(fetchMock.requests.filter((request) => request.path.endsWith('/team'))).toHaveLength(1)
+    expect(fetchMock.requests.filter((request) => request.path.endsWith('/team'))).toHaveLength(2)
   })
 
   // The server authorizes candidates; the Resources list only orders them. A candidate the client

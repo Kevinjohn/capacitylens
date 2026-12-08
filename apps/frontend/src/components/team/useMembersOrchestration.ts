@@ -25,8 +25,8 @@ import { STATUS_FOR_ACTION } from './memberConfirmationCopy'
 import type { MemberConfirmation, MemberConfirmationAction } from './memberConfirmationCopy'
 import { buildMemberDirectoryPresentation } from './buildMemberDirectoryPresentation'
 import { useResourceListModel } from '@/components/resources/useResourceListModel'
-import { useTeamMemberQueryControls } from './teamMemberQuery'
-import type { TeamMemberQuery } from '@/account/teamAccessApi'
+import { useMemberList } from './useMemberList'
+import type { MembershipStatus } from '@capacitylens/shared/account/types'
 
 const NO_INVITES: readonly TeamInvitation[] = Object.freeze([])
 
@@ -140,7 +140,6 @@ function createConfirmationActions(
 
 interface MemberDirectoryStateInput {
   activeCompanyId: string | null
-  memberQuery: TeamMemberQuery
   enabled: boolean
   fail: ReturnType<typeof useFieldError>['fail']
   clear: ReturnType<typeof useFieldError>['clear']
@@ -160,7 +159,6 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
   const directoryState = useTeamDirectory({
     enabled: input.enabled,
     activeCompanyId: input.activeCompanyId,
-    memberQuery: input.memberQuery,
     fail: input.fail,
     clear: input.clear,
     error: input.error,
@@ -168,7 +166,6 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
   // One member or invitation action runs at a time; its busy flag drives the busy announcement.
   const memberOperation = useExclusiveOperation()
   const authorizedDirectory = selectAuthorizedDirectory(directoryState.directory)
-  const members = authorizedDirectory?.members ?? null
   const viewerRole = authorizedDirectory?.viewerRole
   const invites = authorizedDirectory?.invites ?? NO_INVITES
   const resourceCandidates = authorizedDirectory?.resourceCandidates ?? []
@@ -199,7 +196,6 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
   return {
     ...directoryState,
     busy: memberOperation.busy,
-    members,
     viewerRole,
     resourceCandidates,
     renderedAt,
@@ -211,24 +207,6 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
       setNotice: input.setNotice,
     },
   }
-}
-
-// The server answers a page past the end, such as after the last member on it was suspended, with
-// the list's last page; follow it so the next Previous or Next starts from the page shown.
-function useServerPageClamp(
-  directoryState: Pick<ReturnType<typeof useTeamDirectory>, 'directory' | 'pageSettled'>,
-  memberQuery: Pick<ReturnType<typeof useTeamMemberQueryControls>, 'lists'>
-) {
-  const pages = selectAuthorizedDirectory(directoryState.directory)?.memberPages
-  const { pageSettled } = directoryState
-  const setActivePage = memberQuery.lists.active.setPage
-  const setSuspendedPage = memberQuery.lists.suspended.setPage
-  useEffect(() => {
-    // Cached pages can predate a clamp, so follow only an answer read for the page shown now.
-    if (!pages || !pageSettled) return
-    setActivePage(pages.active.currentPage)
-    setSuspendedPage(pages.suspended.currentPage)
-  }, [pages, pageSettled, setActivePage, setSuspendedPage])
 }
 
 interface MemberMutationStateInput {
@@ -257,7 +235,6 @@ function createMemberMutationState(input: MemberMutationStateInput) {
     ...input.directoryState.actionDependencies,
     ...reconciliation,
     reload: input.directoryState.reload,
-    applyTeamPatch: input.directoryState.applyTeamPatch,
     ...input.memberWrites,
   })
   const inviteActions = input.createInviteActions({
@@ -286,16 +263,28 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
   const setNotice = useStore((state) => state.setNotice)
   const { error, errorField, errorId, fail, clear } = useFieldError()
   const enabled = user !== null
-  const memberQuery = useTeamMemberQueryControls()
   const directoryState = useMemberDirectoryState({
     activeCompanyId,
-    memberQuery: memberQuery.query,
     enabled,
     fail,
     clear,
     error,
     setNotice,
   })
+  // The list whose page or search changed last, which the results announcement describes.
+  const [announcedList, setAnnouncedList] = useState<MembershipStatus>('active')
+  const memberLists = {
+    active: useMemberList('active', {
+      companyId: activeCompanyId,
+      enabled,
+      onQueryChange: setAnnouncedList,
+    }),
+    suspended: useMemberList('suspended', {
+      companyId: activeCompanyId,
+      enabled,
+      onQueryChange: setAnnouncedList,
+    }),
+  }
   const viewState = useMemberViewState(directoryState.directory.kind)
   const memberInvites = useMemberInvites(viewState.closeInviteDialog)
   const { resetInviteDraft, createActions: createInviteActions, ...inviteState } = memberInvites
@@ -340,9 +329,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     companyId: activeCompanyId,
     reload: directoryState.reload,
     acceptedReadGeneration: directoryState.acceptedReadGeneration,
-    applyTeamPatch: directoryState.applyTeamPatch,
   })
-  useServerPageClamp(directoryState, memberQuery)
   const setActionStatusElement = useActionStatusFocus(directoryState.busy)
   const { permissions } = useAccessGrant()
   return {
@@ -355,15 +342,10 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     clear,
     reload: directoryState.reload,
     getResourceLinkRequest,
-    members: directoryState.members,
-    memberQuery,
-    showingPreviousPage: directoryState.showingPreviousPage,
+    memberLists,
+    announcedList,
     resourceCandidates,
-    ...buildMemberDirectoryPresentation(
-      directoryState.members,
-      permissions,
-      directoryState.viewerRole
-    ),
+    ...buildMemberDirectoryPresentation(permissions, directoryState.viewerRole),
     changeSignInTracking: mutationState.actions.changeSignInTracking,
     busy: directoryState.busy,
     ...inviteState,

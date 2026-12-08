@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TeamMemberQueryProvider } from '@/components/team/TeamMemberQueryProvider'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -76,9 +75,7 @@ function renderWithRequestsPanel() {
         <PermissionContext.Provider value={permissionValue('owner')}>
           <MemoryRouter initialEntries={['/team']}>
             <AdmissionRequestsPanel companyId={DEFAULT_COMPANY_ID} />
-            <TeamMemberQueryProvider>
-              <MembersSection />
-            </TeamMemberQueryProvider>
+            <MembersSection />
           </MemoryRouter>
         </PermissionContext.Provider>
       </AuthContext.Provider>
@@ -126,7 +123,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     )
     expect(within(refreshed).queryByTestId('member-approve-access')).not.toBeInTheDocument()
     expect(screen.queryByTestId('admission-request')).not.toBeInTheDocument()
-    expect(getTeam).toHaveBeenCalledTimes(1)
+    expect(getTeam).toHaveBeenCalledTimes(2)
   })
 
   it('re-reads the shared team query when approving an active Admin so ownershipCandidate stays server-projected', async () => {

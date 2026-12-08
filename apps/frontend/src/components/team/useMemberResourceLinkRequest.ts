@@ -4,7 +4,7 @@ import { api } from '@/api/queryClient'
 import type { RouteMutation } from '@/api/queryClient'
 import { m } from '@/i18n'
 import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamMember, TeamSnapshot } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessApi'
 
 interface MemberResourceLinkRequestsInput {
   companyId: string | null
@@ -12,8 +12,6 @@ interface MemberResourceLinkRequestsInput {
   reload(): number
   /** Generation of the newest successful directory read. */
   acceptedReadGeneration: number
-  /** Patches the shared team cache when no read is in flight; returns false if a reload is needed. */
-  applyTeamPatch?: (updater: (current: TeamSnapshot) => TeamSnapshot) => boolean
 }
 
 type ResolveResourceStatusOptions = {
@@ -31,22 +29,6 @@ function resolveResourceStatus({
 }
 
 /** The generated link and unlink mutations, run through TanStack Query. */
-// The page in the cache may no longer hold the member, such as after a page change while the
-// request was in flight; the link the request started from then stands in for the cached one.
-function buildLinkedResourceIds(
-  current: TeamSnapshot,
-  change: { userId: string; requestedFromResourceId: string | null; nextResourceId: string | null }
-): string[] {
-  const entry = current.members.find((item) => item.userId === change.userId)
-  const previousResourceId = entry
-    ? (entry.resourceLink?.resourceId ?? null)
-    : change.requestedFromResourceId
-  const linked = new Set(current.linkedResourceIds)
-  if (previousResourceId !== null) linked.delete(previousResourceId)
-  if (change.nextResourceId !== null) linked.add(change.nextResourceId)
-  return [...linked]
-}
-
 interface ResourceLinkWrites {
   setMemberResourceLink: RouteMutation<'api.member_resource_link.update'>
   clearMemberResourceLink: RouteMutation<'api.member_resource_link.destroy'>
@@ -103,19 +85,16 @@ export interface MemberResourceLinkRequest {
 
 /**
  * Resource-link requests for every member of the section, keyed by member id so a request outlives
- * its row and dialog: closing the dialog, a page or search change or a failed directory read
- * all unmount them. A request owns effects only while it is that member's newest in the same
- * company, so late replies cannot overwrite a newer choice or cross companies. A confirmed write
- * applies the server-returned link and revision directly to the shared team cache when no read is
- * in flight; otherwise (and on unknown, refused or failed writes) it stays pending until a
- * directory read requested after it is accepted. `statusMessage` announces success only once the
+ * its row and dialog: closing the dialog, a page or search change or a failed directory read all
+ * unmount them. A request owns effects only while it is that member's newest in the same company,
+ * so late replies cannot overwrite a newer choice or cross companies. Every outcome stays pending
+ * until a directory read requested after it is accepted. `statusMessage` announces success only once the
  * member shows the expected link.
  */
 export function useMemberResourceLinkRequests({
   companyId,
   reload,
   acceptedReadGeneration,
-  applyTeamPatch,
 }: MemberResourceLinkRequestsInput): (member: TeamMember) => MemberResourceLinkRequest {
   const [requestScope, setRequestScope] = useState<{
     companyId: string | null
@@ -178,36 +157,10 @@ export function useMemberResourceLinkRequests({
           return
         }
         const expectedResourceId = resourceId === '' ? null : resourceId
-        const nextLink = typeof result.value === 'object' ? result.value : null
-        const patched =
-          applyTeamPatch?.((current) => ({
-            ...current,
-            linkedResourceIds: buildLinkedResourceIds(current, {
-              userId,
-              requestedFromResourceId: member.resourceLink?.resourceId ?? null,
-              nextResourceId: nextLink?.resourceId ?? null,
-            }),
-            members: current.members.map((item) => {
-              if (item.userId !== userId) return item
-              if (nextLink === null) return { ...item, resourceLink: null }
-              const candidate = current.resourceCandidates.find(
-                (entry) => entry.resourceId === nextLink.resourceId
-              )
-              return {
-                ...item,
-                resourceLink: {
-                  resourceId: nextLink.resourceId,
-                  revision: nextLink.revision,
-                  resourceName: candidate?.label ?? null,
-                  resourceStatus: 'active',
-                },
-              }
-            }),
-          })) ?? false
         update(userId, {
           sending: false,
           expectedResourceId,
-          requiredReadGeneration: patched ? 0 : reload(),
+          requiredReadGeneration: reload(),
         })
       })
       .catch((cause: unknown) => {
