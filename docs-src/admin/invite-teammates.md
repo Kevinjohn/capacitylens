@@ -83,7 +83,7 @@ accepted should sign in and [check their access](/sign-in/#when-you-see-a-limite
 Send new members [See your work](/using/). Members are listed by role, Owner first, then by name.
 Suspended members are listed apart, under **Suspended members**, which appears only while someone
 is suspended. Each list has its own search, which finds people by name or email address whatever
-the case or accents, and shows 25 people at a time; when there are more, use **Previous**, the page
+the case, and shows 25 people at a time; when there are more, use **Previous**, the page
 numbers and **Next** below the list. Each row offers the actions you may take on that member;
 nobody can change the Owner or their own membership:
 
