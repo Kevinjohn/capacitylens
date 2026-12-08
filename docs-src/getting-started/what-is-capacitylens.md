@@ -49,19 +49,27 @@ There is no importer from spreadsheets or other tools. You enter your people, cl
 in the app; the JSON import only moves data between CapacityLens installations.
 [Moving from a spreadsheet](/admin/#moving-from-a-spreadsheet) suggests an order.
 
-## Alternatives
+## Alternatives and when to graduate
 
-Float, Productive, awork, Runn, Teamwork, Resource Guru and eResource Scheduler are good tools,
-and each covers several jobs, such as budgets, timesheets, project management and reporting.
-CapacityLens tries to do less: it shows who is busy and who is free, week by week, on a server you
-run, with no licence fee. If you need budgets, timesheets, hour-level booking or a hosted service, choose
-one of them. [How it compares](/getting-started/how-it-compares) sets Float and Resource Guru beside it.
+Float, Productive, awork, Runn, Teamwork, Resource Guru and eResource Scheduler are genuinely good
+tools, and each covers several jobs such as budgets, timesheets, project management and reporting.
+Once an agency reaches roughly 20–30 permanent staff and needs those features, paying for one of them
+is usually worth it.
+
+CapacityLens is built for the stage before that: small, tactical agencies — often a lean core of
+~3–20 permanent staff supported by rotating freelancers and contractors — where per-seat SaaS
+pricing punishes a fluid roster and full agency suites are overkill. It answers the forward-looking
+question (_"if things stay the same, when will we have room?"_) on a server you run, with no
+licence fee. If nobody wants to run a server, or you already need budgets, timesheets, hour-level
+booking, SSO or two-way HRIS/calendar sync, choose a hosted SaaS tool instead.
+[How it compares](/getting-started/how-it-compares) sets Float, Forecast and Resource Guru beside it.
 
 ## Who it's for
 
-Agency owners, studio and operations leads, and project managers: the people asked "can we
-take this on?" who need an honest answer the whole team can see. Everyone else on the team uses
-it to see their own week.
+Agency owners, studio and operations leads, and project managers at small, tactical agencies: the
+people asked "can we take this on?" who need an honest, forward-looking answer the whole team can
+see without paying per seat for every rotating freelancer or placeholder. Everyone else on the team
+uses it to see their own week.
 
 ## Before you adopt
 

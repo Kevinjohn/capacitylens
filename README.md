@@ -57,9 +57,31 @@ one screen so you can see who has room and move work before it becomes a problem
 - **Not a spreadsheet importer.** You enter people, clients and projects in the app; JSON import
   moves data between CapacityLens installations.
 
-If you need budgets, timesheets, hour-level booking or a hosted SaaS, tools like Float, Productive,
-awork, Runn, Teamwork, Resource Guru or eResource Scheduler are a better fit. CapacityLens
-deliberately does less, on a server you run, with no licence fee.
+## When to choose CapacityLens — and when not to
+
+CapacityLens is small, opinionated software for the stage _before_ paid agency suites are worth the
+cost.
+
+**Choose CapacityLens when:**
+
+- You run a small, tactical agency (typically a lean core of ~3–20 permanent staff supported by
+  rotating freelancers, contractors or external partners).
+- Per-seat SaaS pricing punishes your fluid roster — adding 10–15 rotating freelancers or
+  placeholders shouldn't cost thousands a year.
+- You want a **forward-looking** week-by-week view (_"if things stay the same, when will we have
+  room?"_) without the setup tax of budgets, timesheets or task tracking.
+- You have someone comfortable running a self-hosted server and want full ownership of your data
+  with zero lock-in.
+
+**Choose Float, Harvest, Runn, Productive or similar instead when:**
+
+- You have ~20–30+ permanent staff and the paid features (budgets, timesheets, SSO, managed
+  hosting, deep integrations) are genuinely worth the licence fee.
+- Nobody on the team wants to maintain a self-hosted service.
+- You need hour-level scheduling, task-level tracking, or two-way HRIS and calendar sync.
+
+Outgrowing CapacityLens is a healthy outcome, not a failure. Export your data as JSON and graduate
+cleanly when the time comes.
 
 ## Try it in two minutes
 

@@ -5,7 +5,9 @@ Read this file with [DECISIONS.md](DECISIONS.md) and the official AdonisJS docum
 ## Scope and architecture
 
 - Make the smallest complete change within the accepted issue or plan. Keep unrelated cleanup and speculative features out.
-- CapacityLens is a week-granularity scheduler for small agencies. Budgets, timesheets, hour-by-hour workflows and mobile scheduling are non-goals.
+- CapacityLens is a week-granularity, **forward-looking** capacity scheduler for small, tactical agencies (typically a lean core of ~3–20 permanent staff plus rotating freelancers, contractors and placeholders) at the stage before Float, Harvest, Runn or Productive are worth the licence fee.
+- Graduating to paid SaaS tools at ~20–30+ permanent staff is expected. Do not propose or add budgets, timesheets, hourly billing, rate cards, task/ticket tracking, HRIS sync, two-way calendar sync or mobile scheduling to retain larger teams.
+- Rotating freelancers, contractors and placeholders are a first-class use case, not an edge case. Keep contractor visibility lightweight (date ranges and daily/percentage capacity) without coupling it to billing or HR systems.
 - The AdonisJS backend lives in `apps/backend`, the SPA in `apps/frontend`, and `packages/shared` is the pure domain and wire-contract package. Keep backend code out of shared.
 - SQLite is the supported product database. One application process owns one database file and a pool of one connection; do not add a second writer, PostgreSQL support or nested package transactions.
 - Keep network and mail work outside database transactions. Use explicit transaction handles for product writes and preserve the operation's authorisation, audit and failure ordering.
