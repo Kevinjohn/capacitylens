@@ -33,7 +33,7 @@ apps/backend/
     operator/             stopped-server operator work: reset, owner recovery, initialisation
     health/               database readiness check
   app/models/             Lucid models; every scoped row carries its company id
-  app/transformers/       company summary and admission request response shapes
+  app/transformers/       company summary, member and admission request response shapes
   app/middleware/         account gate, company scope, headers, logging
   app/exceptions/         global error-to-HTTP mapping
   start/                  routes, kernel middleware stacks, env schema and production refusals,
