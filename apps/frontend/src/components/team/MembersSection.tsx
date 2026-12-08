@@ -316,7 +316,6 @@ function MemberListContent({
         linkedResourceIds={linkedResourceIds}
       />
       <ListPagination
-        kind="total"
         currentPage={page.currentPage}
         total={page.total}
         pageSize={page.perPage}

@@ -15,9 +15,8 @@ import {
   resolvePageRange,
 } from './listPagination'
 
-/** A list whose total is known: numbered pages and `Showing 1–25 of 64`. */
-interface TotalPaginationProps {
-  kind: 'total'
+/** The props of {@link ListPagination}: a list whose total is known. */
+export interface ListPaginationProps {
   currentPage: number
   total: number
   pageSize?: number
@@ -26,36 +25,17 @@ interface TotalPaginationProps {
   label?: string
 }
 
-/** A cursor-paged list: only `Previous` and `Next`, and `Showing 25`. */
-interface CursorPaginationProps {
-  kind: 'cursor'
-  shownCount: number
-  hasPrevious: boolean
-  hasNext: boolean
-  onPrevious(): void
-  onNext(): void
-  label?: string
-}
-
-/** The props of {@link ListPagination}, for a list with a known total or a cursor-paged one. */
-export type ListPaginationProps = TotalPaginationProps | CursorPaginationProps
-
 /**
- * Shows the footer below a paginated list: a muted range summary and the page controls. Renders
- * nothing when every row fits on one page, and disables the boundary controls.
+ * Shows the footer below a paginated list: a muted `Showing 1–25 of 64` summary and numbered page
+ * controls. Renders nothing when every row fits on one page, and disables the boundary controls.
  */
-export function ListPagination(props: ListPaginationProps) {
-  if (props.kind === 'cursor') return <CursorPagination {...props} />
-  return <TotalPagination {...props} />
-}
-
-function TotalPagination({
+export function ListPagination({
   currentPage,
   total,
   pageSize = LIST_PAGE_SIZE,
   onPageChange,
   label,
-}: TotalPaginationProps) {
+}: ListPaginationProps) {
   if (total <= pageSize) return null
   const pageCount = resolvePageCount(total, pageSize)
   const page = Math.min(Math.max(1, currentPage), pageCount)
@@ -86,27 +66,6 @@ function TotalPagination({
       )}
       <PaginationItem>
         <PaginationNext disabled={page === pageCount} onClick={() => onPageChange(page + 1)} />
-      </PaginationItem>
-    </ListPaginationBar>
-  )
-}
-
-function CursorPagination({
-  shownCount,
-  hasPrevious,
-  hasNext,
-  onPrevious,
-  onNext,
-  label,
-}: CursorPaginationProps) {
-  if (!hasPrevious && !hasNext) return null
-  return (
-    <ListPaginationBar summary={m.pagination_showing_count({ count: shownCount })} label={label}>
-      <PaginationItem>
-        <PaginationPrevious disabled={!hasPrevious} onClick={onPrevious} />
-      </PaginationItem>
-      <PaginationItem>
-        <PaginationNext disabled={!hasNext} onClick={onNext} />
       </PaginationItem>
     </ListPaginationBar>
   )

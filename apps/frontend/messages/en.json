@@ -198,7 +198,6 @@
   "pagination_next": "Next",
   "pagination_page": "Page {page}",
   "pagination_showing_range": "Showing {first}–{last} of {total}",
-  "pagination_showing_count": "Showing {count}",
   "list_search_clear": "Clear search",
   "settings_member_you": "(you)",
   "settings_member_role_label": "Member role",
