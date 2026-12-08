@@ -99,6 +99,9 @@ test.group('environment', () => {
       '10.20.0.5,private',
       'uniquelocal',
       'proxy.example.test',
+      '10.20.0.5/255.255.0.0',
+      'fe80::1%eth0',
+      'fe80::1%eth0/64',
     ])
       assert.throws(() => validate(key, value), `${key} must be true, false, 1, 0, private or a`)
   })

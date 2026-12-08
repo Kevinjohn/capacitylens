@@ -74,9 +74,12 @@ const parseProxyTrust: ProxyTrustValidator = (key, value) => {
   if (value === 'private') return 'private'
   const refusal = `${key} must be true, false, 1, 0, private or a comma-separated list of IP addresses and CIDR ranges`
   const addresses = value.split(',').map((entry) => entry.trim())
-  // proxy-addr also accepts range names such as `uniquelocal`; the documented setting takes literal
-  // addresses and ranges only.
-  if (addresses.some((entry) => isIP(entry.replace(/\/.*$/, '')) === 0)) throw new Error(refusal)
+  // proxy-addr also accepts range names such as `uniquelocal`, dotted netmasks and IPv6 zone
+  // identifiers, and matches a zoned address on every interface; only a literal address with an
+  // optional decimal prefix is accepted, so trust never reaches beyond what was written.
+  const isLiteralRange = (entry: string) =>
+    /^[^/%]+(\/\d+)?$/.test(entry) && isIP(entry.replace(/\/.*$/, '')) !== 0
+  if (!addresses.every(isLiteralRange)) throw new Error(refusal)
   try {
     proxyAddr.compile(addresses)
   } catch (error) {
