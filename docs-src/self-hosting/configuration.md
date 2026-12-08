@@ -87,7 +87,7 @@ container, list its addresses as IP addresses and CIDR ranges separated by comma
 `10.0.4.12, 10.0.5.0/24`; an entry that is not one stops the server at start-up. The Docker
 Compose stack sets `private`, which trusts peers on private networks (10.0.0.0/8, 172.16.0.0/12,
 192.168.0.0/16 and fc00::/7). Use a list or `private` only when a firewall keeps every other host
-away from the listener; see [TLS and networking](/self-hosting/tls-and-networking). Keep `APP_URL`
+away from the listener and the proxy connects over a private network, because that hop is plain HTTP; see [TLS and networking](/self-hosting/tls-and-networking). Keep `APP_URL`
 and `CAPACITYLENS_PUBLIC_URL` aligned with the browser-visible address. An HTTPS public URL makes
 the application send a one-year HSTS header that covers subdomains and mark its cookies `Secure`;
 an HTTP public URL sends no HSTS and uses plain cookies. Because the header covers subdomains, a

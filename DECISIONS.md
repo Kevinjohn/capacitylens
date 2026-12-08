@@ -513,7 +513,8 @@ removed entry retires its number.
   and are a release output only: they are built, smoke-tested and published when a release is
   tagged, never on pull requests or pushes to `main` (#2436 brings the workflows into line). A
   proxy on a separate machine or in a separate container is supported when the operator trusts
-  its explicit addresses or private-network peers and firewalls the listener (#2807). The Compose
+  its explicit addresses or private-network peers, firewalls the listener and connects them over a
+  private network, because the hop is plain HTTP (#2807). The Compose
   stack's own nginx hop is supported: its API trusts forwarded headers from private-network peers,
   so each client keeps its own request limits.
 - Account Kit's empty tables for capabilities the product does not use stay: the kit visits them

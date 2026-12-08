@@ -32,6 +32,6 @@ maintenance, backups and upgrades stay with that operator.
 
 Use a TLS proxy on the same machine, forwarding to the loopback listener. A proxy in a separate
 container or on a separate machine is also supported when `CAPACITYLENS_TRUST_PROXY_HEADERS` lists
-its address or subnet, or is `private`, and a firewall lets only that proxy reach the application
-listener; see [TLS and networking](/self-hosting/tls-and-networking). [Docker Compose support](/self-hosting/install-with-docker)
+its address or subnet, or is `private`, a firewall lets only that proxy reach the application
+listener, and the two connect over a private network, because that hop is plain HTTP; see [TLS and networking](/self-hosting/tls-and-networking). [Docker Compose support](/self-hosting/install-with-docker)
 covers releases that publish Compose images.
