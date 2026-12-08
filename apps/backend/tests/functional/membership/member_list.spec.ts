@@ -65,6 +65,23 @@ test.group('GET /api/v1/companies/:companyId/members', (group) => {
   const meta = (response: { body(): { metadata: unknown } }) =>
     response.body().metadata as OffsetMeta
 
+  test('refuses an editor and a viewer', async ({ client }) => {
+    const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
+    for (const [email, name, role] of [
+      ['clark.kent@wayne.example', 'Clark Kent', 'editor'],
+      ['diana.prince@wayne.example', 'Diana Prince', 'viewer'],
+    ] as const) {
+      const userId = await createIdentity(email, { name })
+      await MembershipFactory.merge({ scopeId: companyId, userId, role }).create()
+      const response = await signedInAs(
+        client.visit('api.members.index', { companyId }).qs({ status: 'active' }),
+        await User.findOrFail(userId)
+      ).send()
+      response.assertStatus(403)
+    }
+  })
+
   test('lists one status a page at a time by role, then name, then id, and clamps a page past the end', async ({
     client,
     assert,
