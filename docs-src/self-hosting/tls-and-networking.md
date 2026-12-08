@@ -25,14 +25,16 @@ every client behind a proxy shares the proxy's request-limit budget.
 | Private network reachable only by proxy | `private`                                                       | An interface the proxy can reach     |
 
 A list takes IP addresses and CIDR ranges separated by commas, such as `10.0.4.12, fd00:4::/64`.
-Any other entry stops the server at start-up. `private` trusts every loopback and private-network
+Any other entry, and a `/0` range that would trust every peer, stops the server at start-up. `private` trusts every loopback and private-network
 peer (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and fc00::/7); prefer the narrowest list that
 covers your proxy, load balancer or tunnel.
 
 Enable trust only when untrusted clients cannot reach the application listener directly: a
 trusted peer can claim any client address. When the listener binds a non-loopback interface,
 firewall it so only the listed proxy addresses can connect, and do not widen trust to arbitrary
-forwarded headers. The [Docker Compose stack](/self-hosting/install-with-docker) sets `private`
+forwarded headers. The proxy reaches the application over plain HTTP, so passwords and session
+cookies cross that link unencrypted: keep a separate proxy on a private network you control, such
+as a host-only interface, VPN or private VLAN. The [Docker Compose stack](/self-hosting/install-with-docker) sets `private`
 and keeps its API on the private Compose network.
 
 ## Caddy
@@ -46,9 +48,11 @@ URL fragment, so access logging needs no path exclusions.
 
 ## nginx
 
-Use `packaging/release/capacitylens.nginx.conf` as a complete site file. Replace the hostname and
-certificate paths, run `nginx -t`, then reload nginx. The file serves static assets from the
-built `apps/backend/build/public` directory and proxies API and `/health/` requests to the local backend.
+Use `packaging/release/capacitylens.nginx.conf` as a complete site file on the application's
+machine. Replace the hostname and certificate paths, run `nginx -t`, then reload nginx. The file
+serves static assets from the built `apps/backend/build/public` directory and proxies API and
+`/health/` requests to the local backend, so a proxy on another machine forwards the whole site
+instead, as the Caddy example does.
 It sends the application's HSTS header for every HTTPS response and drops the application's own
 copy from proxied responses, so each response carries exactly one, and declares UTF-8 for the
 text it serves. On plain HTTP it redirects
