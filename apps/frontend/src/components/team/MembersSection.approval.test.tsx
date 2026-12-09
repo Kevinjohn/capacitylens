@@ -50,8 +50,17 @@ function statefulApi(member: RawMember) {
             makeRawMember(current),
           ],
           resourceCandidates: [],
-          admissionRequests: [],
         }),
+      })
+    }
+    if (request.method === 'GET' && request.url.pathname === '/api/v1/admission/requests') {
+      // A member whose approval was withdrawn waits in the revoked list until approved again.
+      const waiting = request.url.searchParams.get('status') === 'revoked' && current.needsApproval
+      return jsonResponse({
+        data: waiting
+          ? [{ userId: current.userId, email: `${current.userId}@x.io`, requestedAt: null }]
+          : [],
+        metadata: { nextCursor: null },
       })
     }
     if (request.method === 'POST' && path === decisionPath(current.userId)) {
@@ -101,6 +110,9 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
       m.settings_member_status_needs_approval()
     )
     await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(1))
+    expect(
+      await within(await screen.findByTestId('admission-list-revoked')).findByText('clark@x.io')
+    ).toBeInTheDocument()
 
     await user.click(within(row).getByRole('button', { name: /^Approve access for Clark Kent/ }))
 
@@ -121,7 +133,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
       expect(within(refreshed).queryByTestId('member-status')).not.toBeInTheDocument()
     )
     expect(within(refreshed).queryByTestId('member-approve-access')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('admission-request')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('admission-request')).not.toBeInTheDocument())
     expect(getTeam).toHaveBeenCalledTimes(2)
   })
 

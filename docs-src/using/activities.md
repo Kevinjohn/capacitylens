@@ -17,6 +17,11 @@ Open **Activities**. It groups activities by where they can be used: **Internal 
 and project. Internal and All-projects activities are alphabetical; project-specific ones are
 ordered by client, project and activity.
 
+Each section shows 25 activities at a time; when there are more, use **Previous**, the page
+numbers and **Next** below it. A section with more than 10 activities has its own search, which
+finds activities by name whatever the case; under Project-specific it also finds them by client
+or project name. A client or project that continues onto the next page keeps its heading there.
+
 Your own assignments are in your [work list on Schedule](/using/read-the-schedule#your-work-list).
 
 ## Choose where an activity can be used

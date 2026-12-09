@@ -27,7 +27,7 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     await limiter.clear()
   })
 
-  test('returns the member directory, open invitations and admission requests ordered pending first for an Owner or Admin', async ({
+  test('returns the member directory without the paged lists for an Owner or Admin', async ({
     client,
     assert,
   }) => {
@@ -55,53 +55,21 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     invited.assertStatus(201)
     assert.isString(mail.tokenFor('tim.drake@wayne.example'))
 
-    // Admission requests across pending and rejected statuses (inserted rejected first to assert ordering).
-    const rejectedUserId = await createIdentity('jason.todd@wayne.example', {
-      name: 'Jason Todd',
-      admitted: false,
-    })
-    const rejectedUser = await User.findOrFail(rejectedUserId)
-    await signedInAs(client.visit('api.admission_requests.store'), rejectedUser).send()
-    const decided = await signedInAs(
-      client.visit('api.admission_decisions.store', { userId: rejectedUserId }),
-      owner
-    )
-      .json({ decision: 'reject' })
-      .send()
-    decided.assertStatus(200)
-
-    const pendingUserId = await createIdentity('stephanie.brown@wayne.example', {
-      name: 'Stephanie Brown',
-      admitted: false,
-    })
-    const pendingUser = await User.findOrFail(pendingUserId)
-    const requested = await signedInAs(
-      client.visit('api.admission_requests.store'),
-      pendingUser
-    ).send()
-    requested.assertStatus(200)
-
     for (const caller of [owner, admin]) {
       const response = await signedInAs(client.visit('api.team.show', { companyId }), caller).send()
       response.assertStatus(200)
       const body = response.body().data
 
-      // Members and open invitations are listed a page at a time by their own lists, never by
-      // the Team read.
+      // Members, open invitations and admission requests are listed a page at a time by their own
+      // lists, never by the Team read.
       assert.notProperty(body, 'members')
       assert.notProperty(body, 'invites')
+      assert.notProperty(body, 'admissionRequests')
       assert.equal(body.viewerRole, caller === owner ? 'owner' : 'admin')
       assert.isFalse(body.signInTrackingEnabled)
       assert.deepEqual(body.resourceCandidates, [
         { resourceId: resource.id, label: 'Dick Grayson' },
       ])
-
-      assert.deepEqual(
-        body.admissionRequests.map(
-          (entry: { userId: string; approval: string }) => `${entry.userId}:${entry.approval}`
-        ),
-        [`${pendingUserId}:pending`, `${rejectedUserId}:rejected`]
-      )
     }
   })
 

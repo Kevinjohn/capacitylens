@@ -52,7 +52,7 @@ flowchart TD
 
 **Code references:**
 
-- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L86)
+- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L92)
 - [ClientForm](../../apps/frontend/src/components/clients/ClientForm.tsx#L77)
 - [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [FormButtons](../../apps/frontend/src/components/common/FormButtons.tsx#L17)

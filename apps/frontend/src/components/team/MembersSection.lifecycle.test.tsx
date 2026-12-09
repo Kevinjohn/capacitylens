@@ -515,7 +515,6 @@ describe('MembersSection — member lifecycle', () => {
                 }),
               ],
               resourceCandidates: [{ resourceId: resource.id, label: 'Bruce Wayne' }],
-              admissionRequests: [],
             }),
           }),
         'PUT /members/ed/resource-link': () => {
@@ -565,7 +564,6 @@ describe('MembersSection — member lifecycle', () => {
             signInTrackingEnabled: false,
             members: members().map((member) => makeRawMember(member)),
             resourceCandidates: [],
-            admissionRequests: [],
           }),
         }),
       'DELETE /members/ed/resource-link': () => {
@@ -647,7 +645,6 @@ describe('MembersSection — member lifecycle', () => {
                 { resourceId: diana.id, label: 'Diana Prince' },
                 { resourceId: bruce.id, label: 'Bruce Wayne' },
               ],
-              admissionRequests: [],
             }),
           }),
       }

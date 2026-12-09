@@ -46,7 +46,7 @@ Only the client row gets `archivedAt`. Its active projection hides dependent pro
 
 **Code references:**
 
-- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L88)
+- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L94)
 - [ConfirmRemoveDialog](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L44)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
 - [Archive projection](../../packages/shared/src/domain/lifecycle/projection.ts#L36)

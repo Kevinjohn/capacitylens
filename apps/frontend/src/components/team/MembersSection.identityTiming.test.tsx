@@ -110,7 +110,6 @@ function directory() {
       ],
       resourceCandidates: [],
       signInTrackingEnabled: false,
-      admissionRequests: [],
     }),
   })
 }

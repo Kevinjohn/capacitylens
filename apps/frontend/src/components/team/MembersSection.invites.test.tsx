@@ -210,7 +210,6 @@ describe('MembersSection — invite mint', () => {
             ],
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            admissionRequests: [],
           }),
         })
       }

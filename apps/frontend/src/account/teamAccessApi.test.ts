@@ -330,7 +330,7 @@ describe('teamAccessApi writes while the browser reports offline', () => {
 
 describe('teamAccessApi routes', () => {
   it('reads the Team read of the encoded company', async () => {
-    replyTeam(() => ({ ...TEAM_FIELDS, admissionRequests: [] }))
+    replyTeam(() => TEAM_FIELDS)
     await teamAccessApi.getTeam('company / one')
 
     const sent = await mocks.requests.read()
@@ -479,39 +479,45 @@ describe('rejectionMessage', () => {
 })
 
 describe('teamAccessApi admission requests', () => {
-  it('maps admission requests in the combined team response and keeps userId as string', async () => {
-    replyTeam(() => ({
-      ...TEAM_FIELDS,
-      admissionRequests: [
-        {
-          userId: 7,
-          email: 'bruce@wayne.test',
-          requestedAt: 'not-a-date',
-          invitedRole: 'editor',
-          approval: 'pending',
-        },
-        {
-          userId: '8',
-          email: 'jason@wayne.test',
-          requestedAt: null,
-          invitedRole: null,
-          approval: 'rejected',
-        },
-      ],
-    }))
+  it('reads one admission request list page with its status, search and cursor', async () => {
+    mocks.reply.mockImplementation(() =>
+      Response.json({
+        data: [
+          {
+            userId: 7,
+            email: 'bruce@wayne.test',
+            requestedAt: 'not-a-date',
+            invitation: { role: 'editor' },
+          },
+          { userId: '8', email: 'jason@wayne.test', requestedAt: null, invitation: null },
+        ],
+        metadata: { nextCursor: 'next-page' },
+      })
+    )
 
-    await expect(teamAccessApi.getTeam('company-1')).resolves.toEqual({
+    const read = await teamAccessApi.listAdmissionRequests({
+      status: 'rejected',
+      search: 'wayne',
+      cursor: 'opaque',
+    })
+    await teamAccessApi.listAdmissionRequests({ status: 'pending' })
+
+    const sent = await mocks.requests.read()
+    expect(sent.map(({ path }) => path)).toEqual([
+      '/api/v1/admission/requests?status=rejected&search=wayne&cursor=opaque',
+      '/api/v1/admission/requests?status=pending',
+    ])
+    expect(read).toEqual({
       kind: 'ok',
       status: 200,
       value: {
-        ...TEAM_FIELDS,
-        admissionRequests: [
+        requests: [
           {
             userId: '7',
             email: 'bruce@wayne.test',
             requestedAt: 'not-a-date',
             invitedRole: 'editor',
-            approval: 'pending',
+            approval: 'rejected',
           },
           {
             userId: '8',
@@ -521,6 +527,7 @@ describe('teamAccessApi admission requests', () => {
             approval: 'rejected',
           },
         ],
+        nextCursor: 'next-page',
       },
     })
   })
@@ -529,7 +536,7 @@ describe('teamAccessApi admission requests', () => {
     const controller = new AbortController()
     replyTeam(() => {
       controller.abort()
-      return { ...TEAM_FIELDS, admissionRequests: [] }
+      return TEAM_FIELDS
     })
 
     await expect(teamAccessApi.getTeam('company-1', controller.signal)).resolves.toMatchObject({

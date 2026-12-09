@@ -71,6 +71,43 @@ export function ListPagination({
   )
 }
 
+/** The props of {@link CursorListPagination}: a list read a page at a time by cursor. */
+export interface CursorListPaginationProps {
+  /** How many rows the page shown holds. */
+  shown: number
+  hasPrevious: boolean
+  hasNext: boolean
+  onPrevious(): void
+  onNext(): void
+  /** Names the page navigation when one view holds more than one paginated list. */
+  label?: string
+}
+
+/**
+ * Shows the footer below a cursor-paged list, whose total is unknown: a muted `Showing 25` summary
+ * and Previous and Next. Renders nothing on the first page when no page follows.
+ */
+export function CursorListPagination({
+  shown,
+  hasPrevious,
+  hasNext,
+  onPrevious,
+  onNext,
+  label,
+}: CursorListPaginationProps) {
+  if (!hasPrevious && !hasNext) return null
+  return (
+    <ListPaginationBar summary={m.pagination_showing_count({ count: shown })} label={label}>
+      <PaginationItem>
+        <PaginationPrevious disabled={!hasPrevious} onClick={onPrevious} />
+      </PaginationItem>
+      <PaginationItem>
+        <PaginationNext disabled={!hasNext} onClick={onNext} />
+      </PaginationItem>
+    </ListPaginationBar>
+  )
+}
+
 function ListPaginationBar({
   summary,
   label,

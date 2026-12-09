@@ -16,6 +16,9 @@ import { useStore } from '@/store/useStore'
 import {
   DEFAULT_COMPANY_ID,
   WORKDAYS,
+  loadPlanningData,
+  makeResource,
+  makeTimeOff,
   requireValue,
   resetStoreWithCompany,
   setPlaceholdersEnabled,
@@ -575,4 +578,47 @@ describe('TimeOffForm resource picker (placeholder gating)', () => {
     fireEvent.keyDown(select, { key: 'ArrowDown' })
     expect(screen.getByRole('option', { name: 'Placeholder' })).toBeInTheDocument()
   })
+})
+
+it("pages 25 entries at a time across people and filters them by the person's name", async () => {
+  const user = userEvent.setup()
+  // Each entry is one day in July, so a person's entries keep their day order.
+  const entries = (resourceId: string, count: number, firstDay: number) =>
+    Array.from({ length: count }, (_, index) => {
+      const date = `2026-07-${String(firstDay + index).padStart(2, '0')}`
+      return makeTimeOff({
+        id: `${resourceId}-${date}`,
+        companyId: DEFAULT_COMPANY_ID,
+        resourceId,
+        startDate: date,
+        endDate: date,
+      })
+    })
+  loadPlanningData({
+    ...useStore.getState().data,
+    resources: [
+      makeResource({ id: 'bruce', companyId: DEFAULT_COMPANY_ID, name: 'Bruce Wayne' }),
+      makeResource({ id: 'clark', companyId: DEFAULT_COMPANY_ID, name: 'Clark Kent' }),
+    ],
+    timeOff: [...entries('bruce', 20, 1), ...entries('clark', 10, 1)],
+  })
+  render(<TimeOffList />)
+
+  const headings = () =>
+    screen.getAllByTestId('timeoff-group').map((group) => ({
+      name: within(group).getByRole('heading').textContent,
+      rows: within(group).getAllByTestId('timeoff-row').length,
+    }))
+  expect(headings()).toEqual([
+    { name: 'Bruce Wayne', rows: 20 },
+    { name: 'Clark Kent', rows: 5 },
+  ])
+  const footer = screen.getByTestId('list-pagination')
+  expect(footer).toHaveTextContent('Showing 1–25 of 30')
+  await user.click(within(footer).getByRole('button', { name: 'Next' }))
+  expect(headings()).toEqual([{ name: 'Clark Kent', rows: 5 }])
+
+  await user.type(screen.getByRole('searchbox', { name: 'Search Personal time off' }), 'kent')
+  expect(headings()).toEqual([{ name: 'Clark Kent', rows: 10 }])
+  expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
 })

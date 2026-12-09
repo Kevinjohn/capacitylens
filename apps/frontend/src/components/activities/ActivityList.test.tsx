@@ -19,7 +19,10 @@ import { useStore } from '@/store/useStore'
 import {
   loadPlanningData,
   DEFAULT_COMPANY_ID,
+  makeActivity,
   makeAppData,
+  makeClient,
+  makeProject,
   resetStoreWithCompany,
   requireValue,
 } from '@/test/fixtures'
@@ -666,5 +669,149 @@ it('clears the old phase when moving an activity to another project', async () =
   expect(useStore.getState().data.activities.find((row) => row.id === activity.id)).toMatchObject({
     projectId: next.id,
     phaseId: null,
+  })
+})
+
+describe('ActivityList paging and search', () => {
+  const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+  const rowNames = (container: HTMLElement) =>
+    within(container)
+      .getAllByTestId('activity-row')
+      .map((row) => row.textContent)
+
+  beforeEach(() => {
+    loadPlanningData({
+      ...useStore.getState().data,
+      clients: [
+        makeClient({ id: 'wayne', companyId: DEFAULT_COMPANY_ID, name: 'Wayne Enterprises' }),
+      ],
+      projects: [
+        makeProject({
+          id: 'watchtower',
+          companyId: DEFAULT_COMPANY_ID,
+          clientId: 'wayne',
+          name: 'Watchtower',
+        }),
+        makeProject({
+          id: 'batcave',
+          companyId: DEFAULT_COMPANY_ID,
+          clientId: 'wayne',
+          name: 'Batcave',
+        }),
+      ],
+      activities: [
+        ...Array.from({ length: 30 }, (_, index) =>
+          makeActivity({
+            id: `patrol-${twoDigits(index)}`,
+            companyId: DEFAULT_COMPANY_ID,
+            name: `Patrol ${twoDigits(index)}`,
+            kind: 'internal',
+          })
+        ),
+        makeActivity({
+          id: 'briefing',
+          companyId: DEFAULT_COMPANY_ID,
+          name: 'Briefing',
+          kind: 'allProjects',
+        }),
+        ...Array.from({ length: 10 }, (_, index) =>
+          makeActivity({
+            id: `cave-${twoDigits(index)}`,
+            companyId: DEFAULT_COMPANY_ID,
+            name: `Cave survey ${twoDigits(index)}`,
+            projectId: 'batcave',
+          })
+        ),
+        ...Array.from({ length: 20 }, (_, index) =>
+          makeActivity({
+            id: `tower-${twoDigits(index)}`,
+            companyId: DEFAULT_COMPANY_ID,
+            name: `Tower watch ${twoDigits(index)}`,
+            projectId: 'watchtower',
+          })
+        ),
+      ],
+    })
+  })
+
+  it('pages and searches each section on its own', async () => {
+    const user = userEvent.setup()
+    render(<ActivityList />)
+
+    const internal = screen.getByTestId('internal-activities')
+    expect(rowNames(internal)).toHaveLength(25)
+    expect(rowNames(screen.getByTestId('cross-project-activities'))).toEqual(['Briefing'])
+    expect(
+      screen.queryByRole('navigation', { name: 'All-projects activities pages' })
+    ).not.toBeInTheDocument()
+
+    const pages = screen.getByRole('navigation', { name: 'Internal activities pages' })
+    await user.click(within(pages).getByRole('button', { name: 'Page 2' }))
+    expect(rowNames(screen.getByTestId('internal-activities'))).toEqual([
+      'Patrol 26',
+      'Patrol 27',
+      'Patrol 28',
+      'Patrol 29',
+      'Patrol 30',
+    ])
+    expect(rowNames(screen.getByTestId('project-specific-activities'))).toHaveLength(25)
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search Internal activities' }), '07')
+    expect(rowNames(screen.getByTestId('internal-activities'))).toEqual(['Patrol 07'])
+    expect(rowNames(screen.getByTestId('project-specific-activities'))).toHaveLength(25)
+  })
+
+  it('slices one large client at the activity level and keeps its headings on every page', async () => {
+    const user = userEvent.setup()
+    render(<ActivityList />)
+
+    const groups = () => {
+      const section = screen.getByTestId('project-specific-activities')
+      return {
+        clients: within(section)
+          .getAllByRole('heading', { level: 3 })
+          .map((heading) => heading.textContent),
+        projects: within(section)
+          .getAllByRole('heading', { level: 4 })
+          .map((heading) => heading.textContent),
+        rows: rowNames(section).length,
+      }
+    }
+    expect(groups()).toEqual({
+      clients: ['Wayne Enterprises'],
+      projects: ['Batcave', 'Watchtower'],
+      rows: 25,
+    })
+    const pages = screen.getByRole('navigation', { name: 'Project-specific activities pages' })
+    await user.click(within(pages).getByRole('button', { name: 'Next' }))
+    expect(groups()).toEqual({ clients: ['Wayne Enterprises'], projects: ['Watchtower'], rows: 5 })
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Search Project-specific activities' }),
+      'batcave'
+    )
+    expect(groups()).toEqual({ clients: ['Wayne Enterprises'], projects: ['Batcave'], rows: 10 })
+  })
+
+  it('shows the page holding the selected activity and clears a search that hides it', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<ActivityList selectedActivityId="patrol-28" />)
+
+    const selected = screen.getByText('Patrol 28').closest('[data-testid="activity-row"]')
+    expect(selected).toHaveAttribute('aria-current', 'location')
+    expect(selected).toHaveFocus()
+    const pages = screen.getByRole('navigation', { name: 'Internal activities pages' })
+    expect(within(pages).getByRole('button', { name: 'Page 2' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search Internal activities' }), '28')
+    rerender(<ActivityList selectedActivityId="patrol-03" />)
+
+    expect(screen.getByRole('searchbox', { name: 'Search Internal activities' })).toHaveValue('')
+    const next = screen.getByText('Patrol 03').closest('[data-testid="activity-row"]')
+    expect(next).toHaveAttribute('aria-current', 'location')
+    expect(next).toHaveFocus()
   })
 })

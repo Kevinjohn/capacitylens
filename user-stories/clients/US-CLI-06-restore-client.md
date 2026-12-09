@@ -53,8 +53,8 @@ flowchart TD
 
 **Code references:**
 
-- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L79)
-- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L266)
+- [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L85)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L278)
 - [Archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)

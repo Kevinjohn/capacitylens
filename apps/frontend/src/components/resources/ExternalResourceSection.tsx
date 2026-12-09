@@ -3,6 +3,8 @@ import type { Resource } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { AddButton, ColorSwatch, EmptyState, SectionHelp } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
+import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
+import { useClientPagedList } from '@/components/common/useClientPagedList'
 import { Separator } from '@/components/ui/separator'
 import { getExternalExplainer } from '@/lib/externalCopy'
 import { NEUTRAL_COLOR } from '@/lib/palette'
@@ -23,6 +25,11 @@ export function ExternalResourceSection({
   onEdit,
   onRequestArchive,
 }: ExternalResourceSectionProps) {
+  // The row shows the name and the job title; the line break keeps a search from spanning both.
+  const list = useClientPagedList(
+    externals,
+    (resource) => `${resource.name ?? ''}\n${resource.jobTitle}`
+  )
   return (
     <section aria-labelledby="external-heading">
       <Separator className="mt-8" />
@@ -51,27 +58,33 @@ export function ExternalResourceSection({
           {m.list_resources_external_empty()}
         </EmptyState>
       ) : (
-        <EntityRows
-          rows={externals}
-          rowTestId="external-row"
-          contentClassName="flex-row flex-wrap items-center gap-2"
-          renderContent={(resource) => (
-            <>
-              <ColorSwatch color={NEUTRAL_COLOR} />
-              <span className="font-medium">{resource.name ?? resource.jobTitle}</span>
-              {resource.name && resource.jobTitle && (
-                <span className="text-sm text-muted-foreground">· {resource.jobTitle}</span>
+        <ClientPagedListContent list={list} name={m.list_resources_external_heading()}>
+          {(pageRows) => (
+            <EntityRows
+              rows={pageRows}
+              rowTestId="external-row"
+              contentClassName="flex-row flex-wrap items-center gap-2"
+              renderContent={(resource) => (
+                <>
+                  <ColorSwatch color={NEUTRAL_COLOR} />
+                  <span className="font-medium">{resource.name ?? resource.jobTitle}</span>
+                  {resource.name && resource.jobTitle && (
+                    <span className="text-sm text-muted-foreground">· {resource.jobTitle}</span>
+                  )}
+                </>
               )}
-            </>
+              renderLeadingActions={(resource) => <FavouriteButton resource={resource} />}
+              editLabel={(resource) =>
+                m.list_edit_aria({ name: resource.name ?? resource.jobTitle })
+              }
+              removeLabel={(resource) =>
+                m.list_resources_archive_aria({ name: resource.name ?? resource.jobTitle })
+              }
+              onEdit={onEdit}
+              onRemove={onRequestArchive}
+            />
           )}
-          renderLeadingActions={(resource) => <FavouriteButton resource={resource} />}
-          editLabel={(resource) => m.list_edit_aria({ name: resource.name ?? resource.jobTitle })}
-          removeLabel={(resource) =>
-            m.list_resources_archive_aria({ name: resource.name ?? resource.jobTitle })
-          }
-          onEdit={onEdit}
-          onRemove={onRequestArchive}
-        />
+        </ClientPagedListContent>
       )}
     </section>
   )

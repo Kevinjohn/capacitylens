@@ -180,9 +180,11 @@ first company assigns Owner after the admission and installation checks.
   the raw current session with Account Admission. The [limited access screen](../apps/frontend/src/auth/AccessScreens.tsx)
   presents the applicable domain or approval state. A request updates approval state and
   prompts a fresh session check.
-- The [manager list and decisions](../apps/backend/start/routes/admission.ts#L36) use the limited
-  effective guard. Listing is sensitive, and the package callback checks live invitation
-  authority and admission. A decision uses the validated target and decision, with the package's
+- The [manager list and decisions](../apps/backend/start/routes/admission.ts#L36) use the
+  effective guard: decisions with limited access, listing with admitted access, so it asks for the
+  confirmed address the Team read asks for. Listing is sensitive, pages 25 requests per status
+  and searches email in `AdmissionDecisionService.listRequests`, and the package callback checks
+  live invitation authority and admission. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
   [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L51)
   checks decision authority before looking up the target. Without authority, real and unknown

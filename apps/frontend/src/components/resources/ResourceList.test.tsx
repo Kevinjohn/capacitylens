@@ -14,6 +14,7 @@ import {
   DEFAULT_COMPANY_ID,
   WORKDAYS,
   loadPlanningData,
+  makeResource,
   resetStoreWithCompany,
   requireValue,
   setExternalEnabled,
@@ -652,5 +653,49 @@ describe('ResourceList archived grouping', () => {
     expect(
       within(archived).queryByRole('heading', { name: 'Archived placeholders (0)' })
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('ResourceList paging and search', () => {
+  it('pages and searches people and placeholders as separate sections', async () => {
+    const user = userEvent.setup()
+    const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+    loadPlanningData({
+      ...useStore.getState().data,
+      resources: [
+        ...Array.from({ length: 30 }, (_, index) =>
+          makeResource({
+            id: `person-${twoDigits(index)}`,
+            companyId: DEFAULT_COMPANY_ID,
+            name: index === 29 ? 'Selina Kyle' : `Gotham officer ${twoDigits(index)}`,
+          })
+        ),
+        ...Array.from({ length: 11 }, (_, index) =>
+          makeResource({
+            id: `placeholder-${twoDigits(index)}`,
+            companyId: DEFAULT_COMPANY_ID,
+            kind: 'placeholder',
+            jobTitle: index === 10 ? 'Cartographer' : `Analyst ${twoDigits(index)}`,
+          })
+        ),
+      ],
+    })
+    render(<ResourceList />)
+
+    // One page of people and every placeholder; only the people need a footer.
+    expect(screen.getAllByTestId('resource-row')).toHaveLength(36)
+    expect(screen.getByTestId('list-pagination')).toHaveTextContent('Showing 1–25 of 30')
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search Placeholders' }), 'carto')
+    expect(screen.getAllByTestId('resource-row')).toHaveLength(26)
+    expect(screen.getByText(/Cartographer/)).toBeInTheDocument()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search Resources' }), 'kyle')
+    expect(
+      screen
+        .getAllByTestId('resource-row')
+        .map((row) => row.querySelector('.font-medium')?.textContent)
+    ).toEqual(['Selina Kyle', 'Placeholder'])
+    expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
   })
 })

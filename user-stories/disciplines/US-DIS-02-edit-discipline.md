@@ -54,7 +54,7 @@ flowchart TD
 
 **Code references:**
 
-- [DisciplineList](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L63)
+- [DisciplineList](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L72)
 - [DisciplineForm](../../apps/frontend/src/components/disciplines/DisciplineForm.tsx#L21)
 - [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [FormButtons](../../apps/frontend/src/components/common/FormButtons.tsx#L17)

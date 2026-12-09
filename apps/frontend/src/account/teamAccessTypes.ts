@@ -1,4 +1,8 @@
-import type { InvitationRole, MembershipStatus } from '@capacitylens/shared/account/types'
+import type {
+  AdmissionQueueStatus,
+  InvitationRole,
+  MembershipStatus,
+} from '@capacitylens/shared/account/types'
 import type { Route } from '@capacitylens/backend/registry'
 
 /** The company-wide payload returned by `GET /api/v1/companies/:companyId/team`. */
@@ -56,10 +60,23 @@ export interface AdmissionRequest {
   /** The role an invitation offered, which completion grants when it is assignable. */
   invitedRole: string | null
   /** `pending` waits for a first decision; a declined or revoked person can still be approved. */
-  approval: 'pending' | 'rejected' | 'revoked'
+  approval: AdmissionQueueStatus
 }
 
-/** The company-wide Team & access read: everything on the screen except the member lists. */
+/** The status, search text and page cursor of one admission request list read. */
+export interface AdmissionListQuery {
+  status: AdmissionQueueStatus
+  search?: string
+  cursor?: string
+}
+
+/** One page of one admission request list and the cursor of the next page, or null. */
+export interface AdmissionRequestList {
+  requests: AdmissionRequest[]
+  nextCursor: string | null
+}
+
+/** The company-wide Team & access read: everything on the screen except the paged lists. */
 export type TeamSnapshot = Pick<
   TeamReadResponse,
   | 'viewerRole'
@@ -67,6 +84,4 @@ export type TeamSnapshot = Pick<
   | 'ownershipCandidates'
   | 'signInTrackingEnabled'
   | 'resourceCandidates'
-> & {
-  admissionRequests: AdmissionRequest[]
-}
+>

@@ -290,12 +290,6 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"admission"]],
     types: placeholder as Registry['api.admission.show']['types'],
   },
-  'api.admission_requests.index': {
-    methods: ["GET","HEAD"],
-    pattern: '/api/v1/admission/requests',
-    tokens: [[0,"api"],[0,"v1"],[0,"admission"],[0,"requests"]],
-    types: placeholder as Registry['api.admission_requests.index']['types'],
-  },
   'api.admission_requests.store': {
     methods: ["POST"],
     pattern: '/api/v1/admission/requests',
@@ -307,6 +301,12 @@ const routes = {
     pattern: '/api/v1/admission/requests/:userId/decisions',
     tokens: [[0,"api"],[0,"v1"],[0,"admission"],[0,"requests"],[1,"userId"],[0,"decisions"]],
     types: placeholder as Registry['api.admission_decisions.store']['types'],
+  },
+  'api.admission_requests.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/admission/requests',
+    tokens: [[0,"api"],[0,"v1"],[0,"admission"],[0,"requests"]],
+    types: placeholder as Registry['api.admission_requests.index']['types'],
   },
   'api.memberships.store': {
     methods: ["POST"],

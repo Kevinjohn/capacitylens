@@ -23,15 +23,14 @@ export default class AdmissionRequestsController {
   }
 
   async index({ auth, request, serialize }: HttpContext) {
-    const query = await request.validateUsing(admissionQueryValidator)
-    const { status, cursor } = query
+    const { status, cursor, search } = await request.validateUsing(admissionQueryValidator)
     const actor = auth.getUserOrFail()
     const page = await this.#decisions.listRequests({
       actorId: actor.id,
       current: await auth.use('web').current(),
       status,
       cursor,
-      limit: 100,
+      search,
     })
     return serialize(
       AdmissionRequestTransformer.paginate(page.items, { nextCursor: page.nextCursor })

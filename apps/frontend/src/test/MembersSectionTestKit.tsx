@@ -104,7 +104,6 @@ export function mockApi(
               resourceId: resource.id,
               label: resource.name ?? resource.jobTitle,
             })),
-          admissionRequests: [],
         }),
       })
     },
@@ -166,7 +165,6 @@ export function makeSignInTrackingApi(): ApiFetchMock {
             signInConfirmed: trackingEnabled ? member.isSelf === true : null,
           })),
           resourceCandidates: [],
-          admissionRequests: [],
         }),
       })
     }

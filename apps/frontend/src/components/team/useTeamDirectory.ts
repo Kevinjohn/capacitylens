@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
@@ -79,7 +78,7 @@ export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null,
   )
 }
 
-/** Reads admission requests and the other company-wide fields for the team query. */
+/** Reads the company-wide fields for the team query. */
 export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
   return readOk(teamAccessApi.getTeam(companyId, signal))
 }
@@ -87,6 +86,11 @@ export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSn
 /** The key every member list read of a scope starts with, for invalidation. */
 export function memberListsQueryKey(scope: ApiQueryScope) {
   return buildScopeQueryKey(scope, api.api.members.index.pathKey())
+}
+
+/** The key every admission request list read of a scope starts with, for invalidation. */
+export function admissionListsQueryKey(scope: ApiQueryScope) {
+  return buildScopeQueryKey(scope, api.api.admissionRequests.index.pathKey())
 }
 
 /**
@@ -115,25 +119,6 @@ export function memberListQueryOptions(
       previousQuery?: { queryKey: readonly unknown[] }
     ) => (previousQuery && sameScope(previousQuery.queryKey) ? previous : undefined),
   }
-}
-
-/**
- * Applies a confirmed mutation response directly to the shared team cache only when the query is
- * settled in `success` with no read in flight. Patching over an errored or fetching query would
- * mask a failed read or be overwritten by it, so callers read again when this returns `false`.
- */
-export function applyTeamSnapshotPatch(
-  queryClient: QueryClient,
-  teamKey: readonly unknown[],
-  updater: (current: TeamSnapshot) => TeamSnapshot
-): boolean {
-  if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
-  const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
-  if (state?.status !== 'success' || state.data === undefined) return false
-  queryClient.setQueryData<TeamSnapshot>(teamKey, (current) =>
-    current === undefined ? current : updater(current)
-  )
-  return true
 }
 
 const isAccessRefusal = (error: unknown): boolean =>
@@ -196,6 +181,10 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
     () => memberListsQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }),
     [userId, activeCompanyId, masqueradeGeneration]
   )
+  const admissionKey = useMemo(
+    () => admissionListsQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }),
+    [userId, activeCompanyId, masqueradeGeneration]
+  )
   const teamQuery = useQuery<TeamSnapshot>(
     teamQueryOptions(
       { userId, companyId: activeCompanyId, masqueradeGeneration },
@@ -203,7 +192,7 @@ function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) 
       enabled && !!activeCompanyId
     )
   )
-  return { teamKey, listsKey, teamQuery }
+  return { teamKey, listsKey, admissionKey, teamQuery }
 }
 
 function useReadFailureNotices(
@@ -254,7 +243,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   // The key takes the company from the caller; the scope supplies the user and view-as generation.
-  const { teamKey, listsKey, teamQuery } = useDirectoryQuery(
+  const { teamKey, listsKey, admissionKey, teamQuery } = useDirectoryQuery(
     { ...options, enabled: options.enabled && !masqueradeActive },
     scope
   )
@@ -277,15 +266,17 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     }
   }, [teamQuery.status, teamQuery.isFetching, teamQuery.dataUpdatedAt])
 
-  // Reads the team and every member list shown again for `generation`, and accepts it once the
-  // team read it started succeeds and no list read failed. A cancelled read settles on the data it
-  // started from, which this generation never read.
+  // Reads the team, every member list and every admission request list shown again for
+  // `generation`, and accepts it once the team read it started succeeds and no member list read
+  // failed. A cancelled read settles on the data it started from, which this generation never read.
   const readAgain = useCallback(
     async (generation: number): Promise<boolean> => {
       const dataUpdatesBefore = queryClient.getQueryState(teamKey)?.dataUpdateCount ?? 0
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: teamKey, exact: true }),
         queryClient.invalidateQueries({ queryKey: listsKey }),
+        // A member's approval also leaves the admission request lists.
+        queryClient.invalidateQueries({ queryKey: admissionKey }),
       ])
       const state = queryClient.getQueryState(teamKey)
       if (state?.status !== 'success' || state.dataUpdateCount <= dataUpdatesBefore) return false
@@ -295,7 +286,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
       setAcceptedReadGeneration((accepted) => Math.max(accepted, generation))
       return true
     },
-    [queryClient, teamKey, listsKey]
+    [queryClient, teamKey, listsKey, admissionKey]
   )
   const reload = useCallback((): number => {
     const generation = ++requestedGeneration.current

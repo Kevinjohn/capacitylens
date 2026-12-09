@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { useEffect } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, RouterProvider, Routes } from 'react-router'
 import { flushSync } from 'react-dom'
@@ -77,6 +78,37 @@ describe('activity route selection', () => {
     expect(vi.mocked(ActivityList).mock.lastCall?.[0]).toEqual({
       selectedActivityId: 'planning/review',
     })
+  })
+})
+
+describe('activity route navigation', () => {
+  it('opens the activity list afresh on every navigation, even to the same selection', async () => {
+    let mounts = 0
+    vi.mocked(ActivityList).mockImplementation(() => {
+      useEffect(() => {
+        mounts += 1
+      }, [])
+      return <div data-testid="activity-list-route" />
+    })
+    await act(async () => {
+      await router.navigate('/activities#activity=patrol')
+    })
+    render(
+      <RouterProvider
+        router={router}
+        flushSync={(callback) => {
+          flushSync(callback)
+        }}
+      />
+    )
+    await screen.findByTestId('activity-list-route')
+    expect(mounts).toBe(1)
+
+    await act(async () => {
+      await router.navigate('/activities#activity=patrol')
+    })
+    expect(mounts).toBe(2)
+    vi.mocked(ActivityList).mockImplementation(() => <div data-testid="activity-list-route" />)
   })
 })
 

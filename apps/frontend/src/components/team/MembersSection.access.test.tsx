@@ -58,7 +58,6 @@ describe('MembersSection — self-gate', () => {
             ],
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            admissionRequests: [],
           }),
         })
       }
@@ -92,7 +91,6 @@ describe('MembersSection — self-gate', () => {
             ],
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            admissionRequests: [],
           }),
         })
       )
@@ -149,7 +147,6 @@ describe('MembersSection — self-gate', () => {
                     makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
                   ]),
                   resourceCandidates: [],
-                  admissionRequests: [],
                 },
               })
             : jsonResponse({}, 503)
@@ -243,7 +240,6 @@ describe('MembersSection — directory error retention', () => {
               members: members.map((member) => makeRawMember(member)),
               ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
               resourceCandidates: [],
-              admissionRequests: [],
             },
           })
         }
@@ -293,7 +289,6 @@ describe('MembersSection — directory error retention', () => {
                   members: members.map((member) => makeRawMember(member)),
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
-                  admissionRequests: [],
                 },
               })
             : jsonResponse({ errors: [{ message: 'Forbidden' }] }, 403)
@@ -346,7 +341,6 @@ describe('MembersSection — transient directory state', () => {
                   members: members.map((member) => makeRawMember(member)),
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
-                  admissionRequests: [],
                 },
               })
             : jsonResponse({ errors: [{ message: 'Unavailable' }] }, 503)

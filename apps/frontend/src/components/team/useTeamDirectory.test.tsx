@@ -21,7 +21,6 @@ function makeTeam(resourceLink: { resourceId: string; revision: string } | null)
     ownershipCandidates: [],
     signInTrackingEnabled: false,
     resourceCandidates: [{ resourceId: 'r-bruce', label: 'Bruce Wayne' }],
-    admissionRequests: [],
   }
 }
 
