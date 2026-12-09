@@ -31,6 +31,7 @@ Read this file with [DECISIONS.md](DECISIONS.md) and the official AdonisJS docum
 ## Frontend and documentation
 
 - Give icon-only buttons accessible names. Use native `title` for simple hover hints; use the local Base UI tooltip only for styled, delayed or keyboard-accessible rich content. Use the shared z-index tokens for global layers.
+- Every table or management list rendered to the frontend must be paginated at 25 rows per page by default (hiding the pagination bar when everything fits on one page), pair with search that resets to page 1, and keep a deterministic domain order with an ID tie-breaker. Any list not served from the planning slice must also be server-paginated and server-searched.
 - Local UI primitives are source-owned. Before updating one from shadcn, inspect the dry-run diff and preserve documented local behaviour.
 - Follow `docs-src/reference/code-standards.md` for names, errors, comments and TSDoc; lint and Prettier own the rest.
 - Use the words in [code_convention_terminology.md](code_convention_terminology.md): one word per concept, and framework words only for the framework concept; `pnpm run policy:terminology` fails on a rejected synonym.

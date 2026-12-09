@@ -42,6 +42,15 @@ and the tests, not here.
   stay for a later second locale: the field selects the runtime locale and is not shown when a
   company is created while English is the only locale. It cannot be changed afterwards; a field that
   was never stored accepts its first value.
+- Every table or management list shown to the frontend is paginated by default at 25 rows per page,
+  with no page-size selector unless a screen proves it needs one. The pagination bar stays hidden
+  when all rows fit on one page. Lists include single-line search (shown above 10 items, and always
+  on server-paged queues) that resets to page 1 on change and keeps empty-search states distinct
+  from empty-list states. Rows follow each entity's deterministic domain order with a stable ID
+  tie-breaker rather than clickable column-sort headers; grouped lists paginate per independent
+  section (at the flat leaf-row level for nested groups). Lists not backed by the single-transaction
+  planning slice (such as admission requests, team members and invitations) are also server-paginated
+  and server-searched.
 
 ## Scheduling invariants
 
