@@ -179,7 +179,6 @@ describe('AccountView', () => {
       members: [],
       ...makeTeamPageFields([]),
       invites: [],
-      admissionRequests: [],
       signInTrackingEnabled: false,
       resourceCandidates: [],
     })
@@ -243,7 +242,6 @@ describe('AccountView', () => {
       members: [],
       ...makeTeamPageFields([]),
       invites: [],
-      admissionRequests: [],
       signInTrackingEnabled: false,
       resourceCandidates: [],
     })

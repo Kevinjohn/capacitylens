@@ -198,6 +198,7 @@
   "pagination_next": "Next",
   "pagination_page": "Page {page}",
   "pagination_showing_range": "Showing {first}–{last} of {total}",
+  "pagination_showing_count": "Showing {count}",
   "list_search_clear": "Clear search",
   "settings_member_you": "(you)",
   "settings_member_role_label": "Member role",
@@ -1191,6 +1192,13 @@
   "settings_admission_declined": "Declined",
   "settings_admission_revoked": "Needs re-approval",
   "settings_admission_role": "Invited as {role}",
+  "settings_admission_search_label": "Search people waiting for approval",
+  "settings_admission_search_placeholder": "Search by email",
+  "settings_admission_no_matches": "Nobody waiting for approval matches “{query}”.",
+  "settings_admission_pending_heading": "Asked for access",
+  "settings_admission_pages_pending": "Pages of people asking for access",
+  "settings_admission_pages_rejected": "Pages of declined people",
+  "settings_admission_pages_revoked": "Pages of people who need re-approval",
   "invite_err_name_required": "Enter your name.",
   "toast_close": "Close toast"
 }

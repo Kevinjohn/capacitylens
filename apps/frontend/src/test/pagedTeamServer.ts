@@ -19,7 +19,8 @@ export function makeEditors(count: number): RawMember[] {
 /**
  * A fake Team & access server that lists members as the backend does: the active and the
  * suspended lists each paged 25 at a time and searched by name or email without case, a page past
- * the end answered with the last page. Status changes move a member between the lists.
+ * the end answered with the last page. Status changes move a member between the lists. Nobody is
+ * waiting for admission.
  */
 export function makePagedTeamServer(initial: RawMember[]): ApiFetchMock {
   const members = initial.map((member) => makeRawMember(member))
@@ -38,6 +39,9 @@ export function makePagedTeamServer(initial: RawMember[]): ApiFetchMock {
       if (url.pathname.endsWith('/members')) {
         return jsonResponse(pageMemberList(members, url.searchParams))
       }
+      if (url.pathname.endsWith('/admission/requests')) {
+        return jsonResponse({ data: [], metadata: { nextCursor: null } })
+      }
       if (!url.pathname.endsWith('/team')) return new Response(null, { status: 204 })
       return jsonResponse({
         data: {
@@ -47,7 +51,6 @@ export function makePagedTeamServer(initial: RawMember[]): ApiFetchMock {
           signInTrackingEnabled: false,
           resourceCandidates: [],
           invites: [],
-          admissionRequests: [],
         },
       })
     },

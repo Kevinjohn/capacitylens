@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { m } from '@/i18n'
-import { ListPagination } from './ListPagination'
+import { CursorListPagination, ListPagination } from './ListPagination'
 
 describe('ListPagination', () => {
   it('renders nothing while every row fits on one page', () => {
@@ -37,5 +37,47 @@ describe('ListPagination', () => {
     fireEvent.click(screen.getByRole('button', { name: m.pagination_page({ page: 1 }) }))
     fireEvent.click(current)
     expect(onPageChange.mock.calls).toEqual([[2], [1]])
+  })
+})
+
+describe('CursorListPagination', () => {
+  it('renders nothing on the first page when no page follows', () => {
+    const { container } = render(
+      <CursorListPagination
+        shown={3}
+        hasPrevious={false}
+        hasNext={false}
+        onPrevious={vi.fn()}
+        onNext={vi.fn()}
+      />
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows how many rows the page holds and disables the boundary control', () => {
+    const onPrevious = vi.fn()
+    const onNext = vi.fn()
+    render(
+      <CursorListPagination
+        shown={25}
+        hasPrevious={false}
+        hasNext
+        onPrevious={onPrevious}
+        onNext={onNext}
+        label="Request pages"
+      />
+    )
+
+    expect(screen.getByText(m.pagination_showing_count({ count: 25 }))).toBeInTheDocument()
+    const pages = screen.getByRole('navigation', { name: 'Request pages' })
+    expect(pages).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Previous/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }))
+    expect(onPrevious).not.toHaveBeenCalled()
+    expect(onNext).toHaveBeenCalledOnce()
   })
 })

@@ -131,7 +131,6 @@ beforeEach(async () => {
       signInTrackingEnabled: false,
       resourceCandidates: [],
       invites: [],
-      admissionRequests: [],
     },
   })
   client.transferOwnership.mockResolvedValue({
@@ -267,7 +266,6 @@ describe('OwnershipTransferCard', () => {
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],
-        admissionRequests: [],
       },
     })
     renderAs()
@@ -288,7 +286,6 @@ describe('OwnershipTransferCard', () => {
         signInTrackingEnabled: false,
         resourceCandidates: [],
         invites: [],
-        admissionRequests: [],
       },
     })
     renderAs()

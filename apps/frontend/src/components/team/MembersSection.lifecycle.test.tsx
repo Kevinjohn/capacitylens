@@ -516,7 +516,6 @@ describe('MembersSection — member lifecycle', () => {
               ],
               resourceCandidates: [{ resourceId: resource.id, label: 'Bruce Wayne' }],
               invites: [],
-              admissionRequests: [],
             }),
           }),
         'PUT /members/ed/resource-link': () => {
@@ -567,7 +566,6 @@ describe('MembersSection — member lifecycle', () => {
             members: members().map((member) => makeRawMember(member)),
             resourceCandidates: [],
             invites: [],
-            admissionRequests: [],
           }),
         }),
       'DELETE /members/ed/resource-link': () => {
@@ -650,7 +648,6 @@ describe('MembersSection — member lifecycle', () => {
                 { resourceId: bruce.id, label: 'Bruce Wayne' },
               ],
               invites: [],
-              admissionRequests: [],
             }),
           }),
       }
