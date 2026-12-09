@@ -7,7 +7,7 @@ CapacityLens puts people down the side, days across the top, and the work and ti
 - For: agency owners, studio and operations leads and project managers who decide whether the team can take work on; everyone else on the team sees their own week.
 - Licence: GPL-3.0-or-later.
 - Cost: free and open source, with no paid tier and no hosted version. The only cost is your own server.
-- Requirements: one Linux host with Node 24, an SQLite database file and HTTPS from a proxy on the same machine.
+- Requirements: one Linux host with Node 24, an SQLite database file and an HTTPS proxy, usually on the same machine.
 - Status: beta (`0.102.0-beta`); each beta is a fresh install until the first stable release.
 - It does not do: tasks, tickets, deadlines, budgets, timesheets or hour-by-hour scheduling.
 
