@@ -10,27 +10,28 @@ import { disposableDemo, email, password } from '#tests/helpers/auth/disposable_
 
 const companyId = 'a-studio'
 
-/** The number of rows a query matches. */
-async function total(query: ReturnType<typeof db.from>) {
-  const [row] = await query.count('* as total')
-  return Number(row.total)
-}
-
-/** Rows of one company's list section, active or archived, counted as the screens list them. */
-const rows = (table: string, where: Record<string, unknown>, archived: boolean | null = false) =>
-  total(
-    db
-      .from(table)
-      .where({ company_id: companyId, ...where })
-      .if(archived === true, (query) => query.whereNotNull('archived_at'))
-      .if(archived === false, (query) => query.whereNull('archived_at'))
-  )
-
 test.group('disposable demo capture dataset', (group) => {
   group.each.setup(() => freshDatabase())
 
+  /** The number of rows a query matches. */
+  const total = async (query: ReturnType<typeof db.from>) => {
+    const [row] = await query.count('* as total')
+    return Number(row.total)
+  }
+
+  /** Rows of one company's list section, active or archived, counted as the screens list them. */
+  const rows = (table: string, where: Record<string, unknown>, archived: boolean | null = false) =>
+    total(
+      db
+        .from(table)
+        .where({ company_id: companyId, ...where })
+        .if(archived === true, (query) => query.whereNotNull('archived_at'))
+        .if(archived === false, (query) => query.whereNull('archived_at'))
+    )
+
   test('adds more than a page to every paginated list of the seeded demo, once', async ({
     assert,
+    db: dbAssert,
   }) => {
     const capture = await app.container.make(DemoCaptureService)
     await assert.rejects(() => capture.addCaptureDataset(app), /demo seed is missing/)
@@ -78,8 +79,56 @@ test.group('disposable demo capture dataset', (group) => {
       roles.map((row) => row.role),
       ['admin', 'editor', 'viewer']
     )
-    // Each requester's sign-in ended once the request was recorded.
-    assert.lengthOf(await db.from('account_sessions').select('id'), 0)
+    // Every member joined through an accepted invitation and was admitted.
+    const members = await db
+      .from('memberships')
+      .join('users', 'users.id', 'memberships.user_id')
+      .join('account_admissions', 'account_admissions.user_id', 'memberships.user_id')
+      .where({
+        'memberships.scope_id': companyId,
+        'memberships.status': 'active',
+        'account_admissions.approval_status': 'approved',
+      })
+      .whereNot('memberships.role', 'owner')
+      .whereNotNull('account_admissions.invitation_id')
+      .select('users.email')
+    assert.isAtLeast(members.length, CAPTURE_ROWS)
+    const links = await db
+      .from('account_member_resources')
+      .join('users', 'users.id', 'account_member_resources.user_id')
+      .join('memberships', 'memberships.user_id', 'account_member_resources.user_id')
+      .where({
+        'account_member_resources.company_id': companyId,
+        'memberships.scope_id': companyId,
+      })
+      .select('users.email', 'account_member_resources.resource_id', 'memberships.role')
+    assert.isAtLeast(links.length, 5)
+    assert.includeDeepMembers(
+      links.map(({ email: address, resource_id: resourceId }) => [address, resourceId]),
+      [
+        ['batman@fakedomain.com', 'r-tyler'],
+        ['superman@fakedomain.com', 'r-nike'],
+      ]
+    )
+    assert.include(
+      links.map((link) => link.role),
+      'admin'
+    )
+    assert.isAbove(members.length, links.length, 'unlinked members remain')
+    // Requesters have an account and a pending request, but no company.
+    const requesters = await db
+      .from('account_admissions')
+      .whereNotNull('requested_at')
+      .whereNull('approval_status')
+      .whereNotExists((query) =>
+        query.from('memberships').whereColumn('memberships.user_id', 'account_admissions.user_id')
+      )
+    assert.isAtLeast(requesters.length, CAPTURE_ROWS)
+    // No sign-in, activation link or member invitation is left behind; only the open invitations.
+    await dbAssert.assertEmpty('account_sessions')
+    await dbAssert.assertEmpty('email_verification_tokens')
+    await dbAssert.assertEmpty('password_reset_tokens')
+    await dbAssert.assertCount('account_invitations', CAPTURE_ROWS)
     await db.from('companies').where('id', companyId).where('external_enabled', true).firstOrFail()
     await assert.rejects(() => capture.addCaptureDataset(app), /capture rows already exist/)
   })
