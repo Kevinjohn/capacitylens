@@ -5,6 +5,8 @@ import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { AddButton, EmptyState, ListPage } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
+import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
+import { useClientPagedList } from '@/components/common/useClientPagedList'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { formatShortDate, formatShortDateEndpoint, formatDayCount } from '@/lib/dateDisplay'
 import { useDateStyle } from '@/store/useDateStyle'
@@ -25,7 +27,33 @@ interface PersonalTimeOffSectionProps {
   onDelete: (timeOff: TimeOff) => void
 }
 
+/** One time-off entry with the group it is listed under. */
+interface TimeOffListRow {
+  group: TimeOffGroup
+  entry: TimeOff
+}
+
+// Pages count entries, not people, so one person with many entries cannot make a page unbounded.
+const buildTimeOffListRows = (groups: TimeOffGroup[]): TimeOffListRow[] =>
+  groups.flatMap((group) => group.entries.map((entry) => ({ group, entry })))
+
+// A person whose entries continue on the next page keeps their heading on both pages.
+function buildPageGroups(rows: TimeOffListRow[]): TimeOffGroup[] {
+  const groups: TimeOffGroup[] = []
+  let source: TimeOffGroup | undefined
+  for (const { group, entry } of rows) {
+    if (group !== source) {
+      source = group
+      groups.push({ ...group, entries: [] })
+    }
+    groups.at(-1)?.entries.push(entry)
+  }
+  return groups
+}
+
 function PersonalTimeOffSection({ groups, onAdd, onEdit, onDelete }: PersonalTimeOffSectionProps) {
+  const rows = useMemo(() => buildTimeOffListRows(groups), [groups])
+  const list = useClientPagedList(rows, (row) => row.group.name)
   return (
     <section aria-labelledby="personal-time-off-heading">
       <div className="mb-2 flex items-center justify-between gap-3">
@@ -39,7 +67,11 @@ function PersonalTimeOffSection({ groups, onAdd, onEdit, onDelete }: PersonalTim
           {m.list_time_off_empty()}
         </EmptyState>
       ) : (
-        <TimeOffGroups groups={groups} onEdit={onEdit} onDelete={onDelete} />
+        <ClientPagedListContent list={list} name={m.list_time_off_personal_title()}>
+          {(pageRows) => (
+            <TimeOffGroups groups={buildPageGroups(pageRows)} onEdit={onEdit} onDelete={onDelete} />
+          )}
+        </ClientPagedListContent>
       )}
     </section>
   )

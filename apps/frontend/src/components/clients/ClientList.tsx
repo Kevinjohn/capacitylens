@@ -3,6 +3,8 @@ import { useEntityListState } from '@/hooks/useEntityListState'
 import { isBuiltinClient } from '@capacitylens/shared/data/internalClient'
 import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
+import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
+import { useClientPagedList } from '@/components/common/useClientPagedList'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ClientForm } from './ClientForm'
 import type { Client } from '@capacitylens/shared/types/entities'
@@ -54,6 +56,8 @@ export function ClientList() {
     [scoped.clients]
   )
 
+  const list = useClientPagedList(clients, (client) => client.name)
+
   const { archive } = useLifecycleOperations()
   const { dialog, create, edit, confirm, close } = useEntityListState<Client>()
 
@@ -73,7 +77,9 @@ export function ClientList() {
           {m.list_clients_empty()}
         </EmptyState>
       ) : (
-        <ClientItems clients={clients} onEdit={edit} onArchive={confirm} />
+        <ClientPagedListContent list={list} name={m.list_clients_title()}>
+          {(rows) => <ClientItems clients={rows} onEdit={edit} onArchive={confirm} />}
+        </ClientPagedListContent>
       )}
 
       <ArchivedEntitySection entity="clients" />

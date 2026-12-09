@@ -10,7 +10,7 @@ As a company member, I want to see the active disciplines and their colours so t
 
 **Documentation:** [Disciplines](../../docs-src/using/disciplines.md#disciplines)
 
-**Source:** [DisciplineRoute](../../apps/frontend/src/router.tsx#L106) · [DisciplineList](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L16)
+**Source:** [DisciplineRoute](../../apps/frontend/src/router.tsx#L106) · [DisciplineList](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L18)
 
 **Coverage:** [Discipline list](../../apps/frontend/src/components/disciplines/DisciplineList.test.tsx)
 
@@ -18,6 +18,7 @@ As a company member, I want to see the active disciplines and their colours so t
 
 - The list shows active discipline names in name order with their colour swatches. An unset colour appears neutral grey. [Discipline ordering](US-DIS-04-sort-order.md) describes the separate order used in Schedule and Overview.
 - An empty list shows **No disciplines yet.** The **Add your first discipline** shortcut and the heading’s **Add discipline** action open the same [create form](US-DIS-01-add-discipline.md) for writers.
+- The list shows 25 disciplines per page; its page footer (**Showing 1–25 of 64**, **Previous**, page numbers and **Next**) appears only when there are more. Removing or archiving the last row on a page shows the new last page. Above 10 disciplines a **Search Disciplines** field filters as you type by name, ignoring case, and returns to the first page. A search without matches shows **Nothing matches** with **Clear search**, which returns focus to the field, distinct from the empty state.
 - The menu omits **Disciplines** when **Use disciplines** is off. A saved link to `/disciplines` also returns to **Schedule** in that state.
 
 ## User flow
@@ -45,4 +46,4 @@ flowchart TD
   EMPTY -->|Writer chooses shortcut| CREATE["useEntityListState.create opens DisciplineForm"]
 ```
 
-**Code references:** [DisciplineRoute](../../apps/frontend/src/router.tsx#L106) · [Discipline setting default](../../apps/frontend/src/store/selectors.ts#L41) · [Menu filtering](../../apps/frontend/src/components/useVisibleRoutes.ts) · [DisciplineList](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L16) · [EmptyState](../../apps/frontend/src/components/common/EmptyState.tsx#L15) · [List controls](../../apps/frontend/src/components/common/crudButtons.tsx)
+**Code references:** [DisciplineRoute](../../apps/frontend/src/router.tsx#L106) · [Discipline setting default](../../apps/frontend/src/store/selectors.ts#L41) · [Menu filtering](../../apps/frontend/src/components/useVisibleRoutes.ts) · [DisciplineList](../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L18) · [EmptyState](../../apps/frontend/src/components/common/EmptyState.tsx#L15) · [List controls](../../apps/frontend/src/components/common/crudButtons.tsx)

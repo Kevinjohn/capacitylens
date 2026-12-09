@@ -3,6 +3,8 @@ import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
+import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
+import { useClientPagedList } from '@/components/common/useClientPagedList'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { NEUTRAL_COLOR } from '@/lib/palette'
 import { DisciplineForm } from './DisciplineForm'
@@ -20,6 +22,7 @@ export function DisciplineList() {
 
   // Management is alphabetical for scanning; the scheduler deliberately keeps discipline sortOrder.
   const sorted = useMemo(() => [...disciplines].sort(byName), [disciplines])
+  const list = useClientPagedList(sorted, (discipline) => discipline.name)
 
   return (
     <ListPage title={m.list_disciplines_title()} addLabel={m.list_disciplines_add()} onAdd={create}>
@@ -37,21 +40,27 @@ export function DisciplineList() {
           {m.list_disciplines_empty()}
         </EmptyState>
       ) : (
-        <EntityRows
-          rows={sorted}
-          rowTestId="discipline-row"
-          contentClassName="flex-row items-center gap-2"
-          renderContent={(discipline) => (
-            <>
-              <ColorSwatch color={discipline.color ?? NEUTRAL_COLOR} />
-              {discipline.name}
-            </>
+        <ClientPagedListContent list={list} name={m.list_disciplines_title()}>
+          {(rows) => (
+            <EntityRows
+              rows={rows}
+              rowTestId="discipline-row"
+              contentClassName="flex-row items-center gap-2"
+              renderContent={(discipline) => (
+                <>
+                  <ColorSwatch color={discipline.color ?? NEUTRAL_COLOR} />
+                  {discipline.name}
+                </>
+              )}
+              editLabel={(discipline) => m.list_edit_aria({ name: discipline.name })}
+              removeLabel={(discipline) =>
+                m.list_disciplines_delete_aria({ name: discipline.name })
+              }
+              onEdit={edit}
+              onRemove={confirm}
+            />
           )}
-          editLabel={(discipline) => m.list_edit_aria({ name: discipline.name })}
-          removeLabel={(discipline) => m.list_disciplines_delete_aria({ name: discipline.name })}
-          onEdit={edit}
-          onRemove={confirm}
-        />
+        </ClientPagedListContent>
       )}
 
       {dialog.kind === 'creating' && <DisciplineForm onClose={close} />}

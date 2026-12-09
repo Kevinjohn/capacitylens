@@ -29,6 +29,10 @@ form hides the colour picker for Internal projects, which use neutral grey.
 Open **Projects** to see them sorted by client, then by project, with the client in grey beside
 each name.
 
+Clients, Projects and each archived list show 25 rows at a time, with **Previous**, page numbers
+and **Next** below a longer list. Above 10 rows a search field filters the list by name as you
+type; on Projects it also matches the client name.
+
 To see a client's or project's bookings, open **Schedule**, select **Show filters** and choose it.
 See [Filter and search](/using/read-the-schedule#filtering-and-searching).
 

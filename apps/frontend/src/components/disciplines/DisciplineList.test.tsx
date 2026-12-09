@@ -4,7 +4,7 @@ import { act, render as renderTestingLibrary, screen, within } from '@testing-li
 import userEvent from '@testing-library/user-event'
 import { DisciplineList } from './DisciplineList'
 import { useStore } from '@/store/useStore'
-import { resetStoreWithCompany } from '@/test/fixtures'
+import { DEFAULT_COMPANY_ID, loadPlanningData, resetStoreWithCompany } from '@/test/fixtures'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 
 const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
@@ -164,4 +164,31 @@ describe('DisciplineList', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/changed while you were editing/i)
     expect(useStore.getState().data.disciplines).toHaveLength(0)
   })
+})
+
+it('pages 25 disciplines at a time and filters them by name', async () => {
+  const user = userEvent.setup()
+  const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+  loadPlanningData({
+    ...useStore.getState().data,
+    disciplines: Array.from({ length: 30 }, (_, index) => ({
+      id: `discipline-${twoDigits(index)}`,
+      companyId: DEFAULT_COMPANY_ID,
+      name: index === 29 ? 'Gadgetry' : `Detective work ${twoDigits(index)}`,
+      sortOrder: index,
+      color: '#6366f1',
+      createdAt: 't',
+      updatedAt: 't',
+    })),
+  })
+  render(<DisciplineList />)
+
+  expect(screen.getAllByTestId('discipline-row')).toHaveLength(25)
+  expect(screen.getByTestId('list-pagination')).toHaveTextContent('Showing 1–25 of 30')
+
+  await user.type(screen.getByRole('searchbox', { name: 'Search Disciplines' }), 'gadget')
+  expect(screen.getAllByTestId('discipline-row').map((row) => row.textContent)).toEqual([
+    'Gadgetry',
+  ])
+  expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
 })

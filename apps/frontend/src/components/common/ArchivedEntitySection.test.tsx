@@ -230,3 +230,81 @@ describe('archived resource actions', () => {
     )
   })
 })
+
+describe('archived paging and search', () => {
+  it('pages and searches each archived resource group on its own', async () => {
+    const user = userEvent.setup()
+    const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+    const archivedRow = (group: 'studio' | 'external', id: string, label: string) => ({
+      entity: 'resources' as const,
+      group,
+      id,
+      label,
+      archived: true,
+      parent: null,
+    })
+    request.mockResolvedValue({
+      data: {
+        companyId: DEFAULT_COMPANY_ID,
+        rows: [
+          ...Array.from({ length: 30 }, (_, index) =>
+            archivedRow('studio', `studio-${twoDigits(index)}`, `Arkham guard ${twoDigits(index)}`)
+          ),
+          ...Array.from({ length: 11 }, (_, index) =>
+            archivedRow(
+              'external',
+              `external-${twoDigits(index)}`,
+              index === 10 ? 'Lexcorp Printing' : `Ace Chemicals ${twoDigits(index)}`
+            )
+          ),
+        ],
+      },
+    })
+    setPlanningRole('editor')
+    render(authenticated(<ArchivedEntitySection entity="resources" />, 'editor'))
+
+    const studio = within(await screen.findByTestId('archived-resources-studio-group'))
+    const external = within(screen.getByTestId('archived-resources-external-group'))
+    expect(studio.getAllByTestId('archived-row')).toHaveLength(25)
+    expect(studio.getByRole('navigation', { name: 'Archived Studio pages' })).toBeInTheDocument()
+    expect(studio.getByRole('searchbox', { name: 'Search Archived Studio' })).toBeInTheDocument()
+    expect(external.getAllByTestId('archived-row')).toHaveLength(11)
+    expect(external.queryByTestId('list-pagination')).not.toBeInTheDocument()
+
+    await user.click(studio.getByRole('button', { name: 'Next' }))
+    expect(studio.getAllByTestId('archived-row')).toHaveLength(5)
+
+    await user.type(external.getByRole('searchbox', { name: 'Search Archived External' }), 'lex')
+    expect(external.getAllByTestId('archived-row').map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Lexcorp Printing'),
+    ])
+    expect(studio.getAllByTestId('archived-row')).toHaveLength(5)
+  })
+
+  it('shows the page holding the archived row a Restore parent link names', async () => {
+    const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+    request.mockResolvedValue({
+      data: {
+        companyId: DEFAULT_COMPANY_ID,
+        rows: Array.from({ length: 30 }, (_, index) => ({
+          entity: 'clients' as const,
+          id: `client-${twoDigits(index)}`,
+          label: `Wayne Enterprises ${twoDigits(index)}`,
+          archived: true,
+          parent: null,
+        })),
+      },
+    })
+    window.history.replaceState(null, '', '/clients#archived-client-28')
+    try {
+      setPlanningRole('editor')
+      render(authenticated(<ArchivedEntitySection entity="clients" />, 'editor'))
+
+      const rows = await screen.findAllByTestId('archived-row')
+      expect(rows).toHaveLength(5)
+      expect(document.getElementById('archived-client-28')).toBeInTheDocument()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+})
