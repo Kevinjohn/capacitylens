@@ -4,7 +4,7 @@ import { m } from '@/i18n'
 import { ListPagination } from './ListPagination'
 import { ListResultsStatus } from './ListResultsStatus'
 import { ListSearchInput, ListSearchNoMatches } from './ListSearch'
-import { LIST_PAGE_SIZE, resolvePageRange } from './listPagination'
+import { LIST_PAGE_SIZE, resolvePageRange } from './listPaginationModel'
 import type { ClientPagedList } from './useClientPagedList'
 
 // Announces a search or a page change, and stays silent for a short list nobody is searching.

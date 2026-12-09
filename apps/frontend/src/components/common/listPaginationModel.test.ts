@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPageItems, resolvePageCount } from './listPagination'
+import { buildPageItems, resolvePageCount } from './listPaginationModel'
 
 const labels = (currentPage: number, pageCount: number) =>
   buildPageItems(currentPage, pageCount)
