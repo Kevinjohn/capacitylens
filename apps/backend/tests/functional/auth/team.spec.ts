@@ -27,7 +27,7 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     await limiter.clear()
   })
 
-  test('returns the member directory and open invitations for an Owner or Admin', async ({
+  test('returns the member directory without the paged lists for an Owner or Admin', async ({
     client,
     assert,
   }) => {
@@ -60,18 +60,16 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
       response.assertStatus(200)
       const body = response.body().data
 
-      // Members are listed a page at a time by the members list, never by the Team read.
+      // Members, open invitations and admission requests are listed a page at a time by their own
+      // lists, never by the Team read.
       assert.notProperty(body, 'members')
+      assert.notProperty(body, 'invites')
+      assert.notProperty(body, 'admissionRequests')
       assert.equal(body.viewerRole, caller === owner ? 'owner' : 'admin')
       assert.isFalse(body.signInTrackingEnabled)
       assert.deepEqual(body.resourceCandidates, [
         { resourceId: resource.id, label: 'Dick Grayson' },
       ])
-      assert.lengthOf(body.invites, 1)
-      assert.equal(body.invites[0]?.preauthEmail, 'tim.drake@wayne.example')
-      assert.equal(body.invites[0]?.role, 'editor')
-      // Admission requests are listed a page at a time by their own list.
-      assert.notProperty(body, 'admissionRequests')
     }
   })
 

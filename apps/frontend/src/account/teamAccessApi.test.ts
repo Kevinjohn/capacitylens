@@ -202,25 +202,38 @@ describe('teamAccessApi member resource links', () => {
   })
 })
 
-describe('teamAccessApi team read', () => {
-  it('keeps only invitable roles with their dates and names each invitation by a string id', async () => {
+describe('teamAccessApi invitation list', () => {
+  it('reads one page with its page and search, keeps only invitable roles with their dates and names each by a string id', async () => {
     const row = { expiresAt: '2026-08-27T10:00:00.000Z', createdAt: '2026-07-27T10:00:00.000Z' }
-    replyTeam(() => ({
-      ...TEAM_FIELDS,
-      invites: [
-        { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
-        { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
-        { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
-        { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
-      ],
-    }))
+    mocks.reply.mockImplementation(() =>
+      Response.json({
+        data: [
+          { ...row, id: 1, role: 'viewer', preauthEmail: 'selina@wayne.test' },
+          { ...row, id: 2, role: 'owner', preauthEmail: 'bruce@wayne.test' },
+          { ...row, id: 3, role: 'auditor', preauthEmail: 'harley@wayne.test' },
+          { ...row, id: 4, role: 'editor', preauthEmail: 'dick@wayne.test', expiresAt: null },
+        ],
+        metadata: { currentPage: 2, perPage: 25, total: 29, lastPage: 2 },
+      })
+    )
 
-    await expect(teamAccessApi.getTeam('company-1')).resolves.toEqual({
+    const read = await teamAccessApi.listInvitations('company / one', {
+      page: 2,
+      search: 'wayne',
+    })
+    await teamAccessApi.listInvitations('company / one', { page: 1, search: '' })
+
+    const sent = await mocks.requests.read()
+    expect(sent.map(({ path }) => path)).toEqual([
+      '/api/v1/companies/company%20%2F%20one/invitations?page=2&search=wayne',
+      '/api/v1/companies/company%20%2F%20one/invitations?page=1',
+    ])
+    expect(read).toEqual({
       kind: 'ok',
       status: 200,
       value: {
-        ...TEAM_FIELDS,
-        invites: [{ ...row, id: '1', role: 'viewer', preauthEmail: 'selina@wayne.test' }],
+        invitations: [{ ...row, id: '1', role: 'viewer', preauthEmail: 'selina@wayne.test' }],
+        page: { currentPage: 2, perPage: 25, total: 29 },
       },
     })
   })
@@ -317,7 +330,7 @@ describe('teamAccessApi writes while the browser reports offline', () => {
 
 describe('teamAccessApi routes', () => {
   it('reads the Team read of the encoded company', async () => {
-    replyTeam(() => ({ ...TEAM_FIELDS, invites: [] }))
+    replyTeam(() => TEAM_FIELDS)
     await teamAccessApi.getTeam('company / one')
 
     const sent = await mocks.requests.read()
@@ -523,7 +536,7 @@ describe('teamAccessApi admission requests', () => {
     const controller = new AbortController()
     replyTeam(() => {
       controller.abort()
-      return { ...TEAM_FIELDS, invites: [] }
+      return TEAM_FIELDS
     })
 
     await expect(teamAccessApi.getTeam('company-1', controller.signal)).resolves.toMatchObject({

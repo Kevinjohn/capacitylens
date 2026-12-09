@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { QueryClient } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { teamAccessApi } from '@/account/teamAccessApi'
@@ -8,7 +7,6 @@ import type {
   MemberList,
   MemberListQuery,
   TeamAccessResult,
-  TeamInvitation,
   TeamSnapshot,
 } from '@/account/teamAccessApi'
 import type { FieldError } from '@/hooks/useFieldError'
@@ -29,7 +27,7 @@ interface TeamDirectoryOptions {
 type DirectorySnapshot = Pick<
   TeamSnapshot,
   'viewerRole' | 'linkedResourceIds' | 'signInTrackingEnabled' | 'resourceCandidates'
-> & { invites: TeamInvitation[] }
+>
 
 type DirectoryState =
   | { kind: 'hidden'; companyId: string | null }
@@ -80,7 +78,7 @@ export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null,
   )
 }
 
-/** Reads invitations and the other company-wide fields for the team query. */
+/** Reads the company-wide fields for the team query. */
 export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
   return readOk(teamAccessApi.getTeam(companyId, signal))
 }
@@ -123,25 +121,6 @@ export function memberListQueryOptions(
   }
 }
 
-/**
- * Applies a confirmed mutation response directly to the shared team cache only when the query is
- * settled in `success` with no read in flight. Patching over an errored or fetching query would
- * mask a failed read or be overwritten by it, so callers read again when this returns `false`.
- */
-export function applyTeamSnapshotPatch(
-  queryClient: QueryClient,
-  teamKey: readonly unknown[],
-  updater: (current: TeamSnapshot) => TeamSnapshot
-): boolean {
-  if (queryClient.isFetching({ queryKey: teamKey, exact: true }) > 0) return false
-  const state = queryClient.getQueryState<TeamSnapshot>(teamKey)
-  if (state?.status !== 'success' || state.data === undefined) return false
-  queryClient.setQueryData<TeamSnapshot>(teamKey, (current) =>
-    current === undefined ? current : updater(current)
-  )
-  return true
-}
-
 const isAccessRefusal = (error: unknown): boolean =>
   error instanceof TeamReadError && error.result.kind === 'rejected' && error.result.status === 403
 
@@ -163,7 +142,6 @@ function toSnapshot(team: TeamSnapshot): DirectorySnapshot {
     linkedResourceIds: team.linkedResourceIds,
     signInTrackingEnabled: team.signInTrackingEnabled,
     resourceCandidates: team.resourceCandidates,
-    invites: team.invites,
   }
 }
 
@@ -322,15 +300,6 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     if (!read) reportedErrorAt.current = queryClient.getQueryState(teamKey)?.errorUpdatedAt ?? 0
     return read
   }, [readAgain, queryClient, teamKey])
-  const reloadInvites = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: teamKey, exact: true }),
-    [queryClient, teamKey]
-  )
-  const applyTeamPatch = useCallback(
-    (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
-      applyTeamSnapshotPatch(queryClient, teamKey, updater),
-    [queryClient, teamKey]
-  )
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
@@ -342,7 +311,5 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     reconcileDirectory,
     reload,
     acceptedReadGeneration,
-    reloadInvites,
-    applyTeamPatch,
   }
 }

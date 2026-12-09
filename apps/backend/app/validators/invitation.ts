@@ -7,6 +7,8 @@ import {
   allowedFields,
   companyIdParam,
   displayName,
+  listPage,
+  listSearch,
   passwordLength,
   positiveIdParam,
   bearerToken,
@@ -43,7 +45,10 @@ export const showInvitationLinkValidator = vine.create(
   vine.object({ token: vine.string().use(bearerToken()) }).use(allowedFields({ fields: ['token'] }))
 )
 
+/** Validates the company and the open invitations' page and email search. */
 export const listInvitationsValidator = vine.create({
+  search: listSearch(),
+  page: listPage(),
   params: vine.object({ companyId: companyIdParam() }),
 })
 

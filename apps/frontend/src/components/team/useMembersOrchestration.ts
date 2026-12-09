@@ -26,6 +26,7 @@ import type { MemberConfirmation, MemberConfirmationAction } from './memberConfi
 import { buildMemberDirectoryPresentation } from './buildMemberDirectoryPresentation'
 import { useResourceListModel } from '@/components/resources/useResourceListModel'
 import { useMemberList } from './useMemberList'
+import { useInvitationList } from './useInvitationList'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
 
 const NO_INVITES: readonly TeamInvitation[] = Object.freeze([])
@@ -167,7 +168,6 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
   const memberOperation = useExclusiveOperation()
   const authorizedDirectory = selectAuthorizedDirectory(directoryState.directory)
   const viewerRole = authorizedDirectory?.viewerRole
-  const invites = authorizedDirectory?.invites ?? NO_INVITES
   const resourceCandidates = authorizedDirectory?.resourceCandidates ?? []
   const requestCompanyId = (): string => {
     if (!input.activeCompanyId) throw new Error(m.settings_members_err_no_active_company())
@@ -189,16 +189,11 @@ function useMemberDirectoryState(input: MemberDirectoryStateInput) {
         resolve()
       }, reject)
     })
-  const renderedAt = useDeadlineClock({
-    pickNextDeadline: (clock) => pickNextInviteDeadline(invites, clock),
-    readNow: Date.now,
-  })
   return {
     ...directoryState,
     busy: memberOperation.busy,
     viewerRole,
     resourceCandidates,
-    renderedAt,
     actionDependencies: {
       requestCompanyId,
       isActiveCompany,
@@ -214,6 +209,7 @@ interface MemberMutationStateInput {
   clear: ReturnType<typeof useFieldError>['clear']
   viewState: ReturnType<typeof useMemberViewState>
   createInviteActions: ReturnType<typeof useMemberInvites>['createActions']
+  reloadInvites: () => Promise<void>
   directoryState: ReturnType<typeof useMemberDirectoryState>
   memberWrites: Pick<
     MemberMutationDependencies,
@@ -240,8 +236,7 @@ function createMemberMutationState(input: MemberMutationStateInput) {
   const inviteActions = input.createInviteActions({
     clear: input.clear,
     ...input.directoryState.actionDependencies,
-    reloadInvites: input.directoryState.reloadInvites,
-    applyTeamPatch: input.directoryState.applyTeamPatch,
+    reloadInvites: input.reloadInvites,
     reconcileUnknownMutation: reconciliation.reconcileUnknownMutation,
   })
   return {
@@ -285,6 +280,17 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       onQueryChange: setAnnouncedList,
     }),
   }
+  const { permissions } = useAccessGrant()
+  const invitationList = useInvitationList({
+    companyId: activeCompanyId,
+    enabled: enabled && permissions.includes('invitations:manage'),
+  })
+  // Expiry flips only the invitations shown now, so the clock follows that page.
+  const renderedAt = useDeadlineClock({
+    pickNextDeadline: (clock) =>
+      pickNextInviteDeadline(invitationList.data?.invitations ?? NO_INVITES, clock),
+    readNow: Date.now,
+  })
   const viewState = useMemberViewState(directoryState.directory.kind)
   const memberInvites = useMemberInvites(viewState.closeInviteDialog)
   const { resetInviteDraft, createActions: createInviteActions, ...inviteState } = memberInvites
@@ -315,6 +321,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     clear,
     viewState,
     createInviteActions,
+    reloadInvites: invitationList.reload,
     directoryState,
     memberWrites: {
       revokeMemberSessions: sessionRevocation.mutateAsync,
@@ -331,7 +338,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     acceptedReadGeneration: directoryState.acceptedReadGeneration,
   })
   const setActionStatusElement = useActionStatusFocus(directoryState.busy)
-  const { permissions } = useAccessGrant()
   return {
     activeCompanyId,
     enabled,
@@ -350,7 +356,8 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     busy: directoryState.busy,
     ...inviteState,
     ...mutationState.inviteActions,
-    renderedAt: directoryState.renderedAt,
+    invitationList,
+    renderedAt,
     ...viewState,
     setActionStatusElement,
     chooseMemberAction: mutationState.confirmationActions.chooseMemberAction,

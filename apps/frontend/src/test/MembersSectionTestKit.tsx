@@ -18,7 +18,7 @@ import type { TeamMember } from '@/account/teamAccessTypes'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
 import { MembersSection } from '@/components/team/MembersSection'
-import { withMemberLists, withTeamPageFields } from '@/test/teamPageFields'
+import { pageInvitationList, withMemberLists, withTeamPageFields } from '@/test/teamPageFields'
 
 interface ConfirmMemberActionInput {
   user: User
@@ -104,10 +104,12 @@ export function mockApi(
               resourceId: resource.id,
               label: resource.name ?? resource.jobTitle,
             })),
-          invites: [],
         }),
       })
     },
+    // No open invitations unless a test answers the invitations list itself.
+    'GET /invitations': (_url, request) =>
+      jsonResponse(pageInvitationList([], request.url.searchParams)),
     'GET /api/v1/companies': () => {
       const self = Array.isArray(members) ? members.find((member) => member.isSelf) : undefined
       return jsonResponse({
@@ -163,7 +165,6 @@ export function makeSignInTrackingApi(): ApiFetchMock {
             signInConfirmed: trackingEnabled ? member.isSelf === true : null,
           })),
           resourceCandidates: [],
-          invites: [],
         }),
       })
     }

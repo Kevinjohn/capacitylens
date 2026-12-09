@@ -178,7 +178,6 @@ describe('AccountView', () => {
     cache.setQueryData(teamKey, {
       members: [],
       ...makeTeamPageFields([]),
-      invites: [],
       signInTrackingEnabled: false,
       resourceCandidates: [],
     })
@@ -241,7 +240,6 @@ describe('AccountView', () => {
     cache.setQueryData(teamKey, {
       members: [],
       ...makeTeamPageFields([]),
-      invites: [],
       signInTrackingEnabled: false,
       resourceCandidates: [],
     })

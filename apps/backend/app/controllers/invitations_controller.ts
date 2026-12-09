@@ -4,6 +4,7 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
 import { InvitationService } from '#services/admission/invitation_service'
+import InvitationTransformer from '#transformers/invitation_transformer'
 import {
   createInvitationValidator,
   listInvitationsValidator,
@@ -48,10 +49,15 @@ export default class InvitationsController {
   }
 
   async index({ signIn, request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(listInvitationsValidator)
+    const { params, ...query } = await request.validateUsing(listInvitationsValidator)
     const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
-    const invites = await this.#companyInvitations.listOpenInvitations(actorId, params.companyId)
-    return serialize({ invites })
+    const page = await this.#companyInvitations.listPage(
+      actorId,
+      params.companyId,
+      query,
+      request.url()
+    )
+    return serialize(InvitationTransformer.paginate(page.entries, page.meta))
   }
 
   async destroy({ signIn, request, response }: HttpContext) {

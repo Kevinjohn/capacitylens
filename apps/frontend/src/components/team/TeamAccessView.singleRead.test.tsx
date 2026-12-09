@@ -11,7 +11,7 @@ import { permissionValue } from '@/test/permissionGrants'
 import { DEFAULT_COMPANY_ID, jsonResponse, resetStoreWithCompany } from '@/test/fixtures'
 import { fakeApiFetch, makeAuthValue, makeRawMember } from '@/test/MembersSectionTestKit'
 import { TeamAccessView } from './TeamAccessView'
-import { withTeamPageFields } from '@/test/teamPageFields'
+import { pageInvitationList, withTeamPageFields } from '@/test/teamPageFields'
 
 beforeEach(async () => {
   await resetStoreWithCompany(DEFAULT_COMPANY_ID)
@@ -23,8 +23,24 @@ afterEach(() => {
 })
 
 describe('TeamAccessView reads', () => {
-  it('loads invitations and transfer candidates in one shared Team read, and each admission list on its own', async () => {
+  it('loads transfer candidates in one shared Team read, and invitations and each admission list on their own', async () => {
     const fetchMock = fakeApiFetch((path, request) => {
+      if (request.method === 'GET' && request.url.pathname.endsWith('/invitations')) {
+        return jsonResponse(
+          pageInvitationList(
+            [
+              {
+                id: 1,
+                role: 'editor',
+                preauthEmail: 'tim@wayne.test',
+                expiresAt: '2099-01-01T00:00:00.000Z',
+                createdAt: '2026-01-01T00:00:00.000Z',
+              },
+            ],
+            request.url.searchParams
+          )
+        )
+      }
       if (request.method === 'GET' && path === `/api/v1/companies/${DEFAULT_COMPANY_ID}/team`) {
         return jsonResponse({
           data: withTeamPageFields({
@@ -34,15 +50,6 @@ describe('TeamAccessView reads', () => {
               makeRawMember({ userId: 'selina', role: 'admin', name: 'Selina Kyle' }),
             ],
             resourceCandidates: [],
-            invites: [
-              {
-                id: 1,
-                role: 'editor',
-                preauthEmail: 'tim@wayne.test',
-                expiresAt: '2099-01-01T00:00:00.000Z',
-                createdAt: '2026-01-01T00:00:00.000Z',
-              },
-            ],
           }),
         })
       }
@@ -77,11 +84,13 @@ describe('TeamAccessView reads', () => {
     expect(await screen.findByText('stephanie@wayne.test')).toBeInTheDocument()
     expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
 
-    // One Team read every reader shares, and the first page of each member and admission list.
+    // One Team read every reader shares, and the first page of each member, invitation and
+    // admission list.
     expect(fetchMock.requests.map((req) => `${req.method} ${req.path}`).sort()).toEqual([
       'GET /api/v1/admission/requests?status=pending',
       'GET /api/v1/admission/requests?status=rejected',
       'GET /api/v1/admission/requests?status=revoked',
+      `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/invitations?page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=active&page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=suspended&page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/team`,

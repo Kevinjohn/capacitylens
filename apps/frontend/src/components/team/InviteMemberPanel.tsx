@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { m } from '@/i18n'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
@@ -6,9 +7,14 @@ import type { TeamInvitation } from '@/account/teamAccessApi'
 import { formatInviteExpiryDate } from '@/components/invitations/inviteExpiry'
 import { resolveRoleLabel, resolveRoleSummary } from '@/lib/accessCopy'
 import { FormDialog, SelectField, TextField } from '@/components/common/ui'
+import { ListPagination } from '@/components/common/ListPagination'
+import { ListResultsStatus } from '@/components/common/ListResultsStatus'
+import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSearch'
+import { resolvePageRange } from '@/components/common/listPagination'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldSet } from '@/components/ui/field'
-import { sortInvitationsForPresentation } from './buildMemberDirectoryPresentation'
+import type { InvitationListState } from './useInvitationList'
+import { useShownUntilSettled } from './useShownUntilSettled'
 
 type InviteMemberPanelProps = {
   busy: boolean
@@ -24,7 +30,8 @@ type InviteMemberPanelProps = {
   openInviteDialog(): void
   closeInviteDialog(): void
   submitInvite(): Promise<void>
-  invites: readonly TeamInvitation[]
+  /** The open invitations: the page shown, its search and its controls. */
+  invitations: InvitationListState
   renderedAt: number
   revokeInvite(id: string): Promise<void>
   resendInvite(invitation: TeamInvitation): Promise<void>
@@ -34,7 +41,11 @@ type InviteMemberPanelProps = {
 /** Emails an account invitation with a permitted role, and lists the pending ones. */
 export function InviteMemberPanel(props: InviteMemberPanelProps) {
   return (
-    <section data-testid="invites-section" aria-busy={props.busy} className="flex flex-col gap-4">
+    <section
+      data-testid="invites-section"
+      aria-busy={props.busy || props.invitations.showingPreviousPage}
+      className="flex flex-col gap-4"
+    >
       <InviteHeader onOpen={props.openInviteDialog} />
       {props.inviteDialogOpen && (
         <FormDialog
@@ -61,6 +72,7 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
           {props.error}
         </FieldError>
       )}
+      <ListResultsStatus>{describeInvitationResults(props.invitations)}</ListResultsStatus>
       <OutstandingInvites {...props} />
     </section>
   )
@@ -145,20 +157,99 @@ function resolveInvitationStatus(invitation: TeamInvitation, expired: boolean): 
   return m.settings_invite_suffix_expires({ date: formatInviteExpiryDate(invitation.expiresAt) })
 }
 
-function OutstandingInvites({
-  invites,
+// Describes the page shown, or a search that matched nothing, for the results status region.
+// Empty while the previous page stays on screen, so the same text is announced again once it lands.
+function describeInvitationResults(list: InvitationListState): string {
+  const page = list.data?.page
+  if (!page || list.showingPreviousPage) return ''
+  const { search } = list.query
+  if (search !== '' && page.total === 0) return m.settings_invites_no_matches({ query: search })
+  if (page.total === 0) return ''
+  return m.pagination_showing_range({
+    ...resolvePageRange(page.currentPage, page.total, page.perPage),
+    total: page.total,
+  })
+}
+
+type OutstandingInvitesProps = Pick<
+  InviteMemberPanelProps,
+  'invitations' | 'renderedAt' | 'busy' | 'revokeInvite' | 'resendInvite'
+>
+
+/**
+ * The open invitations with their own search and page footer. Hidden while there are none and no
+ * search, so clearing a search never removes the field that holds focus.
+ */
+function OutstandingInvites(props: OutstandingInvitesProps) {
+  const searchRef = useRef<HTMLInputElement>(null)
+  const list = props.invitations
+  // While a read is pending the total shown is the previous query's, so the list keeps whether it
+  // was shown until the read lands.
+  const shown = useShownUntilSettled(
+    (list.data?.page.total ?? 0) > 0 ||
+      list.query.search !== '' ||
+      list.searchInput !== '' ||
+      list.error !== null,
+    list.showingPreviousPage
+  )
+  if (!shown) return null
+  return (
+    <section data-testid="outstanding-invites" className="flex flex-col gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">
+          {m.settings_invites_outstanding_heading()}
+        </h3>
+        <ListSearchInput
+          value={list.searchInput}
+          onValueChange={list.setSearchInput}
+          label={m.settings_invites_search_label()}
+          placeholder={m.settings_invites_search_placeholder()}
+          inputRef={searchRef}
+        />
+      </header>
+      {/* A failed read keeps the rows it last read. */}
+      {list.error !== null && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-destructive">{list.error}</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => void list.reload()}>
+            {m.settings_members_retry()}
+          </Button>
+        </div>
+      )}
+      <InvitationRows
+        {...props}
+        clearSearch={() => {
+          list.clearSearch()
+          searchRef.current?.focus()
+        }}
+      />
+    </section>
+  )
+}
+
+function InvitationRows({
+  invitations: list,
   renderedAt,
   busy,
   revokeInvite,
   resendInvite,
-}: Pick<
-  InviteMemberPanelProps,
-  'invites' | 'renderedAt' | 'busy' | 'revokeInvite' | 'resendInvite'
->) {
-  if (invites.length === 0) return null
+  clearSearch,
+}: OutstandingInvitesProps & { clearSearch(): void }) {
+  const page = list.data?.page
+  if (!page) return null
+  const { search } = list.query
+  // Totals from the previous search say nothing yet about this one.
+  if (!list.showingPreviousPage && search !== '' && page.total === 0) {
+    return (
+      <ListSearchNoMatches onClear={clearSearch}>
+        {m.settings_invites_no_matches({ query: search })}
+      </ListSearchNoMatches>
+    )
+  }
+  const rows = list.data?.invitations ?? []
+  if (rows.length === 0) return null
   return (
-    <section data-testid="outstanding-invites" className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold text-ink">{m.settings_invites_outstanding_heading()}</h3>
+    <>
       <div className="overflow-x-auto rounded-md border bg-card">
         <table className="w-full text-sm">
           <thead>
@@ -175,7 +266,7 @@ function OutstandingInvites({
             </tr>
           </thead>
           <tbody>
-            {sortInvitationsForPresentation(invites).map((invitation) => {
+            {rows.map((invitation) => {
               const expired = Date.parse(invitation.expiresAt) <= renderedAt
               return (
                 <tr
@@ -226,6 +317,13 @@ function OutstandingInvites({
           </tbody>
         </table>
       </div>
-    </section>
+      <ListPagination
+        currentPage={page.currentPage}
+        total={page.total}
+        pageSize={page.perPage}
+        onPageChange={list.setPage}
+        label={m.settings_invites_pages()}
+      />
+    </>
   )
 }

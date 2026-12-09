@@ -66,6 +66,30 @@ export function pageMemberList(members: readonly PageableMember[], query: URLSea
   }
 }
 
+interface PageableInvitation {
+  preauthEmail: string
+}
+
+/**
+ * Pages `invitations`, given in the order the server sorts them, as the invitations list does: an
+ * email search without case, 25 a page and a page past the end answered with the last page.
+ */
+export function pageInvitationList<Invitation extends PageableInvitation>(
+  invitations: readonly Invitation[],
+  query: URLSearchParams
+) {
+  const search = (query.get('search') ?? '').toLowerCase()
+  const rows = invitations.filter((invitation) =>
+    invitation.preauthEmail.toLowerCase().includes(search)
+  )
+  const lastPage = Math.max(1, Math.ceil(rows.length / MEMBER_PAGE_SIZE))
+  const currentPage = Math.min(Number(query.get('page') ?? '1'), lastPage)
+  return {
+    data: rows.slice((currentPage - 1) * MEMBER_PAGE_SIZE, currentPage * MEMBER_PAGE_SIZE),
+    metadata: { currentPage, perPage: MEMBER_PAGE_SIZE, total: rows.length, lastPage },
+  }
+}
+
 const TEAM_PATH = /\/companies\/[^/]+\/team$/
 
 /**

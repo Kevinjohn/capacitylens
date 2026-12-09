@@ -98,6 +98,20 @@ export const userIdParam = () => vine.string().regex(USER_ID_PATTERN)
 export const positiveIdParam = () =>
   vine.number().withoutDecimals().positive().max(Number.MAX_SAFE_INTEGER)
 
+/**
+ * A paged list's optional search text. Control characters, such as a tab in pasted text, are
+ * searched as spaces; SQLite's LIKE would end a pattern at NUL and match every row.
+ */
+export const listSearch = () =>
+  vine
+    .string()
+    .maxLength(200)
+    .transform((value) => value.replaceAll(/\p{Cc}+/gu, ' ').trim())
+    .optional()
+
+/** A paged list's optional page number; a query string carries strings, so it is converted. */
+export const listPage = () => vine.number().min(1).max(100_000).withoutDecimals().optional()
+
 const accountCommandId = vine.createRule((value, _options, field) => {
   if (!isAccountCommandId(value)) field.report('Invalid operation id.', 'accountCommandId', field)
 })

@@ -1,6 +1,5 @@
 import { inject } from '@adonisjs/core'
 import NotFoundException from '#exceptions/not_found_exception'
-import { InvitationService } from '#services/admission/invitation_service'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
@@ -10,65 +9,48 @@ import {
 } from '#services/membership/member_directory_service'
 
 /** The combined Team & access read for an Owner or Admin. */
-export interface TeamRead extends MemberDirectory {
-  invites: Awaited<ReturnType<InvitationService['listOpenInvitations']>>
-}
+export type TeamRead = MemberDirectory
 
-/** Composes the member directory and open invitations into one read. */
+/** Reads the member directory for the Team & access view. */
 @inject()
 export class TeamService {
   #currentActor: CurrentActorService
   #authorization: AuthorizationService
   #installationCompany: InstallationCompanyService
   #memberDirectory: MemberDirectoryService
-  #companyInvitations: InvitationService
 
   constructor(
     currentActor: CurrentActorService,
     authorization: AuthorizationService,
     installationCompany: InstallationCompanyService,
-    memberDirectory: MemberDirectoryService,
-    companyInvitations: InvitationService
+    memberDirectory: MemberDirectoryService
   ) {
     this.#currentActor = currentActor
     this.#authorization = authorization
     this.#installationCompany = installationCompany
     this.#memberDirectory = memberDirectory
-    this.#companyInvitations = companyInvitations
   }
 
   /**
    * Authorizes the caller for member and invitation management on the installation company and
-   * reads the company-wide member directory and open invitations sequentially across the package
-   * boundaries so SQLite's single-connection pool never sees nested transactions. Members and
-   * admission requests are listed a page at a time by their own lists.
+   * reads the company-wide member directory. Members, open invitations and admission requests are
+   * listed a page at a time by their own lists.
    */
   async read(signIn: RequestSignIn, companyId: string): Promise<TeamRead> {
-    const { actorId, directory } = await this.#currentActor.withActor(
-      signIn,
-      async ({ actor, trx }) => {
-        const authorized = await this.#authorization.assertCompanyPermission(
-          companyId,
-          'members:manage',
-          { actor, trx }
-        )
-        await this.#authorization.assertCompanyPermission(companyId, 'invitations:manage', {
-          actor,
-          trx,
-        })
-        if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
-          throw new NotFoundException('Company not found.')
-        }
-        const memberDirectory = await this.#memberDirectory.read(trx, {
-          companyId,
-          actor: authorized,
-        })
-        return { actorId: authorized.actorId, directory: memberDirectory }
+    return this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
+      const authorized = await this.#authorization.assertCompanyPermission(
+        companyId,
+        'members:manage',
+        { actor, trx }
+      )
+      await this.#authorization.assertCompanyPermission(companyId, 'invitations:manage', {
+        actor,
+        trx,
+      })
+      if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
+        throw new NotFoundException('Company not found.')
       }
-    )
-
-    // Package list operations open their own transactions, so run them outside `withActor`.
-    const invites = await this.#companyInvitations.listOpenInvitations(actorId, companyId)
-    return { ...directory, invites }
+      return this.#memberDirectory.read(trx, { companyId, actor: authorized })
+    })
   }
 }

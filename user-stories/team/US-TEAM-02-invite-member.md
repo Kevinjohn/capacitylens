@@ -55,10 +55,9 @@ flowchart TD
   pending --> reload
   kit -->|Saved and emailed| completed["Show emailed notice; clear the email and close the dialog"]
   kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email and close the dialog"]
-  completed --> patch["Insert returned invitation into shared team cache when healthy and idle, else reload"]
-  patch -->|Fallback| reload["Reload invitations"]
+  completed --> reload["Read every page of the invitations list again"]
   warning --> reload
-  request -->|Unknown outcome| reconcile["Show warning and reconcile directory before inviting again"]
+  request -->|Unknown outcome| reconcile["Show warning, read the invitations list again and reconcile directory before inviting again"]
 ```
 
 **Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L35) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L32) · [invitations_controller.ts](../../apps/backend/app/controllers/invitations_controller.ts#L22) · [invitation_answer_service.ts](../../apps/backend/app/services/admission/invitation_answer_service.ts#L37) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L63) · [account_kit.ts](../../apps/backend/config/account_kit.ts#L81) · [invitation.ts](../../apps/backend/app/validators/invitation.ts#L20) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L380)

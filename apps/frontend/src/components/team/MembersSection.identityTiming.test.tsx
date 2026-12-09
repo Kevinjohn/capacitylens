@@ -12,7 +12,7 @@ import { MembersSection } from './MembersSection'
 import { fakeApiFetch, mockApi, makeRawMember } from '@/test/MembersSectionTestKit'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import { createDeferred } from '@/test/createDeferred'
-import { withTeamPageFields } from '@/test/teamPageFields'
+import { pageInvitationList, withTeamPageFields } from '@/test/teamPageFields'
 function CurrentUser() {
   return <span data-testid="user">{useAuth().user?.id}</span>
 }
@@ -34,9 +34,25 @@ beforeEach(async () => {
   const base = mockApi([], {
     'GET /team': () => {
       directoryReads += 1
-      invitationReads += 1
       if (holdDirectory) return holdDirectory
       return directory()
+    },
+    'GET /invitations': (_url, request) => {
+      invitationReads += 1
+      return jsonResponse(
+        pageInvitationList(
+          [
+            {
+              id: 1,
+              role: 'editor',
+              preauthEmail: 'clark@wayne.test',
+              expiresAt: '2099-01-01T00:00:00.000Z',
+              createdAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+          request.url.searchParams
+        )
+      )
     },
     'POST /api/v1/invitations': () => {
       writes += 1
@@ -94,15 +110,6 @@ function directory() {
       ],
       resourceCandidates: [],
       signInTrackingEnabled: false,
-      invites: [
-        {
-          id: 1,
-          role: 'editor',
-          preauthEmail: 'clark@wayne.test',
-          expiresAt: '2099-01-01T00:00:00.000Z',
-          createdAt: '2026-01-01T00:00:00.000Z',
-        },
-      ],
     }),
   })
 }

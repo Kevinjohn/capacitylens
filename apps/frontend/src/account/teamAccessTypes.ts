@@ -11,7 +11,7 @@ type TeamReadResponse = Route.Response<'api.team.show'>['data']
 /** A company member and the resource-link state shown in team access. */
 export type TeamMember = Route.Response<'api.members.index'>['data'][number]
 
-/** Where one member list's page sits: the page shown, its size and how many members match. */
+/** Where one member or invitation list's page sits: the page shown, its size and how many rows match. */
 export interface MemberPage {
   currentPage: number
   perPage: number
@@ -40,6 +40,18 @@ export interface TeamInvitation {
   createdAt: string
 }
 
+/** One page of the open invitations, as `GET /api/v1/companies/:companyId/invitations` answers it. */
+export interface InvitationList {
+  invitations: TeamInvitation[]
+  page: MemberPage
+}
+
+/** The page and email search of one open invitations read. */
+export interface InvitationListQuery {
+  page: number
+  search: string
+}
+
 /** A signed-in person waiting for an Owner or Admin to approve their access. */
 export interface AdmissionRequest {
   userId: string
@@ -64,7 +76,7 @@ export interface AdmissionRequestList {
   nextCursor: string | null
 }
 
-/** The company-wide Team & access read: everything on the screen except the member lists. */
+/** The company-wide Team & access read: everything on the screen except the paged lists. */
 export type TeamSnapshot = Pick<
   TeamReadResponse,
   | 'viewerRole'
@@ -72,6 +84,4 @@ export type TeamSnapshot = Pick<
   | 'ownershipCandidates'
   | 'signInTrackingEnabled'
   | 'resourceCandidates'
-> & {
-  invites: TeamInvitation[]
-}
+>
