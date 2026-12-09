@@ -10,7 +10,7 @@ next: false
 Set up the kinds of work people are booked to do, such as Wireframes, Build or Admin, and choose
 where each can be used. Only an Editor, Admin or Owner can add or change them.
 
-![Activities grouped into Internal, All projects and Project-specific sections](../screenshots/flows/using_activities_1.png)
+![Activities grouped into Internal, All projects and Project-specific sections, with page navigation under Internal](../screenshots/flows/using_activities_1.png)
 
 Open **Activities**. It groups activities by where they can be used: **Internal activities**,
 **All-projects activities** and **Project-specific activities**, the last listed under their client

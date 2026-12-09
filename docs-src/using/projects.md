@@ -15,7 +15,7 @@ Owner can add or change them.
 
 <span id="clients"></span>
 
-![Clients showing LexCorp and Queen Consolidated](../screenshots/flows/using_clients_1.png)
+![Clients listed by name with colour swatches, a name search and page navigation](../screenshots/flows/using_clients_1.png)
 
 Open **Clients** to see them alphabetically. The built-in **Internal** client appears in the
 project form and Schedule's **Filter by client**. The filter matches Internal projects and
@@ -24,7 +24,7 @@ form hides the colour picker for Internal projects, which use neutral grey.
 
 ## Browse projects
 
-![Projects showing project names with their supporting client names](../screenshots/flows/using_projects_1.png)
+![Projects showing project names with their supporting client names, a name search and page navigation](../screenshots/flows/using_projects_1.png)
 
 Open **Projects** to see them sorted by client, then by project, with the client in grey beside
 each name.
@@ -41,7 +41,7 @@ See [Filter and search](/using/read-the-schedule#filtering-and-searching).
 1. Open **Clients**, select **Add client** and give it a name and colour.
 2. Open **Projects**, select **Add project** and choose its client. Every project needs one.
 
-![The Projects page ordered by client then project, with project names first, client names in grey and an Add project button](../screenshots/flows/projects_by_client.jpg)
+![The Projects page ordered by client then project, with project names first, client names in grey, an Add project button and page navigation](../screenshots/flows/projects_by_client.jpg)
 
 ## Hide a client or project name
 

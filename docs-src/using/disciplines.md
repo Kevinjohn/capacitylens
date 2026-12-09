@@ -10,7 +10,7 @@ next: false
 Create the groups, such as Design or Development, that organise people on Schedule and give their
 rows a shared colour.
 
-![Disciplines showing group names and colour swatches](../screenshots/flows/using_disciplines_1.png)
+![Disciplines showing group names and colour swatches, a name search and page navigation](../screenshots/flows/using_disciplines_1.png)
 
 Create a discipline here, then assign it to people in [Resources](/using/resources#add-a-person).
 The list shows 25 disciplines at a time, with page controls below a longer list, and a search field

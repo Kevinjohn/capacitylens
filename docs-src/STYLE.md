@@ -140,6 +140,7 @@ to make it look substantial.
 - **Screenshots are real.** Every screenshot is captured from the running app, lives in
   `docs-src/screenshots/`, and has alt text describing what it shows. Capture from `pnpm run dev:demo` with fictional data by default; use a disposable native test
   instance for other roles or sign-in states. Never mock up a screenshot. If the UI changes, recapture.
+  For a list's page navigation, capture from `pnpm run dev:demo:capture`, which adds over a page of rows to every list.
 - **Bearer-bearing screens are publication reviewed.** Redact hosts and secret values before
   capture. Sensitive screenshots listed in `screenshots/publication-review.json` are SHA-256
   pinned; after changing one, inspect it at full size for usable credentials before updating its
