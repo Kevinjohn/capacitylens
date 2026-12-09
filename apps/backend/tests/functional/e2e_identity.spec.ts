@@ -57,15 +57,20 @@ else {
     await dbAssert.assertHas('account_admissions', { user_id: pending, invited_role: 'editor' })
 
     for (const userId of [fresh, pending]) {
+      const { approval_decided_at: decidedAt } = await db
+        .from('account_admissions')
+        .where('user_id', userId)
+        .select('approval_decided_at')
+        .firstOrFail()
+      // The decision updates the row: `updated_at` is the decision time.
       await dbAssert.assertHas('account_admissions', {
         user_id: userId,
         invitation_source: 'operator',
         approval_status: 'approved',
         approval_actor_kind: 'operator',
         approval_actor_id: null,
+        updated_at: decidedAt,
       })
-      const row = await db.from('account_admissions').where('user_id', userId).firstOrFail()
-      assert.equal(row.updated_at, row.approval_decided_at, 'the decision updates the row')
       // The package's own reading of the row, so a rule it adds fails here before E2E.
       assert.isTrue(await admission.isAdmitted(userId))
     }
