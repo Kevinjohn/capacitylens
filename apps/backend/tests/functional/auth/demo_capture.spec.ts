@@ -10,27 +10,28 @@ import { disposableDemo, email, password } from '#tests/helpers/auth/disposable_
 
 const companyId = 'a-studio'
 
-/** The number of rows a query matches. */
-async function total(query: ReturnType<typeof db.from>) {
-  const [row] = await query.count('* as total')
-  return Number(row.total)
-}
-
-/** Rows of one company's list section, active or archived, counted as the screens list them. */
-const rows = (table: string, where: Record<string, unknown>, archived: boolean | null = false) =>
-  total(
-    db
-      .from(table)
-      .where({ company_id: companyId, ...where })
-      .if(archived === true, (query) => query.whereNotNull('archived_at'))
-      .if(archived === false, (query) => query.whereNull('archived_at'))
-  )
-
 test.group('disposable demo capture dataset', (group) => {
   group.each.setup(() => freshDatabase())
 
+  /** The number of rows a query matches. */
+  const total = async (query: ReturnType<typeof db.from>) => {
+    const [row] = await query.count('* as total')
+    return Number(row.total)
+  }
+
+  /** Rows of one company's list section, active or archived, counted as the screens list them. */
+  const rows = (table: string, where: Record<string, unknown>, archived: boolean | null = false) =>
+    total(
+      db
+        .from(table)
+        .where({ company_id: companyId, ...where })
+        .if(archived === true, (query) => query.whereNotNull('archived_at'))
+        .if(archived === false, (query) => query.whereNull('archived_at'))
+    )
+
   test('adds more than a page to every paginated list of the seeded demo, once', async ({
     assert,
+    db: dbAssert,
   }) => {
     const capture = await app.container.make(DemoCaptureService)
     await assert.rejects(() => capture.addCaptureDataset(app), /demo seed is missing/)
@@ -124,10 +125,10 @@ test.group('disposable demo capture dataset', (group) => {
       )
     assert.isAtLeast(requesters.length, CAPTURE_ROWS)
     // No sign-in, activation link or member invitation is left behind; only the open invitations.
-    assert.lengthOf(await db.from('account_sessions').select('id'), 0)
-    assert.lengthOf(await db.from('email_verification_tokens').select('id'), 0)
-    assert.lengthOf(await db.from('password_reset_tokens').select('id'), 0)
-    assert.lengthOf(await db.from('account_invitations').select('id'), CAPTURE_ROWS)
+    await dbAssert.assertEmpty('account_sessions')
+    await dbAssert.assertEmpty('email_verification_tokens')
+    await dbAssert.assertEmpty('password_reset_tokens')
+    await dbAssert.assertCount('account_invitations', CAPTURE_ROWS)
     await db.from('companies').where('id', companyId).where('external_enabled', true).firstOrFail()
     await assert.rejects(() => capture.addCaptureDataset(app), /capture rows already exist/)
   })
