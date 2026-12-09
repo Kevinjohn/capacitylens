@@ -646,6 +646,43 @@ test.group('admission and membership completion', (group) => {
     )
   })
 
+  test('an Owner searches one status of the request list by email, a tab searched as a space', async ({
+    client: api,
+    assert,
+  }) => {
+    const ownerUser = await company()
+    for (const email of ['stephanie.brown@wayne.example', 'cassandra.cain@wayne.example']) {
+      const requester = await User.findOrFail(await createIdentity(email, { admitted: false }))
+      await expectStatus(as(requester).post(api.visit('api.admission_requests.store')), 200)
+    }
+    const emails = async (search: string) => {
+      const listed = await as(ownerUser).get(
+        api.visit('api.admission_requests.index').qs({ status: 'pending', search })
+      )
+      listed.assertStatus(200)
+      assert.deepEqual(listed.body().metadata, { nextCursor: null })
+      return listed.body().data.map((item: { email: string }) => item.email)
+    }
+
+    assert.deepEqual(await emails('\tBROWN\t'), ['stephanie.brown@wayne.example'])
+    assert.deepEqual(await emails('\t'), [
+      'stephanie.brown@wayne.example',
+      'cassandra.cain@wayne.example',
+    ])
+    assert.deepEqual(await emails('cassandra\tcain'), [])
+  })
+
+  test('the request list asks for the confirmed address the Team read asks for', async ({
+    client: api,
+  }) => {
+    await company()
+    const adminId = await createIdentity('diana.prince@wayne.example', { verified: false })
+    await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
+    const admin = await User.findOrFail(adminId)
+    await expectStatus(as(admin).get(api.visit('api.team.show', { companyId })), 403)
+    await expectStatus(as(admin).get(api.visit('api.admission_requests.index')), 403)
+  })
+
   test('a caller without admission authority cannot tell which account ids exist', async ({
     client: api,
     assert,

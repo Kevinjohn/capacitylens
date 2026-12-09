@@ -119,7 +119,7 @@ test.group('ordinary authentication request contracts', (group) => {
     assert.equal(session.userId, userId)
   })
 
-  test('admission query validates finite status and scalar cursor but ignores unrelated fields', async ({
+  test('admission query validates finite status, scalar cursor and bounded search but ignores unrelated fields', async ({
     client,
     assert,
   }) => {
@@ -132,6 +132,9 @@ test.group('ordinary authentication request contracts', (group) => {
       { status: 'approved' },
       { status: 'rejected' },
       { status: 'revoked' },
+      { search: 'wayne' },
+      // A tab-only search is no search, never a refusal.
+      { search: '\t' },
       { extra: 'ignored' },
     ]) {
       const response = await signedInAs(
@@ -152,6 +155,8 @@ test.group('ordinary authentication request contracts', (group) => {
       'status[]=pending',
       'cursor[]=x',
       `cursor=${'x'.repeat(513)}`,
+      'search[]=x',
+      `search=${'x'.repeat(201)}`,
     ]) {
       const response = await signedInAs(
         // A raw query string, so the malformed shapes reach the server as written.

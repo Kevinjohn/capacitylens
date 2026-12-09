@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import router from '@adonisjs/core/services/router'
-import type { ApiRequest } from '@japa/api-client'
+import type { ApiRequest, ApiResponse } from '@japa/api-client'
 import type { ParsedNamedMiddleware } from '@adonisjs/core/types/http'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
@@ -61,9 +61,9 @@ test.group('account gate', (group) => {
       'GET,HEAD /api/v1/admission': 'limited',
       'POST /api/v1/admission/requests/:userId/decisions': 'limited',
       'POST /api/v1/admission/requests': 'limited',
-      'GET,HEAD /api/v1/admission/requests': 'limited',
       'POST /api/v1/companies/:companyId/masquerade': 'limited',
       'DELETE /api/v1/masquerade': 'limited',
+      'GET,HEAD /api/v1/admission/requests': 'admitted',
       'POST /api/v1/admission/membership': 'admitted',
       'GET,HEAD /api/v1/companies': 'admitted',
       'POST /api/v1/companies/:companyId/anonymisation': 'admitted',
@@ -174,6 +174,7 @@ test.group('account gate', (group) => {
       client.visit('api.planning.show', { companyId }),
       client.visit('api.companies.index'),
       client.visit('api.company_state.show'),
+      client.visit('api.admission_requests.index'),
     ]) {
       const refused = await get(request)
       refused.assertStatus(403)
@@ -208,9 +209,7 @@ test.group('account gate', (group) => {
     // access, in their own words.
     const ownerRow = await db.from('users').where('email', owner).firstOrFail()
     const ownerId = String(ownerRow.id)
-    const listed = await get(client.visit('api.admission_requests.index'))
-    listed.assertStatus(403)
-    const limited = [listed]
+    const limited: ApiResponse[] = []
     for (const decision of ['approve', 'reject'] as const) {
       limited.push(
         await signedInAs(client.visit('api.admission_decisions.store', { userId: ownerId }), user)

@@ -41,13 +41,22 @@ router
               .resource('requests', controllers.AdmissionRequests)
               .as('admission_requests')
               .apiOnly()
-              .only(['index', 'store'])
-              .use('index', sensitive())
+              .only(['store'])
             router.post('/requests/:userId/decisions', [controllers.AdmissionDecisions, 'store'])
           })
           .use(middleware.auth({ guards: ['web_effective'], access: 'limited' }))
         router
-          .post('/membership', [controllers.Memberships, 'store'])
+          .group(() => {
+            // Listing discloses addresses, so it asks for the confirmed address and admission
+            // the Team & access read always asked for.
+            router
+              .resource('requests', controllers.AdmissionRequests)
+              .as('admission_requests')
+              .apiOnly()
+              .only(['index'])
+              .use('index', sensitive())
+            router.post('/membership', [controllers.Memberships, 'store'])
+          })
           .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
       })
       .prefix('/admission')

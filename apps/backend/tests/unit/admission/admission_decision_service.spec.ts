@@ -36,7 +36,7 @@ test.group('admission decision service', () => {
     }
     const decide = () =>
       service.decide({ actorId: 1, current, userId: '2', decision: 'approve', logger })
-    const list = () => service.listRequests({ actorId: 1, current, limit: 100 })
+    const list = () => service.listRequests({ actorId: 1, current })
 
     raised = new admissionErrors.E_ADMISSION_USER_NOT_FOUND()
     assert.instanceOf(await failureOf(decide), NotFoundException)
@@ -72,7 +72,7 @@ test.group('admission decision service', () => {
     const service = await app.container.make(AdmissionDecisionService)
 
     await service.decide({ actorId: 1, current, userId: '2', decision: 'reject', logger })
-    await service.listRequests({ actorId: 1, current, limit: 100 })
+    await service.listRequests({ actorId: 1, current })
 
     for (const input of inputs) {
       assert.equal(input.actorId, 1)
@@ -82,149 +82,80 @@ test.group('admission decision service', () => {
     assert.lengthOf(inputs, 2)
   })
 
-  test('listAllRequests aggregates pending, rejected and revoked pages and deduplicates mid-scan transitions', async ({
+  test('without a search, one Account Admission page of 25 answers as it is', async ({
     assert,
     cleanup,
   }) => {
-    const calls: { status?: string; cursor?: string }[] = []
+    const inputs: { status?: string; cursor?: string; limit?: number }[] = []
+    // A package page may hold fewer rows than its limit while a cursor still follows.
+    const page = {
+      items: [{ userId: 10, email: 'stephanie.brown@wayne.example' }],
+      nextCursor: 'page-3',
+    }
     const fake = await fakeAdmission(app, {
-      list: async (input: { status?: string; cursor?: string }) => {
-        calls.push({ status: input.status, cursor: input.cursor })
-        if (input.status === 'pending' && !input.cursor) {
-          return {
-            items: [
-              {
-                userId: 10,
-                email: 'stephanie.brown@wayne.example',
-                requestedAt: '2026-12-01T00:00:00.000Z',
-                invitation: { role: 'editor' },
-              },
-              {
-                userId: 11,
-                email: 'jason.todd@wayne.example',
-                requestedAt: '2026-12-01T01:00:00.000Z',
-                invitation: null,
-              },
-            ],
-            nextCursor: 'page-2',
-          }
-        }
-        if (input.status === 'pending' && input.cursor === 'page-2') {
-          return {
-            items: [
-              {
-                userId: 12,
-                email: 'cassandra.cain@wayne.example',
-                requestedAt: '2026-12-01T02:00:00.000Z',
-              },
-            ],
-            nextCursor: null,
-          }
-        }
-        if (input.status === 'rejected') {
-          return {
-            items: [
-              {
-                userId: 11,
-                email: 'jason.todd@wayne.example',
-                requestedAt: '2026-12-01T01:00:00.000Z',
-                invitation: null,
-              },
-            ],
-            nextCursor: null,
-          }
-        }
-        if (input.status === 'revoked') {
-          return {
-            items: [
-              {
-                userId: 13,
-                email: 'duke.thomas@wayne.example',
-                requestedAt: '2026-12-01T03:00:00.000Z',
-                invitation: { role: 'viewer' },
-              },
-            ],
-            nextCursor: null,
-          }
-        }
-        return { items: [], nextCursor: null }
+      list: async (input: { status?: string; cursor?: string; limit?: number }) => {
+        inputs.push({ status: input.status, cursor: input.cursor, limit: input.limit })
+        return page
       },
     } as never)
     cleanup(() => fake.restore())
     const service = await app.container.make(AdmissionDecisionService)
 
-    const requests = await service.listAllRequests({ actorId: 1, current })
+    const answered = await service.listRequests({
+      actorId: 1,
+      current,
+      status: 'rejected',
+      cursor: 'page-2',
+    })
 
-    assert.deepEqual(calls, [
-      { status: 'pending', cursor: undefined },
-      { status: 'pending', cursor: 'page-2' },
-      { status: 'rejected', cursor: undefined },
-      { status: 'revoked', cursor: undefined },
-    ])
-    assert.deepEqual(requests, [
-      {
-        userId: '10',
-        email: 'stephanie.brown@wayne.example',
-        requestedAt: '2026-12-01T00:00:00.000Z',
-        invitedRole: 'editor',
-        approval: 'pending',
-      },
-      {
-        userId: '12',
-        email: 'cassandra.cain@wayne.example',
-        requestedAt: '2026-12-01T02:00:00.000Z',
-        invitedRole: null,
-        approval: 'pending',
-      },
-      {
-        userId: '11',
-        email: 'jason.todd@wayne.example',
-        requestedAt: '2026-12-01T01:00:00.000Z',
-        invitedRole: null,
-        approval: 'rejected',
-      },
-      {
-        userId: '13',
-        email: 'duke.thomas@wayne.example',
-        requestedAt: '2026-12-01T03:00:00.000Z',
-        invitedRole: 'viewer',
-        approval: 'revoked',
-      },
-    ])
+    assert.strictEqual(answered, page)
+    assert.deepEqual(inputs, [{ status: 'rejected', cursor: 'page-2', limit: 25 }])
   })
 
-  test('listAllRequests orders each status by request time, not by the package row order', async ({
+  test('a search keeps matching emails, ignoring case, across package pages until a page of matches', async ({
     assert,
     cleanup,
   }) => {
+    const row = (userId: number, email: string) => ({ userId, email })
+    const pages: Record<string, { items: ReturnType<typeof row>[]; nextCursor: string | null }> = {
+      first: {
+        items: [row(1, 'Kara.Danvers@Catco.example'), row(2, 'jean.grey@xavier.example')],
+        nextCursor: 'p2',
+      },
+      // An empty page with a cursor does not end the listing.
+      p2: { items: [], nextCursor: 'p3' },
+      p3: {
+        items: Array.from({ length: 25 }, (_, index) =>
+          row(10 + index, `kara${index}@catco.example`)
+        ),
+        nextCursor: 'p4',
+      },
+      p4: { items: [row(40, 'kara.zor-el@catco.example')], nextCursor: null },
+    }
+    const cursors: (string | undefined)[] = []
     const fake = await fakeAdmission(app, {
-      list: async (input: { status?: string }) => ({
-        items:
-          input.status === 'rejected'
-            ? [
-                {
-                  userId: 21,
-                  email: 'kara.danvers@example.com',
-                  requestedAt: '2026-12-02T00:00:00.000Z',
-                },
-                {
-                  userId: 22,
-                  email: 'jean.grey@example.com',
-                  requestedAt: '2026-12-01T00:00:00.000Z',
-                },
-              ]
-            : [],
-        nextCursor: null,
-      }),
+      list: async (input: { cursor?: string; limit?: number }) => {
+        assert.equal(input.limit, 25)
+        cursors.push(input.cursor)
+        return pages[input.cursor ?? 'first']
+      },
     } as never)
     cleanup(() => fake.restore())
     const service = await app.container.make(AdmissionDecisionService)
 
-    const requests = await service.listAllRequests({ actorId: 1, current })
+    const filled = await service.listRequests({ actorId: 1, current, search: 'KARA' })
+    assert.deepEqual(cursors, [undefined, 'p2', 'p3'])
+    assert.lengthOf(filled.items, 26)
+    assert.equal(filled.items[0]?.email, 'Kara.Danvers@Catco.example')
+    assert.equal(filled.nextCursor, 'p4')
 
+    cursors.length = 0
+    const sparse = await service.listRequests({ actorId: 1, current, search: 'grey' })
+    assert.deepEqual(cursors, [undefined, 'p2', 'p3', 'p4'])
     assert.deepEqual(
-      requests.map((request) => request.userId),
-      ['22', '21']
+      sparse.items.map((item) => item.userId),
+      [2]
     )
+    assert.isNull(sparse.nextCursor)
   })
 })
