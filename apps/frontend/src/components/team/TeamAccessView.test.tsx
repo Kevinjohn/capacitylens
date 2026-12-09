@@ -11,7 +11,6 @@ import type { AdmissionRequest } from '@/account/teamAccessApi'
 import { TeamAccessView } from './TeamAccessView'
 import { useStore } from '@/store/useStore'
 import { permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
-import { makeTeamPageFields } from '@/test/teamPageFields'
 
 vi.mock('./MembersSection', () => ({
   MembersSection: () => <div data-testid="member-management">Member controls</div>,
@@ -234,30 +233,16 @@ describe('TeamAccessView member management', () => {
           failDecision = reject
         }
       )
+      let shown = oldRequest
       const list = vi
-        .spyOn(teamAccessApi, 'getTeam')
-        .mockResolvedValueOnce({
+        .spyOn(teamAccessApi, 'listAdmissionRequests')
+        .mockImplementation(async ({ status }) => ({
           kind: 'ok',
           status: 200,
-          value: {
-            ...makeTeamPageFields([]),
-            signInTrackingEnabled: false,
-            resourceCandidates: [],
-            invites: [],
-            admissionRequests: [oldRequest],
-          },
-        })
-        .mockResolvedValue({
-          kind: 'ok',
-          status: 200,
-          value: {
-            ...makeTeamPageFields([]),
-            signInTrackingEnabled: false,
-            resourceCandidates: [],
-            invites: [],
-            admissionRequests: [successorRequest],
-          },
-        })
+          value: { requests: status === 'pending' ? [shown] : [], nextCursor: null },
+        }))
+      const pendingReads = () =>
+        list.mock.calls.filter(([query]) => query.status === 'pending').length
       const decide = vi
         .spyOn(teamAccessApi, 'decideAdmission')
         .mockReturnValueOnce(oldDecision)
@@ -267,7 +252,8 @@ describe('TeamAccessView member management', () => {
       const view = renderView({ role: 'admin' })
       await screen.findByText(oldRequest.email)
       fireEvent.click(screen.getByTestId('admission-approve'))
-      const listingCountBeforeContextChange = list.mock.calls.length
+      const listingCountBeforeContextChange = pendingReads()
+      shown = successorRequest
 
       if (changedContext === 'user') {
         view.rerender(
@@ -283,7 +269,7 @@ describe('TeamAccessView member management', () => {
         act(() => useStore.setState({ activeCompanyId: 'a-loft' }))
       }
 
-      await waitFor(() => expect(list).toHaveBeenCalledTimes(listingCountBeforeContextChange + 1))
+      await waitFor(() => expect(pendingReads()).toBe(listingCountBeforeContextChange + 1))
       const successorListingCount = listingCountBeforeContextChange + 1
       expect(await screen.findByText(successorRequest.email)).toBeInTheDocument()
 
@@ -295,7 +281,7 @@ describe('TeamAccessView member management', () => {
         }
       })
 
-      expect(list).toHaveBeenCalledTimes(successorListingCount)
+      expect(pendingReads()).toBe(successorListingCount)
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       expect(warn).not.toHaveBeenCalled()
       expect(screen.getByText(successorRequest.email)).toBeInTheDocument()
@@ -304,7 +290,7 @@ describe('TeamAccessView member management', () => {
       fireEvent.click(screen.getByTestId('admission-approve'))
       expect(await screen.findByRole('alert')).toHaveTextContent('Approval is unavailable.')
       expect(decide).toHaveBeenCalledTimes(decisionCountBeforeCurrentAction + 1)
-      expect(list).toHaveBeenCalledTimes(successorListingCount + 1)
+      await waitFor(() => expect(pendingReads()).toBe(successorListingCount + 1))
     }
   )
 })

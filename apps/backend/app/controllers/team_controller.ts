@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { TeamService } from '#services/membership/team_service'
 import { showTeamValidator } from '#validators/team'
 
-/** Returns the company-wide member directory, open invitations and admission requests in one read. */
+/** Returns the company-wide member directory and open invitations in one read. */
 @inject()
 export default class TeamController {
   #team: TeamService

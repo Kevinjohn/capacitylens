@@ -105,7 +105,6 @@ export function mockApi(
               label: resource.name ?? resource.jobTitle,
             })),
           invites: [],
-          admissionRequests: [],
         }),
       })
     },
@@ -165,7 +164,6 @@ export function makeSignInTrackingApi(): ApiFetchMock {
           })),
           resourceCandidates: [],
           invites: [],
-          admissionRequests: [],
         }),
       })
     }

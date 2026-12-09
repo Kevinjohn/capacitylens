@@ -9,7 +9,9 @@ import { readApiFailure } from '@/api/productHttpError'
 import { readOperationResult, readResult } from './accessResult'
 import type { TeamAccessResult } from './accessResult'
 import type {
+  AdmissionListQuery,
   AdmissionRequest,
+  AdmissionRequestList,
   MemberList,
   MemberListQuery,
   MemberPage,
@@ -25,6 +27,8 @@ export type {
   MemberListQuery,
   TeamInvitation,
   AdmissionRequest,
+  AdmissionListQuery,
+  AdmissionRequestList,
   TeamSnapshot,
 } from './teamAccessTypes'
 export type { OwnershipTransferReceipt } from '@capacitylens/shared/account/types'
@@ -56,12 +60,20 @@ function toMemberPage(metadata: MemberListMetadata): MemberPage {
   return { currentPage, perPage, total }
 }
 
+type AdmissionListMetadata = Route.Response<'api.admission_requests.index'>['metadata']
+
+// The admission request list always pages by cursor; offset metadata here would be a server defect.
+function toNextCursor(metadata: AdmissionListMetadata): string | null {
+  if (!('nextCursor' in metadata)) throw new Error('The admission list answered without a cursor.')
+  return metadata.nextCursor
+}
+
 /**
  * Typed requests for team and access administration. Each write takes the `mutateAsync` of its
  * route's `useMutation(api.<route>.mutationOptions())` and reads the answer.
  */
 export const teamAccessApi = {
-  /** Reads the company-wide Team & access state: invitations, admission requests and the rest. */
+  /** Reads the company-wide Team & access state: invitations and the rest. */
   async getTeam(companyId: string, signal?: AbortSignal): Promise<TeamAccessResult<TeamSnapshot>> {
     const result = await requestApi('api.team.show', {
       params: { companyId },
@@ -74,13 +86,27 @@ export const teamAccessApi = {
       signInTrackingEnabled: data.signInTrackingEnabled,
       resourceCandidates: data.resourceCandidates,
       invites: data.invites.flatMap(toInvitation),
-      admissionRequests: data.admissionRequests.map((item): AdmissionRequest => ({
+    }))
+  },
+
+  /** Reads one page of the admission requests with `status`, matching `search` when it is set. */
+  async listAdmissionRequests(
+    query: AdmissionListQuery,
+    signal?: AbortSignal
+  ): Promise<TeamAccessResult<AdmissionRequestList>> {
+    const result = await requestApi('api.admission_requests.index', {
+      query,
+      ...withSignal(signal),
+    })
+    return readResult(result, ({ data, metadata }) => ({
+      requests: data.map((item): AdmissionRequest => ({
         userId: String(item.userId),
         email: item.email,
         requestedAt: item.requestedAt,
-        invitedRole: item.invitedRole,
-        approval: item.approval,
+        invitedRole: item.invitation?.role ?? null,
+        approval: query.status,
       })),
+      nextCursor: toNextCursor(metadata),
     }))
   },
 

@@ -115,7 +115,6 @@ describe('MembersSection — invite mint', () => {
                 createdAt: '2026-07-17T00:00:00.000Z',
               },
             ],
-            admissionRequests: [],
           }),
         }),
     })
@@ -151,7 +150,6 @@ describe('MembersSection — invite mint', () => {
                 createdAt: '2026-07-17T00:00:00.000Z',
               },
             ],
-            admissionRequests: [],
           }),
         }),
     })
@@ -191,7 +189,6 @@ describe('MembersSection — invite mint', () => {
                 signInTrackingEnabled: false,
                 resourceCandidates: [],
                 invites: [existingInvite],
-                admissionRequests: [],
               },
             })
           : jsonResponse({ errors: [{ message: 'Invite reload failed.' }] }, 503)
@@ -231,7 +228,6 @@ describe('MembersSection — invite mint', () => {
             signInTrackingEnabled: false,
             resourceCandidates: [],
             invites: [],
-            admissionRequests: [],
           }),
         })
       }
@@ -467,7 +463,6 @@ describe('MembersSection — invite mint', () => {
                 signInTrackingEnabled: false,
                 resourceCandidates: [],
                 invites: [invite],
-                admissionRequests: [],
               },
             })
           },
@@ -508,7 +503,6 @@ describe('MembersSection — invite mint', () => {
               signInTrackingEnabled: false,
               resourceCandidates: [],
               invites: [invite],
-              admissionRequests: [],
             },
           })
         },

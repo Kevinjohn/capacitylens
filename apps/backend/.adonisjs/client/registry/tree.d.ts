@@ -125,8 +125,8 @@ export interface ApiDefinition {
       show: typeof routes['api.admission.show']
     }
     admissionRequests: {
-      index: typeof routes['api.admission_requests.index']
       store: typeof routes['api.admission_requests.store']
+      index: typeof routes['api.admission_requests.index']
     }
     admissionDecisions: {
       store: typeof routes['api.admission_decisions.store']

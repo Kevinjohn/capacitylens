@@ -51,9 +51,9 @@ export type ScannedRoutes = {
     'api.invitation_links.show': { paramsTuple?: []; params?: {} }
     'api.invitation_acceptances.store': { paramsTuple?: []; params?: {} }
     'api.admission.show': { paramsTuple?: []; params?: {} }
-    'api.admission_requests.index': { paramsTuple?: []; params?: {} }
     'api.admission_requests.store': { paramsTuple?: []; params?: {} }
     'api.admission_decisions.store': { paramsTuple: [ParamValue]; params: {'userId': ParamValue} }
+    'api.admission_requests.index': { paramsTuple?: []; params?: {} }
     'api.memberships.store': { paramsTuple?: []; params?: {} }
     'api.member_resource_link.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
     'api.member_resource_link.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }

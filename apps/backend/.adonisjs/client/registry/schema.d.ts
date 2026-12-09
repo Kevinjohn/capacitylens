@@ -619,19 +619,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['show']>>>
     }
   }
-  'api.admission_requests.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/api/v1/admission/requests'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/admission').admissionQueryValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
-    }
-  }
   'api.admission_requests.store': {
     methods: ["POST"]
     pattern: '/api/v1/admission/requests'
@@ -656,6 +643,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
+    }
+  }
+  'api.admission_requests.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/admission/requests'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/admission').admissionQueryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
     }
   }
   'api.memberships.store': {

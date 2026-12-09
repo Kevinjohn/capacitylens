@@ -46,24 +46,6 @@ export const ADMISSION_QUEUE_STATUSES = Object.freeze(['pending', 'rejected', 'r
 /** An admission queue status; see {@link ADMISSION_QUEUE_STATUSES}. */
 export type AdmissionQueueStatus = (typeof ADMISSION_QUEUE_STATUSES)[number]
 
-/**
- * Orders admission queue entries by status in {@link ADMISSION_QUEUE_STATUSES} order, then oldest
- * request first (no request time first), then user id. Server and browser cache patches share it,
- * so a patched queue matches the next read. Pure.
- */
-export function compareAdmissionQueueEntries(
-  a: { approval: AdmissionQueueStatus; requestedAt: string | null; userId: string },
-  b: { approval: AdmissionQueueStatus; requestedAt: string | null; userId: string }
-): number {
-  const byStatus =
-    ADMISSION_QUEUE_STATUSES.indexOf(a.approval) - ADMISSION_QUEUE_STATUSES.indexOf(b.approval)
-  if (byStatus !== 0) return byStatus
-  const aRequested = a.requestedAt ?? ''
-  const bRequested = b.requestedAt ?? ''
-  if (aRequested !== bRequested) return aRequested < bRequested ? -1 : 1
-  return a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0
-}
-
 /** Roles an invitation may grant. Ownership moves only through an ownership transfer. */
 export type InvitationRole = Exclude<Role, 'owner'>
 

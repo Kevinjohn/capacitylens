@@ -1,33 +1,64 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
-import { compareAdmissionQueueEntries, isRole } from '@capacitylens/shared/account/types'
+import { isRole } from '@capacitylens/shared/account/types'
+import type { AdmissionQueueStatus } from '@capacitylens/shared/account/types'
 import { m } from '@/i18n'
 import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
 import type { AdmissionRequest } from '@/account/teamAccessApi'
 import { resolveRoleLabel } from '@/lib/accessCopy'
+import { CursorListPagination } from '@/components/common/ListPagination'
+import { ListResultsStatus } from '@/components/common/ListResultsStatus'
+import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSearch'
+import { useListSearch } from '@/components/common/useListSearch'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useStore } from '@/store/useStore'
-import { applyTeamSnapshotPatch, memberListsQueryKey, teamQueryOptions } from './useTeamDirectory'
+import { useAdmissionList } from './useAdmissionList'
+import type { AdmissionListState } from './useAdmissionList'
+import { admissionListsQueryKey, memberListsQueryKey, teamQueryKey } from './useTeamDirectory'
+
+// Copy for each admission request list, resolved at render so it follows the active locale.
+const ADMISSION_LIST_COPY = {
+  pending: {
+    heading: () => m.settings_admission_pending_heading(),
+    pages: () => m.settings_admission_pages_pending(),
+  },
+  rejected: {
+    heading: () => m.settings_admission_declined(),
+    pages: () => m.settings_admission_pages_rejected(),
+  },
+  revoked: {
+    heading: () => m.settings_admission_revoked(),
+    pages: () => m.settings_admission_pages_revoked(),
+  },
+} satisfies Record<AdmissionQueueStatus, unknown>
 
 /**
- * Lists people waiting for admission and lets an Owner or Admin approve or decline each one. Declined
- * and revoked people stay listed so a mistaken decision can be reversed.
+ * Lists people waiting for admission, a page per status, and lets an Owner or Admin approve or
+ * decline each one. Declined and revoked people stay listed so a mistaken decision can be reversed.
  */
 export function AdmissionRequestsPanel({ companyId }: { companyId: string | null }) {
   const scope = useQueryScope()
   const queryClient = useQueryClient()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
-  const options = teamQueryOptions(scope, companyId, companyId !== null && !masqueradeActive)
-  const queryKey = options.queryKey
+  const enabled = companyId !== null && !masqueradeActive
+  const [search, setSearch] = useState('')
+  const searchField = useListSearch({ committed: search, commit: setSearch })
+  const searchRef = useRef<HTMLInputElement>(null)
+  const lists = [
+    useAdmissionList('pending', search, enabled),
+    useAdmissionList('rejected', search, enabled),
+    useAdmissionList('revoked', search, enabled),
+  ]
+  // Approval may grant a new company membership, so the team and the member lists are read again too.
   const refresh = () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey, exact: true }),
+      queryClient.invalidateQueries({ queryKey: admissionListsQueryKey(scope) }),
+      queryClient.invalidateQueries({ queryKey: teamQueryKey(scope, companyId), exact: true }),
       queryClient.invalidateQueries({ queryKey: memberListsQueryKey(scope) }),
     ])
-  const query = useQuery(options)
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
   const [busy, setBusy] = useState(false)
   // A retired panel must not surface a late decision outcome in a successor context.
@@ -40,13 +71,20 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   }, [])
   const [error, setError] = useState<string | null>(null)
   // A query that held data keeps its error while it refetches, so a retry checks `isFetching`.
-  const listing = query.isError
-    ? query.isFetching
-      ? ({ kind: 'loading' } as const)
-      : ({ kind: 'failed' } as const)
-    : query.data
-      ? ({ kind: 'ready', requests: query.data.admissionRequests } as const)
-      : ({ kind: 'loading' } as const)
+  const listing = lists.some((list) => list.read.isError && !list.read.isFetching)
+    ? 'failed'
+    : lists.every((list) => list.read.isSuccess)
+      ? 'ready'
+      : 'loading'
+  // Rows from the previous page or search say nothing yet about this one.
+  const settled = lists.every((list) => !list.showingPreviousPage)
+  const rowCount = lists.reduce((count, list) => count + list.requests.length, 0)
+  const noMatches = listing === 'ready' && settled && search !== '' && rowCount === 0
+  const showSearch = rowCount > 0 || search !== '' || searchField.input !== '' || !settled
+  const clearSearch = () => {
+    searchField.clear()
+    searchRef.current?.focus()
+  }
 
   const decide = async (request: AdmissionRequest, decision: 'approve' | 'reject') => {
     setBusy(true)
@@ -60,21 +98,7 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
       if (!live.current) return
       if (result.kind !== 'ok') {
         setError(resolveRefusalMessage(result, m.settings_admission_failed()))
-        await refresh()
-        return
       }
-      if (decision === 'reject') {
-        // Declining keeps the person out of the member list; update the cached queue in place.
-        const patched = applyTeamSnapshotPatch(queryClient, queryKey, (current) => ({
-          ...current,
-          admissionRequests: [
-            ...current.admissionRequests.filter((item) => item.userId !== request.userId),
-            { ...request, approval: 'rejected' as const },
-          ].sort(compareAdmissionQueueEntries),
-        }))
-        if (patched) return
-      }
-      // Approval may grant a new company membership, so refresh the team and the member lists.
       await refresh()
     } catch (failure) {
       if (!live.current) return
@@ -86,84 +110,61 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   }
 
   return (
-    <Card data-testid="admission-requests" aria-busy={busy || listing.kind === 'loading'}>
+    <Card data-testid="admission-requests" aria-busy={busy || listing === 'loading' || !settled}>
       <CardHeader>
         <CardTitle>
           <h2>{m.settings_admission_heading()}</h2>
         </CardTitle>
-        {listing.kind === 'ready' && listing.requests.length > 0 && (
+        {listing === 'ready' && rowCount > 0 && (
           <CardDescription>{m.settings_admission_intro()}</CardDescription>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
-        {listing.kind === 'loading' && (
+      <CardContent className="flex flex-col gap-4">
+        {showSearch && (
+          <ListSearchInput
+            value={searchField.input}
+            onValueChange={searchField.setInput}
+            label={m.settings_admission_search_label()}
+            placeholder={m.settings_admission_search_placeholder()}
+            inputRef={searchRef}
+          />
+        )}
+        <ListResultsStatus>
+          {noMatches ? m.settings_admission_no_matches({ query: search }) : ''}
+        </ListResultsStatus>
+        {listing === 'loading' && (
           <p role="status" className="text-sm text-muted-foreground">
             {m.settings_admission_loading()}
           </p>
         )}
-        {listing.kind === 'failed' && (
+        {listing === 'failed' && (
           <div className="flex flex-wrap items-center gap-2">
             <p role="alert" className="text-sm text-danger">
               {m.settings_admission_load_failed()}
             </p>
-            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                for (const list of lists) if (list.read.isError) void list.read.refetch()
+              }}
+            >
               {m.settings_admission_retry()}
             </Button>
           </div>
         )}
-        {listing.kind === 'ready' && listing.requests.length === 0 && (
+        {listing === 'ready' && settled && search === '' && rowCount === 0 && (
           <p className="text-sm text-muted-foreground">{m.settings_admission_empty()}</p>
         )}
-        {listing.kind === 'ready' && listing.requests.length > 0 && (
-          <ul className="flex flex-col divide-y rounded-md border">
-            {listing.requests.map((request) => (
-              <li
-                key={request.userId}
-                data-testid="admission-request"
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
-              >
-                <div className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm text-ink">{request.email}</span>
-                  {request.invitedRole && isRole(request.invitedRole) && (
-                    <span className="text-xs text-muted-foreground">
-                      {m.settings_admission_role({ role: resolveRoleLabel(request.invitedRole) })}
-                    </span>
-                  )}
-                  {request.approval !== 'pending' && (
-                    <span className="text-xs text-muted-foreground" data-testid="admission-decided">
-                      {request.approval === 'rejected'
-                        ? m.settings_admission_declined()
-                        : m.settings_admission_revoked()}
-                    </span>
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    data-testid="admission-approve"
-                    aria-label={m.settings_admission_approve_aria({ email: request.email })}
-                    disabled={busy}
-                    onClick={() => void decide(request, 'approve')}
-                  >
-                    {m.settings_admission_approve()}
-                  </Button>
-                  {request.approval === 'pending' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      data-testid="admission-reject"
-                      aria-label={m.settings_admission_reject_aria({ email: request.email })}
-                      disabled={busy}
-                      onClick={() => void decide(request, 'reject')}
-                    >
-                      {m.settings_admission_reject()}
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+        {noMatches && (
+          <ListSearchNoMatches onClear={clearSearch}>
+            {m.settings_admission_no_matches({ query: search })}
+          </ListSearchNoMatches>
         )}
+        {listing === 'ready' &&
+          lists.map((list) => (
+            <AdmissionList key={list.status} list={list} busy={busy} decide={decide} />
+          ))}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -171,5 +172,73 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** One status's requests under its heading, with Previous and Next when it has more pages. */
+function AdmissionList({
+  list,
+  busy,
+  decide,
+}: {
+  list: AdmissionListState
+  busy: boolean
+  decide(request: AdmissionRequest, decision: 'approve' | 'reject'): Promise<void>
+}) {
+  if (list.requests.length === 0 && !list.hasPrevious) return null
+  const copy = ADMISSION_LIST_COPY[list.status]
+  return (
+    <section data-testid={`admission-list-${list.status}`} className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">{copy.heading()}</h3>
+      <ul className="flex flex-col divide-y rounded-md border">
+        {list.requests.map((request) => (
+          <li
+            key={request.userId}
+            data-testid="admission-request"
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+          >
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm text-ink">{request.email}</span>
+              {request.invitedRole && isRole(request.invitedRole) && (
+                <span className="text-xs text-muted-foreground">
+                  {m.settings_admission_role({ role: resolveRoleLabel(request.invitedRole) })}
+                </span>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                data-testid="admission-approve"
+                aria-label={m.settings_admission_approve_aria({ email: request.email })}
+                disabled={busy}
+                onClick={() => void decide(request, 'approve')}
+              >
+                {m.settings_admission_approve()}
+              </Button>
+              {request.approval === 'pending' && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  data-testid="admission-reject"
+                  aria-label={m.settings_admission_reject_aria({ email: request.email })}
+                  disabled={busy}
+                  onClick={() => void decide(request, 'reject')}
+                >
+                  {m.settings_admission_reject()}
+                </Button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <CursorListPagination
+        shown={list.requests.length}
+        hasPrevious={list.hasPrevious}
+        hasNext={list.hasNext}
+        onPrevious={list.showPrevious}
+        onNext={list.showNext}
+        label={copy.pages()}
+      />
+    </section>
   )
 }

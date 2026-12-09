@@ -112,7 +112,6 @@ describe('useMemberInvites', () => {
       signInTrackingEnabled: false,
       resourceCandidates: [],
       invites: [],
-      admissionRequests: [],
     }
     const applyTeamPatch = vi.fn((updater: (current: TeamSnapshot) => TeamSnapshot) => {
       snapshot = updater(snapshot)
@@ -169,7 +168,6 @@ describe('useMemberInvites', () => {
       signInTrackingEnabled: false,
       resourceCandidates: [],
       invites: [expired, other],
-      admissionRequests: [],
     }
     const applyTeamPatch = vi.fn((updater: (current: TeamSnapshot) => TeamSnapshot) => {
       snapshot = updater(snapshot)

@@ -59,7 +59,6 @@ describe('MembersSection — self-gate', () => {
             signInTrackingEnabled: false,
             resourceCandidates: [],
             invites: [],
-            admissionRequests: [],
           }),
         })
       }
@@ -94,7 +93,6 @@ describe('MembersSection — self-gate', () => {
             signInTrackingEnabled: false,
             resourceCandidates: [],
             invites: [],
-            admissionRequests: [],
           }),
         })
       )
@@ -152,7 +150,6 @@ describe('MembersSection — self-gate', () => {
                   ]),
                   resourceCandidates: [],
                   invites: [],
-                  admissionRequests: [],
                 },
               })
             : jsonResponse({}, 503)
@@ -247,7 +244,6 @@ describe('MembersSection — directory error retention', () => {
               ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
               resourceCandidates: [],
               invites: [],
-              admissionRequests: [],
             },
           })
         }
@@ -298,7 +294,6 @@ describe('MembersSection — directory error retention', () => {
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
                   invites: [],
-                  admissionRequests: [],
                 },
               })
             : jsonResponse({ errors: [{ message: 'Forbidden' }] }, 403)
@@ -352,7 +347,6 @@ describe('MembersSection — transient directory state', () => {
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
                   invites: [],
-                  admissionRequests: [],
                 },
               })
             : jsonResponse({ errors: [{ message: 'Unavailable' }] }, 503)

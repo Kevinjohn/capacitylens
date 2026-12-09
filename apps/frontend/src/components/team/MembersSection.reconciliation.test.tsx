@@ -62,7 +62,6 @@ describe('MembersSection — mutation failure reconciliation', () => {
                   signInTrackingEnabled: false,
                   resourceCandidates: [],
                   invites: [],
-                  admissionRequests: [],
                 },
               }),
       })
@@ -113,7 +112,6 @@ describe('MembersSection — mutation failure reconciliation', () => {
               signInTrackingEnabled: false,
               resourceCandidates: [],
               invites: [],
-              admissionRequests: [],
             },
           })
         },
@@ -155,7 +153,6 @@ describe('MembersSection — mutation failure reconciliation', () => {
                 signInTrackingEnabled: false,
                 resourceCandidates: [],
                 invites: [],
-                admissionRequests: [],
               },
             })
           },

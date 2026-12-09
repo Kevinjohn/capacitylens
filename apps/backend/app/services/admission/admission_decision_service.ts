@@ -9,12 +9,8 @@ import {
   type AdmissionActorInput,
   type AdmissionApprovalStatus,
 } from '@kevinjohn/adonisjs-account-admission'
+import type { AdmissionPage } from '@kevinjohn/adonisjs-account-admission/types'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
-import {
-  ADMISSION_QUEUE_STATUSES,
-  compareAdmissionQueueEntries,
-  type AdmissionQueueStatus,
-} from '@capacitylens/shared/account/types'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
@@ -37,14 +33,8 @@ function asProductRefusal(error: unknown) {
   return error
 }
 
-/** A projected admission queue entry returned by the combined Team & access read. */
-export interface TeamAdmissionRequest {
-  userId: string
-  email: string
-  requestedAt: string | null
-  invitedRole: string | null
-  approval: AdmissionQueueStatus
-}
+/** Rows on one page of an admission request list, as on every management list. */
+export const ADMISSION_PAGE_SIZE = 25
 
 /** Owner and Admin admission decisions and the queue they decide, applied through Account Admission. */
 @inject()
@@ -122,58 +112,42 @@ export class AdmissionDecisionService {
     }
   }
 
-  /** One page of the admission requests the actor may decide. */
+  /**
+   * One page of the admission requests the actor may decide, oldest first, with the cursor for the
+   * next page or null. A search keeps the requests whose email contains it, ignoring case, and reads
+   * Account Admission's pages until they hold a page of matches or the listing ends, because Account
+   * Admission cannot search. A searched page can therefore hold fewer requests than a page, or up to
+   * one package page more.
+   */
   async listRequests(input: {
     actorId: string | number
-    /** The caller's sign-in, rechecked live inside the listing. */
+    /** The caller's sign-in, rechecked live inside each package page read. */
     current: CurrentAccountInput
     status?: AdmissionApprovalStatus
     cursor?: string
-    limit: number
-  }) {
-    const { actorId, current, ...query } = input
+    search?: string
+  }): Promise<AdmissionPage> {
+    const { actorId, current, status } = input
+    const search = input.search?.toLowerCase()
+    const readPage = (cursor: string | undefined) =>
+      admission.list({
+        status,
+        cursor,
+        limit: ADMISSION_PAGE_SIZE,
+        ...this.#liveCredential(actorId, current),
+      })
+    const items: AdmissionPage['items'] = []
+    let cursor = input.cursor
     try {
-      return await admission.list({ ...query, ...this.#liveCredential(actorId, current) })
+      if (!search) return await readPage(cursor)
+      do {
+        const page = await readPage(cursor)
+        items.push(...page.items.filter((item) => item.email.toLowerCase().includes(search)))
+        cursor = page.nextCursor ?? undefined
+      } while (cursor && items.length < ADMISSION_PAGE_SIZE)
     } catch (error) {
       throw asProductRefusal(error)
     }
-  }
-
-  /**
-   * Every pending, declined and revoked admission request, in the shared queue order so a
-   * browser cache patch can place a decided request where the next read will.
-   */
-  async listAllRequests(input: {
-    actorId: string | number
-    /** The caller's sign-in, rechecked live inside each page read. */
-    current: CurrentAccountInput
-  }): Promise<TeamAdmissionRequest[]> {
-    const requestsByUserId = new Map<string, TeamAdmissionRequest>()
-    for (const status of ADMISSION_QUEUE_STATUSES) {
-      let cursor: string | undefined
-      do {
-        const page = await this.listRequests({
-          actorId: input.actorId,
-          current: input.current,
-          status,
-          cursor,
-          limit: 100,
-        })
-        for (const item of page.items) {
-          const userId = String(item.userId)
-          // Keep one entry per user if a concurrent decision moves a row between status scans.
-          requestsByUserId.delete(userId)
-          requestsByUserId.set(userId, {
-            userId,
-            email: item.email,
-            requestedAt: item.requestedAt,
-            invitedRole: item.invitation?.role ?? null,
-            approval: status,
-          })
-        }
-        cursor = page.nextCursor ?? undefined
-      } while (cursor)
-    }
-    return [...requestsByUserId.values()].sort(compareAdmissionQueueEntries)
+    return { items, nextCursor: cursor ?? null }
   }
 }

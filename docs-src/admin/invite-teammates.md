@@ -59,9 +59,10 @@ invited role, or Viewer, and they appear under **Members** straight away, so you
 role or link them to a Resource. They see the result the next time they select **Check again**.
 Approval does not restore a suspended membership; use **Restore membership** instead. Nobody can reach company data before an Owner or Admin invites or approves them.
 
-A declined person stays in the list, marked **Declined**, so you can still select **Approve** if
-you declined by mistake. A person whose earlier approval was withdrawn is marked **Needs
-re-approval**.
+A declined person moves to **Declined**, so you can still select **Approve** if you declined by
+mistake. A person whose earlier approval was withdrawn is listed under **Needs re-approval**. Each
+list shows 25 people at a time, with **Previous** and **Next** when there are more. To find someone,
+type part of their email address in the search field.
 
 ## Revoke an invitation
 

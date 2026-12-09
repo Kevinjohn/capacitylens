@@ -23,7 +23,7 @@ afterEach(() => {
 })
 
 describe('TeamAccessView reads', () => {
-  it('loads invitations, admission requests and transfer candidates in one shared Team read', async () => {
+  it('loads invitations and transfer candidates in one shared Team read, and each admission list on its own', async () => {
     const fetchMock = fakeApiFetch((path, request) => {
       if (request.method === 'GET' && path === `/api/v1/companies/${DEFAULT_COMPANY_ID}/team`) {
         return jsonResponse({
@@ -43,16 +43,16 @@ describe('TeamAccessView reads', () => {
                 createdAt: '2026-01-01T00:00:00.000Z',
               },
             ],
-            admissionRequests: [
-              {
-                userId: 'stephanie',
-                email: 'stephanie@wayne.test',
-                requestedAt: null,
-                invitedRole: 'viewer',
-                approval: 'pending',
-              },
-            ],
           }),
+        })
+      }
+      if (request.method === 'GET' && request.url.pathname === '/api/v1/admission/requests') {
+        const pending = request.url.searchParams.get('status') === 'pending'
+        return jsonResponse({
+          data: pending
+            ? [{ userId: 'stephanie', email: 'stephanie@wayne.test', requestedAt: null }]
+            : [],
+          metadata: { nextCursor: null },
         })
       }
       throw new Error(`Unexpected request: ${request.method} ${path}`)
@@ -77,8 +77,11 @@ describe('TeamAccessView reads', () => {
     expect(await screen.findByText('stephanie@wayne.test')).toBeInTheDocument()
     expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
 
-    // One Team read every reader shares, and the first page of each member list.
+    // One Team read every reader shares, and the first page of each member and admission list.
     expect(fetchMock.requests.map((req) => `${req.method} ${req.path}`).sort()).toEqual([
+      'GET /api/v1/admission/requests?status=pending',
+      'GET /api/v1/admission/requests?status=rejected',
+      'GET /api/v1/admission/requests?status=revoked',
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=active&page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=suspended&page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/team`,
