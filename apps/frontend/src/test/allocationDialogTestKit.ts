@@ -18,7 +18,6 @@ import {
   makeResourceDraft,
 } from '@/test/fixtures'
 import { chooseOption } from './schedulerTestKit'
-import { getStubPlanningTransport } from './planningTransportHandle'
 
 /** Fails the test when a required value is absent. */
 export function required<T>(value: T | undefined | null, message: string): T {
@@ -78,8 +77,6 @@ export function restoreStoreAllocationActions(): void {
 export async function resetAllocationDialogStore(): Promise<void> {
   restoreStoreAllocationActions()
   await resetStoreWithData(base(), ACC)
-  getStubPlanningTransport().setToday('2026-05-01')
-  await useStore.getState().refreshPlanning({ fresh: true })
   // Enable placeholders for assignment fixtures because the picker hides them by default. A current hidden assignee remains selectable while editing.
   await useStore.getState().updateCompany(ACC, { placeholdersEnabled: true })
 }

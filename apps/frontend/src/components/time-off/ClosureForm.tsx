@@ -8,13 +8,11 @@ import { useEditSubmit } from '@/hooks/useEditSubmit'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { useFieldError, useFieldErrorFocus } from '@/hooks/useFieldError'
 import { parseText } from '@/lib/validation'
-import { shouldConfirmPastEndDate } from '@/lib/pastEndDate'
 import { useStore } from '@/store/useStore'
 import {
   DateField,
   FormButtons,
   FormDialog,
-  PastEndDateConfirmDialog,
   RequiredLegend,
   TextField,
 } from '@/components/common/ui'
@@ -92,7 +90,6 @@ export function ClosureForm({
   const fieldError = useFieldError()
   const { error, errorField, errorId, fail, clear } = fieldError
   useFieldErrorFocus(fieldError)
-  const [confirmPastEndDate, setConfirmPastEndDate] = useState(false)
   const closures = useStore((state) => state.data.closures)
   const { pending, submit } = useEditSubmit({
     editing: closure,
@@ -126,49 +123,29 @@ export function ClosureForm({
     return closure ? () => update(closure.id, patch, closure.updatedAt) : () => add(patch)
   }
 
-  const handleSubmit = () => {
-    if (pending) return
-    if (!prepareSave()) return
-    if (shouldConfirmPastEndDate({ endDate, previousEndDate: closure?.endDate, today })) {
-      setConfirmPastEndDate(true)
-      return
-    }
-    void submit(prepareSave)
-  }
-
   return (
-    <>
-      <FormDialog
-        title={closure ? m.form_closure_edit_title() : m.form_closure_add_title()}
-        onClose={onClose}
-        onSubmit={handleSubmit}
-        onEdit={clear}
-        footer={<FormButtons onCancel={onClose} disabled={pending} />}
-      >
-        <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
-          <ClosureFormFields
-            name={name}
-            onNameChange={setName}
-            startDate={startDate}
-            onStartDateChange={setStartDate}
-            endDate={endDate}
-            onEndDateChange={setEndDate}
-            error={error}
-            errorField={errorField}
-            errorId={errorId}
-          />
-        </fieldset>
-      </FormDialog>
-      {confirmPastEndDate && (
-        <PastEndDateConfirmDialog
-          busy={pending}
-          onConfirm={() => {
-            setConfirmPastEndDate(false)
-            void submit(prepareSave)
-          }}
-          onCancel={() => setConfirmPastEndDate(false)}
+    <FormDialog
+      title={closure ? m.form_closure_edit_title() : m.form_closure_add_title()}
+      onClose={onClose}
+      onSubmit={() => {
+        void submit(prepareSave)
+      }}
+      onEdit={clear}
+      footer={<FormButtons onCancel={onClose} disabled={pending} />}
+    >
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
+        <ClosureFormFields
+          name={name}
+          onNameChange={setName}
+          startDate={startDate}
+          onStartDateChange={setStartDate}
+          endDate={endDate}
+          onEndDateChange={setEndDate}
+          error={error}
+          errorField={errorField}
+          errorId={errorId}
         />
-      )}
-    </>
+      </fieldset>
+    </FormDialog>
   )
 }

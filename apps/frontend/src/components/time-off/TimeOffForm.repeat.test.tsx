@@ -284,33 +284,4 @@ describe('TimeOffForm repeat creation', () => {
     await waitFor(() => expect(useStore.getState().data.timeOff).toHaveLength(12))
     expect(useStore.getState().data.timeOff.every((entry) => entry.note === null)).toBe(true)
   })
-
-  it('asks for confirmation before saving time off whose end date is in the past', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const { onClose } = await renderCreateForm('2026-01-10', '2026-01-12')
-
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(
-      screen.getByText('The end date is in the past. Was that intentional?')
-    ).toBeInTheDocument()
-    expect(useStore.getState().data.timeOff).toHaveLength(0)
-    expect(onClose).not.toHaveBeenCalled()
-
-    await user.click(screen.getByRole('button', { name: 'No' }))
-    expect(
-      screen.queryByText('The end date is in the past. Was that intentional?')
-    ).not.toBeInTheDocument()
-    expect(useStore.getState().data.timeOff).toHaveLength(0)
-    expect(onClose).not.toHaveBeenCalled()
-
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-    await user.click(screen.getByRole('button', { name: 'Yes' }))
-
-    await waitFor(() => expect(useStore.getState().data.timeOff).toHaveLength(1))
-    expect(useStore.getState().data.timeOff[0]).toMatchObject({
-      startDate: '2026-01-10',
-      endDate: '2026-01-12',
-    })
-    expect(onClose).toHaveBeenCalledOnce()
-  })
 })

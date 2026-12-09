@@ -141,10 +141,6 @@ test.describe('External parties (per-company pref, default off)', () => {
         't-wires'
       )
       await page.getByRole('button', { name: 'Save' }).click()
-      await page
-        .getByRole('alertdialog', { name: 'End date in the past' })
-        .getByRole('button', { name: 'Yes' })
-        .click()
 
       const newBar = page
         .locator('[data-resource-id="r-ext-northstar"]')

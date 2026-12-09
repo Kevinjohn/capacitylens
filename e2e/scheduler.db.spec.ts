@@ -233,10 +233,6 @@ test.describe('Scheduler', () => {
         't-wires'
       )
       await page.getByRole('button', { name: 'Save' }).click()
-      await page
-        .getByRole('alertdialog', { name: 'End date in the past' })
-        .getByRole('button', { name: 'Yes' })
-        .click()
 
       await expect(page.getByTestId('allocation-bar')).toHaveCount(before + 1)
     }
