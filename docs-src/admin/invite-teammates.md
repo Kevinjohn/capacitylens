@@ -50,7 +50,7 @@ If an existing account is waiting for access, approve it under **Waiting for app
 
 ## Approve new people
 
-![Waiting for approval showing a person waiting for access and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
+![Waiting for approval showing the email search, a person under Asked for access and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
 
 People you invite are approved when they accept. Someone who signed up without your invitation
 selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. Select
