@@ -154,6 +154,10 @@ test(
     ).toBeVisible()
     await page.getByRole('option', { name: 'Design', exact: true }).click()
     await placeholderCreate.getByRole('button', { name: 'Save' }).click()
+    await page
+      .getByRole('alertdialog', { name: 'End date in the past' })
+      .getByRole('button', { name: 'Yes' })
+      .click()
     const placeholderBar = page
       .locator('[data-resource-id="r-ph-designer"]')
       .getByRole('button', { name: /· Design, 8h per day,/ })
