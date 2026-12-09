@@ -50,7 +50,8 @@ export class TeamReadError extends Error {
   }
 }
 
-async function readOk<T>(read: Promise<TeamAccessResult<T>>): Promise<T> {
+/** Answers a team read's value, or throws its refusal as a {@link TeamReadError}. */
+export async function readOk<T>(read: Promise<TeamAccessResult<T>>): Promise<T> {
   const result = await read
   if (result.kind !== 'ok') throw new TeamReadError(result)
   return result.value

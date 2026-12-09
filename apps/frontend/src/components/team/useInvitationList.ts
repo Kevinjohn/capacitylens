@@ -8,7 +8,7 @@ import type { InvitationList, InvitationListQuery } from '@/account/teamAccessAp
 import { useListSearch } from '@/components/common/useListSearch'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'
-import { TeamReadError, describeTeamReadFailure } from './useTeamDirectory'
+import { describeTeamReadFailure, readOk } from './useTeamDirectory'
 
 /** The key every open invitations read of a scope starts with, for invalidation. */
 export function invitationListsQueryKey(scope: ApiQueryScope) {
@@ -32,11 +32,8 @@ export function invitationListQueryOptions(
     ...scopedRouteQuery(
       api.api.invitations.index.queryOptions({ params: { companyId: companyId ?? '' }, query }),
       scope,
-      async ({ signal }): Promise<InvitationList> => {
-        const result = await teamAccessApi.listInvitations(companyId ?? '', query, signal)
-        if (result.kind !== 'ok') throw new TeamReadError(result)
-        return result.value
-      },
+      ({ signal }): Promise<InvitationList> =>
+        readOk(teamAccessApi.listInvitations(companyId ?? '', query, signal)),
       { enabled, refetchOnWindowFocus: false, retry: false }
     ),
     placeholderData: (
