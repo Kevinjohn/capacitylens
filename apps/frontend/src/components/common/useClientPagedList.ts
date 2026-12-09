@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useStore } from '@/store/useStore'
 import { LIST_PAGE_SIZE, resolvePageCount } from './listPagination'
 
 /** A client-paged list shows its search field once it holds more rows than this. */
@@ -23,33 +24,33 @@ export interface ClientPagedList<T> {
 
 /**
  * Filters rows already in their display order by a trimmed, case-insensitive substring of each
- * row's `searchText`, then slices the page shown. Search and page are local state, so they reset
- * when the caller remounts. A page past the end, as after removing the last row on it, becomes the
- * last page.
+ * row's `searchText`, then slices the page shown. Search and page are local state that starts again
+ * on the first page with no search when the caller remounts or the active company changes. A page
+ * past the end, as after removing the last row on it, becomes the last page.
  */
 export function useClientPagedList<T>(
   rows: readonly T[],
   searchText: (row: T) => string
 ): ClientPagedList<T> {
-  const [search, setSearchText] = useState('')
-  const [requestedPage, setPage] = useState(1)
-  const query = search.trim().toLocaleLowerCase()
+  const companyId = useStore((state) => state.activeCompanyId)
+  const [view, setView] = useState({ companyId, search: '', page: 1 })
+  // A list stays mounted across a company switch, so its search and page start again here.
+  const current = view.companyId === companyId ? view : { companyId, search: '', page: 1 }
+  if (current !== view) setView(current)
+  const query = current.search.trim().toLocaleLowerCase()
   const matching =
     query === '' ? rows : rows.filter((row) => searchText(row).toLocaleLowerCase().includes(query))
-  const page = Math.min(Math.max(1, requestedPage), resolvePageCount(matching.length))
+  const page = Math.min(Math.max(1, current.page), resolvePageCount(matching.length))
   // Keep the clamped page, so rows added later do not move the list back to a page it left.
-  if (page !== requestedPage) setPage(page)
+  if (page !== current.page) setView({ ...current, page })
   const start = (page - 1) * LIST_PAGE_SIZE
   return {
     rows: matching.slice(start, start + LIST_PAGE_SIZE),
     total: matching.length,
     page,
-    setPage,
-    search,
-    setSearch: (next) => {
-      setSearchText(next)
-      setPage(1)
-    },
-    showSearch: rows.length > LIST_SEARCH_THRESHOLD || search !== '',
+    setPage: (next) => setView((shown) => ({ ...shown, page: next })),
+    search: current.search,
+    setSearch: (next) => setView((shown) => ({ ...shown, search: next, page: 1 })),
+    showSearch: rows.length > LIST_SEARCH_THRESHOLD || current.search !== '',
   }
 }
