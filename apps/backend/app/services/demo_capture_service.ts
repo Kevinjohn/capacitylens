@@ -1,12 +1,11 @@
 // Rows added to the seeded disposable demo so screenshots of every paginated list show a second
 // page. Development only: the command refuses anything but the launcher's disposable storage.
 
+import { randomBytes } from 'node:crypto'
 import { inject } from '@adonisjs/core'
 import type { ApplicationService } from '@adonisjs/core/types'
-import hash from '@adonisjs/core/services/hash'
 import db from '@adonisjs/lucid/services/db'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
-import { DateTime } from 'luxon'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import type {
@@ -26,6 +25,7 @@ import User from '#models/user'
 import { productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { AuditService } from '#services/audit_service'
+import { MemberResourceLinkService } from '#services/member_resources/member_resource_link_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 
 /** Rows added to each list: more than one page of 25. */
@@ -33,7 +33,6 @@ export const CAPTURE_ROWS = 30
 
 const COMPANY_ID = 'a-studio'
 const OWNER_EMAIL = 'admin@admin.admin'
-const REQUESTER_PASSWORD = 'capacitylens-capture-2026'
 const ROLES = ['admin', 'editor', 'editor', 'viewer'] as const
 const WORKING_WEEK: readonly Weekday[] = [1, 2, 3, 4, 5]
 
@@ -92,6 +91,26 @@ function people(group: number) {
   }))
 }
 
+/** Members linked to the seeded studio person each one represents. */
+const LINKED_MEMBERS = [
+  { name: 'Batman', email: 'batman@fakedomain.com', role: 'admin', resourceId: 'r-tyler' },
+  { name: 'Superman', email: 'superman@fakedomain.com', role: 'editor', resourceId: 'r-nike' },
+  { name: 'Wonder Woman', email: 'wonderwoman@fakedomain.com', role: 'admin', resourceId: 'r-pam' },
+  { name: 'The Flash', email: 'flash@fakedomain.com', role: 'editor', resourceId: 'r-alex' },
+  {
+    name: 'Green Lantern',
+    email: 'greenlantern@fakedomain.com',
+    role: 'viewer',
+    resourceId: 'r-john-stewart',
+  },
+] as const
+
+/**
+ * A password nobody knows: random, held only for the call that needs it and never printed, logged
+ * or stored, so no one can sign in as a capture account.
+ */
+const unknownPassword = () => randomBytes(24).toString('base64url')
+
 const id = (entity: string, index: number) =>
   `capture-${entity}-${String(index + 1).padStart(2, '0')}`
 
@@ -118,9 +137,16 @@ export class DemoCaptureService {
   #audit: AuditService
   #planningRevisions: PlanningRevisionService
 
-  constructor(audit: AuditService, planningRevisions: PlanningRevisionService) {
+  #memberResourceLinks: MemberResourceLinkService
+
+  constructor(
+    audit: AuditService,
+    planningRevisions: PlanningRevisionService,
+    memberResourceLinks: MemberResourceLinkService
+  ) {
     this.#audit = audit
     this.#planningRevisions = planningRevisions
+    this.#memberResourceLinks = memberResourceLinks
   }
 
   /** The demo seed's Owner, refusing production, a missing seed or a second capture. */
@@ -140,7 +166,7 @@ export class DemoCaptureService {
   async addCaptureDataset(app: ApplicationService) {
     const owner = await this.#requireSeededDemo(app)
     await this.#addPlanningRows(owner.id)
-    await this.#addMembers()
+    await this.#addMembers(owner.id)
     await this.#addAdmissionRequests()
     for (const [index, { email }] of people(2).entries()) {
       await accountKit.operator.invite({
@@ -322,44 +348,75 @@ export class DemoCaptureService {
     })
   }
 
-  /** Creates confirmed identities the way the development bootstrap does, outside the Kit. */
-  async #createIdentities(group: number, password: string | null) {
-    return new TransactionManager(db).run(async (trx) => {
-      const users = []
-      for (const { name, email } of people(group)) {
-        users.push(
-          await User.create(
-            { email, displayName: name, password, emailVerifiedAt: DateTime.local() },
-            { client: trx }
-          )
-        )
-      }
-      return users
+  /**
+   * Creates an account through the Kit's invitation acceptance, as an invited person does. The
+   * acceptance link stays in this call and is consumed at once; nothing prints, logs or keeps it.
+   */
+  async #acceptInvitation(
+    person: { name: string; email: string },
+    invitation: { role: string; scope: string | null },
+    password: string
+  ) {
+    const { url } = await accountKit.operator.invite({
+      email: person.email,
+      ...invitation,
+      deliver: 'print',
+    })
+    const token = url && new URLSearchParams(new URL(url).hash.slice(1)).get('token')
+    if (!token) throw new Error('Demo capture needs an invitation link')
+    return accountKit.invitations.accept({
+      token,
+      password,
+      registrationData: { name: person.name },
     })
   }
 
-  /** Admitted members with Admin, Editor and Viewer roles, granted through Access Control. */
-  async #addMembers() {
-    const users = await this.#createIdentities(0, null)
-    for (const user of users) await admission.operator.approve({ email: user.email })
+  /**
+   * Admitted members with Admin, Editor and Viewer roles. Accepting a company invitation creates
+   * the membership; an operator invitation records no approver, so the operator approves each.
+   * The first members are linked to the seeded studio people they represent; the rest stay unlinked.
+   */
+  async #addMembers(ownerId: string) {
+    const unlinked = people(0)
+      .slice(LINKED_MEMBERS.length)
+      .map((person, index) => ({ ...person, role: cycle(ROLES, index) }))
+    const links: { userId: string; resourceId: string }[] = []
+    for (const member of [...LINKED_MEMBERS, ...unlinked]) {
+      const { name, email, role } = member
+      const user = await this.#acceptInvitation(
+        { name, email },
+        { role, scope: COMPANY_ID },
+        unknownPassword()
+      )
+      await admission.operator.approve({ email })
+      if ('resourceId' in member) {
+        links.push({ userId: String(user.id), resourceId: member.resourceId })
+      }
+    }
     await new TransactionManager(db).run(async (trx) => {
-      for (const [index, user] of users.entries()) {
-        await access.memberships.grant({
-          scopeId: COMPANY_ID,
-          userId: user.id,
-          role: cycle(ROLES, index),
-          trx,
+      for (const { userId, resourceId } of links) {
+        await this.#memberResourceLinks.set(trx, {
+          companyId: COMPANY_ID,
+          userId,
+          resourceId,
+          expectedRevision: null,
+          actorId: ownerId,
         })
       }
     })
   }
 
-  /** Confirmed people who signed in and asked to join, each sign-in ended straight after. */
+  /**
+   * People with an account but no company, who signed in and asked to join; each sign-in ended
+   * straight after. An invitation without a company creates the account, with Viewer, the role an
+   * approval grants by default.
+   */
   async #addAdmissionRequests() {
-    const users = await this.#createIdentities(1, await hash.make(REQUESTER_PASSWORD))
-    for (const user of users) {
+    for (const person of people(1)) {
+      const password = unknownPassword()
+      await this.#acceptInvitation(person, { role: 'viewer', scope: null }, password)
       const { credential } = await accountKit.authentication.login(
-        { email: user.email, password: REQUESTER_PASSWORD, clientKey: 'demo:capture' },
+        { email: person.email, password, clientKey: 'demo:capture' },
         commandGuard
       )
       await admission.request(credential)

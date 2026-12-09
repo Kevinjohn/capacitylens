@@ -78,8 +78,56 @@ test.group('disposable demo capture dataset', (group) => {
       roles.map((row) => row.role),
       ['admin', 'editor', 'viewer']
     )
-    // Each requester's sign-in ended once the request was recorded.
+    // Every member joined through an accepted invitation and was admitted.
+    const members = await db
+      .from('memberships')
+      .join('users', 'users.id', 'memberships.user_id')
+      .join('account_admissions', 'account_admissions.user_id', 'memberships.user_id')
+      .where({
+        'memberships.scope_id': companyId,
+        'memberships.status': 'active',
+        'account_admissions.approval_status': 'approved',
+      })
+      .whereNot('memberships.role', 'owner')
+      .whereNotNull('account_admissions.invitation_id')
+      .select('users.email')
+    assert.isAtLeast(members.length, CAPTURE_ROWS)
+    const links = await db
+      .from('account_member_resources')
+      .join('users', 'users.id', 'account_member_resources.user_id')
+      .join('memberships', 'memberships.user_id', 'account_member_resources.user_id')
+      .where({
+        'account_member_resources.company_id': companyId,
+        'memberships.scope_id': companyId,
+      })
+      .select('users.email', 'account_member_resources.resource_id', 'memberships.role')
+    assert.isAtLeast(links.length, 5)
+    assert.includeDeepMembers(
+      links.map(({ email: address, resource_id: resourceId }) => [address, resourceId]),
+      [
+        ['batman@fakedomain.com', 'r-tyler'],
+        ['superman@fakedomain.com', 'r-nike'],
+      ]
+    )
+    assert.include(
+      links.map((link) => link.role),
+      'admin'
+    )
+    assert.isAbove(members.length, links.length, 'unlinked members remain')
+    // Requesters have an account and a pending request, but no company.
+    const requesters = await db
+      .from('account_admissions')
+      .whereNotNull('requested_at')
+      .whereNull('approval_status')
+      .whereNotExists((query) =>
+        query.from('memberships').whereColumn('memberships.user_id', 'account_admissions.user_id')
+      )
+    assert.isAtLeast(requesters.length, CAPTURE_ROWS)
+    // No sign-in, activation link or member invitation is left behind; only the open invitations.
     assert.lengthOf(await db.from('account_sessions').select('id'), 0)
+    assert.lengthOf(await db.from('email_verification_tokens').select('id'), 0)
+    assert.lengthOf(await db.from('password_reset_tokens').select('id'), 0)
+    assert.lengthOf(await db.from('account_invitations').select('id'), CAPTURE_ROWS)
     await db.from('companies').where('id', companyId).where('external_enabled', true).firstOrFail()
     await assert.rejects(() => capture.addCaptureDataset(app), /capture rows already exist/)
   })
