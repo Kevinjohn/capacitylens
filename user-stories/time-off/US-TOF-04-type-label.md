@@ -42,8 +42,8 @@ flowchart TD
 
 **Code references:**
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L85)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L117)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L44)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L103)
-- [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L140)
+- [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L143)

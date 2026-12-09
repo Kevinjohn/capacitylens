@@ -59,9 +59,9 @@ An eligible Undo restores that individual row. The dialog blocks dismissal while
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L151)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L183)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L202)
 - [ConfirmRemoveDialog.tsx](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L281)
 - [time_off_intent_service.ts](../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L66)
-- [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L283)
+- [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L286)

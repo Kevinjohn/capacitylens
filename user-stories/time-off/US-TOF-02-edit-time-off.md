@@ -66,7 +66,7 @@ An Editor patch omits the protected note. Owners and Admins can change or clear 
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L85)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L117)
 - [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L66)
 - [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L98)
 - [timeOffFormSubmission.ts](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L151)
@@ -75,4 +75,4 @@ An Editor patch omits the protected note. Owners and Admins can change or clear 
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L250)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L80)
 - [restricted_fields.ts](../../apps/backend/app/services/planning/restricted_fields.ts#L30)
-- [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L444)
+- [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L447)

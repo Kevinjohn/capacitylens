@@ -90,6 +90,9 @@ entries are kept but not shown.
 Personal entries are grouped by person, alphabetically, then by date. Entries whose resource is missing from the loaded data fall into a final **(unknown)** group. Placeholder time off follows the company's
 **Show placeholders** setting.
 
+Personal time off shows 25 entries at a time; a person whose entries continue on the next page
+keeps their heading on both. Above 10 entries a search field filters them by the person's name.
+
 ![The Time off page with a Studio shutdown listed under Company closures above Bruce Wayne's personal time off](../screenshots/flows/timeoff_company_closures.jpg)
 
 ## Plan a company closure

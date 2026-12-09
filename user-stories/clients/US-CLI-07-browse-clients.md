@@ -10,7 +10,7 @@ As a company member, I want to see the active client list so that I can identify
 
 **Documentation:** [Browse clients](../../docs-src/using/projects.md#browse-clients)
 
-**Source:** [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L49)
+**Source:** [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L51)
 
 **Coverage:** [Client list](../../apps/frontend/src/components/clients/ClientList.test.tsx)
 
@@ -18,6 +18,7 @@ As a company member, I want to see the active client list so that I can identify
 
 - Rows show each active client’s colour and role-projected name, ordered by the displayed name. The built-in **Internal** client is omitted. Private names use the [effective role’s projection](../privacy/US-PRI-01-role-safe-private-name-display.md).
 - Without any ordinary active clients the page shows **No clients yet.** The **Add your first client** shortcut and the heading’s **Add client** action open the same [create form](US-CLI-01-add-client.md) for writers. Browsing changes no client data.
+- The list shows 25 clients per page; its page footer (**Showing 1–25 of 64**, **Previous**, page numbers and **Next**) appears only when there are more. Removing or archiving the last row on a page shows the new last page. Above 10 clients a **Search Clients** field filters as you type by name, ignoring case, and returns to the first page. A search without matches shows **Nothing matches** with **Clear search**, which returns focus to the field, distinct from the empty state.
 
 ## User flow
 
@@ -42,4 +43,4 @@ flowchart TD
   EMPTY -->|Writer chooses shortcut| CREATE["useEntityListState.create opens ClientForm"]
 ```
 
-**Code references:** [Clients route](../../apps/frontend/src/router.tsx#L179) · [ClientItems](../../apps/frontend/src/components/clients/ClientList.tsx#L28) · [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L49) · [EmptyState](../../apps/frontend/src/components/common/EmptyState.tsx#L15) · [List controls](../../apps/frontend/src/components/common/crudButtons.tsx)
+**Code references:** [Clients route](../../apps/frontend/src/router.tsx#L179) · [ClientItems](../../apps/frontend/src/components/clients/ClientList.tsx#L30) · [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L51) · [EmptyState](../../apps/frontend/src/components/common/EmptyState.tsx#L15) · [List controls](../../apps/frontend/src/components/common/crudButtons.tsx)

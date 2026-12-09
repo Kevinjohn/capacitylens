@@ -35,4 +35,4 @@ flowchart TD
   chosen --> bar
 ```
 
-**Code references:** [ProjectForm.tsx:59](../../apps/frontend/src/components/projects/ProjectForm.tsx#L59) · [ProjectList.tsx:29](../../apps/frontend/src/components/projects/ProjectList.tsx#L29) · [barColors.ts:27](../../apps/frontend/src/lib/barColors.ts#L27) · [barColors.ts:48](../../apps/frontend/src/lib/barColors.ts#L48) · [schedulerRowModel.ts:99](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L99)
+**Code references:** [ProjectForm.tsx:59](../../apps/frontend/src/components/projects/ProjectForm.tsx#L59) · [ProjectList.tsx:29](../../apps/frontend/src/components/projects/ProjectList.tsx#L31) · [barColors.ts:27](../../apps/frontend/src/lib/barColors.ts#L27) · [barColors.ts:48](../../apps/frontend/src/lib/barColors.ts#L48) · [schedulerRowModel.ts:99](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L99)

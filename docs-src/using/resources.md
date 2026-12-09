@@ -89,6 +89,10 @@ Once anyone is **Supplementary**, Resources splits people into **Studio** and **
 sections, followed by Placeholders and External. A team with only Studio people sees one People
 list. Archived people and external parties don't trigger the split. Each section is alphabetical.
 
+Each section, and each archived group, shows 25 rows at a time, with page controls below a longer
+one. Above 10 rows a section gets its own search field. It matches the name, job title and
+discipline shown on the row, or the name alone in an archived group.
+
 ![The Resources page with Barry Allen, Bruce Wayne and Clark Kent in Studio, and Diana Prince in Supplementary](../screenshots/flows/resources_engagement_groups.jpg)
 
 Select the star in a person's or external party's row to make them a company favourite. The star
