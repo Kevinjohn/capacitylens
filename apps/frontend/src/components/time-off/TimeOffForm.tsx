@@ -12,6 +12,7 @@ import {
   DateField,
   FormButtons,
   FormDialog,
+  PastEndDateConfirmDialog,
   RequiredLegend,
   SelectField,
   TextField,
@@ -20,6 +21,7 @@ import type { Option } from '@/components/common/ui'
 import { FieldError } from '@/components/ui/field'
 import { buildTimeOffTypeOptions, resolveResourceDisplayName } from '@/lib/metadata'
 import { resolveErrorMessage } from '@/lib/errorMessage'
+import { isEndDateInPast, shouldConfirmPastEndDate } from '@/lib/pastEndDate'
 import { isResourceKindEnabled } from '@/lib/resourceGrouping'
 import { isExternalResource } from '@capacitylens/shared/types/entities'
 import type { ISODate, TimeOff, TimeOffType } from '@capacitylens/shared/types/entities'
@@ -161,6 +163,7 @@ export function TimeOffForm({ timeOff, defaults, onClose: close }: TimeOffFormPr
   const resources = useActiveScopedData().resources
   const canEditNote = useCanEditTimeOffNote()
 
+  const [confirmPastEndDate, setConfirmPastEndDate] = useState(false)
   const fields = useTimeOffDraft({ timeOff, defaults, today, canEditNote })
   const acceptedSubmission = useRef(false)
   const repeatState = useTimeOffRepeat(fields)
@@ -207,32 +210,63 @@ export function TimeOffForm({ timeOff, defaults, onClose: close }: TimeOffFormPr
       acceptedSubmission,
     })
 
+  const runSubmit = () => {
+    submit(prepareSave).catch((cause: unknown) => fail(null, resolveErrorMessage(cause)))
+  }
+
+  const handleSubmit = () => {
+    if (pending) return
+    if (!prepareSave()) return
+    const endDateInPast =
+      shouldConfirmPastEndDate({
+        endDate: fields.endDate,
+        previousEndDate: timeOff?.endDate,
+        today,
+      }) ||
+      (!timeOff && repeatState.repeat !== 'none' && isEndDateInPast(repeatState.repeatUntil, today))
+    if (endDateInPast) {
+      setConfirmPastEndDate(true)
+      return
+    }
+    runSubmit()
+  }
+
   return (
-    <FormDialog
-      title={timeOff ? m.form_time_off_edit_title() : m.form_time_off_add_title()}
-      onClose={onClose}
-      onSubmit={() => {
-        submit(prepareSave).catch((cause: unknown) => fail(null, resolveErrorMessage(cause)))
-      }}
-      onEdit={clear}
-      footer={<FormButtons onCancel={onClose} disabled={pending} />}
-    >
-      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
-        <TimeOffFields
-          {...fields}
-          resourceOptions={resourceOptions}
-          canEditNote={canEditNote}
-          errorField={errorField}
-          errorId={errorId}
-          repeatFields={repeatFields}
-          pending={pending}
+    <>
+      <FormDialog
+        title={timeOff ? m.form_time_off_edit_title() : m.form_time_off_add_title()}
+        onClose={onClose}
+        onSubmit={handleSubmit}
+        onEdit={clear}
+        footer={<FormButtons onCancel={onClose} disabled={pending} />}
+      >
+        <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
+          <TimeOffFields
+            {...fields}
+            resourceOptions={resourceOptions}
+            canEditNote={canEditNote}
+            errorField={errorField}
+            errorId={errorId}
+            repeatFields={repeatFields}
+            pending={pending}
+          />
+        </fieldset>
+        <FieldError id={errorId} tabIndex={error && errorField === null ? -1 : undefined}>
+          {error}
+        </FieldError>
+        <RequiredLegend />
+      </FormDialog>
+      {confirmPastEndDate && (
+        <PastEndDateConfirmDialog
+          busy={pending}
+          onConfirm={() => {
+            setConfirmPastEndDate(false)
+            runSubmit()
+          }}
+          onCancel={() => setConfirmPastEndDate(false)}
         />
-      </fieldset>
-      <FieldError id={errorId} tabIndex={error && errorField === null ? -1 : undefined}>
-        {error}
-      </FieldError>
-      <RequiredLegend />
-    </FormDialog>
+      )}
+    </>
   )
 }
 

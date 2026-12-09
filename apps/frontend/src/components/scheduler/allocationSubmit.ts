@@ -1,7 +1,9 @@
 import { m } from '@/i18n'
 import { validateAllocationAssignment } from '@capacitylens/shared/lib/integrity'
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '@capacitylens/shared/lib/strings'
+import type { ISODate } from '@capacitylens/shared/types/entities'
 import { resolveDomainErrorMessage, resolveErrorMessage } from '@/lib/errorMessage'
+import { isEndDateInPast, shouldConfirmPastEndDate } from '@/lib/pastEndDate'
 import { resolveRepeatPattern } from '@/lib/repeatingAllocations'
 import { parseText } from '@/lib/validation'
 import type { useStore } from '@/store/useStore'
@@ -35,6 +37,8 @@ type IntentContext = AllocationDraftContext &
     isCurrentDraft: () => boolean
     onClose: () => void
     setConfirmDelete: (value: boolean) => void
+    today: ISODate
+    setConfirmPastEndDate: (action: 'save' | 'duplicate' | null) => void
     /** True while this dialog's typed write is in flight; a second submit is ignored. */
     writing: { current: boolean }
     setPending: (pending: boolean) => void
@@ -219,7 +223,7 @@ function reportSaveError(input: IntentInput, error: unknown): void {
 export function createAllocationIntents(input: IntentInput) {
   const { context } = input
   const validateDraft = () => parseAllocationIntentDraft(input)
-  const submit = async () => {
+  const submit = async (confirmedPastEndDate = false) => {
     if (!context.canEdit) return
     if (context.editing && !context.isCurrentDraft()) {
       context.fail(null, m.form_allocation_err_changed())
@@ -227,6 +231,19 @@ export function createAllocationIntents(input: IntentInput) {
     }
     const draft = validateDraft()
     if (!draft || isNewPlacementRejected({ intentRequest: input, draft, operation: 'save' })) {
+      return
+    }
+    const pastEndDate =
+      shouldConfirmPastEndDate({
+        endDate: draft.endDate,
+        previousEndDate: context.editing?.endDate,
+        today: context.today,
+      }) ||
+      (!context.editing &&
+        input.schedule.repeat !== 'none' &&
+        isEndDateInPast(input.schedule.repeatUntil, context.today))
+    if (!confirmedPastEndDate && pastEndDate) {
+      context.setConfirmPastEndDate('save')
       return
     }
     try {
@@ -239,10 +256,14 @@ export function createAllocationIntents(input: IntentInput) {
       reportSaveError(input, e)
     }
   }
-  const duplicateAllocation = async () => {
+  const duplicateAllocation = async (confirmedPastEndDate = false) => {
     if (!context.editing) return
     const draft = validateDraft()
     if (!draft || isNewPlacementRejected({ intentRequest: input, draft, operation: 'duplicate' })) {
+      return
+    }
+    if (!confirmedPastEndDate && isEndDateInPast(draft.endDate, context.today)) {
+      context.setConfirmPastEndDate('duplicate')
       return
     }
     try {
@@ -278,8 +299,10 @@ export function createAllocationIntents(input: IntentInput) {
     }
   }
   return {
-    submit: () => void runExclusive(submit),
-    onDuplicate: () => void runExclusive(duplicateAllocation),
+    submit: () => void runExclusive(() => submit(false)),
+    confirmSubmit: () => void runExclusive(() => submit(true)),
+    onDuplicate: () => void runExclusive(() => duplicateAllocation(false)),
+    confirmDuplicate: () => void runExclusive(() => duplicateAllocation(true)),
     onDelete: (scope?: 'one' | 'future') =>
       void runExclusive(() => deleteSelectedAllocation(scope)),
   }

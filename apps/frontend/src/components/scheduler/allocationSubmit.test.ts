@@ -82,6 +82,8 @@ function validInput(overrides: Partial<FlatIntentInput> = {}): IntentInput {
     isCurrentDraft: () => true,
     onClose: vi.fn(),
     setConfirmDelete: vi.fn(),
+    today: '2027-01-01',
+    setConfirmPastEndDate: vi.fn(),
     writing: { current: false },
     setPending: vi.fn(),
     ...overrides,
@@ -640,5 +642,54 @@ describe('createAllocationIntents save advisory', () => {
       'Saved. For this repeat, 1 allocation exceeds capacity and 2 allocations overlap time off.',
       'warning'
     )
+  })
+
+  it('asks for confirmation before saving or duplicating an allocation with a past end date', async () => {
+    const createPast = validInput({
+      today: '2027-01-10',
+      startDate: '2027-01-04',
+      endDate: '2027-01-05',
+      effEndDate: '2027-01-05',
+    })
+    const intents = createAllocationIntents(createPast)
+    intents.submit()
+    await Promise.resolve()
+    expect(createPast.context.setConfirmPastEndDate).toHaveBeenCalledExactlyOnceWith('save')
+    expect(createPast.context.addAllocation).not.toHaveBeenCalled()
+
+    intents.confirmSubmit()
+    await vi.waitFor(() => expect(createPast.context.onClose).toHaveBeenCalledOnce())
+    expect(createPast.context.addAllocation).toHaveBeenCalledOnce()
+
+    const duplicatePast = editInput({
+      today: '2027-01-10',
+      startDate: '2027-01-04',
+      endDate: '2027-01-05',
+      effEndDate: '2027-01-05',
+    })
+    const duplicateIntents = createAllocationIntents(duplicatePast)
+    duplicateIntents.onDuplicate()
+    await Promise.resolve()
+    expect(duplicatePast.context.setConfirmPastEndDate).toHaveBeenCalledExactlyOnceWith('duplicate')
+    expect(duplicatePast.context.duplicateAllocation).not.toHaveBeenCalled()
+
+    duplicateIntents.confirmDuplicate()
+    await vi.waitFor(() => expect(duplicatePast.context.onClose).toHaveBeenCalledOnce())
+    expect(duplicatePast.context.duplicateAllocation).toHaveBeenCalledOnce()
+  })
+
+  it('saves without prompting when editing an allocation whose end date is unchanged in the past', async () => {
+    const unchangedPast = editInput({
+      today: '2027-01-10',
+      startDate: '2027-01-04',
+      endDate: '2027-01-05',
+      effEndDate: '2027-01-05',
+      note: 'Updated note',
+    })
+    const intents = createAllocationIntents(unchangedPast)
+    intents.submit()
+    await vi.waitFor(() => expect(unchangedPast.context.onClose).toHaveBeenCalledOnce())
+    expect(unchangedPast.context.setConfirmPastEndDate).not.toHaveBeenCalled()
+    expect(unchangedPast.context.updateAllocation).toHaveBeenCalledOnce()
   })
 })

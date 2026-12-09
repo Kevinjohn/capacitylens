@@ -234,6 +234,7 @@ export function useResourceSubmit(input: SubmitInputBase) {
     },
   })
   return {
+    validate: () => prepareResourceSave(input) !== null,
     submit: () =>
       submit(() => {
         submittedCompanyId.current = input.readActiveCompanyId()

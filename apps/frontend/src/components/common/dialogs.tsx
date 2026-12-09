@@ -209,6 +209,8 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = m.form_delete(),
+  cancelLabel = m.form_cancel(),
+  confirmVariant = 'danger-soft',
   busy = false,
   onConfirm,
   onCancel,
@@ -216,6 +218,8 @@ export function ConfirmDialog({
   title: string
   message: ReactNode
   confirmLabel?: string
+  cancelLabel?: string
+  confirmVariant?: 'danger-soft' | 'default'
   busy?: boolean
   onConfirm: () => void
   onCancel: () => void
@@ -238,12 +242,36 @@ export function ConfirmDialog({
           <AlertDialogDescription render={<div>{message}</div>} />
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{m.form_cancel()}</AlertDialogCancel>
-          <Button type="button" variant="danger-soft" disabled={busy} onClick={onConfirm}>
+          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
+          <Button type="button" variant={confirmVariant} disabled={busy} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  )
+}
+
+/** Confirms saving a form whose end date falls before the company's current date. */
+export function PastEndDateConfirmDialog({
+  busy = false,
+  onConfirm,
+  onCancel,
+}: {
+  busy?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  return (
+    <ConfirmDialog
+      title={m.form_past_end_date_title()}
+      message={m.form_past_end_date_message()}
+      confirmLabel={m.form_yes()}
+      cancelLabel={m.form_no()}
+      confirmVariant="default"
+      busy={busy}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   )
 }

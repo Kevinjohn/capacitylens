@@ -77,6 +77,7 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
   const onClose = useFormLifetimeClose(props.onClose)
   const canEdit = useCanEdit()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmPastEndDate, setConfirmPastEndDate] = useState<'save' | 'duplicate' | null>(null)
   const writing = useRef(false)
   const [pending, setPending] = useState(false)
   const draftBasis = useRef({
@@ -156,6 +157,8 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
     canEdit,
     confirmDelete,
     setConfirmDelete,
+    confirmPastEndDate,
+    setConfirmPastEndDate,
     writing,
     pending,
     setPending,
@@ -344,27 +347,30 @@ function buildDialogState(
     initialDaysOver: context.seed.initialDaysOver,
   }
   const repeatExpansion = buildRepeatExpansion({ target, schedule, context: draftContext })
-  const { submit, onDuplicate, onDelete } = createAllocationIntents({
-    target,
-    schedule,
-    context: {
-      ...draftContext,
-      fail: fieldError.fail,
-      canEdit: context.canEdit,
-      onClose: context.onClose,
-      setConfirmDelete: context.setConfirmDelete,
-      writing: context.writing,
-      setPending: context.setPending,
-      isCurrentDraft: context.isCurrentDraft,
-      addAllocation: context.addAllocation,
-      addRepeatedAllocation: context.addRepeatedAllocation,
-      duplicateAllocation: context.duplicateAllocation,
-      updateAllocation: context.updateAllocation,
-      deleteAllocation: context.deleteAllocation,
-      deleteAllocationSeriesFrom: context.deleteAllocationSeriesFrom,
-      setNotice: context.setNotice,
-    },
-  })
+  const { submit, confirmSubmit, onDuplicate, confirmDuplicate, onDelete } =
+    createAllocationIntents({
+      target,
+      schedule,
+      context: {
+        ...draftContext,
+        fail: fieldError.fail,
+        canEdit: context.canEdit,
+        onClose: context.onClose,
+        setConfirmDelete: context.setConfirmDelete,
+        today: context.today,
+        setConfirmPastEndDate: context.setConfirmPastEndDate,
+        writing: context.writing,
+        setPending: context.setPending,
+        isCurrentDraft: context.isCurrentDraft,
+        addAllocation: context.addAllocation,
+        addRepeatedAllocation: context.addRepeatedAllocation,
+        duplicateAllocation: context.duplicateAllocation,
+        updateAllocation: context.updateAllocation,
+        deleteAllocation: context.deleteAllocation,
+        deleteAllocationSeriesFrom: context.deleteAllocationSeriesFrom,
+        setNotice: context.setNotice,
+      },
+    })
   // A typed span can produce an invalid date; guard formatWeekdayScheduleDate() to avoid crashing the dialog.
   const endDateHint = Number.isNaN(parseDate(schedule.effEndDate).getTime())
     ? null
@@ -442,6 +448,17 @@ function buildDialogState(
       onDelete,
       onDuplicate,
       onClose: context.onClose,
+    },
+    pastEndDateConfirm: {
+      open: context.confirmPastEndDate !== null,
+      pending: context.pending,
+      onConfirm: () => {
+        const action = context.confirmPastEndDate
+        context.setConfirmPastEndDate(null)
+        if (action === 'duplicate') confirmDuplicate()
+        else confirmSubmit()
+      },
+      onCancel: () => context.setConfirmPastEndDate(null),
     },
   }
 }
