@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
+import { useStore } from '@/store/useStore'
 import { useClientPagedList } from './useClientPagedList'
 
 interface Hero {
@@ -89,5 +90,19 @@ describe('useClientPagedList', () => {
 
     act(() => result.current.setSearch(''))
     expect(result.current.showSearch).toBe(false)
+  })
+
+  it('starts again on the first page with no search when the active company changes', () => {
+    act(() => useStore.setState({ activeCompanyId: 'gotham' }))
+    const { result } = renderPagedList(makeHeroes(60))
+    act(() => result.current.setSearch('Hero'))
+    act(() => result.current.setPage(2))
+    expect(result.current.page).toBe(2)
+
+    act(() => useStore.setState({ activeCompanyId: 'metropolis' }))
+    expect(result.current.search).toBe('')
+    expect(result.current.page).toBe(1)
+    expect(result.current.total).toBe(60)
+    act(() => useStore.setState({ activeCompanyId: null }))
   })
 })
