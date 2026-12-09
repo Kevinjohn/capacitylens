@@ -6,7 +6,7 @@ As a hosting operator, I want to remove old backup bundles under the configured 
 **Access:** Hosting operator running as the service user with the service environment.
 **Entry:** `db:backup prune [--directory <path>] [--keep <count>]`
 **Documentation:** [Scheduled and manual bundles](../../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles)
-**Source:** [BackupProvider](../../apps/backend/providers/backup_provider.ts); [backup registration](../../apps/backend/adonisrc.ts); [DbBackup.run v0.11.0](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.0/commands/db_backup.ts)
+**Source:** [BackupProvider](../../apps/backend/providers/backup_provider.ts); [backup registration](../../apps/backend/adonisrc.ts); [DbBackup.run v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/commands/db_backup.ts)
 
 ## Inputs
 
@@ -53,4 +53,4 @@ flowchart TD
 
 See [create and verify a recovery bundle](US-INS-05-create-backup.md) for manual create behavior and [upgrade](US-INS-04-upgrade-release.md) for pending-migration backup behavior.
 
-**Code references:** [Backup guide](../../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles) · [BackupProvider](../../apps/backend/providers/backup_provider.ts#L71) · [DbBackup.run v0.11.0](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.0/commands/db_backup.ts) · [app:upgrade](../../apps/backend/commands/app_upgrade.ts#L8) · [pruneLockedArchive and prune checks v0.11.0](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.0/src/prune.ts) · [Package default retention v0.11.0](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.0/src/define_config.ts)
+**Code references:** [Backup guide](../../docs-src/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles) · [BackupProvider](../../apps/backend/providers/backup_provider.ts#L71) · [DbBackup.run v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/commands/db_backup.ts) · [app:upgrade](../../apps/backend/commands/app_upgrade.ts#L8) · [pruneLockedArchive and prune checks v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/src/prune.ts) · [Package default retention v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/src/define_config.ts)

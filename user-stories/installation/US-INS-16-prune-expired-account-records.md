@@ -10,7 +10,7 @@ As a hosting operator, I want to count or clear expired account records so that 
 
 **Documentation:** [Security control inventory](../../docs-src/security/control-inventories.md#sensitive-data-and-retention)
 
-**Source:** [Account Kit prune command v0.17.0](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.0/commands/prune.ts)
+**Source:** [Account Kit prune command v0.17.3](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/prune.ts)
 
 ## Acceptance criteria
 
@@ -51,4 +51,4 @@ flowchart TD
   BUDGET -->|No| REPORT["Report complete, partial, missing or unscanned tables"]
 ```
 
-**Code references:** [PruneAccountKit.run v0.17.0](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.0/commands/prune.ts) · [pruneExpiredWithScanStatus v0.17.0](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.0/src/maintenance.ts) · [Package registration](../../apps/backend/adonisrc.ts#L29) · [Scheduled pruning](../../apps/backend/providers/maintenance_provider.ts#L20)
+**Code references:** [PruneAccountKit.run v0.17.3](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/prune.ts) · [pruneExpiredWithScanStatus v0.17.3](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/maintenance.ts) · [Package registration](../../apps/backend/adonisrc.ts#L29) · [Scheduled pruning](../../apps/backend/providers/maintenance_provider.ts#L20)
