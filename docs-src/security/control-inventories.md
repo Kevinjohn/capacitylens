@@ -63,7 +63,7 @@ proxy or application; operators should prevent SMTP and mailbox logs from retain
 | Record identifiers | CSPRNG UUIDs | Identifier, not a secret | Used for users, restoration groups and account operation records |
 | Encryption configuration | AdonisJS AES-256-GCM encryptor declaration | `APP_KEY` | The application configures the key, but this inventory does not establish which stored application data uses the encryptor; the session cookie flags are configured separately |
 | Account Kit limiter | HMAC-keyed limiter with `APP_KEY` | `APP_KEY` | Keeps rate-limit keys scoped to the application secret |
-| Internal proxy-to-API transport | HTTP on a private hop in the current repository | Loopback for native nginx or the private network for Compose | Restrict the API listener to the trusted proxy. The archive-era per-install TLS identity is historical deployment evidence. |
+| Internal proxy-to-API transport | HTTP on a private hop in the current repository | Loopback for a same-machine proxy, a private network for a separate proxy trusted by address, or the private network for Compose | Restrict the API listener to the trusted proxy; the hop is unencrypted, so a separate proxy needs a private network. The archive-era per-install TLS identity is historical deployment evidence. |
 | Public TLS | TLS proxy and Node trust store | Public certificate and chain | Operator-managed certificate lifecycle |
 
 Runtime `node:crypto` importers are accounted for here: `apps/backend/app/models/user.ts` creates

@@ -42,8 +42,9 @@ unsupported old release.
 Self-hosters remain responsible for public-edge TLS, operating-system updates, secret management,
 network access and choosing a backup/recovery policy appropriate to their data. Off-host copies are
 recommended for disaster recovery but are optional. Public TLS terminates at the edge; the API hop
-uses HTTP over loopback on a native installation or over the private Compose network. Keep that
-listener private and follow the installation guide for your deployment method.
+uses plain HTTP over loopback, the private Compose network, or a private network to a separate
+proxy the operator trusts by address. Keep that listener and network private and follow the
+installation guide for your deployment method.
 
 The current threat model, control inventories and full OWASP ASVS 5.0.0 ledger are in
 [`docs-src/security`](docs-src/security). They distinguish application guarantees from deployment controls

@@ -22,7 +22,8 @@ installation method. Beta starts from a fresh-install baseline.
 [Deploy on a managed host](/self-hosting/managed-vps/) explains the process-manager requirements.
 [Docker support](/self-hosting/install-with-docker) is available for releases that publish both
 images. That Compose stack includes an optional HTTPS proxy. For a native installation, run the
-proxy on the same host and connect it to the application's loopback listener.
+proxy on the same host and connect it to the application's loopback listener, or trust a separate
+proxy's address as [TLS and networking](/self-hosting/tls-and-networking) describes.
 
 Before handover, read [Configuration](/self-hosting/configuration),
 [TLS and networking](/self-hosting/tls-and-networking), [Backups and restore](/self-hosting/backups-and-restore),

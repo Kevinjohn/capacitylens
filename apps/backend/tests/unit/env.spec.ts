@@ -81,6 +81,33 @@ test.group('environment', () => {
       assert.throws(() => validate(key, value), key)
   })
 
+  test('proxy trust accepts an explicit list of IP addresses and CIDR ranges', ({ assert }) => {
+    const key = 'CAPACITYLENS_TRUST_PROXY_HEADERS'
+    const validate = envSchema[key]
+    assert.deepEqual(validate(key, '10.20.0.5'), ['10.20.0.5'])
+    assert.deepEqual(validate(key, '10.20.0.0/16, 192.0.2.7 ,2001:db8::/32'), [
+      '10.20.0.0/16',
+      '192.0.2.7',
+      '2001:db8::/32',
+    ])
+    for (const value of [
+      '10.20.0.0/33',
+      '0.0.0.0/0',
+      '::/0',
+      '10.20.0.999',
+      '10.20.0.0/abc',
+      '2001:db8::/129',
+      '10.20.0.5,',
+      '10.20.0.5,private',
+      'uniquelocal',
+      'proxy.example.test',
+      '10.20.0.5/255.255.0.0',
+      'fe80::1%eth0',
+      'fe80::1%eth0/64',
+    ])
+      assert.throws(() => validate(key, value), `${key} must be true, false, 1, 0, private or a`)
+  })
+
   test('a pinned browser-test date must be a real calendar date', ({ assert }) => {
     const key = 'CAPACITYLENS_FIXED_TODAY'
     assert.isUndefined(envSchema[key](key, undefined))
