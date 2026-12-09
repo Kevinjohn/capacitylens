@@ -11,7 +11,7 @@ Record time off and company closures so the schedule shows who is really availab
 Everyone can see time off; only an Editor, Admin or Owner can add or change it. There is no role
 for entering only your own holiday, so a Viewer asks whoever books work to add it.
 
-![Time off showing company closures and personal time off entries](../screenshots/flows/using_time_off_1.png)
+![Time off with an empty Company closures section above personal time off entries grouped by person, with page navigation](../screenshots/flows/using_time_off_1.png)
 
 Open **Time off** and find your name under **Personal time off**. Company closures are listed
 above it.
@@ -29,7 +29,7 @@ them. [Resources](/using/resources) explains external parties and placeholders.
 
 ## Record time off
 
-![Time off page with Personal time off, Add time off and an existing entry](../screenshots/flows/using_record_time_off_1.png)
+![Personal time off with Add time off, a name search, entries grouped by person and page navigation](../screenshots/flows/using_record_time_off_1.png)
 
 1. Open **Time off** and select **Add time off**.
 2. Choose **Resource**, **Start**, **End** and **Type**: holiday, sick, unpaid or other.
