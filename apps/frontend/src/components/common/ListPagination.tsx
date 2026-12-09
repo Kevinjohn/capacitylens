@@ -13,7 +13,7 @@ import {
   buildPageItems,
   resolvePageCount,
   resolvePageRange,
-} from './listPagination'
+} from './listPaginationModel'
 
 /** The props of {@link ListPagination}: a list whose total is known. */
 export interface ListPaginationProps {

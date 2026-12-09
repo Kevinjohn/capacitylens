@@ -78,6 +78,10 @@ describe('ResourceForm layout', () => {
 })
 
 describe('ResourceForm availability dates', () => {
+  beforeEach(async () => {
+    getStubPlanningTransport().setToday('2026-06-01')
+    await useStore.getState().refreshPlanning({ fresh: true })
+  })
   it('preserves an existing avatar URL when a manager edits resource metadata', async () => {
     const user = userEvent.setup()
     const resource = await requireCreated(
@@ -186,6 +190,109 @@ describe('ResourceForm availability dates', () => {
     expect(screen.getByLabelText('End date')).toHaveAttribute('aria-invalid', 'true')
     expect(onClose).not.toHaveBeenCalled()
     expect(useStore.getState().data.resources).toHaveLength(0)
+  })
+
+  it('saves immediately when only the start date is in the past', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(<ResourceForm kind="person" onClose={onClose} />)
+
+    await user.type(screen.getByLabelText('Name'), 'Dinah Lance')
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-05-01' } })
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-06-01' } })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(
+      screen.queryByText('The end date is in the past. Was that intentional?')
+    ).not.toBeInTheDocument()
+    expect(useStore.getState().data.resources[0]).toMatchObject({
+      name: 'Dinah Lance',
+      firstAvailableDate: '2026-05-01',
+      lastAvailableDate: '2026-06-01',
+    })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('asks for confirmation before saving a person with an end date in the past', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(<ResourceForm kind="person" onClose={onClose} />)
+
+    await user.type(screen.getByLabelText('Name'), 'Oliver Queen')
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-05-15' } })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(
+      screen.getByText('The end date is in the past. Was that intentional?')
+    ).toBeInTheDocument()
+    expect(useStore.getState().data.resources).toHaveLength(0)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'No' }))
+    expect(
+      screen.queryByText('The end date is in the past. Was that intentional?')
+    ).not.toBeInTheDocument()
+    expect(useStore.getState().data.resources).toHaveLength(0)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('End date')).toHaveValue('2026-05-15')
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Yes' }))
+
+    expect(useStore.getState().data.resources[0]).toMatchObject({
+      name: 'Oliver Queen',
+      lastAvailableDate: '2026-05-15',
+    })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('asks for confirmation when editing a person to have an end date in the past', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const existing = await requireCreated(
+      useStore.getState().addResource(makeResourceDraft({ name: 'Hal Jordan' }))
+    )
+    render(<ResourceForm resource={existing} onClose={onClose} />)
+
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-05-20' } })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(
+      screen.getByText('The end date is in the past. Was that intentional?')
+    ).toBeInTheDocument()
+    expect(useStore.getState().data.resources[0]).toHaveProperty('lastAvailableDate', null)
+
+    await user.click(screen.getByRole('button', { name: 'Yes' }))
+    expect(useStore.getState().data.resources[0]).toMatchObject({
+      id: existing.id,
+      lastAvailableDate: '2026-05-20',
+    })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('saves immediately when editing an unrelated field on a person whose end date is already in the past', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const existing = await requireCreated(
+      useStore
+        .getState()
+        .addResource(makeResourceDraft({ name: 'Barry Allen', lastAvailableDate: '2026-05-10' }))
+    )
+    render(<ResourceForm resource={existing} onClose={onClose} />)
+
+    await user.clear(screen.getByLabelText('Job title'))
+    await user.type(screen.getByLabelText('Job title'), 'Forensic Scientist')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(
+      screen.queryByText('The end date is in the past. Was that intentional?')
+    ).not.toBeInTheDocument()
+    expect(useStore.getState().data.resources[0]).toMatchObject({
+      id: existing.id,
+      jobTitle: 'Forensic Scientist',
+      lastAvailableDate: '2026-05-10',
+    })
+    expect(onClose).toHaveBeenCalledOnce()
   })
 })
 
