@@ -15,7 +15,7 @@ import {
   terminateProcessTrees,
 } from '../../tooling/devProcesses.mjs'
 
-export async function runDevelopmentStack({ demo = false } = {}) {
+export async function runDevelopmentStack({ demo = false, capture = false } = {}) {
   if (demo && process.env.NODE_ENV === 'production')
     throw new Error('Disposable demo is forbidden in production')
   // Report the Node requirement before the API child fails to load `node:sqlite`.
@@ -145,6 +145,8 @@ export async function runDevelopmentStack({ demo = false } = {}) {
         ['migration:run', '--force', '--no-schema-generate'],
         ['demo:prepare'],
         ['demo:seed'],
+        // The screenshot capture dataset: more than a page of rows in every list.
+        ...(capture ? [['demo:capture']] : []),
       ].map((args) => ['--dir', 'apps/backend', 'exec', 'node', 'ace.js', ...args])
       // A fresh frozen install has no compiled shared-package exports yet.
       for (const args of [

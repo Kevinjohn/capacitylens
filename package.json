@@ -31,6 +31,7 @@
     "dev": "node scripts/dev/with-lane.mjs node scripts/dev/dev-fullstack.mjs",
     "dev:web": "node scripts/dev/with-lane.mjs pnpm --dir apps/frontend dev",
     "dev:demo": "node scripts/dev/with-lane.mjs node scripts/dev/dev-demo.mjs",
+    "dev:demo:capture": "node scripts/dev/with-lane.mjs node scripts/dev/dev-demo-capture.mjs",
     "lanes": "node scripts/dev/lanes.mjs",
     "build": "pnpm --filter @capacitylens/shared build && pnpm --dir apps/backend codegen && pnpm --dir apps/backend typecheck:client && pnpm --dir apps/frontend build && node scripts/build/sync-adonisjs-public.mjs && pnpm --dir apps/backend build && pnpm run check:bundle",
     "docker:release:test": "node --test scripts/release/docker/prepare-container-runtime.test.mjs scripts/release/docker/published-image-state.test.mjs",
