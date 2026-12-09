@@ -6,7 +6,7 @@ As a hosting operator, I want to list active View as member modes so that I can 
 **Access:** Hosting operator or maintainer with the CapacityLens application environment and database access; command access is not checked against an in-app role.
 **Entry:** From `apps/backend`, run `node ace masquerade:status [--limit <count>]`.
 **Documentation:** [Roles and permissions](../../docs-src/getting-started/roles-and-permissions.md#view-the-company-as-a-member) describes the product context; no separate operator guide for this command exists.
-**Source:** [Masquerade status command v0.13.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.0/commands/status.ts), [active-mode reader v0.13.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.0/src/active_modes.ts)
+**Source:** [Masquerade status command v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/commands/status.ts), [active-mode reader v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/src/active_modes.ts)
 
 ## Acceptance criteria
 
@@ -46,4 +46,4 @@ flowchart TD
 
 The command lists only; [masquerade:stop](US-INS-14-stop-view-as-modes.md) ends a mode, and [masquerade:prune](US-INS-15-prune-view-as-modes.md) expires stale modes and applies event retention. CapacityLens configures the shared Lucid store in [masquerade.ts](../../apps/backend/config/masquerade.ts#L20) and the 15-minute limit in [masquerade.ts](../../apps/backend/config/masquerade.ts#L36); its [native authority](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L14) sets namespace `capacitylens` and account-ID incarnation.
 
-**Code references:** [Application command registration](../../apps/backend/adonisrc.ts#L38) · [Masquerade store](../../apps/backend/config/masquerade.ts#L20) · [Mode duration](../../apps/backend/config/masquerade.ts#L36) · [Masquerade authority](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L14) · [Maintenance and operator commands](../../apps/backend/providers/maintenance_provider.ts#L37) · [Masquerade status v0.13.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.0/commands/status.ts) · [Active mode reader v0.13.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.0/src/active_modes.ts)
+**Code references:** [Application command registration](../../apps/backend/adonisrc.ts#L38) · [Masquerade store](../../apps/backend/config/masquerade.ts#L20) · [Mode duration](../../apps/backend/config/masquerade.ts#L36) · [Masquerade authority](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L14) · [Maintenance and operator commands](../../apps/backend/providers/maintenance_provider.ts#L37) · [Masquerade status v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/commands/status.ts) · [Active mode reader v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/src/active_modes.ts)

@@ -10,7 +10,7 @@ As a hosting operator, I want to issue an invitation from the backend so that an
 
 **Documentation:** [Operator actions](../REFERENCE.md#operator-actions) · [Request company admission](../team/US-TEAM-05-request-admission.md)
 
-**Source:** [Account Kit command v0.17.0](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.0/commands/invite.ts) · [Application command registration](../../apps/backend/adonisrc.ts#L29) · [Invitation acceptance callback](../../apps/backend/providers/package_callbacks_provider.ts#L84)
+**Source:** [Account Kit command v0.17.3](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/invite.ts) · [Application command registration](../../apps/backend/adonisrc.ts#L29) · [Invitation acceptance callback](../../apps/backend/providers/package_callbacks_provider.ts#L84)
 
 ## Acceptance criteria
 
@@ -61,4 +61,4 @@ flowchart TD
   INSERT --> ADMIT
 ```
 
-**Code references:** [InviteAccount.run](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.0/commands/invite.ts) · [issueOperatorInvitation](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.0/src/operator.ts) · [Account Kit mail and invitation lifetime](../../apps/backend/config/account_kit.ts#L49) · [Product admission policy](../../apps/backend/config/admission.ts#L22) · [Access Control acceptance callbacks](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.0/src/account_kit_callbacks.ts) · [Membership acceptance](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.0/src/memberships.ts)
+**Code references:** [InviteAccount.run](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/invite.ts) · [issueOperatorInvitation](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/operator.ts) · [Account Kit mail and invitation lifetime](../../apps/backend/config/account_kit.ts#L49) · [Product admission policy](../../apps/backend/config/admission.ts#L22) · [Access Control acceptance callbacks](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.3/src/account_kit_callbacks.ts) · [Membership acceptance](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.3/src/memberships.ts)

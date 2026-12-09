@@ -43,4 +43,4 @@ flowchart TD
   migrate -->|Success| result["Return new database and recovery paths; operator switches service configuration"]
 ```
 
-**Code references:** [Command](../../apps/backend/commands/app_reset.ts#L8) · [InstallationResetService](../../apps/backend/app/services/operator/installation_reset_service.ts#L48) · [OperatorDatabase in SQLite Backup v0.11.0](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.0) · [Reset guide](../../docs-src/self-hosting/backups-and-restore.md#replace-an-installation)
+**Code references:** [Command](../../apps/backend/commands/app_reset.ts#L8) · [InstallationResetService](../../apps/backend/app/services/operator/installation_reset_service.ts#L48) · [OperatorDatabase in SQLite Backup v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.1) · [Reset guide](../../docs-src/self-hosting/backups-and-restore.md#replace-an-installation)
