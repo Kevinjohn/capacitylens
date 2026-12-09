@@ -7,9 +7,11 @@ import { createResources } from './seed/resources.js'
 import { createActivities } from './seed/activities.js'
 import { createAllocations } from './seed/allocations.js'
 import { createSchedule } from './seed/schedule.js'
+import { withDemoStaff } from './seed/staff.js'
 
 // Fictional seed data spans two companies to exercise server isolation. The disposable demo
-// selects only a-studio. Its rich schedule includes overlapping allocations, a limited-days
+// selects only a-studio, grown to 34 people in six disciplines (seed/staff.ts) so its people lists
+// run past one page. Its rich schedule includes overlapping allocations, a limited-days
 // freelancer, a project-bound placeholder, an external partner and time off. Placeholder and
 // external rows remain hidden until their default-off company visibility settings are enabled.
 
@@ -29,9 +31,14 @@ export function seed(): AppData {
   }
 }
 
-/** The canonical demo scenarios shifted onto the week containing `referenceDate`.
- * Keep `seed()` fixed for reproducible tests, screenshots and written walkthroughs; disposable server demo
- * entry points use this variant so a new visitor never lands on an empty, expired schedule. */
+/** The demo studio: the fixture seed plus its 34-person team, on the fixed seed week. */
+export function demoSeed(): AppData {
+  return withDemoStaff(seed())
+}
+
+/** The demo studio shifted onto the week containing `referenceDate`.
+ * Keep `seed()` fixed for reproducible tests; disposable server demo entry points use this variant
+ * so a new visitor never lands on an empty, expired schedule. */
 export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): AppData {
   const week = startOfWeekISO(referenceDate)
   const shift = (date: string) => {
@@ -41,7 +48,7 @@ export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): A
     }
     return shifted
   }
-  const data = seed()
+  const data = demoSeed()
   return {
     ...data,
     allocations: data.allocations.map((row) => ({
