@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
 import { useAuth } from '@/auth/authContext'
@@ -15,6 +15,7 @@ import { InviteMemberPanel } from './InviteMemberPanel'
 import { MemberConfirmations } from './MemberConfirmations'
 import { MemberRow } from './MemberRow'
 import { useMembersOrchestration } from './useMembersOrchestration'
+import { useShownUntilSettled } from './useShownUntilSettled'
 import type { TeamMember } from '@/account/teamAccessApi'
 import type { MemberListState } from './useMemberList'
 
@@ -58,7 +59,6 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
     }
     return null
   }
-  const { invites } = snapshot
   return (
     <>
       {orchestration.mayManageInvites && (
@@ -76,7 +76,7 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
           openInviteDialog={orchestration.openInviteDialog}
           closeInviteDialog={orchestration.closeInviteDialog}
           submitInvite={orchestration.submitInvite}
-          invites={invites}
+          invitations={orchestration.invitationList}
           renderedAt={orchestration.renderedAt}
           revokeInvite={orchestration.revokeInvite}
           resendInvite={orchestration.resendInvite}
@@ -359,14 +359,6 @@ function MemberList({ busy, testId, children, ...content }: MemberListProps) {
       </div>
     </section>
   )
-}
-
-// Whether something `shown` now stays shown: while `pending`, it keeps showing if it showed when
-// the last read settled.
-function useShownUntilSettled(shown: boolean, pending: boolean): boolean {
-  const [settledShown, setSettledShown] = useState(shown)
-  if (!pending && settledShown !== shown) setSettledShown(shown)
-  return shown || (pending && settledShown)
 }
 
 function MembersDirectorySection({

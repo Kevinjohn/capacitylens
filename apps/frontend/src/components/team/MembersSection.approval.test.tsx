@@ -50,7 +50,6 @@ function statefulApi(member: RawMember) {
             makeRawMember(current),
           ],
           resourceCandidates: [],
-          invites: [],
           admissionRequests: [],
         }),
       })

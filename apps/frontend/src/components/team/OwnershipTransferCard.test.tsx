@@ -130,7 +130,6 @@ beforeEach(async () => {
       ...makeTeamPageFields([OWNER, ADMIN, INACTIVE_ADMIN]),
       signInTrackingEnabled: false,
       resourceCandidates: [],
-      invites: [],
       admissionRequests: [],
     },
   })
@@ -266,7 +265,6 @@ describe('OwnershipTransferCard', () => {
         ...makeTeamPageFields([OWNER, ADMIN, REVOKED_ADMIN]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
-        invites: [],
         admissionRequests: [],
       },
     })
@@ -287,7 +285,6 @@ describe('OwnershipTransferCard', () => {
         ...makeTeamPageFields([OWNER, INACTIVE_ADMIN, REVOKED_ADMIN]),
         signInTrackingEnabled: false,
         resourceCandidates: [],
-        invites: [],
         admissionRequests: [],
       },
     })

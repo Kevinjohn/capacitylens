@@ -21,7 +21,6 @@ function makeTeam(resourceLink: { resourceId: string; revision: string } | null)
     ownershipCandidates: [],
     signInTrackingEnabled: false,
     resourceCandidates: [{ resourceId: 'r-bruce', label: 'Bruce Wayne' }],
-    invites: [],
     admissionRequests: [],
   }
 }
@@ -54,8 +53,9 @@ function renderDirectory(
 }
 
 // Wires the hook to a real error slot, as the Team & access screen does.
-function renderDirectoryWithErrorSlot() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function renderDirectoryWithErrorSlot(
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={makeAuthValue()}>{children}</AuthContext.Provider>
@@ -171,7 +171,8 @@ describe('useTeamDirectory read generations', () => {
 
   it('advances the accepted generation and clears the read failure notice when a shared refetch recovers', async () => {
     const reads = controlTeamReads()
-    const { result } = renderDirectoryWithErrorSlot()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderDirectoryWithErrorSlot(queryClient)
     await waitFor(() => expect(result.current.team.directory.kind).toBe('ready'))
 
     let failedGeneration = 0
@@ -183,10 +184,14 @@ describe('useTeamDirectory read generations', () => {
     expect(result.current.slot.error).not.toBeNull()
     expect(result.current.team.acceptedReadGeneration).toBeLessThan(failedGeneration)
 
-    // External sibling recovery (for example AdmissionRequestsPanel Retry or reloadInvites)
-    // invalidates the same shared team query without going through reload().
+    // External sibling recovery (for example AdmissionRequestsPanel Retry) invalidates the same
+    // shared team query without going through reload().
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
     act(() => {
-      void result.current.team.reloadInvites()
+      void queryClient.invalidateQueries({
+        queryKey: teamQueryKey(scope, DEFAULT_COMPANY_ID),
+        exact: true,
+      })
     })
     const linked = { resourceId: 'r-bruce', revision: 'rev-2' }
     await reads.settleNext({ kind: 'ok', status: 200, value: makeTeam(linked) })

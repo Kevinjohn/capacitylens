@@ -4,14 +4,10 @@ import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamInvitation, TeamSnapshot } from '@/account/teamAccessApi'
+import type { TeamInvitation } from '@/account/teamAccessApi'
 import { useMemberInvites } from './useMemberInvites'
-import { makeTeamPageFields } from '@/test/teamPageFields'
 
-function renderInvites(
-  email: string,
-  applyTeamPatch?: (updater: (current: TeamSnapshot) => TeamSnapshot) => boolean
-) {
+function renderInvites(email: string) {
   const fail = vi.fn()
   const setNotice = vi.fn()
   const reloadInvites = vi.fn(async () => {})
@@ -38,7 +34,6 @@ function renderInvites(
       fail,
       setNotice,
       reloadInvites,
-      ...(applyTeamPatch ? { applyTeamPatch } : {}),
       reconcileUnknownMutation,
     })
   const submit = () => actions().submitInvite()
@@ -106,18 +101,7 @@ describe('useMemberInvites', () => {
     expect(dialogOpen()).toBe(false)
   })
 
-  it('patches the cached invitation list directly on confirmed create, resend and revoke without reloading', async () => {
-    let snapshot: TeamSnapshot = {
-      ...makeTeamPageFields([]),
-      signInTrackingEnabled: false,
-      resourceCandidates: [],
-      invites: [],
-      admissionRequests: [],
-    }
-    const applyTeamPatch = vi.fn((updater: (current: TeamSnapshot) => TeamSnapshot) => {
-      snapshot = updater(snapshot)
-      return true
-    })
+  it('rereads every page of the list after a confirmed create, resend and revoke', async () => {
     const created: TeamInvitation = {
       id: 'inv-1',
       preauthEmail: 'diana@example.com',
@@ -125,7 +109,6 @@ describe('useMemberInvites', () => {
       expiresAt: '2026-01-01T00:00:00.000Z',
       createdAt: '2025-12-25T00:00:00.000Z',
     }
-    const resent: TeamInvitation = { ...created, expiresAt: '2026-01-08T00:00:00.000Z' }
     vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
       kind: 'ok',
       status: 201,
@@ -134,7 +117,7 @@ describe('useMemberInvites', () => {
     vi.spyOn(teamAccessApi, 'resendInvitation').mockResolvedValueOnce({
       kind: 'ok',
       status: 200,
-      value: { emailed: true, invitation: resent },
+      value: { emailed: true, invitation: created },
     })
     vi.spyOn(teamAccessApi, 'revokeInvitation').mockResolvedValueOnce({
       kind: 'ok',
@@ -142,57 +125,28 @@ describe('useMemberInvites', () => {
       value: true,
     })
 
-    const { reloadInvites, submit, resend, revoke } = renderInvites(
-      'diana@example.com',
-      applyTeamPatch
-    )
+    const { reloadInvites, submit, resend, revoke } = renderInvites('diana@example.com')
     await act(async () => submit())
-    expect(snapshot.invites).toEqual([created])
+    expect(reloadInvites).toHaveBeenCalledTimes(1)
     await act(async () => resend(created))
-    expect(snapshot.invites).toEqual([resent])
+    expect(reloadInvites).toHaveBeenCalledTimes(2)
     await act(async () => revoke(created.id))
-    expect(snapshot.invites).toEqual([])
-    expect(reloadInvites).not.toHaveBeenCalled()
+    expect(reloadInvites).toHaveBeenCalledTimes(3)
   })
 
-  it('drops the expired invitation the server replaced for the same address', async () => {
-    const expired: TeamInvitation = {
-      id: 'inv-old',
-      preauthEmail: 'diana@example.com',
-      role: 'viewer',
-      expiresAt: '2025-12-01T00:00:00.000Z',
-      createdAt: '2025-11-24T00:00:00.000Z',
-    }
-    const other: TeamInvitation = { ...expired, id: 'inv-other', preauthEmail: 'bruce@example.com' }
-    let snapshot: TeamSnapshot = {
-      ...makeTeamPageFields([]),
-      signInTrackingEnabled: false,
-      resourceCandidates: [],
-      invites: [expired, other],
-      admissionRequests: [],
-    }
-    const applyTeamPatch = vi.fn((updater: (current: TeamSnapshot) => TeamSnapshot) => {
-      snapshot = updater(snapshot)
-      return true
+  it('rereads the list as well as the directory when a change has an unknown outcome', async () => {
+    vi.spyOn(teamAccessApi, 'createInvitation').mockRejectedValueOnce(new Error('offline'))
+    vi.spyOn(teamAccessApi, 'revokeInvitation').mockResolvedValueOnce({
+      kind: 'unknown',
+      status: 503,
+      message: null,
     })
-    const created: TeamInvitation = {
-      id: 'inv-new',
-      preauthEmail: 'diana@example.com',
-      role: 'editor',
-      expiresAt: '2026-01-01T00:00:00.000Z',
-      createdAt: '2025-12-25T00:00:00.000Z',
-    }
-    vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
-      kind: 'ok',
-      status: 201,
-      value: { emailed: true, invitation: created },
-    })
-
-    const { reloadInvites, submit } = renderInvites('diana@example.com', applyTeamPatch)
+    const { reloadInvites, reconcileUnknownMutation, submit, revoke } =
+      renderInvites('diana@example.com')
     await act(async () => submit())
-
-    expect(snapshot.invites).toEqual([created, other])
-    expect(reloadInvites).not.toHaveBeenCalled()
+    await act(async () => revoke('inv-1'))
+    expect(reconcileUnknownMutation).toHaveBeenCalledTimes(2)
+    expect(reloadInvites).toHaveBeenCalledTimes(2)
   })
 
   it('says the address already has a pending invitation and reloads the list', async () => {

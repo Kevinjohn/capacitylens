@@ -8,7 +8,6 @@ import type {
   MemberList,
   MemberListQuery,
   TeamAccessResult,
-  TeamInvitation,
   TeamSnapshot,
 } from '@/account/teamAccessApi'
 import type { FieldError } from '@/hooks/useFieldError'
@@ -29,7 +28,7 @@ interface TeamDirectoryOptions {
 type DirectorySnapshot = Pick<
   TeamSnapshot,
   'viewerRole' | 'linkedResourceIds' | 'signInTrackingEnabled' | 'resourceCandidates'
-> & { invites: TeamInvitation[] }
+>
 
 type DirectoryState =
   | { kind: 'hidden'; companyId: string | null }
@@ -79,7 +78,7 @@ export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null,
   )
 }
 
-/** Reads invitations, admission requests and the other company-wide fields for the team query. */
+/** Reads admission requests and the other company-wide fields for the team query. */
 export function readTeam(companyId: string, signal: AbortSignal): Promise<TeamSnapshot> {
   return readOk(teamAccessApi.getTeam(companyId, signal))
 }
@@ -157,7 +156,6 @@ function toSnapshot(team: TeamSnapshot): DirectorySnapshot {
     linkedResourceIds: team.linkedResourceIds,
     signInTrackingEnabled: team.signInTrackingEnabled,
     resourceCandidates: team.resourceCandidates,
-    invites: team.invites,
   }
 }
 
@@ -310,15 +308,6 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     if (!read) reportedErrorAt.current = queryClient.getQueryState(teamKey)?.errorUpdatedAt ?? 0
     return read
   }, [readAgain, queryClient, teamKey])
-  const reloadInvites = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: teamKey, exact: true }),
-    [queryClient, teamKey]
-  )
-  const applyTeamPatch = useCallback(
-    (updater: (current: TeamSnapshot) => TeamSnapshot): boolean =>
-      applyTeamSnapshotPatch(queryClient, teamKey, updater),
-    [queryClient, teamKey]
-  )
 
   const directory = useMemo(
     () => deriveDirectory(activeCompanyId, { data: teamQuery.data, error: teamQuery.error }),
@@ -330,7 +319,5 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
     reconcileDirectory,
     reload,
     acceptedReadGeneration,
-    reloadInvites,
-    applyTeamPatch,
   }
 }

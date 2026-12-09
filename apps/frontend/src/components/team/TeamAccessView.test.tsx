@@ -243,7 +243,6 @@ describe('TeamAccessView member management', () => {
             ...makeTeamPageFields([]),
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            invites: [],
             admissionRequests: [oldRequest],
           },
         })
@@ -254,7 +253,6 @@ describe('TeamAccessView member management', () => {
             ...makeTeamPageFields([]),
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            invites: [],
             admissionRequests: [successorRequest],
           },
         })

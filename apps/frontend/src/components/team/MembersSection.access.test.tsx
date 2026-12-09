@@ -58,7 +58,6 @@ describe('MembersSection — self-gate', () => {
             ],
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            invites: [],
             admissionRequests: [],
           }),
         })
@@ -93,7 +92,6 @@ describe('MembersSection — self-gate', () => {
             ],
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            invites: [],
             admissionRequests: [],
           }),
         })
@@ -151,7 +149,6 @@ describe('MembersSection — self-gate', () => {
                     makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
                   ]),
                   resourceCandidates: [],
-                  invites: [],
                   admissionRequests: [],
                 },
               })
@@ -246,7 +243,6 @@ describe('MembersSection — directory error retention', () => {
               members: members.map((member) => makeRawMember(member)),
               ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
               resourceCandidates: [],
-              invites: [],
               admissionRequests: [],
             },
           })
@@ -297,7 +293,6 @@ describe('MembersSection — directory error retention', () => {
                   members: members.map((member) => makeRawMember(member)),
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
-                  invites: [],
                   admissionRequests: [],
                 },
               })
@@ -351,7 +346,6 @@ describe('MembersSection — transient directory state', () => {
                   members: members.map((member) => makeRawMember(member)),
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
-                  invites: [],
                   admissionRequests: [],
                 },
               })

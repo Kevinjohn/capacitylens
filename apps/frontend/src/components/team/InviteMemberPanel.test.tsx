@@ -6,6 +6,7 @@ import type { InvitationRole } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
 import type { TeamInvitation } from '@/account/teamAccessApi'
 import { InviteMemberPanel } from './InviteMemberPanel'
+import type { InvitationListState } from './useInvitationList'
 
 type InvitePanelProps = React.ComponentProps<typeof InviteMemberPanel>
 type DialogProps = 'inviteDialogOpen' | 'openInviteDialog' | 'closeInviteDialog'
@@ -34,7 +35,7 @@ function renderInvite(overrides: Partial<Omit<InvitePanelProps, DialogProps>> = 
     errorId: 'invite-error',
     clear: vi.fn(),
     submitInvite: vi.fn(async () => {}),
-    invites: [],
+    invitations: listOf([]),
     renderedAt: Date.now(),
     revokeInvite: vi.fn(async () => {}),
     resendInvite: vi.fn(async () => {}),
@@ -43,6 +44,25 @@ function renderInvite(overrides: Partial<Omit<InvitePanelProps, DialogProps>> = 
   }
   render(<InvitePanelHarness {...props} />)
   return props
+}
+
+// One settled page holding `invitations`, as the invitations list read answers it.
+function listOf(
+  invitations: TeamInvitation[],
+  overrides: Partial<InvitationListState> = {}
+): InvitationListState {
+  return {
+    query: { page: 1, search: '' },
+    searchInput: '',
+    setSearchInput: vi.fn(),
+    clearSearch: vi.fn(),
+    setPage: vi.fn(),
+    data: { invitations, page: { currentPage: 1, perPage: 25, total: invitations.length } },
+    showingPreviousPage: false,
+    error: null,
+    reload: vi.fn(async () => {}),
+    ...overrides,
+  }
 }
 
 const invitation = (overrides: Partial<TeamInvitation>): TeamInvitation => ({
@@ -90,7 +110,7 @@ describe('InviteMemberPanel creation guidance', () => {
 
 describe('InviteMemberPanel outstanding invites', () => {
   it('renders pending invites in their own bordered section outside the invite dialog', () => {
-    renderInvite({ invites: [invitation({})] })
+    renderInvite({ invitations: listOf([invitation({})]) })
 
     const section = screen.getByTestId('outstanding-invites')
     expect(section).toHaveTextContent('Outstanding invites')
@@ -98,19 +118,19 @@ describe('InviteMemberPanel outstanding invites', () => {
     expect(screen.queryByTestId('invite-preauth')).not.toBeInTheDocument()
   })
 
-  it('orders invites deterministically and offers resend and revoke only while live', () => {
+  it('keeps the order the server sent and offers resend and revoke only while live', () => {
     renderInvite({
       renderedAt: Date.parse('2026-06-01T00:00:00.000Z'),
-      invites: [
-        invitation({ id: '4', role: 'viewer', preauthEmail: 'viewer@example.com' }),
+      invitations: listOf([
+        invitation({ id: '2', role: 'admin', preauthEmail: 'same@example.com' }),
         invitation({
           id: '3',
           role: 'admin',
           preauthEmail: 'same@example.com',
           expiresAt: '2026-01-01T00:00:00.000Z',
         }),
-        invitation({ id: '2', role: 'admin', preauthEmail: 'same@example.com' }),
-      ],
+        invitation({ id: '4', role: 'viewer', preauthEmail: 'viewer@example.com' }),
+      ]),
     })
 
     const table = within(screen.getByTestId('outstanding-invites')).getByRole('table')
@@ -131,12 +151,59 @@ describe('InviteMemberPanel outstanding invites', () => {
   })
 
   it('resends the chosen invitation', async () => {
-    const props = renderInvite({ invites: [invitation({})] })
+    const props = renderInvite({ invitations: listOf([invitation({})]) })
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Resend the invitation to diana@example.com' })
     )
 
     expect(props.resendInvite).toHaveBeenCalledWith(invitation({}))
+  })
+
+  it('hides the list while there are no invitations and no search', () => {
+    renderInvite()
+
+    expect(screen.queryByTestId('outstanding-invites')).not.toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('keeps the search field and says the search matched nothing', async () => {
+    const list = listOf([], { query: { page: 1, search: 'selina' }, searchInput: 'selina' })
+    renderInvite({ invitations: list })
+
+    const search = screen.getByRole('searchbox', { name: 'Search outstanding invites' })
+    expect(search).toHaveValue('selina')
+    const noMatches = screen.getByTestId('list-search-no-matches')
+    expect(noMatches).toHaveTextContent('No outstanding invites match “selina”.')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+    await userEvent.click(within(noMatches).getByRole('button', { name: 'Clear search' }))
+    expect(list.clearSearch).toHaveBeenCalledOnce()
+    expect(search).toHaveFocus()
+  })
+
+  it('pages with the list footer once the invitations do not fit on one page', async () => {
+    const list = listOf([invitation({})], {
+      data: {
+        invitations: [invitation({})],
+        page: { currentPage: 1, perPage: 25, total: 26 },
+      },
+    })
+    renderInvite({ invitations: list })
+
+    const pages = screen.getByRole('navigation', { name: 'Outstanding invite pages' })
+    await userEvent.click(within(pages).getByRole('button', { name: /Next/ }))
+    expect(list.setPage).toHaveBeenCalledWith(2)
+  })
+
+  it('shows a failed read with Retry, which reads the list again', async () => {
+    const list = listOf([], { data: undefined, error: 'Could not load outstanding invites (503).' })
+    renderInvite({ invitations: list })
+
+    expect(screen.getByTestId('outstanding-invites')).toHaveTextContent(
+      'Could not load outstanding invites (503).'
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(list.reload).toHaveBeenCalledOnce()
   })
 })

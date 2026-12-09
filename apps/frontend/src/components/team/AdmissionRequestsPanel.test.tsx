@@ -22,7 +22,6 @@ function teamPayload(admissionRequests: AdmissionRequest[]): TeamSnapshot {
     ownershipCandidates: [],
     signInTrackingEnabled: false,
     resourceCandidates: [],
-    invites: [],
     admissionRequests,
   }
 }

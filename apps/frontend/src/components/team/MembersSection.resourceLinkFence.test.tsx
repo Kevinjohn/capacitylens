@@ -60,7 +60,6 @@ const TEAM: TeamSnapshot = {
     { resourceId: 'r-bruce', label: 'Bruce Wayne' },
     { resourceId: 'r-diana', label: 'Diana Prince' },
   ],
-  invites: [],
   admissionRequests: [],
 }
 

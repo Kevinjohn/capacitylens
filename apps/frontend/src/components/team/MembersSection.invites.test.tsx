@@ -13,7 +13,7 @@ import {
   makeRawMember,
   renderSection,
 } from '@/test/MembersSectionTestKit'
-import { makeTeamPageFields, withTeamPageFields } from '@/test/teamPageFields'
+import { pageInvitationList, withTeamPageFields } from '@/test/teamPageFields'
 
 interface InviteFailureCaseInput {
   status: number
@@ -41,6 +41,14 @@ vi.mock('@/auth/companyTransition', () => ({
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000
 function liveInviteExpiry(): string {
   return new Date(Date.now() + ONE_WEEK_MS).toISOString()
+}
+
+// Answers an invitations list read with one page of `invitations`, as the server would.
+function answerInvitations<Invitation extends { preauthEmail: string }>(
+  invitations: readonly Invitation[]
+) {
+  return (_url: string, request: { url: URL }) =>
+    jsonResponse(pageInvitationList(invitations, request.url.searchParams))
 }
 
 beforeEach(async () => {
@@ -100,24 +108,15 @@ describe('MembersSection — invite mint', () => {
       .spyOn(Date.prototype, 'toLocaleDateString')
       .mockReturnValue('LOCAL INVITE DATE')
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-      'GET /team': () =>
-        jsonResponse({
-          data: withTeamPageFields({
-            members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
-            signInTrackingEnabled: false,
-            resourceCandidates: [],
-            invites: [
-              {
-                id: 1,
-                role: 'viewer',
-                preauthEmail: 'existing@example.test',
-                expiresAt,
-                createdAt: '2026-07-17T00:00:00.000Z',
-              },
-            ],
-            admissionRequests: [],
-          }),
-        }),
+      'GET /invitations': answerInvitations([
+        {
+          id: 1,
+          role: 'viewer',
+          preauthEmail: 'existing@example.test',
+          expiresAt,
+          createdAt: '2026-07-17T00:00:00.000Z',
+        },
+      ]),
     })
     vi.stubGlobal('fetch', fetchMock)
 
@@ -136,24 +135,15 @@ describe('MembersSection — invite mint', () => {
     vi.setSystemTime(new Date('2026-07-17T12:00:00.000Z'))
     const expiresAt = new Date(Date.now() + expiryDelay).toISOString()
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-      'GET /team': () =>
-        jsonResponse({
-          data: withTeamPageFields({
-            members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
-            signInTrackingEnabled: false,
-            resourceCandidates: [],
-            invites: [
-              {
-                id: 2,
-                role: 'viewer',
-                preauthEmail: 'expiring@example.test',
-                expiresAt,
-                createdAt: '2026-07-17T00:00:00.000Z',
-              },
-            ],
-            admissionRequests: [],
-          }),
-        }),
+      'GET /invitations': answerInvitations([
+        {
+          id: 2,
+          role: 'viewer',
+          preauthEmail: 'expiring@example.test',
+          expiresAt,
+          createdAt: '2026-07-17T00:00:00.000Z',
+        },
+      ]),
     })
     vi.stubGlobal('fetch', fetchMock)
 
@@ -177,23 +167,12 @@ describe('MembersSection — invite mint', () => {
       expiresAt: liveInviteExpiry(),
       createdAt: '2026-07-17T00:00:00.000Z',
     }
-    let teamReads = 0
+    let invitationReads = 0
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-      'GET /team': () => {
-        teamReads += 1
-        return teamReads === 1
-          ? jsonResponse({
-              data: {
-                members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
-                ...makeTeamPageFields([
-                  makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
-                ]),
-                signInTrackingEnabled: false,
-                resourceCandidates: [],
-                invites: [existingInvite],
-                admissionRequests: [],
-              },
-            })
+      'GET /invitations': (url, request) => {
+        invitationReads += 1
+        return invitationReads === 1
+          ? answerInvitations([existingInvite])(url, request)
           : jsonResponse({ errors: [{ message: 'Invite reload failed.' }] }, 503)
       },
       'POST /api/v1/invitations': () =>
@@ -206,8 +185,9 @@ describe('MembersSection — invite mint', () => {
     fillAddressedInvite()
     fireEvent.click(screen.getByTestId('invite-submit'))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invite reload failed.')
-    expect(screen.getByText(/existing@example\.test/)).toBeInTheDocument()
+    const outstanding = screen.getByTestId('outstanding-invites')
+    expect(await within(outstanding).findByText('Invite reload failed.')).toBeInTheDocument()
+    expect(within(outstanding).getByText(/existing@example\.test/)).toBeInTheDocument()
   })
   it('ignores a late unknown mutation outcome after the user has switched companies', async () => {
     const nextCompanyId = 'acc_second'
@@ -230,10 +210,12 @@ describe('MembersSection — invite mint', () => {
             ],
             signInTrackingEnabled: false,
             resourceCandidates: [],
-            invites: [],
             admissionRequests: [],
           }),
         })
+      }
+      if (request.url.pathname.endsWith('/invitations') && isRead) {
+        return answerInvitations([])(target, request)
       }
       if (target.endsWith('/api/v1/invitations') && request.method === 'POST') {
         return await new Promise<Response>((resolve) => {
@@ -270,27 +252,28 @@ describe('MembersSection — invite mint', () => {
       /The invitation was saved, but the email could not be sent\. Use Resend to try again\./,
     ],
   ])('emails a new invitation and reports a %s delivery', async (status, emailed, notice) => {
+    const created = {
+      id: 1,
+      role: 'editor',
+      preauthEmail: 'diana@example.test',
+      expiresAt: liveInviteExpiry(),
+      createdAt: '2026-07-17T00:00:00.000Z',
+    }
+    const invitations: Array<typeof created> = []
     const fetchMock = mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-      'POST /api/v1/invitations': () =>
-        jsonResponse(
-          {
-            data: emailed
-              ? {
-                  id: 1,
-                  role: 'editor',
-                  preauthEmail: 'diana@example.test',
-                  expiresAt: liveInviteExpiry(),
-                  createdAt: '2026-07-17T00:00:00.000Z',
-                  emailed: true,
-                }
-              : { committed: true, emailed: false },
-          },
+      'GET /invitations': (url, request) => answerInvitations(invitations)(url, request),
+      'POST /api/v1/invitations': () => {
+        invitations.push(created)
+        return jsonResponse(
+          { data: emailed ? { ...created, emailed: true } : { committed: true, emailed: false } },
           status
-        ),
+        )
+      },
     })
     vi.stubGlobal('fetch', fetchMock)
     await renderInviteSection()
     await screen.findByTestId('members-section')
+    expect(screen.queryByTestId('outstanding-invites')).not.toBeInTheDocument()
 
     fillAddressedInvite()
     fireEvent.click(screen.getByTestId('invite-submit'))
@@ -302,16 +285,18 @@ describe('MembersSection — invite mint', () => {
       role: 'editor',
       email: 'diana@example.test',
     })
-    const countTeamReads = () =>
+    const countReads = (suffix: string) =>
       fetchMock.requests.filter(
-        (request) => request.method === 'GET' && request.path.endsWith('/team')
+        (request) => request.method === 'GET' && request.url.pathname.endsWith(suffix)
       ).length
-    if (emailed) {
-      expect(await screen.findByText(/diana@example\.test/)).toBeInTheDocument()
-      expect(countTeamReads()).toBe(1)
-    } else {
-      await waitFor(() => expect(countTeamReads()).toBe(2))
-    }
+    // The invitations list is read again; the Team read is not.
+    expect(
+      await within(await screen.findByTestId('outstanding-invites')).findByText(
+        /diana@example\.test/
+      )
+    ).toBeInTheDocument()
+    expect(countReads('/invitations')).toBe(2)
+    expect(countReads('/team')).toBe(1)
   })
 
   it('requires an email for an invite without posting', async () => {
@@ -456,20 +441,9 @@ describe('MembersSection — invite mint', () => {
       vi.stubGlobal(
         'fetch',
         mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-          'GET /team': () => {
+          'GET /invitations': (url, request) => {
             inviteReads += 1
-            return jsonResponse({
-              data: {
-                members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
-                ...makeTeamPageFields([
-                  makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
-                ]),
-                signInTrackingEnabled: false,
-                resourceCandidates: [],
-                invites: [invite],
-                admissionRequests: [],
-              },
-            })
+            return answerInvitations([invite])(url, request)
           },
           'DELETE /invitations/1': () => jsonResponse(body, status),
         })
@@ -482,7 +456,7 @@ describe('MembersSection — invite mint', () => {
       if (reconciles) await expectNotice(expected)
       else expect(await screen.findByRole('alert')).toHaveTextContent(expected)
       expect(screen.getByText(/existing@example\.test/)).toBeInTheDocument()
-      expect(inviteReads).toBe(reconciles ? 2 : 1)
+      await waitFor(() => expect(inviteReads).toBe(reconciles ? 2 : 1))
     }
   )
 
@@ -493,24 +467,14 @@ describe('MembersSection — invite mint', () => {
       role: 'editor',
       preauthEmail: 'existing@example.test',
       expiresAt: liveInviteExpiry(),
-      usedAt: null,
       createdAt: '2026-07-17T00:00:00.000Z',
     }
     vi.stubGlobal(
       'fetch',
       mockApi([{ userId: 'me', role: 'owner', isSelf: true }], {
-        'GET /team': () => {
+        'GET /invitations': (url, request) => {
           inviteReads += 1
-          return jsonResponse({
-            data: {
-              members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
-              ...makeTeamPageFields([makeRawMember({ userId: 'me', role: 'owner', isSelf: true })]),
-              signInTrackingEnabled: false,
-              resourceCandidates: [],
-              invites: [invite],
-              admissionRequests: [],
-            },
-          })
+          return answerInvitations([invite])(url, request)
         },
         'DELETE /invitations/1': () => Promise.reject(new Error('revoke transport lost')),
       })
@@ -521,6 +485,6 @@ describe('MembersSection — invite mint', () => {
     await userEvent.setup().click(await screen.findByTestId('invite-revoke'))
 
     await expectNotice(/unknown outcome.*revoke transport lost.*reloaded/i)
-    expect(inviteReads).toBe(2)
+    await waitFor(() => expect(inviteReads).toBe(2))
   })
 })

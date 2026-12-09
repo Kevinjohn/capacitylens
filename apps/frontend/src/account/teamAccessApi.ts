@@ -10,6 +10,8 @@ import { readOperationResult, readResult } from './accessResult'
 import type { TeamAccessResult } from './accessResult'
 import type {
   AdmissionRequest,
+  InvitationList,
+  InvitationListQuery,
   MemberList,
   MemberListQuery,
   MemberPage,
@@ -23,6 +25,8 @@ export type {
   MemberList,
   MemberPage,
   MemberListQuery,
+  InvitationList,
+  InvitationListQuery,
   TeamInvitation,
   AdmissionRequest,
   TeamSnapshot,
@@ -33,7 +37,7 @@ const acceptNoContent = (): true => true
 
 const withSignal = (signal: AbortSignal | undefined) => (signal ? { signal } : {})
 
-type InvitationRow = Route.Response<'api.team.show'>['data']['invites'][number]
+type InvitationRow = Route.Response<'api.invitations.index'>['data'][number]
 
 // An owner is never invited, and a pending invitation always carries its dates.
 function toInvitation({
@@ -47,11 +51,13 @@ function toInvitation({
   return [{ id: String(id), role, preauthEmail, expiresAt, createdAt }]
 }
 
-type MemberListMetadata = Route.Response<'api.members.index'>['metadata']
+type ListMetadata =
+  | Route.Response<'api.members.index'>['metadata']
+  | Route.Response<'api.invitations.index'>['metadata']
 
-// The members list always pages by offset; cursor metadata here would be a server defect.
-function toMemberPage(metadata: MemberListMetadata): MemberPage {
-  if (!('currentPage' in metadata)) throw new Error('The members list answered without a page.')
+// The member and invitation lists always page by offset; cursor metadata here would be a server defect.
+function toListPage(metadata: ListMetadata): MemberPage {
+  if (!('currentPage' in metadata)) throw new Error('The list answered without a page.')
   const { currentPage, perPage, total } = metadata
   return { currentPage, perPage, total }
 }
@@ -61,7 +67,7 @@ function toMemberPage(metadata: MemberListMetadata): MemberPage {
  * route's `useMutation(api.<route>.mutationOptions())` and reads the answer.
  */
 export const teamAccessApi = {
-  /** Reads the company-wide Team & access state: invitations, admission requests and the rest. */
+  /** Reads the company-wide Team & access state: admission requests and the rest. */
   async getTeam(companyId: string, signal?: AbortSignal): Promise<TeamAccessResult<TeamSnapshot>> {
     const result = await requestApi('api.team.show', {
       params: { companyId },
@@ -73,7 +79,6 @@ export const teamAccessApi = {
       ownershipCandidates: data.ownershipCandidates,
       signInTrackingEnabled: data.signInTrackingEnabled,
       resourceCandidates: data.resourceCandidates,
-      invites: data.invites.flatMap(toInvitation),
       admissionRequests: data.admissionRequests.map((item): AdmissionRequest => ({
         userId: String(item.userId),
         email: item.email,
@@ -97,7 +102,24 @@ export const teamAccessApi = {
     })
     return readResult(result, ({ data, metadata }) => ({
       members: data,
-      page: toMemberPage(metadata),
+      page: toListPage(metadata),
+    }))
+  },
+
+  /** Reads one page of the open invitations, matching `search` in their email when it is not empty. */
+  async listInvitations(
+    companyId: string,
+    { page, search }: InvitationListQuery,
+    signal?: AbortSignal
+  ): Promise<TeamAccessResult<InvitationList>> {
+    const result = await requestApi('api.invitations.index', {
+      params: { companyId },
+      query: { page, ...(search === '' ? {} : { search }) },
+      ...withSignal(signal),
+    })
+    return readResult(result, ({ data, metadata }) => ({
+      invitations: data.flatMap(toInvitation),
+      page: toListPage(metadata),
     }))
   },
 

@@ -4,7 +4,6 @@ import {
   AdmissionDecisionService,
   type TeamAdmissionRequest,
 } from '#services/admission/admission_decision_service'
-import { InvitationService } from '#services/admission/invitation_service'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
@@ -15,18 +14,16 @@ import {
 
 /** The combined Team & access read for an Owner or Admin. */
 export interface TeamRead extends MemberDirectory {
-  invites: Awaited<ReturnType<InvitationService['listOpenInvitations']>>
   admissionRequests: TeamAdmissionRequest[]
 }
 
-/** Composes the member directory, open invitations and admission requests into one read. */
+/** Composes the member directory and admission requests into one read. */
 @inject()
 export class TeamService {
   #currentActor: CurrentActorService
   #authorization: AuthorizationService
   #installationCompany: InstallationCompanyService
   #memberDirectory: MemberDirectoryService
-  #companyInvitations: InvitationService
   #decisions: AdmissionDecisionService
 
   constructor(
@@ -34,22 +31,20 @@ export class TeamService {
     authorization: AuthorizationService,
     installationCompany: InstallationCompanyService,
     memberDirectory: MemberDirectoryService,
-    companyInvitations: InvitationService,
     decisions: AdmissionDecisionService
   ) {
     this.#currentActor = currentActor
     this.#authorization = authorization
     this.#installationCompany = installationCompany
     this.#memberDirectory = memberDirectory
-    this.#companyInvitations = companyInvitations
     this.#decisions = decisions
   }
 
   /**
    * Authorizes the caller for member and invitation management on the installation company and
-   * reads the company-wide member directory, open invitations and admission requests sequentially
-   * across the package boundaries so SQLite's single-connection pool never sees nested
-   * transactions. Members themselves are listed a page at a time by the members list.
+   * reads the company-wide member directory and admission requests sequentially across the package
+   * boundaries so SQLite's single-connection pool never sees nested transactions. Members and open
+   * invitations are listed a page at a time by their own lists.
    */
   async read(signIn: RequestSignIn, companyId: string): Promise<TeamRead> {
     const current = await signIn.session.current()
@@ -77,8 +72,7 @@ export class TeamService {
     )
 
     // Package list operations open their own transactions, so run them outside `withActor`.
-    const invites = await this.#companyInvitations.listOpenInvitations(actorId, companyId)
     const admissionRequests = await this.#decisions.listAllRequests({ actorId, current })
-    return { ...directory, invites, admissionRequests }
+    return { ...directory, admissionRequests }
   }
 }

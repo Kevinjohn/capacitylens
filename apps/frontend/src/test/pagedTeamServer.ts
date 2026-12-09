@@ -1,7 +1,7 @@
 import { jsonResponse } from '@/test/fixtures'
 import { fakeApiFetch, makeRawMember } from '@/test/MembersSectionTestKit'
 import type { ApiFetchMock, RawMember } from '@/test/MembersSectionTestKit'
-import { pageMemberList } from '@/test/teamPageFields'
+import { pageInvitationList, pageMemberList } from '@/test/teamPageFields'
 
 /** Builds `count` active editors named `Editor 01` onwards, in the order the server sorts them. */
 export function makeEditors(count: number): RawMember[] {
@@ -38,6 +38,9 @@ export function makePagedTeamServer(initial: RawMember[]): ApiFetchMock {
       if (url.pathname.endsWith('/members')) {
         return jsonResponse(pageMemberList(members, url.searchParams))
       }
+      if (url.pathname.endsWith('/invitations')) {
+        return jsonResponse(pageInvitationList([], url.searchParams))
+      }
       if (!url.pathname.endsWith('/team')) return new Response(null, { status: 204 })
       return jsonResponse({
         data: {
@@ -46,7 +49,6 @@ export function makePagedTeamServer(initial: RawMember[]): ApiFetchMock {
           ownershipCandidates: members.filter((member) => member.ownershipCandidate === true),
           signInTrackingEnabled: false,
           resourceCandidates: [],
-          invites: [],
           admissionRequests: [],
         },
       })
