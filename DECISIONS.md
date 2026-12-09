@@ -282,9 +282,7 @@ and the tests, not here.
   identity admission. No environment variable grants company ownership.
 - A development-only demo command may create the demo company on an empty disposable database
   and make the development bootstrap identity its Owner. That identity is the one account created
-  outside the kit, apart from the screenshot capture command's members and admission requesters
-  on the same disposable demo database, allowed until #2842 creates them through the kit.
-  Production refuses the commands and the setting that enables the identity.
+  outside the kit. Production refuses both the command and the setting that enables the identity.
 - Each company has exactly one Owner. Ownership moves only by one atomic transfer to an existing
   member; the former Owner becomes Admin. Admins cannot administer an Owner. Credential recovery
   for a locked-out Owner is the kit's operator command, never an in-product action.
