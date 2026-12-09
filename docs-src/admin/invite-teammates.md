@@ -50,10 +50,12 @@ If an existing account is waiting for access, approve it under **Waiting for app
 
 ## Approve new people
 
-![Waiting for approval showing the email search, people under Asked for access with Approve and Decline buttons, and page navigation](../screenshots/steps/owner_approve_admin.png)
+![Waiting for approval showing the email search, people under Asked for access with the role they were invited as and Approve and Decline buttons, and page navigation](../screenshots/steps/owner_approve_admin.png)
 
 People you invite are approved when they accept. Someone who signed up without your invitation
-selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. Select
+selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. An
+invited person can also wait there, with the role they were invited as, when the person who
+invited them can no longer approve them or the invitation came from your operator. Select
 **Approve** to let them in, or **Decline** to refuse. Approving makes them a member with their
 invited role, or Viewer, and they appear under **Members** straight away, so you can change their
 role or link them to a Resource. They see the result the next time they select **Check again**.

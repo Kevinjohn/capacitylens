@@ -25,7 +25,7 @@ under **Outstanding invites**, select **Resend**.
 
 ## Hand over
 
-![Team & access: Members table with accepted Admin, Editor and Viewer members, a name or email search and page navigation](../screenshots/flows/owner_members_current.jpg)
+![Team & access: Members table with accepted Admin, Editor and Viewer members, some linked to their scheduled person, a name or email search and page navigation](../screenshots/flows/owner_members_current.jpg)
 
 When their row in **Team & access** shows **Admin**, send them
 [Get the schedule ready](/admin/). If the invitation is still pending, ask whether they received the

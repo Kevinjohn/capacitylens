@@ -28,6 +28,9 @@ jobs:
       # Rejected synonyms fail here, before review, whatever the change touches (#2435).
       - name: Check terminology
         run: pnpm run policy:terminology
+      # A Law or Rule finding without a numbered departure fails here, whatever the change touches.
+      - name: Check AdonisJS conventions
+        run: pnpm run policy:conventions
       - name: Select the static checks for the change
         id: scope
         env:
