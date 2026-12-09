@@ -3,10 +3,14 @@ import { useEntityListState } from '@/hooks/useEntityListState'
 import { EmptyState, ListPage } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
+import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
+import { useClientPagedList } from '@/components/common/useClientPagedList'
+import type { ClientPagedList } from '@/components/common/useClientPagedList'
+import { LIST_PAGE_SIZE } from '@/components/common/listPagination'
 import { ActivityForm } from './ActivityForm'
 import type { Activity } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import { Fragment, useEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { buildActivityListModel } from './activityListModel'
 import { useStore } from '@/store/useStore'
@@ -63,13 +67,43 @@ function ActivityRows({
 
 type RenderRows = (rows: Activity[], testid?: string) => React.ReactNode
 
+interface SectionProps {
+  /** The section's visible heading, which names its search field and page navigation. */
+  name: string
+  selectedActivityId: string | undefined
+  renderRows: RenderRows
+}
+
+// A newly selected activity in this section clears its search and shows the page holding the row,
+// adjusting state during render so the row is mounted when ActivityList focuses it.
+function useSelectedActivityPage<T>(
+  list: ClientPagedList<T>,
+  rows: readonly T[],
+  activityOf: (row: T) => Activity,
+  selectedActivityId: string | undefined
+) {
+  const [shownSelection, setShownSelection] = useState<string>()
+  if (selectedActivityId === undefined || selectedActivityId === shownSelection) return
+  const index = rows.findIndex((row) => activityOf(row).id === selectedActivityId)
+  if (index === -1) return
+  setShownSelection(selectedActivityId)
+  list.setSearch('')
+  list.setPage(Math.floor(index / LIST_PAGE_SIZE) + 1)
+}
+
+const activityItself = (activity: Activity) => activity
+
 function ActivityBox({
   rows,
   empty,
   testid,
   description,
+  name,
+  selectedActivityId,
   renderRows,
-}: BoxInput & { renderRows: RenderRows }) {
+}: BoxInput & SectionProps) {
+  const list = useClientPagedList(rows, (activity) => activity.name)
+  useSelectedActivityPage(list, rows, activityItself, selectedActivityId)
   if (rows.length === 0) {
     return (
       <EmptyState icon={ClipboardCheck} description={description}>
@@ -77,16 +111,65 @@ function ActivityBox({
       </EmptyState>
     )
   }
-  return renderRows(rows, testid)
+  return (
+    <ClientPagedListContent list={list} name={name}>
+      {(pageRows) => renderRows(pageRows, testid)}
+    </ClientPagedListContent>
+  )
 }
+
+type ClientGroup = ReturnType<typeof buildActivityListModel>['clients'][number]
+type ProjectGroup = ClientGroup['projects'][number]
+
+/** One project-specific activity with the client and project it is listed under. */
+interface ProjectActivityRow {
+  client: ClientGroup
+  project: ProjectGroup
+  activity: Activity
+}
+
+// Pages count activities, not clients, so one large client cannot make a page unbounded.
+const buildProjectActivityRows = (clients: ClientGroup[]): ProjectActivityRow[] =>
+  clients.flatMap((client) =>
+    client.projects.flatMap((project) =>
+      project.activities.map((activity) => ({ client, project, activity }))
+    )
+  )
+
+// A client or project whose activities continue on the next page keeps its heading on both pages.
+function buildPageClients(rows: ProjectActivityRow[]): ClientGroup[] {
+  const clients: ClientGroup[] = []
+  let pageClient: ClientGroup | undefined
+  let pageProject: ProjectGroup | undefined
+  for (const { client, project, activity } of rows) {
+    if (pageClient?.key !== client.key) {
+      pageClient = { ...client, projects: [] }
+      pageProject = undefined
+      clients.push(pageClient)
+    }
+    if (pageProject?.key !== project.key) {
+      pageProject = { ...project, activities: [] }
+      pageClient.projects.push(pageProject)
+    }
+    pageProject.activities.push(activity)
+  }
+  return clients
+}
+
+const projectActivityOf = (row: ProjectActivityRow) => row.activity
 
 function ProjectActivities({
   clients,
+  name,
+  selectedActivityId,
   renderRows,
-}: {
-  clients: ReturnType<typeof buildActivityListModel>['clients']
-  renderRows: RenderRows
-}) {
+}: SectionProps & { clients: ClientGroup[] }) {
+  const rows = useMemo(() => buildProjectActivityRows(clients), [clients])
+  // Searching also matches the client and project names the activity is listed under.
+  const list = useClientPagedList(rows, ({ client, project, activity }) =>
+    [activity.name, project.name, client.name].join('\n')
+  )
+  useSelectedActivityPage(list, rows, projectActivityOf, selectedActivityId)
   if (clients.length === 0) {
     return (
       <EmptyState icon={ClipboardCheck} description={m.list_activities_project_empty_desc()}>
@@ -94,6 +177,22 @@ function ProjectActivities({
       </EmptyState>
     )
   }
+  return (
+    <ClientPagedListContent list={list} name={name}>
+      {(pageRows) => (
+        <ProjectActivityGroups clients={buildPageClients(pageRows)} renderRows={renderRows} />
+      )}
+    </ClientPagedListContent>
+  )
+}
+
+function ProjectActivityGroups({
+  clients,
+  renderRows,
+}: {
+  clients: ClientGroup[]
+  renderRows: RenderRows
+}) {
   return (
     <div data-testid="project-specific-activities" className="space-y-6">
       {clients.map((client) => (
@@ -115,49 +214,42 @@ function ProjectActivities({
 
 interface ActivitySectionsProps {
   model: ReturnType<typeof buildActivityListModel>
+  selectedActivityId: string | undefined
   renderRows: RenderRows
 }
 
-function ActivitySections({ model, renderRows }: ActivitySectionsProps) {
-  const renderBox = (input: BoxInput) => <ActivityBox {...input} renderRows={renderRows} />
+function ActivitySections({ model, selectedActivityId, renderRows }: ActivitySectionsProps) {
   return model.kindOrder.map((kind, index) => {
-    const headingClassName = `mb-4 flex items-center justify-between${index > 0 ? ' mt-8' : ''}`
-    if (kind === 'internal') {
-      return (
-        <Fragment key={kind}>
-          <div className={headingClassName}>
-            <h2 className="text-lg font-semibold">{m.list_activities_internal_heading()}</h2>
-          </div>
-          {renderBox({
-            rows: model.internal,
-            empty: m.list_activities_internal_empty(),
-            testid: 'internal-activities',
-            description: m.list_activities_empty_desc(),
-          })}
-        </Fragment>
-      )
-    }
-    if (kind === 'allProjects') {
-      return (
-        <Fragment key={kind}>
-          <div className={headingClassName}>
-            <h2 className="text-lg font-semibold">{m.list_activities_all_projects_heading()}</h2>
-          </div>
-          {renderBox({
-            rows: model.crossProject,
-            empty: m.list_activities_all_projects_empty(),
-            testid: 'cross-project-activities',
-            description: m.list_activities_all_projects_empty_desc(),
-          })}
-        </Fragment>
-      )
-    }
+    const name = {
+      internal: m.list_activities_internal_heading(),
+      allProjects: m.list_activities_all_projects_heading(),
+      project: m.list_activities_project_heading(),
+    }[kind]
+    const section = { name, selectedActivityId, renderRows }
     return (
       <Fragment key={kind}>
-        <div className={headingClassName}>
-          <h2 className="text-lg font-semibold">{m.list_activities_project_heading()}</h2>
+        <div className={`mb-4 flex items-center justify-between${index > 0 ? ' mt-8' : ''}`}>
+          <h2 className="text-lg font-semibold">{name}</h2>
         </div>
-        <ProjectActivities clients={model.clients} renderRows={renderRows} />
+        {kind === 'internal' && (
+          <ActivityBox
+            {...section}
+            rows={model.internal}
+            empty={m.list_activities_internal_empty()}
+            testid="internal-activities"
+            description={m.list_activities_empty_desc()}
+          />
+        )}
+        {kind === 'allProjects' && (
+          <ActivityBox
+            {...section}
+            rows={model.crossProject}
+            empty={m.list_activities_all_projects_empty()}
+            testid="cross-project-activities"
+            description={m.list_activities_all_projects_empty_desc()}
+          />
+        )}
+        {kind === 'project' && <ProjectActivities {...section} clients={model.clients} />}
       </Fragment>
     )
   })
@@ -215,7 +307,11 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
 
   return (
     <ListPage title={m.list_activities_title()} addLabel={m.list_activities_add()} onAdd={create}>
-      <ActivitySections model={activityList} renderRows={renderRows} />
+      <ActivitySections
+        model={activityList}
+        selectedActivityId={selectedActivityId}
+        renderRows={renderRows}
+      />
 
       <ArchivedEntitySection entity="activities" />
 

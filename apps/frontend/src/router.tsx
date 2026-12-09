@@ -134,7 +134,7 @@ export function DiagnosticsRoute() {
 }
 
 function ActivityRoute() {
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
   const encodedId = hash.startsWith('#activity=') ? hash.slice('#activity='.length) : ''
   let selectedActivityId: string | undefined
   try {
@@ -142,7 +142,11 @@ function ActivityRoute() {
   } catch {
     // A malformed bookmark still opens the complete list without selecting an arbitrary row.
   }
-  return <ActivityList {...(selectedActivityId === undefined ? {} : { selectedActivityId })} />
+  // Each navigation, even to the activity already selected, opens the list afresh on the page
+  // holding the selection; the list keeps no page or search to carry over.
+  return (
+    <ActivityList key={key} {...(selectedActivityId === undefined ? {} : { selectedActivityId })} />
+  )
 }
 
 // Clear the fragment before the router records the initial location.
