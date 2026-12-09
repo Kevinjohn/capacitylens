@@ -280,4 +280,31 @@ describe('archived paging and search', () => {
     ])
     expect(studio.getAllByTestId('archived-row')).toHaveLength(5)
   })
+
+  it('shows the page holding the archived row a Restore parent link names', async () => {
+    const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+    request.mockResolvedValue({
+      data: {
+        companyId: DEFAULT_COMPANY_ID,
+        rows: Array.from({ length: 30 }, (_, index) => ({
+          entity: 'clients' as const,
+          id: `client-${twoDigits(index)}`,
+          label: `Wayne Enterprises ${twoDigits(index)}`,
+          archived: true,
+          parent: null,
+        })),
+      },
+    })
+    window.history.replaceState(null, '', '/clients#archived-client-28')
+    try {
+      setPlanningRole('editor')
+      render(authenticated(<ArchivedEntitySection entity="clients" />, 'editor'))
+
+      const rows = await screen.findAllByTestId('archived-row')
+      expect(rows).toHaveLength(5)
+      expect(document.getElementById('archived-client-28')).toBeInTheDocument()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
 })

@@ -8,6 +8,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/comp
 import { ConfirmDialog } from './dialogs'
 import { ClientPagedListContent } from './ClientPagedListContent'
 import { useClientPagedList } from './useClientPagedList'
+import { LIST_PAGE_SIZE } from './listPagination'
 import { m } from '@/i18n'
 import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { resolveErrorMessage } from '@/lib/errorMessage'
@@ -122,6 +123,17 @@ function ArchivedRows({
   ...actions
 }: { rows: ArchivedRowView[]; name: string } & ArchivedRowActions) {
   const list = useClientPagedList(rows, (row) => row.name)
+  // "Restore parent" links to `#archived-<id>`: show the page holding that row once it is listed.
+  const { hash } = window.location
+  const [shownHash, setShownHash] = useState('')
+  if (hash !== shownHash) {
+    const index = rows.findIndex((row) => `#archived-${encodeURIComponent(row.id)}` === hash)
+    if (index >= 0) {
+      setShownHash(hash)
+      list.setSearch('')
+      list.setPage(Math.floor(index / LIST_PAGE_SIZE) + 1)
+    }
+  }
   return (
     <ClientPagedListContent list={list} name={name}>
       {(pageRows) => (
