@@ -14,16 +14,25 @@ next week?
 | Float | Hours or percentages | Scheduling, capacity, and time tracking on its higher plan | Hosted by the vendor | Per scheduled person, per month | You want hour-level scheduling or time tracking in the same tool. |
 | [Forecast (Harvest)](https://www.getharvest.com/forecast) | Days and hours on project timelines | Assignments, workload, and scheduled against actual time through Harvest | Hosted by the vendor | Paid subscription; see [Harvest Forecast pricing](https://www.getharvest.com/forecast/pricing) | You already track time and budgets in Harvest and want planning beside it. |
 | Resource Guru | Hours per booking | Bookings of people and other resources, including repeat and multi-resource bookings | Hosted by the vendor | Per person, per month | You book rooms, equipment or vehicles as well as people. |
-| CapacityLens | Weeks on screen; bookings are date ranges with a daily amount | Who is booked, free or over capacity; time off; placeholders for people you have not hired | You host it; the demo runs on your own computer | Free software under GPL-3.0 with no paid tier; you pay only for your own server ([host requirements](/self-hosting/install#host-requirements)) | You want a week-by-week capacity view with no budgets, timesheets or task tracking, and your data on your own server. |
+| CapacityLens | Weeks on screen; bookings are date ranges with a daily amount | Who is booked, free or over capacity; time off; rotating freelancers, contractors and placeholders | You host it; the demo runs on your own computer | Free software under GPL-3.0 with no paid tier and no per-seat fee; you pay only for your own server ([host requirements](/self-hosting/install#host-requirements)) | You are a small, tactical agency (~3–20 perm staff plus rotating freelancers) that wants a forward-looking capacity view with no per-seat penalty, no budgets or timesheets, and your data on your own server. |
 
 Competitor facts checked 2026-10-01. Vendors change their plans, so check their own pages before
 you decide.
 
+## When to graduate to a paid SaaS
+
+Float, Harvest Forecast, Runn and Resource Guru are genuinely worth paying for once you reach
+roughly 20–30 permanent staff or need budgets, timesheets, hour-level booking, SSO, two-way
+integrations or managed hosting. CapacityLens is built for the stage before that — particularly when
+per-seat pricing punishes an agency with a lean core and rotating freelancers — and lets you export
+your full data as JSON whenever you are ready to move on.
+
 ## What CapacityLens leaves out
 
 CapacityLens does not track budgets, timesheets or tasks, and it does not schedule by the
-hour. If you need any of those, one of the tools above is the better choice.
-[Philosophy](/reference/philosophy) explains why.
+hour. Forward-looking capacity (*"when will we have room?"*) and backward-looking actuals (*"what
+happened against budget?"*) are kept separate on purpose. If you need both in one hosted tool, one
+of the tools above is the better choice. [Philosophy](/reference/philosophy) explains why.
 
 ## What you'd give up
 

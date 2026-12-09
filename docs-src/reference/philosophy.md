@@ -11,7 +11,30 @@ decisions is in [DECISIONS.md](https://github.com/Kevinjohn/capacitylens/blob/ma
 ## What it deliberately is not
 
 It does not track tasks, tickets, deadlines, budgets or timesheets, schedule anyone by the hour,
-or offer mobile scheduling.
+sync two-way with HRIS or calendar tools, or offer mobile scheduling.
+
+## Forward-looking capacity, not backward-looking actuals
+
+CapacityLens answers *"if things stay the same, when will we have room?"* — a forward-looking
+planning question. Budgets, timesheets and billing answer *"what actually happened against what we
+quoted?"* — a backward-looking accounting question. In real agencies, what people actually work on
+diverges from the plan every week; keeping those two jobs in separate tools stops capacity planning
+from turning into timesheet administration.
+
+## Fluid rosters without per-seat penalties
+
+Small agencies often run a lean permanent core alongside rotating freelancers and contractors.
+Contractors are typically scoped at project level up front and marked on the schedule (for example
+at 50% or 100%) so everyone can see who is carrying what — not billed hourly through the capacity
+grid, and rarely sitting inside the agency's HRIS or company calendar. That is why CapacityLens
+leaves out HRIS sync and hourly rate cards, and never charges per scheduled person.
+
+## Built to be outgrown cleanly
+
+Tools like Float, Harvest, Runn and Productive are genuinely good once an agency reaches roughly
+20–30 permanent staff and needs full commercial reporting. CapacityLens is deliberately built for
+the stage before that, with open-source code and full JSON export so you can move on with no
+lock-in when those tools become worth paying for.
 
 ## The option rule
 
