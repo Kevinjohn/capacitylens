@@ -6,6 +6,8 @@ import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { Button } from '@/components/ui/button'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/components/ui/item'
 import { ConfirmDialog } from './dialogs'
+import { ClientPagedListContent } from './ClientPagedListContent'
+import { useClientPagedList } from './useClientPagedList'
 import { m } from '@/i18n'
 import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { resolveErrorMessage } from '@/lib/errorMessage'
@@ -113,16 +115,26 @@ function ArchivedRow({
   )
 }
 
-function ArchivedRows({ rows, ...actions }: { rows: ArchivedRowView[] } & ArchivedRowActions) {
+// Each archived heading pages and searches its own rows.
+function ArchivedRows({
+  rows,
+  name,
+  ...actions
+}: { rows: ArchivedRowView[]; name: string } & ArchivedRowActions) {
+  const list = useClientPagedList(rows, (row) => row.name)
   return (
-    <ItemGroup className="rounded-md border bg-card">
-      {rows.map((row, index) => (
-        <Fragment key={row.id}>
-          {index > 0 && <ItemSeparator />}
-          <ArchivedRow row={row} {...actions} />
-        </Fragment>
-      ))}
-    </ItemGroup>
+    <ClientPagedListContent list={list} name={name}>
+      {(pageRows) => (
+        <ItemGroup className="rounded-md border bg-card">
+          {pageRows.map((row, index) => (
+            <Fragment key={row.id}>
+              {index > 0 && <ItemSeparator />}
+              <ArchivedRow row={row} {...actions} />
+            </Fragment>
+          ))}
+        </ItemGroup>
+      )}
+    </ClientPagedListContent>
   )
 }
 
@@ -153,7 +165,7 @@ function ArchivedList({
             <h2 className="text-lg font-semibold">
               {group.heading} ({group.rows.length})
             </h2>
-            <ArchivedRows rows={group.rows} {...actions} />
+            <ArchivedRows rows={group.rows} name={group.heading} {...actions} />
           </section>
         ))
       ) : (
@@ -161,7 +173,7 @@ function ArchivedList({
           <h2 className="text-lg font-semibold">
             {entityHeadings[entity]()} ({rows.length})
           </h2>
-          <ArchivedRows rows={rows} {...actions} />
+          <ArchivedRows rows={rows} name={entityHeadings[entity]()} {...actions} />
         </>
       )}
       {children}

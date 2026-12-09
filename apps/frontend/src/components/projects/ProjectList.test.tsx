@@ -14,6 +14,8 @@ import {
   loadPlanningData,
   DEFAULT_COMPANY_ID,
   makeAppData,
+  makeClient,
+  makeProject,
   resetStoreWithCompany,
   requireValue,
 } from '@/test/fixtures'
@@ -388,4 +390,48 @@ describe('ProjectList', () => {
 
     expect(screen.getByText('Orphan Project')).toBeInTheDocument()
   })
+})
+
+it('pages 25 projects at a time and filters them by project or client name', async () => {
+  const user = userEvent.setup()
+  const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+  loadPlanningData({
+    ...useStore.getState().data,
+    clients: [
+      makeClient({ id: 'planet', companyId: DEFAULT_COMPANY_ID, name: 'Daily Planet' }),
+      makeClient({ id: 'wayne', companyId: DEFAULT_COMPANY_ID, name: 'Wayne Enterprises' }),
+    ],
+    projects: [
+      ...Array.from({ length: 29 }, (_, index) =>
+        makeProject({
+          id: `project-${twoDigits(index)}`,
+          companyId: DEFAULT_COMPANY_ID,
+          clientId: 'planet',
+          name: `Front page ${twoDigits(index)}`,
+        })
+      ),
+      makeProject({
+        id: 'batcave',
+        companyId: DEFAULT_COMPANY_ID,
+        clientId: 'wayne',
+        name: 'Batcave refit',
+      }),
+    ],
+  })
+  render(<ProjectList />)
+
+  expect(screen.getAllByTestId('project-row')).toHaveLength(25)
+  expect(screen.getByTestId('list-pagination')).toHaveTextContent('Showing 1–25 of 30')
+
+  const search = screen.getByRole('searchbox', { name: 'Search Projects' })
+  await user.type(search, 'wayne')
+  expect(screen.getAllByTestId('project-row').map((row) => row.textContent)).toEqual([
+    'Batcave refit· Wayne Enterprises',
+  ])
+  await user.clear(search)
+  await user.type(search, 'page 07')
+  expect(screen.getAllByTestId('project-row').map((row) => row.textContent)).toEqual([
+    'Front page 07· Daily Planet',
+  ])
+  expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
 })

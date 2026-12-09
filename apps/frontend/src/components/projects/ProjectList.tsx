@@ -2,6 +2,8 @@ import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
+import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
+import { useClientPagedList } from '@/components/common/useClientPagedList'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ProjectForm } from './ProjectForm'
 import type { Client, ID, Project } from '@capacitylens/shared/types/entities'
@@ -62,6 +64,12 @@ export function ProjectList() {
     [clients]
   )
 
+  // The client name is on the row too; the line break keeps a search from spanning both names.
+  const list = useClientPagedList(
+    projects,
+    (project) => `${project.name}\n${clientsById.get(project.clientId)?.name ?? ''}`
+  )
+
   const { archive } = useLifecycleOperations()
   const { dialog, create, edit, confirm, close } = useEntityListState<Project>()
 
@@ -81,12 +89,16 @@ export function ProjectList() {
           {m.list_projects_empty()}
         </EmptyState>
       ) : (
-        <ProjectItems
-          projects={projects}
-          clientsById={clientsById}
-          onEdit={edit}
-          onArchive={confirm}
-        />
+        <ClientPagedListContent list={list} name={m.list_projects_title()}>
+          {(rows) => (
+            <ProjectItems
+              projects={rows}
+              clientsById={clientsById}
+              onEdit={edit}
+              onArchive={confirm}
+            />
+          )}
+        </ClientPagedListContent>
       )}
 
       <ArchivedEntitySection entity="projects" />

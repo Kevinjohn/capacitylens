@@ -321,3 +321,63 @@ describe('ClientList withholds the Archive affordance for the built-in Internal 
     ).not.toBeInTheDocument()
   })
 })
+
+describe('ClientList paging and search', () => {
+  const twoDigits = (index: number) => String(index + 1).padStart(2, '0')
+
+  beforeEach(() => {
+    loadPlanningData({
+      ...useStore.getState().data,
+      clients: [
+        ...Array.from({ length: 30 }, (_, index) =>
+          makeClient({
+            id: `client-${twoDigits(index)}`,
+            companyId: DEFAULT_COMPANY_ID,
+            name: `Daily Planet ${twoDigits(index)}`,
+          })
+        ),
+        makeClient({ id: 'wayne', companyId: DEFAULT_COMPANY_ID, name: 'Wayne Enterprises' }),
+      ],
+    })
+  })
+
+  it('pages 25 clients at a time and filters them by name', async () => {
+    const user = userEvent.setup()
+    render(<ClientList />)
+
+    expect(screen.getAllByTestId('client-row')).toHaveLength(25)
+    const footer = screen.getByTestId('list-pagination')
+    expect(footer).toHaveTextContent('Showing 1–25 of 31')
+    await user.click(within(footer).getByRole('button', { name: 'Page 2' }))
+    expect(screen.getAllByTestId('client-row').map((row) => row.textContent)).toEqual([
+      'Daily Planet 26',
+      'Daily Planet 27',
+      'Daily Planet 28',
+      'Daily Planet 29',
+      'Daily Planet 30',
+      'Wayne Enterprises',
+    ])
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search Clients' }), 'wAYNE')
+    expect(screen.getAllByTestId('client-row').map((row) => row.textContent)).toEqual([
+      'Wayne Enterprises',
+    ])
+    expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
+  })
+
+  it('keeps a search without matches apart from the empty state and clears it back to the field', async () => {
+    const user = userEvent.setup()
+    render(<ClientList />)
+    const search = screen.getByRole('searchbox', { name: 'Search Clients' })
+
+    await user.type(search, 'Stark')
+    const noMatches = screen.getByTestId('list-search-no-matches')
+    expect(noMatches).toHaveTextContent('Nothing matches “Stark”.')
+    expect(screen.queryByText('No clients yet.')).not.toBeInTheDocument()
+
+    await user.click(within(noMatches).getByRole('button', { name: 'Clear search' }))
+    expect(search).toHaveValue('')
+    expect(search).toHaveFocus()
+    expect(screen.getAllByTestId('client-row')).toHaveLength(25)
+  })
+})
