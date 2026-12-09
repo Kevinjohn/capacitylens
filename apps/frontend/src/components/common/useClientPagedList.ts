@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '@/store/useStore'
-import { LIST_PAGE_SIZE, resolvePageCount } from './listPagination'
+import { LIST_PAGE_SIZE, resolvePageCount } from './listPaginationModel'
 
 /** A client-paged list shows its search field once it holds more rows than this. */
 export const LIST_SEARCH_THRESHOLD = 10

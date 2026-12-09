@@ -8,7 +8,7 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemSeparator } from '@/comp
 import { ConfirmDialog } from './dialogs'
 import { ClientPagedListContent } from './ClientPagedListContent'
 import { useClientPagedList } from './useClientPagedList'
-import { LIST_PAGE_SIZE } from './listPagination'
+import { LIST_PAGE_SIZE } from './listPaginationModel'
 import { m } from '@/i18n'
 import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { resolveErrorMessage } from '@/lib/errorMessage'
