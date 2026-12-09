@@ -285,6 +285,10 @@ describe('AdmissionRequestsPanel pages and search', () => {
     expect(await screen.findByText('jean.grey@example.com')).toBeInTheDocument()
     expect(search).toHaveFocus()
     expect(search).toHaveValue('')
+    // Clearing returns to the unsearched queue on its first page, not the page shown before.
+    expect(await within(listOf('pending')).findByText('kara01@catco.example')).toBeInTheDocument()
+    expect(within(listOf('pending')).queryByText('diana.prince@example.com')).toBeNull()
+    expect(readsOf(list, 'pending').at(-1)).toEqual({ status: 'pending' })
   })
 
   it('steps back a page when the last request on it was decided', async () => {

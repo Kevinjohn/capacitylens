@@ -45,6 +45,8 @@ export function useAdmissionList(status: AdmissionQueueStatus, search: string, e
     search,
     cursors: [],
   })
+  // A new search, including a return to an earlier one, starts again on the first page.
+  if (pages.search !== search) setPages({ search, cursors: [] })
   const cursors = pages.search === search ? pages.cursors : []
   const cursor = cursors.at(-1)
   const read = useQuery(
