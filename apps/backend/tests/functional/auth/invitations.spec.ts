@@ -106,7 +106,7 @@ test.group('company invitations', (group) => {
       ownerUser
     ).send()
     assert.deepEqual(
-      listed.body().data.invites.map((row: { preauthEmail: string }) => row.preauthEmail),
+      listed.body().data.map((row) => row.preauthEmail),
       [invitee]
     )
     const token = mail.tokenFor(invitee)
@@ -329,7 +329,7 @@ test.group('company invitations', (group) => {
       client.visit('api.invitations.index', { companyId }),
       ownerUser
     ).send()
-    const { id } = (listed.body() as { data: { invites: { id: number }[] } }).data.invites[0]
+    const { id } = listed.body().data[0]
     const resent = await signedInAs(
       client.visit('api.invitation_deliveries.store', { companyId, id }),
       ownerUser

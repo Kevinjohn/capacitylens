@@ -5,6 +5,8 @@ import {
   accountOperationHeaders,
   allowedFields,
   companyIdParam,
+  listPage,
+  listSearch,
   userIdParam,
 } from '#validators/request_rules'
 
@@ -14,15 +16,8 @@ const memberParams = () => vine.object({ companyId: companyIdParam(), userId: us
 /** Validates the company, the member status listed and its page and search. */
 export const listMembersValidator = vine.create({
   status: vine.enum(MEMBERSHIP_STATUSES),
-  // Control characters, such as a tab in pasted text, are searched as spaces; SQLite's LIKE would
-  // end a pattern at NUL and match every member.
-  search: vine
-    .string()
-    .maxLength(200)
-    .transform((value) => value.replaceAll(/\p{Cc}+/gu, ' ').trim())
-    .optional(),
-  // A query string carries strings, so the page number is converted rather than strict.
-  page: vine.number().min(1).max(100_000).withoutDecimals().optional(),
+  search: listSearch(),
+  page: listPage(),
   params: companyParams(),
 })
 
