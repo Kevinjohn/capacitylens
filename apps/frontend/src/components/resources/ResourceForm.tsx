@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '@/store/useStore'
 import { hasDisciplinesEnabled } from '@/store/selectors'
 import { useActiveScopedData, useScopedData } from '@/store/useScopedData'
@@ -7,6 +7,7 @@ import { m } from '@/i18n'
 import {
   FormButtons,
   FormDialog,
+  PastEndDateConfirmDialog,
   RequiredLegend,
   SegmentedField,
   SelectField,
@@ -17,6 +18,7 @@ import { buildProjectOptions } from '@/components/common/projectOptions'
 import { FieldError, FieldGroup } from '@/components/ui/field'
 import { buildResourceEngagementOptions } from '@/lib/metadata'
 import { resolveErrorMessage } from '@/lib/errorMessage'
+import { shouldConfirmPastEndDate } from '@/lib/pastEndDate'
 import { useResourceFormState } from './useResourceFormState'
 import type { ResourceFormState } from './useResourceFormState'
 import { useResourceSubmit } from './useResourceSubmit'
@@ -221,7 +223,9 @@ export function ResourceForm({ resource, kind: kindProp, onClose }: ResourceForm
   )
   const draft = buildResourceSubmitDraft(form)
   const resources = useStore((state) => state.data.resources)
-  const { submit, submitting } = useResourceSubmit({
+  const today = useStore((state) => state.planning.today)
+  const [confirmPastEndDate, setConfirmPastEndDate] = useState(false)
+  const { validate, submit, submitting } = useResourceSubmit({
     resource,
     kind,
     isPlaceholder,
@@ -233,27 +237,56 @@ export function ResourceForm({ resource, kind: kindProp, onClose }: ResourceForm
     update,
     readActiveCompanyId: () => useStore.getState().activeCompanyId,
   })
+  const runSubmit = () => {
+    submit().catch((cause: unknown) => fail(null, resolveErrorMessage(cause)))
+  }
+  const handleSubmit = () => {
+    if (submitting) return
+    if (!validate()) return
+    if (
+      isPerson &&
+      shouldConfirmPastEndDate({
+        endDate: draft.lastAvailableDate.trim(),
+        previousEndDate: resource ? (resource.lastAvailableDate ?? '') : undefined,
+        today,
+      })
+    ) {
+      setConfirmPastEndDate(true)
+      return
+    }
+    runSubmit()
+  }
   return (
-    <FormDialog
-      title={resolveFormTitle({ resource, isPlaceholder })}
-      onClose={onClose}
-      onSubmit={() => {
-        submit().catch((cause: unknown) => fail(null, resolveErrorMessage(cause)))
-      }}
-      footer={<FormButtons onCancel={onClose} disabled={submitting} />}
-    >
-      <ResourceFormBody
-        form={form}
-        isPlaceholder={isPlaceholder}
-        isPerson={isPerson}
-        disabled={submitting}
-        disciplinesEnabled={disciplinesEnabled}
-        disciplines={data.disciplines}
-        projectOptions={projectOptions}
-        error={error}
-        errorField={errorField}
-        errorId={errorId}
-      />
-    </FormDialog>
+    <>
+      <FormDialog
+        title={resolveFormTitle({ resource, isPlaceholder })}
+        onClose={onClose}
+        onSubmit={handleSubmit}
+        footer={<FormButtons onCancel={onClose} disabled={submitting} />}
+      >
+        <ResourceFormBody
+          form={form}
+          isPlaceholder={isPlaceholder}
+          isPerson={isPerson}
+          disabled={submitting}
+          disciplinesEnabled={disciplinesEnabled}
+          disciplines={data.disciplines}
+          projectOptions={projectOptions}
+          error={error}
+          errorField={errorField}
+          errorId={errorId}
+        />
+      </FormDialog>
+      {confirmPastEndDate && (
+        <PastEndDateConfirmDialog
+          busy={submitting}
+          onConfirm={() => {
+            setConfirmPastEndDate(false)
+            runSubmit()
+          }}
+          onCancel={() => setConfirmPastEndDate(false)}
+        />
+      )}
+    </>
   )
 }
