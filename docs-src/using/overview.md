@@ -10,7 +10,7 @@ next: false
 See who has room for more work, one week per column. By default only Owners and Admins can open
 it.
 
-![Overview ledger showing each person's free days out of capacity for this week and the next three weeks](../screenshots/flows/using_overview_1.png)
+![Overview ledger showing each person's free days out of capacity for this week and the next three weeks, grouped by discipline](../screenshots/flows/using_overview_1.png)
 
 Open **Overview**, above **Schedule** in the left menu. It opens in **Ledger** with the rest of
 this week and the next three weeks. If the company date is still loading, the table waits for it.
@@ -22,7 +22,7 @@ to Hours or Days in **Settings** to use it.
 
 ## Read a week
 
-![Overview ledger with the Totals row on, showing each person's free days out of capacity for four weeks, a red overbooked figure and grey tentative hatches](../screenshots/flows/capacity_overview.png)
+![Overview ledger with the Totals row on, showing each person's free days out of capacity for four weeks, red overbooked figures and grey tentative hatches](../screenshots/flows/capacity_overview.png)
 
 People are grouped by discipline, with **Unassigned** for people without one. With disciplines
 off, the fallback is **Overall**. Either fallback splits into **Studio** and **Supplementary**

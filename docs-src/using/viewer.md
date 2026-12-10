@@ -10,7 +10,7 @@ next: false
 Read the whole plan and change only your own display. Changing bookings, resources, time off or
 company settings needs the Editor role or above.
 
-![Viewer Schedule with navigation, read-only bookings, confidential code names and utilisation](../screenshots/flows/viewer_schedule_current.jpg)
+![The Schedule as a Viewer sees it, shown here through View as member, with read-only bookings, the confidential "Tachyon" code name in place of a project name and utilisation](../screenshots/flows/viewer_schedule_current.jpg)
 
 [See your work](/using/) covers joining and finding your week.
 

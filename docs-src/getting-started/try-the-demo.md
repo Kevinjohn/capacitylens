@@ -47,7 +47,7 @@ No setup link or `.env` file is needed. The command creates its disposable datab
 The schedule opens with people, clients, projects and bookings already in place. The development
 identity is its Owner, so the same server permissions and password confirmations apply.
 
-![The Schedule view with people grouped by discipline, allocation bars, utilisation percentages and a holiday block](../screenshots/flows/schedule.jpg)
+![The Schedule view with people grouped by discipline, allocation bars, over-allocated days in red, utilisation percentages, a holiday block and placeholder rows](../screenshots/flows/schedule.jpg)
 
 ## Try these first
 

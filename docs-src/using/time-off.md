@@ -11,7 +11,7 @@ Record time off and company closures so the schedule shows who is really availab
 Everyone can see time off; only an Editor, Admin or Owner can add or change it. There is no role
 for entering only your own holiday, so a Viewer asks whoever books work to add it.
 
-![Time off with an empty Company closures section above personal time off entries grouped by person, with page navigation](../screenshots/flows/using_time_off_1.png)
+![Time off with four company closures above personal time off entries grouped by person, with page navigation showing 1–25 of 37](../screenshots/flows/using_time_off_1.png)
 
 Open **Time off** and find your name under **Personal time off**. Company closures are listed
 above it.
@@ -93,7 +93,7 @@ Personal entries are grouped by person, alphabetically, then by date. Entries wh
 Personal time off shows 25 entries at a time; a person whose entries continue on the next page
 keeps their heading on both. Above 10 entries a search field filters them by the person's name.
 
-![The Time off page with a Studio shutdown listed under Company closures above Bruce Wayne's personal time off](../screenshots/flows/timeoff_company_closures.jpg)
+![The Time off page with the Christmas & New Year shutdown, Easter, Independence Day and Thanksgiving & Black Friday under Company closures above personal time off](../screenshots/flows/timeoff_company_closures.jpg)
 
 ## Plan a company closure
 
