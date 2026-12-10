@@ -1,6 +1,41 @@
 import { describe, expect, it } from 'vitest'
 import { demoSeed, seed, seedForCurrentWeek } from './seed.js'
-import { calculateDayIndex } from '../lib/dateMath.js'
+import { findEasterSunday, findThanksgiving } from './seed/annualClosures.js'
+import { addDaysISO, calculateDayIndex } from '../lib/dateMath.js'
+import { buildCompanyExport, parseCompanyExport, serializeCompanyExport } from './companyExport.js'
+import { buildCapacityWindow, resolveUtilisationFromCapacity } from '../lib/capacity.js'
+import { resolveEffectiveWorkingWeek } from '../lib/workingWeek.js'
+import { isPresetColor, NEUTRAL_COLOR } from '../lib/color.js'
+import { ALLOCATION_STATUSES, EMPLOYMENT_TYPES, TIME_OFF_TYPES } from '../types/entities.js'
+import type { AppData } from '../types/entities.js'
+
+const STUDIO = 'a-studio'
+const SEED_WEEK = '2026-06-01'
+
+/** The demo studio's rows of every table. */
+function studio(data: AppData): AppData {
+  const own = <T extends { companyId?: string; id: string }>(rows: T[]) =>
+    rows.filter((row) => (row.companyId ?? row.id) === STUDIO)
+  return {
+    companies: own(data.companies),
+    disciplines: own(data.disciplines),
+    resources: own(data.resources),
+    clients: own(data.clients),
+    projects: own(data.projects),
+    phases: own(data.phases),
+    activities: own(data.activities),
+    allocations: own(data.allocations),
+    timeOff: own(data.timeOff),
+    closures: own(data.closures),
+  }
+}
+
+/** The one row matching a predicate; fails the test when there is none. */
+function only<T>(rows: T[], predicate: (row: T) => boolean): T {
+  const row = rows.find(predicate)
+  if (row === undefined) throw new Error('Expected a matching demo row.')
+  return row
+}
 
 describe('fixed demo seed', () => {
   it('returns fresh tables, rows and nested working-day arrays on every call', () => {
@@ -23,74 +58,349 @@ describe('fixed demo seed', () => {
     expect(second).toEqual(expected)
     expect(seed()).toEqual(expected)
   })
-})
 
-describe('runtime demo seed', () => {
-  it('shifts date scenarios onto the reference week while retaining their relative layout', () => {
-    const fixed = demoSeed()
-    // Wednesday; week starts Monday 15th.
-    const current = seedForCurrentWeek('2031-09-17')
-
-    expect(current.allocations[0]).toMatchObject({
-      startDate: '2031-09-15',
-      endDate: '2031-09-18',
-    })
-    expect(current.allocations.map((row) => row.id)).toEqual(fixed.allocations.map((row) => row.id))
-    const currentStart = current.allocations[0]?.startDate
-    const fixedStart = fixed.allocations[0]?.startDate
-    expect(currentStart).toBeDefined()
-    expect(fixedStart).toBeDefined()
-    if (currentStart === undefined || fixedStart === undefined) {
-      throw new Error('Seed must include an allocation.')
-    }
-    expect(
-      current.allocations.map((row) => calculateDayIndex(row.startDate, currentStart))
-    ).toEqual(fixed.allocations.map((row) => calculateDayIndex(row.startDate, fixedStart)))
-    expect(current.allocations.map((row) => calculateDayIndex(row.endDate, row.startDate))).toEqual(
-      fixed.allocations.map((row) => calculateDayIndex(row.endDate, row.startDate))
-    )
-    expect(current.timeOff[0]).toMatchObject({
-      startDate: '2031-09-24',
-      endDate: '2031-09-26',
-    })
-    expect(current.companies).toEqual(fixed.companies)
-  })
-  it('rejects a reference week whose scenarios exceed the four-digit date domain', () => {
-    expect(() => seedForCurrentWeek('9999-12-31')).toThrow(RangeError)
-  })
-})
-
-describe('demo studio team', () => {
-  it('has 34 people in six disciplines while the fixture seed stays small', () => {
-    const demo = demoSeed()
-    const studioPeople = demo.resources.filter(
-      (row) => row.companyId === 'a-studio' && row.kind === 'person'
-    )
-    const disciplines = demo.disciplines.filter((row) => row.companyId === 'a-studio')
-    const headcount = disciplines.map((discipline) => [
-      discipline.name,
-      studioPeople.filter((person) => person.disciplineId === discipline.id).length,
+  it('keeps the small test fixture the server and browser specs rely on', () => {
+    const fixture = studio(seed())
+    expect(fixture.resources.map((row) => row.id)).toEqual([
+      'r-tyler',
+      'r-pam',
+      'r-nike',
+      'r-alex',
+      'r-ph-designer',
+      'r-ext-northstar',
     ])
+    expect(fixture.disciplines.map((row) => row.name)).toEqual([
+      'Design',
+      'Development',
+      'Copywriting',
+    ])
+    expect(fixture.allocations.map((row) => row.id)).toEqual([
+      'a-tyler-1',
+      'a-tyler-2',
+      'a-nike-1',
+      'a-alex-1',
+      'a-ph-1',
+      'a-ext-1',
+      'a-pam-1',
+      'a-alex-design',
+    ])
+    expect(fixture.timeOff.map((row) => row.id)).toEqual(['to-tyler'])
+    expect(fixture.closures).toEqual([])
+    expect(fixture.companies[0]).toMatchObject({ placeholdersEnabled: null, externalEnabled: null })
+  })
+})
 
+describe('demo studio', () => {
+  const demo = studio(demoSeed())
+  const active = demo.resources.filter((row) => row.archivedAt === null)
+  const people = active.filter((row) => row.kind === 'person')
+  const byId = new Map(demo.resources.map((row) => [row.id, row]))
+
+  it('returns fresh copies on every call', () => {
+    const first = demoSeed()
+    const expected = structuredClone(demoSeed())
+    for (const resource of first.resources) resource.workingDays.push(0)
+    for (const key of Object.keys(first) as (keyof AppData)[]) first[key].length = 0
+    expect(demoSeed()).toEqual(expected)
+    const current = seedForCurrentWeek('2031-09-17')
+    for (const key of Object.keys(current) as (keyof AppData)[]) current[key].length = 0
+    expect(seedForCurrentWeek('2031-09-17').resources.length).toBeGreaterThan(40)
+  })
+
+  it('has 37 active people in seven disciplines, coloured by discipline', () => {
+    const headcount = demo.disciplines.map((discipline) => [
+      discipline.name,
+      people.filter((person) => person.disciplineId === discipline.id).length,
+    ])
     expect(headcount).toEqual([
       ['Project Management', 4],
       ['Client Services', 2],
       ['Creatives', 8],
       ['Front-End Dev', 9],
       ['Back-end Engineer', 9],
+      ['QA', 3],
       ['Marketing', 2],
     ])
-    expect(
-      demo.resources.filter((row) => row.companyId === 'a-studio').length
-    ).toBeGreaterThanOrEqual(35)
-    const fixtureIds = new Set(seed().resources.map((row) => row.id))
-    for (const person of studioPeople.filter((row) => !fixtureIds.has(row.id))) {
-      const discipline = disciplines.find((row) => row.id === person.disciplineId)
-      expect(person.color).toBe(discipline?.color)
-      expect(demo.allocations.some((row) => row.resourceId === person.id)).toBe(true)
+    for (const resource of demo.resources) {
+      if (resource.kind === 'external') {
+        expect(resource.color).toBe(NEUTRAL_COLOR)
+        continue
+      }
+      const discipline = only(demo.disciplines, (row) => row.id === resource.disciplineId)
+      expect(resource.color).toBe(discipline.color)
     }
-    expect(new Set(demo.resources.map((row) => row.id)).size).toBe(demo.resources.length)
-    expect(new Set(demo.allocations.map((row) => row.id)).size).toBe(demo.allocations.length)
-    expect(seed().resources.filter((row) => row.companyId === 'a-studio')).toHaveLength(6)
+    for (const discipline of demo.disciplines) expect(isPresetColor(discipline.color)).toBe(true)
+  })
+
+  it('keeps the people demo:capture links to as active studio people', () => {
+    for (const id of ['r-tyler', 'r-nike', 'r-pam', 'r-alex', 'r-john-stewart']) {
+      expect(byId.get(id)).toMatchObject({ kind: 'person', archivedAt: null })
+    }
+  })
+
+  it('mixes contracts, engagements, working patterns, availability and favourites', () => {
+    const count = (predicate: (row: (typeof people)[number]) => boolean) =>
+      people.filter(predicate).length
+    for (const type of EMPLOYMENT_TYPES) {
+      expect(count((row) => row.employmentType === type)).toBeGreaterThan(0)
+    }
+    expect(count((row) => row.engagement === 'supplementary')).toBeGreaterThanOrEqual(2)
+    expect(count((row) => row.workingDays.join() === '1,2,3,4')).toBeGreaterThanOrEqual(2)
+    expect(count((row) => row.halfDays.join() === '5')).toBeGreaterThanOrEqual(1)
+    expect(count((row) => row.workingHoursPerDay === 6)).toBeGreaterThanOrEqual(1)
+    expect(count((row) => row.isFavourite === true)).toBeGreaterThanOrEqual(3)
+    expect(count((row) => row.isFavourite === true)).toBeLessThanOrEqual(4)
+    // A starter next week or the one after, a freelancer who left last week and an engagement
+    // ending four to six weeks out.
+    const starts = people.flatMap((row) => row.firstAvailableDate ?? [])
+    const ends = people.flatMap((row) => row.lastAvailableDate ?? [])
+    expect(starts.some((date) => date >= '2026-06-08' && date <= '2026-06-19')).toBe(true)
+    expect(ends).toContain('2026-05-29')
+    expect(ends.some((date) => date >= '2026-06-29' && date <= '2026-07-17')).toBe(true)
+  })
+
+  it('has project-bound placeholders, two partner studios and archived former freelancers', () => {
+    const placeholders = active.filter((row) => row.kind === 'placeholder')
+    expect(placeholders.length).toBeGreaterThanOrEqual(2)
+    expect(placeholders.length).toBeLessThanOrEqual(3)
+    for (const row of placeholders) expect(row.projectId).not.toBeNull()
+    const externals = active.filter((row) => row.kind === 'external')
+    expect(externals.map((row) => row.name)).toEqual(
+      expect.arrayContaining(['Justice Society', 'Doom Patrol'])
+    )
+    const archived = demo.resources.filter((row) => row.archivedAt !== null)
+    expect(archived.length).toBeGreaterThanOrEqual(1)
+    expect(archived.length).toBeLessThanOrEqual(2)
+    for (const row of archived) expect(row.employmentType).not.toBe('permanent')
+    expect(demo.companies[0]).toMatchObject({ placeholdersEnabled: true, externalEnabled: true })
+  })
+
+  it('has four active clients and seven active projects, one client owning three', () => {
+    const clients = demo.clients.filter((row) => !row.builtin && row.archivedAt === null)
+    const projects = demo.projects.filter((row) => row.archivedAt === null)
+    expect(clients).toHaveLength(4)
+    expect(projects).toHaveLength(7)
+    expect(
+      clients.map((client) => projects.filter((row) => row.clientId === client.id).length).sort()
+    ).toEqual([1, 1, 2, 3])
+    expect(demo.projects.filter((row) => row.archivedAt !== null)).toHaveLength(1)
+    const coded = demo.projects.filter((row) => row.isPrivate === true)
+    expect(coded).toHaveLength(1)
+    expect(coded[0]?.codeName).toBeTruthy()
+    expect(demo.clients.filter((row) => row.isPrivate === true || row.codeName !== null)).toEqual(
+      []
+    )
+    const watchtower = demo.phases.filter((row) => row.projectId === 'p-acme')
+    expect(watchtower.map((row) => row.name).sort()).toEqual(
+      ['Build', 'Design', 'Discovery', 'Launch', 'QA'].sort()
+    )
+    expect(only(demo.projects, (row) => row.id === 'p-acme').clientId).toBe(
+      only(clients, (row) => projects.filter((p) => p.clientId === row.id).length === 3).id
+    )
+  })
+
+  it('books partner studios, every status and activity kind, a series, tasks and notes', () => {
+    const activities = new Map(demo.activities.map((row) => [row.id, row]))
+    for (const name of ['Justice Society', 'Doom Patrol']) {
+      const partner = only(demo.resources, (row) => row.name === name)
+      const bookings = demo.allocations.filter((row) => row.resourceId === partner.id)
+      expect(bookings.length).toBeGreaterThan(0)
+      for (const row of bookings) expect(row.hoursPerDay).toBe(0)
+    }
+    for (const status of ALLOCATION_STATUSES) {
+      expect(demo.allocations.some((row) => row.status === status)).toBe(true)
+    }
+    for (const row of demo.allocations) {
+      if (row.status === 'completed') expect(row.endDate < SEED_WEEK).toBe(true)
+    }
+    expect(
+      demo.allocations.some(
+        (row) =>
+          row.status === 'tentative' &&
+          row.startDate >= '2026-06-15' &&
+          row.startDate < '2026-07-06'
+      )
+    ).toBe(true)
+    const kinds = demo.allocations.map((row) => activities.get(row.activityId)?.kind)
+    expect(new Set(kinds)).toEqual(new Set(['project', 'internal', 'allProjects']))
+    const allProjects = demo.allocations.filter(
+      (row) => activities.get(row.activityId)?.kind === 'allProjects'
+    )
+    expect(allProjects.some((row) => row.projectId !== null)).toBe(true)
+    expect(allProjects.some((row) => row.projectId === null)).toBe(true)
+    const series = demo.allocations.filter((row) => row.seriesId !== null)
+    expect(new Set(series.map((row) => row.seriesId)).size).toBe(1)
+    expect(series.length).toBeGreaterThanOrEqual(8)
+    for (const [index, row] of series.entries()) {
+      expect(row.startDate).toBe(addDaysISO('2026-05-25', 7 * index))
+    }
+    expect(demo.allocations.some((row) => row.task !== null)).toBe(true)
+    expect(demo.allocations.some((row) => row.note !== null)).toBe(true)
+    expect(demo.allocations.some((row) => row.startDate < SEED_WEEK)).toBe(true)
+    expect(demo.allocations.some((row) => row.endDate >= '2026-07-13')).toBe(true)
+  })
+
+  it('shows over-allocated, half-booked and benched people next week', () => {
+    const company = only(demo.companies, () => true)
+    const utilisation = people.map((resource) => {
+      const days = buildCapacityWindow({
+        resource,
+        allocations: demo.allocations.filter((row) => row.resourceId === resource.id),
+        timeOff: demo.timeOff,
+        start: '2026-06-08',
+        end: '2026-06-12',
+        effectiveWeek: resolveEffectiveWorkingWeek(resource, company.workingDays ?? []),
+        closures: demo.closures,
+      })
+      const booked = days.some((day) => day.allocated > 0)
+      return {
+        over: days.some((day) => day.over),
+        ratio: resolveUtilisationFromCapacity(days),
+        booked,
+      }
+    })
+    const available = people.filter((row) => (row.firstAvailableDate ?? '') <= '2026-06-08')
+    expect(utilisation.filter((row) => row.over).length).toBeGreaterThanOrEqual(3)
+    expect(
+      utilisation.filter((row) => !row.over && row.ratio >= 0.5 && row.ratio <= 0.75).length
+    ).toBeGreaterThanOrEqual(2)
+    const bench = people.filter(
+      (row, index) =>
+        !utilisation[index]?.booked &&
+        available.includes(row) &&
+        (row.lastAvailableDate ?? '9999-12-31') >= '2026-06-12'
+    )
+    expect(bench.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('covers every time-off type for people', () => {
+    expect(demo.timeOff.length).toBeGreaterThanOrEqual(6)
+    expect(demo.timeOff.length).toBeLessThanOrEqual(8)
+    expect(new Set(demo.timeOff.map((row) => row.type))).toEqual(new Set(TIME_OFF_TYPES))
+    for (const row of demo.timeOff) expect(byId.get(row.resourceId)?.kind).toBe('person')
+  })
+
+  it('books people only inside their availability and from a working day', () => {
+    for (const row of demo.allocations) {
+      const resource = byId.get(row.resourceId)
+      expect(resource?.archivedAt).toBeNull()
+      if (resource?.kind !== 'person') continue
+      if (resource.firstAvailableDate) {
+        expect(row.startDate >= resource.firstAvailableDate).toBe(true)
+      }
+      if (resource.lastAvailableDate) expect(row.endDate <= resource.lastAvailableDate).toBe(true)
+      const weekday = new Date(`${row.startDate}T00:00:00Z`).getUTCDay()
+      expect(resource.workingDays).toContain(weekday)
+    }
+  })
+
+  it('passes the company import validation with unique ids', () => {
+    for (const data of [demoSeed(), seedForCurrentWeek('2026-12-10')]) {
+      const document = buildCompanyExport(data, { companyId: STUDIO, completeness: 'full' })
+      expect(() => parseCompanyExport(serializeCompanyExport(document))).not.toThrow()
+      for (const key of Object.keys(data) as (keyof AppData)[]) {
+        const ids = data[key].map((row) => row.id)
+        expect(new Set(ids).size, key).toBe(ids.length)
+      }
+    }
+  })
+})
+
+describe('runtime demo seed', () => {
+  it('shifts dated scenarios onto the reference week while retaining their relative layout', () => {
+    const fixed = demoSeed()
+    // Wednesday; week starts Monday 15th.
+    const current = seedForCurrentWeek('2031-09-17')
+    const offset = calculateDayIndex('2031-09-15', SEED_WEEK)
+
+    expect(current.allocations[0]).toMatchObject({
+      startDate: '2031-09-15',
+      endDate: '2031-09-18',
+    })
+    for (const key of ['allocations', 'timeOff'] as const) {
+      expect(current[key].map((row) => row.id)).toEqual(fixed[key].map((row) => row.id))
+      const original = new Map(fixed[key].map((row) => [row.id, row]))
+      expect(
+        current[key].map((row) => [
+          calculateDayIndex(row.startDate, original.get(row.id)?.startDate ?? ''),
+          calculateDayIndex(row.endDate, original.get(row.id)?.endDate ?? ''),
+        ])
+      ).toEqual(fixed[key].map(() => [offset, offset]))
+    }
+    expect(current.timeOff[0]).toMatchObject({
+      startDate: '2031-09-24',
+      endDate: '2031-09-26',
+    })
+    const shifted = (date: string | null) => (date === null ? null : addDaysISO(date, offset))
+    expect(
+      current.resources.map((row) => [row.id, row.firstAvailableDate, row.lastAvailableDate])
+    ).toEqual(
+      fixed.resources.map((row) => [
+        row.id,
+        shifted(row.firstAvailableDate),
+        shifted(row.lastAvailableDate),
+      ])
+    )
+    expect(current.resources.some((row) => row.lastAvailableDate !== null)).toBe(true)
+    expect(current.companies).toEqual(fixed.companies)
+  })
+
+  it('anchors annual closures to their real calendar dates for the reference week', () => {
+    const closures = (referenceDate: string) =>
+      Object.fromEntries(
+        seedForCurrentWeek(referenceDate).closures.map((row) => [
+          row.name,
+          [row.startDate, row.endDate],
+        ])
+      )
+    expect(closures('2026-12-10')).toEqual({
+      'Easter': ['2027-03-26', '2027-03-29'],
+      'Independence Day': ['2027-07-04', '2027-07-04'],
+      'Thanksgiving & Black Friday': ['2027-11-25', '2027-11-26'],
+      'Christmas & New Year shutdown': ['2026-12-24', '2027-01-01'],
+    })
+    // Between Christmas and New Year the current shutdown still shows; earlier in the year every
+    // closure is this year's.
+    expect(closures('2027-01-01')['Christmas & New Year shutdown']).toEqual([
+      '2026-12-24',
+      '2027-01-01',
+    ])
+    expect(closures('2028-02-02')).toEqual({
+      'Easter': ['2028-04-14', '2028-04-17'],
+      'Independence Day': ['2028-07-04', '2028-07-04'],
+      'Thanksgiving & Black Friday': ['2028-11-23', '2028-11-24'],
+      'Christmas & New Year shutdown': ['2028-12-24', '2029-01-01'],
+    })
+    // The fixed demo anchors them to the seed week.
+    expect(demoSeed().closures.map((row) => row.startDate)).toEqual([
+      '2027-03-26',
+      '2026-07-04',
+      '2026-11-26',
+      '2026-12-24',
+    ])
+  })
+
+  it('computes Easter and Thanksgiving for any year', () => {
+    expect(
+      [2000, 2019, 2024, 2025, 2026, 2038, 2285].map((year) => findEasterSunday(year))
+    ).toEqual([
+      '2000-04-23',
+      '2019-04-21',
+      '2024-03-31',
+      '2025-04-20',
+      '2026-04-05',
+      '2038-04-25',
+      '2285-03-22',
+    ])
+    expect([2024, 2025, 2026, 2030].map((year) => findThanksgiving(year))).toEqual([
+      '2024-11-28',
+      '2025-11-27',
+      '2026-11-26',
+      '2030-11-28',
+    ])
+  })
+
+  it('rejects a reference week whose scenarios exceed the four-digit date domain', () => {
+    expect(() => seedForCurrentWeek('9999-12-31')).toThrow(RangeError)
   })
 })

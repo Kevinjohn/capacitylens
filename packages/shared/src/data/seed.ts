@@ -7,13 +7,13 @@ import { createResources } from './seed/resources.js'
 import { createActivities } from './seed/activities.js'
 import { createAllocations } from './seed/allocations.js'
 import { createSchedule } from './seed/schedule.js'
-import { withDemoStaff } from './seed/staff.js'
+import { buildAnnualClosures } from './seed/annualClosures.js'
+import { withDemoStudio } from './seed/demoStudio.js'
 
 // Fictional seed data spans two companies to exercise server isolation. The disposable demo
-// selects only a-studio, grown to 34 people in six disciplines (seed/staff.ts) so its people lists
-// run past one page. Its rich schedule includes overlapping allocations, a limited-days
-// freelancer, a project-bound placeholder, an external partner and time off. Placeholder and
-// external rows remain hidden until their default-off company visibility settings are enabled.
+// selects only a-studio, grown into a 37-person studio in seven disciplines (seed/demoStudio.ts)
+// so its people lists run past one page. Its schedule includes overlapping allocations, limited-day
+// and part-time people, project-bound placeholders, partner studios, time off and annual closures.
 
 /** Build deterministic fictional company, people and scheduling seed data. */
 export function seed(): AppData {
@@ -31,14 +31,18 @@ export function seed(): AppData {
   }
 }
 
-/** The demo studio: the fixture seed plus its 34-person team, on the fixed seed week. */
+/** The demo studio: the fixture seed plus its 37-person studio, on the fixed seed week. */
 export function demoSeed(): AppData {
-  return withDemoStaff(seed())
+  return withDemoStudio(seed(), SEED_WEEK)
 }
 
 /** The demo studio shifted onto the week containing `referenceDate`.
  * Keep `seed()` fixed for reproducible tests; disposable server demo entry points use this variant
- * so a new visitor never lands on an empty, expired schedule. */
+ * so a new visitor never lands on an empty, expired schedule. Allocations, time off and
+ * availability dates keep their place relative to the week; annual closures keep their real
+ * calendar dates.
+ *
+ * @throws RangeError when the shifted schedule leaves the four-digit date range. */
 export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): AppData {
   const week = startOfWeekISO(referenceDate)
   const shift = (date: string) => {
@@ -48,9 +52,15 @@ export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): A
     }
     return shifted
   }
+  const shiftOptional = (date: string | null) => (date === null ? null : shift(date))
   const data = demoSeed()
   return {
     ...data,
+    resources: data.resources.map((row) => ({
+      ...row,
+      firstAvailableDate: shiftOptional(row.firstAvailableDate),
+      lastAvailableDate: shiftOptional(row.lastAvailableDate),
+    })),
     allocations: data.allocations.map((row) => ({
       ...row,
       startDate: shift(row.startDate),
@@ -61,10 +71,6 @@ export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): A
       startDate: shift(row.startDate),
       endDate: shift(row.endDate),
     })),
-    closures: data.closures.map((row) => ({
-      ...row,
-      startDate: shift(row.startDate),
-      endDate: shift(row.endDate),
-    })),
+    closures: buildAnnualClosures(week),
   }
 }
