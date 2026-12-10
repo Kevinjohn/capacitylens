@@ -84,8 +84,15 @@ const ANNUAL_CLOSURES: readonly (readonly [
 export function buildAnnualClosures(weekStart: ISODate): AppData['closures'] {
   const year = Number(weekStart.slice(0, 4))
   return ANNUAL_CLOSURES.map(([id, name, span]) => {
+    // The winter shutdown starts in one year and ends in the next, so last year's may still run.
+    const lastYear = year > 0 ? span(year - 1) : undefined
     const thisYear = span(year)
-    const [startDate, endDate] = thisYear[1] < weekStart ? span(year + 1) : thisYear
+    const [startDate, endDate] =
+      lastYear && lastYear[1] >= weekStart
+        ? lastYear
+        : thisYear[1] < weekStart
+          ? span(year + 1)
+          : thisYear
     return {
       id,
       companyId: STUDIO,

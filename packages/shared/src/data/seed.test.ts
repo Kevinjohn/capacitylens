@@ -365,6 +365,11 @@ describe('runtime demo seed', () => {
       '2026-12-24',
       '2027-01-01',
     ])
+    // A week that starts on New Year's Day still shows the shutdown ending that day.
+    expect(closures('2029-01-01')['Christmas & New Year shutdown']).toEqual([
+      '2028-12-24',
+      '2029-01-01',
+    ])
     expect(closures('2028-02-02')).toEqual({
       'Easter': ['2028-04-14', '2028-04-17'],
       'Independence Day': ['2028-07-04', '2028-07-04'],
