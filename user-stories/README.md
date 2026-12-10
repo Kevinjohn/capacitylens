@@ -8,7 +8,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-206 stories across 19 areas. The retired demo company-switching story has been removed.
+209 stories across 19 areas. The retired demo company-switching story has been removed.
 
 Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
 with links to its implementation sources.
@@ -101,6 +101,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-DAT-06](data/US-DAT-06-seed-and-no-reseed.md)       | Explore disposable demo data                       | Demo    |
 | [US-DAT-07](data/US-DAT-07-private-name-portability.md) | Preserve private names safely in export and import | Current |
 | [US-DAT-08](data/US-DAT-08-preview-exact-import.md)     | Confirm the exact import operation                 | Current |
+| [US-DAT-09](data/US-DAT-09-demo-capture.md)             | Prepare a populated demo for list captures         | Demo    |
 
 ## Disciplines
 
@@ -150,6 +151,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-INS-17](installation/US-INS-17-check-account-configuration.md)   | Diagnose account and membership configuration   | Operator |
 | [US-INS-18](installation/US-INS-18-check-view-as-route-coverage.md)  | Check View as member route coverage             | Operator |
 | [US-INS-19](installation/US-INS-19-issue-operator-invitation.md)     | Issue an operator invitation                    | Operator |
+| [US-INS-20](installation/US-INS-20-configure-trusted-proxy.md)       | Configure trusted proxy networking              | Operator |
 
 ## Navigation
 
@@ -274,21 +276,22 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Team
 
-| Story                                                     | Action                       | Status  |
-| --------------------------------------------------------- | ---------------------------- | ------- |
-| [US-TEAM-01](team/US-TEAM-01-check-access.md)             | Check company access         | Current |
-| [US-TEAM-02](team/US-TEAM-02-invite-member.md)            | Invite a teammate            | Current |
-| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md)        | Resend an invitation         | Current |
-| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md)        | Check my invitation link     | Current |
-| [US-TEAM-05](team/US-TEAM-05-request-admission.md)        | Request company admission    | Current |
-| [US-TEAM-06](team/US-TEAM-06-change-membership.md)        | Change a member's role       | Current |
-| [US-TEAM-07](team/US-TEAM-07-link-resource.md)            | Link a member to a Resource  | Current |
-| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)           | View the company as a member | Current |
-| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)         | Record member sign-ins       | Hidden  |
-| [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md) | Sign out a member everywhere | Current |
-| [US-TEAM-13](team/US-TEAM-13-revoke-invitation.md)        | Revoke an invitation         | Current |
-| [US-TEAM-14](team/US-TEAM-14-suspend-member.md)           | Suspend a member             | Current |
-| [US-TEAM-15](team/US-TEAM-15-restore-member.md)           | Restore a suspended member   | Current |
+| Story                                                      | Action                       | Status  |
+| ---------------------------------------------------------- | ---------------------------- | ------- |
+| [US-TEAM-01](team/US-TEAM-01-check-access.md)              | Check company access         | Current |
+| [US-TEAM-02](team/US-TEAM-02-invite-member.md)             | Invite a teammate            | Current |
+| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md)         | Resend an invitation         | Current |
+| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md)         | Check my invitation link     | Current |
+| [US-TEAM-05](team/US-TEAM-05-request-admission.md)         | Request company admission    | Current |
+| [US-TEAM-06](team/US-TEAM-06-change-membership.md)         | Change a member's role       | Current |
+| [US-TEAM-07](team/US-TEAM-07-link-resource.md)             | Link a member to a Resource  | Current |
+| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)            | View the company as a member | Current |
+| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)          | Record member sign-ins       | Hidden  |
+| [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md)  | Sign out a member everywhere | Current |
+| [US-TEAM-13](team/US-TEAM-13-revoke-invitation.md)         | Revoke an invitation         | Current |
+| [US-TEAM-14](team/US-TEAM-14-suspend-member.md)            | Suspend a member             | Current |
+| [US-TEAM-15](team/US-TEAM-15-restore-member.md)            | Restore a suspended member   | Current |
+| [US-TEAM-16](team/US-TEAM-16-review-admission-requests.md) | Review admission requests    | Current |
 
 ## Time Off
 

@@ -60,6 +60,11 @@ Studio and Supplementary people can have an optional **Start date** (first day t
 **End date** (last day). Both are inclusive; leave either blank for no limit, or use the same date
 in both for one day. An invalid date, or a start after the end, is rejected and the form stays open.
 
+If you save a new person with an **End date** before the company's **Today**, or change a saved
+End date to one before Today, confirm that choice in **End date in the past**. Choose **Yes** to
+continue saving or **No** to return to the form with the draft intact. Keeping an already-past
+End date unchanged while editing another field does not ask again.
+
 Capacity is zero outside the range. Existing bookings there stay visible and still count, so
 narrowing the range doesn't delete or move anything. You can still edit the person's details, but
 creating, moving, resizing, reassigning or repeating work onto a working day outside the range is

@@ -55,7 +55,7 @@ flowchart TD
   pending --> reload
   kit -->|Saved and emailed| completed["Show emailed notice; clear the email and close the dialog"]
   kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email and close the dialog"]
-  completed --> reload["Read every page of the invitations list again"]
+  completed --> reload["Invalidate cached invitation pages and refresh the visible query"]
   warning --> reload
   request -->|Unknown outcome| reconcile["Show warning, read the invitations list again and reconcile directory before inviting again"]
 ```

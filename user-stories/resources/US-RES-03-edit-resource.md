@@ -22,6 +22,7 @@ As an Editor, I want to edit a resource’s details so that the roster and sched
 
 - Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
 - A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** on the affected field and keeps the form open.
+- When a person's **End date** changes to before the company's **Today**, Save asks **End date in the past** and **The end date is in the past. Was that intentional?** **Yes** continues saving; **No** returns to the form with its draft intact. Keeping an already past End date while editing another field does not ask again.
 - **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish. An unchanged draft can close without a mutation. If the row changed while open, close and reopen to reapply the edits.
 - Clearing availability dates removes those bounds. The server can refuse a placeholder project change that conflicts with its existing bookings.
 
@@ -31,8 +32,14 @@ As an Editor, I want to edit a resource’s details so that the roster and sched
 flowchart TD
   OPEN["Choose Edit on a person or placeholder"] --> DRAFT["Change the fields shown for that kind"]
   DRAFT -->|Cancel| CLOSE["Close form"]
-  DRAFT -->|Save| SAVE{"Save outcome"}
-  SAVE -->|Invalid fields| FIELD["Form stays open with an error"]
+  DRAFT -->|Save| VALIDATE{"Fields and availability range valid?"}
+  VALIDATE -->|No| FIELD["Form stays open with an error"]
+  VALIDATE -->|Yes| PAST{"Person End date changed to before company Today?"}
+  PAST -->|Yes| CONFIRM["Confirm End date in the past"]
+  CONFIRM -->|No| DRAFT
+  CONFIRM -->|Yes| SUBMIT["Continue saving the edits"]
+  PAST -->|No, including placeholder or unchanged past date| SUBMIT
+  SUBMIT --> SAVE{"Save outcome"}
   SAVE -->|Request refused or outcome unknown| ERROR["Open form reports a problem. Check planning status before retrying"]
   SAVE -->|Acknowledged| DONE["Current row and Schedule can show the changes"]
   SAVE -->|Cancel while saving| CLOSE
@@ -47,9 +54,15 @@ flowchart TD
 flowchart TD
   ENTRY["ResourceList EditButton opens ResourceForm with the opening row"] --> ACTION{"Form action"}
   ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM["useEditSubmit calls prepare: prepareResourceSave parses fields and builds the kind-specific patch"]
+  ACTION -->|Save| FORM["ResourceForm validates fields before preparing the write"]
   FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
-  FORM -->|Prepared| STALE{"useEditSubmit opening basis still current?"}
+  FORM -->|Valid person End date changed to past| PAST{"shouldConfirmPastEndDate compares draft and stored dates with company Today"}
+  PAST -->|Past date| CONFIRM["PastEndDateConfirmDialog asks whether the date was intentional"]
+  CONFIRM -->|No| FORM
+  CONFIRM -->|Yes| PREPARE["useResourceSubmit prepares kind-specific fields and patch"]
+  PAST -->|Not past or unchanged stored date| PREPARE
+  FORM -->|Placeholder| PREPARE
+  PREPARE --> STALE{"useEditSubmit opening basis still current?"}
   STALE -->|No| REOPEN["Show form error asking to reopen"]
   STALE -->|Yes| DIFF{"updateResource prepares a changed intent?"}
   DIFF -->|No intent or store blocked| CLOSE
@@ -62,7 +75,7 @@ flowchart TD
 
 The person edit preserves compatibility hours, existing employment and the avatar. Project and date wire behavior is defined in the intent. A late completion cannot close or mark a different company’s resource form. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
-**Code references:** [Text validation](../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L178) · [dependents.ts](../../packages/shared/src/domain/assertions/dependents.ts#L73) · [projectOptions.ts](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351)
+**Code references:** [Text validation](../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [Past end date comparison](../../apps/frontend/src/lib/pastEndDate.ts) · [Past end date confirmation](../../apps/frontend/src/components/common/dialogs.tsx#L255) · [Confirmation copy](../../apps/frontend/messages/en.json#L435) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [domain.ts](../../apps/backend/app/services/planning/entity_validation/domain.ts#L178) · [dependents.ts](../../packages/shared/src/domain/assertions/dependents.ts#L73) · [projectOptions.ts](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L351)
 
 - [ResourceIntentService.save](../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
 - [EntityWriteService.writeEntity](../../apps/backend/app/services/planning/entity_write_service.ts#L116)

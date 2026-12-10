@@ -19,6 +19,30 @@ of every implementation guarantee.
 
 ### Further behaviour to reconcile
 
+- **An admission search can return more than 25 requests at once.** The
+  [management list decision](../DECISIONS.md#product) sets 25 rows per page.
+  [The admission search service](../apps/backend/app/services/admission/admission_decision_service.ts)
+  keeps every email match from each complete package page until it has at least 25 matches or the
+  queue ends, so a response can contain up to 49 matches. The unfiltered queue reads one package
+  page at a time. Decide how to keep the 25-row limit while preserving the remaining matches.
+- **The empty admission card hides search.** The [management list decision](../DECISIONS.md#product)
+  says server-paged queues always show search. [Waiting for approval](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
+  leaves the card visible when all queues are empty and hides its search. Clarify whether the
+  always-visible rule applies to this empty card.
+- **Archive recovery reads are filtered and paged in the browser.** The
+  [management list decision](../DECISIONS.md#product) requires server search and pagination for
+  lists outside the planning slice. [The archive recovery query](../apps/frontend/src/hooks/useArchiveRecovery.ts)
+  reads all recoverable identities through a separate endpoint, and
+  [the archive section](../apps/frontend/src/components/common/ArchivedEntitySection.tsx)
+  searches and pages that result locally. Clarify whether the separate transactional archive
+  projection qualifies for the planning-list exception.
+- **Overview does not paginate or search people.** The
+  [capacity table](../apps/frontend/src/components/capacity-overview/CapacityOverviewTableGrid.tsx)
+  renders all rows in each expanded group. Existing horizon and availability controls do not
+  provide row search or pagination. Clarify whether the
+  [management list decision](../DECISIONS.md#product) also applies to the capacity comparison
+  table. See [Review capacity](capacity-overview/US-CAP-01-review-four-week-capacity.md).
+
 - **Some allocation errors have no matching focus target.** The field-error convention associates
   an inline failure with its control. The
   [allocation preflight](../apps/frontend/src/components/scheduler/allocationSubmit.ts#L153)
@@ -155,7 +179,8 @@ The matrix keeps every historical story discoverable by status.
   full export, a fresh destination, import and restoring the team’s access. The [operator reference](REFERENCE.md#operator-actions)
   indexes installation, release upgrades, monitoring, backup creation, restoration, pruning, account
   recovery and disposable reset by outcome.
-- [Team coverage](COVERAGE.md#team) distinguishes resending and revoking invitations and changing
+- [Review admission requests](team/US-TEAM-16-review-admission-requests.md) covers queue browsing separately from its decision action.
+  [Team coverage](COVERAGE.md#team) distinguishes resending and revoking invitations and changing
   a member’s role, suspension and restoration. Admission approval and session revocation have their
   own entries.
 - Active browsing has separate entries for [activities](activities/US-ACT-06-browse-activities.md),

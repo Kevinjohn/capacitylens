@@ -10,14 +10,19 @@ agreed product. [DECISIONS.md](../DECISIONS.md) records the owner's product rule
 - **Current**: exposed in the product, subject to its role, configuration and feature conditions.
 - **Hidden**: retained implementation with its ordinary entry point hidden.
 - **Removed**: historical capability with no current product entry point.
-- **Demo**: available only through the disposable demo command.
+- **Demo**: available only through a disposable demo launcher.
 - **Operator**: hosting or recovery procedure outside the application UI.
 - **Planned**: agreed target for which an ordinary product journey is absent.
 
 Read status together with access and entry conditions. A Current story can include an unavailable
 alternative, explicitly labelled as such. Status is source-reviewed availability, not a claim
 that its journey was exercised in a browser. A retained story does not authorise new functionality.
-The catalogue was reconciled against [c3e3a8f3cb69679a93df868ad174a1b408b1ac9b](https://github.com/Kevinjohn/capacitylens/commit/c3e3a8f3cb69679a93df868ad174a1b408b1ac9b). The application and hosting source is the same as the [December review pin](https://github.com/Kevinjohn/capacitylens/commit/9728a6c59f60f0178e69aeab64dd617f1ab51b56). The intervening change updated the pull request merge rule in `AGENTS.md`.
+The previous catalogue baseline was [c3e3a8f3](https://github.com/Kevinjohn/capacitylens/commit/c3e3a8f3cb69679a93df868ad174a1b408b1ac9b),
+with application and hosting source reviewed at [9728a6c5](https://github.com/Kevinjohn/capacitylens/commit/9728a6c59f60f0178e69aeab64dd617f1ab51b56).
+This refresh reconciles changes through [f87a1c018](https://github.com/Kevinjohn/capacitylens/commit/f87a1c01856871be65527fee145585dc7a0a9567):
+planning and Team access lists, past resource end dates, proxy trust, and disposable demo and
+capture data. The release and dependency updates preserve existing application journeys;
+the conventions gate changes pull request validation.
 
 ## Reading the diagrams
 
@@ -80,7 +85,7 @@ fields in this reference. English labels are in
 The browser reads `#token=…` and sends the proof in the API request body. Older reset and
 confirmation addresses with the proof in the path follow ordinary navigation rules.
 The exact public [entry matchers](../apps/frontend/src/auth/authEntryRoute.ts#L7) are shared with
-the [browser router](../apps/frontend/src/router.tsx#L161). The
+the [browser router](../apps/frontend/src/router.tsx#L165). The
 [auth routes](../apps/backend/start/routes/auth.ts) and
 [invitation routes](../apps/backend/start/routes/admission.ts) own the receiving API operations.
 Preview checks the link without consuming it. Each completion story traces its own validation
@@ -182,11 +187,12 @@ first company assigns Owner after the admission and installation checks.
   prompts a fresh session check.
 - The [manager list and decisions](../apps/backend/start/routes/admission.ts#L36) use the
   effective guard: decisions with limited access, listing with admitted access, so it asks for the
-  confirmed address the Team read asks for. Listing is sensitive, pages 25 requests per status
-  and searches email in `AdmissionDecisionService.listRequests`, and the package callback checks
-  live invitation authority and admission. A decision uses the validated target and decision, with the package's
+  confirmed address the Team read asks for. The sensitive list reads 25 unfiltered requests per status.
+  `AdmissionDecisionService.listRequests` filters complete package pages by email for search, which
+  can return more than 25 matches at once. The package callback checks live invitation authority
+  and admission on each page. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
-  [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L51)
+  [`AdmissionDecisionService.decide`](../apps/backend/app/services/admission/admission_decision_service.ts#L55)
   checks decision authority before looking up the target. Without authority, real and unknown
   account IDs both receive 403; an authorised manager still receives 404 for a missing account.
 - An Owner or Admin's approval
@@ -277,6 +283,19 @@ confirmed count. [The server](../apps/backend/app/services/planning_service.ts#L
 current grant, revision and count. A stale count refuses. An accepted change clears the recovery
 groups and ends previous history in the commit.
 
+### Management lists
+
+[The product decision](../DECISIONS.md#product) sets 25 rows per page, independent sections,
+search that returns to the first page, and a stable domain order. Planning lists paginate the
+role-projected data in the browser. Shared [client list state](../apps/frontend/src/components/common/useClientPagedList.ts)
+shows search above 10 rows or while a search is active, and filters before slicing. The
+[numbered footer](../apps/frontend/src/components/common/ListPagination.tsx) hides when the
+filtered results fit on one page. Archive lists use the dedicated read below.
+Team access lists query the server for each scope and search. The [member management story](settings/US-SET-10-member-management.md)
+traces the directory snapshot and the independent numbered member and invitation lists.
+[Admission requests](team/US-TEAM-16-review-admission-requests.md) use cursor navigation. See [decision gaps](GAPS.md#further-behaviour-to-reconcile) for exceptions to the
+standing pagination decision.
+
 ### Archived records
 
 - [The archive recovery query](../apps/frontend/src/hooks/useArchiveRecovery.ts) calls the sensitive
@@ -340,7 +359,11 @@ change reconciles the projected receipt as described above.
   [prune expired modes and retained audit events](installation/US-INS-15-prune-view-as-modes.md).
 - [Benchmark planning on a scratch database](installation/US-INS-12-benchmark-planning.md)
   covers disposable planning fixtures and timings for maintainers.
-- [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher to prepare, seed and open a temporary fictional company.
+- [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher to prepare, seed and open a temporary 34-person fictional company.
+- [Prepare a populated demo for list captures](data/US-DAT-09-demo-capture.md) adds planning
+  and Team access records before the same launcher starts the servers.
+- [Configure trusted proxy networking](installation/US-INS-20-configure-trusted-proxy.md)
+  covers the trust modes, private listener and health check through the public edge.
 - Registered Account Kit maintainer tooling includes `account-kit:openapi` for the package's API description,
   `account-kit:retirement-impact` for reviewing package schema retirement, and `account-kit:setup`
   for package migration setup. CapacityLens installations use the shipped migrations and the

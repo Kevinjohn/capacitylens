@@ -74,6 +74,13 @@ identity is its Owner, so the same server permissions and password confirmations
 
 </div>
 
+## Prepare list captures
+
+On a checkout that includes the capture launcher, run `pnpm run dev:demo:capture` to start a
+disposable demo with additional fictional planning and Team access records for screenshots of
+paginated lists. Sign in as the printed Owner. The capture accounts have unknown passwords and
+the launcher disables mail. Restart the launcher to restore the starting dataset.
+
 <span id="what-s-next"></span>
 
 Next: [Install CapacityLens](/self-hosting/install) — keep real data with real sign-in.
