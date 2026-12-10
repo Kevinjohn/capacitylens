@@ -359,7 +359,7 @@ change reconciles the projected receipt as described above.
   [prune expired modes and retained audit events](installation/US-INS-15-prune-view-as-modes.md).
 - [Benchmark planning on a scratch database](installation/US-INS-12-benchmark-planning.md)
   covers disposable planning fixtures and timings for maintainers.
-- [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher to prepare, seed and open a temporary 34-person fictional company.
+- [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher to prepare, seed and open a temporary 37-person fictional company.
 - [Prepare a populated demo for list captures](data/US-DAT-09-demo-capture.md) adds planning
   and Team access records before the same launcher starts the servers.
 - [Configure trusted proxy networking](installation/US-INS-20-configure-trusted-proxy.md)

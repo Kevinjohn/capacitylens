@@ -10,7 +10,7 @@ next: false
 Add and maintain everyone who can be booked on [Schedule](/using/read-the-schedule): your people,
 plus any placeholders and external parties. Only an Editor, Admin or Owner can change them.
 
-![Resources listing people with their roles and disciplines, a name search and page navigation showing 1–25 of 34](../screenshots/flows/using_resources_1.png)
+![Resources with the Studio section listing starred favourites first, then people with their roles and disciplines, a name search and page navigation showing 1–25 of 34](../screenshots/flows/using_resources_1.png)
 
 Open **Resources** to see each person with their role and discipline where supplied. To see
 someone's work, open their [work list on Schedule](/using/read-the-schedule#your-work-list).
@@ -98,7 +98,7 @@ Each section, and each archived group, shows 25 rows at a time, with page contro
 one. Above 10 rows a section gets its own search field. It matches the name, job title and
 discipline shown on the row, or the name alone in an archived group.
 
-![The Resources page with the first 25 of 33 people in Studio, its page navigation, and Diana Prince in Supplementary](../screenshots/flows/resources_engagement_groups.jpg)
+![The Resources page with the first 25 of 34 people in Studio, its page navigation, three people in Supplementary and three Placeholders](../screenshots/flows/resources_engagement_groups.jpg)
 
 Select the star in a person's or external party's row to make them a company favourite. The star
 fills yellow and the row moves to the top of its section. Schedule keeps Studio before
@@ -132,7 +132,7 @@ External parties are off by default; turn on **Show external resources** in the 
 section. Then, under **External**, select **Add external party**, enter the **Company** and an
 optional **Descriptor** such as "Print", and save.
 
-![The External section listing partner studios, including Kord Industries, with its own search and page navigation](../screenshots/flows/resources_external.jpg)
+![The External section listing partner studios, including Doom Patrol, Justice Society and Kord Industries, with its own search and page navigation](../screenshots/flows/resources_external.jpg)
 
 Turning placeholders or external parties off hides their sections, rows and assignee entries
 without deleting anything. Turn the switch back on to restore them.

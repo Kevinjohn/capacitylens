@@ -50,7 +50,7 @@ If you still can't find yourself, ask your Admin to check your access and schedu
 
 ## Find a person's row
 
-![The Schedule view with people grouped by discipline, allocation bars, utilisation percentages and a holiday block](../screenshots/flows/schedule.jpg)
+![The Schedule view with people grouped by discipline, allocation bars, over-allocated days in red, utilisation percentages, a holiday block and placeholder rows](../screenshots/flows/schedule.jpg)
 
 Rows can represent [people](/reference/glossary#person), [placeholders](/reference/glossary#placeholder) or external parties. A placeholder row says **Placeholder** and has a faint diagonal hatch on its header.
 
@@ -124,7 +124,7 @@ lists every meaning, including Overview's.
 A company closure is one named band across every person and placeholder it covers. Personal time
 off stays visible where it overlaps.
 
-![The Schedule with a Studio shutdown band and overlapping allocations marked red](../screenshots/flows/schedule_closure_band.jpg)
+![The Schedule filtered to LexCorp, with a Christmas & New Year shutdown band across the team, their overlapping allocations marked red, and the Justice Society partner studio's booking outside the band](../screenshots/flows/schedule_closure_band.jpg)
 
 With Hours or Days, an overlapping date turns red when its booked load exceeds available capacity. With Blocks, an overlap itself triggers the red marker.
 [Resolve time off that overlaps work](/using/time-off#time-off-and-allocations) explains how each unit shows it.
