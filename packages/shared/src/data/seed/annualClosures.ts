@@ -34,6 +34,13 @@ export function findThanksgiving(year: number): ISODate {
   return addDaysISO(firstThursday, 21)
 }
 
+/** US Independence Day as observed: July 4, or the Friday before or Monday after a weekend. Pure. */
+export function findIndependenceDay(year: number): ISODate {
+  const fourth = isoDate(year, 7, 4)
+  const shift: Record<number, number> = { 6: -1, 0: 1 }
+  return addDaysISO(fourth, shift[getWeekday(fourth)] ?? 0)
+}
+
 /** Each annual closure's id, name and inclusive span in a given year. */
 const ANNUAL_CLOSURES: readonly (readonly [
   id: string,
@@ -48,7 +55,11 @@ const ANNUAL_CLOSURES: readonly (readonly [
       return [addDaysISO(easter, -2), addDaysISO(easter, 1)]
     },
   ],
-  ['cl-independence-day', 'Independence Day', (year) => [isoDate(year, 7, 4), isoDate(year, 7, 4)]],
+  [
+    'cl-independence-day',
+    'Independence Day',
+    (year) => [findIndependenceDay(year), findIndependenceDay(year)],
+  ],
   [
     'cl-thanksgiving',
     'Thanksgiving & Black Friday',

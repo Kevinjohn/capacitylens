@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { demoSeed, seed, seedForCurrentWeek } from './seed.js'
-import { findEasterSunday, findThanksgiving } from './seed/annualClosures.js'
+import { findEasterSunday, findIndependenceDay, findThanksgiving } from './seed/annualClosures.js'
 import { addDaysISO, calculateDayIndex } from '../lib/dateMath.js'
 import { buildCompanyExport, parseCompanyExport, serializeCompanyExport } from './companyExport.js'
 import { buildCapacityWindow, resolveUtilisationFromCapacity } from '../lib/capacity.js'
@@ -355,7 +355,7 @@ describe('runtime demo seed', () => {
       )
     expect(closures('2026-12-10')).toEqual({
       'Easter': ['2027-03-26', '2027-03-29'],
-      'Independence Day': ['2027-07-04', '2027-07-04'],
+      'Independence Day': ['2027-07-05', '2027-07-05'],
       'Thanksgiving & Black Friday': ['2027-11-25', '2027-11-26'],
       'Christmas & New Year shutdown': ['2026-12-24', '2027-01-01'],
     })
@@ -374,13 +374,13 @@ describe('runtime demo seed', () => {
     // The fixed demo anchors them to the seed week.
     expect(demoSeed().closures.map((row) => row.startDate)).toEqual([
       '2027-03-26',
-      '2026-07-04',
+      '2026-07-03',
       '2026-11-26',
       '2026-12-24',
     ])
   })
 
-  it('computes Easter and Thanksgiving for any year', () => {
+  it('computes Easter, observed Independence Day and Thanksgiving for any year', () => {
     expect(
       [2000, 2019, 2024, 2025, 2026, 2038, 2285].map((year) => findEasterSunday(year))
     ).toEqual([
@@ -391,6 +391,12 @@ describe('runtime demo seed', () => {
       '2026-04-05',
       '2038-04-25',
       '2285-03-22',
+    ])
+    // A Saturday July 4 is observed on Friday, a Sunday one on Monday.
+    expect([2025, 2026, 2027].map((year) => findIndependenceDay(year))).toEqual([
+      '2025-07-04',
+      '2026-07-03',
+      '2027-07-05',
     ])
     expect([2024, 2025, 2026, 2030].map((year) => findThanksgiving(year))).toEqual([
       '2024-11-28',
