@@ -16,7 +16,7 @@ As a company member, I want to search available pages and schedule destinations 
 
 - ⌘K / Ctrl+K toggles the palette and focuses search on open. The chord yields during IME composition and when another modal dialog or alert dialog is open. Unsaved form changes are checked first and show the Cancel or Save notice.
 - With no query, the palette lists **Go to today** and every page the role can open; Overview, Diagnostics and Disciplines appear only when available; Diagnostics is listed here and on Help, not in the sidebar. Typing fuzzy-matches result labels, up to five per section. **People** can include enabled placeholders and external parties. Projects include active Internal projects. Sublabels such as a person’s job title are for display. A valid YYYY-MM-DD query offers **Go to date {date}**.
-- Selecting a page opens it. A resource opens Schedule, clears filters and requests a scroll to its row. The jump remains pending if the row is unavailable. Expand its discipline or fallback band to complete the jump. With disciplines disabled, this can be a collapsed fallback band even for a person with a stored discipline. Project and client results start from empty Schedule filters and apply the selected restriction. Selecting an activity opens Activities at that activity. **Go to today** and **Go to date {date}** centre Schedule on the configured week without changing zoom. If the company date has yet to load, **Go to today** opens Schedule and leaves the viewport unchanged.
+- Selecting a page opens it. A resource opens Schedule, clears filters and requests a scroll to its row. The jump remains pending if the row is unavailable. Expand its discipline or fallback band to complete the jump. With disciplines disabled, this can be a collapsed fallback band even for a person with a stored discipline. Project and client results start from empty Schedule filters and apply the selected restriction. Selecting an activity opens Activities on the page containing that row and clears the previous list search, even if the same activity is selected again. **Go to today** and **Go to date {date}** centre Schedule on the configured week without changing zoom. If the company date has yet to load, **Go to today** opens Schedule and leaves the viewport unchanged.
 
 - Search limits input to 256 UTF-16 code units, shows feedback for an overlong paste, and displays a no-results message. Use ↑ or ↓ to move one result. Ctrl+N or Ctrl+J moves down, and Ctrl+P moves up. Ctrl+K also reaches the shell toggle. Home or ⌘↑ selects the first result and End or ⌘↓ selects the last. Alt+↑ or Alt+↓ selects the first result in the adjacent section when there is one, otherwise it moves one result. Enter selects and Escape closes.
 
@@ -31,7 +31,8 @@ flowchart TD
   open --> search["Search pages or items, enter a date, or choose Today"]
   search -->|No match or overlong paste| feedback["See feedback and adjust the query"]
   feedback --> search
-  search -->|Page or activity| destination["Open the destination or selected activity"]
+  search -->|Page| destination["Open the destination page"]
+  search -->|Activity| activity["Open a fresh activity list on the selected row page"]
   search -->|Project or client| filtered["Schedule clears its filters and applies that choice"]
   search -->|Resource| row["Schedule clears filters and looks for the resource row"]
   row -->|Group containing the row stays collapsed| expand["Expand the relevant discipline or fallback band to complete the jump"]
@@ -60,11 +61,14 @@ flowchart TD
   search --> active["CommandPalette.navigateResults moves the active option and CommandInput exposes aria-activedescendant"]
   active -->|Enter| execute["Call activeItem.onSelect"]
   execute --> nav
+  execute --> activity
   execute --> schedule
   execute --> lens
   execute --> jump
   search -->|Pointer selection| pick
-  pick -->|page or activity| nav["navigate to route or encoded activity hash"]
+  pick -->|page| nav["Navigate to the destination route"]
+  pick -->|activity| activity["Navigate to the encoded activity hash"]
+  activity --> route["ActivityRoute keys ActivityList by location and passes the decoded ID"]
   pick -->|Today or date| schedule["Navigate to Schedule and call goToToday or goToDate"]
   pick -->|Project or client| lens["Navigate to Schedule and set that lens from empty filters"]
   pick -->|Resource| jump["Navigate to Schedule and call jumpToResource, which resets filters and opens its resolved group key"]
@@ -72,10 +76,13 @@ flowchart TD
   scroll -->|Yes| consume["Scroll and consume the jump request"]
   scroll -->|No, including a stored discipline with its fallback band collapsed| wait["Request remains while the row is unavailable"]
   nav --> close["onClose clears paletteOpen"]
+  activity --> close
   schedule --> close
   lens --> close
   jump --> close
   open -->|Escape or backdrop| close
 ```
 
-**Code references:** [useSchedulerGridVirtualization.ts:81](../../apps/frontend/src/components/scheduler/useSchedulerGridVirtualization.ts#L81) · [Resource jump state](../../apps/frontend/src/store/slices/schedulerSlice.ts#L110) · [schedulerModel.ts:130](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L130) · [resourceGrouping.ts:74](../../apps/frontend/src/lib/resourceGrouping.ts#L74) · [globalShortcuts.ts:19](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L19) · [shortcutFilters.ts:18](../../apps/frontend/src/lib/shortcutFilters.ts#L18) · [AppShell.tsx:106](../../apps/frontend/src/components/AppShell.tsx#L106) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [CommandPalette.tsx:155](../../apps/frontend/src/components/CommandPalette.tsx#L155) · [buildPaletteItems.ts:54](../../apps/frontend/src/components/buildPaletteItems.ts#L54) · [buildPaletteItems.ts:101](../../apps/frontend/src/components/buildPaletteItems.ts#L101) · [buildPaletteItems.ts:164](../../apps/frontend/src/components/buildPaletteItems.ts#L164)
+The activity path continues in [Browse activities](../activities/US-ACT-06-browse-activities.md#code-flow).
+
+**Code references:** [ActivityRoute](../../apps/frontend/src/router.tsx#L136) · [useSchedulerGridVirtualization.ts:81](../../apps/frontend/src/components/scheduler/useSchedulerGridVirtualization.ts#L81) · [Resource jump state](../../apps/frontend/src/store/slices/schedulerSlice.ts#L110) · [schedulerModel.ts:130](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L130) · [resourceGrouping.ts:74](../../apps/frontend/src/lib/resourceGrouping.ts#L74) · [globalShortcuts.ts:19](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L19) · [shortcutFilters.ts:18](../../apps/frontend/src/lib/shortcutFilters.ts#L18) · [AppShell.tsx:106](../../apps/frontend/src/components/AppShell.tsx#L106) · [CommandPalette.tsx:49](../../apps/frontend/src/components/CommandPalette.tsx#L49) · [CommandPalette.tsx:155](../../apps/frontend/src/components/CommandPalette.tsx#L155) · [buildPaletteItems.ts:54](../../apps/frontend/src/components/buildPaletteItems.ts#L54) · [buildPaletteItems.ts:101](../../apps/frontend/src/components/buildPaletteItems.ts#L101) · [buildPaletteItems.ts:164](../../apps/frontend/src/components/buildPaletteItems.ts#L164)

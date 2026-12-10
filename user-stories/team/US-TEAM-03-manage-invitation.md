@@ -36,7 +36,7 @@ flowchart TD
   check -->|Allowed| replace["Account Kit resend uses registered authorization, refuses an expired invitation as not found, checks the address is unregistered, replaces the token, then attempts delivery"]
   replace -->|Emailed| sent["Show resend notice"]
   replace -->|Saved with failed delivery| warned["Show saved-but-not-emailed warning"]
-  sent --> list["Read every page of the invitations list again"]
+  sent --> list["Invalidate cached invitation pages and refresh the visible query"]
   warned --> list
   resend -->|Unknown or refused result| error
   replace -->|Not found, 404| gone["Show action error and reload invitations"]

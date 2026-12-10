@@ -10,9 +10,7 @@ As an Owner or Admin, I want to approve or decline admission requests so that co
 
 ## Acceptance criteria
 
-- **Waiting for approval** lists each status on its own, oldest request first: **Asked for access** (pending), **Declined** and **Needs re-approval** (revoked), each heading shown only while its list has requests. A row shows the email and the invited role when available. The card shows its explanation when it has requests, **Nobody is waiting for approval.** when empty, and **Try again** after a read failure, which reads the failed lists again.
-- Each list shows one server page of 25 requests. While a list has another page, its footer shows **Showing 25** with **Previous** and **Next**; the footer is hidden on a first page with nothing after it. When a decision leaves a later page empty, that list steps back a page.
-- One search field (**Search people waiting for approval**), shown while the card has requests or a search, matches email addresses on the server after typing pauses, ignoring case, and returns every list to its first page. A tab or other control character in the search is searched as a space. A search with no match shows **Nobody waiting for approval matches** with **Clear search**, distinct from the empty card. A searched page can hold more than 25 requests, because the server reads Account Admission's pages until it has a page of matches.
+- Use [Review admission requests](../team/US-TEAM-16-review-admission-requests.md) to find the person by email in **Asked for access**, **Declined** or **Needs re-approval**.
 - **Approve** is available on pending, declined and revoked rows. **Decline** is available on pending rows. Decisions send no notification. The applicant sees the result when they [check their access](../team/US-TEAM-05-request-admission.md).
 - **Approve** also grants the company membership with the recorded invitation role when assignable (Viewer, Editor or Admin), or Viewer, and records `admission.completed` naming the approver. The granted member appears in **Members**. A confirmed and admitted person with an active membership enters on **Check again**. An unconfirmed person still needs to confirm their address. No membership is granted before a company exists, while Account Admission still refuses the person (for example a refused domain), or when any membership row exists: a suspended membership stays suspended. If the grant fails, the approval stands and the person's next access check makes the same grant, again naming the approver, so they still enter without the [Join company](../account/US-ACCOUNT-09-limited-access.md) step. If the approver's account was deleted in between, the person joins through that step instead, with the same role.
 - A confirmed decision or a returned refusal reads the admission request lists, the shared team query (`teamQueryOptions`) and the member lists again, so a declined request moves to **Declined** and an approved person appears in **Members**. A returned refusal also shows its message. If the selected decision is no longer allowed for the current approval state, the panel shows **Account request rejected.** A thrown request failure shows the action error and leaves the lists as they were. **Approve access** on a member row reads the admission request lists again too.
@@ -21,13 +19,7 @@ As an Owner or Admin, I want to approve or decline admission requests so that co
 
 ```mermaid
 flowchart TD
-  open["Open Team & access → Waiting for approval"] --> list{"What is listed?"}
-  list -->|None| empty["Nobody is waiting for approval"]
-  list -->|Read failed| retry["Retry"]
-  retry --> list
-  list -->|Requests present| browse["Search by email, or page a list with Previous and Next"]
-  browse --> list
-  list -->|Requests present| decide["Approve a listed person or Decline a pending request"]
+  list["Find the person in Waiting for approval"] --> decide["Approve a listed person or Decline a pending request"]
   decide -->|Saved| list
   decide -->|Approval grants membership| members["The person appears in Members and enters after confirming email and rechecking access"]
   decide -->|Approval leaves membership unchanged| existing["Existing suspensions still require restoration"]
@@ -40,12 +32,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  panel["TeamAccessView renders AdmissionRequestsPanel for real management access"] --> list["useAdmissionList reads one page per status (pending, rejected, revoked) with the panel's search and the list's cursor from GET /admission/requests, keyed by user, company and view-as generation"]
-  list --> read["Sensitive read middleware and admitted effective authentication; AdmissionRequestsController.index validates status, search and cursor; AdmissionDecisionService.listRequests reads one Account Admission page of 25, or with a search filters its pages by email until it has 25 matches or the listing ends"]
-  read -->|Actor is admitted and has live invitation authority| rows["Render the page of each list with its decisions and cursor footer"]
-  read -->|Read failed| retry["Render Retry"]
-  retry --> list
-  rows --> submit["teamAccessApi.decideAdmission sends selected user ID and decision"]
+  rows["AdmissionRequestsPanel has a row from the admission list"] --> submit["teamAccessApi.decideAdmission sends selected user ID and decision"]
   submit --> controller["AdmissionDecisionsController.store validates route and body and reads the effective authenticated actor"]
   controller --> service["AdmissionDecisionService.decide supplies actor and subject IDs and rechecks the raw web credential inside the Account Admission transaction"]
   service --> rules["Account Admission checks actor admission; admissionAuthorize checks live invitation and active-subject management authority"]
@@ -62,10 +49,10 @@ flowchart TD
   logged --> refresh
   save -->|Decline| refresh["Invalidate the admission request lists, the exact shared team query and the member lists"]
   refusal --> refresh
-  refresh --> list
+  refresh --> rows
   submit -->|Throws| error["Show action error"]
 ```
 
-See [Account admission](../REFERENCE.md#account-admission) for route details.
+The read path is in [Review admission requests](../team/US-TEAM-16-review-admission-requests.md#code-flow). See [Account admission](../REFERENCE.md#account-admission) for route details.
 
-**Code references:** [Admission error messages](../../apps/frontend/src/lib/errorMessage.ts#L73) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx) · [useAdmissionList.ts](../../apps/frontend/src/components/team/useAdmissionList.ts) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts) · [admission_requests_controller.ts](../../apps/backend/app/controllers/admission_requests_controller.ts) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts) · [admission rule callbacks](../../apps/backend/config/admission.ts) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts)
+**Code references:** [Admission error messages](../../apps/frontend/src/lib/errorMessage.ts#L73) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx) · [AdmissionRequestsPanel.tsx](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx) · [teamAccessApi.ts](../../apps/frontend/src/account/teamAccessApi.ts) · [admission_decisions_controller.ts](../../apps/backend/app/controllers/admission_decisions_controller.ts) · [admission_decision_service.ts](../../apps/backend/app/services/admission/admission_decision_service.ts) · [admission_membership_service.ts](../../apps/backend/app/services/membership/admission_membership_service.ts) · [admission rule callbacks](../../apps/backend/config/admission.ts) · [admission_rule_service.ts](../../apps/backend/app/services/account_kit/admission_rule_service.ts) · [admission.spec.ts](../../apps/backend/tests/functional/auth/admission.spec.ts)

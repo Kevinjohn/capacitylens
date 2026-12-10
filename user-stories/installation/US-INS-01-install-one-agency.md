@@ -50,6 +50,8 @@ flowchart TD
   handoff -->|Admission incomplete| limited["Show the applicable limited-access step"]
 ```
 
+For an existing edge or a proxy on a separate host or container, see [Configure trusted proxy networking](US-INS-20-configure-trusted-proxy.md).
+
 The [tagged container guide](../../docs-src/self-hosting/install-with-docker.md) covers the container route. The [beta restore story](US-INS-03-restore-beta-planning.md) covers moving planning to a fresh installation. The [disposable demo](../data/US-DAT-06-seed-and-no-reseed.md) covers evaluation on temporary storage.
 
 **Code references:** [Native installation](../../docs-src/self-hosting/install-without-docker.md) · [Admission configuration](../../apps/backend/config/admission.ts#L1) · [Ace registration](../../apps/backend/adonisrc.ts#L28) · [app_upgrade.ts](../../apps/backend/commands/app_upgrade.ts#L8) · [schema_integrity_service.ts](../../apps/backend/app/services/schema_integrity_service.ts#L38) · [first_company_setup_controller.ts](../../apps/backend/app/controllers/first_company_setup_controller.ts#L1)

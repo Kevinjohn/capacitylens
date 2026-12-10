@@ -16,7 +16,7 @@ As a company member, I want current and future time off grouped by resource so t
 
 - The Time off page groups entries by resource under **Personal time off**.
 - The list shows 25 entries per page; its page footer (**Showing 1–25 of 64**, **Previous**, page numbers and **Next**) appears only when there are more. Removing or archiving the last row on a page shows the new last page. Above 10 entries a **Search Personal time off** field filters as you type by the person's name, ignoring case, and returns to the first page. A search without matches shows **Nothing matches** with **Clear search**, which returns focus to the field, distinct from the empty state.
-- Pages count entries, not people: a person whose entries continue on the next page keeps their heading on both.
+- Resource groups sort by displayed name with stable resource IDs breaking ties; entries within a group sort by start date, end date and stable entry ID. Pages count entries, not people: a person whose entries continue on the next page keeps their heading on both.
 - Entries that ended before the start of the current week are hidden without being deleted; entries for placeholders are hidden while Show placeholders is off.
 
 ## User flow
@@ -25,6 +25,9 @@ As a company member, I want current and future time off grouped by resource so t
 flowchart TD
   Page["Open Time off → Personal time off"] --> Eligible{"Any entries in the forward view?"}
   Eligible -->|yes| List["Scan current and future entries grouped by resource"]
+  List -->|More than 10 entries| Search["Search by resource name; results return to page 1"]
+  List -->|More than 25 matching entries| Pages["Move through pages of entries; repeated resource headings identify continuing entries"]
+  Search -->|No matches| NoMatches["See Nothing matches; Clear search restores focus and page 1"]
   Eligible -->|no| Empty["See No time off booked"]
 ```
 
@@ -40,7 +43,10 @@ flowchart TD
   Groups -->|missing resource in input| Unknown["Collect in final fallback group"]
   Groups -->|eligible resource| Sort["Sort group by resource display name, rows by dates and ID"]
   Groups -->|no groups after filtering| Empty["PersonalTimeOffSection shows No time off booked"]
-  Sort --> Show["Render groups; write actions use current permissions"]
+  Sort --> PAGE["useClientPagedList searches by resource name, resets to page 1 and slices 25 entry rows; page groups are rebuilt so continuing resource headings repeat"]
+  PAGE -->|Rows match| SHOW["ClientPagedListContent shows entries and a footer only when more than one page is needed"]
+  PAGE -->|Search has no matches| NOMATCH["Show Nothing matches and Clear search restores focus"]
+  SHOW --> Show["Render groups; write actions use current permissions"]
   Unknown --> Show
 ```
 
@@ -51,6 +57,8 @@ The page consumes the authorized, role-projected [planning read](../REFERENCE.md
 - [router.tsx](../../apps/frontend/src/router.tsx#L183)
 - [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L54)
 - [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L142)
+- [ClientPagedListContent.tsx](../../apps/frontend/src/components/common/ClientPagedListContent.tsx)
+- [useClientPagedList.ts](../../apps/frontend/src/components/common/useClientPagedList.ts)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
 - [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36)
 - [TimeOffList.test.tsx](../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L220)

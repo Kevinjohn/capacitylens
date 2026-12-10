@@ -32,7 +32,7 @@ flowchart TD
   row["OutstandingInvites hides actions after local expiry"] -->|Revoke| mutation["useMemberInvites calls teamAccessApi.revokeInvitation"]
   mutation --> controller["InvitationsController.destroy validates company and invitation IDs and requires live invitation-management permission"]
   controller --> kit["Account Kit revokes the invitation under registered authorization"]
-  kit -->|No content| patch["Read every page of the invitations list again"]
+  kit -->|No content| patch["Invalidate cached invitation pages and refresh the visible query"]
   kit -->|Refused| error["Show the refusal"]
   mutation -->|Unknown or transport failure| recover["Warn, read the invitations list again and reconcile directory before another attempt"]
 ```
