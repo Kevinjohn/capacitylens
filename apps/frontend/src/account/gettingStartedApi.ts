@@ -43,14 +43,18 @@ export const gettingStartedApi = {
   /**
    * Records that the company dismissed getting started.
    *
-   * @throws An `Error` when the server refuses the change.
+   * @throws An `Error` when the server refuses the change, with its `ApiFailure` as `cause`.
    */
   async dismiss(companyId: string): Promise<void> {
     const reply = await requestApi('api.getting_started.update', {
       params: { companyId },
       body: { dismissed: true },
     })
-    if (!reply.ok) throw new Error(`Getting started dismissal failed (${reply.failure.status})`)
+    if (!reply.ok) {
+      throw new Error(`Getting started dismissal failed (${reply.failure.status})`, {
+        cause: reply.failure,
+      })
+    }
   },
 
   /**

@@ -1,4 +1,5 @@
 import { isIsoInstant } from '@capacitylens/shared/account/types'
+import { MASQUERADE_ERROR_CODES } from '@capacitylens/shared/domain/masquerade'
 import type { ApiResult } from '@/api/queryClient'
 import { isUnknownAccountOperationOutcome } from './operationOutcome'
 
@@ -35,7 +36,8 @@ export function readResult<Data, T>(
 
 /**
  * An operation's answer, distinguishing a refusal from an unknown outcome. A refusal with
- * `ambiguousStatus` is always an unknown outcome, whatever its body says.
+ * `ambiguousStatus` is an unknown outcome whatever its body says, except a stale View as member
+ * context, which is refused before the operation runs.
  */
 export function readOperationResult<Data, T>(
   result: ApiResult<Data>,
@@ -43,7 +45,9 @@ export function readOperationResult<Data, T>(
   ambiguousStatus?: number
 ): TeamAccessResult<T> {
   if (result.ok) return { kind: 'ok', status: result.status, value: select(result.data) }
-  const { status, message } = result.failure
-  const unknown = status === ambiguousStatus || isUnknownAccountOperationOutcome(result.failure)
+  const { status, code, message } = result.failure
+  const unknown =
+    (status === ambiguousStatus && code !== MASQUERADE_ERROR_CODES.contextChanged) ||
+    isUnknownAccountOperationOutcome(result.failure)
   return { kind: unknown ? 'unknown' : 'rejected', status, message: message ?? null }
 }

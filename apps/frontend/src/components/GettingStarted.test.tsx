@@ -113,6 +113,34 @@ describe('Getting started', () => {
     expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
   })
 
+  it.each([
+    [
+      409,
+      'E_MASQUERADE_CONTEXT_CHANGED',
+      'This page is out of date because View as member started or ended. Refresh the page and try again.',
+    ],
+    [
+      428,
+      'E_MASQUERADE_CONTEXT_REQUIRED',
+      'This page is out of date. Refresh the page and try again.',
+    ],
+  ])(
+    'tells the person to refresh when a %s refuses the dismissal',
+    async (status, code, message) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(new Response(readReply(false)))
+        .mockResolvedValueOnce(Response.json({ errors: [{ code, message: code }] }, { status }))
+      const user = userEvent.setup()
+      renderChecklist('owner')
+      await user.click(await screen.findByTestId('getting-started-dismiss'))
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Yes' }))
+      await vi.waitFor(() => expect(useStore.getState().notice).toEqual({ message, tone: 'error' }))
+      expect(screen.getByTestId('getting-started-progress')).toBeVisible()
+    }
+  )
+
   it.each([200, 503])(
     'keeps dismissal confirmation pending until a %s response',
     async (status) => {

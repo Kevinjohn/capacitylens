@@ -220,7 +220,8 @@ export const teamAccessApi = {
       params: { companyId: input.companyId, userId: input.userId },
       body: { resourceId: input.resourceId, expectedRevision: input.expectedRevision },
     })
-    // Any 409 to a link change is an unknown outcome, so the screen re-reads the link.
+    // A 409 to a link change is an unknown outcome, so the screen re-reads the link; only a stale
+    // View as member context, refused before the change runs, is a refusal.
     return readOperationResult(
       result,
       ({ data }) => ({ resourceId: data.resourceId, revision: data.revision }),

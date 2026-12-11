@@ -24,6 +24,9 @@ import { StorageMaintenanceService } from '#services/storage_maintenance_service
 import { UserFactory } from '#database/factories/user_factory'
 import { DateTime } from 'luxon'
 import { firstError } from '#tests/helpers/http_errors'
+import ace from '@adonisjs/core/services/ace'
+import router from '@adonisjs/core/services/router'
+import { execCommand } from '#tests/helpers/auth/commands'
 
 test.group('native read-only masquerade', (group) => {
   const storageMaintenance = new StorageMaintenanceService()
@@ -220,6 +223,47 @@ test.group('native read-only masquerade', (group) => {
       .send()
     write.assertStatus(403)
     assert.equal(firstError(write).code, 'E_MASQUERADE_ACTION_BLOCKED')
+  })
+
+  test('refuses every member write without the current context', async ({ client, assert }) => {
+    const { owner } = await fixture(client)
+    // The member writes are the unsafe routes behind the view-as guard, as the package reports them.
+    ace.ui.switchMode('raw')
+    ace.ui.logger.flushLogs()
+    const command = await execCommand('masquerade:routes', [])
+    command.assertSucceeded()
+    const writes = ace.ui.logger
+      .getLogs()
+      .flatMap((log) => log.message.split('\n'))
+      .map((line) => line.trim().replace(/\s+/g, ' '))
+      .filter((line) => line.endsWith(' [BUSINESS MUTATION]'))
+    assert.isAbove(writes.length, 0)
+    const routes = Object.values(router.toJSON()).flat()
+    const stale = `0.${'0'.repeat(64)}`
+    for (const line of writes) {
+      const [methods, pattern] = line.split(' ') as [string, string]
+      const name = routes.find(
+        (route) => route.pattern === pattern && route.methods.join(',') === methods
+      )?.name
+      assert.isString(name, line)
+      const params = Object.fromEntries(
+        [...pattern.matchAll(/:(\w+)/g)].map(([, param]) => [param, 'a-studio'])
+      )
+      for (const [context, status, code] of [
+        [undefined, 428, 'E_MASQUERADE_CONTEXT_REQUIRED'],
+        [stale, 409, 'E_MASQUERADE_CONTEXT_CHANGED'],
+      ] as const) {
+        const response = await asUser(
+          client.visit(name as never, params as never).header('sec-fetch-site', 'same-origin'),
+          owner,
+          context
+        )
+          .json({} as never)
+          .send()
+        assert.equal(response.status(), status, line)
+        assert.equal(firstError(response).code, code, line)
+      }
+    }
   })
 
   for (const { label, role, canSeeTimeOffNote } of [

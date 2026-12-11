@@ -255,7 +255,7 @@ first company assigns Owner after the admission and installation checks.
    consent.
 
 See [the architecture state table](../docs-src/reference/architecture.md#browser-ownership) for
-the phase names. [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L29)
+the phase names. [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L30)
 maps read errors, permission refusals and unconfirmed writes to the shell. A read with HTTP 403
 currently takes the refusal message. The ready cache can revalidate quietly after a successful
 session check, limited to one planning read every 30 seconds. Changing the visible span or panning

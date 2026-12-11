@@ -21,6 +21,7 @@ describe('account operation outcomes', () => {
     'E_IDEMPOTENCY_CONFLICT',
     'E_ACCESS_CONTROL_ALREADY_MEMBER',
     'E_ACCESS_CONTROL_CONFLICT',
+    'E_MASQUERADE_CONTEXT_CHANGED',
   ])('classifies the known terminal 409 code %s as final', (code) => {
     expect(outcome(409, code)).toBe(false)
   })

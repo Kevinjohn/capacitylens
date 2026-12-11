@@ -251,7 +251,12 @@ describe('generated planning transport', () => {
         execution({ operation: 'allocation.create', allocation }),
         signal
       )
-    ).rejects.toMatchObject({ status: 409, code: 'E_MASQUERADE_CONTEXT_CHANGED' })
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'E_MASQUERADE_CONTEXT_CHANGED',
+      message:
+        'This page is out of date because View as member started or ended. Refresh the page and try again.',
+    })
     expect(fetcher).toHaveBeenCalledOnce()
   })
 

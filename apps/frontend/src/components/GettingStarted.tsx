@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
 } from './ui/alert-dialog'
 import { m } from '@/i18n'
+import { resolveMasqueradeContextRefusal } from '@/lib/errorMessage'
 
 function StepRow({ done, label, to }: { done: boolean; label: string; to: string }) {
   const labelContent = done ? (
@@ -280,10 +281,10 @@ function useCompanyDismissal(
           : {}
       )
       setConfirmOpen(false)
-    } catch {
+    } catch (failure) {
       // A failed dismissal must remain visible so getting started is not presented as durably dismissed.
       console.error('GettingStarted: dismissal could not be saved')
-      setNotice(m.gs_dismiss_failed(), 'error')
+      setNotice(resolveMasqueradeContextRefusal(failure) ?? m.gs_dismiss_failed(), 'error')
       setConfirmOpen(false)
     } finally {
       setSaving(false)

@@ -10,6 +10,8 @@ const TERMINAL_OPERATION_CONFLICT_CODES = new Set<string>([
   'E_IDEMPOTENCY_CONFLICT',
   'E_ACCESS_CONTROL_ALREADY_MEMBER',
   'E_ACCESS_CONTROL_CONFLICT',
+  // The View as member context check refuses before any handler runs.
+  'E_MASQUERADE_CONTEXT_CHANGED',
 ] satisfies readonly (AccountErrorCode | PackageErrorCode)[])
 // The server refuses an emailed operation without mail delivery before it writes anything.
 const TERMINAL_SERVER_CODES = new Set<string>(['E_MAIL_UNAVAILABLE'])

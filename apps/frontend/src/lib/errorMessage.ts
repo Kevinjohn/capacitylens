@@ -3,6 +3,8 @@ import { DomainError } from '@capacitylens/shared/domain/errors'
 import type { DomainErrorCode } from '@capacitylens/shared/domain/errors'
 import type { PackageErrorCode } from '@capacitylens/shared/api/httpErrors'
 import { MAX_SPAN_DAYS } from '@capacitylens/shared/lib/schedulingDays'
+import { isRecord } from '@capacitylens/shared/lib/isRecord'
+import { MASQUERADE_ERROR_CODES } from '@capacitylens/shared/domain/masquerade'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 
 // One entry per DomainErrorCode. The values are uncalled message references. This table is built
@@ -89,6 +91,19 @@ export function resolveServerErrorMessage(code: string | undefined, message: str
       ? PACKAGE_ERROR_MESSAGES[code as PackageErrorCode]
       : undefined
   return known ? known() : message
+}
+
+/**
+ * The sentence for a refusal of the page's out-of-date View as member context, read from the
+ * `ApiFailure` an error carries as its `cause`; null for any other error. Screens that replace a
+ * refusal with their own copy show this sentence instead, so the person knows to refresh.
+ */
+export function resolveMasqueradeContextRefusal(error: unknown): string | null {
+  const code = error instanceof Error && isRecord(error.cause) ? error.cause.code : undefined
+  return code === MASQUERADE_ERROR_CODES.contextChanged ||
+    code === MASQUERADE_ERROR_CODES.contextRequired
+    ? resolveServerErrorMessage(code, '')
+    : null
 }
 
 // The sentence for each new-password screening refusal, shown only where a new password is set.

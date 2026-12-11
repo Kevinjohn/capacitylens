@@ -93,7 +93,8 @@ to it or make a request. Switching company ends the view for all sessions before
 Signing out ends that session only; your other sessions keep the view until it ends or expires.
 
 If a view changes while you are working, the app reloads the correct view before allowing changes.
-An interrupted action is never submitted automatically: check the restored screen and try again.
+An interrupted action is never submitted automatically: when the page says it is out of date,
+refresh it, check the restored screen and try again.
 The server records starts, ends, expiry and invalidation.
 
 ## Check what exports contain

@@ -9,6 +9,7 @@ import {
   requestApi,
   scopedQueryOptions,
 } from './queryClient'
+import { registry } from '@capacitylens/backend/registry'
 import { setMasqueradeToken } from './masqueradeToken'
 import { createRequestLog, readFetchCalls } from '@/test/fetchRequests'
 import { API_BULK_TIMEOUT_MS, API_REQUEST_TIMEOUT_MS } from '@/api/fetchApi'
@@ -280,6 +281,42 @@ describe('generated route queries', () => {
       expect(read?.path).toBe('/api/v1/companies/wayne/planning/archive')
       expect(read?.headers.get('X-Masquerade-Context')).toBe('1.0123456789abcdef0123456789abcdef')
       expect(read?.signal).toBeInstanceOf(AbortSignal)
+    } finally {
+      setMasqueradeToken(null)
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('sends the current view-as-member proof on every unsafe route in the registry', async () => {
+    // The server refuses an unsafe request without the current proof (contextEnforcement 'enforce').
+    const unsafe = Object.entries(registry.routes).filter(([, route]) =>
+      route.methods.some((method) => !['GET', 'HEAD', 'OPTIONS'].includes(method))
+    )
+    const requests = createRequestLog()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.record(input, init)
+        return new Response(null, { status: 204 })
+      })
+    )
+    setMasqueradeToken('1.0123456789abcdef0123456789abcdef')
+    try {
+      for (const [name, route] of unsafe) {
+        const params = Object.fromEntries(
+          route.tokens.filter(([type]) => type === 1).map(([, param]) => [param, 'wayne'])
+        )
+        await client.request(name as never, { params, body: {} } as never).safe()
+      }
+      const sent = await requests.read()
+      expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual(
+        unsafe.map(([, route]) => `${route.methods[0]} ${route.pattern.replace(/:\w+/g, 'wayne')}`)
+      )
+      for (const request of sent) {
+        expect(request.headers.get('X-Masquerade-Context'), request.path).toBe(
+          '1.0123456789abcdef0123456789abcdef'
+        )
+      }
     } finally {
       setMasqueradeToken(null)
       vi.unstubAllGlobals()

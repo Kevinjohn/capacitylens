@@ -1,11 +1,12 @@
-import { getErrorDetails } from './planningErrors'
+import { getErrorDetails, isStaleRevisionRefusal } from './planningErrors'
 import type { PlanningCacheMetadata, PlanningPhase } from './planningCacheTypes'
 
 /** True when the planning state already shows the outcome: the follow-up canonical read resolves a
- * stale revision, and a 403 refusal stays visible as refused. Callers add no notice for either. */
+ * stale revision, and a 403 refusal stays visible as refused. Callers add no notice for either.
+ * A stale View as member context is not shown by the state, so callers report it. */
 export function isShownByPlanningState(error: unknown): boolean {
-  const { code, status } = getErrorDetails(error)
-  return code === 'E_STALE_REVISION' || status === 409 || status === 403
+  const details = getErrorDetails(error)
+  return isStaleRevisionRefusal(details) || details.status === 403
 }
 
 /** The failure the planning state shows: a failed read, a read that failed while a write waits
