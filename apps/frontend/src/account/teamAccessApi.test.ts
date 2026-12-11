@@ -131,6 +131,36 @@ describe('teamAccessApi member resource links', () => {
     })
   })
 
+  it('refuses a team write from an out-of-date View as member context with a clear sentence', async () => {
+    const changed =
+      'This page is out of date because View as member started or ended. Refresh the page and try again.'
+    const required = 'This page is out of date. Refresh the page and try again.'
+    mocks.reply.mockImplementation(() =>
+      refusal(409, 'E_MASQUERADE_CONTEXT_CHANGED', 'Masquerade context changed')
+    )
+    await expect(
+      teamAccessApi.setMemberResourceLink(sendResourceLink(), {
+        companyId: 'a1',
+        userId: 'u1',
+        resourceId: 'r1',
+        expectedRevision: null,
+      })
+    ).resolves.toEqual({ kind: 'rejected', status: 409, message: changed })
+    await expect(
+      teamAccessApi.createInvitation(sendInvitation(), {
+        companyId: 'a1',
+        role: 'viewer',
+        email: 'selina@wayne.test',
+      })
+    ).resolves.toEqual({ kind: 'rejected', status: 409, message: changed })
+    mocks.reply.mockImplementation(() =>
+      refusal(428, 'E_MASQUERADE_CONTEXT_REQUIRED', 'Masquerade context required')
+    )
+    await expect(
+      teamAccessApi.clearMemberResourceLink(sendUnlink(), 'a1', 'u1', 'revision-1')
+    ).resolves.toEqual({ kind: 'rejected', status: 428, message: required })
+  })
+
   it.each([
     [null, 'created-revision'],
     ['prior-revision', 'changed-revision'],

@@ -1,3 +1,5 @@
+import { MASQUERADE_ERROR_CODES } from '@capacitylens/shared/domain/masquerade'
+
 /** The failure a planning transport throws when the cache must act on it; see `PlanningTransport`. */
 export class PlanningCacheError extends Error {
   readonly code: string | undefined
@@ -46,6 +48,15 @@ export function getErrorDetails(error: unknown): {
     }
   }
   return { message: error instanceof Error ? error.message : 'Planning request failed.' }
+}
+
+/** True for a refusal that a newer planning revision answers: `E_STALE_REVISION`, or any other
+ * 409 except a stale View as member context, which the person is told about instead. */
+export function isStaleRevisionRefusal({ code, status }: { code?: string; status?: number }) {
+  return (
+    code === 'E_STALE_REVISION' ||
+    (status === 409 && code !== MASQUERADE_ERROR_CODES.contextChanged)
+  )
 }
 
 /** Signals an explicit cancelled save to editors whose public update action returns no value. */

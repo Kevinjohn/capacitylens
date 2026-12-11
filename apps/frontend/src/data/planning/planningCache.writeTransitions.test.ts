@@ -145,6 +145,30 @@ describe('planning write transitions', () => {
     expect(isPlanningHistoryReady(h.state().planning, 'undo')).toBe(true)
   })
 
+  it.each([
+    ['E_MASQUERADE_CONTEXT_CHANGED', 409],
+    ['E_MASQUERADE_CONTEXT_REQUIRED', 428],
+  ])(
+    'records an out-of-date View as member context (%s) as a refusal callers report',
+    async (code, status) => {
+      const h = await readyWithHistory()
+      const reads = h.read.mock.calls.length
+      const refusal = new PlanningCacheError('This page is out of date.', code, status)
+      h.execute.mockRejectedValueOnce(refusal)
+      await expect(h.cache.execute(h.cache.begin(), update)).rejects.toMatchObject({
+        code,
+        status,
+      })
+      expect(h.state().planning.phase).toEqual({
+        kind: 'ready',
+        lastWrite: { kind: 'refused', mutationId: 'mutation-2', code, error: refusal },
+      })
+      // Not a stale revision: no refetch answers it, so the caller shows the refusal.
+      expect(h.read).toHaveBeenCalledTimes(reads)
+      expect(isShownByPlanningState(refusal)).toBe(false)
+    }
+  )
+
   it('keeps rows and history for a validation refusal and allows Undo from the refused state', async () => {
     const h = await readyWithHistory()
     const reads = h.read.mock.calls.length

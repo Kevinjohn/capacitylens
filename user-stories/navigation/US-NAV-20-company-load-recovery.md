@@ -38,4 +38,4 @@ flowchart TD
   problem -->|other failed read| unavailable["GatedMain renders unavailable Alert"]
 ```
 
-**Code references:** [planningCache.ts:305](../../apps/frontend/src/data/planning/planningCache.ts#L305) · [planningNotices.ts:11](../../apps/frontend/src/data/planning/planningNotices.ts#L11) · [AppShell.tsx:153](../../apps/frontend/src/components/AppShell.tsx#L153) · [AppEntryGate.tsx:24](../../apps/frontend/src/components/AppEntryGate.tsx#L24)
+**Code references:** [planningCache.ts:305](../../apps/frontend/src/data/planning/planningCache.ts#L305) · [planningNotices.ts:12](../../apps/frontend/src/data/planning/planningNotices.ts#L12) · [AppShell.tsx:153](../../apps/frontend/src/components/AppShell.tsx#L153) · [AppEntryGate.tsx:24](../../apps/frontend/src/components/AppEntryGate.tsx#L24)

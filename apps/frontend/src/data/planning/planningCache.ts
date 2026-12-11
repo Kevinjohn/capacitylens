@@ -17,7 +17,7 @@ import type {
   PlanningWriteResult,
 } from './planningCacheTypes'
 import { buildAccessKey, canWritePlanning } from './planningAccess'
-import { getErrorDetails, PlanningCacheError } from './planningErrors'
+import { getErrorDetails, isStaleRevisionRefusal, PlanningCacheError } from './planningErrors'
 import { isPlanningHistoryReady, isPlanningReadyForChange } from './planningReadiness'
 import { isSnapshotForCompany, isValidReceipt, isValidSnapshot } from './planningReceipts'
 import { applyReceiptChanges } from './planningReceiptChanges'
@@ -676,7 +676,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       if (isAttemptOwner(owner)) await settleUnconfirmed(owner)
       throw new PlanningCacheError(details.message, details.code, details.status, true)
     }
-    if (details.code === 'E_STALE_REVISION' || details.status === 409) {
+    if (isStaleRevisionRefusal(details)) {
       if (isAttemptOwner(owner)) {
         markRefused(owner, error, details.code ?? 'E_STALE_REVISION')
         await refresh()
