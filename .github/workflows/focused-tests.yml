@@ -5,6 +5,7 @@ name: Focused tests
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: focused-tests-${{ github.event.pull_request.number }}
@@ -16,6 +17,7 @@ permissions:
 jobs:
   changed:
     name: Changed tests
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -40,6 +42,7 @@ jobs:
   # Selection needs only Node and git, so a change without browser work skips the install.
   select-e2e:
     name: Select end-to-end work
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
