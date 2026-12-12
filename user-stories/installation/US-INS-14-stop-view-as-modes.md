@@ -6,7 +6,7 @@ As a hosting operator, I want to end an active View as member mode so that the a
 **Access:** Hosting operator or maintainer with the CapacityLens application environment and database access; command access is not checked against an in-app role.
 **Entry:** From `apps/backend`, run `node ace masquerade:stop --actor <id>` or `node ace masquerade:stop --all`.
 **Documentation:** [Roles and permissions](../../docs-src/getting-started/roles-and-permissions.md#view-the-company-as-a-member) describes the product context; no separate operator guide for this command exists.
-**Source:** [Masquerade stop command v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/commands/stop.ts), [stop transitions v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/src/stop_modes.ts)
+**Source:** [Masquerade stop command v0.13.4](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.4/commands/stop.ts), [stop transitions v0.13.4](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.4/src/stop_modes.ts)
 
 ## Acceptance criteria
 
@@ -70,4 +70,4 @@ flowchart TD
 
 The default namespace and ID incarnation come from CapacityLens’s [native authority](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L14). This operator stop is separate from the member-facing banner’s **End now** action in [US-TEAM-08](../team/US-TEAM-08-view-as-member.md).
 
-**Code references:** [Application command registration](../../apps/backend/adonisrc.ts#L38) · [Masquerade store](../../apps/backend/config/masquerade.ts#L20) · [Masquerade authority](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L14) · [Masquerade stop v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/commands/stop.ts) · [Stop transitions v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/src/stop_modes.ts) · [Active mode listing](US-INS-13-list-active-view-as-modes.md) · [Member-facing View as member](../team/US-TEAM-08-view-as-member.md)
+**Code references:** [Application command registration](../../apps/backend/adonisrc.ts#L38) · [Masquerade store](../../apps/backend/config/masquerade.ts#L20) · [Masquerade authority](../../apps/backend/app/services/auth/masquerade_authority_service.ts#L14) · [Masquerade stop v0.13.4](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.4/commands/stop.ts) · [Stop transitions v0.13.4](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.4/src/stop_modes.ts) · [Active mode listing](US-INS-13-list-active-view-as-modes.md) · [Member-facing View as member](../team/US-TEAM-08-view-as-member.md)

@@ -6,7 +6,7 @@ As a hosting operator, I want to stage a verified database bundle and adopt it a
 **Access:** Hosting operator with the service stopped and access to backup storage, database configuration and a compatible release.
 **Entry:** `db:backup list` → `db:backup restore-prepare` → configured database path → `app:upgrade`
 **Documentation:** [Restore a bundle](../../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle)
-**Source:** [BackupProvider](../../apps/backend/providers/backup_provider.ts); [app_upgrade.ts](../../apps/backend/commands/app_upgrade.ts); [health.ts](../../apps/backend/start/routes/health.ts); [DbBackup.run v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/commands/db_backup.ts)
+**Source:** [BackupProvider](../../apps/backend/providers/backup_provider.ts); [app_upgrade.ts](../../apps/backend/commands/app_upgrade.ts); [health.ts](../../apps/backend/start/routes/health.ts); [DbBackup.run v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.2/commands/db_backup.ts)
 
 ## Acceptance criteria
 
@@ -62,4 +62,4 @@ flowchart TD
   stopAgain --> held
 ```
 
-**Code references:** [Restore guide](../../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle) · [BackupProvider](../../apps/backend/providers/backup_provider.ts#L29) · [DbBackup.run v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/commands/db_backup.ts) · [AppUpgrade](../../apps/backend/commands/app_upgrade.ts#L8) · [SchemaIntegrityService](../../apps/backend/app/services/schema_integrity_service.ts#L38) · [Monitoring](US-INS-02-monitor-service-and-backups.md) · [DbUpgrade.run v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/commands/db_upgrade.ts)
+**Code references:** [Restore guide](../../docs-src/self-hosting/backups-and-restore.md#restore-a-bundle) · [BackupProvider](../../apps/backend/providers/backup_provider.ts#L29) · [DbBackup.run v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.2/commands/db_backup.ts) · [AppUpgrade](../../apps/backend/commands/app_upgrade.ts#L8) · [SchemaIntegrityService](../../apps/backend/app/services/schema_integrity_service.ts#L38) · [Monitoring](US-INS-02-monitor-service-and-backups.md) · [DbUpgrade.run v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.2/commands/db_upgrade.ts)
