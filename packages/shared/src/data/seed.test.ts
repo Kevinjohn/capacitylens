@@ -244,13 +244,16 @@ describe('demo studio', () => {
     }
   })
 
-  it('gives each project one project manager', () => {
+  it('gives each project in delivery one project manager', () => {
     const managers = new Map<string, Set<string>>()
     for (const row of demo.allocations) {
       if (row.activityId !== 't-delivery' || row.projectId === null) continue
       managers.set(row.projectId, (managers.get(row.projectId) ?? new Set()).add(row.resourceId))
     }
-    expect(managers.size).toBeGreaterThanOrEqual(5)
+    // The retainer is account-managed and the pitch is pre-sales; neither has a project manager.
+    expect([...managers.keys()].sort()).toEqual(
+      ['p-acme', 'p-brand', 'p-planet-web', 'p-queen-app', 'p-star-labs'].sort()
+    )
     for (const [projectId, owners] of managers) expect(owners.size, projectId).toBe(1)
   })
 
