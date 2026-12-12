@@ -246,16 +246,17 @@ async function manageOwnerMembers(
   await waitForAppLanding(ownerPage, ownerPage.locator('#main'))
   await ownerPage.getByRole('link', { name: 'Team & access' }).click()
   await expect(ownerPage.getByTestId('current-access')).toContainText('Owner')
-  const ownerTarget = ownerPage.getByTestId('member-row').filter({ hasText: EDITOR })
-  await ownerTarget.getByTestId('member-menu').click()
+  const activeTarget = ownerPage
+    .getByTestId('members-table')
+    .getByTestId('member-row')
+    .filter({ hasText: EDITOR })
+  await activeTarget.getByTestId('member-menu').click()
   await ownerPage.getByTestId('member-suspend').click()
   await expect(
     ownerPage.getByRole('alertdialog').getByRole('button', { name: 'Cancel' })
   ).toBeFocused()
   await ownerPage.getByRole('alertdialog').getByRole('button', { name: 'Suspend' }).click()
-  await expect(
-    ownerPage.getByTestId('members-table').getByTestId('member-row').filter({ hasText: EDITOR })
-  ).toHaveCount(0)
+  await expect(activeTarget).toHaveCount(0)
   const suspendedTarget = ownerPage
     .getByTestId('suspended-members-table')
     .getByTestId('member-row')
@@ -283,7 +284,8 @@ async function manageOwnerMembers(
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Restore membership' })
     .click()
-  await expect(ownerTarget).not.toContainText('Suspended')
+  await expect(activeTarget).toBeVisible()
+  await expect(activeTarget).not.toContainText('Suspended')
   await expect(ownerPage.getByTestId('suspended-members-section')).toHaveCount(0)
   // Restoring does not bring sessions back; the member signs in again.
   const restoredEditor = { ...editor, cookie: await signInUser(request, EDITOR) }
