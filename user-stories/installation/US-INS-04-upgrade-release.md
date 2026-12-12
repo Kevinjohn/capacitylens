@@ -52,4 +52,4 @@ flowchart TD
   journal -->|All shipped migrations recorded| ready["Command succeeds; operator may start service"]
 ```
 
-**Code references:** [Upgrades guide](../../docs-src/self-hosting/upgrades.md#upgrade-to-a-new-tag) · [AppUpgrade](../../apps/backend/commands/app_upgrade.ts#L8) · [SchemaIntegrityService](../../apps/backend/app/services/schema_integrity_service.ts#L38) · [db:upgrade registration](../../apps/backend/adonisrc.ts#L28) · [DbUpgrade.run v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.1/commands/db_upgrade.ts)
+**Code references:** [Upgrades guide](../../docs-src/self-hosting/upgrades.md#upgrade-to-a-new-tag) · [AppUpgrade](../../apps/backend/commands/app_upgrade.ts#L8) · [SchemaIntegrityService](../../apps/backend/app/services/schema_integrity_service.ts#L38) · [db:upgrade registration](../../apps/backend/adonisrc.ts#L28) · [DbUpgrade.run v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.2/commands/db_upgrade.ts)

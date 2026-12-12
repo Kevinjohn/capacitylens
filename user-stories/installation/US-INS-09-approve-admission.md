@@ -6,7 +6,7 @@ As a hosting operator, I want to approve an eligible account when no Owner or Ad
 **Access:** Hosting operator with the application environment. The target must be an eligible existing account.
 **Entry:** `admission:approve <email>`
 **Documentation:** [Sign-in and access](../../docs-src/sign-in/index.md#join-through-an-invitation); [Configuration](../../docs-src/self-hosting/configuration.md#sign-in)
-**Source:** [admission.ts](../../apps/backend/config/admission.ts); [startup_checks.spec.ts](../../apps/backend/tests/functional/startup_checks.spec.ts); [ApproveAdmission.run v0.10.3](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.3/commands/approve.ts)
+**Source:** [admission.ts](../../apps/backend/config/admission.ts); [startup_checks.spec.ts](../../apps/backend/tests/functional/startup_checks.spec.ts); [ApproveAdmission.run v0.10.4](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/commands/approve.ts)
 **Coverage:** [startup_checks.spec.ts](../../apps/backend/tests/functional/startup_checks.spec.ts#L151)
 
 ## Acceptance criteria
@@ -48,4 +48,4 @@ flowchart TD
 
 For the person's subsequent access, see [limited access and joining](../account/US-ACCOUNT-09-limited-access.md) and [member-to-resource linking](../team/US-TEAM-07-link-resource.md).
 
-**Code references:** [Admission configuration](../../apps/backend/config/admission.ts#L1) · [Operator approval test](../../apps/backend/tests/functional/startup_checks.spec.ts#L151) · [ApproveAdmission.run v0.10.3](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.3/commands/approve.ts) · [Sign-in guide](../../docs-src/sign-in/index.md#join-through-an-invitation) · [applyOperatorDecision and lockSubject v0.10.3](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.3/src/operator.ts) · [applyTransition v0.10.3](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.3/src/decisions.ts)
+**Code references:** [Admission configuration](../../apps/backend/config/admission.ts#L1) · [Operator approval test](../../apps/backend/tests/functional/startup_checks.spec.ts#L151) · [ApproveAdmission.run v0.10.4](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/commands/approve.ts) · [Sign-in guide](../../docs-src/sign-in/index.md#join-through-an-invitation) · [applyOperatorDecision and lockSubject v0.10.4](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/src/operator.ts) · [applyTransition v0.10.4](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/src/decisions.ts)

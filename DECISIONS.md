@@ -90,8 +90,13 @@ and the tests, not here.
   the command resets the demo data. Each invocation owns its own storage. Cleanup removes it only
   after the owned processes are verified to have exited. Uncertain crash residue is retained and
   never reset by a later invocation.
-- SQLite is the only product database. One process owns one database file through a pool of one
-  connection. Missing API access is an error, never a silent browser-storage fallback.
+- SQLite is the only supported database today and remains the zero-configuration default.
+  One process owns one SQLite file through a pool of one connection. Missing API access is an
+  error, never a silent browser-storage fallback.
+- PostgreSQL 16 is an optional future target ([#2808](https://github.com/Kevinjohn/capacitylens/issues/2808)).
+  Both engines must preserve the same application behaviour and data integrity guarantees.
+  PostgreSQL work requires explicit owner approval for the specific scope. Recording this
+  decision, opening issues and completing dependencies do not authorise implementation.
 - Every scoped row carries its company id. The server authorises every company read and write from
   session membership; client scoping is UI hygiene, not authorisation. Database triggers reject
   cross-company references within the scheduling graph; control links are checked transactionally

@@ -45,4 +45,4 @@ flowchart TD
   audit -->|Success| print["Return and print link for private delivery"]
 ```
 
-**Code references:** [Command](../../apps/backend/commands/owner_reset_password.ts#L8) · [OwnerRecoveryService](../../apps/backend/app/services/operator/owner_recovery_service.ts#L14) · [OperatorDatabase in SQLite Backup v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.1) · [Operator command tests](../../apps/backend/tests/unit/owner_reset_command.spec.ts#L47) · [Backup and restore guide](../../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owners-local-password)
+**Code references:** [Command](../../apps/backend/commands/owner_reset_password.ts#L8) · [OwnerRecoveryService](../../apps/backend/app/services/operator/owner_recovery_service.ts#L14) · [OperatorDatabase in SQLite Backup v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.2) · [Operator command tests](../../apps/backend/tests/unit/owner_reset_command.spec.ts#L47) · [Backup and restore guide](../../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owners-local-password)
