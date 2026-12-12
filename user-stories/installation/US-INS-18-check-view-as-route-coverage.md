@@ -10,7 +10,7 @@ As a maintainer, I want to check which routes use the View as member guard so th
 
 **Documentation:** [View as member route verification evidence](../../docs-src/security/owasp-asvs-5.0.0.md#security-hardening-amendment-2026-11-30)
 
-**Source:** [Masquerade routes command v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/commands/routes.ts)
+**Source:** [Masquerade routes command v0.13.4](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.4/commands/routes.ts)
 
 **Coverage:** [CapacityLens route-coverage tests](../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L119)
 
@@ -46,4 +46,4 @@ flowchart TD
   ANALYZE -->|No findings| REPORT["Print route report"]
 ```
 
-**Code references:** [RoutesCommand.run v0.13.3](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.3/commands/routes.ts) · [Package registration](../../apps/backend/adonisrc.ts#L29) · [CapacityLens verification exclusions](../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L119)
+**Code references:** [RoutesCommand.run v0.13.4](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.4/commands/routes.ts) · [Package registration](../../apps/backend/adonisrc.ts#L29) · [CapacityLens verification exclusions](../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L119)

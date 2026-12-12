@@ -10,7 +10,7 @@ As a hosting operator, I want to inspect account and membership checks so that I
 
 **Documentation:** [Security hardening evidence](../../docs-src/security/owasp-asvs-5.0.0.md#security-hardening-amendment-2026-11-30)
 
-**Source:** [Account Kit doctor v0.17.3](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/doctor.ts) · [Access Control doctor v0.10.3](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.3/commands/doctor.ts)
+**Source:** [Account Kit doctor v0.17.4](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.4/commands/doctor.ts) · [Access Control doctor v0.10.4](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.4/commands/doctor.ts)
 
 ## Acceptance criteria
 
@@ -51,4 +51,4 @@ flowchart TD
   SCAN -->|Cannot run| ERROR
 ```
 
-**Code references:** [Account Kit doctor v0.17.3](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/doctor.ts) · [Access Control doctor command v0.10.3](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.3/commands/doctor.ts) · [Access Control checks v0.10.3](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.3/src/doctor.ts) · [Application command registration](../../apps/backend/adonisrc.ts#L29)
+**Code references:** [Account Kit doctor v0.17.4](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.4/commands/doctor.ts) · [Access Control doctor command v0.10.4](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.4/commands/doctor.ts) · [Access Control checks v0.10.4](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.4/src/doctor.ts) · [Application command registration](../../apps/backend/adonisrc.ts#L29)
