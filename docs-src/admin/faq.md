@@ -20,7 +20,7 @@ Yes. Add them in Resources and don't invite them.
 
 ## Can I get an invitation link back?
 
-No. CapacityLens only emails it. If the invitation is still listed under **Outstanding invites** in
+No. CapacityLens only emails it. If the invitation is still listed under **Invitations** in
 **Team & access**, select **Resend** to email a fresh link. See [check what the invitee sees](/admin/invite-teammates#check-what-the-invitee-sees).
 
 ## Someone accepted, but they still can't see the schedule

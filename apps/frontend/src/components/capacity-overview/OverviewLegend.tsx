@@ -27,29 +27,31 @@ function LegendItem({ children, swatch }: { children: string; swatch: React.Reac
 }
 
 /** Explains the capacity states and tentative pattern used by the overview. */
-export function OverviewLegend() {
+export function OverviewLegend({
+  showTotals,
+  includeTentative,
+}: {
+  showTotals: boolean
+  includeTentative: boolean
+}) {
   return (
     <div
       data-testid="capacity-overview-legend"
       className={`flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line-soft px-[18px] py-[11px] text-[11.5px] text-muted-foreground ${SURFACE_2_CLASS}`}
     >
-      <LegendItem swatch={<span aria-hidden="true" className="size-2 rounded-[2px] bg-brand" />}>
-        {m.capacity_overview_legend_committed()}
-      </LegendItem>
-      <LegendItem swatch={<TentativeSwatch size={8} />}>
-        {m.capacity_overview_legend_tentative()}
-      </LegendItem>
-      <LegendItem
-        swatch={
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-[2px] bg-line-soft outline outline-1 outline-line"
-          />
-        }
-      >
-        {m.capacity_overview_legend_free()}
-      </LegendItem>
-      <span className="ms-auto text-faint">{m.capacity_overview_legend_note()}</span>
+      {showTotals && (
+        <LegendItem swatch={<span aria-hidden="true" className="size-2 rounded-[2px] bg-brand" />}>
+          {m.capacity_overview_legend_committed()}
+        </LegendItem>
+      )}
+      {includeTentative && (
+        <LegendItem swatch={<TentativeSwatch size={8} />}>
+          {m.capacity_overview_legend_tentative()}
+        </LegendItem>
+      )}
+      <span>
+        {showTotals ? m.capacity_overview_totals_note() : m.capacity_overview_legend_note()}
+      </span>
     </div>
   )
 }

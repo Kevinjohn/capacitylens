@@ -363,14 +363,14 @@ describe('MembersSection — member lifecycle', () => {
     const actionCell = requireValue(cells[4], 'the actions cell')
     expect(within(actionCell).getByTestId('member-masquerade')).toHaveAttribute(
       'data-variant',
-      'outline'
+      'ghost'
     )
-    expect(within(actionCell).getByTestId('member-edit')).toHaveAttribute('data-variant', 'outline')
+    expect(within(actionCell).getByTestId('member-edit')).toHaveAttribute('data-variant', 'ghost')
     expect(within(actionCell).getByTestId('member-resource-menu')).toHaveAttribute(
       'data-variant',
-      'outline'
+      'ghost'
     )
-    expect(within(actionCell).getByTestId('member-menu')).toHaveAttribute('data-variant', 'outline')
+    expect(within(actionCell).getByTestId('member-menu')).toHaveAttribute('data-variant', 'ghost')
     expect(within(editorRow).getByTestId('member-email')).toHaveClass('text-xs')
     expect(screen.getByTestId('members-section')).not.toHaveAttribute('data-slot', 'card')
   })
@@ -457,14 +457,12 @@ describe('MembersSection — member lifecycle', () => {
     renderSection()
 
     const row = await waitForMemberRow(/ed@x\.io/)
-    expect(within(row).getByTestId('member-masquerade')).toBeInTheDocument()
-    expect(within(row).getByTestId('member-edit')).toBeInTheDocument()
-    expect(within(row).getByTestId('member-resource-menu')).toBeInTheDocument()
-    expect(within(row).getByTestId('member-menu')).toBeInTheDocument()
-    expect(within(row).getByTestId('member-resource-status')).toHaveTextContent('None')
     const actionCell = requireValue(within(row).getAllByRole('cell')[4], 'the action cell')
-    expect(actionCell).toHaveClass('px-4', 'text-right', 'whitespace-nowrap')
-    expect(actionCell.firstElementChild).toHaveClass('flex', 'justify-end', 'gap-1')
+    expect(within(actionCell).getByTestId('member-masquerade')).toBeInTheDocument()
+    expect(within(actionCell).getByTestId('member-edit')).toBeInTheDocument()
+    expect(within(actionCell).getByTestId('member-resource-menu')).toBeInTheDocument()
+    expect(within(actionCell).getByTestId('member-menu')).toBeInTheDocument()
+    expect(within(row).getByTestId('member-resource-status')).toHaveTextContent('None')
 
     await user.click(within(row).getByTestId('member-resource-menu'))
     const resourceDialog = await screen.findByRole('dialog')

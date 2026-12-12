@@ -12,9 +12,9 @@ describe('ProductOrientation', () => {
     const heading = screen.getByRole('heading', { name: 'How CapacityLens works' })
     expect(screen.getByRole('region', { name: 'How CapacityLens works' })).toContainElement(heading)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByText(/week-by-week view/)).toBeInTheDocument()
-    expect(screen.getByText(/People appear as rows/)).toBeInTheDocument()
-    expect(screen.getByText(/does not manage tasks, tickets or deadlines/)).toBeInTheDocument()
+    expect(screen.getByText(/Read across a person/)).toBeInTheDocument()
+    expect(screen.getByText(/A red band marks a conflict/)).toBeInTheDocument()
+    expect(screen.getByText(/Show filters on Schedule/)).toBeInTheDocument()
   })
 
   it('focuses its heading once when shown and dismisses on request', async () => {

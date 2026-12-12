@@ -36,7 +36,7 @@ with the displayed free days as a share of capacity:
 - amber when at least 40% is free;
 - red when less than 40% is free.
 
-Grey hatching after the free portion is tentative work. A muted dash means the display rounds free time to zero. This includes weeks with less than
+Grey hatching after the free portion is tentative work. **No capacity** means there are no working hours and no excess bookings that week. A muted dash means the display rounds free time to zero. This includes weeks with less than
 a quarter-day free. An overbooked week shows the overbooked days in red instead of the
 capacity figure. The bar shows free time and tentative demand. Hover over a cell for the full breakdown.
 
@@ -77,6 +77,8 @@ even in collapsed groups. Each week gives:
 - the percentage of their combined capacity committed to confirmed work;
 - their combined free days, or the excess days in red when overbooked;
 - a bar with confirmed work in blue and tentative work as grey hatching.
+
+When there are no working hours, **No capacity** replaces the percentage. Any excess days still appear in red.
 
 The percentage turns red once confirmed and tentative work together reach 90% of the week. Hover
 over a total for the days behind it.

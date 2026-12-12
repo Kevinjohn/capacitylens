@@ -4,7 +4,7 @@ As an Owner or Admin, I want to resend an outstanding invitation so that its rec
 
 **Status:** Current
 **Access:** Owner or Admin with current invitation-management authority.
-**Entry:** Team & access → Outstanding invites
+**Entry:** Team & access → Invitations
 **Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md#outstanding-invites)
 **Source:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx)
 
@@ -16,7 +16,7 @@ As an Owner or Admin, I want to resend an outstanding invitation so that its rec
 
 ```mermaid
 flowchart TD
-    Open["Open Outstanding invites"] -->|Unexpired row| Row["Select Resend"]
+    Open["Open Invitations"] -->|Unexpired row| Row["Select Resend"]
     Open -->|Expired row| Expired["See expired status and no available action"]
     Row --> Resend["Request a fresh link"]
     Resend -->|"Saved and emailed"| Notice["Read sent notice and see the refreshed list"]
@@ -44,4 +44,4 @@ flowchart TD
 
 See [Account admission](../REFERENCE.md#account-admission) for shared account package boundaries and [Invite a teammate](US-TEAM-02-invite-member.md#code-flow) for invitation creation.
 
-**Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L141) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L141) · [invitation_deliveries_controller.ts](../../apps/backend/app/controllers/invitation_deliveries_controller.ts#L18) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L359)
+**Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L220) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L141) · [invitation_deliveries_controller.ts](../../apps/backend/app/controllers/invitation_deliveries_controller.ts#L18) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L359)

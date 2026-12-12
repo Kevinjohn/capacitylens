@@ -85,15 +85,19 @@ cleanly when the time comes.
 
 ## Try it in two minutes
 
-Requires Node 24, Git and [pnpm](https://pnpm.io/installation) (installed separately). Runs the full
-server and web app locally with disposable demo data that resets on restart:
+With Node 24, Git and [pnpm](https://pnpm.io/installation) installed, run the full app locally
+with disposable demo data that resets on restart.
 
 ```bash
+git clone https://github.com/Kevinjohn/capacitylens.git
+cd capacitylens
 pnpm install --frozen-lockfile
 pnpm run dev:demo
 ```
 
-Open the URL printed in the terminal and sign in with the printed development credentials.
+Open the URL printed in your terminal and sign in with the development email and password shown
+there. The [demo guide](https://kevinjohn.github.io/capacitylens/getting-started/try-the-demo.html)
+walks through checking who's booked on a project and finding spare capacity across the team.
 
 ## Get started & self-hosting
 

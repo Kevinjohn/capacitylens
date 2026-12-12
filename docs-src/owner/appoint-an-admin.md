@@ -21,11 +21,11 @@ Invite one person as Admin to run the company day to day. You stay the Owner.
 
 An invitation starts the sign-in and admission process. To put the person on the schedule,
 [add a resource](/using/resources). If the email does not arrive and the invitation is still listed
-under **Outstanding invites**, select **Resend**.
+under **Invitations**, select **Resend**.
 
 ## Hand over
 
-![Team & access: Members table with accepted Admin, Editor and Viewer members, some linked to their scheduled person, a name or email search and page navigation](../screenshots/flows/owner_members_current.jpg)
+![Team & access: Members table showing the Owner, Admins, Editors and a Viewer, with Name or email search and Invite someone](../screenshots/flows/owner_members_current.jpg)
 
 When their row in **Team & access** shows **Admin**, send them
 [Get the schedule ready](/admin/). If the invitation is still pending, ask whether they received the

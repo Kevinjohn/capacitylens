@@ -55,14 +55,17 @@ export function CapacityOverviewTable(props: CapacityOverviewTableWithSchedulePr
             </Alert>
           </div>
         ) : (
-          <section className="overflow-hidden border border-t-0 border-line bg-surface shadow-[0_1px_2px_rgba(20,22,26,0.05),0_8px_24px_-16px_rgba(20,22,26,0.18)]">
+          <section className="overflow-hidden border border-t-0 border-line bg-surface">
             <CapacityTable
               model={props.model}
               showTotals={props.showTotals}
               capacityDisplayMode={props.capacityDisplayMode}
               {...triggerHandlers}
             />
-            <OverviewLegend />
+            <OverviewLegend
+              showTotals={props.showTotals}
+              includeTentative={props.includeTentative}
+            />
           </section>
         )}
       </div>

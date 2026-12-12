@@ -158,11 +158,13 @@ export function formatDays(
 /** "16 – 20 Sep · 2d free of 5d · 1d tentative · 0.25d overbooked": the hover and screen-reader text. */
 export function describePeriod(result: CapacityOverviewPeriodResult, rangeLabel: string): string {
   const parts: string[] = [
-    m.capacity_overview_cell_title({
-      range: rangeLabel,
-      free: formatDayFigure(result.freeDays),
-      capacity: formatDayFigure(result.availableHours / HOURS_PER_DISPLAY_DAY),
-    }),
+    result.availableHours === 0
+      ? m.capacity_overview_no_capacity_title({ range: rangeLabel })
+      : m.capacity_overview_cell_title({
+          range: rangeLabel,
+          free: formatDayFigure(result.freeDays),
+          capacity: formatDayFigure(result.availableHours / HOURS_PER_DISPLAY_DAY),
+        }),
   ]
   if (result.tentativeDays > 0) parts.push(formatDays(result.tentativeDays, 'tentative'))
   if (result.overDays > 0) parts.push(formatDays(result.overDays, 'overbooked'))
@@ -172,11 +174,13 @@ export function describePeriod(result: CapacityOverviewPeriodResult, rangeLabel:
 /** Builds an accessible summary of period totals for the stated date range. */
 export function describeTotals(totals: CapacityPeriodTotals, rangeLabel: string): string {
   const parts: string[] = [
-    m.capacity_overview_totals_title({
-      range: rangeLabel,
-      committed: formatDayFigure(totals.committedDays),
-      capacity: formatDayFigure(totals.capacityDays),
-    }),
+    totals.capacityDays === 0
+      ? m.capacity_overview_no_capacity_title({ range: rangeLabel })
+      : m.capacity_overview_totals_title({
+          range: rangeLabel,
+          committed: formatDayFigure(totals.committedDays),
+          capacity: formatDayFigure(totals.capacityDays),
+        }),
   ]
   if (totals.tentativeDays > 0) parts.push(formatDays(totals.tentativeDays, 'tentative'))
   if (totals.overDays > 0) parts.push(formatDays(totals.overDays, 'overbooked'))

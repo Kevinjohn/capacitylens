@@ -66,7 +66,7 @@ export function CompanySetup({
   return (
     <main className="flex min-h-screen items-center justify-center p-6" data-testid="company-setup">
       <form
-        className="w-full max-w-sm space-y-4"
+        className="w-full max-w-md space-y-5"
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
@@ -90,6 +90,7 @@ export function CompanySetup({
           <Label htmlFor={`${id}-week`}>{m.settings_week_start_label()}</Label>
           <select
             id={`${id}-week`}
+            aria-describedby={`${id}-calendar`}
             value={weekStartsOn}
             onChange={(event) => setWeekStartsOn(event.target.value === '0' ? 0 : 1)}
             disabled={busy}
@@ -103,6 +104,7 @@ export function CompanySetup({
           <Label htmlFor={`${id}-zone`}>{m.settings_timezone_label()}</Label>
           <select
             id={`${id}-zone`}
+            aria-describedby={`${id}-calendar`}
             value={timeZone}
             onChange={(event) => setTimeZone(event.target.value)}
             disabled={busy}
@@ -115,6 +117,9 @@ export function CompanySetup({
             ))}
           </select>
         </div>
+        <p id={`${id}-calendar`} className="text-sm leading-relaxed text-muted-foreground">
+          {m.company_setup_calendar_hint()}
+        </p>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

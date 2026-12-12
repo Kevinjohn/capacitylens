@@ -40,8 +40,14 @@ async function finishClientAndProjectMilestones(page: Page): Promise<void> {
 
 test.describe('getting started', () => {
   test('shows five independent milestones and progress across pages', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
     await openFirstCompanySetup(page)
-    await finishFirstCompanySetup(page, 'Queen Consolidated')
+    await page.getByLabel('Company name').fill('Queen Consolidated')
+    await page.getByRole('button', { name: 'Create company', exact: true }).click()
+    await expect(page.getByTestId('product-orientation')).toBeVisible()
+    await expect(page.getByTestId('getting-started')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Go to Resources' })).toBeInViewport({ ratio: 1 })
+    await waitForAppLanding(page, page.locator('#main'))
     const card = page.getByTestId('getting-started')
     await expect(card).toBeVisible()
     await expect(page.getByRole('progressbar', { name: 'Getting started' })).toHaveAttribute(
@@ -96,7 +102,7 @@ test.describe('getting started', () => {
     await openFirstCompanySetup(page)
     await finishFirstCompanySetup(page, 'Queen Consolidated')
     await page.getByTestId('getting-started-dismiss').click()
-    await expect(page.getByText('Do you really want to hide this forever?')).toBeVisible()
+    await expect(page.getByText('Hide this checklist for everyone?')).toBeVisible()
     await page.getByRole('button', { name: 'No' }).click()
     await expect(page.getByTestId('getting-started-progress')).toBeVisible()
     await page.getByTestId('getting-started-dismiss').click()

@@ -85,6 +85,11 @@ it('sends the selected Sunday week and IANA zone', async () => {
   fireEvent.change(screen.getByLabelText('Company name'), {
     target: { value: 'Wayne Enterprises' },
   })
+  for (const field of ['Week starts on', 'Time zone']) {
+    expect(screen.getByLabelText(field)).toHaveAccessibleDescription(
+      /can’t edit these in Settings later/
+    )
+  }
   fireEvent.change(screen.getByLabelText('Week starts on'), { target: { value: '0' } })
   fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/New_York' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))

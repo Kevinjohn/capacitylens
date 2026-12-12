@@ -13,7 +13,7 @@ import {
   makeRawMember,
   renderSection,
 } from '@/test/MembersSectionTestKit'
-import { pageInvitationList, withTeamPageFields } from '@/test/teamPageFields'
+import { pageInvitationList, pageMemberList, withTeamPageFields } from '@/test/teamPageFields'
 
 interface InviteFailureCaseInput {
   status: number
@@ -83,13 +83,19 @@ function closeInviteDialog(): void {
 }
 
 describe('MembersSection — invite mint', () => {
-  it('places Invite someone before the member table', async () => {
+  it('opens the invite dialog from the members heading before the table', async () => {
     vi.stubGlobal('fetch', mockApi([{ userId: 'me', role: 'owner', isSelf: true }]))
     renderSection()
 
-    const invites = await screen.findByTestId('invites-section')
     const members = await screen.findByTestId('members-section')
-    expect(invites.compareDocumentPosition(members) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const invite = within(members).getByRole('button', { name: 'Invite someone' })
+    const table = await within(members).findByRole('table')
+    expect(invite.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Invite someone' })).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await userEvent.click(invite)
+    expect(await screen.findByRole('dialog', { name: 'Invite someone' })).toBeVisible()
   })
 
   it('shows the selected invite role consequences before creating the link', async () => {
@@ -333,7 +339,7 @@ describe('MembersSection — invite mint', () => {
       resolveCreate?.(jsonResponse({ errors: [{ message: 'Invite forbidden.' }] }, 403))
     })
 
-    const alert = await screen.findByRole('alert')
+    const alert = await within(screen.getByTestId('members-section')).findByRole('alert')
     expect(alert).toHaveTextContent('Invite forbidden.')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const errorId = alert.id
@@ -352,7 +358,7 @@ describe('MembersSection — invite mint', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(m.settings_invite_email_required())
     closeInviteDialog()
-    const alert = screen.getByRole('alert')
+    const alert = within(screen.getByTestId('members-section')).getByRole('alert')
     expect(alert).toHaveTextContent(m.settings_invite_email_required())
     const errorId = alert.id
     fireEvent.click(screen.getByTestId('invite-open'))
@@ -398,6 +404,59 @@ describe('MembersSection — invite mint', () => {
       }
     }
   )
+
+  it('shows an unknown creation with a failed reload in the dialog and then near its trigger', async () => {
+    const members = ownerAndEditor.map((member) => makeRawMember(member))
+    let creationAttempted = false
+    vi.stubGlobal(
+      'fetch',
+      fakeApiFetch(
+        (_target, request) => {
+          const { pathname, searchParams } = request.url
+          if (request.method === 'POST' && pathname.endsWith('/invitations')) {
+            creationAttempted = true
+            return jsonResponse({ errors: [{ message: 'Invite uncertain.' }] }, 503)
+          }
+          if (request.method === 'GET' && pathname.endsWith('/team')) {
+            return jsonResponse({
+              data: withTeamPageFields({
+                members,
+                signInTrackingEnabled: false,
+                resourceCandidates: [],
+              }),
+            })
+          }
+          if (request.method === 'GET' && pathname.endsWith('/members')) {
+            return creationAttempted && searchParams.get('status') === 'active'
+              ? jsonResponse({ errors: [{ message: 'Member reload failed.' }] }, 500)
+              : jsonResponse(pageMemberList(members, searchParams))
+          }
+          if (request.method === 'GET' && pathname.endsWith('/invitations')) {
+            return jsonResponse(pageInvitationList([], searchParams))
+          }
+          throw new Error(`Unexpected request: ${request.method} ${pathname}`)
+        },
+        { memberLists: false }
+      )
+    )
+    await renderInviteSection()
+    const directory = screen.getByTestId('members-section')
+    await within(directory).findByRole('table')
+    fillAddressedInvite()
+    fireEvent.click(screen.getByTestId('invite-submit'))
+
+    const dialog = screen.getByRole('dialog', { name: 'Invite someone' })
+    const error = await within(dialog).findByRole('alert')
+    const warning = /unknown outcome.*Reload the page before retrying/i
+    expect(error).toHaveTextContent(warning)
+    expect(screen.getByTestId('invite-preauth')).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByTestId('invite-preauth')).not.toHaveAttribute('aria-describedby', error.id)
+    expect(document.querySelectorAll(`[id="${error.id}"]`)).toHaveLength(1)
+
+    closeInviteDialog()
+    expect(within(directory).getByRole('alert')).toHaveTextContent(warning)
+    expect(document.querySelectorAll(`[id="${error.id}"]`)).toHaveLength(1)
+  })
 
   it('reconciles a thrown invite creation', async () => {
     vi.stubGlobal(

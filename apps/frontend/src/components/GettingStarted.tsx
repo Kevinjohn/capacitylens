@@ -30,10 +30,7 @@ function StepRow({ done, label, to }: { done: boolean; label: string; to: string
       {label}
     </span>
   ) : (
-    <Link
-      to={to}
-      className="font-medium text-ink underline-offset-2 hover:text-brand hover:underline"
-    >
+    <Link to={to} className="font-medium text-brand underline-offset-2 hover:underline">
       {label}
     </Link>
   )
@@ -97,7 +94,7 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
       className="relative border-b border-line bg-surface"
       data-testid="getting-started-progress"
     >
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm sm:px-6">
         <span className="font-medium text-ink">{m.gs_title()}</span>
         <span className="text-muted-foreground">{done}/5</span>
         <div
@@ -106,14 +103,14 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
           aria-valuemin={0}
           aria-valuemax={5}
           aria-valuenow={done}
-          className="h-2 min-w-20 flex-1 overflow-hidden rounded-full bg-line sm:max-w-48"
+          className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-line sm:max-w-48"
         >
           <div
             className="h-full rounded-full bg-brand transition-[width]"
             style={{ width: `${done * 20}%` }}
           />
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {loadFailed && (
             <Button size="sm" variant="outline" onClick={retryLoad}>
               {m.gs_retry()}
@@ -175,32 +172,38 @@ function GettingStartedChecklist({
     <section
       aria-label={m.gs_title()}
       data-testid="getting-started"
-      className="flex flex-col items-start gap-3 px-4 pt-1 pb-4"
+      className="flex flex-col items-start gap-3 px-4 pt-1 pb-4 sm:px-6"
     >
+      <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">{m.gs_first_booking()}</h3>
+          <ol className="space-y-1.5">
+            <StepRow done={steps.person} label={m.gs_step_person()} to="/resources" />
+            <StepRow done={steps.activity} label={m.gs_step_activity()} to="/activities" />
+            <StepRow done={steps.scheduled} label={m.gs_step_schedule()} to="/" />
+          </ol>
+        </div>
+        <div>
+          <h3 className="mb-2 text-sm font-semibold">{m.gs_client_work()}</h3>
+          <ol className="space-y-1.5">
+            <StepRow done={steps.client} label={m.gs_add_client()} to="/clients" />
+            <StepRow done={steps.project} label={m.gs_add_project_to_client()} to="/projects" />
+          </ol>
+        </div>
+        <Button
+          className="justify-self-start"
+          size="sm"
+          variant="outline"
+          onClick={() => void showTour()}
+          data-testid="getting-started-tour"
+          disabled={!canShowTour || tourBusy}
+          aria-busy={tourBusy || undefined}
+        >
+          {m.gs_show_me_around()}
+        </Button>
+      </div>
       <p className="text-sm text-muted-foreground">{m.gs_subtitle()}</p>
-      <FirstUseMilestones steps={steps} />
-      <Button
-        size="sm"
-        onClick={() => void showTour()}
-        data-testid="getting-started-tour"
-        disabled={!canShowTour || tourBusy}
-        aria-busy={tourBusy || undefined}
-      >
-        {m.gs_show_me_around()}
-      </Button>
     </section>
-  )
-}
-
-function FirstUseMilestones({ steps }: { steps: GettingStartedSteps }) {
-  return (
-    <ol className="flex flex-col gap-2">
-      <StepRow done={steps.person} label={m.gs_step_person()} to="/resources" />
-      <StepRow done={steps.client} label={m.gs_add_client()} to="/clients" />
-      <StepRow done={steps.project} label={m.gs_add_project_to_client()} to="/projects" />
-      <StepRow done={steps.activity} label={m.gs_step_activity()} to="/activities" />
-      <StepRow done={steps.scheduled} label={m.gs_step_schedule()} to="/" />
-    </ol>
   )
 }
 

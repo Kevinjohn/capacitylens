@@ -25,7 +25,7 @@ export function FavouriteButton({ resource }: { resource: Resource }) {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="icon-sm"
       aria-label={label}
       title={label}

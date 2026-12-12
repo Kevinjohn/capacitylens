@@ -44,6 +44,29 @@ async function resolveScopeActivity(
 }
 
 describe('AllocationDialog edit', () => {
+  it('keeps the existing end when moving the start of a one-day allocation', async () => {
+    const resource = await requireCreated(useStore.getState().addResource(person('Diana Prince')))
+    const allocation = await requireCreated(
+      useStore.getState().addAllocation({
+        resourceId: resource.id,
+        activityId: 't1',
+        startDate: '2026-06-02',
+        endDate: '2026-06-02',
+        hoursPerDay: 8,
+        status: 'confirmed',
+      })
+    )
+    const user = userEvent.setup()
+    renderAsOwner(<AllocationDialog kind="edit" allocationId={allocation.id} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2026-06-01' } })
+    expect(screen.getByLabelText('End')).toHaveValue('2026-06-02')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(useStore.getState().data.allocations).toMatchObject([
+      { id: allocation.id, startDate: '2026-06-01', endDate: '2026-06-02' },
+    ])
+  })
+
   it.each([
     {
       caseName: 'attributed All-projects',

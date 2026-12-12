@@ -4,7 +4,7 @@ As an Owner or Admin, I want to email a teammate an invitation with a role so th
 
 **Status:** Current
 **Access:** Owner or Admin with current invitation-management authority.
-**Entry:** Team & access → Invite someone
+**Entry:** Team & access → Members → Invite someone
 **Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md)
 **Source:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx)
 
@@ -15,7 +15,7 @@ As an Owner or Admin, I want to email a teammate an invitation with a role so th
 | Role  | Select      | Required. Initially **Editor**. Options are **Admin**, **Editor** and **Viewer**. The selection persists while the section stays mounted. |
 | Email | Email input | Required, initially blank. Valid nonempty address, maximum 254 UTF-8 bytes. The server trims and lowercases it.                           |
 
-- The **Invite someone** section is its heading, the **Invite someone** button and any outstanding invitations; it has no intro paragraph. The explanation of email delivery and approval is the description of the invitation dialog.
+- The **Invite someone** button appears next to the **Members** search. The **Invitations** section lists outstanding invitations and has its own search. The invitation dialog explains email delivery and approval.
 - **Create invite** emails a link that expires after seven days. The ordinary invite sends the bearer by email. Missing mail configuration prevents creation. If delivery fails after the invitation was saved, the page explains that it was saved but not emailed and it can be resent.
 - An existing account is refused. If the address already has a pending invitation, no new invitation is saved or emailed. The form points to **Resend** and refreshes the list. An unconfirmed creation shows a warning and reconciles the directory. Revoke any unexpected new invitation before creating another. A confirmed creation clears the email and closes the dialog, including when the invitation was saved and mail failed. **Cancel** closes the dialog and retains the draft while the section is mounted.
 
@@ -60,4 +60,4 @@ flowchart TD
   request -->|Unknown outcome| reconcile["Show warning, read the invitations list again and reconcile directory before inviting again"]
 ```
 
-**Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L35) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L32) · [invitations_controller.ts](../../apps/backend/app/controllers/invitations_controller.ts#L22) · [invitation_answer_service.ts](../../apps/backend/app/services/admission/invitation_answer_service.ts#L37) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L63) · [account_kit.ts](../../apps/backend/config/account_kit.ts#L81) · [invitation.ts](../../apps/backend/app/validators/invitation.ts#L20) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L380)
+**Code references:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L43) · [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts#L32) · [invitations_controller.ts](../../apps/backend/app/controllers/invitations_controller.ts#L22) · [invitation_answer_service.ts](../../apps/backend/app/services/admission/invitation_answer_service.ts#L37) · [package_callbacks_provider.ts](../../apps/backend/providers/package_callbacks_provider.ts#L63) · [account_kit.ts](../../apps/backend/config/account_kit.ts#L81) · [invitation.ts](../../apps/backend/app/validators/invitation.ts#L20) · [invitations.spec.ts](../../apps/backend/tests/functional/auth/invitations.spec.ts#L380)

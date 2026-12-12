@@ -81,6 +81,14 @@ function CapacityTrack({
 
 function LedgerValue({ result, label }: { result: CapacityOverviewPeriodResult; label: string }) {
   const over = result.overDays > 0
+  if (!over && result.availableHours === 0) {
+    return (
+      <div className="px-3.5 text-xs text-muted-foreground">
+        <span aria-hidden="true">{m.capacity_overview_no_capacity()}</span>
+        <span className="sr-only">{label}</span>
+      </div>
+    )
+  }
   // Show overbooked days in the detail label while the track represents free and tentative capacity.
   return (
     <div className="flex flex-col gap-[5px] px-3.5 py-[9px]">
@@ -176,13 +184,15 @@ export function TotalsCell({
     >
       <div className="flex items-baseline justify-between gap-1.5">
         <span className={`${MONO_VALUE_CLASS} whitespace-nowrap ${TOTALS_TONE_CLASS[totals.tone]}`}>
-          {m.capacity_overview_percent({ pct: String(totals.committedPct) })}
+          {totals.capacityDays === 0
+            ? m.capacity_overview_no_capacity()
+            : m.capacity_overview_percent({ pct: String(totals.committedPct) })}
         </span>
         {totals.overDays > 0 ? (
           <span className={`${MONO_DETAIL_CLASS} text-danger`}>
             {m.capacity_overview_over_short({ days: formatDayFigure(totals.overDays) })}
           </span>
-        ) : (
+        ) : totals.capacityDays === 0 ? null : (
           <span className={`${MONO_DETAIL_CLASS} text-faint`}>
             {formatDays(totals.freeDays, 'capacity')}
           </span>

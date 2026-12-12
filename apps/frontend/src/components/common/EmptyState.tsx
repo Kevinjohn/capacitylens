@@ -28,7 +28,7 @@ export function EmptyState({
   const EmptyIcon = icon
   const ActionIcon = action?.icon
   return (
-    <Empty className="border">
+    <Empty className="gap-4 p-4 md:p-6">
       <EmptyHeader>
         {EmptyIcon && (
           <EmptyMedia variant="icon">

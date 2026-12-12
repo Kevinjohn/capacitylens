@@ -18,7 +18,7 @@ Admin can do this. An Editor or Viewer who opens **Team & access** sees their ow
 
 ![Invite someone dialog with Editor selected, an Email field and Create invite](../screenshots/steps/admin_invite_editor_dialog.png)
 
-1. Open **Team & access** and select **Invite someone**.
+1. Open **Team & access** and select **Invite someone** beside the **Members** search.
 2. Choose the **Role**. The dialog summarises the selected role. To inspect your own permissions,
    use **See all permissions** under **Your access**.
    [Roles and permissions](/getting-started/roles-and-permissions) compares the roles.
@@ -50,7 +50,7 @@ If an existing account is waiting for access, approve it under **Waiting for app
 
 ## Approve new people
 
-![Waiting for approval showing the email search, people under Asked for access with the role they were invited as and Approve and Decline buttons, and page navigation](../screenshots/steps/owner_approve_admin.png)
+![Waiting for approval showing the email search, an Editor request under Asked for access and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
 
 People you invite are approved when they accept. Someone who signed up without your invitation
 selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. An
@@ -72,7 +72,7 @@ can occupy a longer page.
 <span id="outstanding-invites"></span>
 <span id="pending-invites"></span>
 
-A fresh **Outstanding invites** list shows unexpired invitations, by role and then email address.
+Under **Invitations**, the list shows open invitations by role and then email address.
 Its search finds invitations by email address whatever the case, and it shows 25 at a time; when
 there are more, use **Previous**, the page numbers and **Next** below the list. Select **Revoke**
 to cancel one or **Resend** to email a fresh link. A row that expires while the list is open shows as expired

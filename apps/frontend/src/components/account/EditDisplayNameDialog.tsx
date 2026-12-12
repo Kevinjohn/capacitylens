@@ -41,12 +41,12 @@ export function EditDisplayNameDialog({
   const mountedRef = useRef(true)
   const inFlightRef = useRef(false)
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
       mountedRef.current = false
-    },
-    []
-  )
+    }
+  }, [])
 
   // A background auth recheck replaces an untouched draft without enabling Save on a stale value.
   if (shownName !== currentName) {

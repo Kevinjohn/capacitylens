@@ -18,5 +18,5 @@ their **You** row under **Members**.
 If you need different access, ask your agency's Owner or Admin.
 [Roles and permissions](/getting-started/roles-and-permissions) compares every role.
 
-Owners and Admins also invite and manage teammates here:
+Owners and Admins can select **Invite someone** beside the **Members** search and review outstanding invitations under **Invitations**.
 [Invite teammates](/admin/invite-teammates).

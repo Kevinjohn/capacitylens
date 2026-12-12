@@ -166,6 +166,41 @@ describe('AllocationDialog create', () => {
   })
 
   it.each([
+    ['one-day seed', '2026-12-07', undefined, '2026-12-17'],
+    ['manually selected end', '2026-12-07', '2026-12-18', '2026-12-18'],
+    ['drawn date range', '2026-12-18', undefined, '2026-12-18'],
+  ] as const)(
+    'saves the correct end after moving Start with a %s',
+    async (_, seedEnd, manualEnd, expectedEnd) => {
+      const resource = await requireCreated(useStore.getState().addResource(person('Bruce Wayne')))
+      const onClose = vi.fn()
+      const user = userEvent.setup()
+      renderAsOwner(
+        <AllocationDialog
+          kind="create"
+          create={{ resourceId: resource.id, startDate: '2026-12-07', endDate: seedEnd }}
+          onClose={onClose}
+        />
+      )
+      await chooseOption(user, 'Project', 'Ferris / Lightning')
+      await chooseOption(user, 'Activity', 'Wireframes')
+      const start = screen.getByLabelText('Start Date')
+      const end = screen.getByLabelText('End')
+      if (manualEnd) fireEvent.change(end, { target: { value: manualEnd } })
+      fireEvent.change(start, { target: { value: '' } })
+      expect(end).toHaveValue(manualEnd ?? seedEnd)
+      fireEvent.change(start, { target: { value: '2026-12-17' } })
+      expect(end).toHaveValue(expectedEnd)
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onClose).toHaveBeenCalledOnce()
+      expect(useStore.getState().data.allocations).toMatchObject([
+        { resourceId: resource.id, startDate: '2026-12-17', endDate: expectedEnd },
+      ])
+    }
+  )
+
+  it.each([
     ['Internal', 'Operations', undefined],
     ['No specific project', 'Planning', undefined],
     ['Ferris / Lightning', 'Planning', 'p1'],

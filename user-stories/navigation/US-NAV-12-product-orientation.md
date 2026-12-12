@@ -14,6 +14,7 @@ As a company member, I want concise product guidance when I enter so that I can 
 
 ## Acceptance criteria
 
+- Guidance explains how to read a person’s row, spot a scheduling conflict and use **Show filters** on Schedule.
 - Eligible users see non-blocking guidance, and the heading receives focus on entry. Changing to a different eligible scope can remount and focus the guidance again. In a company scope, the planning snapshot's dismissal for the signed-in person and company and the browser's versioned preference can each hide guidance, including while viewing as a member. **Got it** hides the guidance immediately and saves the browser preference. Outside View as member it also saves the company dismissal on the server; if that write fails, this browser stays hidden and shows an error because the person's other browsers may still show guidance. In no-company scope or View as member, the dismissal write is browser-local, though an existing server dismissal can still hide the company guidance in View as member. The current mount remembers dismissal when storage is unavailable. A version bump changes the local preference key but does not resurface guidance in a company where the server dismissal remains set. **How CapacityLens works** on Help reopens and focuses the guidance, and dismissal attempts to restore focus when that Help button still exists in the same scope.
 
 ## User flow

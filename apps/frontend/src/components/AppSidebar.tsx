@@ -88,7 +88,7 @@ function SidebarHeaderContent({
       </Tooltip>
       <div
         data-visual-intent="brand"
-        className="truncate text-xl font-bold text-sidebar-foreground group-data-[collapsible=icon]:hidden"
+        className="whitespace-nowrap text-base font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:hidden"
       >
         {APP_NAME}
       </div>

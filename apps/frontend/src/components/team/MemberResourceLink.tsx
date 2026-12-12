@@ -60,14 +60,14 @@ function buildMemberResourceView(
 /** Owner or Admin control linking a member to one eligible person Resource. */
 export function MemberResourceLink(props: MemberResourceLinkProps) {
   const { member, myRole, linkedResourceIds, resourceCandidates } = props
-  if (!isOwnerOrAdmin(myRole)) return <td className="py-2 px-4" />
+  if (!isOwnerOrAdmin(myRole)) return <td />
   const view = buildMemberResourceView(member, linkedResourceIds, resourceCandidates)
   return <MemberResourceCell linked={Boolean(member.resourceLink)} view={view} />
 }
 
 function MemberResourceCell({ linked, view }: { linked: boolean; view: MemberResourceView }) {
   return (
-    <td className="py-2 px-4" data-testid="member-resource-cell">
+    <td data-testid="member-resource-cell">
       <div className="flex flex-col items-start gap-1">
         <span
           className="text-xs text-muted-foreground"
@@ -173,7 +173,7 @@ export function MemberResourceDialog({
       <Button
         type="button"
         size="icon-sm"
-        variant="outline"
+        variant="ghost"
         title={m.settings_member_resource_link_aria({ member: memberLabel })}
         aria-label={m.settings_member_resource_link_aria({ member: memberLabel })}
         data-testid="member-resource-menu"

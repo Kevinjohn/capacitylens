@@ -71,6 +71,8 @@ export interface AllocationFormState {
   selectionVersion: number
   startDate: ISODate
   endDate: ISODate
+  /** One-day creation seeds follow Start until the user changes End. */
+  endFollowsStart: boolean
   hoursPerDay: number
   status: AllocationStatus
   note: string
@@ -138,6 +140,7 @@ export function initAllocationForm({
     selectionVersion: 0,
     startDate: seed.initialStart,
     endDate: editing?.endDate ?? seed.create?.endDate ?? today,
+    endFollowsStart: seed.create !== undefined && seed.create.startDate === seed.create.endDate,
     hoursPerDay: editing?.hoursPerDay ?? (seed.initialScheduledHours || FULL_DAY_HOURS),
     status: editing?.status ?? 'confirmed',
     note: editing?.note ?? '',
@@ -156,6 +159,12 @@ export function allocationFormReducer(
 ): AllocationFormState {
   switch (action.type) {
     case 'set':
+      if (action.field === 'endDate') {
+        return { ...state, endDate: action.value, endFollowsStart: false }
+      }
+      if (action.field === 'startDate' && state.endFollowsStart && isValidISODate(action.value)) {
+        return { ...state, startDate: action.value, endDate: action.value }
+      }
       return { ...state, [action.field]: action.value }
     case 'note':
       return { ...state, note: action.value, noteEdited: true }

@@ -4,7 +4,6 @@ import type { MembershipStatus } from '@capacitylens/shared/account/types'
 import { useAuth } from '@/auth/authContext'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { ListPagination } from '@/components/common/ListPagination'
@@ -14,6 +13,8 @@ import { resolvePageRange } from '@/components/common/listPaginationModel'
 import { InviteMemberPanel } from './InviteMemberPanel'
 import { MemberConfirmations } from './MemberConfirmations'
 import { MemberRow } from './MemberRow'
+import { TeamSection } from './TeamSection'
+import { TeamTable } from './TeamTable'
 import { useMembersOrchestration } from './useMembersOrchestration'
 import { useShownUntilSettled } from './useShownUntilSettled'
 import type { TeamMember } from '@/account/teamAccessApi'
@@ -50,7 +51,7 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
   if (!snapshot) {
     if (orchestration.directory.kind === 'error') {
       return (
-        <MembersErrorCard
+        <MembersErrorSection
           errorId={orchestration.errorId}
           error={orchestration.error}
           reload={orchestration.reload}
@@ -61,6 +62,10 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
   }
   return (
     <>
+      <MembersDirectorySection
+        members={orchestration}
+        setActionStatusElement={setActionStatusElement}
+      />
       {orchestration.mayManageInvites && (
         <InviteMemberPanel
           busy={orchestration.busy}
@@ -73,7 +78,6 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
           errorId={orchestration.errorId}
           clear={orchestration.clear}
           inviteDialogOpen={orchestration.inviteDialogOpen}
-          openInviteDialog={orchestration.openInviteDialog}
           closeInviteDialog={orchestration.closeInviteDialog}
           submitInvite={orchestration.submitInvite}
           invitations={orchestration.invitationList}
@@ -83,10 +87,6 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
           roleOptions={orchestration.roleOptions}
         />
       )}
-      <MembersDirectorySection
-        members={orchestration}
-        setActionStatusElement={setActionStatusElement}
-      />
       <MemberConfirmations
         memberConfirmation={orchestration.memberConfirmation}
         setMemberConfirmation={orchestration.setMemberConfirmation}
@@ -126,10 +126,10 @@ type DirectoryDependencies = MemberTableDependencies &
 type MembersDirectoryDependencies = DirectoryDependencies &
   Pick<
     MembersOrchestration,
-    'directory' | 'mayManageSignInTracking' | 'changeSignInTracking' | 'reload'
+    'directory' | 'mayManageInvites' | 'openInviteDialog' | 'inviteDialogOpen' | 'reload'
   >
 
-function MembersErrorCard({
+function MembersErrorSection({
   errorId,
   error,
   reload,
@@ -139,28 +139,25 @@ function MembersErrorCard({
   reload(): void
 }) {
   return (
-    <Card data-testid="members-section">
-      <CardHeader>
-        <CardTitle>
-          <h2>{m.settings_members_heading()}</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-3">
+    <TeamSection title={m.settings_members_heading()} testId="members-section">
+      <div className="flex flex-col items-start gap-3">
         <FieldError id={errorId}>{error}</FieldError>
         <Button type="button" variant="outline" size="sm" onClick={reload}>
           {m.settings_members_retry()}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </TeamSection>
   )
 }
 
 function MembersTable({
+  title,
   rows,
   testId,
   memberActions,
   linkedResourceIds,
 }: {
+  title: string
   rows: TeamMember[]
   testId: string
   memberActions: MemberTableDependencies
@@ -168,48 +165,35 @@ function MembersTable({
   linkedResourceIds: ReadonlySet<string>
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border bg-card">
-      <table className="w-full text-sm" data-testid={testId}>
-        <thead>
-          <tr className="border-b text-left text-xs font-medium text-muted-foreground">
-            <th scope="col" className="py-2 px-4 font-medium">
-              {m.settings_member_col_name()}
-            </th>
-            <th scope="col" className="py-2 px-4 font-medium">
-              {m.settings_invite_role_label()}
-            </th>
-            <th scope="col" className="py-2 px-4 font-medium">
-              {m.settings_member_col_email()}
-            </th>
-            <th scope="col" className="py-2 px-4 font-medium">
-              {m.settings_member_col_scheduled_person()}
-            </th>
-            <th scope="col" className="w-auto py-2 px-4 text-right font-medium">
-              {m.settings_member_col_actions()}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((member) => (
-            <MemberRow
-              key={member.userId}
-              member={member}
-              myRole={memberActions.myRole}
-              busy={memberActions.busy}
-              openMenuFor={memberActions.openMenuFor}
-              setOpenMenuFor={memberActions.setOpenMenuFor}
-              setRoleEdit={memberActions.setRoleEdit}
-              chooseMemberAction={memberActions.chooseMemberAction}
-              approveAccess={memberActions.approveAccess}
-              linkedResourceIds={linkedResourceIds}
-              resourceCandidates={memberActions.resourceCandidates}
-              companyId={memberActions.activeCompanyId}
-              resourceLinkRequest={memberActions.getResourceLinkRequest(member)}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <TeamTable
+      title={title}
+      testId={testId}
+      columns={[
+        m.settings_member_col_name(),
+        m.settings_invite_role_label(),
+        m.settings_member_col_email(),
+        m.settings_member_col_scheduled_person(),
+        m.settings_member_col_actions(),
+      ]}
+    >
+      {rows.map((member) => (
+        <MemberRow
+          key={member.userId}
+          member={member}
+          myRole={memberActions.myRole}
+          busy={memberActions.busy}
+          openMenuFor={memberActions.openMenuFor}
+          setOpenMenuFor={memberActions.setOpenMenuFor}
+          setRoleEdit={memberActions.setRoleEdit}
+          chooseMemberAction={memberActions.chooseMemberAction}
+          approveAccess={memberActions.approveAccess}
+          linkedResourceIds={linkedResourceIds}
+          resourceCandidates={memberActions.resourceCandidates}
+          companyId={memberActions.activeCompanyId}
+          resourceLinkRequest={memberActions.getResourceLinkRequest(member)}
+        />
+      ))}
+    </TeamTable>
   )
 }
 
@@ -253,6 +237,7 @@ interface MemberListProps {
   linkedResourceIds: ReadonlySet<string>
   busy: boolean
   testId: string
+  action?: ReactNode
   /** Status and error lines shown between the heading and the rows. */
   children?: ReactNode
 }
@@ -314,6 +299,7 @@ function MemberRows({
   return (
     <>
       <MembersTable
+        title={copy.heading()}
         rows={rows}
         testId={copy.tableTestId}
         memberActions={memberActions}
@@ -331,33 +317,38 @@ function MemberRows({
 }
 
 /** One member list: its heading and own search, then its rows and page footer. */
-function MemberList({ busy, testId, children, ...content }: MemberListProps) {
+function MemberList({ busy, testId, action, children, ...content }: MemberListProps) {
   const searchRef = useRef<HTMLInputElement>(null)
   const { list } = content
   const copy = MEMBER_LIST_COPY[list.status]
   return (
-    <section data-testid={testId} aria-busy={busy} className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{copy.heading()}</h2>
-        <ListSearchInput
-          value={list.searchInput}
-          onValueChange={list.setSearchInput}
-          label={copy.searchLabel()}
-          placeholder={m.settings_members_search_placeholder()}
-          inputRef={searchRef}
-        />
-      </header>
-      <div className="flex flex-col gap-4">
-        {children}
-        <MemberListContent
-          {...content}
-          clearSearch={() => {
-            list.clearSearch()
-            searchRef.current?.focus()
-          }}
-        />
-      </div>
-    </section>
+    <TeamSection
+      title={copy.heading()}
+      testId={testId}
+      busy={busy}
+      actions={
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          <ListSearchInput
+            value={list.searchInput}
+            onValueChange={list.setSearchInput}
+            label={copy.searchLabel()}
+            placeholder={m.settings_members_search_placeholder()}
+            inputRef={searchRef}
+            className="max-w-none sm:w-56"
+          />
+          {action}
+        </div>
+      }
+    >
+      {children}
+      <MemberListContent
+        {...content}
+        clearSearch={() => {
+          list.clearSearch()
+          searchRef.current?.focus()
+        }}
+      />
+    </TeamSection>
   )
 }
 
@@ -396,7 +387,22 @@ function MembersDirectorySection({
   })
   return (
     <>
-      <MemberList {...listProps(active)} testId="members-section">
+      <MemberList
+        {...listProps(active)}
+        testId="members-section"
+        action={
+          members.mayManageInvites && (
+            <Button
+              type="button"
+              size="sm"
+              data-testid="invite-open"
+              onClick={members.openInviteDialog}
+            >
+              {m.settings_invite_open()}
+            </Button>
+          )
+        }
+      >
         <p
           ref={setActionStatusElement}
           role="status"
@@ -410,7 +416,12 @@ function MembersDirectorySection({
           {describeMemberResults(members.memberLists[members.announcedList])}
         </ListResultsStatus>
         <FieldError id={members.errorId}>
-          {members.errorField === null ? members.error : null}
+          {members.errorField === null ||
+          (members.mayManageInvites &&
+            !members.inviteDialogOpen &&
+            (members.errorField === 'invite' || members.errorField === 'invite-form'))
+            ? members.error
+            : null}
         </FieldError>
         {members.directory.kind === 'error' && (
           <div>

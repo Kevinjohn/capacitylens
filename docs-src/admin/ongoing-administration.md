@@ -25,7 +25,7 @@ Keep access, working patterns and closures up to date as people and work change.
 
 ![Change member role dialog explaining Editor permissions before saving](../screenshots/flows/admin_change_member_role.jpg)
 
-Open **Team & access**. Review **Outstanding invites** and revoke any that are no longer needed.
+Open **Team & access**. Review **Invitations** and revoke any that are no longer needed.
 Use the edit icon to change a member's role and the link icon to change their schedule row.
 
 ![Team & access: Member actions dialog](../screenshots/flows/admin_member_actions.jpg)

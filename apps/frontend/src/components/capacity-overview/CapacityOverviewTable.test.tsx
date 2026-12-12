@@ -272,10 +272,13 @@ describe('CapacityOverviewTable content', () => {
         'title',
         '10 – 13 Sep · 1.5d free of 5d · 1d tentative · 0.25d overbooked'
       )
+      expect(within(cells[2] as HTMLElement).getByText('21 – 27 Sep · No capacity')).toHaveClass(
+        'sr-only'
+      )
       const emptyCapacity = within(person).getAllByText('—')
-      expect(emptyCapacity).toHaveLength(2)
+      expect(emptyCapacity).toHaveLength(1)
       expect(emptyCapacity.every((value) => value.classList.contains('text-faint'))).toBe(true)
-      expect(within(cells[2] as HTMLElement).getByText('/ 0d')).toBeInTheDocument()
+      expect(within(cells[2] as HTMLElement).getByText('No capacity')).toBeInTheDocument()
       expect(within(cells[3] as HTMLElement).getByText('/ 4d')).toBeInTheDocument()
       const placeholder = screen.getByRole('row', { name: /Placeholder.*Designer/ })
       expect(within(placeholder).getByText('2d unassigned')).toBeInTheDocument()
@@ -350,6 +353,9 @@ describe('CapacityOverviewTable interactions', () => {
     const onShowTotalsChange = vi.fn()
     const { rerender } = renderTable({ onShowTotalsChange })
 
+    const legend = screen.getByTestId('capacity-overview-legend')
+    expect(legend).not.toHaveTextContent('Committed')
+    expect(legend).toHaveTextContent('Tentative')
     const totals = screen.getByRole('button', { name: 'Totals' })
     expect(totals).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByTestId('capacity-overview-totals')).not.toBeInTheDocument()
@@ -359,6 +365,7 @@ describe('CapacityOverviewTable interactions', () => {
     expect(onShowTotalsChange).toHaveBeenCalledWith(true)
 
     rerender({ showTotals: true })
+    expect(legend).toHaveTextContent('Committed')
     const totalsRow = screen.getByTestId('capacity-overview-totals')
     const totalsCells = within(totalsRow).getAllByTestId('capacity-overview-totals-cell')
     expect(totalsCells).toHaveLength(4)
@@ -385,7 +392,9 @@ describe('CapacityOverviewTable interactions', () => {
     })
 
     expect(within(totalsCells[1] as HTMLElement).getByText('100%')).toHaveClass('text-danger')
-    expect(totalsCells[2]).toHaveAttribute('title', '21 – 27 Sep · 0d committed of 0d')
+    expect(totalsCells[2]).toHaveTextContent('No capacity')
+    expect(totalsCells[2]).not.toHaveTextContent('0%')
+    expect(totalsCells[2]).toHaveAttribute('title', '21 – 27 Sep · No capacity')
 
     expect(within(screen.getByRole('table')).getAllByRole('columnheader')).toHaveLength(5)
     expect(totalsRow.firstElementChild).toBeEmptyDOMElement()
@@ -437,6 +446,7 @@ describe('CapacityOverviewTable interactions', () => {
       })),
     }
     renderTable({ model: withoutTentative, includeTentative: false, showTotals: true })
+    expect(screen.getByTestId('capacity-overview-legend')).not.toHaveTextContent('Tentative')
 
     const cells = within(screen.getByRole('row', { name: /Clark Kent/ })).getAllByRole('cell')
     expect(within(cells[0] as HTMLElement).getByTestId('capacity-bar-tentative')).toHaveStyle({
