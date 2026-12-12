@@ -13,9 +13,10 @@ import { ListResultsStatus } from '@/components/common/ListResultsStatus'
 import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSearch'
 import { useListSearch } from '@/components/common/useListSearch'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useStore } from '@/store/useStore'
 import { useAdmissionList } from './useAdmissionList'
+import { TeamSection } from './TeamSection'
+import { TeamTable } from './TeamTable'
 import type { AdmissionListState } from './useAdmissionList'
 import { admissionListsQueryKey, memberListsQueryKey, teamQueryKey } from './useTeamDirectory'
 
@@ -110,68 +111,66 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   }
 
   return (
-    <Card data-testid="admission-requests" aria-busy={busy || listing === 'loading' || !settled}>
-      <CardHeader>
-        <CardTitle>
-          <h2>{m.settings_admission_heading()}</h2>
-        </CardTitle>
-        {listing === 'ready' && rowCount > 0 && (
-          <CardDescription>{m.settings_admission_intro()}</CardDescription>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {showSearch && (
+    <TeamSection
+      title={m.settings_admission_heading()}
+      description={listing === 'ready' && rowCount > 0 ? m.settings_admission_intro() : undefined}
+      testId="admission-requests"
+      busy={busy || listing === 'loading' || !settled}
+      actions={
+        showSearch && (
           <ListSearchInput
             value={searchField.input}
             onValueChange={searchField.setInput}
             label={m.settings_admission_search_label()}
             placeholder={m.settings_admission_search_placeholder()}
             inputRef={searchRef}
+            className="max-w-none sm:w-56"
           />
-        )}
-        <ListResultsStatus>
-          {noMatches ? m.settings_admission_no_matches({ query: search }) : ''}
-        </ListResultsStatus>
-        {listing === 'loading' && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {m.settings_admission_loading()}
-          </p>
-        )}
-        {listing === 'failed' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p role="alert" className="text-sm text-danger">
-              {m.settings_admission_load_failed()}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                for (const list of lists) if (list.read.isError) void list.read.refetch()
-              }}
-            >
-              {m.settings_admission_retry()}
-            </Button>
-          </div>
-        )}
-        {listing === 'ready' && settled && search === '' && rowCount === 0 && (
-          <p className="text-sm text-muted-foreground">{m.settings_admission_empty()}</p>
-        )}
-        {noMatches && (
-          <ListSearchNoMatches onClear={clearSearch}>
-            {m.settings_admission_no_matches({ query: search })}
-          </ListSearchNoMatches>
-        )}
-        {listing === 'ready' &&
-          lists.map((list) => (
-            <AdmissionList key={list.status} list={list} busy={busy} decide={decide} />
-          ))}
-        {error && (
+        )
+      }
+    >
+      <ListResultsStatus>
+        {noMatches ? m.settings_admission_no_matches({ query: search }) : ''}
+      </ListResultsStatus>
+      {listing === 'loading' && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {m.settings_admission_loading()}
+        </p>
+      )}
+      {listing === 'failed' && (
+        <div className="flex flex-wrap items-center gap-2">
           <p role="alert" className="text-sm text-danger">
-            {error}
+            {m.settings_admission_load_failed()}
           </p>
-        )}
-      </CardContent>
-    </Card>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              for (const list of lists) if (list.read.isError) void list.read.refetch()
+            }}
+          >
+            {m.settings_admission_retry()}
+          </Button>
+        </div>
+      )}
+      {listing === 'ready' && settled && search === '' && rowCount === 0 && (
+        <p className="text-sm text-muted-foreground">{m.settings_admission_empty()}</p>
+      )}
+      {noMatches && (
+        <ListSearchNoMatches onClear={clearSearch}>
+          {m.settings_admission_no_matches({ query: search })}
+        </ListSearchNoMatches>
+      )}
+      {listing === 'ready' &&
+        lists.map((list) => (
+          <AdmissionList key={list.status} list={list} busy={busy} decide={decide} />
+        ))}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </TeamSection>
   )
 }
 
@@ -189,48 +188,51 @@ function AdmissionList({
   const copy = ADMISSION_LIST_COPY[list.status]
   return (
     <section data-testid={`admission-list-${list.status}`} className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">{copy.heading()}</h3>
-      <ul className="flex flex-col divide-y rounded-md border">
-        {list.requests.map((request) => (
-          <li
-            key={request.userId}
-            data-testid="admission-request"
-            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
-          >
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm text-ink">{request.email}</span>
-              {request.invitedRole && isRole(request.invitedRole) && (
-                <span className="text-xs text-muted-foreground">
-                  {m.settings_admission_role({ role: resolveRoleLabel(request.invitedRole) })}
-                </span>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                data-testid="admission-approve"
-                aria-label={m.settings_admission_approve_aria({ email: request.email })}
-                disabled={busy}
-                onClick={() => void decide(request, 'approve')}
-              >
-                {m.settings_admission_approve()}
-              </Button>
-              {request.approval === 'pending' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="admission-reject"
-                  aria-label={m.settings_admission_reject_aria({ email: request.email })}
-                  disabled={busy}
-                  onClick={() => void decide(request, 'reject')}
-                >
-                  {m.settings_admission_reject()}
-                </Button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <h3 className="text-sm font-semibold text-ink">{copy.heading()}</h3>
+      {list.requests.length > 0 && (
+        <TeamTable
+          title={copy.heading()}
+          columns={[m.settings_member_col_email(), m.settings_member_col_actions()]}
+        >
+          {list.requests.map((request) => (
+            <tr key={request.userId} data-testid="admission-request">
+              <td>
+                <span className="block font-medium wrap-anywhere text-ink">{request.email}</span>
+                {request.invitedRole && isRole(request.invitedRole) && (
+                  <span className="block text-xs text-muted-foreground">
+                    {m.settings_admission_role({ role: resolveRoleLabel(request.invitedRole) })}
+                  </span>
+                )}
+              </td>
+              <td className="text-right">
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    size="sm"
+                    data-testid="admission-approve"
+                    aria-label={m.settings_admission_approve_aria({ email: request.email })}
+                    disabled={busy}
+                    onClick={() => void decide(request, 'approve')}
+                  >
+                    {m.settings_admission_approve()}
+                  </Button>
+                  {request.approval === 'pending' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      data-testid="admission-reject"
+                      aria-label={m.settings_admission_reject_aria({ email: request.email })}
+                      disabled={busy}
+                      onClick={() => void decide(request, 'reject')}
+                    >
+                      {m.settings_admission_reject()}
+                    </Button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </TeamTable>
+      )}
       <CursorListPagination
         shown={list.requests.length}
         hasPrevious={list.hasPrevious}

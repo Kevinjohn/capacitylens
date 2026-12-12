@@ -74,21 +74,23 @@ function MemberIdentity({ member }: { member: TeamMember }) {
   ]
 
   return (
-    <td className="py-2 px-4">
+    <td>
       <div className="flex flex-col items-start gap-1">
-        <span className="text-ink">
+        <span className="font-medium text-ink">
           {name}
           {member.isSelf && (
             <span className="ml-1 text-xs text-muted-foreground">{m.settings_member_you()}</span>
           )}
         </span>
-        <div className="flex items-center gap-2">
-          {statusLabels.map((label) => (
-            <Badge key={label} variant="outline" data-testid="member-status">
-              {label}
-            </Badge>
-          ))}
-        </div>
+        {statusLabels.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {statusLabels.map((label) => (
+              <Badge key={label} variant="outline" data-testid="member-status">
+                {label}
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
     </td>
   )
@@ -114,8 +116,8 @@ function MemberPrimaryActions({
   settingsMenu: ReactNode
 }) {
   return (
-    <td className="w-auto py-2 px-4 text-right whitespace-nowrap">
-      <div className="flex justify-end gap-1">
+    <td className="text-right">
+      <div className="flex justify-end gap-2">
         {member.needsApproval && member.manage && (
           <Button
             size="sm"
@@ -131,7 +133,7 @@ function MemberPrimaryActions({
         {mayMasquerade && (
           <Button
             size="icon-sm"
-            variant="outline"
+            variant="ghost"
             title={m.settings_masquerade_aria({ member: memberLabel })}
             aria-label={m.settings_masquerade_aria({ member: memberLabel })}
             data-testid="member-masquerade"
@@ -144,7 +146,7 @@ function MemberPrimaryActions({
         {mayTouch && (
           <Button
             size="icon-sm"
-            variant="outline"
+            variant="ghost"
             title={m.settings_member_edit_aria({ member: memberLabel })}
             aria-label={m.settings_member_edit_aria({ member: memberLabel })}
             data-testid="member-edit"
@@ -224,17 +226,14 @@ export function MemberRow({
   const affordances = buildMemberAffordances(member)
   const memberLabel = resolveMemberLabel(member)
   return (
-    <tr
-      className="border-b transition-colors last:border-b-0 hover:bg-accent/30 focus-within:bg-accent/30"
-      data-testid="member-row"
-    >
+    <tr data-testid="member-row">
       <MemberIdentity member={member} />
-      <td className="py-2 px-4 text-sm text-ink" data-testid="member-role">
+      <td className="text-ink" data-testid="member-role">
         {member.role === 'owner'
           ? m.settings_member_sole_owner_protected()
           : resolveRoleLabel(member.role)}
       </td>
-      <td className="max-w-52 py-2 px-4 text-xs text-muted-foreground" data-testid="member-email">
+      <td className="max-w-52 text-xs text-muted-foreground" data-testid="member-email">
         <span className="block truncate" title={member.email ?? undefined}>
           {member.email ?? m.settings_member_email_missing()}
         </span>

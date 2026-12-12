@@ -9,8 +9,9 @@ Run a fictional agency's schedule on your own machine. The command starts the fu
 app with disposable SQLite storage. Schedule changes survive refresh and reset when you restart
 the command. Display preferences may stay in your browser. To keep real data, [install CapacityLens](/self-hosting/install) instead.
 
-Use [Node.js](https://nodejs.org) 24 (24.19.0 or newer within 24.x; check with
-`node --version`) and install [pnpm](https://pnpm.io/installation) before continuing. Node 26
+Install Git, [Node.js](https://nodejs.org) 24 (24.19.0 or newer within 24.x) and
+[pnpm](https://pnpm.io/installation) before continuing. Check your Node version with
+`node --version`. Node 26
 (26.9.0 or newer within 26.x) remains an experimental, best-effort option, as described in
 [CONTRIBUTING](https://github.com/Kevinjohn/capacitylens/blob/main/CONTRIBUTING.md).
 [Node 25 and later do not bundle Corepack](https://nodejs.org/download/release/v25.8.0/docs/api/corepack.html),
@@ -18,27 +19,27 @@ so do not assume the Node installation supplies pnpm.
 
 ## Run it
 
-1. Clone the repository, check out a release and install dependencies:
+1. Clone the repository and enter its folder.
 
    ```bash
    git clone https://github.com/Kevinjohn/capacitylens.git
    cd capacitylens
-   git checkout vX.Y.Z
-   pnpm install --frozen-lockfile
    ```
 
-   Replace `vX.Y.Z` with the newest tag on the
-   [releases page](https://github.com/Kevinjohn/capacitylens/releases/latest). Otherwise you run
-   unreleased changes on `main`.
+   This checks out the latest development code. To try a release, replace `vX.Y.Z` with a tag
+   from the [releases page](https://github.com/Kevinjohn/capacitylens/releases/latest) and run
+   `git checkout vX.Y.Z` before installing dependencies.
 
-2. Start the demo:
+2. Install dependencies and start the demo.
 
    ```bash
+   pnpm install --frozen-lockfile
    pnpm run dev:demo
    ```
 
 3. Open the address printed when the demo is ready. Sign in with the development email and
-   password printed alongside it. The demo company opens automatically.
+   password printed alongside it. The demo company opens automatically. If **How CapacityLens
+   works** appears, select **Got it** to continue.
 
 No setup link or `.env` file is needed. The command creates its disposable database locally.
 
@@ -49,28 +50,30 @@ identity is its Owner, so the same server permissions and password confirmations
 
 ![The Schedule view with people grouped by discipline, allocation bars, over-allocated days in red, utilisation percentages, a holiday block and placeholder rows](../screenshots/flows/schedule.jpg)
 
-## Try these first
+## Find capacity for Project Watchtower
+
+Suppose Project Watchtower needs another day of work. Start by checking who's already booked on
+the project, then compare how much time people have across all their work.
 
 <div class="steps">
 
-1. ![The open schedule filter row with person search on the left and the remaining controls grouped on the right](../screenshots/flows/schedule_filters_open.png)
+1. ![The open Schedule filter row with person search on the left and filter controls on the right](../screenshots/flows/schedule_filters_open.png)
 
-   **Open the filters.** Select **Show filters** at the far right of the Schedule toolbar.
+   On **Schedule**, select **Show filters**. Open **All projects** and choose
+   **Queen Consolidated / Project Watchtower**.
 
-2. ![The Schedule filtered to a project, with Clear Filters active in red](../screenshots/flows/schedule_filter_project.png)
+2. ![A project filter with Show unallocated selected and Diana Prince shown dimmed](../screenshots/flows/schedule_filter_unallocated.png)
 
-   **Filter to a project.** Open **All projects** and choose one. **Clear Filters** turns red
-   while the view is narrowed.
+   Turn on **Show unallocated** to bring back people with no Watchtower bookings in view. Their
+   rows are dimmed and may still show bookings for other projects.
 
-3. ![A project filter with Show unallocated selected and Diana Prince shown dimmed](../screenshots/flows/schedule_filter_unallocated.png)
+3. Select **Clear Filters**, then open **Overview** from the sidebar and turn on
+   **Has availability**. Compare the free days across the displayed weeks to find someone with
+   enough time for the extra work.
 
-   **See who is free.** Select **Show unallocated**. People without work on that project return
-   as dimmed rows.
-
-4. **Move some work.** Select **Clear Filters**, then drag a booking to another week and watch the
-   [utilisation](/reference/glossary#utilisation) percentage update.
-
-5. **Zoom out.** Change **Weeks visible** from two weeks to four or six.
+4. To try editing the demo, return to **Schedule** and set **Weeks visible** to four weeks.
+   Drag an existing booking by the middle of its bar to a later day on the same row, then
+   select **Undo** to put it back.
 
 </div>
 

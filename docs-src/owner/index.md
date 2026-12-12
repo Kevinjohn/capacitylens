@@ -38,7 +38,7 @@ command printed; otherwise, whoever installed it sends it to you privately.
 
 4. ![Members list showing the new Admin's row with the Admin role](../screenshots/steps/owner_members_admin_row.png)
 
-   **Hand over.** Until they accept, the invitation waits under **Outstanding invites**. Once they
+   **Hand over.** Until they accept, the invitation waits under **Invitations**. Once they
    have chosen a password they are in, with no separate approval. Anyone who signs up without an
    invitation appears under **Waiting for approval** instead. When their row shows **Admin**, send
    them [Get the schedule ready](/admin/).

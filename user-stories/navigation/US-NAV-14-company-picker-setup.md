@@ -14,6 +14,8 @@ As an initial admitted person, I want to initialise the empty installation’s c
 
 ## Acceptance criteria
 
+The reminder below **Time zone** explains that neither calendar choice can be edited in Settings later. Both controls reference it.
+
 | Field          | Control    | Required/default/conditions                                                   |
 | -------------- | ---------- | ----------------------------------------------------------------------------- |
 | Company name   | Text input | Required, initially blank. Normalized on submit, up to 100 Unicode characters |

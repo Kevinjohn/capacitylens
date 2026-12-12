@@ -27,6 +27,8 @@ Book one piece of work to check everything is ready. You need a
    **Internal** or **No specific project**. Check the assignee, dates and status, then select
    **Save**. In **Days** or **Hours** mode, enter the amount as **Days of work** or **Hours / day**.
    In **Blocks** mode, choose the start date and duration in days; there is no hours amount.
+   When a new booking starts with one date and shows an **End** field, changing **Start Date**
+   also moves **End** until you set it yourself.
 
 </div>
 

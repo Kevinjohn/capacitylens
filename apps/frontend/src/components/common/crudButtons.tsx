@@ -36,7 +36,7 @@ export function EditButton({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       size="icon-sm"
       aria-label={label}
       title={label}
@@ -62,7 +62,8 @@ export function DeleteButton({
   return (
     <Button
       type="button"
-      variant="danger-soft"
+      variant="ghost"
+      className="text-danger hover:bg-danger-soft hover:text-danger-soft-ink"
       size="icon-sm"
       aria-label={label}
       title={label}

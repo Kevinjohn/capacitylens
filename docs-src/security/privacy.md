@@ -31,7 +31,7 @@ activity history. Disabling tracking clears the live confirmations. A membership
 clears its confirmation until the member signs in again. Older backups may still contain earlier values.
 
 **Invitations.** An unused invitation expires after seven days. An Owner or Admin can revoke a visible, unexpired link
-from **Outstanding invites**.
+from **Invitations**.
 Invitation links are stored only as digests and never shown in the app.
 
 **Audit log.** Transactional audit rows record who changed which record and which fields, not the

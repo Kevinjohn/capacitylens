@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
@@ -9,22 +8,11 @@ import { InviteMemberPanel } from './InviteMemberPanel'
 import type { InvitationListState } from './useInvitationList'
 
 type InvitePanelProps = React.ComponentProps<typeof InviteMemberPanel>
-type DialogProps = 'inviteDialogOpen' | 'openInviteDialog' | 'closeInviteDialog'
 
-function InvitePanelHarness(props: Omit<InvitePanelProps, DialogProps>) {
-  const [open, setOpen] = useState(false)
-  return (
-    <InviteMemberPanel
-      {...props}
-      inviteDialogOpen={open}
-      openInviteDialog={() => setOpen(true)}
-      closeInviteDialog={() => setOpen(false)}
-    />
-  )
-}
-
-function renderInvite(overrides: Partial<Omit<InvitePanelProps, DialogProps>> = {}) {
-  const props: Omit<InvitePanelProps, DialogProps> = {
+function renderInvite(overrides: Partial<InvitePanelProps> = {}) {
+  const props: InvitePanelProps = {
+    inviteDialogOpen: false,
+    closeInviteDialog: vi.fn(),
     busy: false,
     inviteRole: 'editor' satisfies InvitationRole,
     setInviteRole: vi.fn(),
@@ -42,7 +30,7 @@ function renderInvite(overrides: Partial<Omit<InvitePanelProps, DialogProps>> = 
     roleOptions: [{ value: 'editor' satisfies Role, label: 'Editor' }],
     ...overrides,
   }
-  render(<InvitePanelHarness {...props} />)
+  render(<InviteMemberPanel {...props} />)
   return props
 }
 
@@ -75,13 +63,8 @@ const invitation = (overrides: Partial<TeamInvitation>): TeamInvitation => ({
 })
 
 describe('InviteMemberPanel creation guidance', () => {
-  it('keeps the invite form closed until the primary invite button is activated', async () => {
-    const user = userEvent.setup()
-    renderInvite()
-
-    expect(screen.queryByTestId('invite-preauth')).not.toBeInTheDocument()
-    expect(screen.queryByText(/emails each invitation/)).not.toBeInTheDocument()
-    await user.click(screen.getByTestId('invite-open'))
+  it('places creation guidance inside the invite dialog', () => {
+    renderInvite({ inviteDialogOpen: true })
 
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveAccessibleName('Invite someone')
@@ -92,8 +75,7 @@ describe('InviteMemberPanel creation guidance', () => {
   })
 
   it('requires a plain Email field', () => {
-    renderInvite()
-    fireEvent.click(screen.getByTestId('invite-open'))
+    renderInvite({ inviteDialogOpen: true })
 
     expect(screen.getByLabelText('Email')).toBe(screen.getByTestId('invite-preauth'))
     expect(screen.getByTestId('invite-preauth')).toHaveAttribute('aria-required', 'true')
@@ -101,21 +83,41 @@ describe('InviteMemberPanel creation guidance', () => {
   })
 
   it('associates only the conditional error with Email', () => {
-    renderInvite({ error: 'Enter a valid email address.', errorField: 'invite' })
-    fireEvent.click(screen.getByTestId('invite-open'))
+    renderInvite({
+      inviteDialogOpen: true,
+      error: 'Enter a valid email address.',
+      errorField: 'invite',
+    })
 
     expect(screen.getByTestId('invite-preauth')).toHaveAttribute('aria-describedby', 'invite-error')
   })
 })
 
 describe('InviteMemberPanel outstanding invites', () => {
-  it('renders pending invites in their own bordered section outside the invite dialog', () => {
+  it('shows outstanding invitations outside the invite dialog', () => {
     renderInvite({ invitations: listOf([invitation({})]) })
 
-    const section = screen.getByTestId('outstanding-invites')
-    expect(section).toHaveTextContent('Outstanding invites')
-    expect(within(section).getByRole('table').parentElement).toHaveClass('border')
+    const section = screen.getByRole('region', { name: 'Invitations' })
+    expect(within(section).getByRole('heading', { name: 'Invitations' })).toBeVisible()
+    expect(within(section).getByRole('table', { name: 'Outstanding invites' })).toBeVisible()
     expect(screen.queryByTestId('invite-preauth')).not.toBeInTheDocument()
+  })
+
+  it('shows that the initial invitation read is in progress', () => {
+    renderInvite({ invitations: listOf([], { data: undefined }) })
+
+    const section = screen.getByRole('region', { name: 'Invitations' })
+    expect(section).toHaveAttribute('aria-busy', 'true')
+    expect(within(section).getByText('Loading invitations…')).toBeVisible()
+    expect(within(section).queryByText('No outstanding invitations.')).not.toBeInTheDocument()
+  })
+
+  it('shows an empty message when there are no outstanding invitations', () => {
+    renderInvite({ invitations: listOf([]) })
+
+    const section = screen.getByRole('region', { name: 'Invitations' })
+    expect(within(section).getByText('No outstanding invitations.')).toBeVisible()
+    expect(within(section).queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
   it('keeps the order the server sent and offers resend and revoke only while live', () => {
@@ -147,6 +149,12 @@ describe('InviteMemberPanel outstanding invites', () => {
     expect(rows[1]).toHaveTextContent(/expired/i)
     expect(within(table).getAllByTestId('invite-resend')).toHaveLength(2)
     expect(rows[1]?.querySelector('[data-testid="invite-resend"]')).toBeNull()
+    expect(
+      within(table).getByRole('button', { name: 'Revoke the invitation to same@example.com' })
+    ).toBeVisible()
+    expect(
+      within(table).getByRole('button', { name: 'Revoke the invitation to viewer@example.com' })
+    ).toBeVisible()
     expect(within(table).getAllByTestId('invite-revoke')).toHaveLength(2)
   })
 

@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button'
 import { FieldError, FieldSet } from '@/components/ui/field'
 import type { InvitationListState } from './useInvitationList'
 import { useShownUntilSettled } from './useShownUntilSettled'
+import { TeamSection } from './TeamSection'
+import { TeamTable } from './TeamTable'
 
 type InviteMemberPanelProps = {
   busy: boolean
@@ -27,7 +29,6 @@ type InviteMemberPanelProps = {
   errorId: string
   clear(): void
   inviteDialogOpen: boolean
-  openInviteDialog(): void
   closeInviteDialog(): void
   submitInvite(): Promise<void>
   /** The open invitations: the page shown, its search and its controls. */
@@ -40,13 +41,35 @@ type InviteMemberPanelProps = {
 
 /** Emails an account invitation with a permitted role, and lists the pending ones. */
 export function InviteMemberPanel(props: InviteMemberPanelProps) {
+  const searchRef = useRef<HTMLInputElement>(null)
+  const list = props.invitations
+  const loading = list.data === undefined && list.error === null
+  // While a read is pending, the total shown still belongs to the previous query.
+  const showOutstanding = useShownUntilSettled(
+    (list.data?.page.total ?? 0) > 0 ||
+      list.query.search !== '' ||
+      list.searchInput !== '' ||
+      list.error !== null,
+    list.showingPreviousPage
+  )
   return (
-    <section
-      data-testid="invites-section"
-      aria-busy={props.busy || props.invitations.showingPreviousPage}
-      className="flex flex-col gap-4"
+    <TeamSection
+      title={m.settings_invites_heading()}
+      testId="invites-section"
+      busy={props.busy || loading || list.showingPreviousPage}
+      actions={
+        showOutstanding && (
+          <ListSearchInput
+            value={list.searchInput}
+            onValueChange={list.setSearchInput}
+            label={m.settings_invites_search_label()}
+            placeholder={m.settings_invites_search_placeholder()}
+            inputRef={searchRef}
+            className="max-w-none sm:w-56"
+          />
+        )
+      }
     >
-      <InviteHeader onOpen={props.openInviteDialog} />
       {props.inviteDialogOpen && (
         <FormDialog
           title={m.settings_invite_heading()}
@@ -67,27 +90,25 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
           <InviteForm {...props} />
         </FormDialog>
       )}
-      {!props.inviteDialogOpen && props.errorField === 'invite' && (
-        <FieldError id={props.errorId} role="alert">
-          {props.error}
-        </FieldError>
+      <ListResultsStatus>{describeInvitationResults(list)}</ListResultsStatus>
+      {loading && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {m.settings_invites_loading()}
+        </p>
       )}
-      <ListResultsStatus>{describeInvitationResults(props.invitations)}</ListResultsStatus>
-      <OutstandingInvites {...props} />
-    </section>
-  )
-}
-
-function InviteHeader({ onOpen }: { onOpen: () => void }) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">{m.settings_invite_heading()}</h2>
-      </div>
-      <Button type="button" data-testid="invite-open" onClick={onOpen}>
-        {m.settings_invite_open()}
-      </Button>
-    </header>
+      {showOutstanding && (
+        <OutstandingInvites
+          {...props}
+          clearSearch={() => {
+            list.clearSearch()
+            searchRef.current?.focus()
+          }}
+        />
+      )}
+      {!loading && !showOutstanding && (
+        <p className="text-sm text-muted-foreground">{m.settings_invites_empty()}</p>
+      )}
+    </TeamSection>
   )
 }
 
@@ -145,7 +166,9 @@ function InviteForm(
         placeholder={m.settings_invite_preauth_placeholder()}
         testId="invite-preauth"
       />
-      <FieldError id={errorId}>{errorField === 'invite' ? error : null}</FieldError>
+      <FieldError id={errorId}>
+        {errorField === 'invite' || errorField === 'invite-form' ? error : null}
+      </FieldError>
     </FieldSet>
   )
 }
@@ -176,37 +199,10 @@ type OutstandingInvitesProps = Pick<
   'invitations' | 'renderedAt' | 'busy' | 'revokeInvite' | 'resendInvite'
 >
 
-/**
- * The open invitations with their own search and page footer. Hidden while there are none and no
- * search, so clearing a search never removes the field that holds focus.
- */
-function OutstandingInvites(props: OutstandingInvitesProps) {
-  const searchRef = useRef<HTMLInputElement>(null)
+function OutstandingInvites(props: OutstandingInvitesProps & { clearSearch(): void }) {
   const list = props.invitations
-  // While a read is pending the total shown is the previous query's, so the list keeps whether it
-  // was shown until the read lands.
-  const shown = useShownUntilSettled(
-    (list.data?.page.total ?? 0) > 0 ||
-      list.query.search !== '' ||
-      list.searchInput !== '' ||
-      list.error !== null,
-    list.showingPreviousPage
-  )
-  if (!shown) return null
   return (
-    <section data-testid="outstanding-invites" className="flex flex-col gap-2">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-ink">
-          {m.settings_invites_outstanding_heading()}
-        </h3>
-        <ListSearchInput
-          value={list.searchInput}
-          onValueChange={list.setSearchInput}
-          label={m.settings_invites_search_label()}
-          placeholder={m.settings_invites_search_placeholder()}
-          inputRef={searchRef}
-        />
-      </header>
+    <div data-testid="outstanding-invites" className="flex flex-col gap-3">
       {/* A failed read keeps the rows it last read. */}
       {list.error !== null && (
         <div className="flex flex-col items-start gap-2">
@@ -216,14 +212,8 @@ function OutstandingInvites(props: OutstandingInvitesProps) {
           </Button>
         </div>
       )}
-      <InvitationRows
-        {...props}
-        clearSearch={() => {
-          list.clearSearch()
-          searchRef.current?.focus()
-        }}
-      />
-    </section>
+      <InvitationRows {...props} />
+    </div>
   )
 }
 
@@ -250,73 +240,63 @@ function InvitationRows({
   if (rows.length === 0) return null
   return (
     <>
-      <div className="overflow-x-auto rounded-md border bg-card">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs font-medium text-muted-foreground">
-              <th scope="col" className="py-2 px-4 font-medium">
-                {m.settings_member_col_email()}
-              </th>
-              <th scope="col" className="py-2 px-4 font-medium">
-                {m.settings_invite_role_label()}
-              </th>
-              <th scope="col" className="py-2 px-4 text-right font-medium">
-                {m.settings_member_col_actions()}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((invitation) => {
-              const expired = Date.parse(invitation.expiresAt) <= renderedAt
-              return (
-                <tr
-                  key={invitation.id}
-                  className="border-b last:border-b-0"
-                  data-testid="invite-row"
+      <TeamTable
+        title={m.settings_invites_outstanding_heading()}
+        columns={[
+          m.settings_member_col_email(),
+          m.settings_invite_role_label(),
+          m.settings_member_col_actions(),
+        ]}
+      >
+        {rows.map((invitation) => {
+          const expired = Date.parse(invitation.expiresAt) <= renderedAt
+          return (
+            <tr key={invitation.id} data-testid="invite-row">
+              <td className="max-w-52">
+                <span
+                  className="block font-medium wrap-anywhere text-ink"
+                  title={invitation.preauthEmail}
                 >
-                  <td className="max-w-52 py-2 px-4 text-xs text-muted-foreground">
-                    <span className="block truncate" title={invitation.preauthEmail}>
-                      {invitation.preauthEmail}
-                    </span>
-                    <span className="block">
-                      {resolveInvitationStatus(invitation, expired).replace(/^\s*·\s*/, '')}
-                    </span>
-                  </td>
-                  <td className="py-2 px-4">{resolveRoleLabel(invitation.role)}</td>
-                  <td className="py-2 px-4 text-right">
-                    {/* An expired invitation can only be replaced by a new one, so it offers no action. */}
-                    {!expired && (
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          data-testid="invite-resend"
-                          aria-label={m.settings_invite_resend_aria({
-                            email: invitation.preauthEmail,
-                          })}
-                          disabled={busy}
-                          onClick={() => void resendInvite(invitation)}
-                        >
-                          {m.settings_invite_resend()}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          data-testid="invite-revoke"
-                          disabled={busy}
-                          onClick={() => void revokeInvite(invitation.id)}
-                        >
-                          {m.settings_invite_revoke()}
-                        </Button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+                  {invitation.preauthEmail}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {resolveInvitationStatus(invitation, expired).replace(/^\s*·\s*/, '')}
+                </span>
+              </td>
+              <td>{resolveRoleLabel(invitation.role)}</td>
+              <td className="text-right">
+                {/* An expired invitation can only be replaced by a new one, so it offers no action. */}
+                {!expired && (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      data-testid="invite-resend"
+                      aria-label={m.settings_invite_resend_aria({
+                        email: invitation.preauthEmail,
+                      })}
+                      disabled={busy}
+                      onClick={() => void resendInvite(invitation)}
+                    >
+                      {m.settings_invite_resend()}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      data-testid="invite-revoke"
+                      aria-label={m.settings_invite_revoke_aria({ email: invitation.preauthEmail })}
+                      disabled={busy}
+                      onClick={() => void revokeInvite(invitation.id)}
+                    >
+                      {m.settings_invite_revoke()}
+                    </Button>
+                  </div>
+                )}
+              </td>
+            </tr>
+          )
+        })}
+      </TeamTable>
       <ListPagination
         currentPage={page.currentPage}
         total={page.total}

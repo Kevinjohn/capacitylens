@@ -161,7 +161,7 @@ describe('useMemberInvites', () => {
 
     expect(fail).toHaveBeenCalledWith(
       'invite',
-      'diana@example.com already has a pending invitation. Use Resend under Outstanding invites to send a new link.'
+      'diana@example.com already has a pending invitation. Use Resend under Invitations to send a new link.'
     )
     expect(reloadInvites).toHaveBeenCalledOnce()
     expect(reconcileUnknownMutation).not.toHaveBeenCalled()

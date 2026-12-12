@@ -14,8 +14,9 @@ As an Owner, Admin, or Editor, I want visible first-schedule milestones so that 
 
 ## Acceptance criteria
 
+- **Make a first booking** groups the person, activity and booking links. An Internal activity lets someone start without a client. **Set up client work** groups the client and project links.
 - The **Getting started** card uses five milestones from the company’s active records. Progress requires a real active person, a non-Internal client, an active project for such a client, an active activity with valid links and a valid booking assigned to an active person. Incomplete milestones link to Resources (**Add someone to the schedule**), Clients (**Add a client**), Projects (**Add a project to the client**), Activities (**Add an Activity**) and Schedule (**Schedule the first piece of work**). Completed milestones are shown as done.
-- **Hide checklist** and **Show checklist** collapse and expand the checklist detail while keeping its progress header. Schedule starts expanded, other pages start collapsed. Owners and Admins see **Dismiss**, which hides the card for everyone in the company; it always first asks **Do you really want to hide this forever?** (**Yes** / **No**). Once all five milestones are complete the card is not shown on any page; it can return if a completed milestone is undone and the company has never dismissed the card. Editors can use the card but have no **Dismiss**.
+- **Hide checklist** and **Show checklist** collapse and expand the checklist detail while keeping its progress header. Schedule starts expanded, other pages start collapsed. Owners and Admins see **Dismiss**, which hides the card for everyone in the company; it always first asks **Hide this checklist for everyone?** (**Yes** / **No**). Once all five milestones are complete the card is not shown on any page; it can return if a completed milestone is undone and the company has never dismissed the card. Editors can use the card but have no **Dismiss**.
 - **Retry** appears after a failed read. An initial failure can show 0/5 while no earlier data is available. **Show me around** starts the role-aware schedule tour when available. The [Help tour](US-NAV-16-help-and-role-tour.md) is also available independently of checklist progress.
 
 ## User flow
@@ -32,7 +33,7 @@ flowchart TD
   open -->|Read fails| retry["Progress can show 0/5 on initial failure. Select Retry"]
   retry --> open
   review --> dismiss["Owner/Admin chooses Dismiss"]
-  dismiss --> confirm{"Do you really want to hide this forever?"}
+  dismiss --> confirm{"Hide this checklist for everyone?"}
   confirm -->|No| review
   confirm -->|Yes, saved| hide["Hide the panel for the company"]
   confirm -->|Yes, save fails| fail["Show error; keep the panel"]

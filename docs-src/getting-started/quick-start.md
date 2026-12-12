@@ -37,13 +37,17 @@ Start with [Install CapacityLens](/self-hosting/install) to check host requireme
    select **Accept invitation**.
 
 2. **Create the company.** On **Set up your company**, enter **Company name**, choose **Week starts on** and **Time zone**, and select
-   **Create company**. Schedule opens with you as Owner; no server restart is needed.
+   **Create company**. Check both calendar choices first. You can’t edit them later in Settings. Schedule opens with you as Owner.
 
 </div>
 
 [Access your company](/owner/) covers first-company setup.
 
 ## Make the schedule yours
+
+To try a booking before adding a client, follow **Getting started → Make a first booking**.
+Add a person, create an **Internal** activity and book it on that person’s row.
+**Set up client work** covers the other two steps. You can add the client and project later.
 
 <div class="steps">
 

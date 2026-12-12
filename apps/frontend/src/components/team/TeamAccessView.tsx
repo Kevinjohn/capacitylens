@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
 import type { AccessGrant, Role } from '@capacitylens/shared/domain/access'
 import { useAuth } from '@/auth/authContext'
@@ -9,15 +9,10 @@ import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
 import { useStore } from '@/store/useStore'
 import { OwnershipTransferCard } from './OwnershipTransferCard'
 import { Badge } from '@/components/ui/badge'
-import { Check, ChevronDown, ChevronRight, X } from 'lucide-react'
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Check, ChevronDown, X } from 'lucide-react'
+import { ListPage } from '@/components/common/ui'
+import { Button } from '@/components/ui/button'
+import { TeamSection } from './TeamSection'
 import { m } from '@/i18n'
 
 interface PermissionRow {
@@ -25,7 +20,7 @@ interface PermissionRow {
   allowed: boolean
 }
 
-interface CurrentAccessCardProps {
+interface CurrentAccessSectionProps {
   accessLabel: string
   accessSummary: string
   effectiveRole: Role | null
@@ -53,17 +48,13 @@ function listPermissions(grant: AccessGrant): PermissionRow[] {
 
 function PermissionList({ grant }: { grant: AccessGrant }) {
   return (
-    <ul
-      id="access-permissions"
-      className="mt-3 grid gap-2 sm:grid-cols-2"
-      aria-label={m.access_permissions_label()}
-    >
+    <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2" aria-label={m.access_permissions_label()}>
       {listPermissions(grant).map((permission) => (
         <li key={permission.label} className="flex items-center gap-2 text-sm text-ink">
           {permission.allowed ? (
-            <Check className="text-brand" />
+            <Check aria-hidden="true" className="size-4 shrink-0 text-brand" />
           ) : (
-            <X className="text-muted-foreground" />
+            <X aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           )}
           <span className="sr-only">
             {permission.allowed ? m.access_cap_allowed() : m.access_cap_not_allowed()}
@@ -77,53 +68,47 @@ function PermissionList({ grant }: { grant: AccessGrant }) {
   )
 }
 
-function CurrentAccessCard({
+function CurrentAccessSection({
   accessLabel,
   accessSummary,
   effectiveRole,
   grant,
-}: CurrentAccessCardProps) {
+}: CurrentAccessSectionProps) {
   const [permissionsOpen, setPermissionsOpen] = useState(false)
-  let accessDetails = null
-
-  if (effectiveRole) {
-    // Collapse the permission reference by default so member administration remains easy to reach.
-    accessDetails = (
-      <>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 text-sm font-medium text-brand underline-offset-2 hover:underline"
-          aria-expanded={permissionsOpen}
-          aria-controls="access-permissions"
-          data-testid="permissions-toggle"
-          onClick={() => setPermissionsOpen((open) => !open)}
-        >
-          {permissionsOpen ? (
-            <ChevronDown data-icon="inline-start" />
-          ) : (
-            <ChevronRight data-icon="inline-start" />
-          )}
-          {permissionsOpen ? m.access_permissions_hide() : m.access_permissions_show()}
-        </button>
-        {permissionsOpen && <PermissionList grant={grant} />}
-      </>
-    )
-  }
-
+  const permissionsId = useId()
   const badgeVariant = effectiveRole === 'viewer' || !effectiveRole ? 'outline' : 'default'
   return (
-    <Card data-testid="current-access">
-      <CardHeader>
-        <CardTitle>
-          <h2>{m.access_current_heading()}</h2>
-        </CardTitle>
-        <CardDescription>{accessSummary}</CardDescription>
-        <CardAction>
-          <Badge variant={badgeVariant}>{accessLabel}</Badge>
-        </CardAction>
-      </CardHeader>
-      <CardContent>{accessDetails}</CardContent>
-    </Card>
+    <TeamSection
+      title={m.access_current_heading()}
+      description={accessSummary}
+      actions={<Badge variant={badgeVariant}>{accessLabel}</Badge>}
+      testId="current-access"
+    >
+      {effectiveRole && (
+        <div className="flex flex-col items-start gap-2">
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto px-0 py-0 has-[>svg]:px-0"
+            aria-expanded={permissionsOpen}
+            aria-controls={permissionsId}
+            data-testid="permissions-toggle"
+            onClick={() => setPermissionsOpen((open) => !open)}
+          >
+            {permissionsOpen ? m.access_permissions_hide() : m.access_permissions_show()}
+            <ChevronDown
+              data-icon="inline-end"
+              aria-hidden="true"
+              className={permissionsOpen ? 'rotate-180' : undefined}
+            />
+          </Button>
+          <div id={permissionsId} hidden={!permissionsOpen}>
+            {permissionsOpen && <PermissionList grant={grant} />}
+          </div>
+        </div>
+      )}
+    </TeamSection>
   )
 }
 
@@ -136,16 +121,12 @@ function AccessManagement({
   if (permissionStatus !== 'resolved') return null
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>{m.access_management_heading()}</h2>
-        </CardTitle>
-        <CardDescription>
-          {masqueradeActive ? m.access_management_masquerade() : m.access_management_restricted()}
-        </CardDescription>
-      </CardHeader>
-    </Card>
+    <TeamSection
+      title={m.access_management_heading()}
+      description={
+        masqueradeActive ? m.access_management_masquerade() : m.access_management_restricted()
+      }
+    />
   )
 }
 
@@ -172,35 +153,33 @@ export function TeamAccessView() {
     : resolveAccessSummary(accessCopyInput)
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-6">
-      <header>
-        <h1 className="text-xl font-semibold text-ink">{m.access_title()}</h1>
-      </header>
-
-      <CurrentAccessCard
-        accessLabel={accessLabel}
-        accessSummary={accessSummary}
-        effectiveRole={effectiveRole}
-        grant={grant}
-      />
-
-      {/* Resolve permission before mounting: lower roles must not issue privileged directory reads
-          merely by visiting this page. */}
-      <AccessManagement
-        masqueradeActive={masqueradeActive}
-        mayManage={mayManage}
-        permissionStatus={permissionStatus}
-      />
-
-      {!masqueradeActive && isOwnerOrAdmin(resolvedRole) && (
-        <AdmissionRequestsPanel
-          key={JSON.stringify([activeCompanyId, user?.id])}
-          companyId={activeCompanyId}
+    <ListPage title={m.access_title()} wide>
+      <div className="divide-y rounded-lg border bg-card">
+        <CurrentAccessSection
+          accessLabel={accessLabel}
+          accessSummary={accessSummary}
+          effectiveRole={effectiveRole}
+          grant={grant}
         />
-      )}
 
-      {/* Ownership changes remain an online action of the real Owner, never the masqueraded target. */}
-      {!masqueradeActive && mayTransferOwnership && <OwnershipTransferCard />}
-    </div>
+        {/* Resolve permission before mounting: lower roles must not issue privileged directory reads
+            merely by visiting this page. */}
+        <AccessManagement
+          masqueradeActive={masqueradeActive}
+          mayManage={mayManage}
+          permissionStatus={permissionStatus}
+        />
+
+        {!masqueradeActive && isOwnerOrAdmin(resolvedRole) && (
+          <AdmissionRequestsPanel
+            key={JSON.stringify([activeCompanyId, user?.id])}
+            companyId={activeCompanyId}
+          />
+        )}
+
+        {/* Ownership changes remain an online action of the real Owner, never the masqueraded target. */}
+        {!masqueradeActive && mayTransferOwnership && <OwnershipTransferCard />}
+      </div>
+    </ListPage>
   )
 }

@@ -76,7 +76,10 @@ function createSubmitInvite({
         }
         if (result.kind === 'unknown') {
           void reloadInvites()
-          await reconcileUnknownMutation(m.settings_members_unknown_invite_creation())
+          await reconcileUnknownMutation(
+            m.settings_members_unknown_invite_creation(),
+            'invite-form'
+          )
           return
         }
         if (result.kind === 'rejected') {
@@ -98,7 +101,8 @@ function createSubmitInvite({
         // Invitation creation may have committed despite a lost response, so reconcile before sending another.
         void reloadInvites()
         await reconcileUnknownMutation(
-          resolveInviteMutationError(m.settings_members_unknown_invite_creation(), e)
+          resolveInviteMutationError(m.settings_members_unknown_invite_creation(), e),
+          'invite-form'
         )
       }
     })

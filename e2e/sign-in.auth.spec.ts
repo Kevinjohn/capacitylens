@@ -107,20 +107,10 @@ test.describe('sign-in screen (password sign-in)', () => {
       await page.getByRole('link', { name: 'Account', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
       await expect(page.getByText(email, { exact: true })).toBeVisible()
-      await expect(page.getByRole('columnheader')).toHaveText([
-        'Avatar',
-        'Name',
-        'Email',
-        'Actions',
-      ])
-      const actions = page.getByTestId('account-identity-row').locator('td').nth(3)
-      await expect(actions.getByRole('button')).toHaveText([
-        'Edit name',
-        'Change password',
-        'Delete account',
-        'Sign out',
-      ])
-      await actions.getByRole('button', { name: 'Delete account' }).click()
+      const identity = page.getByRole('region', { name: 'Your identity' })
+      await expect(identity.getByRole('button', { name: 'Edit name' })).toBeVisible()
+      const security = page.getByRole('region', { name: 'Security' })
+      await security.getByRole('button', { name: 'Delete account' }).click()
       // This user owns the company, so the dialog asks for no password and points at the transfer.
       const deleteDialog = page.getByRole('dialog', { name: 'Delete account' })
       await expect(deleteDialog).toContainText(
@@ -136,7 +126,7 @@ test.describe('sign-in screen (password sign-in)', () => {
       )
       await deleteDialog.getByRole('button', { name: 'Cancel' }).click()
       await expect(deleteDialog).toHaveCount(0)
-      await actions.getByRole('button', { name: 'Change password' }).click()
+      await security.getByRole('button', { name: 'Change password' }).click()
       const passwordDialog = page.getByRole('dialog', { name: 'Change password' })
       await expect(passwordDialog.locator('[data-product-layout="label-control"]')).toHaveCount(3)
       await expect(passwordDialog.locator('[data-slot="dialog-footer"] button')).toHaveText([
@@ -177,7 +167,10 @@ test.describe('sign-in screen (password sign-in)', () => {
     await page.reload()
     await planningResponse
     await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
-    await page.getByTestId('account-identity-row').getByRole('button', { name: 'Sign out' }).click()
+    await page
+      .getByRole('region', { name: 'Security' })
+      .getByRole('button', { name: 'Sign out' })
+      .click()
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/account/')
 

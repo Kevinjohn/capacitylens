@@ -31,7 +31,7 @@ for a new one.
 ![Set up your company screen with Company name, Week starts on, Time zone and Create company](../screenshots/flows/company_first_run_setup.jpg)
 
 Enter **Company name**, choose whether the week starts on Monday or Sunday, and choose the company's
-time zone. Then select **Create company**. These calendar choices have no ordinary edit controls after setup. A
+time zone. The reminder below **Time zone** applies to both choices. Check them before you select **Create company** because you can’t change them in Settings later. A
 [full company import](/using/settings#beta-import-contract) replaces them with the values in the file. The form starts with Monday and `Etc/GMT` selected. Your company opens on
 Schedule, with you as Owner. The service keeps running throughout setup. If a save fails, the values
 stay in the form and the error explains what to do before trying again.

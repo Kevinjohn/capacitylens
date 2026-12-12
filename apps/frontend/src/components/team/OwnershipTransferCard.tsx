@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useOwnershipTransfer } from './useOwnershipTransfer'
 import type { OwnershipTransferViewModel } from './useOwnershipTransfer'
 import { PasswordConfirmationDialog } from '@/auth/PasswordConfirmationDialog'
+import { TeamSection } from './TeamSection'
 
 function TransferForm({
   viewModel,
@@ -137,24 +138,25 @@ export function OwnershipTransferCard() {
   if (!available) return null
 
   return (
-    <section
-      data-testid="ownership-transfer-card"
-      className="flex flex-wrap items-start justify-between gap-3"
+    <TeamSection
+      title={m.ownership_transfer_heading()}
+      description={m.ownership_transfer_intro()}
+      testId="ownership-transfer-card"
+      actions={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="ownership-transfer-open"
+          onClick={() => {
+            setDialog({ kind: 'picking', selected: '' })
+            void viewModel.refresh()
+          }}
+        >
+          {m.ownership_transfer_open()}
+        </Button>
+      }
     >
-      <div className="flex max-w-2xl flex-col gap-1">
-        <h2 className="font-semibold">{m.ownership_transfer_heading()}</h2>
-        <p className="text-sm text-muted-foreground">{m.ownership_transfer_intro()}</p>
-      </div>
-      <Button
-        type="button"
-        data-testid="ownership-transfer-open"
-        onClick={() => {
-          setDialog({ kind: 'picking', selected: '' })
-          void viewModel.refresh()
-        }}
-      >
-        {m.ownership_transfer_open()}
-      </Button>
       {dialog.kind === 'picking' && (
         <FormDialog
           title={m.ownership_transfer_heading()}
@@ -194,6 +196,6 @@ export function OwnershipTransferCard() {
           onCancel={() => setDialog({ kind: 'picking', selected: dialog.targetId })}
         />
       )}
-    </section>
+    </TeamSection>
   )
 }

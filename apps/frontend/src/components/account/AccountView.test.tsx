@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_NAME_LENGTH } from '@capacitylens/shared/lib/strings'
 import { AUTH_STATUS_QUERY_KEY } from '@/api/queryClient'
@@ -12,6 +12,7 @@ import type { AuthContextValue } from '@/auth/authContext'
 import { teamQueryKey } from '@/components/team/useTeamDirectory'
 import { useStore } from '@/store/useStore'
 import { createRequestLog } from '@/test/fetchRequests'
+import { createDeferred } from '@/test/createDeferred'
 
 vi.mock('@/components/settings/SecuritySection', () => ({
   SecuritySection: ({ activeDialog }: { activeDialog: string }) => (
@@ -26,6 +27,7 @@ vi.mock('@/components/settings/SecuritySection', () => ({
 }))
 
 import { AccountView } from './AccountView'
+import { EditDisplayNameDialog } from './EditDisplayNameDialog'
 import { makeTeamPageFields } from '@/test/teamPageFields'
 
 const signOut = vi.fn()
@@ -52,66 +54,47 @@ function createTestQueryClient() {
   return new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' } } })
 }
 
-function renderAccount(cache = createTestQueryClient()) {
+function renderAccount(cache = createTestQueryClient(), account = auth()) {
   const rendered = render(
     <QueryClientProvider client={cache}>
-      <AuthContext.Provider value={auth()}>
+      <AuthContext.Provider value={account}>
         <AccountView />
       </AuthContext.Provider>
-    </QueryClientProvider>
+    </QueryClientProvider>,
+    { reactStrictMode: true }
   )
   return { ...rendered, cache }
 }
 
 describe('AccountView', () => {
-  it('uses separate single-line table cells and reveals the full truncated email on focus', async () => {
+  it('groups the signed-in identity and security controls and reveals the full email on focus', async () => {
     const user = userEvent.setup()
-    renderAccount()
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Account' }).parentElement?.parentElement
-    ).toHaveClass('max-w-4xl')
-    const row = screen.getByTestId('account-identity-row')
-    expect(row).toHaveTextContent('Diana Prince')
-    expect(row.querySelectorAll('td')).toHaveLength(4)
-    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
-      'Avatar',
-      'Name',
-      'Email',
-      'Actions',
-    ])
-    expect(screen.getByRole('columnheader', { name: 'Avatar' }).firstElementChild).toHaveClass(
-      'sr-only'
-    )
-    expect(row.querySelectorAll('td')[0]).not.toHaveTextContent('Diana Prince')
-    expect(row.querySelectorAll('td')[1]).toHaveTextContent('Diana Prince')
-    expect(row.querySelectorAll('td')[3]).toContainElement(
-      screen.getByRole('button', { name: 'Change password' })
-    )
-    expect(row.querySelectorAll('td')[3]).toContainElement(
-      screen.getByRole('button', { name: 'Sign out' })
-    )
-    expect(screen.getByRole('table').parentElement).toHaveClass('overflow-x-auto')
-    expect(screen.getByRole('table')).toHaveClass('min-w-[47rem]')
-    expect(screen.getByRole('table').querySelector('colgroup')).not.toBeInTheDocument()
-    const email = screen.getByLabelText('diana@example.test')
-    expect(email).toHaveAttribute('tabindex', '0')
-    expect(email).toHaveClass('truncate')
+    const email = 'wonder-woman-of-themyscira@justice-league-of-america.example.test'
+    renderAccount(createTestQueryClient(), {
+      ...auth(),
+      user: { id: 'u1', name: 'Diana Prince', email },
+    })
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible()
+    const identity = within(screen.getByRole('region', { name: 'Your identity' }))
+    const security = within(screen.getByRole('region', { name: 'Security' }))
+    expect(identity.getByText('Diana Prince')).toBeVisible()
+    expect(identity.getByRole('button', { name: 'Edit name' })).toBeVisible()
+    expect(security.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    const emailTrigger = identity.getByLabelText(email)
+
     await user.tab()
-    expect(screen.getByRole('button', { name: 'About Your identity' })).toHaveFocus()
-    await user.tab()
-    expect(email).toHaveFocus()
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('diana@example.test')
-    expect(screen.queryByText('Signed in')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(emailTrigger).toHaveFocus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(email)
+    await user.click(security.getByRole('button', { name: 'Change password' }))
     expect(screen.getByText('Password dialog open')).toBeInTheDocument()
   })
 
-  it('opens the account deletion dialog from the identity row', () => {
+  it('opens the account deletion dialog from Security', () => {
     renderAccount()
-    const actions = screen.getByTestId('account-identity-row').querySelectorAll('td')[3]
-    const remove = screen.getByRole('button', { name: 'Delete account' })
-    expect(actions).toContainElement(remove)
-    fireEvent.click(remove)
+    const security = within(screen.getByRole('region', { name: 'Security' }))
+
+    fireEvent.click(security.getByRole('button', { name: 'Delete account' }))
     expect(screen.getByText('Delete dialog open')).toBeInTheDocument()
   })
 
@@ -139,20 +122,13 @@ describe('AccountView', () => {
     expect(request).toHaveBeenCalledTimes(2)
   })
 
-  it('shows email in its own cell when the displayed name falls back to email', () => {
-    render(
-      <QueryClientProvider client={createTestQueryClient()}>
-        <AuthContext.Provider
-          value={{ ...auth(), user: { id: 'u1', email: 'diana@example.test' } }}
-        >
-          <AccountView />
-        </AuthContext.Provider>
-      </QueryClientProvider>
-    )
-    const cells = screen.getByTestId('account-identity-row').querySelectorAll('td')
-    expect(cells[1]).toHaveTextContent('diana@example.test')
-    expect(cells[2]).toHaveTextContent('diana@example.test')
-    expect(screen.getByLabelText('diana@example.test')).toHaveClass('truncate')
+  it('shows the email once when the account has no display name', () => {
+    renderAccount(createTestQueryClient(), {
+      ...auth(),
+      user: { id: 'u1', email: 'diana@example.test' },
+    })
+    const identity = within(screen.getByRole('region', { name: 'Your identity' }))
+    expect(identity.getByText('diana@example.test', { exact: true })).toBeVisible()
   })
 
   it('edits the display name, patches auth cache, invalidates team cache, refreshes auth, closes the dialog, and shows a notice', async () => {
@@ -252,6 +228,7 @@ describe('AccountView', () => {
     await user.click(screen.getByRole('button', { name: 'Save name' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid name.')
+    expect(screen.getByRole('button', { name: 'Save name' })).toBeEnabled()
     expect(screen.getByRole('dialog', { name: 'Edit display name' })).toBeInTheDocument()
     expect(refreshAuth).not.toHaveBeenCalled()
     expect(cache.getQueryData<AuthStatusResult>(AUTH_STATUS_QUERY_KEY)).toMatchObject({
@@ -259,6 +236,37 @@ describe('AccountView', () => {
       user: { name: 'Diana Prince' },
     })
     expect(cache.getQueryState(teamKey)?.isInvalidated).toBe(false)
+  })
+
+  it('leaves close and notice alone when the dialog unmounts during the auth refresh', async () => {
+    const user = userEvent.setup()
+    const authRefresh = createDeferred()
+    const onUpdated = vi.fn(() => authRefresh.promise)
+    const onClose = vi.fn()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof globalThis.fetch>(async () =>
+        Response.json({ data: { ok: true, name: 'Wonder Woman', changed: true, emailed: true } })
+      )
+    )
+    const { unmount } = render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <EditDisplayNameDialog currentName="Diana Prince" onClose={onClose} onUpdated={onUpdated} />
+      </QueryClientProvider>,
+      { reactStrictMode: true }
+    )
+
+    fireEvent.change(screen.getByLabelText(/Display name/), {
+      target: { value: 'Wonder Woman' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
+
+    unmount()
+    await act(async () => authRefresh.resolve())
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(useStore.getState().notice).toBeNull()
   })
 
   it('closes on Escape without an unsaved-changes prompt after reverting back to the current name', async () => {

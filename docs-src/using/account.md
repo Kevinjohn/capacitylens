@@ -10,15 +10,17 @@ next: false
 Check who you're signed in as, edit your display name, change your password or delete your account. Every member can
 use it, including a Viewer.
 
-Open **Account** at the bottom of the left menu. It shows the identity you signed in with: avatar,
-name, email and the actions available to you. Hover over or focus a shortened email to read it in
-full. On a narrow screen, scroll the row sideways.
+![Account showing Your identity, Edit name and the three Security actions](../screenshots/flows/using_account_1.png)
+
+Open **Account** at the bottom of the left menu. **Your identity** shows your avatar, name and
+email. Hover over or focus a shortened email to read it in full. Find **Change password**,
+**Sign out** and **Delete account** under **Security**.
 
 Check **Team & access → Your access** for your role in the company.
 
 ## Edit your display name
 
-1. Select **Edit name**.
+1. In **Your identity**, select **Edit name**.
 2. Enter your new **Display name** and select **Save name**.
 
 The name must contain 1–100 Unicode code points. CapacityLens normalises Unicode and collapses repeated whitespace; it refuses empty names and unsupported characters rather than removing them. Ordinary punctuation and currency or math symbols are allowed.

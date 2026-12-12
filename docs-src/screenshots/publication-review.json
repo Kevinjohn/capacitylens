@@ -1,7 +1,7 @@
 [
   {
     "path": "docs-src/screenshots/flows/using_account_1.png",
-    "sha256": "e85371aa54d405aa80cca97859c10469891efaa71774857f17d62e6d2c480d27"
+    "sha256": "316e77c4cd77a084346cca9b5118587bb43a59d02a41871a9c781ec0ef6811ff"
   },
   {
     "path": "docs-src/screenshots/flows/account.jpg",
@@ -53,7 +53,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/getting_started_five_steps.png",
-    "sha256": "ad9c4864f47cc02ee98154a5a94e9685888d5d097393ef3afebf21f9290f63a5"
+    "sha256": "ef65396b18b5c1cb2dc7cf1362ec6a5badb6217949b0d23c0a11b81da853c6bf"
   },
   {
     "path": "docs-src/screenshots/flows/account_identity_current.jpg",
@@ -65,7 +65,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/viewer_access_current.jpg",
-    "sha256": "d56984ee8ce9d3caa721871d09debde976d7535c81675ff340448404c84173a8"
+    "sha256": "1ef42e152fad3f61b7b7ee757f5d3259cbfd252e0d90dde3f58c4e140cd08bab"
   },
   {
     "path": "docs-src/screenshots/flows/editor_access_current.jpg",
@@ -77,7 +77,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/owner_members_current.jpg",
-    "sha256": "3d3fe6b56850b1367530203f26f24694b5f829e0dc5817bd1a2be40a0060a85b"
+    "sha256": "a7ef9e2aa483f520b9799a5c4cac8f01809eaa939e3ee266a80c4a7d79efd2ef"
   },
   {
     "path": "docs-src/screenshots/flows/owner_transfer_nomination.jpg",
@@ -117,7 +117,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/invite_admin_role_form.jpg",
-    "sha256": "2197275983c6f4787129995c8b838638f43f36e4be5eaac13c12e8d186418874"
+    "sha256": "58bfa025ab09f1f56c2161dcd42c3b0b17724cf6f45bcf7dc020bb0f5b2f945f"
   },
   {
     "path": "docs-src/screenshots/flows/join_invitation_preview.jpg",
@@ -141,11 +141,11 @@
   },
   {
     "path": "docs-src/screenshots/steps/owner_invite_admin_dialog.png",
-    "sha256": "3de176b8dc25f2588efbf6697e84853c61f29622a025422a0121a5d4372d9233"
+    "sha256": "5683c9a5dbc109249024f063dbea222315d0b1255b72b539b450460786525de8"
   },
   {
     "path": "docs-src/screenshots/steps/owner_members_admin_row.png",
-    "sha256": "dff94e38cf6426a70a105f210ce31b7d9f1a9d0aff3aefe5bd896c8d8581939d"
+    "sha256": "260a7af030270c95a8fc66ad66271e9597113fd5c7dca2ebc39974f77eb6d62d"
   },
   {
     "path": "docs-src/screenshots/steps/admin_add_resource_working_days.png",
@@ -153,7 +153,7 @@
   },
   {
     "path": "docs-src/screenshots/steps/admin_invite_editor_dialog.png",
-    "sha256": "13902eec97f842b3ac9c0ef5bcd52ac23ab68c48779a66f1be16f985feb58ab3"
+    "sha256": "e34fe4e9fea77deec2c62828faed999db9a6e28ca869fbf5d1bf9106c2cfad19"
   },
   {
     "path": "docs-src/screenshots/steps/using_invitation_preview.png",
@@ -161,7 +161,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/company_first_run_setup.jpg",
-    "sha256": "5b5e34f057be1e695f5da615fa29fbf60282df276f89dbf5221c727e48ae3896"
+    "sha256": "5040f29a27971f5afb934fef685fe64dbe4e2c2e0a9eb2cb6596a79aeff2b3c4"
   },
   {
     "path": "docs-src/screenshots/flows/diagnostics.jpg",
@@ -238,5 +238,9 @@
   {
     "path": "docs-src/screenshots/flows/admin_company_settings_2.png",
     "sha256": "3a0534415a1ed2a63e31871adfa81e6adabfa2f18157d93337e994b56ac7ef70"
+  },
+  {
+    "path": "docs-src/screenshots/steps/owner_approve_admin.png",
+    "sha256": "54160f20bcc74de9a459188faa62d3e5b2322eb12831369af8be89d64ba4222c"
   }
 ]

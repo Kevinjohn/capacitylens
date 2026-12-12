@@ -42,7 +42,10 @@ export function createMemberAccessReconciliation({
   setNotice,
   reconcileDirectory,
 }: MemberAccessDependencies) {
-  const reconcileUnknownMutation = async (message: string): Promise<void> => {
+  const reconcileUnknownMutation = async (
+    message: string,
+    errorField: string | null = null
+  ): Promise<void> => {
     const companyId = requestCompanyId()
     if (!isActiveCompany(companyId)) return
     const reloadResult = await reloadAuthorizedDirectory({
@@ -54,7 +57,7 @@ export function createMemberAccessReconciliation({
     })
     if (reloadResult.kind !== 'failed' || !isActiveCompany(companyId)) return
     fail(
-      null,
+      errorField,
       m.settings_members_reconcile_reload_failed({
         message,
         error: resolveErrorMessage(reloadResult.error),

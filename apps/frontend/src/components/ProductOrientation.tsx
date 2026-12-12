@@ -37,23 +37,23 @@ export function ProductOrientation({
       className="border-b border-line bg-surface px-4 py-4 sm:px-6"
       data-testid="product-orientation"
     >
-      <div className="max-w-3xl">
+      <div className="flex items-center justify-between gap-4">
         <h2
           ref={headingRef}
           tabIndex={-1}
           id={headingId}
-          className="text-base font-semibold text-ink outline-none"
+          className="text-base font-semibold text-ink outline-none focus-visible:underline"
         >
           {m.product_orientation_heading({ app: APP_NAME })}
         </h2>
-        <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-          <p>{m.product_orientation_summary({ app: APP_NAME })}</p>
-          <p>{m.product_orientation_schedule()}</p>
-          <p>{m.product_orientation_boundary({ app: APP_NAME })}</p>
-        </div>
-        <Button className="mt-3" size="sm" onClick={onDismiss}>
+        <Button size="sm" onClick={onDismiss}>
           {m.product_orientation_dismiss()}
         </Button>
+      </div>
+      <div className="mt-2 grid gap-2 text-sm leading-5 text-muted-foreground lg:grid-cols-3 lg:gap-6">
+        <p>{m.product_orientation_summary()}</p>
+        <p>{m.product_orientation_schedule()}</p>
+        <p>{m.product_orientation_boundary()}</p>
       </div>
     </section>
   )

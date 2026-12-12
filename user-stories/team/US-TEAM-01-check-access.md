@@ -11,7 +11,7 @@ As a company member, I want to see my role and its permissions so that I underst
 ## Acceptance criteria
 
 - **Your access** shows the member’s role and a summary of what it allows. Owner and Admin can also see their role on their own **You** row in **Members**. The left menu has no company name or role label. **See all permissions** expands a list marking each capability with a check or cross and screen-reader text of **Allowed** or **Not allowed** (view the schedule, edit scheduling data, manage members and invites, see time-off notes, see private real names, transfer ownership); **Hide all permissions** collapses it.
-- Owners and Admins with management access can open member management. Other roles see who manages invitations and access. During **View as member**, the card shows the viewed role with the read-only grant and the management controls stay closed.
+- Owners and Admins with management access can open member management. Other roles see who manages invitations and access. During **View as member**, the section shows the viewed role with the read-only grant and the management controls stay closed.
 - Email confirmation, admission and joining can stop entry before the app opens. If the app opens without an active company, Team & access stays behind the company-recovery screen.
 
 ## User flow
@@ -34,10 +34,10 @@ flowchart TD
 flowchart TD
   route["Team & access renders TeamAccessView"] --> grant["Read resolved effective access grant, role and visibility flags"]
   grant -->|Waiting| pending["Defer permission and management controls"]
-  grant -->|Resolved| card["CurrentAccessCard renders effective role and summary"]
-  card -->|View as member| projected["Use target role and read-only summary; management is unavailable"]
-  card -->|See all permissions| list["PermissionList maps the grant to status icons and accessible text"]
-  list -->|Hide all permissions| card
+  grant -->|Resolved| accessSection["CurrentAccessSection renders effective role and summary"]
+  accessSection -->|View as member| projected["Use target role and read-only summary; management is unavailable"]
+  accessSection -->|See all permissions| list["PermissionList maps the grant to status icons and accessible text"]
+  list -->|Hide all permissions| accessSection
 ```
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L43) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L83) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L156) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L221) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L49) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L71) · [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L134) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L65) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)

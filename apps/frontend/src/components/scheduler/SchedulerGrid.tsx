@@ -99,7 +99,7 @@ function SchedulerEmptyRow({
       role="row"
       aria-rowindex={2}
       data-testid="scheduler-empty"
-      className="sticky left-0 z-[1] flex min-h-0 flex-1 items-center justify-center p-8"
+      className="sticky left-0 z-[1] flex flex-1 items-start justify-center p-4"
       style={{ width: timelineWidth || LAYOUT.leftColWidth }}
     >
       <div

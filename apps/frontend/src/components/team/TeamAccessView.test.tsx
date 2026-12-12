@@ -61,14 +61,19 @@ describe('TeamAccessView access presentation', () => {
   it('keeps the permission list collapsed until it is asked for', async () => {
     renderView({ role: 'viewer' })
     const toggle = screen.getByTestId('permissions-toggle')
+    const target = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    expect(target).toBeInTheDocument()
+    expect(target).not.toBeVisible()
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('View the schedule')).not.toBeInTheDocument()
 
     showPermissions()
     expect(screen.getByTestId('permissions-toggle')).toHaveAttribute('aria-expanded', 'true')
+    expect(target).toBeVisible()
     expect(screen.getByText('View the schedule')).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('permissions-toggle'))
+    expect(target).not.toBeVisible()
     expect(screen.queryByText('View the schedule')).not.toBeInTheDocument()
   })
 

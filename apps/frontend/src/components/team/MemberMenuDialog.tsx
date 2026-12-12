@@ -25,7 +25,7 @@ export function MemberMenuDialog({
     <>
       <Button
         size="icon-sm"
-        variant="outline"
+        variant="ghost"
         title={m.settings_member_settings_aria({ member: memberLabel })}
         aria-label={m.settings_member_settings_aria({ member: memberLabel })}
         data-testid="member-menu"

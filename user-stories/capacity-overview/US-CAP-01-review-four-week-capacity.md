@@ -20,6 +20,7 @@ As a company member, I want to compare available capacity across the selected we
 - **Has availability** keeps people with at least a quarter day free in any displayed period and placeholders with positive demand. **Totals** combines the precise hours of people who pass the filter, including people in collapsed groups, before formatting.
 - With disciplines enabled, people are grouped by discipline, and people without one appear under **Unassigned**; with disciplines off, people appear under **Overall**. Either fallback splits into **Studio** and **Supplementary** when an active Supplementary person exists. Each group heading collapses or expands its rows. When the table region is focused, Left and Right scroll it horizontally.
 - Active placeholders appear under **Unassigned demand** only when placeholders are enabled. External, archived and deleted resources are excluded.
+- In Ledger, **No capacity** distinguishes a week without working hours from one that is fully booked. Excess bookings remain visible. Totals replace the percentage with **No capacity** when there are no working hours. The legend follows the Totals and Tentative controls.
 - With Blocks scheduling input, the page shows **Overview needs measured capacity** instead of the table. The Overview toolbar remains available above the explanation.
 - Owners and Admins set Settings → **Overview access** to Admins, Admins & Editors or Everyone; the default is Admins. Owners and Admins always have access.
 
