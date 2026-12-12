@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { demoSeed, seed, seedForCurrentWeek } from './seed.js'
 import { findEasterSunday, findIndependenceDay, findThanksgiving } from './seed/annualClosures.js'
-import { addDaysISO, calculateDayIndex } from '../lib/dateMath.js'
+import { addDaysISO, calculateDayIndex, getWeekday } from '../lib/dateMath.js'
 import { buildCompanyExport, parseCompanyExport, serializeCompanyExport } from './companyExport.js'
 import { buildCapacityWindow, resolveUtilisationFromCapacity } from '../lib/capacity.js'
-import { resolveEffectiveWorkingWeek } from '../lib/workingWeek.js'
+import { isStartOnNonEffectiveWeekday, resolveEffectiveWorkingWeek } from '../lib/workingWeek.js'
 import { isPresetColor, NEUTRAL_COLOR } from '../lib/color.js'
 import { ALLOCATION_STATUSES, EMPLOYMENT_TYPES, TIME_OFF_TYPES } from '../types/entities.js'
 import type { AppData } from '../types/entities.js'
@@ -441,6 +441,102 @@ describe('runtime demo seed', () => {
       '2026-11-26',
       '2026-12-24',
     ])
+  })
+
+  it.each([
+    ['Christmas and New Year', '2026-12-13', 'cl-winter-shutdown'],
+    ['Easter', '2027-03-23', 'cl-easter'],
+    ['observed Independence Day', '2026-06-30', 'cl-independence-day'],
+    ['Thanksgiving', '2026-11-25', 'cl-thanksgiving'],
+  ])('leaves %s unbooked and keeps valid allocation starts', (_, reference, closureId) => {
+    const data = studio(seedForCurrentWeek(reference))
+    const company = only(data.companies, () => true)
+    const holiday = only(data.closures, (row) => row.id === closureId)
+    const resources = new Map(data.resources.map((row) => [row.id, row]))
+    expect(data.allocations.some((row) => row.endDate < holiday.startDate)).toBe(true)
+    expect(data.allocations.some((row) => row.startDate > holiday.endDate)).toBe(true)
+    expect(data.allocations).toEqual(studio(seedForCurrentWeek(reference)).allocations)
+    expect(new Set(data.allocations.map((row) => row.id)).size).toBe(data.allocations.length)
+    for (const row of data.allocations) {
+      expect(
+        data.closures.some(
+          (closure) => row.startDate <= closure.endDate && row.endDate >= closure.startDate
+        ),
+        row.id
+      ).toBe(false)
+      const resource = resources.get(row.resourceId)
+      if (!resource) throw new Error(`Missing demo resource for ${row.id}`)
+      const week = resolveEffectiveWorkingWeek(resource, company.workingDays ?? [])
+      expect(
+        isStartOnNonEffectiveWeekday(
+          week,
+          row.ignoreWorkingDays ?? false,
+          getWeekday(row.startDate)
+        ),
+        row.id
+      ).toBe(false)
+      if (resource.firstAvailableDate) {
+        expect(row.startDate >= resource.firstAvailableDate).toBe(true)
+      }
+      if (resource.lastAvailableDate) expect(row.endDate <= resource.lastAvailableDate).toBe(true)
+    }
+    const document = buildCompanyExport(data, { companyId: STUDIO, completeness: 'full' })
+    expect(() => parseCompanyExport(serializeCompanyExport(document))).not.toThrow()
+  })
+
+  it('resumes bookings after the shutdown and keeps real overload and time-off conflicts', () => {
+    const data = studio(seedForCurrentWeek('2026-12-13'))
+    const company = only(data.companies, () => true)
+    const booking = only(demoSeed().allocations, (row) => row.id === 'a-demo-kyle-rayner-1')
+    expect(data.allocations.filter((row) => row.id.startsWith(booking.id))).toEqual([
+      { ...booking, startDate: '2026-12-21', endDate: '2026-12-23' },
+      {
+        ...booking,
+        id: 'a-demo-kyle-rayner-1-after-2027-01-04',
+        startDate: '2027-01-04',
+        endDate: '2027-01-06',
+      },
+    ])
+    const standups = data.allocations.filter((row) => row.seriesId === 'series-queen-standup')
+    expect(standups.map((row) => row.startDate)).toContain('2026-12-21')
+    expect(standups.map((row) => row.startDate)).not.toContain('2026-12-28')
+    expect(standups.map((row) => row.startDate)).toContain('2027-01-04')
+    const capacity = (resourceId: string, start: string, end: string) => {
+      const resource = only(data.resources, (row) => row.id === resourceId)
+      return buildCapacityWindow({
+        resource,
+        allocations: data.allocations.filter((row) => row.resourceId === resourceId),
+        timeOff: data.timeOff,
+        effectiveWeek: resolveEffectiveWorkingWeek(resource, company.workingDays ?? []),
+        start,
+        end,
+        closures: data.closures,
+      })
+    }
+    for (const id of ['r-courtney-whitmore', 'r-ralph-dibny', 'r-alan-scott']) {
+      expect(
+        capacity(id, '2026-12-14', '2026-12-18').some((day) => day.over),
+        id
+      ).toBe(true)
+    }
+    expect(data.timeOff).toContainEqual(
+      expect.objectContaining({
+        resourceId: 'r-jessica-cruz',
+        type: 'sick',
+        startDate: '2026-12-08',
+        endDate: '2026-12-09',
+      })
+    )
+    expect(capacity('r-jessica-cruz', '2026-12-08', '2026-12-08')[0]).toMatchObject({
+      available: 0,
+      allocated: 6,
+      over: true,
+    })
+    for (const resource of data.resources.filter((row) => row.kind === 'person')) {
+      for (const day of capacity(resource.id, '2026-12-24', '2027-01-01')) {
+        expect(day, resource.id).toMatchObject({ available: 0, allocated: 0, over: false })
+      }
+    }
   })
 
   it('computes Easter, observed Independence Day and Thanksgiving for any year', () => {

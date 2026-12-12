@@ -8,6 +8,7 @@ import { createActivities } from './seed/activities.js'
 import { createAllocations } from './seed/allocations.js'
 import { createSchedule } from './seed/schedule.js'
 import { buildAnnualClosures } from './seed/annualClosures.js'
+import { leaveClosureGaps } from './seed/closureGaps.js'
 import { withDemoStudio } from './seed/demoStudio.js'
 
 // Fictional seed data spans two companies to exercise server isolation. The disposable demo
@@ -40,7 +41,7 @@ export function demoSeed(): AppData {
  * Keep `seed()` fixed for reproducible tests; disposable server demo entry points use this variant
  * so a new visitor never lands on an empty, expired schedule. Allocations, time off and
  * availability dates keep their place relative to the week; annual closures keep their real
- * calendar dates.
+ * calendar dates and leave gaps in the allocation schedule.
  *
  * @throws RangeError when the shifted schedule leaves the four-digit date range. */
 export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): AppData {
@@ -54,7 +55,7 @@ export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): A
   }
   const shiftOptional = (date: string | null) => (date === null ? null : shift(date))
   const data = demoSeed()
-  return {
+  const shifted = {
     ...data,
     resources: data.resources.map((row) => ({
       ...row,
@@ -73,4 +74,5 @@ export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): A
     })),
     closures: buildAnnualClosures(week),
   }
+  return { ...shifted, allocations: leaveClosureGaps(shifted) }
 }
