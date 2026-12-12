@@ -199,6 +199,64 @@ describe('demo studio', () => {
     )
   })
 
+  it('gives every studio project its client colour, one colour per client', () => {
+    const clients = demo.clients.filter((row) => !row.builtin)
+    expect(new Set(clients.map((row) => row.color)).size).toBe(clients.length)
+    for (const client of clients) expect(isPresetColor(client.color)).toBe(true)
+    for (const project of demo.projects) {
+      expect(project.color).toBe(only(clients, (row) => row.id === project.clientId).color)
+    }
+  })
+
+  it('books work in stints of three weeks at most, across several clients per discipline', () => {
+    for (const row of demo.allocations) {
+      expect(calculateDayIndex(row.endDate, row.startDate), row.id).toBeLessThan(21)
+    }
+    const projects = new Map(demo.projects.map((row) => [row.id, row]))
+    const activities = new Map(demo.activities.map((row) => [row.id, row]))
+    for (const discipline of demo.disciplines) {
+      const members = new Set(
+        people.filter((row) => row.disciplineId === discipline.id).map((row) => row.id)
+      )
+      const clientIds = demo.allocations
+        .filter((row) => members.has(row.resourceId))
+        .flatMap((row) => {
+          const projectId = row.projectId ?? activities.get(row.activityId)?.projectId
+          return projectId ? (projects.get(projectId)?.clientId ?? []) : []
+        })
+      expect(new Set(clientIds).size, discipline.name).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('splits every booked permanent person across more than one thread this week and next', () => {
+    const permanent = people.filter((row) => row.employmentType === 'permanent')
+    expect(permanent.length).toBeGreaterThan(20)
+    for (const person of permanent) {
+      const threads = demo.allocations
+        .filter(
+          (row) =>
+            row.resourceId === person.id &&
+            row.endDate >= '2026-06-01' &&
+            row.startDate <= '2026-06-12'
+        )
+        .map((row) => `${row.activityId} ${row.projectId ?? ''}`)
+      if (threads.length > 0) expect(new Set(threads).size, person.id).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('gives each project in delivery one project manager', () => {
+    const managers = new Map<string, Set<string>>()
+    for (const row of demo.allocations) {
+      if (row.activityId !== 't-delivery' || row.projectId === null) continue
+      managers.set(row.projectId, (managers.get(row.projectId) ?? new Set()).add(row.resourceId))
+    }
+    // The retainer is account-managed and the pitch is pre-sales; neither has a project manager.
+    expect([...managers.keys()].sort()).toEqual(
+      ['p-acme', 'p-brand', 'p-planet-web', 'p-queen-app', 'p-star-labs'].sort()
+    )
+    for (const [projectId, owners] of managers) expect(owners.size, projectId).toBe(1)
+  })
+
   it('books partner studios, every status and activity kind, a series, tasks and notes', () => {
     const activities = new Map(demo.activities.map((row) => [row.id, row]))
     for (const name of ['Justice Society', 'Doom Patrol']) {
