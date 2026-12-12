@@ -9,7 +9,7 @@ import { useDiagnosticsViewModel } from './useDiagnosticsViewModel'
 export function DiagnosticsView() {
   const { report, copyState, copyReport } = useDiagnosticsViewModel()
   return (
-    <ListPage title={m.diagnostics_title()}>
+    <ListPage wide={false} title={m.diagnostics_title()}>
       <div className="flex flex-col gap-6">
         <SettingsSection
           title={m.diagnostics_report_heading()}

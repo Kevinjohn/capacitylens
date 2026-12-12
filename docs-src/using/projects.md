@@ -15,7 +15,7 @@ Owner can add or change them.
 
 <span id="clients"></span>
 
-![Clients listed by name with colour swatches, a name search and page navigation](../screenshots/flows/using_clients_1.png)
+![Active clients listed by name with colour swatches, search and the Archived option](../screenshots/flows/using_clients_1.png)
 
 Open **Clients** to see them alphabetically. The built-in **Internal** client appears in the
 project form and Schedule's **Filter by client**. The filter matches Internal projects and
@@ -24,7 +24,7 @@ form hides the colour picker for Internal projects, which use neutral grey.
 
 ## Browse projects
 
-![Projects showing project names with their supporting client names, a name search and page navigation](../screenshots/flows/using_projects_1.png)
+![Active projects ordered by client with supporting client names, search and the Archived option](../screenshots/flows/using_projects_1.png)
 
 Open **Projects** to see them sorted by client, then by project, with the client in grey beside
 each name.
@@ -40,8 +40,6 @@ See [Filter and search](/using/read-the-schedule#filtering-and-searching).
 
 1. Open **Clients**, select **Add client** and give it a name and colour.
 2. Open **Projects**, select **Add project** and choose its client. Every project needs one.
-
-![The Projects page ordered by client then project, with project names first, client names in grey, an Add project button and page navigation](../screenshots/flows/projects_by_client.jpg)
 
 ## Hide a client or project name
 
@@ -59,9 +57,9 @@ Archiving a client hides its projects and their bookings. Archiving a project hi
 including All projects bookings attributed to it. A notice after archiving a project shows how
 many phases or bookings were newly hidden, when there are any.
 
-Owners and Admins see the full inactive-data view. Editors can restore eligible archived clients
-and projects from the inline archive, which shows the identity details needed to choose the record.
-Select **Restore** on the archived item. Descendants and bookings return when their own status and
+Editors, Admins and Owners can select **Archived** on **Clients** or **Projects** when there are
+records to recover. Select **Restore** on the archived item. Select **View archived parent** if a
+row needs its parent restored first. Descendants and bookings return when their own status and
 other dependencies allow it. Records independently archived or deleted stay inactive, and any
 previous anonymisation remains in effect.
 

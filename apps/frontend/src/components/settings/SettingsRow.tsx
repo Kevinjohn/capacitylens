@@ -36,7 +36,7 @@ export function SettingsRow({
       tabIndex={id ? -1 : undefined}
       data-testid={testId}
       data-slot="settings-row"
-      className="min-w-0 scroll-mt-4 px-4 py-4 sm:px-6"
+      className="min-w-0 scroll-mt-4 py-3"
     >
       <div
         className={cn('grid min-w-0 gap-3', {
@@ -45,7 +45,12 @@ export function SettingsRow({
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className={cn('min-w-0 flex-1 text-sm font-medium', { 'text-danger': danger })}>
+            <h3
+              className={cn('min-w-0 text-sm font-medium', {
+                'flex-1': collapsible,
+                'text-danger-soft-ink': danger,
+              })}
+            >
               {titleContent}
             </h3>
             <SectionHelp title={title}>{help}</SectionHelp>

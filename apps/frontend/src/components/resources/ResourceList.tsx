@@ -3,7 +3,6 @@ import type { Resource, ResourceKind } from '@capacitylens/shared/types/entities
 import { m } from '@/i18n'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { resolveResourceDisplayName } from '@/lib/metadata'
-import { ListPage } from '@/components/common/ui'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ExternalForm } from '@/components/external/ExternalForm'
 import { ResourceForm } from './ResourceForm'
@@ -27,7 +26,8 @@ export function ResourceList() {
   const confirm = (resource: Resource) => setDialog({ kind: 'confirming', resource })
   const close = () => setDialog((current) => (current === dialog ? { kind: 'idle' } : current))
   return (
-    <ListPage
+    <ArchivedEntitySection
+      entity="resources"
       title={m.list_resources_title()}
       addLabel={m.list_resources_add()}
       onAdd={() => create('person')}
@@ -41,7 +41,6 @@ export function ResourceList() {
         onEditExternal={edit}
         onRequestExternalArchive={confirm}
       />
-      <ArchivedEntitySection entity="resources" />
       {dialog.kind === 'creating' &&
         (dialog.resourceKind === 'external' ? (
           <ExternalForm onClose={close} />
@@ -70,6 +69,6 @@ export function ResourceList() {
           onClose={close}
         />
       )}
-    </ListPage>
+    </ArchivedEntitySection>
   )
 }

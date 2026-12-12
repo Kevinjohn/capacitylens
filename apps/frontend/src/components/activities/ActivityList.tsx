@@ -1,6 +1,7 @@
+import { SectionLinks } from '@/components/common/SectionLinks'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
-import { EmptyState, ListPage } from '@/components/common/ui'
+import { EmptyState } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
@@ -45,8 +46,10 @@ function ActivityRows({
 }: ActivityRowsProps) {
   return (
     <EntityRows
+      removal="archive"
       rows={rows}
       rowTestId="activity-row"
+      embedded={testid === undefined}
       {...(testid === undefined ? {} : { groupTestId: testid })}
       rowProps={(activity) => {
         const selected = activity.id === selectedActivityId
@@ -194,14 +197,21 @@ function ProjectActivityGroups({
   renderRows: RenderRows
 }) {
   return (
-    <div data-testid="project-specific-activities" className="space-y-6">
+    <div data-testid="project-specific-activities" className="divide-y rounded-lg border bg-card">
       {clients.map((client) => (
-        <section key={client.key} className="space-y-3">
-          <h3 className="text-base font-semibold">{client.name}</h3>
-          <div className="space-y-4">
+        <section key={client.key}>
+          <h3 className="bg-muted/50 px-3 py-2 text-sm font-semibold wrap-anywhere">
+            {client.name}
+          </h3>
+          <div className="divide-y">
             {client.projects.map((project) => (
-              <section key={project.key} className="space-y-2">
-                <h4 className="text-sm font-medium text-muted-foreground">{project.name}</h4>
+              <section
+                key={project.key}
+                className="grid items-start sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+              >
+                <h4 className="px-3 pt-2.5 text-sm font-medium wrap-anywhere sm:pb-2.5">
+                  {project.name}
+                </h4>
                 {renderRows(project.activities)}
               </section>
             ))}
@@ -219,40 +229,51 @@ interface ActivitySectionsProps {
 }
 
 function ActivitySections({ model, selectedActivityId, renderRows }: ActivitySectionsProps) {
-  return model.kindOrder.map((kind, index) => {
-    const name = {
+  const sections = model.kindOrder.map((kind) => ({
+    kind,
+    id: `activities-${kind}`,
+    label: {
       internal: m.list_activities_internal_heading(),
       allProjects: m.list_activities_all_projects_heading(),
       project: m.list_activities_project_heading(),
-    }[kind]
-    const section = { name, selectedActivityId, renderRows }
-    return (
-      <Fragment key={kind}>
-        <div className={`mb-4 flex items-center justify-between${index > 0 ? ' mt-8' : ''}`}>
-          <h2 className="text-lg font-semibold">{name}</h2>
-        </div>
-        {kind === 'internal' && (
-          <ActivityBox
-            {...section}
-            rows={model.internal}
-            empty={m.list_activities_internal_empty()}
-            testid="internal-activities"
-            description={m.list_activities_empty_desc()}
-          />
-        )}
-        {kind === 'allProjects' && (
-          <ActivityBox
-            {...section}
-            rows={model.crossProject}
-            empty={m.list_activities_all_projects_empty()}
-            testid="cross-project-activities"
-            description={m.list_activities_all_projects_empty_desc()}
-          />
-        )}
-        {kind === 'project' && <ProjectActivities {...section} clients={model.clients} />}
-      </Fragment>
-    )
-  })
+    }[kind],
+  }))
+  return (
+    <>
+      <SectionLinks label={m.list_activities_sections()} sections={sections} />
+      {sections.map(({ kind, id, label: name }, index) => {
+        const section = { name, selectedActivityId, renderRows }
+        return (
+          <Fragment key={kind}>
+            <div className={`mb-3 flex items-center justify-between${index > 0 ? ' mt-6' : ''}`}>
+              <h2 id={id} tabIndex={-1} className="scroll-mt-4 text-base font-semibold">
+                {name}
+              </h2>
+            </div>
+            {kind === 'internal' && (
+              <ActivityBox
+                {...section}
+                rows={model.internal}
+                empty={m.list_activities_internal_empty()}
+                testid="internal-activities"
+                description={m.list_activities_empty_desc()}
+              />
+            )}
+            {kind === 'allProjects' && (
+              <ActivityBox
+                {...section}
+                rows={model.crossProject}
+                empty={m.list_activities_all_projects_empty()}
+                testid="cross-project-activities"
+                description={m.list_activities_all_projects_empty_desc()}
+              />
+            )}
+            {kind === 'project' && <ProjectActivities {...section} clients={model.clients} />}
+          </Fragment>
+        )
+      })}
+    </>
+  )
 }
 
 /** Lists scoped activities with selection and editing actions. */
@@ -306,14 +327,17 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
     )
 
   return (
-    <ListPage title={m.list_activities_title()} addLabel={m.list_activities_add()} onAdd={create}>
+    <ArchivedEntitySection
+      entity="activities"
+      title={m.list_activities_title()}
+      addLabel={m.list_activities_add()}
+      onAdd={create}
+    >
       <ActivitySections
         model={activityList}
         selectedActivityId={selectedActivityId}
         renderRows={renderRows}
       />
-
-      <ArchivedEntitySection entity="activities" />
 
       {dialog.kind === 'creating' && <ActivityForm onClose={close} />}
       {dialog.kind === 'editing' && (
@@ -330,6 +354,6 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
           onClose={close}
         />
       )}
-    </ListPage>
+    </ArchivedEntitySection>
   )
 }

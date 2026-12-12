@@ -35,7 +35,9 @@ function TestProviders({ children }: { children: ReactNode }) {
           signOut: async () => {},
         }}
       >
-        <OwnerPermissions>{children}</OwnerPermissions>
+        <OwnerPermissions>
+          <MemoryRouter>{children}</MemoryRouter>
+        </OwnerPermissions>
       </AuthContext.Provider>
     </QueryClientProvider>
   )
@@ -140,11 +142,7 @@ describe('ProjectList', () => {
     })
     const storedIds = useStore.getState().data.projects.map((project) => project.id)
 
-    render(
-      <MemoryRouter>
-        <ProjectList />
-      </MemoryRouter>
-    )
+    render(<ProjectList />)
 
     expect(
       screen
@@ -246,7 +244,7 @@ describe('ProjectList', () => {
     const dialog = screen.getByRole('alertdialog', { name: 'Archive project?' })
     expect(dialog).toBeInTheDocument()
     expect(dialog).toHaveTextContent(/Archive "Doomed Project"/)
-    expect(dialog).toHaveTextContent(/Archived projects/)
+    expect(dialog).toHaveTextContent(/selecting Archived on Projects/)
     expect(dialog).not.toHaveTextContent('also hid')
   })
 
@@ -327,6 +325,7 @@ describe('ProjectList', () => {
     expect(useStore.getState().data.projects[0]?.archivedAt).toBeTruthy()
     expect(useStore.getState().data.activities).toHaveLength(1)
     expect(screen.queryByTestId('project-row')).not.toBeInTheDocument()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-projects-section')).getByText('Doomed Project')
     ).toBeInTheDocument()
@@ -348,13 +347,10 @@ describe('ProjectList', () => {
       ),
     })
 
-    render(
-      <MemoryRouter>
-        <ProjectList />
-      </MemoryRouter>
-    )
+    render(<ProjectList />)
 
     expect(screen.queryByTestId('project-row')).not.toBeInTheDocument()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-projects-section')).getByText('Alpha Project')
     ).toBeInTheDocument()

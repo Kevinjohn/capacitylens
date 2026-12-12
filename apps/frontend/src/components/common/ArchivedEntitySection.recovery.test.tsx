@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { PermissionContext } from '@/auth/permissionContext'
+import { permissionValue } from '@/test/permissionGrants'
 import { MemoryRouter } from 'react-router'
 import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
-import { ArchiveRecoverySection } from './ArchivedEntitySection'
+import { ArchivedEntitySection } from './ArchivedEntitySection'
 const { recovery, restore } = vi.hoisted(() => ({ recovery: vi.fn(), restore: vi.fn() }))
 vi.mock('@/hooks/useArchiveRecovery', () => ({ useArchiveRecovery: recovery }))
 vi.mock('@/hooks/useLifecycleOperations', () => ({
@@ -24,9 +26,12 @@ describe('identity archive rows', () => {
   it('keeps direct restore and encoded parent navigation distinct', async () => {
     render(
       <MemoryRouter>
-        <ArchiveRecoverySection entity="projects" />
+        <PermissionContext.Provider value={permissionValue('editor', 'resolved')}>
+          <ArchivedEntitySection entity="projects" title="Projects" />
+        </PermissionContext.Provider>
       </MemoryRouter>
     )
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Archived' }))
     expect(screen.getByRole('link', { name: 'View archived parent' })).toHaveAttribute(
       'href',
       '/clients#archived-client%2Fone'
@@ -35,21 +40,58 @@ describe('identity archive rows', () => {
     expect(restore).toHaveBeenCalledWith('projects', 'project')
     expect(screen.queryByRole('button', { name: /Anonymise/ })).not.toBeInTheDocument()
   })
-  it('offers only the parent journey for an active inherited-hidden child', () => {
+  it('offers only the parent journey for an active inherited-hidden child', async () => {
     recovery.mockReturnValue({ data: { rows: [{ ...row, archived: false }] }, error: null })
     render(
       <MemoryRouter>
-        <ArchiveRecoverySection entity="projects" />
+        <PermissionContext.Provider value={permissionValue('editor', 'resolved')}>
+          <ArchivedEntitySection entity="projects" title="Projects" />
+        </PermissionContext.Provider>
       </MemoryRouter>
     )
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Archived' }))
     expect(screen.getByRole('link', { name: 'View archived parent' })).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument()
   })
+  it('opens on Active and keeps the current view across an archive refresh', async () => {
+    const user = userEvent.setup()
+    const content = () => (
+      <MemoryRouter>
+        <PermissionContext.Provider value={permissionValue('editor', 'resolved')}>
+          <ArchivedEntitySection entity="projects" title="Projects">
+            <p>Active projects</p>
+          </ArchivedEntitySection>
+        </PermissionContext.Provider>
+      </MemoryRouter>
+    )
+    const { rerender } = render(content())
+
+    expect(screen.getByRole('button', { name: 'Active' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('archived-row')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Archived' }))
+    expect(screen.getByRole('button', { name: 'Archived' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Active projects')).not.toBeVisible()
+    expect(screen.getByTestId('archived-row')).toBeVisible()
+
+    recovery.mockReturnValue({ data: null, error: null })
+    rerender(content())
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    expect(screen.queryByTestId('archived-row')).not.toBeInTheDocument()
+
+    recovery.mockReturnValue({ data: { companyId: 'a-studio', rows: [row] }, error: null })
+    rerender(content())
+    expect(screen.getByTestId('archived-row')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Active' }))
+    expect(screen.getByText('Active projects')).toBeVisible()
+  })
+
   it('surfaces failed reads instead of rendering an old list', () => {
     recovery.mockReturnValue({ data: { rows: [row] }, error: 'Archive recovery failed' })
     render(
       <MemoryRouter>
-        <ArchiveRecoverySection entity="projects" />
+        <PermissionContext.Provider value={permissionValue('editor', 'resolved')}>
+          <ArchivedEntitySection entity="projects" title="Projects" />
+        </PermissionContext.Provider>
       </MemoryRouter>
     )
     expect(screen.getByRole('alert')).toHaveTextContent('Archive recovery failed')

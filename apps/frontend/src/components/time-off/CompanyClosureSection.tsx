@@ -32,6 +32,7 @@ function ClosureItems({ closures, onEdit, onDelete }: ClosureItemsProps) {
   })
   return (
     <EntityRows
+      removal="delete"
       rows={closures}
       rowTestId="company-closure-row"
       renderContent={(closure) => (
@@ -67,8 +68,8 @@ export function CompanyClosureSection() {
 
   return (
     <section aria-labelledby="company-closures-heading" data-testid="company-closures-section">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 id="company-closures-heading" className="text-base font-semibold">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="company-closures-heading" tabIndex={-1} className="text-base font-semibold">
           {m.list_closures_title()}
         </h2>
         <AddButton label={m.list_closures_add()} onClick={create} />

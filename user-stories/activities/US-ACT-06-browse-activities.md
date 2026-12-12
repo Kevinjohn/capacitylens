@@ -16,6 +16,8 @@ As a company member, I want to browse the activity catalogue by work kind and pr
 
 ## Acceptance criteria
 
+- The three section links move keyboard focus to the selected heading while keeping the other lists and searches in place.
+
 - **Internal activities**, **All-projects activities** and **Project-specific activities** appear in that order. Internal and all-projects lists sort by name with stable IDs breaking ties. Project-specific activities group by displayed client name and then displayed project name, with activities sorted by name within a project; stable IDs break ties at each level. Unresolved references use **Unavailable client** or **Unavailable project**, after named groups at the corresponding level. Archived activities and work hidden by archived parents are excluded from the active list.
 - An empty section shows the matching **No internal activities yet.**, **No all-projects activities yet.** or **No project-specific activities yet.** message. With planning write access, **Add activity** opens the [create form](US-ACT-01-add-activity.md).
 - Each section pages on its own, 25 activities at a time, and shows a search above 10 activities. Search matches the activity name; Project-specific search also matches the client and project name. Search returns that section to page 1. A section with no search matches shows **Nothing matches** and **Clear search**, distinct from its empty-list state. Project-specific activities are paged one activity at a time, so a client or project continued on the next page repeats its headings there.

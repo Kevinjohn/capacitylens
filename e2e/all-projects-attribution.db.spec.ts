@@ -192,6 +192,7 @@ test(
       .getByRole('alertdialog', { name: 'Archive project?' })
       .getByRole('button', { name: 'Archive', exact: true })
       .click()
+    await page.getByRole('button', { name: 'Archived', exact: true }).click()
     await page
       .getByTestId('archived-projects-section')
       .getByTestId('archived-row')

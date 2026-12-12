@@ -17,7 +17,7 @@ export function TeamTable({
     <div className="overflow-x-auto border-y focus-visible:outline-ring">
       <table className="w-full text-sm" data-testid={testId}>
         <caption className="sr-only">{title}</caption>
-        <thead>
+        <thead className="max-md:sr-only">
           <tr className="border-b text-left text-xs text-muted-foreground">
             {columns.map((column, index) => (
               <th
@@ -32,7 +32,13 @@ export function TeamTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y [&>tr]:transition-colors [&>tr:focus-within]:bg-accent/30 [&>tr:hover]:bg-accent/30 [&_td]:px-3 [&_td]:py-2">
+        <tbody
+          className={cn(
+            'divide-y [&>tr]:transition-colors [&>tr:focus-within]:bg-accent/30 [&>tr:hover]:bg-accent/30 md:[&_td]:px-3 md:[&_td]:py-2',
+            'max-md:[&>tr]:grid max-md:[&>tr]:grid-cols-[minmax(0,1fr)_auto] max-md:[&>tr]:gap-x-2 max-md:[&>tr]:gap-y-1 max-md:[&>tr]:py-3',
+            'max-md:[&_td]:wrap-anywhere max-md:[&_td:last-child]:col-span-full max-md:[&_td:empty]:hidden'
+          )}
+        >
           {children}
         </tbody>
       </table>

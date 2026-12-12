@@ -193,6 +193,53 @@ describe('TeamAccessView member management', () => {
     }
   )
 
+  it('returns to Members when the selected panel becomes unavailable', () => {
+    const permission = permissionValue('admin', 'resolved')
+    function view(mayInvite: boolean) {
+      return (
+        <MemoryRouter>
+          <AuthContext.Provider value={auth()}>
+            <PermissionContext.Provider
+              value={{
+                ...permission,
+                grant: {
+                  ...permission.grant,
+                  permissions: permission.grant.permissions.filter(
+                    (key) => key !== 'invitations:manage' || mayInvite
+                  ),
+                },
+              }}
+            >
+              <TeamAccessView />
+            </PermissionContext.Provider>
+          </AuthContext.Provider>
+        </MemoryRouter>
+      )
+    }
+    const invitationButton = () => screen.queryByRole('button', { name: 'Invitations' })
+    const screenView = render(view(true))
+    const initialInvitations = screen.getByRole('button', { name: 'Invitations' })
+    initialInvitations.focus()
+    fireEvent.click(initialInvitations)
+    expect(initialInvitations).toHaveAttribute('aria-pressed', 'true')
+
+    screenView.rerender(view(false))
+    expect(invitationButton()).not.toBeInTheDocument()
+    const members = screen.getByRole('button', { name: 'Members' })
+    expect(members).toHaveAttribute('aria-pressed', 'true')
+    expect(members).toHaveFocus()
+
+    screenView.rerender(view(true))
+    expect(invitationButton()).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invitations' }))
+    const permissionToggle = screen.getByTestId('permissions-toggle')
+    permissionToggle.focus()
+    screenView.rerender(view(false))
+    expect(permissionToggle).toHaveFocus()
+    expect(members).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('unmounts member management while a membership recheck fails closed', () => {
     const view = renderView({ role: 'owner', status: 'resolved' })
     const controls = screen.getByTestId('member-management')
@@ -256,6 +303,7 @@ describe('TeamAccessView member management', () => {
       useStore.setState({ activeCompanyId: 'a-studio' })
       const view = renderView({ role: 'admin' })
       await screen.findByText(oldRequest.email)
+      fireEvent.click(screen.getByRole('button', { name: 'Waiting for approval' }))
       fireEvent.click(screen.getByTestId('admission-approve'))
       const listingCountBeforeContextChange = pendingReads()
       shown = successorRequest
@@ -276,7 +324,8 @@ describe('TeamAccessView member management', () => {
 
       await waitFor(() => expect(pendingReads()).toBe(listingCountBeforeContextChange + 1))
       const successorListingCount = listingCountBeforeContextChange + 1
-      expect(await screen.findByText(successorRequest.email)).toBeInTheDocument()
+      expect(await screen.findByText(successorRequest.email)).not.toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: 'Waiting for approval' }))
 
       await act(async () => {
         if (changedContext === 'user') {

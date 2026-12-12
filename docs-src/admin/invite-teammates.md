@@ -18,7 +18,7 @@ Admin can do this. An Editor or Viewer who opens **Team & access** sees their ow
 
 ![Invite someone dialog with Editor selected, an Email field and Create invite](../screenshots/steps/admin_invite_editor_dialog.png)
 
-1. Open **Team & access** and select **Invite someone** beside the **Members** search.
+1. Open **Team & access** and select **Invite someone** in **Members** or **Invitations**.
 2. Choose the **Role**. The dialog summarises the selected role. To inspect your own permissions,
    use **See all permissions** under **Your access**.
    [Roles and permissions](/getting-started/roles-and-permissions) compares the roles.
@@ -53,8 +53,8 @@ If an existing account is waiting for access, approve it under **Waiting for app
 ![Waiting for approval showing the email search, an Editor request under Asked for access and the Approve and Decline buttons](../screenshots/steps/owner_approve_admin.png)
 
 People you invite are approved when they accept. Someone who signed up without your invitation
-selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. An
-invited person can also wait there, with the role they were invited as, when the person who
+selects **Ask for access** and appears under **Waiting for approval** in **Team & access**. Select
+**Waiting for approval** to see those requests. An invited person can also wait there, with the role they were invited as, when the person who
 invited them can no longer approve them or the invitation came from your operator. Select
 **Approve** to let them in, or **Decline** to refuse. Approving makes them a member with their
 invited role, or Viewer, and they appear under **Members** straight away, so you can change their
@@ -72,7 +72,8 @@ can occupy a longer page.
 <span id="outstanding-invites"></span>
 <span id="pending-invites"></span>
 
-Under **Invitations**, the list shows open invitations by role and then email address.
+Select **Invitations** to see the list of open invitations, sorted by
+role and then email address.
 Its search finds invitations by email address whatever the case, and it shows 25 at a time; when
 there are more, use **Previous**, the page numbers and **Next** below the list. Select **Revoke**
 to cancel one or **Resend** to email a fresh link. A row that expires while the list is open shows as expired
@@ -87,8 +88,8 @@ accepted should sign in and [check their access](/sign-in/#when-you-see-a-limite
 <span id="managing-someone-who-already-joined"></span>
 
 Send new members [See your work](/using/). Members are listed by role, Owner first, then by name.
-Suspended members are listed apart, under **Suspended members**, which appears only while someone
-is suspended. Each list has its own search, which finds people by name or email address whatever
+Members opens on the active list. Select **Suspended** to see suspended members or **Active** to go
+back. The status switch appears when suspended memberships are available. Each list has its own search, which finds people by name or email address whatever
 the case, and shows 25 people at a time; when there are more, use **Previous**, the page
 numbers and **Next** below the list. Each row offers the actions you may take on that member;
 nobody can change the Owner or their own membership:
@@ -106,9 +107,9 @@ they should contact the installer.
 ## Stop access
 
 Select **Suspend** in **More actions**. It signs them out on every device at once and keeps their
-role and history. They move to **Suspended members** and cannot rejoin on
-their own; **Restore membership** brings them back with the same role. You cannot suspend yourself
-or the Owner.
+role and history. Select **Suspended** in **Members** to find them. In their **More actions** menu,
+select **Restore membership** to bring them back with the same role. They cannot restore themselves,
+and you cannot suspend yourself or the Owner.
 
 To end a member's sessions without changing their access, select **Sign out everywhere** in
 **More actions** and confirm. Every browser they are signed in on asks them to sign in again on

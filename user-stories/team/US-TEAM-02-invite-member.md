@@ -15,7 +15,7 @@ As an Owner or Admin, I want to email a teammate an invitation with a role so th
 | Role  | Select      | Required. Initially **Editor**. Options are **Admin**, **Editor** and **Viewer**. The selection persists while the section stays mounted. |
 | Email | Email input | Required, initially blank. Valid nonempty address, maximum 254 UTF-8 bytes. The server trims and lowercases it.                           |
 
-- The **Invite someone** button appears next to the **Members** search. The **Invitations** section lists outstanding invitations and has its own search. The invitation dialog explains email delivery and approval.
+- The **Invite someone** button appears in both **Members** and **Invitations**. Select **Invitations** to review and search outstanding invitations. The invitation dialog explains email delivery and approval.
 - **Create invite** emails a link that expires after seven days. The ordinary invite sends the bearer by email. Missing mail configuration prevents creation. If delivery fails after the invitation was saved, the page explains that it was saved but not emailed and it can be resent.
 - An existing account is refused. If the address already has a pending invitation, no new invitation is saved or emailed. The form points to **Resend** and refreshes the list. An unconfirmed creation shows a warning and reconciles the directory. Revoke any unexpected new invitation before creating another. A confirmed creation clears the email and closes the dialog, including when the invitation was saved and mail failed. **Cancel** closes the dialog and retains the draft while the section is mounted.
 

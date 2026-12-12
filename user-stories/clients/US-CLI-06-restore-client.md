@@ -4,7 +4,7 @@ As an Editor, I want to restore an archived client so that its active work retur
 
 **Status:** Current
 **Access:** Editor and above (Editor, Admin, Owner)
-**Entry:** Clients screen → Archived clients → Restore
+**Entry:** Clients screen → Archived → Restore
 **Documentation:** [Clients and projects guide](../../docs-src/using/projects.md)
 **Source:** [ClientList.tsx](../../apps/frontend/src/components/clients/ClientList.tsx) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx)
 
@@ -17,7 +17,7 @@ As an Editor, I want to restore an archived client so that its active work retur
 
 ```mermaid
 flowchart TD
-  A["Open Archived clients"] --> Load{"Archive data available?"}
+  A["Select Archived on Clients"] --> Load{"Archive data available?"}
   Load -->|Read failed| Inline["See inline error"]
   Load -->|No rows or not ready| Hide["No archive rows appear"]
   Load -->|yes| List["Inspect archived rows"]
@@ -54,7 +54,7 @@ flowchart TD
 **Code references:**
 
 - [ClientList](../../apps/frontend/src/components/clients/ClientList.tsx#L85)
-- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L278)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L376)
 - [Archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)

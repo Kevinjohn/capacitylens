@@ -44,7 +44,9 @@ function TestProviders({ children }: { children: ReactNode }) {
           signOut: async () => {},
         }}
       >
-        <OwnerPermissions>{children}</OwnerPermissions>
+        <OwnerPermissions>
+          <MemoryRouter>{children}</MemoryRouter>
+        </OwnerPermissions>
       </AuthContext.Provider>
     </QueryClientProvider>
   )
@@ -348,12 +350,9 @@ describe('ActivityList', () => {
         ),
     })
 
-    render(
-      <MemoryRouter>
-        <ActivityList />
-      </MemoryRouter>
-    )
+    render(<ActivityList />)
 
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-activities-section')).getByText('My Activity')
     ).toBeInTheDocument()
@@ -380,12 +379,9 @@ describe('ActivityList', () => {
         ),
     })
 
-    render(
-      <MemoryRouter>
-        <ActivityList />
-      </MemoryRouter>
-    )
+    render(<ActivityList />)
 
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-activities-section')).getByText('My Activity')
     ).toBeInTheDocument()
@@ -465,6 +461,7 @@ describe('ActivityList', () => {
     expect(useStore.getState().data.activities).toHaveLength(1)
     expect(useStore.getState().data.activities[0]?.archivedAt).toBeTruthy()
     expect(screen.queryByTestId('activity-row')).not.toBeInTheDocument()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-activities-section')).getByText('My Activity')
     ).toBeInTheDocument()

@@ -5,7 +5,7 @@ As a company Editor, I want to show the Task field so that a booking can carry a
 **Status:** Current
 **Access:** Owner, Admin and Editor can change the setting. Viewer can read it.
 **Entry:** Settings → Scheduling features → Show task field in schedule
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#scheduling-features)
 **Source:** [SettingsSchedulingSection.tsx](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx)
 
 ## Acceptance criteria

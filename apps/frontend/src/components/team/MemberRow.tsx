@@ -233,8 +233,11 @@ export function MemberRow({
           ? m.settings_member_sole_owner_protected()
           : resolveRoleLabel(member.role)}
       </td>
-      <td className="max-w-52 text-xs text-muted-foreground" data-testid="member-email">
-        <span className="block truncate" title={member.email ?? undefined}>
+      <td
+        className="max-md:col-span-full md:max-w-52 text-xs text-muted-foreground"
+        data-testid="member-email"
+      >
+        <span className="block md:truncate" title={member.email ?? undefined}>
           {member.email ?? m.settings_member_email_missing()}
         </span>
       </td>

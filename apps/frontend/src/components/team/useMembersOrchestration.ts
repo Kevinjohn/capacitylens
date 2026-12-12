@@ -1,5 +1,5 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SetStateAction } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
@@ -27,7 +27,6 @@ import { buildMemberDirectoryPresentation } from './buildMemberDirectoryPresenta
 import { useResourceListModel } from '@/components/resources/useResourceListModel'
 import { useMemberList } from './useMemberList'
 import { useInvitationList } from './useInvitationList'
-import type { MembershipStatus } from '@capacitylens/shared/account/types'
 
 const NO_INVITES: readonly TeamInvitation[] = Object.freeze([])
 
@@ -96,17 +95,6 @@ function useMemberViewState(
     openMenuFor,
     setOpenMenuFor,
   }
-}
-
-function useActionStatusFocus(busy: boolean) {
-  const actionStatusRef = useRef<HTMLParagraphElement>(null)
-  const setActionStatusElement = useCallback((element: HTMLParagraphElement | null) => {
-    actionStatusRef.current = element
-  }, [])
-  useEffect(() => {
-    if (busy) actionStatusRef.current?.focus()
-  }, [busy])
-  return setActionStatusElement
 }
 
 function createConfirmationActions(
@@ -266,18 +254,14 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     error,
     setNotice,
   })
-  // The list whose page or search changed last, which the results announcement describes.
-  const [announcedList, setAnnouncedList] = useState<MembershipStatus>('active')
   const memberLists = {
     active: useMemberList('active', {
       companyId: activeCompanyId,
       enabled,
-      onQueryChange: setAnnouncedList,
     }),
     suspended: useMemberList('suspended', {
       companyId: activeCompanyId,
       enabled,
-      onQueryChange: setAnnouncedList,
     }),
   }
   const { permissions } = useAccessGrant()
@@ -337,7 +321,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     reload: directoryState.reload,
     acceptedReadGeneration: directoryState.acceptedReadGeneration,
   })
-  const setActionStatusElement = useActionStatusFocus(directoryState.busy)
   return {
     activeCompanyId,
     enabled,
@@ -349,7 +332,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     reload: directoryState.reload,
     getResourceLinkRequest,
     memberLists,
-    announcedList,
     resourceCandidates,
     ...buildMemberDirectoryPresentation(permissions, directoryState.viewerRole),
     changeSignInTracking: mutationState.actions.changeSignInTracking,
@@ -359,7 +341,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     invitationList,
     renderedAt,
     ...viewState,
-    setActionStatusElement,
     chooseMemberAction: mutationState.confirmationActions.chooseMemberAction,
     confirmedMemberAction: mutationState.confirmationActions.confirmMemberAction,
     changeRole: mutationState.actions.changeRole,

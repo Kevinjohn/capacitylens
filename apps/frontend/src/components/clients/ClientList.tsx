@@ -1,7 +1,7 @@
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { isBuiltinClient } from '@capacitylens/shared/data/internalClient'
-import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
+import { ColorSwatch, EmptyState } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
 import { useClientPagedList } from '@/components/common/useClientPagedList'
@@ -30,6 +30,7 @@ interface ClientItemsProps {
 function ClientItems({ clients, onEdit, onArchive }: ClientItemsProps) {
   return (
     <EntityRows
+      removal="archive"
       rows={clients}
       rowTestId="client-row"
       contentClassName="flex-row items-center gap-2"
@@ -62,7 +63,12 @@ export function ClientList() {
   const { dialog, create, edit, confirm, close } = useEntityListState<Client>()
 
   return (
-    <ListPage title={m.list_clients_title()} addLabel={m.list_clients_add()} onAdd={create}>
+    <ArchivedEntitySection
+      entity="clients"
+      title={m.list_clients_title()}
+      addLabel={m.list_clients_add()}
+      onAdd={create}
+    >
       {clients.length === 0 ? (
         <EmptyState
           icon={Briefcase}
@@ -82,8 +88,6 @@ export function ClientList() {
         </ClientPagedListContent>
       )}
 
-      <ArchivedEntitySection entity="clients" />
-
       {dialog.kind === 'creating' && <ClientForm onClose={close} />}
       {dialog.kind === 'editing' && (
         <ClientForm key={dialog.item.id} client={dialog.item} onClose={close} />
@@ -99,6 +103,6 @@ export function ClientList() {
           onClose={close}
         />
       )}
-    </ListPage>
+    </ArchivedEntitySection>
   )
 }

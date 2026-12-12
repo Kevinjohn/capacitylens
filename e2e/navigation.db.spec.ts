@@ -17,6 +17,24 @@ const deepDestinations = [
 ] as const
 
 test.describe('Navigation & shell', () => {
+  test('section links move focus and sidebar navigation starts the new page at the top', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1152, height: 480 })
+    await openApp(page, '/settings')
+    const link = page.getByRole('link', { name: 'Data and support', exact: true })
+    await link.focus()
+    await link.press('Enter')
+    await expect(page.getByRole('region', { name: 'Data and support' })).toBeFocused()
+    const main = page.getByRole('main')
+    await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+    await page.getByRole('link', { name: 'Activities', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Activities', exact: true })).toBeInViewport()
+    await expect(main).toHaveJSProperty('scrollTop', 0)
+    await page.getByRole('link', { name: 'Project-specific activities' }).click()
+    await expect(page.getByRole('heading', { name: 'Project-specific activities' })).toBeFocused()
+  })
+
   // This exercises real document navigations rather than React Router transitions. The backend's page
   // fallback must serve index.html, and the session-only company gate must preserve the URL.
   for (const [path, heading] of deepDestinations) {

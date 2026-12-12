@@ -4,7 +4,7 @@ As an Editor, I want to restore an archived activity so that its allocations ret
 
 **Status:** Current
 **Access:** Editor and above (Editor, Admin, Owner)
-**Entry:** Activities screen → Archived activities → Restore
+**Entry:** Activities screen → Archived → Restore
 **Documentation:** [Activities guide](../../docs-src/using/activities.md)
 **Source:** [ActivityList.tsx](../../apps/frontend/src/components/activities/ActivityList.tsx) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx)
 
@@ -17,7 +17,7 @@ As an Editor, I want to restore an archived activity so that its allocations ret
 
 ```mermaid
 flowchart TD
-  A["Open Archived activities"] --> Load{"Archive data available?"}
+  A["Select Archived on Activities"] --> Load{"Archive data available?"}
   Load -->|Read failed| Inline["See inline error"]
   Load -->|No rows or not ready| Hide["No archive rows appear"]
   Load -->|yes| List["Inspect archived rows"]
@@ -53,7 +53,7 @@ flowchart TD
 **Code references:**
 
 - [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L220)
-- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L278)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L376)
 - [Archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)

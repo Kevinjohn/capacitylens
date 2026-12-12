@@ -77,7 +77,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/owner_members_current.jpg",
-    "sha256": "a7ef9e2aa483f520b9799a5c4cac8f01809eaa939e3ee266a80c4a7d79efd2ef"
+    "sha256": "4874070c7ab17a771a47ef19c2c98018b667c5714aae05483b2711e787666cd5"
   },
   {
     "path": "docs-src/screenshots/flows/owner_transfer_nomination.jpg",
@@ -193,7 +193,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_settings_1.png",
-    "sha256": "3a0534415a1ed2a63e31871adfa81e6adabfa2f18157d93337e994b56ac7ef70"
+    "sha256": "04514d68d818e359c1d439161c78ced1e589285da730b81933512a8c47233792"
   },
   {
     "path": "docs-src/screenshots/flows/schedule_filters_open.png",
@@ -212,10 +212,6 @@
     "sha256": "f206ffa860c57a10d5611e32cd48f37e8f8fb75071d460bb4df03777cb034fce"
   },
   {
-    "path": "docs-src/screenshots/flows/settings_overview.png",
-    "sha256": "3a0534415a1ed2a63e31871adfa81e6adabfa2f18157d93337e994b56ac7ef70"
-  },
-  {
     "path": "docs-src/screenshots/flows/schedule.jpg",
     "sha256": "c97bc1454edcb96904f036cbc382dcba8caef8e4d9e3dcb7755c2990aae1a6a7"
   },
@@ -228,12 +224,8 @@
     "sha256": "cf6c78651b108b9b38b4398a66ca0a1cc8cb4eef1fc18440f9ff2fa014dbb62b"
   },
   {
-    "path": "docs-src/screenshots/flows/settings_schedule_device.png",
-    "sha256": "a1b3c85409e496fe38fba1a43132b62b77a9d92a7cae0286bd7ef2199414ef6a"
-  },
-  {
     "path": "docs-src/screenshots/flows/settings_account_disclosures.png",
-    "sha256": "98cfe98a11e74322f28bbbd00f939ba23059ee5639343fcf8aad314488fb67a7"
+    "sha256": "3af830aa7e4bb57bc90e087422e1894563eb030d54df0ed4e553c4656f635db0"
   },
   {
     "path": "docs-src/screenshots/flows/admin_company_settings_2.png",
@@ -242,5 +234,41 @@
   {
     "path": "docs-src/screenshots/steps/owner_approve_admin.png",
     "sha256": "54160f20bcc74de9a459188faa62d3e5b2322eb12831369af8be89d64ba4222c"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_resources_1.png",
+    "sha256": "6053d17e935df5707e806108ddd399a189dde24ffc56ae20645cedc438669724"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_activities_1.png",
+    "sha256": "f5313c89cb18cb8b73eb5be0ac74b3f407093ef535370e9eb1c1d003a25eb623"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_clients_1.png",
+    "sha256": "627d40322e5a6a996c3ccbd5608323c619177dc0d1c13e3cc7e6f069feede028"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_projects_1.png",
+    "sha256": "d95c77812b537bb0ea377aa68791010604cf354dbe6437606649d6f8333a7de9"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_time_off_1.png",
+    "sha256": "ab9aa970833ce748932d24b8093eb6c9ff20363b8e196686c19cfebf231010e1"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_record_time_off_1.png",
+    "sha256": "6b1d9411e4327f3266101566388a3a4e27278b7724b1d890f90a43f381469ecc"
+  },
+  {
+    "path": "docs-src/screenshots/flows/resources_engagement_groups.jpg",
+    "sha256": "332a91a35eb14c4931501336665901fe344ab60be9e63915dfd47c53228cfb58"
+  },
+  {
+    "path": "docs-src/screenshots/flows/resources_external.jpg",
+    "sha256": "f2c9bd4ee7fe46b33e99d5dd4e88435011a44b7606fa071c950f548f36cdc54e"
+  },
+  {
+    "path": "docs-src/screenshots/flows/resources_archive.png",
+    "sha256": "142b4c21d5b82df5f5f7c32fe20f6e1db48fff2adf51931d0226c484a400c03d"
   }
 ]

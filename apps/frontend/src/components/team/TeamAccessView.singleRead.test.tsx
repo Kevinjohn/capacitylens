@@ -23,8 +23,15 @@ afterEach(() => {
 })
 
 describe('TeamAccessView reads', () => {
-  it('loads transfer candidates in one shared Team read, and invitations and each admission list on their own', async () => {
+  it('loads independent lists once and switches between them without losing search state', async () => {
+    const user = userEvent.setup()
     const fetchMock = fakeApiFetch((path, request) => {
+      if (request.method === 'DELETE' && request.url.pathname.endsWith('/invitations/1')) {
+        return jsonResponse(
+          { errors: [{ code: 'E_FORBIDDEN', message: 'Revocation refused.' }] },
+          403
+        )
+      }
       if (request.method === 'GET' && request.url.pathname.endsWith('/invitations')) {
         return jsonResponse(
           pageInvitationList(
@@ -79,9 +86,10 @@ describe('TeamAccessView reads', () => {
       </QueryClientProvider>
     )
 
-    expect(await screen.findByText('Selina Kyle')).toBeInTheDocument()
-    expect(await screen.findByText(/tim@wayne\.test/)).toBeInTheDocument()
-    expect(await screen.findByText('stephanie@wayne.test')).toBeInTheDocument()
+    expect(await screen.findByText('Selina Kyle')).toBeVisible()
+    expect(await screen.findByText(/tim@wayne\.test/)).not.toBeVisible()
+    expect(await screen.findByText('stephanie@wayne.test')).not.toBeVisible()
+    expect(screen.getByTestId('invite-open')).toBeVisible()
     expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
 
     // One Team read every reader shares, and the first page of each member, invitation and
@@ -95,6 +103,51 @@ describe('TeamAccessView reads', () => {
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/members?status=suspended&page=1`,
       `GET /api/v1/companies/${DEFAULT_COMPANY_ID}/team`,
     ])
+
+    const selectPanel = async (label: string) =>
+      user.click(screen.getByRole('button', { name: label }))
+
+    const openAndCloseInvite = async () => {
+      await user.click(screen.getByRole('button', { name: m.settings_invite_open() }))
+      const dialog = screen.getByRole('dialog', { name: m.settings_invite_heading() })
+      expect(dialog).toBeVisible()
+      await user.click(within(dialog).getByRole('button', { name: m.form_cancel() }))
+      await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    }
+
+    await openAndCloseInvite()
+    await selectPanel(m.settings_invites_heading())
+    expect(screen.getByText('Selina Kyle')).not.toBeVisible()
+    expect(screen.getByText(/tim@wayne\.test/)).toBeVisible()
+    const invitationSearch = screen.getByRole('searchbox', {
+      name: m.settings_invites_search_label(),
+    })
+    await user.type(invitationSearch, 'tim')
+    await waitFor(() =>
+      expect(fetchMock.requests.at(-1)?.url.searchParams.get('search')).toBe('tim')
+    )
+
+    await selectPanel(m.settings_admission_heading())
+    expect(invitationSearch).not.toBeVisible()
+    expect(screen.getByText('stephanie@wayne.test')).toBeVisible()
+    expect(screen.getByTestId('ownership-transfer-card')).toBeVisible()
+
+    await selectPanel(m.settings_members_heading())
+    expect(screen.getByText('Selina Kyle')).toBeVisible()
+    expect(screen.getByText('stephanie@wayne.test')).not.toBeVisible()
+    await selectPanel(m.settings_invites_heading())
+    expect(invitationSearch).toBeVisible()
+    expect(invitationSearch).toHaveValue('tim')
+    await openAndCloseInvite()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: m.settings_invite_revoke_aria({ email: 'tim@wayne.test' }),
+      })
+    )
+    expect(await screen.findByText('Revocation refused.')).toBeVisible()
+    await selectPanel(m.settings_members_heading())
+    expect(screen.getByText('Revocation refused.')).toBeVisible()
   })
 
   it('reads only the active member list again when it pages', async () => {

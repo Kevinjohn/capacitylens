@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
 import type { AccessGrant, Role } from '@capacitylens/shared/domain/access'
 import { useAuth } from '@/auth/authContext'
@@ -11,6 +11,7 @@ import { OwnershipTransferCard } from './OwnershipTransferCard'
 import { Badge } from '@/components/ui/badge'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { ListPage } from '@/components/common/ui'
+import { SectionNav } from '@/components/common/SectionNav'
 import { Button } from '@/components/ui/button'
 import { TeamSection } from './TeamSection'
 import { m } from '@/i18n'
@@ -29,7 +30,6 @@ interface CurrentAccessSectionProps {
 
 interface AccessManagementProps {
   masqueradeActive: boolean
-  mayManage: boolean
   permissionStatus: ReturnType<typeof usePermissionStatus>
 }
 
@@ -112,12 +112,7 @@ function CurrentAccessSection({
   )
 }
 
-function AccessManagement({
-  masqueradeActive,
-  mayManage,
-  permissionStatus,
-}: AccessManagementProps) {
-  if (mayManage) return <MembersSection />
+function AccessManagement({ masqueradeActive, permissionStatus }: AccessManagementProps) {
   if (permissionStatus !== 'resolved') return null
 
   return (
@@ -127,6 +122,83 @@ function AccessManagement({
         masqueradeActive ? m.access_management_masquerade() : m.access_management_restricted()
       }
     />
+  )
+}
+
+type ManagementPanel = 'members' | 'invitations' | 'approvals'
+
+function ManagementPanels({
+  companyId,
+  mayInvite,
+  showApprovals,
+}: {
+  companyId: string | null
+  mayInvite: boolean
+  showApprovals: boolean
+}) {
+  const [selected, setSelected] = useState<ManagementPanel>('members')
+  const managementRef = useRef<HTMLDivElement>(null)
+  const navRef = useRef<HTMLDivElement>(null)
+  const lastFocused = useRef<HTMLElement | null>(null)
+  const previousAvailability = useRef({ mayInvite, showApprovals })
+  const options: { value: ManagementPanel; label: string }[] = [
+    { value: 'members', label: m.settings_members_heading() },
+  ]
+  if (mayInvite) options.push({ value: 'invitations', label: m.settings_invites_heading() })
+  if (showApprovals) options.push({ value: 'approvals', label: m.settings_admission_heading() })
+  const panel = options.some((option) => option.value === selected) ? selected : 'members'
+  if (panel !== selected) setSelected(panel)
+  useLayoutEffect(() => {
+    const previous = previousAvailability.current
+    previousAvailability.current = { mayInvite, showApprovals }
+    const optionRemoved =
+      (previous.mayInvite && !mayInvite) || (previous.showApprovals && !showApprovals)
+    // The browser may already have moved focus to the body when the old panel was removed.
+    const focused = lastFocused.current
+    if (
+      optionRemoved &&
+      focused &&
+      (!focused.isConnected || focused.closest('[hidden]')) &&
+      (document.activeElement === document.body || document.activeElement === focused)
+    ) {
+      const target =
+        navRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+        managementRef.current?.querySelector<HTMLElement>('h2[tabindex="-1"]') ??
+        managementRef.current
+      target?.focus()
+    }
+  }, [mayInvite, showApprovals])
+
+  return (
+    <div
+      ref={managementRef}
+      tabIndex={-1}
+      onFocusCapture={(event) => {
+        lastFocused.current = event.target
+      }}
+      onBlurCapture={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          lastFocused.current = null
+        }
+      }}
+    >
+      {options.length > 1 && (
+        <div ref={navRef} className="px-4 pt-3 sm:px-5">
+          <SectionNav
+            label={m.access_management_heading()}
+            value={panel}
+            options={options}
+            onChange={setSelected}
+          />
+        </div>
+      )}
+      <MembersSection showMembers={panel === 'members'} showInvitations={panel === 'invitations'} />
+      {showApprovals && (
+        <div hidden={panel !== 'approvals'}>
+          <AdmissionRequestsPanel companyId={companyId} />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -141,6 +213,8 @@ export function TeamAccessView() {
   const effectiveRole: Role | null = resolvedRole
   const grant = useAccessGrant()
   const mayManage = useCan('members:manage')
+  const mayInvite = useCan('invitations:manage')
+  const showApprovals = !masqueradeActive && isOwnerOrAdmin(resolvedRole)
   const mayTransferOwnership = useCan('ownership:transfer')
   const accessCopyInput = {
     permissionStatus,
@@ -164,13 +238,21 @@ export function TeamAccessView() {
 
         {/* Resolve permission before mounting: lower roles must not issue privileged directory reads
             merely by visiting this page. */}
-        <AccessManagement
-          masqueradeActive={masqueradeActive}
-          mayManage={mayManage}
-          permissionStatus={permissionStatus}
-        />
+        {mayManage ? (
+          <ManagementPanels
+            key={JSON.stringify([activeCompanyId, user?.id])}
+            companyId={activeCompanyId}
+            mayInvite={mayInvite}
+            showApprovals={showApprovals}
+          />
+        ) : (
+          <AccessManagement
+            masqueradeActive={masqueradeActive}
+            permissionStatus={permissionStatus}
+          />
+        )}
 
-        {!masqueradeActive && isOwnerOrAdmin(resolvedRole) && (
+        {!mayManage && showApprovals && (
           <AdmissionRequestsPanel
             key={JSON.stringify([activeCompanyId, user?.id])}
             companyId={activeCompanyId}

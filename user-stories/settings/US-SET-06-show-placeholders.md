@@ -5,7 +5,7 @@ As an Editor, I want to show or hide placeholders so that I can focus on the res
 **Status:** Current
 **Access:** Editor and above; Viewers can read the setting.
 **Entry:** Settings → Scheduling features → Show placeholders
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#scheduling-features)
 **Source:** [SettingsSchedulingSection.tsx](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx)
 
 ## Acceptance criteria

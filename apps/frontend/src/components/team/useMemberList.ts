@@ -10,35 +10,20 @@ import { describeTeamReadFailure, memberListQueryOptions } from './useTeamDirect
 /**
  * One member list: its page and search, held here so a new scope (the caller is keyed by user,
  * company and view-as generation) starts on the first page with no search, and its own read.
- * `onQueryChange` runs when the page or the sent search changes.
  */
 export function useMemberList(
   status: MembershipStatus,
-  {
-    companyId,
-    enabled,
-    onQueryChange,
-  }: { companyId: string | null; enabled: boolean; onQueryChange(status: MembershipStatus): void }
+  { companyId, enabled }: { companyId: string | null; enabled: boolean }
 ) {
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   const [query, setQuery] = useState({ page: 1, search: '' })
   // A new search always starts on the list's first page.
-  const commitSearch = useCallback(
-    (search: string) => {
-      setQuery({ page: 1, search })
-      onQueryChange(status)
-    },
-    [status, onQueryChange]
-  )
+  const commitSearch = useCallback((search: string) => setQuery({ page: 1, search }), [])
   const search = useListSearch({ committed: query.search, commit: commitSearch })
-  const setPage = useCallback(
-    (page: number) => {
-      setQuery((current) => (current.page === page ? current : { ...current, page }))
-      onQueryChange(status)
-    },
-    [status, onQueryChange]
-  )
+  const setPage = (page: number) => {
+    setQuery((current) => (current.page === page ? current : { ...current, page }))
+  }
   const read = useQuery(
     memberListQueryOptions(
       scope,

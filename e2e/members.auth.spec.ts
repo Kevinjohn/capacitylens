@@ -115,7 +115,10 @@ async function refuseInviteWithoutMail(page: Page): Promise<void> {
   await dialog.getByTestId('invite-submit').click()
   await expect(dialog).toContainText('Invitations need email delivery')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Invitations', exact: true }).click()
+  await expect(page.getByTestId('invites-section')).toBeVisible()
   await expect(page.getByTestId('invite-row')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Members', exact: true }).click()
   await page.unroute('**/api/v1/invitations')
 }
 
@@ -149,6 +152,17 @@ async function manageAdminMembers(
   await expect(page.locator('[data-testid="invite-role"] option[value="owner"]')).toHaveCount(0)
   await expect(page.getByTestId('member-make-owner')).toHaveCount(0)
   const editorRow = rows.filter({ hasText: EDITOR })
+  const desktop = page.viewportSize()!
+  await page.evaluate(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
+  await page.setViewportSize({ width: 320, height: 680 })
+  await expect
+    .poll(() =>
+      editorRow
+        .getByTestId('member-menu')
+        .evaluate((element) => element.getBoundingClientRect().right)
+    )
+    .toBeLessThanOrEqual(320)
+  await page.setViewportSize(desktop)
   for (const action of ['member-menu', 'member-resource-menu']) {
     const trigger = editorRow.getByTestId(action)
     for (const dismissal of ['Escape', 'Close']) {
@@ -257,6 +271,7 @@ async function manageOwnerMembers(
   ).toBeFocused()
   await ownerPage.getByRole('alertdialog').getByRole('button', { name: 'Suspend' }).click()
   await expect(activeTarget).toHaveCount(0)
+  await ownerPage.getByRole('button', { name: 'Suspended', exact: true }).click()
   const suspendedTarget = ownerPage
     .getByTestId('suspended-members-table')
     .getByTestId('member-row')
@@ -286,7 +301,7 @@ async function manageOwnerMembers(
     .click()
   await expect(activeTarget).toBeVisible()
   await expect(activeTarget).not.toContainText('Suspended')
-  await expect(ownerPage.getByTestId('suspended-members-section')).toHaveCount(0)
+  await expect(ownerPage.getByRole('button', { name: 'Suspended', exact: true })).toHaveCount(0)
   // Restoring does not bring sessions back; the member signs in again.
   const restoredEditor = { ...editor, cookie: await signInUser(request, EDITOR) }
   await signEditorOutEverywhere(ownerPage, request, restoredEditor)

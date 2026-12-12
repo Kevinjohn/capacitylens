@@ -18,7 +18,7 @@ import {
   waitForMemberRow,
   makeSignInTrackingApi,
   mockApi,
-  findSuspendedTable,
+  openSuspendedMembers,
   openMemberMenu,
   makeRawMember,
   renderSection,
@@ -172,7 +172,7 @@ describe('MembersSection — member lifecycle', () => {
     ])
     vi.stubGlobal('fetch', fetchMock)
     renderSection()
-    await findSuspendedTable()
+    await openSuspendedMembers(user)
     const edRow = await waitForMemberRow(/ed@x\.io/)
     // A non-active member must stay reachable and legible, or the state is unreversible.
     expect(within(edRow).getByTestId('member-status')).toHaveTextContent(
@@ -197,7 +197,8 @@ describe('MembersSection — member lifecycle', () => {
       )
     )
   })
-  it('lists suspended members apart, under their own heading, with the same columns', async () => {
+  it('switches between active and suspended members with the same table columns', async () => {
+    const user = userEvent.setup()
     vi.stubGlobal(
       'fetch',
       mockApi([
@@ -211,27 +212,23 @@ describe('MembersSection — member lifecycle', () => {
     const mainTable = await screen.findByTestId('members-table')
     expect(within(mainTable).getAllByTestId('member-row')).toHaveLength(1)
     expect(within(mainTable).queryByText(/ed@x\.io/)).not.toBeInTheDocument()
+    const activeColumns = within(mainTable)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
 
-    const suspendedTable = await findSuspendedTable()
-    const suspendedSection = screen.getByTestId('suspended-members-section')
+    const suspendedTable = await openSuspendedMembers(user)
+    expect(screen.queryByTestId('members-table')).not.toBeInTheDocument()
     expect(
-      within(suspendedSection).getByRole('heading', {
-        name: m.settings_members_suspended_heading(),
-      })
+      screen.getByRole('button', { name: m.settings_members_show_suspended() })
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.getByRole('searchbox', { name: m.settings_members_suspended_search_label() })
     ).toBeInTheDocument()
     expect(
-      within(suspendedSection).getByRole('searchbox', {
-        name: m.settings_members_suspended_search_label(),
-      })
-    ).toBeInTheDocument()
-    const expectedColumns = ['Name', 'Role', 'Email', 'Link to Resource', 'Actions']
-    for (const table of [mainTable, suspendedTable]) {
-      expect(
-        within(table)
-          .getAllByRole('columnheader')
-          .map((header) => header.textContent)
-      ).toEqual(expectedColumns)
-    }
+      within(suspendedTable)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual(activeColumns)
     expect(
       within(suspendedTable)
         .getAllByTestId('member-status')
@@ -250,7 +247,9 @@ describe('MembersSection — member lifecycle', () => {
     renderSection()
 
     await screen.findByTestId('members-table')
-    expect(screen.queryByTestId('suspended-members-section')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: m.settings_members_show_suspended() })
+    ).not.toBeInTheDocument()
   })
   it('offers no member action against the Owner or against yourself', async () => {
     vi.stubGlobal(
@@ -309,7 +308,7 @@ describe('MembersSection — member lifecycle', () => {
       'member-email'
     )
     const fullValue = within(malformed).getByText('not an email value')
-    expect(fullValue).toHaveClass('truncate')
+    expect(fullValue).toHaveClass('md:truncate')
     expect(fullValue).toHaveAttribute('title', 'not an email value')
   })
 

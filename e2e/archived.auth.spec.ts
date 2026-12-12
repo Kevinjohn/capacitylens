@@ -41,6 +41,8 @@ test('an Owner archives, restores and anonymises a resource, then anonymises all
     .getByRole('alertdialog', { name: 'Archive resource?' })
     .getByRole('button', { name: 'Archive' })
     .click()
+  const archivedView = page.getByRole('button', { name: 'Archived', exact: true })
+  await archivedView.click()
   const archive = page.getByTestId('archived-resources-section')
   const archived = archive.getByTestId('archived-row').filter({ hasText: 'Barry Allen' })
   await expect(archived).toBeVisible()
@@ -51,6 +53,7 @@ test('an Owner archives, restores and anonymises a resource, then anonymises all
     .getByRole('alertdialog', { name: 'Archive resource?' })
     .getByRole('button', { name: 'Archive' })
     .click()
+  await archivedView.click()
   await archive
     .getByTestId('archived-row')
     .filter({ hasText: 'Barry Allen' })
@@ -111,7 +114,7 @@ test('an Owner archives, restores and anonymises a resource, then anonymises all
 })
 
 // The authenticated counterpart to archived.spec.ts proves reload discovery and restoration as Editor.
-test('an Editor rediscovers an archived resource after reload and restores it inline', async ({
+test('an Editor rediscovers an archived resource after reload and restores it from the Archived view', async ({
   page,
   request,
 }) => {
@@ -139,6 +142,9 @@ test('an Editor rediscovers an archived resource after reload and restores it in
     .click()
   await expect(active).toHaveCount(0)
   await page.reload()
+  await expect(page.getByRole('button', { name: 'Active', exact: true })).toBeVisible()
+  await expect(page.getByTestId('archived-row')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Archived', exact: true }).click()
   const archived = page.getByTestId('archived-row').filter({ hasText: 'Barry Allen' })
   await expect(archived).toBeVisible()
   await expect(archived.getByRole('button', { name: /Anonymise/ })).toHaveCount(0)
@@ -146,6 +152,7 @@ test('an Editor rediscovers an archived resource after reload and restores it in
   await archived.getByRole('button', { name: 'Restore Barry Allen' }).click()
   await expect(archived).toHaveCount(0)
   await expect(active).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Active', exact: true })).toBeFocused()
   await page.getByRole('link', { name: 'Schedule', exact: true }).click()
   await expect(page.getByTestId('scheduler-row').filter({ hasText: 'Barry Allen' })).toBeVisible()
 })

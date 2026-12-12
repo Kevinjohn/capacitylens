@@ -1,6 +1,10 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { SectionLinks } from './SectionLinks'
+import { SectionNav } from '@/components/common/SectionNav'
+import { ListPage } from './ListPage'
 import { useArchiveRecovery } from '@/hooks/useArchiveRecovery'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { Button } from '@/components/ui/button'
@@ -66,13 +70,14 @@ function ArchivedRow({
 }: { row: ArchivedRowView } & ArchivedRowActions) {
   return (
     <Item
+      tabIndex={-1}
       id={`archived-${row.id}`}
       size="sm"
       role="listitem"
       data-testid="archived-row"
-      className="rounded-none"
+      className="rounded-none px-3 hover:bg-accent/30 focus-within:bg-accent/30"
     >
-      <ItemContent className="min-w-0">
+      <ItemContent className="min-w-0 wrap-anywhere">
         <span className="font-medium">{row.name}</span>
         {row.detail !== undefined && (
           <span className="text-sm text-muted-foreground">{row.detail}</span>
@@ -120,16 +125,19 @@ function ArchivedRow({
 function ArchivedRows({
   rows,
   name,
+  target,
   ...actions
-}: { rows: ArchivedRowView[]; name: string } & ArchivedRowActions) {
+}: { rows: ArchivedRowView[]; name: string; target: ArchiveTarget | null } & ArchivedRowActions) {
   const list = useClientPagedList(rows, (row) => row.name)
   // "Restore parent" links to `#archived-<id>`: show the page holding that row once it is listed.
-  const { hash } = window.location
-  const [shownHash, setShownHash] = useState('')
-  if (hash !== shownHash) {
-    const index = rows.findIndex((row) => `#archived-${encodeURIComponent(row.id)}` === hash)
+  const [shownTarget, setShownTarget] = useState<ArchiveTarget | null>(null)
+  useEffect(() => {
+    if (shownTarget) document.getElementById(`archived-${shownTarget.id}`)?.focus()
+  }, [shownTarget])
+  if (target && (target.locationKey !== shownTarget?.locationKey || target.id !== shownTarget.id)) {
+    const index = rows.findIndex((row) => row.id === target.id)
     if (index >= 0) {
-      setShownHash(hash)
+      setShownTarget(target)
       list.setSearch('')
       list.setPage(Math.floor(index / LIST_PAGE_SIZE) + 1)
     }
@@ -137,7 +145,7 @@ function ArchivedRows({
   return (
     <ClientPagedListContent list={list} name={name}>
       {(pageRows) => (
-        <ItemGroup className="rounded-md border bg-card">
+        <ItemGroup className="rounded-lg border bg-card">
           {pageRows.map((row, index) => (
             <Fragment key={row.id}>
               {index > 0 && <ItemSeparator />}
@@ -155,37 +163,53 @@ function ArchivedList({
   entity,
   rows,
   groups,
-  className,
+  target,
   children,
   ...actions
 }: {
   entity: ArchivedEntity
   rows: ArchivedRowView[]
   groups: ArchivedGroupView[]
-  className: string
-  children?: React.ReactNode
+  target: ArchiveTarget | null
+  children?: ReactNode
 } & ArchivedRowActions) {
   return (
-    <section className={className} data-testid={`archived-${entity}-section`}>
+    <section
+      className={entity === 'resources' ? 'space-y-6' : 'space-y-3'}
+      data-testid={`archived-${entity}-section`}
+    >
       {entity === 'resources' ? (
-        groups.map((group) => (
-          <section
-            key={group.key}
-            className="space-y-3"
-            data-testid={`archived-resources-${group.key}-group`}
-          >
-            <h2 className="text-lg font-semibold">
-              {group.heading} ({group.rows.length})
-            </h2>
-            <ArchivedRows rows={group.rows} name={group.heading} {...actions} />
-          </section>
-        ))
+        <>
+          <SectionLinks
+            label={m.list_resources_archived_heading()}
+            sections={groups.map((group) => ({
+              id: `archive-group-${group.key}`,
+              label: group.heading,
+            }))}
+          />
+          {groups.map((group) => (
+            <section
+              key={group.key}
+              className="space-y-3"
+              data-testid={`archived-resources-${group.key}-group`}
+            >
+              <h2
+                tabIndex={-1}
+                id={`archive-group-${group.key}`}
+                className="scroll-mt-4 text-base font-semibold"
+              >
+                {group.heading} ({group.rows.length})
+              </h2>
+              <ArchivedRows rows={group.rows} name={group.heading} target={target} {...actions} />
+            </section>
+          ))}
+        </>
       ) : (
         <>
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-base font-semibold">
             {entityHeadings[entity]()} ({rows.length})
           </h2>
-          <ArchivedRows rows={rows} name={entityHeadings[entity]()} {...actions} />
+          <ArchivedRows rows={rows} name={entityHeadings[entity]()} target={target} {...actions} />
         </>
       )}
       {children}
@@ -222,22 +246,23 @@ function toRecoveryRowView(row: ArchiveRecoveryRow, mayAnonymise: boolean): Arch
  * fields and restore controls; Owners and Admins also receive resource job titles and anonymise
  * controls when permitted.
  */
-export function ArchiveRecoverySection({ entity }: { entity: ArchivedEntity }) {
-  const { data, error } = useArchiveRecovery()
+function ArchivedEntityView({
+  entity,
+  recoveryRows,
+  target,
+}: {
+  entity: ArchivedEntity
+  recoveryRows: ArchiveRecoveryRow[]
+  target: ArchiveTarget | null
+}) {
   const actions = useLifecycleOperations()
   const [anonymising, setAnonymising] = useState<{
-    companyId: string | null
     id: string
     name: string
   } | null>(null)
   const mayAnonymise = useCan('resources:anonymise')
-  const activeCompanyId = useStore((state) => state.activeCompanyId)
-  if (anonymising && anonymising.companyId !== activeCompanyId) setAnonymising(null)
   const { busy, run, locked } = useExclusiveOperation()
   const setNotice = useStore((state) => state.setNotice)
-  const recoveryRows = data?.rows.filter((row) => row.entity === entity) ?? []
-  if (error) return <p role="alert">{error}</p>
-  if (!recoveryRows.length) return null
   const rows = recoveryRows.map((row) => toRecoveryRowView(row, mayAnonymise))
   const groups = resourceArchivedGroups
     .map((group) => ({
@@ -250,14 +275,14 @@ export function ArchiveRecoverySection({ entity }: { entity: ArchivedEntity }) {
     .filter((group) => group.rows.length > 0)
   const onAnonymise = (row: ArchivedRowView) => {
     if (entity !== 'resources' || !mayAnonymise || locked()) return
-    setAnonymising({ companyId: activeCompanyId, id: row.id, name: row.name })
+    setAnonymising({ id: row.id, name: row.name })
   }
   return (
     <ArchivedList
       entity={entity}
       rows={rows}
       groups={groups}
-      className={`mt-8 ${entity === 'resources' ? 'space-y-8' : 'space-y-3'}`}
+      target={target}
       busy={busy}
       onRestore={(row) =>
         run(
@@ -286,9 +311,100 @@ export function ArchiveRecoverySection({ entity }: { entity: ArchivedEntity }) {
   )
 }
 
-/** Renders archived records for roles that can write, using the role-projected archive read. */
-export function ArchivedEntitySection({ entity }: { entity: ArchivedEntity }) {
+type EntityView = 'active' | 'archived'
+
+interface ArchiveTarget {
+  locationKey: string
+  id: string
+}
+
+interface ArchivedEntitySectionProps {
+  entity: ArchivedEntity
+  title: string
+  addLabel?: string
+  onAdd?: () => void
+  children?: ReactNode
+}
+
+function ArchiveRecoverySection({ entity, children, onAdd, ...page }: ArchivedEntitySectionProps) {
+  const { data, error } = useArchiveRecovery()
+  const { hash, key, search } = useLocation()
+  const navigate = useNavigate()
+  const rows = error ? [] : (data?.rows.filter((row) => row.entity === entity) ?? [])
+  const [view, setView] = useState<EntityView>('active')
+  const [openedLink, setOpenedLink] = useState<string | null>(null)
+  const activeContent = useRef<HTMLDivElement>(null)
+  const archiveWasVisible = useRef(false)
+  const archiveEmptied = !error && data !== null && rows.length === 0
+
+  const linkedRow = rows.find((row) => hash === `#archived-${encodeURIComponent(row.id)}`)
+  const linkedGroup = rows.some(
+    (row) => row.entity === 'resources' && hash === `#archive-group-${row.group}`
+  )
+  const link = key + hash
+  const target = linkedRow ? { locationKey: key, id: linkedRow.id } : null
+  if ((linkedRow || linkedGroup) && openedLink !== link) {
+    setOpenedLink(link)
+    setView('archived')
+  } else if (view === 'archived' && archiveEmptied) {
+    setView('active')
+  }
+
+  const showArchive = view === 'archived' && !archiveEmptied
+  useEffect(() => {
+    if (archiveWasVisible.current && archiveEmptied) activeContent.current?.focus()
+    archiveWasVisible.current = showArchive
+  }, [archiveEmptied, showArchive])
+
+  function changeView(next: EntityView) {
+    setView(next)
+    if (hash) void navigate({ search, hash: '' }, { replace: true })
+  }
+
+  const add =
+    onAdd &&
+    (() => {
+      changeView('active')
+      onAdd()
+    })
+
+  return (
+    <ListPage {...page} {...(add ? { onAdd: add } : {})}>
+      {(rows.length > 0 || showArchive) && (
+        <div className="mb-4">
+          <SectionNav
+            label={m.list_entity_view_label()}
+            value={view}
+            options={[
+              { value: 'active', label: m.list_entity_view_active() },
+              { value: 'archived', label: m.list_entity_view_archived() },
+            ]}
+            onChange={changeView}
+          />
+        </div>
+      )}
+      <div
+        hidden={showArchive}
+        ref={activeContent}
+        tabIndex={-1}
+        role="region"
+        aria-label={m.list_entity_view_active()}
+      >
+        {children}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {showArchive && !error && !data && <p role="status">{m.app_loading()}</p>}
+      {showArchive && rows.length > 0 && (
+        <ArchivedEntityView entity={entity} recoveryRows={rows} target={target} />
+      )}
+    </ListPage>
+  )
+}
+
+/** Switches between active and role-projected archive recovery views. */
+export function ArchivedEntitySection({ entity, ...page }: ArchivedEntitySectionProps) {
   const mayWrite = useCan('planning:write')
-  if (!mayWrite) return null
-  return <ArchiveRecoverySection entity={entity} />
+  const companyId = useStore((state) => state.activeCompanyId)
+  if (!mayWrite) return <ListPage {...page} />
+  return <ArchiveRecoverySection key={companyId} entity={entity} {...page} />
 }
