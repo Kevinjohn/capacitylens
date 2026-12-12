@@ -23,7 +23,7 @@ Self-hosted resource-scheduling and capacity-planning:
   any time
 
 <a href="docs-src/screenshots/demo.mp4">
-  <img alt="A 60-second walkthrough of the CapacityLens demo: the schedule scrolls through 37 people in seven disciplines, an over-capacity day shows in red, a tentative booking is reassigned to a colleague, new work is booked by dragging across two days, the schedule zooms out to four weeks, the Resources list moves to its second page and is searched, a client, a project and a person are added, the new person is booked onto the new project, and the Overview shows free days per person for the weeks ahead." src="docs-src/screenshots/demo.gif">
+  <img alt="A 60-second walkthrough of the CapacityLens demo: the schedule scrolls through 37 people in seven disciplines, an over-capacity day shows in red, a tentative booking is reassigned to a colleague, a free week is booked by dragging across three days, the schedule zooms out to four weeks, the Resources list moves to its second page and is searched, a client, a project and a person are added, the new person is booked onto the new project, and the Overview shows free days per person for the weeks ahead." src="docs-src/screenshots/demo.gif">
 </a>
 
 _60-second walkthrough recorded with fictional data ([demo](#try-it-in-two-minutes) ·
