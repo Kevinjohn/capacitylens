@@ -138,6 +138,7 @@ export function CompanyAnonymiseSection() {
     <SettingsSection
       title={m.settings_company_anonymise_heading()}
       help={m.settings_company_anonymise_help()}
+      description={m.settings_company_anonymise_scope()}
       testId="settings-company-anonymise"
       danger
     >
@@ -145,6 +146,7 @@ export function CompanyAnonymiseSection() {
         type="button"
         variant="danger-soft"
         size="sm"
+        className="w-fit self-start"
         onClick={() => dispatch({ type: 'opened' })}
       >
         {m.settings_company_anonymise_button()}

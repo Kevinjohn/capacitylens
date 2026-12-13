@@ -18,9 +18,8 @@ const USERS = {
 }
 
 test('every company role can open Help; a Viewer can start the read-only tour', async ({
-  page,
   request,
-  context,
+  newObservedContext,
 }) => {
   const owner = await signUpUser(USERS.owner, NAMES.owner)
   const companyId = await bootstrapOrg(request, owner.cookie, COMPANY)
@@ -30,7 +29,8 @@ test('every company role can open Help; a Viewer can start the read-only tour', 
   }
 
   for (const email of Object.values(USERS)) {
-    await context.clearCookies()
+    const context = await newObservedContext()
+    const page = await context.newPage()
     await page.goto('/help')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(AUTH_PASSWORD)

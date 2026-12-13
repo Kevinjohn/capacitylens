@@ -64,7 +64,7 @@ async function openStackedDialog(
 
 test.describe('compact input dialog layouts', { tag: '@engine' }, () => {
   test("uses the Resource form's 25/75 rows across the six management flows", async ({ page }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#scheduling-features')
     await page.getByRole('switch', { name: 'Show external resources' }).click()
 
     await openDialog(page, 'Resources', 'Add external party', 'Add external party', 2)
@@ -75,7 +75,7 @@ test.describe('compact input dialog layouts', { tag: '@engine' }, () => {
     await openDialog(page, 'Time off', 'Add time off', 'Add time off', 4)
   })
   test('stacks and contains every scoped form at 360px', async ({ page }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#scheduling-features')
     await page.getByRole('switch', { name: 'Show external resources' }).click()
     await dismissLandscapeHint(page)
 

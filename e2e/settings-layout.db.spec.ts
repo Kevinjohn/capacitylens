@@ -34,6 +34,25 @@ async function assertReflow(page: Page) {
   }))
   expect(overflow.document).toBeLessThanOrEqual(1)
   expect(overflow.main).toBeLessThanOrEqual(1)
+  const switches = await page.getByRole('switch').all()
+  for (const control of switches) {
+    const target = await control.boundingBox()
+    expect(target).not.toBeNull()
+    expect(target!.width).toBeGreaterThanOrEqual(24)
+    expect(target!.height).toBeGreaterThanOrEqual(24)
+  }
+  for (const name of ['Scheduling input', 'Date format', 'Overview access', 'Theme']) {
+    const control = page.getByRole('radiogroup', { name })
+    if ((await control.count()) === 0) continue
+    const box = await control.boundingBox()
+    const row = await control.locator('xpath=..').boundingBox()
+    expect(box).not.toBeNull()
+    expect(row).not.toBeNull()
+    expect(box!.width).toBeGreaterThanOrEqual(row!.width - 2)
+  }
+}
+
+async function assertWorkingDays(page: Page) {
   const group = page.getByRole('group', { name: 'Company working days' })
   await expect(group).toBeVisible()
   const weekdays = group.getByRole('checkbox')
@@ -55,26 +74,8 @@ async function assertReflow(page: Page) {
   await changeCompanySetting(page, () => saturdayLabel.click())
   const saturdayCheckbox = group.getByRole('checkbox', { name: 'Saturday' })
   await expect(saturdayCheckbox).toBeChecked()
-  await expect(saturdayCheckbox).toBeEnabled()
   await changeCompanySetting(page, () => saturdayCheckbox.press('Space'))
   await expect(saturdayCheckbox).not.toBeChecked()
-  await expect(saturdayCheckbox).toBeEnabled()
-  const switches = await page.getByRole('switch').all()
-  expect(switches.length).toBeGreaterThan(0)
-  for (const control of switches) {
-    const target = await control.boundingBox()
-    expect(target).not.toBeNull()
-    expect(target!.width).toBeGreaterThanOrEqual(24)
-    expect(target!.height).toBeGreaterThanOrEqual(24)
-  }
-  for (const name of ['Scheduling input', 'Date format', 'Overview access', 'Theme']) {
-    const control = page.getByRole('radiogroup', { name })
-    const box = await control.boundingBox()
-    const row = await control.locator('xpath=..').boundingBox()
-    expect(box).not.toBeNull()
-    expect(row).not.toBeNull()
-    expect(box!.width).toBeGreaterThanOrEqual(row!.width - 2)
-  }
 }
 
 for (const width of [1280, 390, 320]) {
@@ -93,23 +94,27 @@ for (const width of [1280, 390, 320]) {
       }
       await openApp(page, '/settings')
       await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-      await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(groups)
-      for (const name of disclosures) {
-        await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
-          'aria-expanded',
-          'false'
-        )
-      }
-      await assertReflow(page)
-      await assertAccessible(page)
-
-      for (const name of disclosures) {
-        const trigger = page.getByRole('button', { name, exact: true })
-        await trigger.focus()
-        await page.keyboard.press('Enter')
-        await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      const navigation = page.getByRole('navigation', { name: 'Settings sections' })
+      for (const name of groups) {
+        const link = navigation.getByRole('link', { name, exact: true })
+        await link.click()
+        await expect(link).toHaveAttribute('aria-current', 'location')
+        await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(name)
+        await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
         await assertReflow(page)
         await assertAccessible(page)
+        if (name === 'Company setup') await assertWorkingDays(page)
+        if (name === 'Data and support') {
+          for (const disclosureName of disclosures) {
+            const trigger = page.getByRole('button', { name: disclosureName, exact: true })
+            await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+            await trigger.focus()
+            await page.keyboard.press('Enter')
+            await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+            await assertReflow(page)
+            await assertAccessible(page)
+          }
+        }
       }
       await expect(page.getByRole('heading', { name: 'Device data' })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Deleted items' })).toHaveCount(0)
@@ -117,16 +122,42 @@ for (const width of [1280, 390, 320]) {
   )
 }
 
+test('Settings section navigation supports browser back and forward', async ({ page }) => {
+  await openApp(page, '/settings')
+  const navigation = page.getByRole('navigation', { name: 'Settings sections' })
+  await navigation.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Scheduling features' })).toBeVisible()
+
+  await page.goBack()
+  await expect(navigation.getByRole('link', { name: 'Company setup' })).toHaveAttribute(
+    'aria-current',
+    'location'
+  )
+  await expect(page.getByRole('region', { name: 'Company setup' })).toBeVisible()
+
+  await page.goForward()
+  await expect(navigation.getByRole('link', { name: 'Scheduling features' })).toHaveAttribute(
+    'aria-current',
+    'location'
+  )
+  await expect(page.getByRole('region', { name: 'Scheduling features' })).toBeVisible()
+})
+
 test(
   'Settings working-day controls remain accessible in light and dark themes',
   { tag: '@engine' },
   async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await openApp(page, '/settings')
+    await page.getByRole('link', { name: 'My display', exact: true }).click()
     await page.getByRole('radio', { name: 'Light', exact: true }).click()
     await assertAccessible(page)
 
     await page.getByRole('radio', { name: 'Dark', exact: true }).click()
+    await assertAccessible(page)
+
+    await page.getByRole('link', { name: 'Company setup', exact: true }).click()
+    await assertWorkingDays(page)
     await assertAccessible(page)
   }
 )
@@ -136,6 +167,7 @@ test(
   { tag: '@engine' },
   async ({ page }) => {
     await openApp(page, '/settings')
+    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
     const help = page.getByRole('button', { name: 'About Company details', exact: true })
     await help.focus()
     await page.keyboard.press('Enter')

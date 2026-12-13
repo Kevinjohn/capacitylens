@@ -288,10 +288,10 @@ describe('ResourceList display', () => {
           row.querySelector('span.text-sm.text-muted-foreground')?.textContent,
         ])
     )
-    expect(rows.get('Role only')).toBe(' · Developer')
-    expect(rows.get('Discipline only')).toBe(' · Design')
+    expect(rows.get('Role only')).toBe('Developer')
+    expect(rows.get('Discipline only')).toBe('Design')
     expect(rows.get('No metadata')).toBeUndefined()
-    expect(rows.get('Dangling discipline')).toBe(' · Researcher')
+    expect(rows.get('Dangling discipline')).toBe('Researcher')
     expect(
       screen.getAllByTestId('resource-row').every((row) => !row.textContent.includes('—'))
     ).toBe(true)

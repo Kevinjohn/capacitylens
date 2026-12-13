@@ -17,31 +17,41 @@ test.describe('Company details', () => {
       // them in the settled editable state.
       await expect(page.getByRole('checkbox', { name: 'Monday', exact: true })).toBeEnabled()
 
-      const titles = page.locator('[data-slot="settings-row"] h3')
-      const helpActions = page.locator('[data-slot="settings-row"] button[aria-label^="About "]')
-      const sectionCount = await titles.count()
-      expect(sectionCount).toBeGreaterThan(0)
-      await expect(helpActions).toHaveCount(sectionCount)
+      for (const name of [
+        'Company setup',
+        'Scheduling features',
+        'My display',
+        'Data and support',
+      ]) {
+        await page.getByRole('link', { name, exact: true }).click()
+        const panel = page.getByRole('region', { name, exact: true })
+        await expect(panel).toBeVisible()
+        const titles = panel.locator('[data-slot="settings-row"] h3')
+        const helpActions = panel.locator('[data-slot="settings-row"] button[aria-label^="About "]')
+        const sectionCount = await titles.count()
+        expect(sectionCount).toBeGreaterThan(0)
+        await expect(helpActions).toHaveCount(sectionCount)
 
-      await expect(async () => {
-        for (let index = 0; index < sectionCount; index += 1) {
-          const titleBox = await titles.nth(index).boundingBox()
-          const helpBox = await helpActions.nth(index).boundingBox()
-          expect(titleBox).not.toBeNull()
-          expect(helpBox).not.toBeNull()
+        await expect(async () => {
+          for (let index = 0; index < sectionCount; index += 1) {
+            const titleBox = await titles.nth(index).boundingBox()
+            const helpBox = await helpActions.nth(index).boundingBox()
+            expect(titleBox).not.toBeNull()
+            expect(helpBox).not.toBeNull()
 
-          const titleCentre = titleBox!.y + titleBox!.height / 2
-          const helpCentre = helpBox!.y + helpBox!.height / 2
-          expect(Math.abs(titleCentre - helpCentre)).toBeLessThanOrEqual(0.5)
-        }
-      }).toPass({ timeout: 5_000 })
+            const titleCentre = titleBox!.y + titleBox!.height / 2
+            const helpCentre = helpBox!.y + helpBox!.height / 2
+            expect(Math.abs(titleCentre - helpCentre)).toBeLessThanOrEqual(0.5)
+          }
+        }).toPass({ timeout: 5_000 })
+      }
     }
   )
 
   test('renames the company, keeps the saved name after reload, and undoes a later rename', async ({
     page,
   }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#data-and-support')
 
     const heading = page.getByRole('heading', { name: 'Company details', exact: true })
     const card = heading.locator('xpath=ancestor::*[@data-slot="settings-row"]')
@@ -59,13 +69,14 @@ test.describe('Company details', () => {
     await page.getByRole('link', { name: 'Schedule' }).click()
     await page.getByTestId('undo-button').click()
     await page.getByRole('link', { name: 'Settings' }).click()
+    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
       'Wayne Enterprises International'
     )
   })
 
   test('keeps calendar conventions fixed and shows the company name field', async ({ page }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#data-and-support')
 
     const heading = page.getByRole('heading', { name: 'Company details', exact: true })
     const card = heading.locator('xpath=ancestor::*[@data-slot="settings-row"]')
@@ -80,7 +91,7 @@ test.describe('Company details', () => {
   test('opens the fuller frozen-value explanation from the question-mark action', async ({
     page,
   }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#data-and-support')
     await page.getByRole('button', { name: 'About Company details' }).click()
     const dialog = page.getByRole('dialog', { name: 'Company details', exact: true })
     await expect(dialog).toContainText(/cannot be changed here/i)

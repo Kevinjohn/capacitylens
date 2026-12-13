@@ -23,7 +23,7 @@ test.describe('Placeholders (per-company pref, default off)', () => {
   test('turning it on in Settings reveals the placeholder with a "?" avatar and "Placeholder" name', async ({
     page,
   }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#scheduling-features')
     const toggle = page.getByRole('switch', { name: 'Show placeholders' })
     await expect(toggle).toHaveAttribute('aria-checked', 'false')
     await toggle.click()
@@ -55,10 +55,11 @@ test.describe('Placeholders (per-company pref, default off)', () => {
     'the choice survives navigation and a server-backed reload',
     { tag: '@engine' },
     async ({ page }) => {
-      await openApp(page, '/settings')
+      await openApp(page, '/settings#scheduling-features')
       await page.getByRole('switch', { name: 'Show placeholders' }).click()
       await page.getByRole('link', { name: 'Schedule' }).click()
       await page.getByRole('link', { name: 'Settings', exact: true }).click()
+      await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
       await page.reload()
       await expect(page.getByRole('switch', { name: 'Show placeholders' })).toHaveAttribute(
         'aria-checked',

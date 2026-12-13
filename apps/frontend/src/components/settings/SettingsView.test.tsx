@@ -3,6 +3,7 @@ import { render as rtlRender, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { SettingsView } from './SettingsView'
 import { AuthContext } from '@/auth/authContext'
 import { useStore } from '@/store/useStore'
@@ -14,14 +15,26 @@ import { permissionValue } from '@/test/permissionGrants'
 
 const render = (ui: ReactNode) =>
   rtlRender(
-    <QueryClientProvider client={new QueryClient()}>
-      <OwnerPermissions>{ui}</OwnerPermissions>
-    </QueryClientProvider>
+    <MemoryRouter
+      initialEntries={[
+        `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      ]}
+    >
+      <QueryClientProvider client={new QueryClient()}>
+        <OwnerPermissions>{ui}</OwnerPermissions>
+      </QueryClientProvider>
+    </MemoryRouter>
   )
+
+const renderInSection = (ui: ReactNode, id: string) => {
+  window.history.replaceState(null, '', `/settings#${id}`)
+  return render(ui)
+}
 
 const fetchMock = vi.hoisted(() => ({ fetch: vi.fn() }))
 
 beforeEach(async () => {
+  window.history.replaceState(null, '', '/settings#getting-started-settings')
   await resetStoreWithCompany()
   useStore.getState().setTheme('light')
   vi.stubGlobal('fetch', fetchMock.fetch)
@@ -106,40 +119,50 @@ describe('SettingsView — Overview access', () => {
 })
 
 describe('SettingsView — section help', () => {
-  it('gives every default settings section its labelled question-mark action', () => {
+  it('shows help for the selected settings section and keeps the navigation on screen', async () => {
+    const user = userEvent.setup()
     render(<SettingsView />)
-
-    for (const section of [
-      'Allocation units',
-      'Overview access',
-      'Company-wide working days',
-      'Company features',
-      'Schedule on this device',
-      'Allocation labels on this device',
-      'Utilisation figures on this device',
-      'Appearance on this device',
-      'Import and export',
-      'Company details',
-    ]) {
-      expect(screen.getByRole('button', { name: `About ${section}` })).toHaveAttribute(
-        'title',
-        `About ${section}`
+    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
+    const companyLink = within(navigation).getByRole('link', { name: 'Company setup' })
+    expect(companyLink).toHaveAttribute('aria-current', 'location')
+    expect(screen.getByRole('button', { name: 'About Allocation units' })).toHaveAttribute(
+      'title',
+      'About Allocation units'
+    )
+    expect(screen.queryByRole('button', { name: 'About Company features' })).not.toBeInTheDocument()
+    await user.click(within(navigation).getByRole('link', { name: 'Scheduling features' }))
+    expect(screen.getByRole('button', { name: 'About Company features' })).toHaveAttribute(
+      'title',
+      'About Company features'
+    )
+    expect(within(navigation).getByRole('link', { name: 'Scheduling features' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
+    expect(navigation).toBeVisible()
+    expect(
+      within(screen.getByRole('region', { name: 'Scheduling features' })).getByText(
+        'Shared with everyone who has access to this company.'
       )
-    }
+    ).toBeVisible()
   })
 
-  it('keeps help and the company summary available while company controls remain read-only for viewers', () => {
+  it('keeps company controls read-only for viewers and the company summary in Data and support', async () => {
+    const user = userEvent.setup()
     render(
       <PermissionContext.Provider value={permissionValue('viewer', 'resolved')}>
         <SettingsView />
       </PermissionContext.Provider>
     )
 
+    expect(screen.getByRole('radio', { name: 'Days' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Monday' })).toBeDisabled()
+    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
+    await user.click(within(navigation).getByRole('link', { name: 'Scheduling features' }))
     expect(screen.getByRole('button', { name: 'About Company features' })).toBeEnabled()
     expect(screen.getByRole('switch', { name: 'Use disciplines' })).toBeDisabled()
     expect(screen.getByRole('switch', { name: 'Show task field in schedule' })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'Days' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: 'Monday' })).toBeDisabled()
+    await user.click(within(navigation).getByRole('link', { name: 'Data and support' }))
     expect(screen.getByRole('cell', { name: 'Test Co' })).toBeInTheDocument()
   })
 })
@@ -297,7 +320,7 @@ describe('SettingsView — removed options', () => {
 describe('SettingsView — theme', () => {
   it('reflects the current preference and switches it on click', async () => {
     const user = userEvent.setup()
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'my-display')
 
     const light = screen.getByRole('radio', { name: 'Light' })
     const dark = screen.getByRole('radio', { name: 'Dark' })
@@ -334,10 +357,11 @@ describe('SettingsView — date style', () => {
 describe('SettingsView — Import and export disclosure', () => {
   it('keeps import/export closed by default above company details', async () => {
     const user = userEvent.setup()
-    render(
+    renderInSection(
       <PermissionContext.Provider value={permissionValue('owner', 'resolved')}>
         <SettingsView />
-      </PermissionContext.Provider>
+      </PermissionContext.Provider>,
+      'data-and-support'
     )
 
     expect(screen.getByRole('heading', { name: 'Import and export' })).toBeInTheDocument()
@@ -351,7 +375,11 @@ describe('SettingsView — Import and export disclosure', () => {
     expect(screen.getByTestId('import-input')).toHaveAttribute('type', 'file')
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(headings.slice(-1)).toEqual(['Company details'])
+    expect(headings.indexOf('Company details')).toBeLessThan(
+      headings.indexOf('Anonymise all people')
+    )
+    expect(headings.slice(-1)).toEqual(['Anonymise all people'])
+    expect(screen.getByText('Only Owners can anonymise all people in this company.')).toBeVisible()
     expect(screen.queryByTestId('copy-diagnostics')).not.toBeInTheDocument()
     expect(screen.queryByTestId('settings-build-details')).not.toBeInTheDocument()
   })
@@ -386,7 +414,7 @@ describe('SettingsView — Schedule (minimise weekends)', () => {
   it('reflects the default-on preference and toggles it through the store', async () => {
     const user = userEvent.setup()
     useStore.getState().setMinimiseWeekends(true)
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'my-display')
 
     const sw = screen.getByRole('switch', { name: 'Minimise weekends' })
     expect(sw).toHaveAttribute('aria-checked', 'true')
@@ -411,7 +439,7 @@ describe('SettingsView — company toggle wiring', () => {
     ['Show task field in schedule', 'showTaskFieldInSchedule', false],
   ] as const)('wires %s to company.%s (empty reads as %s)', async (label, key, whenAbsent) => {
     const user = userEvent.setup()
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'scheduling-features')
     const before = useStore
       .getState()
       .data.companies.find((company) => company.id === DEFAULT_COMPANY_ID)?.[key]
@@ -426,7 +454,7 @@ describe('SettingsView — company toggle wiring', () => {
 
   it('keeps every company toggle independently configurable in one section', async () => {
     const user = userEvent.setup()
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'scheduling-features')
 
     const section = screen
       .getByRole('heading', { name: 'Company features' })
@@ -469,7 +497,7 @@ describe('SettingsView — device preference toggle wiring', () => {
   ] as const)('wires %s to barLabelPrefs.%s', async (label, key) => {
     const user = userEvent.setup()
     const before = useStore.getState().barLabelPrefs[key]
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'my-display')
     await user.click(screen.getByRole('switch', { name: label }))
     expect(useStore.getState().barLabelPrefs[key]).toBe(!before)
   })
@@ -481,7 +509,7 @@ describe('SettingsView — device preference toggle wiring', () => {
   ] as const)('wires %s to utilisationPrefs.%s', async (label, key) => {
     const user = userEvent.setup()
     const before = useStore.getState().utilisationPrefs[key]
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'my-display')
     await user.click(screen.getByRole('switch', { name: label }))
     expect(useStore.getState().utilisationPrefs[key]).toBe(!before)
   })
@@ -489,7 +517,7 @@ describe('SettingsView — device preference toggle wiring', () => {
 
 describe('SettingsView — switch target size (WCAG 2.5.8 AA, ≥24px)', () => {
   it('renders the role="switch" control at the h-6 (24px) target-size floor', () => {
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'my-display')
     const sw = screen.getByRole('switch', { name: 'Minimise weekends' })
     expect(sw).toHaveAttribute('data-size', 'default')
     expect(sw.className).toContain('data-[size=default]:h-6')
@@ -506,8 +534,23 @@ it('keeps Device data and Deleted items unavailable in Settings', () => {
 })
 
 describe('SettingsView — company options selected at creation', () => {
+  it('keeps an in-progress company name edit when changing panels', async () => {
+    const user = userEvent.setup()
+    renderInSection(<SettingsView />, 'data-and-support')
+    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
+    const companyName = screen.getByRole('textbox', { name: 'Company name' })
+    await user.clear(companyName)
+    await user.type(companyName, 'Draft Company')
+
+    await user.click(within(navigation).getByRole('link', { name: 'Company setup' }))
+    await user.click(within(navigation).getByRole('link', { name: 'Data and support' }))
+
+    expect(screen.getByRole('textbox', { name: 'Company name' })).toBe(companyName)
+    expect(companyName).toHaveValue('Draft Company')
+  })
+
   it('shows the editable company name and fixed calendar values in a compact table at the bottom', () => {
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'data-and-support')
 
     const heading = screen.getByRole('heading', { name: 'Company details' })
     const card = heading.closest('[data-slot="settings-row"]')
@@ -530,7 +573,7 @@ describe('SettingsView — company options selected at creation', () => {
 
   it('moves the frozen explanation into the section help dialog', async () => {
     const user = userEvent.setup()
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'data-and-support')
 
     expect(screen.queryByText(/cannot be changed here/i)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'About Company details' }))
@@ -541,7 +584,7 @@ describe('SettingsView — company options selected at creation', () => {
 
   it('keeps the same focused name field after a keyboard rename is saved', async () => {
     const user = userEvent.setup()
-    render(<SettingsView />)
+    renderInSection(<SettingsView />, 'data-and-support')
     const name = screen.getByRole('textbox', { name: 'Company name' })
 
     await user.clear(name)

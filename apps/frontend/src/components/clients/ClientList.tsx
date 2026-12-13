@@ -15,6 +15,10 @@ import { useMemo } from 'react'
 import { Briefcase, Plus } from 'lucide-react'
 import { byName } from '@/lib/displayOrder'
 import { ArchivedEntitySection } from '@/components/common/ArchivedEntitySection'
+import { useNavigate } from 'react-router'
+import { useStore } from '@/store/useStore'
+import { Button } from '@/components/ui/button'
+import { CalendarDays } from 'lucide-react'
 
 function buildClientArchiveMessage(client: Client): string {
   const name = client.isPrivate === true ? buildQuotedContextName(client.name) : client.name
@@ -25,9 +29,10 @@ interface ClientItemsProps {
   clients: Client[]
   onEdit: (client: Client) => void
   onArchive: (client: Client) => void
+  onViewSchedule: (client: Client) => void
 }
 
-function ClientItems({ clients, onEdit, onArchive }: ClientItemsProps) {
+function ClientItems({ clients, onEdit, onArchive, onViewSchedule }: ClientItemsProps) {
   return (
     <EntityRows
       removal="archive"
@@ -40,6 +45,17 @@ function ClientItems({ clients, onEdit, onArchive }: ClientItemsProps) {
           {client.name}
         </>
       )}
+      renderLeadingActions={(client) => (
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={m.list_client_schedule_aria({ name: client.name })}
+          title={m.list_client_schedule_aria({ name: client.name })}
+          onClick={() => onViewSchedule(client)}
+        >
+          <CalendarDays aria-hidden="true" />
+        </Button>
+      )}
       editLabel={(client) => m.list_edit_aria({ name: client.name })}
       removeLabel={(client) => m.list_clients_archive_aria({ name: client.name })}
       onEdit={onEdit}
@@ -50,6 +66,9 @@ function ClientItems({ clients, onEdit, onArchive }: ClientItemsProps) {
 
 /** Lists scoped clients while keeping the internal data anchor out of ordinary management. */
 export function ClientList() {
+  const navigate = useNavigate()
+  const setFilters = useStore((state) => state.setFilters)
+  const clearFilters = useStore((state) => state.clearFilters)
   // The Internal client is a persisted bucket available to project and schedule selection, while ordinary client management hides it.
   const scoped = useActiveScopedData()
   const clients = useMemo(
@@ -84,7 +103,18 @@ export function ClientList() {
         </EmptyState>
       ) : (
         <ClientPagedListContent list={list} name={m.list_clients_title()}>
-          {(rows) => <ClientItems clients={rows} onEdit={edit} onArchive={confirm} />}
+          {(rows) => (
+            <ClientItems
+              clients={rows}
+              onEdit={edit}
+              onArchive={confirm}
+              onViewSchedule={(client) => {
+                clearFilters()
+                setFilters({ clientId: client.id })
+                void navigate('/')
+              }}
+            />
+          )}
         </ClientPagedListContent>
       )}
 

@@ -72,6 +72,7 @@ test.describe('Archived views and anonymisation', () => {
       section2.getByTestId('archived-row').filter({ hasText: /Removed person/ })
     ).toBeVisible()
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Deleted items' })).toHaveCount(0)
   })
 })

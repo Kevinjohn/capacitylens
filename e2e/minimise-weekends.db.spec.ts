@@ -49,14 +49,14 @@ test.describe('Minimise weekends', { tag: '@engine' }, () => {
   test('the preference switch renders at least 24px tall (WCAG 2.5.8 target size)', async ({
     page,
   }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#my-display')
     const sw = page.getByRole('switch', { name: 'Minimise weekends' })
     const b = await box(sw)
     expect(b.height).toBeGreaterThanOrEqual(24)
     expect(b.width).toBeGreaterThanOrEqual(24)
   })
   test('toggling it off in Settings restores full-width Sat/Sun columns', async ({ page }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#my-display')
     const toggle = page.getByRole('switch', { name: 'Minimise weekends' })
     await expect(toggle).toHaveAttribute('aria-checked', 'true')
 
@@ -76,11 +76,12 @@ test.describe('Minimise weekends', { tag: '@engine' }, () => {
     expect(Math.abs(weekend.width - weekday.width)).toBeLessThan(2)
   })
   test('the choice survives a reload (device-global pref)', async ({ page }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#my-display')
     await page.getByRole('switch', { name: 'Minimise weekends' }).click()
     await page.reload()
     // The server restores the company and route after reload.
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'My display', exact: true }).click()
     await expect(page.getByRole('switch', { name: 'Minimise weekends' })).toHaveAttribute(
       'aria-checked',
       'false'
@@ -171,6 +172,7 @@ test.describe('Minimise weekends', { tag: '@engine' }, () => {
     await openWithFreeScrollSnapOff(page)
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'My display', exact: true }).click()
     await page.getByRole('switch', { name: 'Minimise weekends' }).click()
     await page.getByRole('link', { name: 'Schedule' }).click()
     await setZoom(page, 1)

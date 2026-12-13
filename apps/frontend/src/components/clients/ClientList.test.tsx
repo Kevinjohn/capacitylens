@@ -99,6 +99,25 @@ beforeEach(async () => {
 })
 
 describe('ClientList empty state', () => {
+  it('opens the schedule on one client and clears stale filters', async () => {
+    const client = await requireCreated(
+      useStore.getState().addClient({ name: 'Wayne Enterprises', color: '#2d75da' })
+    )
+    useStore.getState().setFilters({ search: 'old search', disciplineId: 'stale-discipline' })
+    const user = userEvent.setup()
+    render(<ClientList />)
+
+    await user.click(screen.getByRole('button', { name: 'View Wayne Enterprises in the schedule' }))
+
+    expect(useStore.getState().ui.filters).toMatchObject({
+      lens: 'clientProject',
+      clientId: client.id,
+      projectId: null,
+      search: '',
+      disciplineId: null,
+    })
+  })
+
   it('shows the enriched empty state with a CTA distinct from the top Add button', () => {
     render(<ClientList />)
     expect(screen.getByText('No clients yet.')).toBeInTheDocument()

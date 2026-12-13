@@ -68,6 +68,7 @@ test('an Owner archives, restores and anonymises a resource, then anonymises all
   ).toBeVisible()
 
   await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('link', { name: 'Data and support', exact: true }).click()
   await page
     .getByTestId('settings-company-anonymise')
     .getByRole('button', { name: 'Anonymise all people', exact: true })

@@ -28,8 +28,11 @@ test.describe('Internal client', () => {
     await page.getByRole('button', { name: 'Save' }).click()
 
     await expect(
-      page.getByTestId('project-row').filter({ hasText: 'Quarterly planning' })
-    ).toContainText('· Internal')
+      page
+        .getByTestId('project-row')
+        .filter({ hasText: 'Quarterly planning' })
+        .getByText('Internal', { exact: true })
+    ).toBeVisible()
   })
 
   test('an activity can be created under Internal with no project (internal kind)', async ({

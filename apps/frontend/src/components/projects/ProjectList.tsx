@@ -15,6 +15,10 @@ import { useMemo } from 'react'
 import { Folder, Plus } from 'lucide-react'
 import { createClientProjectDisplayNameComparator } from '@/lib/displayOrder'
 import { ArchivedEntitySection } from '@/components/common/ArchivedEntitySection'
+import { useNavigate } from 'react-router'
+import { useStore } from '@/store/useStore'
+import { Button } from '@/components/ui/button'
+import { CalendarDays } from 'lucide-react'
 
 function buildProjectArchiveMessage(project: Project): string {
   const name = project.isPrivate === true ? buildQuotedContextName(project.name) : project.name
@@ -26,23 +30,47 @@ interface ProjectItemsProps {
   clientsById: Map<ID, Client>
   onEdit: (project: Project) => void
   onArchive: (project: Project) => void
+  onViewSchedule: (project: Project) => void
 }
 
-function ProjectItems({ projects, clientsById, onEdit, onArchive }: ProjectItemsProps) {
+function ProjectItems({
+  projects,
+  clientsById,
+  onEdit,
+  onArchive,
+  onViewSchedule,
+}: ProjectItemsProps) {
   return (
     <EntityRows
       removal="archive"
       rows={projects}
       rowTestId="project-row"
-      contentClassName="flex-row items-center gap-2"
+      contentClassName="wrap-break-word"
       renderContent={(project) => (
-        <>
-          <ColorSwatch color={resolveProjectColor(project, clientsById.get(project.clientId))} />
-          <span className="font-medium">{project.name}</span>
-          <span className="text-sm text-muted-foreground">
-            · {clientsById.get(project.clientId)?.name ?? m.list_projects_no_client()}
+        <div className="flex min-w-0 flex-col gap-0 sm:flex-row sm:items-center sm:gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0">
+              <ColorSwatch
+                color={resolveProjectColor(project, clientsById.get(project.clientId))}
+              />
+            </span>
+            <span className="font-medium wrap-break-word">{project.name}</span>
+          </div>
+          <span className="pl-6 text-sm text-muted-foreground wrap-break-word sm:pl-0">
+            {clientsById.get(project.clientId)?.name ?? m.list_projects_no_client()}
           </span>
-        </>
+        </div>
+      )}
+      renderLeadingActions={(project) => (
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={m.list_project_schedule_aria({ name: project.name })}
+          title={m.list_project_schedule_aria({ name: project.name })}
+          onClick={() => onViewSchedule(project)}
+        >
+          <CalendarDays aria-hidden="true" />
+        </Button>
       )}
       editLabel={(project) => m.list_edit_aria({ name: project.name })}
       removeLabel={(project) => m.list_projects_archive_aria({ name: project.name })}
@@ -54,6 +82,9 @@ function ProjectItems({ projects, clientsById, onEdit, onArchive }: ProjectItems
 
 /** Lists scoped projects with their available management actions. */
 export function ProjectList() {
+  const navigate = useNavigate()
+  const setFilters = useStore((state) => state.setFilters)
+  const clearFilters = useStore((state) => state.clearFilters)
   const data = useActiveScopedData()
   const clients = data.clients
   const projects = useMemo(
@@ -102,6 +133,11 @@ export function ProjectList() {
               clientsById={clientsById}
               onEdit={edit}
               onArchive={confirm}
+              onViewSchedule={(project) => {
+                clearFilters()
+                setFilters({ clientId: project.clientId, projectId: project.id })
+                void navigate('/')
+              }}
             />
           )}
         </ClientPagedListContent>

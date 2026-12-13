@@ -47,6 +47,7 @@ test.describe('CRUD and persistent company transfer', () => {
       await expect(page.getByText('RoundTrip Co')).toBeVisible()
 
       await page.getByRole('link', { name: 'Settings', exact: true }).click()
+      await page.getByRole('link', { name: 'Data and support', exact: true }).click()
       await page.getByRole('button', { name: 'Import and export', exact: true }).click()
       const downloadPromise = page.waitForEvent('download')
       await page.getByTestId('export-data').click()
@@ -61,6 +62,7 @@ test.describe('CRUD and persistent company transfer', () => {
       await expect(page.getByText('Changed Company')).toBeVisible()
 
       await page.getByRole('link', { name: 'Settings', exact: true }).click()
+      await page.getByRole('link', { name: 'Data and support', exact: true }).click()
       await page.getByRole('button', { name: 'Import and export', exact: true }).click()
       await page.getByTestId('import-input').setInputFiles(file)
       await expect(page.getByRole('dialog', { name: 'Import data?' })).toBeVisible()

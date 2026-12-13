@@ -15,7 +15,7 @@ test.describe('Allocation bar labels', () => {
   test('switches in Settings default on and strip the client, then the project, from bars', async ({
     page,
   }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#my-display')
     const clientSwitch = page.getByRole('switch', { name: 'Show client name' })
     const projectSwitch = page.getByRole('switch', { name: 'Show project name' })
     await expect(clientSwitch).toHaveAttribute('aria-checked', 'true')
@@ -29,6 +29,7 @@ test.describe('Allocation bar labels', () => {
     await expect(bar).not.toContainText('Queen Consolidated')
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'My display', exact: true }).click()
     await page.getByRole('switch', { name: 'Show project name' }).click()
     await page.getByRole('link', { name: 'Schedule' }).click()
     await expect(bar).toBeVisible()
