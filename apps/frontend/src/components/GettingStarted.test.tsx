@@ -216,7 +216,7 @@ describe('Getting started', () => {
     await act(async () => {})
     expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
     expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('first-booking-complete')).not.toBeInTheDocument()
+    expect(useStore.getState().notice).toBeNull()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(
       vi

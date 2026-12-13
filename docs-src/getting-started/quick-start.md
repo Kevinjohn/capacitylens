@@ -47,7 +47,7 @@ Start with [Install CapacityLens](/self-hosting/install) to check host requireme
 
 To try a booking before adding a client, follow **Getting started → Make a first booking**.
 Add a person, create an **Internal** activity and book it on that person’s row.
-**Set up client work** covers the other two steps. You can add the client and project later.
+**Optional client work** covers the other two steps. You can add the client and project later.
 
 <div class="steps">
 
