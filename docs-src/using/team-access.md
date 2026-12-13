@@ -19,6 +19,9 @@ If you need different access, ask your agency's Owner or Admin.
 [Roles and permissions](/getting-started/roles-and-permissions) compares every role.
 
 Owners and Admins can switch between **Members**, **Invitations**, and **Waiting for approval**.
-Select **Invite someone** in **Members** or **Invitations** to send an invitation. When suspended members are available, select
+On a narrow screen, look below each person’s details for their actions. On wider screens, use the
+**Actions** column at the end of the row.
+
+Select **Invite someone** in **Members** or **Invitations** to [invite a teammate](/admin/invite-teammates).
+When suspended members are available, select
 **Suspended** in **Members** to find them and **Active** to return to the active list.
-[Invite teammates](/admin/invite-teammates).
