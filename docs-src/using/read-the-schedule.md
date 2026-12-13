@@ -13,7 +13,7 @@ next: false
 Schedule shows the visible resources’ bookings and time off, day by day. Use it to find your own work and
 see who is busy.
 
-![Schedule with Schedule menu item, Bruce Wayne's row and avatar button](../screenshots/flows/using_read_the_schedule_1.png)
+![Schedule showing Today, two weeks of bookings and the avatar button beside each person](../screenshots/flows/using_read_the_schedule_1.png)
 
 Open **Schedule** in the left menu. Select the avatar beside your name to open your work list. Hovering over the avatar or focusing it with the keyboard turns it into an eye icon. The screenshot shows a Schedule with editing controls, which are available to people with edit access.
 
@@ -41,8 +41,6 @@ editing, select it to open its form.
 
 ## If your work is missing
 
-![Schedule filters open with person search, Clear Filters and Today](../screenshots/flows/using_read_the_schedule_4.png)
-
 Select **Show filters** and search for your name, or check for an active client, project or
 activity filter. **Clear Filters** removes them. **Today** returns to the current week.
 
@@ -65,9 +63,16 @@ Empty groups are omitted. Select a group heading to collapse it, and again to ex
 
 ## Change the weeks on screen
 
-Columns are days. **Weeks visible** sets one, two, four, six or eight weeks as the zoom and utilisation window. Day columns have a minimum width, so fewer days can fit on a narrow screen. **Prev** and **Next** move a week at a time, and **Today** returns to the current company week. Free horizontal scrolling normally settles at the configured start of a week. A drag can leave the position unsnapped until the next eligible scroll. A vertical line marks the company’s current date where it is in view.
+Use **Prev** and **Next** to move one week at a time. **Today** returns to the current
+company week. A blue highlight and vertical line mark today when it’s in view.
 
-![Schedule toolbar with date navigation, two-week zoom and, for editors, Undo and Redo](../screenshots/flows/schedule_filters_hidden.jpg)
+**Weeks visible** sets the zoom and utilisation window to one, two, four, six or eight weeks.
+Day columns have a minimum width, so fewer days may fit on a narrow screen. The controls wrap
+above the grid and week labels replace day labels when space is tight. Resizing keeps the
+same week in view.
+
+Scroll horizontally to see more dates. The view normally settles at the configured start of
+a week. After dragging, it may stay between weeks until you scroll again.
 
 When the base day width reaches 18 pixels, unavailable days are tinted. An otherwise available **Half day** tints the bottom half of its cell. The half-day shading leaves the whole cell available for interaction.
 
@@ -161,7 +166,14 @@ When you open a protected page, the app checks your session first. Use **Try aga
 
 ## Jump to a page with the command palette
 
-Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux from a page in the company workspace, including **Account** when available there. The shortcut works from a text field. Active text composition, unsaved form changes or an open dialog with the required accessibility marker can block it. With no query, **Pages** lists the pages available to you. Type a page name, person, client, project or date to find a result. Choosing a client or project clears the previous Schedule filters and applies that choice. If a person’s row is hidden in a collapsed group, expand the relevant discipline or fallback group to complete the jump. Press **Escape** or select outside the palette to close it.
+Select **Search** in the sidebar, or at the top of the page on a phone. You can also press
+**⌘K** on macOS or **Ctrl+K** on Windows and Linux, even from a text field. Finish any text
+composition, save or cancel pending edits and close other dialogs first.
+
+With no query, **Pages** lists the destinations available to you. Type a page name, person,
+client, project or date to narrow the results. Choosing a client or project clears the previous
+Schedule filters and applies that choice. If a person’s row is hidden in a collapsed group,
+expand that group to complete the jump. Press **Escape** or select outside the palette to close it.
 
 ## Recover from a planning error
 

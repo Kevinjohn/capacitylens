@@ -3,6 +3,18 @@ import { act, render, screen } from '@testing-library/react'
 import { useSchedulerViewport } from './useSchedulerViewport'
 import { useStore } from '@/store/useStore'
 
+let viewportWidth = 1200
+let notifyViewportResize: (() => void) | null = null
+
+class ControlledResizeObserver {
+  constructor(callback: ResizeObserverCallback) {
+    notifyViewportResize = () => callback([], this as unknown as ResizeObserver)
+  }
+
+  observe() {}
+  disconnect() {}
+}
+
 // All scroll-derived date reads share the rounded column inverse so fractional near-boundary positions do not select the preceding date.
 
 // Attach the viewport hook to a real scrollable test node with explicit dimensions because renderHook alone cannot supply browser layout.
@@ -27,6 +39,8 @@ function Harness({
       <div data-testid="left-edge-idx">{leftEdgeIdx}</div>
       <div data-testid="visible-start">{visibleStartDate()}</div>
       <div data-testid="focus-x">{geom.getDateX(ui.focusDate)}</div>
+      <div data-testid="anchor-x">{geom.getDateX('2026-07-21')}</div>
+      <div data-testid="total-width">{geom.totalWidth}</div>
       <div data-testid="boundary-2">{geom.x(2)}</div>
       <div data-testid="boundary-3">{geom.x(3)}</div>
     </div>
@@ -34,9 +48,12 @@ function Harness({
 }
 
 function setupViewport() {
+  viewportWidth = 1200
+  notifyViewportResize = null
+  vi.stubGlobal('ResizeObserver', ControlledResizeObserver)
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
     configurable: true,
-    get: () => 1200,
+    get: () => viewportWidth,
   })
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
     configurable: true,
@@ -61,6 +78,8 @@ function setupViewport() {
 
 function teardownViewport() {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  notifyViewportResize = null
   delete (HTMLElement.prototype as unknown as { clientWidth?: number }).clientWidth
   delete (HTMLElement.prototype as unknown as { clientHeight?: number }).clientHeight
 }
@@ -166,6 +185,52 @@ describe('useSchedulerViewport — viewport changes', () => {
     })
 
     expect(grid.scrollLeft).toBe(0)
+  })
+
+  it('keeps the previous left-edge date when a narrower viewport clamps the old scroll offset', () => {
+    vi.useFakeTimers()
+    try {
+      render(<Harness />)
+      const grid = screen.getByTestId('scroll')
+      const anchorOffset = Number(screen.getByTestId('anchor-x').textContent)
+      expect(anchorOffset).toBeGreaterThan(0)
+
+      act(() => {
+        grid.scrollLeft = anchorOffset
+        grid.dispatchEvent(new Event('scroll'))
+      })
+      expect(screen.getByTestId('visible-start').textContent).toBe('2026-07-21')
+
+      act(() => {
+        viewportWidth = 360
+        // Simulate the browser reducing scrollLeft to the narrower layout's reachable range
+        // before ResizeObserver reports the changed viewport width.
+        grid.scrollLeft = Math.floor(anchorOffset / 2)
+        grid.dispatchEvent(new Event('scroll'))
+        notifyViewportResize?.()
+        vi.runOnlyPendingTimers()
+      })
+
+      expect(grid.scrollLeft).toBe(Number(screen.getByTestId('anchor-x').textContent))
+      expect(screen.getByTestId('left-edge-idx').textContent).toBe('50')
+
+      act(() => {
+        viewportWidth = 1200
+        // A wider client can also clamp the existing offset before the wider column geometry is measured.
+        grid.scrollLeft = Math.min(
+          grid.scrollLeft,
+          Number(screen.getByTestId('total-width').textContent) - viewportWidth
+        )
+        grid.dispatchEvent(new Event('scroll'))
+        notifyViewportResize?.()
+        vi.runOnlyPendingTimers()
+      })
+
+      expect(grid.scrollLeft).toBe(Number(screen.getByTestId('anchor-x').textContent))
+      expect(screen.getByTestId('left-edge-idx').textContent).toBe('50')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

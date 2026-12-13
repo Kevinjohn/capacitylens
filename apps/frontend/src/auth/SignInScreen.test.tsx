@@ -53,6 +53,16 @@ describe('SignInScreen — password sign-in', () => {
     expect(screen.queryByLabelText('Authentication code')).not.toBeInTheDocument()
   })
 
+  it('presents a clear heading and full-width primary sign-in action', () => {
+    render(<SignInScreen onSignedIn={vi.fn()} />)
+
+    expect(screen.getByRole('main')).toHaveClass('max-w-md')
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toHaveClass('text-2xl')
+    const signInButton = screen.getByRole('button', { name: 'Sign in' })
+    expect(signInButton).toHaveClass('w-full')
+    expect(signInButton).toHaveAttribute('data-variant', 'default')
+  })
+
   it('keeps an oversized current password intact and refuses to send it', () => {
     render(<SignInScreen onSignedIn={vi.fn()} />)
     const password = 'x'.repeat(257)
@@ -167,6 +177,7 @@ describe('SignInScreen — per-control error cues (WCAG 3.3.1)', () => {
 describe('SignInScreen — before company setup (needsSetup)', () => {
   it('points to the setup link and renders no unusable sign-in form', () => {
     render(<SignInScreen needsSetup passwordResetEmail onSignedIn={vi.fn()} />)
+    expect(screen.queryByText(m.sign_in_subtitle())).not.toBeInTheDocument()
     expect(screen.getByTestId('sign-in-setup-needed')).toHaveTextContent(
       m.sign_in_setup_link_needed({ app: 'CapacityLens' })
     )

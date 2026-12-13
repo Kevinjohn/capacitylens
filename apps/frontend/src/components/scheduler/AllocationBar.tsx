@@ -387,7 +387,20 @@ function BarTrigger(props: BarViewProps) {
       onPointerDown={props.onPointerDown}
       onMouseEnter={props.onMouseEnter}
       onMouseLeave={props.onMouseLeave}
-      onFocus={props.onFocus}
+      onFocus={(event) => {
+        // Firefox can stop its native focus scroll just inside the sticky date header.
+        const target = event.currentTarget
+        const grid = target.closest('[role="grid"]')
+        if (grid) {
+          const headerBottom =
+            grid.getBoundingClientRect().top +
+            Number.parseFloat(getComputedStyle(target).scrollMarginTop)
+          if (target.getBoundingClientRect().top < headerBottom) {
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+          }
+        }
+        props.onFocus(event)
+      }}
       onBlur={props.onBlur}
       onKeyDown={props.onKeyDown}
       className={`scheduler-bar group absolute flex select-none items-center overflow-hidden rounded-md text-xs font-medium shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md ${dragging ? 'shadow-lg ring-black/10' : ''} ${bar.isPending ? 'pointer-events-none opacity-80' : ''}`}

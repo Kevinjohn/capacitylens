@@ -50,57 +50,61 @@ export function SchedulerToolbarChrome(props: ChromeProps) {
   return (
     <div
       data-chrome-band="toolbar"
-      className="flex flex-wrap items-center gap-x-2 border-b border-chrome-toolbar-border bg-chrome-toolbar px-4"
+      className="flex flex-wrap items-center gap-x-4 border-b border-chrome-toolbar-border bg-chrome-toolbar px-4"
       style={{ paddingBlock: CHROME_SPACING.toolbarPadY, rowGap: CHROME_SPACING.toolbarGapY }}
     >
-      <h1 className="mr-auto text-xl font-semibold">{m.scheduler_title()}</h1>
-      <ToolbarDateNavigation
-        zoom={props.zoom}
-        onZoomChange={props.setZoom}
-        onPanDays={props.panDays}
-        onToday={props.goToToday}
-      />
-      <div data-testid="scheduler-toolbar-actions" className="ml-2 flex items-center gap-2">
-        <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
-        {props.canEdit && (
-          <>
-            <div className="flex items-center gap-1">
-              <Button
-                size="icon-sm"
-                variant="outline"
-                onClick={props.undo}
-                disabled={!props.canUndo}
-                aria-label={m.scheduler_undo()}
-                title={m.scheduler_undo_title({ shortcut: buildUndoShortcut() })}
-                data-testid="undo-button"
-              >
-                <Undo2 />
-              </Button>
-              <Button
-                size="icon-sm"
-                variant="outline"
-                onClick={props.redo}
-                disabled={!props.canRedo}
-                aria-label={m.scheduler_redo()}
-                title={m.scheduler_redo_title({ shortcut: buildRedoShortcut() })}
-                data-testid="redo-button"
-              >
-                <Redo2 />
-              </Button>
-            </div>
-            <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
-          </>
-        )}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => props.setFiltersOpen((open) => !open)}
-          aria-expanded={props.filtersOpen}
-          aria-controls="scheduler-filters"
-        >
-          <ListFilter data-icon="inline-start" />
-          {props.filtersOpen ? m.scheduler_hide_filters() : m.scheduler_show_filters()}
-        </Button>
+      <h1 className="mr-auto min-w-0 text-lg font-semibold @max-[680px]:basis-full">
+        {m.scheduler_title()}
+      </h1>
+      <div className="flex flex-wrap items-center gap-2 @max-[680px]:w-full @max-[680px]:justify-between">
+        <ToolbarDateNavigation
+          zoom={props.zoom}
+          onZoomChange={props.setZoom}
+          onPanDays={props.panDays}
+          onToday={props.goToToday}
+        />
+        <div data-testid="scheduler-toolbar-actions" className="flex items-center gap-2">
+          <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
+          {props.canEdit && (
+            <>
+              <div className="flex items-center gap-1">
+                <Button
+                  size="icon-sm"
+                  variant="outline"
+                  onClick={props.undo}
+                  disabled={!props.canUndo}
+                  aria-label={m.scheduler_undo()}
+                  title={m.scheduler_undo_title({ shortcut: buildUndoShortcut() })}
+                  data-testid="undo-button"
+                >
+                  <Undo2 />
+                </Button>
+                <Button
+                  size="icon-sm"
+                  variant="outline"
+                  onClick={props.redo}
+                  disabled={!props.canRedo}
+                  aria-label={m.scheduler_redo()}
+                  title={m.scheduler_redo_title({ shortcut: buildRedoShortcut() })}
+                  data-testid="redo-button"
+                >
+                  <Redo2 />
+                </Button>
+              </div>
+              <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
+            </>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => props.setFiltersOpen((open) => !open)}
+            aria-expanded={props.filtersOpen}
+            aria-controls="scheduler-filters"
+          >
+            <ListFilter data-icon="inline-start" />
+            {props.filtersOpen ? m.scheduler_hide_filters() : m.scheduler_show_filters()}
+          </Button>
+        </div>
       </div>
     </div>
   )

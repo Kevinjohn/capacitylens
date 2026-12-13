@@ -1,3 +1,4 @@
+import { m } from '@/i18n'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useCompanySummaries } from '@/auth/useCompanySummaries'
@@ -47,6 +48,13 @@ export function useAppShellViewModel() {
 
   return {
     paletteOpen,
+    openPalette: () => {
+      if (dirtyForm) {
+        setNotice(m.dialog_unsaved_changes())
+        return
+      }
+      setPaletteOpen(true)
+    },
     closePalette: () => setPaletteOpen(false),
   }
 }

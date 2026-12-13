@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, scopedQueryOptions } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
 import { Link, useLocation } from 'react-router'
-import { Check } from 'lucide-react'
+import { Check, PlayIcon } from 'lucide-react'
 import { useCan, useRole } from '@/auth/permissionContext'
 import { useTourOperation } from '@/hooks/useTourOperation'
 import { gettingStartedApi } from '@/account/gettingStartedApi'
@@ -94,9 +94,9 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
       className="relative border-b border-line bg-surface"
       data-testid="getting-started-progress"
     >
-      <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm sm:px-6">
-        <span className="font-medium text-ink">{m.gs_title()}</span>
-        <span className="text-muted-foreground">{done}/5</span>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm sm:px-6">
+        <span className="font-semibold text-ink">{m.gs_title()}</span>
+        <span className="font-medium tabular-nums text-muted-foreground">{done}/5</span>
         <div
           role="progressbar"
           aria-label={m.gs_title()}
@@ -172,37 +172,40 @@ function GettingStartedChecklist({
     <section
       aria-label={m.gs_title()}
       data-testid="getting-started"
-      className="flex flex-col items-start gap-3 px-4 pt-1 pb-4 sm:px-6"
+      className="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-6"
     >
-      <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+      <div className="grid w-full gap-5 sm:grid-cols-2">
         <div>
-          <h3 className="mb-2 text-sm font-semibold">{m.gs_first_booking()}</h3>
-          <ol className="space-y-1.5">
+          <h3 className="mb-2 text-sm font-semibold text-ink">{m.gs_first_booking()}</h3>
+          <ol className="space-y-2">
             <StepRow done={steps.person} label={m.gs_step_person()} to="/resources" />
             <StepRow done={steps.activity} label={m.gs_step_activity()} to="/activities" />
             <StepRow done={steps.scheduled} label={m.gs_step_schedule()} to="/" />
           </ol>
         </div>
         <div>
-          <h3 className="mb-2 text-sm font-semibold">{m.gs_client_work()}</h3>
-          <ol className="space-y-1.5">
+          <h3 className="mb-2 text-sm font-semibold text-ink">{m.gs_client_work()}</h3>
+          <ol className="space-y-2">
             <StepRow done={steps.client} label={m.gs_add_client()} to="/clients" />
             <StepRow done={steps.project} label={m.gs_add_project_to_client()} to="/projects" />
           </ol>
         </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+        <p className="text-sm text-muted-foreground">{m.gs_subtitle()}</p>
         <Button
-          className="justify-self-start"
-          size="sm"
-          variant="outline"
+          className="shrink-0"
           onClick={() => void showTour()}
           data-testid="getting-started-tour"
+          size="sm"
+          variant="outline"
           disabled={!canShowTour || tourBusy}
           aria-busy={tourBusy || undefined}
         >
+          <PlayIcon aria-hidden="true" />
           {m.gs_show_me_around()}
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">{m.gs_subtitle()}</p>
     </section>
   )
 }

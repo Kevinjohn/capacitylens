@@ -54,15 +54,19 @@ function renderChecklist(role: Role | null, path = '/') {
 }
 
 describe('Getting started', () => {
-  it('renders the checklist inline in the drawer, with one set of drawer controls', async () => {
+  it('renders grouped milestones in one compact panel with clear tour action', async () => {
     renderChecklist('owner')
-    const drawer = await screen.findByTestId('getting-started-progress')
-    const checklist = within(drawer).getByRole('region', { name: 'Getting started' })
+    const panel = await screen.findByTestId('getting-started-progress')
+    const checklist = within(panel).getByRole('region', { name: 'Getting started' })
     expect(checklist).toHaveAttribute('data-testid', 'getting-started')
     expect(within(checklist).getByRole('heading', { name: 'Make a first booking' })).toBeVisible()
     expect(within(checklist).getByRole('heading', { name: 'Set up client work' })).toBeVisible()
     expect(within(checklist).getByText(/use an Internal activity/)).toBeVisible()
     expect(checklist.closest('[data-slot="card"]')).toBeNull()
+    expect(within(checklist).getByTestId('getting-started-tour')).toHaveAttribute(
+      'data-variant',
+      'outline'
+    )
     expect(screen.getAllByRole('button', { name: 'Hide checklist' })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(1)
   })

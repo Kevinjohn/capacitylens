@@ -1,7 +1,9 @@
+import { SearchIcon } from 'lucide-react'
+import { buildPrimaryShortcut } from '@/lib/keyboardShortcuts'
 import { matchPath, NavLink, useLocation } from 'react-router'
 import { useAuth } from '@/auth/authContext'
 import { ACCOUNT_LINK, HELP_LINK } from '@/lib/navLinks'
-import { ROUTE_DIAGNOSTICS } from '@/lib/tourAnchors'
+import { ROUTE_DIAGNOSTICS, ROUTE_RESOURCES } from '@/lib/tourAnchors'
 import type { NavigationLinkDefinition } from '@/lib/navLinks'
 import {
   Sidebar,
@@ -27,11 +29,12 @@ import { APP_NAME } from '@capacitylens/shared/brand'
 interface AppSidebarProps {
   adminLinks: NavigationLinkDefinition[]
   navLinks: NavigationLinkDefinition[]
+  openPalette: () => void
   open: boolean
 }
 
 /** CapacityLens navigation composed from the standard ShadCN Sidebar primitives. */
-export function AppSidebar({ adminLinks, navLinks, open }: AppSidebarProps) {
+export function AppSidebar({ adminLinks, navLinks, open, openPalette }: AppSidebarProps) {
   const { pathname } = useLocation()
   const { isMobile, openMobile, setOpenMobile } = useSidebar()
   const expanded = isMobile ? openMobile : open
@@ -58,6 +61,27 @@ export function AppSidebar({ adminLinks, navLinks, open }: AppSidebarProps) {
       }
     >
       <SidebarHeaderContent expanded={expanded} toggleLabel={toggleLabel} />
+      {!isMobile && (
+        <div className="relative px-2 pb-1">
+          <SidebarMenuButton
+            aria-label={m.nav_search_workspace()}
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+k Meta+k"
+            tooltip={m.palette_search_aria()}
+            onClick={openPalette}
+            className="border border-sidebar-border bg-sidebar-accent"
+          >
+            <SearchIcon aria-hidden="true" />
+            <span>{m.nav_search_workspace()}</span>
+          </SidebarMenuButton>
+          <kbd
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 right-4 font-sans text-xs opacity-80 group-data-[collapsible=icon]:hidden"
+          >
+            {buildPrimaryShortcut({ key: 'K' })}
+          </kbd>
+        </div>
+      )}
       <SidebarNavigation
         navLinks={navLinks}
         adminLinks={adminLinks}
@@ -156,7 +180,6 @@ function HelpMenuItem({ onNavigate, pathname }: { onNavigate: () => void; pathna
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        size="sm"
         isActive={
           matchPath({ path: HELP_LINK.to, end: true }, pathname) !== null ||
           matchPath({ path: ROUTE_DIAGNOSTICS, end: true }, pathname) !== null
@@ -190,6 +213,7 @@ function NavMenu({
         const isActive = matchPath({ path: to, end: to === '/' }, pathname) !== null
         return (
           <SidebarMenuItem key={to}>
+            {to === ROUTE_RESOURCES && <SidebarSeparator className="mx-0 mb-3 mt-1" />}
             <SidebarMenuButton
               isActive={isActive}
               tooltip={text}
@@ -216,7 +240,6 @@ function SessionMenuItem({ onNavigate, pathname }: { onNavigate: () => void; pat
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        size="sm"
         isActive={matchPath({ path: ACCOUNT_LINK.to, end: true }, pathname) !== null}
         tooltip={ACCOUNT_LINK.label()}
         render={

@@ -167,7 +167,7 @@ describe('global focus outline contrast (WCAG 1.4.11 non-text >=3:1)', () => {
   it.each([
     ['light canvas', '#2563eb', '#f4f5f8'],
     ['light surface/popover', '#2563eb', '#ffffff'],
-    ['light sidebar chrome', '#2563eb', '#222222'],
+    ['light sidebar chrome', '#2563eb', token('light', 'chrome-sidebar')],
     ['dark canvas', '#60a5fa', '#0e1016'],
     ['dark surface/sidebar', '#60a5fa', '#161922'],
     ['dark elevated/popover', '#60a5fa', '#1d212c'],

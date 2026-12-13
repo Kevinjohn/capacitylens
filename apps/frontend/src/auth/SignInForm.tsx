@@ -59,7 +59,7 @@ function PasswordForm({ autoFocus, busy, error, ids, passwordSignIn }: PasswordF
       }}
       noValidate
     >
-      <FieldGroup className="gap-3">
+      <FieldGroup className="gap-5">
         <SignInField
           id={ids.email}
           label={m.sign_in_email()}
@@ -83,11 +83,9 @@ function PasswordForm({ autoFocus, busy, error, ids, passwordSignIn }: PasswordF
         <FieldError id={ids.error}>
           {passwordTooLong ? m.sign_in_password_input_too_long() : error}
         </FieldError>
-        <div className="flex justify-end">
-          <Button size="sm" type="submit" disabled={busy}>
-            {m.sign_in_button()}
-          </Button>
-        </div>
+        <Button className="w-full" type="submit" disabled={busy}>
+          {m.sign_in_button()}
+        </Button>
       </FieldGroup>
     </form>
   )

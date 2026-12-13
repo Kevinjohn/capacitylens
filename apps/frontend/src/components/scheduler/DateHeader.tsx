@@ -49,9 +49,10 @@ type ResolveDayClassOptions = { weekStart: boolean; isToday: boolean; weekend: b
 function resolveDayClass({ weekStart, isToday, weekend }: ResolveDayClassOptions): string {
   let stateClass = 'text-muted-foreground'
   if (isToday) {
-    stateClass = 'bg-brand-soft font-semibold text-ink shadow-[inset_0_2px_0_var(--color-brand)]'
+    stateClass =
+      'bg-brand-soft font-semibold text-brand-soft-ink shadow-[inset_0_2px_0_var(--color-brand)]'
   } else if (weekend) stateClass = 'bg-weekend text-muted-foreground'
-  return `flex flex-col items-center justify-center py-1 text-xs leading-tight ${weekStart ? 'border-l border-line' : ''} ${stateClass}`
+  return `flex flex-col items-center justify-center border-r border-line-soft py-1 text-xs leading-tight ${weekStart ? 'border-l border-line' : ''} ${stateClass}`
 }
 
 function DateDayTier({
@@ -66,7 +67,10 @@ function DateDayTier({
   today: string
 }) {
   return (
-    <div data-testid="scheduler-day-tier" className="flex flex-auto">
+    <div
+      data-testid="scheduler-day-tier"
+      className="flex min-h-8 flex-auto border-b border-line-soft bg-surface"
+    >
       {days.map((day, index) => {
         const weekday = getWeekday(day)
         const weekend = weekday === 0 || weekday === 6
@@ -105,14 +109,14 @@ interface DateMonthTierProps {
 
 function DateMonthTier({ months, geometry, alignVisibleMonths }: DateMonthTierProps) {
   return (
-    <div className="flex shrink-0 border-b border-line">
+    <div className="flex shrink-0 border-b border-line bg-scheduler-header">
       {months.map((month) => {
         const width = geometry.spanWidth(month.start, month.start + month.days - 1)
         const start = geometry.x(month.start)
         return (
           <div
             key={month.key}
-            className="relative flex shrink-0 items-center border-r border-line py-0.75"
+            className="relative flex shrink-0 items-center border-r border-line py-1"
             style={{
               width,
               ['--month-start' as string]: `${start}px`,
@@ -134,7 +138,7 @@ function DateMonthTier({ months, geometry, alignVisibleMonths }: DateMonthTierPr
                 >
                   <span
                     data-month-label
-                    className="inline-block max-w-full truncate px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-faint"
+                    className="inline-block max-w-full truncate px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-muted-foreground"
                   >
                     {month.label}
                   </span>
@@ -144,7 +148,7 @@ function DateMonthTier({ months, geometry, alignVisibleMonths }: DateMonthTierPr
               <span
                 data-month-label
                 data-month-placement="sticky-start"
-                className="sticky inline-block max-w-full truncate bg-scheduler-header px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-faint"
+                className="sticky inline-block max-w-full truncate bg-scheduler-header px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-muted-foreground"
                 style={{ left: LAYOUT.leftColWidth }}
               >
                 {month.label}
@@ -205,10 +209,11 @@ export const DateHeader = memo(function DateHeaderComponent({
       {showDays ? (
         <DateDayTier days={days} geometry={geometry} weekStartsOn={weekStartsOn} today={today} />
       ) : (
-        <div className="flex flex-auto">
+        <div className="flex min-h-8 flex-auto border-b border-line-soft bg-surface">
           {weeks.map((span) => (
             <div
               key={span.key}
+              data-week-start={span.key}
               className="flex items-center overflow-hidden border-l border-line px-1 py-1 text-2xs text-muted-foreground"
               style={{ width: resolveSpanWidth(span) }}
             >

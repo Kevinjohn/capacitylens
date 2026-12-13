@@ -1,5 +1,6 @@
 import { expect, test } from './dbFixtures'
 import { openApp } from './browserTestKit'
+import { openFirstCompanySetup, finishFirstCompanySetup } from './firstCompanyTestKit'
 
 test('reviews the four-week capacity ledger and filters available rows', async ({ page }) => {
   await openApp(page)
@@ -86,6 +87,8 @@ test(
       scrollWidth: element.scrollWidth,
     }))
     expect(regionOverflow.scrollWidth).toBeGreaterThan(regionOverflow.clientWidth)
+    await expect(region.getByRole('columnheader').nth(1)).toBeInViewport({ ratio: 0.99 })
+    await expect(page.getByTestId('capacity-overview-legend')).toBeInViewport()
     await region.focus()
     await expect(region).toBeFocused()
 
@@ -141,4 +144,43 @@ test.describe('Overview layout stability', { tag: '@engine' }, () => {
       .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().height))
     expect(new Set(totalsHeights).size).toBe(1)
   })
+})
+
+test('keeps the empty message visible at either edge of a twelve-week overview', async ({
+  page,
+}) => {
+  await page.addInitScript(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
+  await openFirstCompanySetup(page)
+  await finishFirstCompanySetup(page, 'Queen Consolidated')
+  await page.getByRole('link', { name: 'Overview' }).click()
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.getByRole('radio', { name: '12 weeks' }).click()
+  const region = page.getByTestId('capacity-overview-table-region')
+  const message = region.getByText('No people match this view.')
+  await expect(message).toBeInViewport({ ratio: 0.98 })
+  await region.evaluate((element) => (element.scrollLeft = element.scrollWidth))
+  await expect(message).toBeInViewport({ ratio: 0.98 })
+})
+
+test('keeps week headings and optional totals visible during vertical scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 400 })
+  await openApp(page, '/overview')
+  const region = page.getByTestId('capacity-overview-table-region')
+  const week = region.getByRole('columnheader').nth(1)
+  await expect(week).toBeVisible()
+  for (const totals of [false, true]) {
+    if (totals) await page.getByRole('button', { name: 'Totals' }).click()
+    const offset = await region.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+      return element.scrollTop
+    })
+    expect(offset).toBeGreaterThan(50)
+    await expect(week).toBeInViewport({ ratio: 0.98 })
+    if (totals)
+      await expect(region.getByTestId('capacity-overview-totals-cell').first()).toBeInViewport({
+        ratio: 0.98,
+      })
+  }
 })

@@ -7,6 +7,22 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
 test.describe('Command palette', { tag: '@engine' }, () => {
+  test('Search opens the palette from the sidebar and the narrow header', async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
+    await openApp(page)
+    for (const width of [1280, 1024, 360]) {
+      if (width === 1024)
+        await page.getByRole('button', { name: 'Collapse menu', exact: true }).click()
+      await page.setViewportSize({ width, height: 800 })
+      const search = page.getByRole('button', { name: 'Search', exact: true })
+      await search.focus()
+      await search.press('Enter')
+      await expect(page.getByTestId('command-palette-input')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('command-palette')).toHaveCount(0)
+      await expect(search).toBeFocused()
+    }
+  })
   test('opens with Control+K, shows Actions and Pages, closes with Escape', async ({ page }) => {
     await openApp(page)
     await expect(page.getByTestId('scheduler-grid')).toBeVisible()

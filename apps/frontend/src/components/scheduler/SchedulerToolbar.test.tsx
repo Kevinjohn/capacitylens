@@ -71,6 +71,39 @@ describe('SchedulerToolbar date navigation', () => {
     await user.click(screen.getByRole('button', { name }))
     expect(panDays).toHaveBeenCalledWith(days)
   })
+
+  it('groups the week controls and keeps Today keyboard-operable', async () => {
+    const user = userEvent.setup()
+    const goToToday = vi.fn()
+    useStore.setState({ goToToday })
+    render(<SchedulerToolbar />)
+
+    const dateControls = screen.getByTestId('scheduler-date-controls')
+    expect(within(dateControls).getByRole('button', { name: 'Prev' })).toBeInTheDocument()
+    expect(within(dateControls).getByRole('button', { name: 'Today' })).toHaveClass(
+      'bg-brand-soft',
+      'text-brand-soft-ink'
+    )
+    expect(within(dateControls).getByRole('button', { name: 'Next' })).toBeInTheDocument()
+    expect(
+      within(dateControls).getByRole('combobox', { name: /Weeks visible/ })
+    ).toBeInTheDocument()
+
+    await user.tab()
+    await user.tab()
+    await user.keyboard('{Enter}')
+    expect(goToToday).toHaveBeenCalledOnce()
+  })
+
+  it('lets the title and controls reflow in a narrow schedule container', () => {
+    render(<SchedulerToolbar />)
+
+    const toolbar = screen.getByTestId('scheduler-toolbar')
+    const title = within(toolbar).getByRole('heading', { name: 'Schedule' })
+
+    expect(title).toHaveClass('@max-[680px]:basis-full')
+    expect(title.nextElementSibling).toHaveClass('flex-wrap', '@max-[680px]:w-full')
+  })
 })
 
 describe('SchedulerToolbar search filter', () => {

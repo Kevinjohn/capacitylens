@@ -34,10 +34,10 @@ export function ProductOrientation({
     <section
       role="region"
       aria-labelledby={headingId}
-      className="border-b border-line bg-surface px-4 py-4 sm:px-6"
+      className="border-b border-brand/20 bg-brand/5 px-4 py-3 sm:px-6"
       data-testid="product-orientation"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 sm:items-center">
         <h2
           ref={headingRef}
           tabIndex={-1}
@@ -46,11 +46,11 @@ export function ProductOrientation({
         >
           {m.product_orientation_heading({ app: APP_NAME })}
         </h2>
-        <Button size="sm" onClick={onDismiss}>
+        <Button size="sm" variant="outline" className="shrink-0" onClick={onDismiss}>
           {m.product_orientation_dismiss()}
         </Button>
       </div>
-      <div className="mt-2 grid gap-2 text-sm leading-5 text-muted-foreground lg:grid-cols-3 lg:gap-6">
+      <div className="mt-1 grid gap-x-6 gap-y-1 text-sm leading-5 text-muted-foreground sm:grid-cols-2 lg:grid-cols-3">
         <p>{m.product_orientation_summary()}</p>
         <p>{m.product_orientation_schedule()}</p>
         <p>{m.product_orientation_boundary()}</p>

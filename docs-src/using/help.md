@@ -10,7 +10,7 @@ next: false
 Start a short tour for your role, reopen the introduction, or open these guides. Every role can
 use it, even after Getting started has gone. Owners and Admins also see a link to Diagnostics.
 
-![Help page with Show tour and Browse the user guides](../screenshots/flows/help_viewer.png)
+![Help for an Owner with the tour, introduction, user guides and Diagnostics](../screenshots/flows/help_owner.png)
 
 Open **Help** near the bottom of the left menu, above **Account**, or from the command palette.
 

@@ -239,6 +239,18 @@ describe('AppShell undo/redo keyboard', () => {
 })
 
 describe('AppShell command palette dirty-form guard', () => {
+  it('blocks sidebar search while an edit is unsaved', async () => {
+    const user = userEvent.setup()
+    renderAppShell({})
+    act(() => useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: true }))
+    await user.click(
+      within(screen.getByTestId('app-sidebar')).getByRole('button', { name: 'Search' })
+    )
+    expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument()
+    expect(
+      await screen.findByText('You have unsaved changes — use Cancel or Save to close this dialog.')
+    ).toBeVisible()
+  })
   it('Ctrl+K with dirtyForm=true shows the unsaved-changes notice and does NOT open the palette', async () => {
     useStore.getState().setHydrated(true)
     renderAppShell({})

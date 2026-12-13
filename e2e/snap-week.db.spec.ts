@@ -14,6 +14,34 @@ test.use({ contextOptions: { reducedMotion: 'reduce' }, viewport: { width: 1440,
 
 // Idle week snapping floors free scroll to the account’s week start. Navigation snapping is covered separately.
 test.describe('Week snap', { tag: '@engine' }, () => {
+  test('keeps the visible week when the timeline switches to week columns and back', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
+    await openApp(page)
+    await setZoom(page, 2)
+    await page.getByRole('button', { name: 'Today', exact: true }).click()
+    const before = await settledLeftDate(page)
+    expect(before).not.toBe('')
+    await page.setViewportSize({ width: 360, height: 780 })
+    await expect(page.getByTestId('scheduler-day-tier')).toHaveCount(0)
+    const currentWeek = page.locator('[data-week-start="2026-06-01"]')
+    await expect(currentWeek).toBeInViewport()
+    const labelEdge = await page
+      .getByTestId('scheduler-resource-header')
+      .evaluate((e) => e.getBoundingClientRect().right)
+    await expect
+      .poll(() =>
+        currentWeek
+          .evaluate((e) => e.getBoundingClientRect().left)
+          .then((x) => Math.abs(x - labelEdge))
+      )
+      .toBeLessThan(2)
+    await page.setViewportSize({ width: 1440, height: 800 })
+    await expect(page.getByTestId('scheduler-day-tier')).toBeVisible()
+    expect(await settledLeftDate(page)).toBe(before)
+  })
+
   test('a stray scroll nudge snaps back to the week start', async ({ page }) => {
     await openApp(page)
     await setZoom(page, 1)
