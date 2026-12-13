@@ -88,8 +88,9 @@ That's a working schedule.
 
 ![Getting started progress at 0/5 with the five setup milestones on Schedule](../screenshots/flows/getting_started_five_steps.png)
 
-**Getting started** on Schedule ticks off these five steps as you go, in any order, and leaves
-when all five are done, or earlier when an Owner or Admin dismisses it. **Show me around** starts a short tour.
+**Getting started** on Schedule groups the five milestones under **Make a first booking** and
+**Set up client work**. It ticks them off as you go, in any order, and leaves when all five are
+done, or earlier when an Owner or Admin dismisses it. **Show me around** starts a short tour.
 
 Steps complete from active company records, including imported ones. Add a real person, a client other than Internal, an active project for that client, an activity with valid links and a booking assigned to an active person. Editors can open and close the checklist. Owners and Admins can dismiss it for everyone and are asked to confirm. If checklist progress fails to load, use **Retry**. Until the initial read succeeds, it can show **0/5**.
 

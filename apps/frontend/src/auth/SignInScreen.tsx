@@ -93,10 +93,13 @@ type SignInViewProps = {
 function SignInView(props: SignInViewProps) {
   return (
     <div className="flex min-h-full items-center justify-center bg-canvas p-6">
-      <main className="w-full max-w-sm">
-        <SignInHeading signingUp={props.signUpOffered && props.mode === 'signUp'} />
-        <Card className="gap-4 py-4">
-          <CardContent className="px-4">
+      <main className="w-full max-w-md">
+        <SignInHeading
+          needsSetup={props.needsSetup}
+          signingUp={props.signUpOffered && props.mode === 'signUp'}
+        />
+        <Card className="gap-0 rounded-lg py-0">
+          <CardContent className="px-6 py-6 sm:px-8 sm:py-7">
             <SignInNotices
               degraded={props.degraded}
               hadUnsavedChanges={props.hadUnsavedChanges}
@@ -131,14 +134,16 @@ function SignInView(props: SignInViewProps) {
   )
 }
 
-function SignInHeading({ signingUp }: { signingUp: boolean }) {
+function SignInHeading({ signingUp, needsSetup }: { signingUp: boolean; needsSetup: boolean }) {
   return (
-    <div className="mb-6 text-center">
-      <div className="mb-1 text-2xl font-bold text-brand">{APP_NAME}</div>
-      <h1 className="text-lg font-semibold text-ink">
+    <div className="mb-5 text-left">
+      <div className="mb-2 text-sm font-semibold tracking-wide text-brand">{APP_NAME}</div>
+      <h1 className="text-2xl font-semibold tracking-tight text-ink">
         {signingUp ? m.sign_up_heading() : m.sign_in_button()}
       </h1>
-      {!signingUp && <p className="text-sm text-muted-foreground">{m.sign_in_subtitle()}</p>}
+      {!needsSetup && !signingUp && (
+        <p className="mt-1 text-sm text-muted-foreground">{m.sign_in_subtitle()}</p>
+      )}
     </div>
   )
 }

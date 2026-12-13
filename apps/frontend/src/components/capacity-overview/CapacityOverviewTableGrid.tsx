@@ -23,7 +23,7 @@ export interface PersonScheduleTriggerHandlers {
 
 // The person column is sticky so rows pass under it while the week columns scroll. Every sticky
 // cell paints an opaque background of its own row's surface for that reason.
-const STICKY_CLASS = 'sticky left-0 z-10 min-w-[230px] text-left'
+const STICKY_CLASS = 'sticky left-0 z-10 min-w-[148px] sm:min-w-[240px] text-left'
 
 function formatPeopleCount(count: number): string {
   return count === 1
@@ -132,13 +132,14 @@ function CapacityTableHead({
 }) {
   // The bottom rule belongs to the last header tier, so toggling Totals never changes the header's
   // weight; the person cell of the totals tier stays empty so the column width cannot shift.
+  // The totals cells begin 40px below the date row, matching its fixed h-10 height.
   const labelRule = totals ? 'border-b-0 pb-1.5' : 'border-b border-line pb-3'
   return (
     <thead>
       <tr>
         <th
           scope="col"
-          className={`${STICKY_CLASS} z-20 bg-surface px-[18px] pt-3 text-[11px] font-semibold uppercase tracking-[.09em] text-faint ${labelRule}`}
+          className={`${STICKY_CLASS} top-0 z-40 h-10 bg-surface px-3 pt-2.5 text-[11px] font-semibold uppercase tracking-[.09em] text-muted-foreground sm:px-[18px] ${labelRule}`}
         >
           {m.capacity_overview_person()}
         </th>
@@ -146,7 +147,7 @@ function CapacityTableHead({
           <th
             key={period.key}
             scope="col"
-            className={`whitespace-nowrap border-l border-line-soft px-3.5 pt-3 text-center text-[11.5px] font-medium text-muted-foreground ${labelRule}`}
+            className={`sticky top-0 z-30 h-10 whitespace-nowrap border-l border-line-soft bg-surface px-3 py-2.5 text-center text-[12px] font-semibold text-muted-foreground ${labelRule}`}
           >
             {rangeLabels[index]}
           </th>
@@ -154,7 +155,7 @@ function CapacityTableHead({
       </tr>
       {totals && (
         <tr data-testid="capacity-overview-totals" aria-label={m.capacity_overview_totals_row()}>
-          <td className={`${STICKY_CLASS} z-20 border-b border-line bg-surface p-0`} />
+          <td className={`${STICKY_CLASS} top-10 z-40 border-b border-line bg-surface p-0`} />
           {periods.map((period, index) => {
             const periodTotals = totals[index]
             return periodTotals ? (
@@ -223,8 +224,10 @@ function CapacityTableBody({
       })}
       {!hasRows && (
         <tr>
-          <td colSpan={model.periods.length + 1} className="py-8 text-center text-muted-foreground">
-            {m.capacity_overview_no_people()}
+          <td colSpan={model.periods.length + 1} className="border-b border-line-soft py-10">
+            <div className="sticky left-0 w-[100cqi] px-4 text-center text-[13px] font-medium text-muted-foreground">
+              {m.capacity_overview_no_people()}
+            </div>
           </td>
         </tr>
       )}
@@ -274,16 +277,18 @@ export function CapacityTable({
         event.preventDefault()
         event.currentTarget.scrollBy({ left: event.key === 'ArrowRight' ? 80 : -80 })
       }}
-      className="min-w-0 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="min-h-0 min-w-0 flex-1 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      style={{ containerType: 'inline-size' }}
     >
       <table
         aria-label={m.capacity_overview_title()}
-        className="w-full min-w-[720px] border-collapse text-sm"
+        className="w-full table-fixed border-collapse text-sm"
+        style={{ minWidth: `${148 + periods.length * 128}px` }}
       >
         <colgroup>
-          <col style={{ width: '22%' }} />
+          <col className="w-[148px] sm:w-[240px]" />
           {periods.map((period) => (
-            <col key={period.key} style={{ width: `${(78 / periods.length).toFixed(3)}%` }} />
+            <col key={period.key} style={{ width: '128px' }} />
           ))}
         </colgroup>
         <CapacityTableHead periods={periods} rangeLabels={rangeLabels} totals={totals} />

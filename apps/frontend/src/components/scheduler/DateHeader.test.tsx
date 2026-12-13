@@ -140,8 +140,17 @@ describe('DateHeader', () => {
     renderHeader(48)
     const todayCell = screen.getByText('1').parentElement
     const ordinaryCell = screen.getByText('2').parentElement
-    expect(todayCell).toHaveClass('bg-brand-soft', 'font-semibold', 'text-ink')
+    expect(todayCell).toHaveClass('bg-brand-soft', 'font-semibold', 'text-brand-soft-ink')
     expect(ordinaryCell).not.toHaveClass('bg-brand-soft')
+  })
+
+  it('divides date columns and keeps the day tier readable as a separate band', () => {
+    renderHeader(48)
+
+    const dayTier = screen.getByTestId('scheduler-day-tier')
+    expect(dayTier).toHaveClass('min-h-8', 'border-b', 'border-line-soft', 'bg-surface')
+    expect(screen.getByText('1').parentElement).toHaveClass('border-r', 'border-line-soft')
+    expect(screen.getByText('1').parentElement).toHaveClass('border-l', 'border-line')
   })
 
   describe('with dayWidth={48} (>= 36)', () => {

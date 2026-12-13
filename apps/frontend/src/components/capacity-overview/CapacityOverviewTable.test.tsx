@@ -213,8 +213,17 @@ describe('CapacityOverviewTable content', () => {
 
     const table = screen.getByRole('table', { name: 'Overview' })
     expect(within(table).getAllByRole('columnheader')).toHaveLength(13)
+    expect(table).toHaveStyle({ minWidth: '1684px' })
+    expect(screen.getByTestId('capacity-overview-table-region')).toHaveClass('overflow-auto')
     expect(within(table).getByRole('columnheader', { name: '3 – 7 Jun' })).toBeInTheDocument()
     expect(within(table).getByRole('columnheader', { name: '17 – 23 Aug' })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: '3 – 7 Jun' })).toHaveClass(
+      'sticky',
+      'top-0'
+    )
+    expect(screen.getByTestId('capacity-overview-table-region')).toHaveStyle({
+      containerType: 'inline-size',
+    })
     expect(screen.getByRole('region', { name: 'Overview table' })).toHaveAttribute('tabindex', '0')
   })
 
@@ -227,7 +236,9 @@ describe('CapacityOverviewTable content', () => {
     })
     renderTable({ model: twelveWeekModel })
 
-    expect(screen.getByText('No people match this view.')).toHaveAttribute('colspan', '13')
+    const emptyState = screen.getByText('No people match this view.')
+    expect(emptyState.parentElement).toHaveAttribute('colspan', '13')
+    expect(emptyState).toHaveClass('sticky', 'left-0', 'w-[100cqi]', 'text-center')
   })
 
   it('renders the ledger: free days out of capacity, overbooking, dashes and unassigned demand', () => {
@@ -356,6 +367,7 @@ describe('CapacityOverviewTable interactions', () => {
     const legend = screen.getByTestId('capacity-overview-legend')
     expect(legend).not.toHaveTextContent('Committed')
     expect(legend).toHaveTextContent('Tentative')
+    expect(screen.getByTestId('capacity-overview-toolbar')).toContainElement(legend)
     const totals = screen.getByRole('button', { name: 'Totals' })
     expect(totals).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByTestId('capacity-overview-totals')).not.toBeInTheDocument()
@@ -369,6 +381,10 @@ describe('CapacityOverviewTable interactions', () => {
     const totalsRow = screen.getByTestId('capacity-overview-totals')
     const totalsCells = within(totalsRow).getAllByTestId('capacity-overview-totals-cell')
     expect(totalsCells).toHaveLength(4)
+    expect(totalsCells[0]).toHaveClass('sticky', 'top-10')
+    expect(
+      within(screen.getByRole('table')).getByRole('columnheader', { name: '10 – 13 Sep' })
+    ).toHaveClass('h-10')
 
     expect(within(totalsCells[0] as HTMLElement).getByText('50%')).toHaveClass(
       'text-muted-foreground'

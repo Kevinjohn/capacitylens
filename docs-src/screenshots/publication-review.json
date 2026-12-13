@@ -1,7 +1,7 @@
 [
   {
     "path": "docs-src/screenshots/flows/using_account_1.png",
-    "sha256": "316e77c4cd77a084346cca9b5118587bb43a59d02a41871a9c781ec0ef6811ff"
+    "sha256": "75c2ff6664b6e5b3b66d6415864f03654ea4d6f04421fb5aafb8c056141db347"
   },
   {
     "path": "docs-src/screenshots/flows/account.jpg",
@@ -53,7 +53,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/getting_started_five_steps.png",
-    "sha256": "ef65396b18b5c1cb2dc7cf1362ec6a5badb6217949b0d23c0a11b81da853c6bf"
+    "sha256": "6bc8dc7d792d7167ed11b1969a84017e9ee97751d65a790197f172179878030f"
   },
   {
     "path": "docs-src/screenshots/flows/account_identity_current.jpg",
@@ -197,7 +197,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/schedule_filters_open.png",
-    "sha256": "0ce4c90f8b7771ed4b13abe4f903fd2b550beddc0e9550a13f872537061924c3"
+    "sha256": "742762dffb2225321783c942305e2ca070bf68fab5e75a214018fddf53a66e1c"
   },
   {
     "path": "docs-src/screenshots/flows/admin_company_settings_1.png",
@@ -270,5 +270,25 @@
   {
     "path": "docs-src/screenshots/flows/resources_archive.png",
     "sha256": "142b4c21d5b82df5f5f7c32fe20f6e1db48fff2adf51931d0226c484a400c03d"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_read_the_schedule_1.png",
+    "sha256": "b5bac0ac8b4c072a902b99ce8acdd668ce973350061e375e4ba846a77cbff659"
+  },
+  {
+    "path": "docs-src/screenshots/flows/help_owner.png",
+    "sha256": "aaaeab8f9e04033975f4fbaf2c497dada0d64d00a2f19d74cef4827f5ee67588"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_overview_1.png",
+    "sha256": "80a9db34f4b3f095687ebda58062364a5d2d5ef5dcc678217b52230cc69d65c0"
+  },
+  {
+    "path": "docs-src/screenshots/flows/capacity_overview.png",
+    "sha256": "12c05cb22c800c31f5ecb3a7069559965575df11d0937bd1d379cac07ce8096b"
+  },
+  {
+    "path": "docs-src/screenshots/flows/using_overview_2.png",
+    "sha256": "15789320f672904a623f4966ca096ea05ccae99d427473b6252e5f3844558d97"
   }
 ]

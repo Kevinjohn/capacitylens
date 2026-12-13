@@ -15,6 +15,7 @@ As a company member, I want navigation to align the Schedule with the configured
 ## Acceptance criteria
 
 - **Weeks visible**, **Prev**, **Next**, **Today** and the palette’s date actions align to the configured week start.
+- When the viewport switches between day and week columns, the original visible week stays in view, including when returning to the wider layout.
 - Free horizontal scroll snaps backward to its left-edge week start within the available timeline after 120 ms idle. Already-aligned positions remain in place. Allocation dragging skips scheduling a free-scroll snap and can discard a timer that expires during the drag. Drag release resamples the scroll position. The left edge can stay unsnapped until another eligible horizontal scroll.
 
 ## User flow

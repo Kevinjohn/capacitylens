@@ -179,7 +179,7 @@ export function TotalsCell({
   return (
     <td
       data-testid="capacity-overview-totals-cell"
-      className="border-b border-l border-line border-l-line-soft px-3.5 pb-[11px] pt-0 align-bottom font-normal"
+      className="sticky top-10 z-20 border-b border-l border-line border-l-line-soft bg-surface px-3.5 pb-[11px] pt-0 align-bottom font-normal"
       title={describeTotals(totals, rangeLabel)}
     >
       <div className="flex items-baseline justify-between gap-1.5">

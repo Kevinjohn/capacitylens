@@ -1,3 +1,4 @@
+import { KeyRoundIcon, LogOutIcon, Trash2Icon } from 'lucide-react'
 import { SignOutButton } from '@/auth/SignOutButton'
 import { useAuth } from '@/auth/authContext'
 import { m } from '@/i18n'
@@ -34,9 +35,11 @@ function AccountEmail({ email }: { email: string }) {
 
 function AccountActionRow({ description, children }: { description: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col items-start gap-2 py-3 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-      <p className="text-sm text-muted-foreground sm:py-1">{description}</p>
-      <div className="sm:max-w-60 sm:shrink-0">{children}</div>
+    <li className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:gap-6">
+      <div className="sm:w-48 sm:shrink-0 [&_button]:justify-start [&_button]:sm:w-full">
+        {children}
+      </div>
+      <p className="text-sm text-muted-foreground">{description}</p>
     </li>
   )
 }
@@ -52,25 +55,25 @@ export function AccountView() {
 
   return (
     <ListPage title={m.account_title()} wide>
-      <div className="divide-y rounded-lg border bg-card">
-        <section aria-labelledby="account-identity-heading" className="space-y-3 px-4 py-4 sm:px-5">
+      <div className="space-y-8">
+        <section aria-labelledby="account-identity-heading" className="space-y-3">
           <h2 id="account-identity-heading" className="text-base font-semibold text-ink">
             {m.account_identity_title()}
           </h2>
           <div
-            className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+            className="flex flex-col items-start gap-3 border-y py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
             data-testid="account-identity-row"
           >
             <div className="flex w-full min-w-0 items-center gap-3">
               <Avatar
                 name={displayName ?? email ?? m.account_local_identity()}
                 color={DEFAULT_COLORS.account}
-                size={36}
+                size={44}
                 {...(image ? { imageUrl: image } : {})}
               />
               <div className="min-w-0">
                 {displayName && (
-                  <p className="text-sm font-medium wrap-anywhere text-ink">{displayName}</p>
+                  <p className="text-base font-semibold wrap-anywhere text-ink">{displayName}</p>
                 )}
                 {email && <AccountEmail email={email} />}
               </div>
@@ -86,11 +89,11 @@ export function AccountView() {
           </div>
         </section>
 
-        <section aria-labelledby="account-security-heading" className="px-4 py-4 sm:px-5">
+        <section aria-labelledby="account-security-heading" className="space-y-3">
           <h2 id="account-security-heading" className="text-base font-semibold text-ink">
             {m.account_security_title()}
           </h2>
-          <ul className="divide-y">
+          <ul className="divide-y border-y">
             <AccountActionRow description={m.account_password_description()}>
               <Button
                 type="button"
@@ -98,6 +101,7 @@ export function AccountView() {
                 variant="outline"
                 onClick={() => setActiveDialog('password')}
               >
+                <KeyRoundIcon aria-hidden="true" />
                 {m.settings_security_change_password()}
               </Button>
             </AccountActionRow>
@@ -108,6 +112,7 @@ export function AccountView() {
                 onSignOut={signOut}
                 className="self-start sm:self-end"
               >
+                <LogOutIcon aria-hidden="true" />
                 {m.nav_sign_out()}
               </SignOutButton>
             </AccountActionRow>
@@ -118,6 +123,7 @@ export function AccountView() {
                 variant="danger-soft"
                 onClick={() => setActiveDialog('delete')}
               >
+                <Trash2Icon aria-hidden="true" />
                 {m.settings_security_delete_account()}
               </Button>
             </AccountActionRow>

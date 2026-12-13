@@ -28,8 +28,13 @@ const publishScrollOffsets = (element: HTMLElement) => {
   element.style.setProperty('--sched-scroll-top', `${element.scrollTop}px`)
 }
 
-const setScrollLeft = (element: HTMLElement, value: number) => {
+const setScrollLeft = (
+  element: HTMLElement,
+  value: number,
+  stableScrollLeftRef: MutableRefObject<number | null>
+) => {
   element.scrollLeft = value
+  stableScrollLeftRef.current = value
   publishScrollOffsets(element)
 }
 
@@ -126,6 +131,7 @@ function useViewportGeometry({
 interface ViewportAlignmentInput {
   scrollRef: RefObject<HTMLDivElement | null>
   didScrollRef: MutableRefObject<boolean>
+  stableScrollLeftRef: MutableRefObject<number | null>
   scrollRafRef: MutableRefObject<number>
   snapTimerRef: MutableRefObject<number>
   geometry: ReturnType<typeof buildColumnGeometry>
@@ -171,7 +177,7 @@ function useViewportAlignment(input: ViewportAlignmentInput) {
     if (!element) return
     // A recenter scrolls to the focus date instead of keeping the left edge in place.
     if (previous === null || recenterToken !== previous.recenterToken) {
-      if (recenterToken !== 0) setScrollLeft(element, focusX)
+      if (recenterToken !== 0) setScrollLeft(element, focusX, input.stableScrollLeftRef)
       return
     }
     if (!didScrollRef.current || previous.geometry === geometry) return
@@ -180,11 +186,14 @@ function useViewportAlignment(input: ViewportAlignmentInput) {
       previousGeom: previous.geometry,
       geom: geometry,
       days,
-      scrollLeft: element.scrollLeft,
+      // The browser may clamp scrollLeft as soon as a narrower layout reduces the scroll range.
+      // Keep the last offset observed under the previous geometry so that clamp cannot change
+      // which date is used as the resize anchor.
+      scrollLeft: input.stableScrollLeftRef.current ?? element.scrollLeft,
       weekStartsOn: calendarWeekStartsOn,
       toWeekStart: zoom !== previous.zoom || days !== previous.days,
     })
-    if (target !== undefined) setScrollLeft(element, target)
+    if (target !== undefined) setScrollLeft(element, target, input.stableScrollLeftRef)
   }, [
     geometry,
     days,
@@ -192,6 +201,7 @@ function useViewportAlignment(input: ViewportAlignmentInput) {
     recenterToken,
     focusX,
     calendarWeekStartsOn,
+    input.stableScrollLeftRef,
     didScrollRef,
     scrollRafRef,
     scrollRef,
@@ -200,13 +210,15 @@ function useViewportAlignment(input: ViewportAlignmentInput) {
   useEffect(() => {
     const layout = prevLayoutRef.current
     if (didScrollRef.current || !scrollRef.current || timelineWidth === 0 || !layout) return
-    setScrollLeft(scrollRef.current, layout.focusX)
+    setScrollLeft(scrollRef.current, layout.focusX, input.stableScrollLeftRef)
     didScrollRef.current = true
-  }, [timelineWidth, didScrollRef, scrollRef])
+  }, [timelineWidth, didScrollRef, input.stableScrollLeftRef, scrollRef])
 }
 
 interface ViewportScrollingInput {
   scrollRef: RefObject<HTMLDivElement | null>
+  stableScrollLeftRef: MutableRefObject<number | null>
+  timelineWidth: number
   scrollRafRef: MutableRefObject<number>
   snapTimerRef: MutableRefObject<number>
   geometry: ReturnType<typeof buildColumnGeometry>
@@ -264,6 +276,8 @@ function useViewportScrolling(input: ViewportScrollingInput) {
   const previousScrollLeftRef = useRef<number | null>(null)
   const {
     scrollRef,
+    stableScrollLeftRef,
+    timelineWidth,
     scrollRafRef,
     snapTimerRef,
     geometry,
@@ -281,6 +295,12 @@ function useViewportScrolling(input: ViewportScrollingInput) {
       scrollRafRef.current = 0
       const element = scrollRef.current
       if (!element) return
+      const geometryWidthIsCurrent = element.clientWidth === timelineWidth
+      if (!geometryWidthIsCurrent) {
+        setScrollTop(element.scrollTop)
+        return
+      }
+      stableScrollLeftRef.current = element.scrollLeft
       setScrollTop(element.scrollTop)
       const horizontalChanged = previousScrollLeftRef.current !== element.scrollLeft
       previousScrollLeftRef.current = element.scrollLeft
@@ -297,12 +317,14 @@ function useViewportScrolling(input: ViewportScrollingInput) {
           scrollLeft: node.scrollLeft,
           weekStartsOn: calendarWeekStartsOn,
         })
-        if (target !== null) setScrollLeft(node, target)
+        if (target !== null) setScrollLeft(node, target, stableScrollLeftRef)
       }, WEEK_SNAP_IDLE_MS)
     })
   }, [
     geometry,
     days,
+    stableScrollLeftRef,
+    timelineWidth,
     weekSnapEnabled,
     calendarWeekStartsOn,
     previousScrollLeftRef,
@@ -343,6 +365,7 @@ export function useSchedulerViewport({
   const scrollRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
   const didScrollRef = useRef(false)
+  const stableScrollLeftRef = useRef<number | null>(null)
   const scrollRafRef = useRef(0)
   const snapTimerRef = useRef(0)
   const stickyHeaderHeight = useObservedMeasurement(
@@ -371,6 +394,7 @@ export function useSchedulerViewport({
   const { onScroll, readVisibleStartDate } = useViewportProtocol({
     scrollRef,
     didScrollRef,
+    stableScrollLeftRef,
     scrollRafRef,
     snapTimerRef,
     geometry,

@@ -1,3 +1,4 @@
+import { ArrowRightIcon, BookOpenIcon, LifeBuoyIcon, PlayIcon } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import { useTourOperation } from '@/hooks/useTourOperation'
 import { m } from '@/i18n'
@@ -19,44 +20,56 @@ export function HelpView() {
   const { canShowTour, tourBusy, showTour } = useTourOperation(setNotice)
 
   return (
-    <ListPage wide={false} title={m.help_title()}>
-      <div className="flex flex-col items-start gap-4">
-        <p className="text-sm text-muted-foreground">{m.help_description()}</p>
-        <Button
-          size="sm"
-          data-testid="show-tour"
-          disabled={!canShowTour || tourBusy}
-          aria-busy={tourBusy || undefined}
-          onClick={() => void showTour()}
-        >
-          {m.help_show_tour()}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          data-testid="product-orientation-reopen"
-          onClick={(event) => shell?.showOrientation(event.currentTarget)}
-        >
-          {m.product_orientation_heading({ app: APP_NAME })}
-        </Button>
-        <p className="text-sm">
-          <a
-            className="font-medium text-ink underline-offset-2 hover:text-brand hover:underline"
-            href="https://kevinjohn.github.io/capacitylens/using/"
-          >
-            {m.help_user_guides()}
-          </a>
-        </p>
-        {diagnosticsAllowed && (
-          <p className="text-sm">
-            <Link
-              className="font-medium text-ink underline-offset-2 hover:text-brand hover:underline"
-              to={ROUTE_DIAGNOSTICS}
+    <ListPage title={m.help_title()}>
+      <div className="divide-y border-y">
+        <div className="space-y-3 py-5">
+          <p className="text-sm text-muted-foreground">{m.help_description()}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              data-testid="show-tour"
+              disabled={!canShowTour || tourBusy}
+              aria-busy={tourBusy || undefined}
+              onClick={() => void showTour()}
             >
-              {m.nav_diagnostics()}
-            </Link>
-            <span className="block text-muted-foreground">{m.help_diagnostics_description()}</span>
-          </p>
+              <PlayIcon aria-hidden="true" />
+              {m.help_show_tour()}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="product-orientation-reopen"
+              onClick={(event) => shell?.showOrientation(event.currentTarget)}
+            >
+              {m.product_orientation_heading({ app: APP_NAME })}
+            </Button>
+          </div>
+        </div>
+        <a
+          className="flex items-center gap-3 py-5 text-sm font-medium text-ink hover:text-brand"
+          href="https://kevinjohn.github.io/capacitylens/using/"
+        >
+          <BookOpenIcon aria-hidden="true" className="size-5" />
+          {m.help_user_guides()}
+          <ArrowRightIcon className="ml-auto size-4" aria-hidden="true" />
+        </a>
+        {diagnosticsAllowed && (
+          <div className="relative flex items-center gap-3 py-5 text-sm text-ink hover:text-brand">
+            <LifeBuoyIcon className="size-5 shrink-0" aria-hidden="true" />
+            <span>
+              <Link
+                to={ROUTE_DIAGNOSTICS}
+                className="font-medium after:absolute after:inset-0"
+                aria-describedby="diagnostics-summary"
+              >
+                {m.nav_diagnostics()}
+              </Link>
+              <span id="diagnostics-summary" className="block text-muted-foreground">
+                {m.help_diagnostics_description()}
+              </span>
+            </span>
+            <ArrowRightIcon className="ml-auto size-4 shrink-0" aria-hidden="true" />
+          </div>
         )}
       </div>
     </ListPage>

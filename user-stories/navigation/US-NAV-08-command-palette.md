@@ -1,12 +1,12 @@
 # US-NAV-08 — Jump with the command palette
 
-As a company member, I want to search available pages and schedule destinations from the keyboard so that I can navigate quickly.
+As a company member, I want to search available pages and schedule destinations with the keyboard or a pointer so that I can navigate quickly.
 
 **Status:** Current
 
 **Access:** Owner, Admin, Editor, Viewer on company-shell pages, including eligible Account; results respect destination access
 
-**Entry:** ⌘K / Ctrl+K; palette search and result controls
+**Entry:** **Search** in the sidebar or narrow page header, ⌘K / Ctrl+K; palette search and result controls
 
 **Documentation:** [Jump to a page with the command palette](../../docs-src/using/read-the-schedule.md#jump-to-a-page-with-the-command-palette)
 
@@ -14,6 +14,7 @@ As a company member, I want to search available pages and schedule destinations 
 
 ## Acceptance criteria
 
+- Select **Search** in the expanded sidebar, the search icon on the collapsed rail, or **Search** in the narrow page header to open the same palette and focus its search field. Unsaved changes show the Cancel or Save notice instead.
 - ⌘K / Ctrl+K toggles the palette and focuses search on open. The chord yields during IME composition and when another modal dialog or alert dialog is open. Unsaved form changes are checked first and show the Cancel or Save notice.
 - With no query, the palette lists **Go to today** and every page the role can open; Overview, Diagnostics and Disciplines appear only when available; Diagnostics is listed here and on Help, not in the sidebar. Typing fuzzy-matches result labels, up to five per section. **People** can include enabled placeholders and external parties. Projects include active Internal projects. Sublabels such as a person’s job title are for display. A valid YYYY-MM-DD query offers **Go to date {date}**.
 - Selecting a page opens it. A resource opens Schedule, clears filters and requests a scroll to its row. The jump remains pending if the row is unavailable. Expand its discipline or fallback band to complete the jump. With disciplines disabled, this can be a collapsed fallback band even for a person with a stored discipline. Project and client results start from empty Schedule filters and apply the selected restriction. Selecting an activity opens Activities on the page containing that row and clears the previous list search, even if the same activity is selected again. **Go to today** and **Go to date {date}** centre Schedule on the configured week without changing zoom. If the company date has yet to load, **Go to today** opens Schedule and leaves the viewport unchanged.
@@ -24,6 +25,8 @@ As a company member, I want to search available pages and schedule destinations 
 
 ```mermaid
 flowchart TD
+  trigger["Select Search"] -->|Clean form| open
+  trigger -->|Unsaved changes| notice
   shortcut["Press Cmd/Ctrl+K in the company workspace"] --> gate{"Is the chord available?"}
   gate -->|Unsaved changes| notice["Read the notice to Save or Cancel the open form"]
   gate -->|IME composition or dialog guard| remain["Current view stays open"]
@@ -46,6 +49,8 @@ The keyboard guard recognizes open dialogs and alert dialogs across portals, exc
 
 ```mermaid
 flowchart TD
+  trigger["Sidebar or narrow header calls openPalette"] -->|Clean form| open
+  trigger -->|Dirty form| notice
   key["AppShell view model’s useGlobalShortcuts receives Cmd or Ctrl+K"] --> guard{"handlePaletteShortcut allows toggle?"}
   guard -->|First check, composition| exit["Leave palette state unchanged"]
   guard -->|Next check, dirty form| notice["Prevent default and publish Unsaved changes once per non-repeated keydown"]

@@ -37,7 +37,7 @@ export function OverviewLegend({
   return (
     <div
       data-testid="capacity-overview-legend"
-      className={`flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line-soft px-[18px] py-[11px] text-[11.5px] text-muted-foreground ${SURFACE_2_CLASS}`}
+      className="ms-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] leading-4 text-muted-foreground"
     >
       {showTotals && (
         <LegendItem swatch={<span aria-hidden="true" className="size-2 rounded-[2px] bg-brand" />}>

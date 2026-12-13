@@ -22,6 +22,7 @@ As a person with an existing password, I want to sign in so that I can reach the
 - The sign-in wall opens ordinary addresses when signed out. The three [fixed emailed-link paths](../REFERENCE.md#emailed-account-links) can open their own screens instead, including when a link is missing its proof. Old token-in-path reset or confirmation links go to sign-in.
 - Before the first identity exists, the sign-in card offers setup-link guidance in place of its credential and password-recovery controls.
 - **Sign in** is disabled while busy. Validation, sign-in refusal, rate limit and server or network failures can leave an error on the form and allow another attempt.
+- The screen has a clear heading, one form surface and a full-width primary **Sign in** action. Setup and service notices remain ahead of the form when present.
 - Successful credential submission reloads the page for a new session check. An unconfirmed email address, missing admission or membership, or required first-company setup opens the corresponding step before company content.
 - A session ends after 14 days without use or 90 days after sign-in. Signing in still accepts an existing password; the common-password and account-context screening applies when setting a new one.
 - When the signed-out answer offers open sign-up, **Need an account? Create one** switches the card to [Create my account without an invitation](../account/US-ACCOUNT-10-open-sign-up.md). It never appears before the first identity exists.

@@ -136,18 +136,18 @@
   --c-ok-cell: color-mix(in oklab, var(--c-ok) 50%, white);
   /* Chrome depth, darkest → cleanest: sidebar, toolbar, filter bar, then the scheduler canvas.
      These neutral tokens stay separate from --c-base/--c-surface and shadcn's semantic family. */
-  --chrome-sidebar: #222222;
-  --chrome-sidebar-border: #171717;
-  --chrome-sidebar-ink: #f5f5f5;
-  --chrome-sidebar-muted-ink: #c0c0c0;
-  --chrome-toolbar: #d3d3cf;
-  --chrome-toolbar-border: #bcbcb7;
-  --chrome-filterbar: #e2e2df;
-  --chrome-filterbar-border: #cbcbc7;
+  --chrome-sidebar: #192434;
+  --chrome-sidebar-border: #354356;
+  --chrome-sidebar-ink: #f1f5fb;
+  --chrome-sidebar-muted-ink: #b9c6d6;
+  --chrome-toolbar: #e4e9f1;
+  --chrome-toolbar-border: #c3cddb;
+  --chrome-filterbar: #f0f3f8;
+  --chrome-filterbar-border: #d5dde8;
   --chrome-filterbar-ink: var(--c-muted);
   --chrome-control: #ffffff;
-  --chrome-control-border: #c4c4c1;
-  --chrome-control-hover: #f7f7f6;
+  --chrome-control-border: #bec9d8;
+  --chrome-control-hover: #f6f8fc;
   --scheduler-canvas: #ffffff;
   --scheduler-header: #f7f7f6;
   --scheduler-group: #f2f2f1;
@@ -230,13 +230,13 @@
   /* Success ink is lighter than the accent to preserve AA contrast on the dark soft fill. */
   --c-ok-soft-ink: #6ee7b7;
   --c-ok-cell: color-mix(in oklab, var(--c-ok) 60%, #0e1016);
-  --chrome-sidebar: #0d0d0d;
-  --chrome-sidebar-border: #000000;
+  --chrome-sidebar: #0b1019;
+  --chrome-sidebar-border: #293444;
   --chrome-sidebar-ink: #f5f5f5;
   --chrome-sidebar-muted-ink: #bbbbbb;
-  --chrome-toolbar: #1a1a1a;
+  --chrome-toolbar: #171d28;
   --chrome-toolbar-border: #303030;
-  --chrome-filterbar: #242424;
+  --chrome-filterbar: #212631;
   --chrome-filterbar-border: #3a3a3a;
   --chrome-filterbar-ink: var(--c-muted);
   --chrome-control: #141414;

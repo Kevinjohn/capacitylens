@@ -41,8 +41,8 @@ export const SCHEDULER_LANE_LAYOUT: LaneLayout = {
  * horizontal gap is fixed, because widening it would make the row wrap sooner and fight the Reflow
  * behaviour SchedulerToolbar documents. Sidebar spacing preserves square icon-rail buttons. */
 export const CHROME_SPACING = {
-  toolbarPadY: 16,
-  toolbarGapY: 16,
+  toolbarPadY: 10,
+  toolbarGapY: 8,
   navMenuGapY: 8,
   navSectionPadY: 16,
   navSectionGapY: 16,

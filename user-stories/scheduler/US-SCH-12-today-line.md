@@ -15,6 +15,8 @@ As an Editor, I want today marked on the timeline so that I can orient myself wi
 ## Acceptance criteria
 
 - When today, in the company time zone, falls within the loaded timeline range, a vertical line marks it on every resource row; when day columns are shown, the date header also highlights today. Both cues can remain on the materialised timeline while scrolled outside the viewport. They are absent when today is outside the materialised range.
+- The month tier sits above the day or week labels, aligned to the timeline columns. Week starts remain visibly divided, and the blue today highlight remains distinct from weekend shading.
+- The toolbar groups **Prev**, **Today**, **Next** and **Weeks visible** together. At narrow widths, its title and controls wrap above the horizontally scrollable grid.
 - After midnight in the company time zone, the marker moves on the next successful eligible planning read. With a selected company, the visible tab checks the session every five minutes and when the page becomes visible or the window regains focus. Background polling and reconnect checks are disabled. A successful eligible check can trigger the planning read.
 
 ## User flow

@@ -38,7 +38,8 @@ with the displayed free days as a share of capacity:
 
 Grey hatching after the free portion is tentative work. **No capacity** means there are no working hours and no excess bookings that week. A muted dash means the display rounds free time to zero. This includes weeks with less than
 a quarter-day free. An overbooked week shows the overbooked days in red instead of the
-capacity figure. The bar shows free time and tentative demand. Hover over a cell for the full breakdown.
+capacity figure. The bar shows free time and tentative demand. The legend beside the toolbar filters
+explains the bar colours and hatching. Hover over a cell for the full breakdown.
 
 Free capacity rounds down to the nearest quarter-day and overbooking rounds up. Weekly totals
 combine unrounded hours before the result is formatted.
@@ -55,8 +56,9 @@ Overview's columns, and leaves the table as it was.
 ![Overview with 12 weeks selected in Load curve mode and tentative work visible](../screenshots/flows/using_overview_2.png)
 
 Choose **8 weeks** or **12 weeks** to add more weeks, and scroll across to reach them. Weeks follow
-the company's Monday or Sunday start, and each heading shows its dates. The subtitle under the
-title names the range in use. The choice returns to **4 weeks** when you reopen or reload the page.
+the company's Monday or Sunday start, and each heading shows its dates. The headings stay visible as
+you scroll down through a long roster. The subtitle under the title names the range in use. The
+choice returns to **4 weeks** when you reopen or reload the page.
 
 **Load curve** replaces the figures with a vertical fill that rises with each person's free share,
 tentative hatching above it. Hover over a cell for its figures, or return to **Ledger**.
@@ -67,7 +69,8 @@ tentative hatching above it. Hover over a cell for its figures, or return to **L
 and unassigned demand.
 
 **Has availability** shows only people with at least 0.25 free days in a displayed week.
-Placeholders stay when they have demand in the displayed weeks.
+Placeholders stay when they have demand in the displayed weeks. If no rows match, **No people match
+this view.** appears across the table.
 
 ## Show weekly totals
 
@@ -87,7 +90,7 @@ over a total for the days behind it.
 
 In Overview, turn on **Has availability**.
 
-![Schedule with Weeks visible, Today, Show filters and utilisation](../screenshots/flows/using_find_capacity_1.png)
+![Schedule with Weeks visible, Today, Show filters and utilisation](../screenshots/flows/using_read_the_schedule_1.png)
 
 Without Overview, open **Schedule** and use **Today** and **Weeks visible** to choose the period.
 **Show filters** narrows it by person, discipline, client, project or activity. Then read each

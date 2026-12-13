@@ -5,14 +5,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { PersonScheduleSheet } from '@/components/person-schedule/PersonScheduleSheet'
 import { usePersonScheduleDrawer } from '@/components/person-schedule/usePersonScheduleDrawer'
 import { CapacityTable } from './CapacityOverviewTableGrid'
-import { OverviewLegend } from './OverviewLegend'
 import { OverviewToolbar } from './OverviewToolbar'
 import type { OverviewToolbarProps } from './OverviewToolbar'
 import type { PersonScheduleTriggerHandlers } from './CapacityOverviewTableGrid'
 import type { CapacityOverviewModel } from './capacityOverviewModel'
 
 /** The prepared capacity model and schedule actions consumed by the table. */
-export interface CapacityOverviewTableProps extends OverviewToolbarProps {
+export interface CapacityOverviewTableProps extends Omit<OverviewToolbarProps, 'showLegend'> {
   model: CapacityOverviewModel
 }
 
@@ -38,13 +37,14 @@ export function CapacityOverviewTable(props: CapacityOverviewTableWithSchedulePr
         hasAvailability={props.hasAvailability}
         showTotals={props.showTotals}
         capacityDisplayMode={props.capacityDisplayMode}
+        showLegend={props.model.measured}
         onHorizonChange={props.onHorizonChange}
         onIncludeTentativeChange={props.onIncludeTentativeChange}
         onHasAvailabilityChange={props.onHasAvailabilityChange}
         onShowTotalsChange={props.onShowTotalsChange}
         onCapacityDisplayModeChange={props.onCapacityDisplayModeChange}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
+      <div className="min-h-0 flex-1 bg-canvas">
         {!props.model.measured ? (
           <div className="px-[26px] pt-[22px]">
             <Alert>
@@ -55,16 +55,12 @@ export function CapacityOverviewTable(props: CapacityOverviewTableWithSchedulePr
             </Alert>
           </div>
         ) : (
-          <section className="overflow-hidden border border-t-0 border-line bg-surface">
+          <section className="flex h-full min-h-0 flex-col overflow-hidden border border-t-0 border-line bg-surface">
             <CapacityTable
               model={props.model}
               showTotals={props.showTotals}
               capacityDisplayMode={props.capacityDisplayMode}
               {...triggerHandlers}
-            />
-            <OverviewLegend
-              showTotals={props.showTotals}
-              includeTentative={props.includeTentative}
             />
           </section>
         )}
