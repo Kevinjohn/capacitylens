@@ -208,7 +208,8 @@ function DialogForm({
         }}
       >
         {pinFooter ? (
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          // Firefox otherwise puts the scroll container between the last action and the first field.
+          <div tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-w-0 flex-col gap-3 p-4">{children}</div>
           </div>
         ) : (
