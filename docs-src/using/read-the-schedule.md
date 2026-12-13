@@ -139,7 +139,10 @@ With Hours or Days, an overlapping date turns red when its booked load exceeds a
 <span id="filtering-and-searching"></span>
 
 Select **Show filters** in the toolbar to open the filter row.
-**Hide filters** closes it without clearing anything.
+**Hide filters** closes it without clearing anything. When filters are active, the toolbar
+keeps one selection in view and shows how many others apply. For example, a project name
+followed by **+1** means another filter also limits the results. Select **Show filters** to
+inspect them or **Clear Filters** to remove them without reopening the row.
 
 ![Schedule with edit access, showing person search, filters, Work and Time off draw modes, and Clear Filters](../screenshots/flows/schedule_filters_open.png)
 

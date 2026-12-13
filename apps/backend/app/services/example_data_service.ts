@@ -1,3 +1,4 @@
+import capacitylens from '#config/capacitylens'
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
@@ -70,7 +71,7 @@ export class ExampleDataService {
     }
     const sample = buildExampleCompany({
       companyId,
-      referenceDate: today.date,
+      referenceDate: capacitylens.fixedToday ?? today.date,
       weekStartsOn: company.weekStartsOn ?? 1,
       now: new Date().toISOString(),
     })

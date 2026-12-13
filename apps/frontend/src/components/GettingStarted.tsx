@@ -1,5 +1,5 @@
 import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, scopedQueryOptions } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
@@ -22,6 +22,8 @@ import {
 } from './ui/alert-dialog'
 import { m } from '@/i18n'
 import { resolveMasqueradeContextRefusal } from '@/lib/errorMessage'
+import { ExampleDataConfirmation } from './settings/ExampleDataConfirmation'
+import { useExampleData } from './settings/useExampleData'
 
 function StepRow({ done, label, to }: { done: boolean; label: string; to: string }) {
   const labelContent = done ? (
@@ -73,6 +75,8 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
   const open = openChoice?.path === pathname ? openChoice.open : isChecklistOpenByDefault(pathname)
   const setOpen = (value: boolean) => setOpenChoice({ path: pathname, open: value })
   const { canShowTour, tourBusy, showTour } = useTourOperation(setNotice)
+  const exampleData = useExampleData()
+  const previousScheduled = useRef<boolean | null>(null)
   const {
     dismissed,
     steps,
@@ -84,9 +88,34 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
     saving,
     dismiss,
   } = useCompanyDismissal(companyId, setNotice)
-  const done = Object.values(steps).filter(Boolean).length
+  const done = Number(steps.person) + Number(steps.activity) + Number(steps.scheduled)
   const requestDismiss = () => setConfirmOpen(true)
-  if (done === 5 || !loaded || dismissed) return null
+  useEffect(() => {
+    if (!loaded || loadFailed) return
+    if (previousScheduled.current === null) {
+      previousScheduled.current = steps.scheduled
+      return
+    }
+    if (
+      !previousScheduled.current &&
+      steps.scheduled &&
+      !exampleData.suppressFirstBookingCompletion &&
+      pathname === '/' &&
+      useStore.getState().notice === null
+    ) {
+      setNotice(m.gs_first_booking_complete(), 'info')
+    }
+    previousScheduled.current = steps.scheduled
+  }, [
+    loaded,
+    loadFailed,
+    steps.scheduled,
+    exampleData.suppressFirstBookingCompletion,
+    pathname,
+    setNotice,
+  ])
+  if (!loaded || dismissed) return null
+  if (steps.scheduled) return null
   const canDismiss = isOwnerOrAdmin(role)
 
   return (
@@ -96,20 +125,30 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
     >
       <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm sm:px-6">
         <span className="font-semibold text-ink">{m.gs_title()}</span>
-        <span className="font-medium tabular-nums text-muted-foreground">{done}/5</span>
-        <div
-          role="progressbar"
-          aria-label={m.gs_title()}
-          aria-valuemin={0}
-          aria-valuemax={5}
-          aria-valuenow={done}
-          className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-line sm:max-w-48"
-        >
-          <div
-            className="h-full rounded-full bg-brand transition-[width]"
-            style={{ width: `${done * 20}%` }}
-          />
-        </div>
+        {loadFailed ? (
+          <span role="status" className="text-sm text-muted-foreground">
+            {m.gs_progress_unavailable()}
+          </span>
+        ) : (
+          <>
+            <span className="font-medium tabular-nums text-muted-foreground">
+              {m.gs_booking_progress({ done })}
+            </span>
+            <div
+              role="progressbar"
+              aria-label={m.gs_title()}
+              aria-valuemin={0}
+              aria-valuemax={3}
+              aria-valuenow={done}
+              className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-line sm:max-w-48"
+            >
+              <div
+                className="h-full rounded-full bg-brand transition-[width]"
+                style={{ width: `${Math.min(done, 3) * (100 / 3)}%` }}
+              />
+            </div>
+          </>
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {loadFailed && (
             <Button size="sm" variant="outline" onClick={retryLoad}>
@@ -131,14 +170,22 @@ function GettingStartedForCompany({ companyId }: { companyId: string }) {
           )}
         </div>
       </div>
-      {open && (
+      {open && !loadFailed && (
         <GettingStartedChecklist
           steps={steps}
           canShowTour={canShowTour}
           tourBusy={tourBusy}
           showTour={showTour}
+          canExplore={exampleData.eligible}
+          onExplore={exampleData.requestAdd}
         />
       )}
+      <ExampleDataConfirmation
+        open={exampleData.confirmOpen}
+        onOpenChange={exampleData.setConfirmOpen}
+        busy={exampleData.busy}
+        onConfirm={() => void exampleData.addExampleData()}
+      />
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
@@ -162,37 +209,47 @@ function GettingStartedChecklist({
   canShowTour,
   tourBusy,
   showTour,
+  canExplore,
+  onExplore,
 }: {
   steps: GettingStartedSteps
   canShowTour: boolean
   tourBusy: boolean
   showTour: () => Promise<void>
+  canExplore: boolean
+  onExplore: () => void
 }) {
   return (
     <section
       aria-label={m.gs_title()}
       data-testid="getting-started"
-      className="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-6"
+      className="flex max-h-[min(20rem,calc(100dvh-17rem))] flex-col gap-2 overflow-y-auto px-4 pt-2 pb-2 sm:px-6"
     >
-      <div className="grid w-full gap-5 sm:grid-cols-2">
+      <div className="grid w-full gap-4 sm:grid-cols-2">
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-ink">{m.gs_first_booking()}</h3>
-          <ol className="space-y-2">
+          <h3 className="mb-1 text-sm font-semibold text-ink">{m.gs_first_booking()}</h3>
+          <ol className="space-y-1">
             <StepRow done={steps.person} label={m.gs_step_person()} to="/resources" />
             <StepRow done={steps.activity} label={m.gs_step_activity()} to="/activities" />
             <StepRow done={steps.scheduled} label={m.gs_step_schedule()} to="/" />
           </ol>
+          {canExplore && (
+            <div className="mt-2">
+              <Button size="sm" variant="outline" onClick={onExplore} className="whitespace-nowrap">
+                {m.gs_explore_example_data()}
+              </Button>
+            </div>
+          )}
         </div>
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-ink">{m.gs_client_work()}</h3>
-          <ol className="space-y-2">
+          <h3 className="mb-1 text-sm font-semibold text-ink">{m.gs_client_work()}</h3>
+          <ol className="space-y-1">
             <StepRow done={steps.client} label={m.gs_add_client()} to="/clients" />
             <StepRow done={steps.project} label={m.gs_add_project_to_client()} to="/projects" />
           </ol>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-        <p className="text-sm text-muted-foreground">{m.gs_subtitle()}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
         <Button
           className="shrink-0"
           onClick={() => void showTour()}

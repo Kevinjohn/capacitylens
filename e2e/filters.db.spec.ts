@@ -115,6 +115,26 @@ test.describe('Filters', () => {
     await expect(page.getByTestId('allocation-bar')).toHaveCount(all)
     await expect(clear).toBeDisabled()
   })
+
+  test('keeps the collapsed filter name, count and clear action reachable on a phone width', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
+    await openApp(page)
+    await showScheduleFilters(page)
+    await selectShadOption(page.getByLabel('Filter by project'), 'p-brand')
+    await page.getByRole('button', { name: 'Hide filters' }).click()
+    await page.setViewportSize({ width: 320, height: 568 })
+
+    const summary = page.getByTestId('active-filter-summary')
+    const clear = page.getByRole('button', { name: 'Clear Filters' })
+    await expect(summary).toContainText('Metropolis Rebrand')
+    await expect(summary).toBeInViewport()
+    await expect(clear).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await clear.click()
+    await expect(summary).toHaveCount(0)
+  })
   test('shows the filtered empty state when nothing matches', async ({ page }) => {
     await openApp(page)
     await showScheduleFilters(page)

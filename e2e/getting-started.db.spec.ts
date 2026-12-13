@@ -3,6 +3,7 @@ import type { Locator, Page } from './dbFixtures'
 import { waitForAppLanding, selectShadOption } from './browserTestKit'
 import { openFirstCompanySetup, finishFirstCompanySetup } from './firstCompanyTestKit'
 import { TOUR_ANCHORS } from '../apps/frontend/src/lib/tourAnchors'
+import { resetServer } from './serverTestState'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
@@ -15,15 +16,12 @@ async function finishTour(popover: Locator, stopCount: number, finalTitle: strin
   await expect(popover).toHaveCount(0)
 }
 
-async function finishClientAndProjectMilestones(page: Page): Promise<void> {
+async function finishOptionalClientWork(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Add a client', exact: true }).click()
   await page.getByRole('button', { name: 'Add client', exact: true }).click()
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Kord Industries')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByTestId('client-row').filter({ hasText: 'Kord Industries' })).toBeVisible()
-  const progress = page.getByRole('progressbar', { name: 'Getting started' })
-  await expect(progress).toHaveAttribute('aria-valuenow', '4')
-
   await page.getByRole('link', { name: 'Projects', exact: true }).click()
   await page.getByRole('button', { name: 'Add project', exact: true }).click()
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Blue Beetle launch')
@@ -34,12 +32,44 @@ async function finishClientAndProjectMilestones(page: Page): Promise<void> {
   await expect(
     page.getByTestId('project-row').filter({ hasText: 'Blue Beetle launch' })
   ).toBeVisible()
-  await expect(page.getByTestId('getting-started-progress')).toHaveCount(0)
-  await expect(page.getByTestId('getting-started')).toHaveCount(0)
 }
 
 test.describe('getting started', () => {
-  test('shows five independent milestones and progress across pages', async ({ page }) => {
+  test('lets an eligible admin explore after warning that example records are editable', async ({
+    page,
+    dbServer,
+  }) => {
+    resetServer({ withSeed: false, target: dbServer.target })
+    await page.goto('/')
+    await expect(page.getByTestId('company-setup')).toBeVisible()
+    await page.getByLabel('Company name').fill('Daily Planet')
+    await page.getByRole('button', { name: 'Create company', exact: true }).click()
+    await waitForAppLanding(page, page.locator('#main'))
+    await page
+      .getByTestId('getting-started')
+      .getByRole('button', { name: 'Explore with example data' })
+      .click()
+    const warning = page.getByRole('alertdialog', { name: 'Add example data?' })
+    await expect(warning).toContainText('ordinary editable company records')
+    await warning.getByRole('button', { name: 'No' }).click()
+    await expect(warning).toHaveCount(0)
+    await page
+      .getByTestId('getting-started')
+      .getByRole('button', { name: 'Explore with example data' })
+      .click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Add example data' }).click()
+    await expect(page.getByTestId('scheduler-grid')).toBeVisible()
+    await expect(
+      page.getByTestId('scheduler-row').filter({ hasText: 'Barbara Gordon' })
+    ).toBeVisible()
+    await expect(page.getByTestId('allocation-bar').first()).toBeVisible()
+    await expect(page.getByText('Example data added.', { exact: true })).toBeVisible()
+    await expect(
+      page.getByText('Your first booking is on the Schedule.', { exact: true })
+    ).toHaveCount(0)
+  })
+
+  test('tracks the first booking while client work remains optional', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await openFirstCompanySetup(page)
     await page.getByLabel('Company name').fill('Queen Consolidated')
@@ -77,6 +107,13 @@ test.describe('getting started', () => {
       '2'
     )
 
+    await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await expect(page.getByTestId('getting-started-progress')).toBeVisible()
+    await expect(card).toHaveCount(0)
+    await page.getByRole('button', { name: 'Show checklist' }).click()
+    await expect(card.getByRole('heading', { name: 'Optional client work' })).toBeVisible()
+    await finishOptionalClientWork(page)
+
     await page.getByRole('link', { name: 'Schedule' }).click()
     await page.getByRole('button', { name: 'Add allocation for Bruce Wayne' }).click()
     const dialog = page.getByRole('dialog', { name: 'New allocation' })
@@ -84,18 +121,11 @@ test.describe('getting started', () => {
       label: 'Wayne planning',
     })
     await dialog.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByRole('progressbar', { name: 'Getting started' })).toHaveAttribute(
-      'aria-valuenow',
-      '3'
-    )
-    await expect(card).toBeVisible()
-
-    await page.getByRole('link', { name: 'Settings' }).click()
-    await expect(page.getByTestId('getting-started-progress')).toBeVisible()
+    await expect(
+      page.getByText('Your first booking is on the Schedule.', { exact: true })
+    ).toBeVisible()
     await expect(card).toHaveCount(0)
-    await page.getByRole('button', { name: 'Show checklist' }).click()
-    await expect(card.getByRole('link', { name: 'Add a client' })).toBeVisible()
-    await finishClientAndProjectMilestones(page)
+    await expect(page.getByTestId('getting-started-progress')).toHaveCount(0)
   })
 
   test('No keeps guidance and Yes dismisses it', { tag: '@engine' }, async ({ page }) => {
