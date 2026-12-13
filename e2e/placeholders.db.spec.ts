@@ -59,7 +59,7 @@ test.describe('Placeholders (per-company pref, default off)', () => {
       await page.getByRole('switch', { name: 'Show placeholders' }).click()
       await page.getByRole('link', { name: 'Schedule' }).click()
       await page.getByRole('link', { name: 'Settings', exact: true }).click()
-      await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+      await page.getByRole('tab', { name: 'Scheduling features', exact: true }).click()
       await page.reload()
       await expect(page.getByRole('switch', { name: 'Show placeholders' })).toHaveAttribute(
         'aria-checked',

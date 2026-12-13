@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { m } from '@/i18n'
@@ -18,26 +18,23 @@ export function SectionLinks({
 }) {
   const { hash, search } = useLocation()
   const selected = sections.find(({ id }) => hash === `#${id}`)?.id ?? ''
-  useEffect(() => {
-    if (selected) document.getElementById(selected)?.focus({ preventScroll: true })
-  }, [selected])
-
   return (
     <ActiveSection.Provider value={selected}>
-      {sections.length > 1 && (
-        <div className="mb-5">
-          <SectionNav
-            label={label}
-            value={selected}
-            search={search}
-            options={[
-              { value: '', label: m.list_sections_all() },
-              ...sections.map(({ id, label: name }) => ({ value: id, label: name })),
-            ]}
-          />
-        </div>
-      )}
-      <div className="flex flex-col gap-6">{children}</div>
+      <SectionNav
+        label={label}
+        value={selected}
+        search={search}
+        options={
+          sections.length > 1
+            ? [
+                { value: '', label: m.list_sections_all() },
+                ...sections.map(({ id, label: name }) => ({ value: id, label: name })),
+              ]
+            : []
+        }
+      >
+        <div className="flex flex-col gap-6">{children}</div>
+      </SectionNav>
     </ActiveSection.Provider>
   )
 }

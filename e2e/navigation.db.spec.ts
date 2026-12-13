@@ -17,15 +17,16 @@ const deepDestinations = [
 ] as const
 
 test.describe('Navigation & shell', () => {
-  test('section links move focus and sidebar navigation starts the new page at the top', async ({
+  test('section tabs retain focus and sidebar navigation starts the new page at the top', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1152, height: 480 })
     await openApp(page, '/settings')
-    const link = page.getByRole('link', { name: 'Data and support', exact: true })
-    await link.focus()
-    await link.press('Enter')
-    await expect(page.getByRole('region', { name: 'Data and support' })).toBeFocused()
+    const dataSupport = page.getByRole('tab', { name: 'Data and support', exact: true })
+    await dataSupport.focus()
+    await dataSupport.press('Enter')
+    await expect(dataSupport).toHaveAttribute('aria-selected', 'true')
+    await expect(dataSupport).toBeFocused()
     await page.getByRole('button', { name: 'Import and export', exact: true }).click()
     await expect(page.getByTestId('export-data')).toBeVisible()
     const main = page.getByRole('main')
@@ -36,8 +37,13 @@ test.describe('Navigation & shell', () => {
     await page.getByRole('link', { name: 'Activities', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Activities', exact: true })).toBeInViewport()
     await expect(main).toHaveJSProperty('scrollTop', 0)
-    await page.getByRole('link', { name: 'Project-specific activities' }).click()
-    await expect(page.getByRole('heading', { name: 'Project-specific activities' })).toBeFocused()
+    const projectActivities = page.getByRole('tab', {
+      name: 'Project-specific activities',
+      exact: true,
+    })
+    await projectActivities.click()
+    await expect(projectActivities).toHaveAttribute('aria-selected', 'true')
+    await expect(projectActivities).toBeFocused()
   })
 
   // This exercises real document navigations rather than React Router transitions. The backend's page
@@ -186,7 +192,7 @@ test.describe('Navigation & shell', () => {
 
     await expect(page.getByTestId('export-data')).toHaveCount(0)
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+    await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Import and export' })).toBeVisible()
     await page.getByRole('button', { name: 'Import and export', exact: true }).click()
     await expect(page.getByTestId('export-data')).toBeVisible()
@@ -258,7 +264,7 @@ test.describe('Navigation & shell', () => {
     await clientDialog.getByRole('button', { name: 'Cancel' }).click()
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+    await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Device data' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Deleted items' })).toHaveCount(0)
   })

@@ -220,7 +220,7 @@ export async function openMemberMenu(user: User, row: HTMLElement): Promise<void
 
 /** Switches to suspended members and waits for their table. */
 export async function openSuspendedMembers(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: m.settings_members_show_suspended() }))
+  await user.click(await screen.findByRole('tab', { name: m.settings_members_show_suspended() }))
   return screen.findByTestId('suspended-members-table')
 }
 

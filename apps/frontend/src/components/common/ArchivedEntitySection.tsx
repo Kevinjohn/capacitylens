@@ -368,33 +368,34 @@ function ArchiveRecoverySection({ entity, children, onAdd, ...page }: ArchivedEn
 
   return (
     <ListPage {...page} {...(add ? { onAdd: add } : {})}>
-      {(rows.length > 0 || showArchive) && (
-        <div className="mb-4">
-          <SectionNav
-            label={m.list_entity_view_label()}
-            value={view}
-            options={[
-              { value: 'active', label: m.list_entity_view_active() },
-              { value: 'archived', label: m.list_entity_view_archived() },
-            ]}
-            onChange={changeView}
-          />
-        </div>
-      )}
-      <div
-        hidden={showArchive}
-        ref={activeContent}
-        tabIndex={-1}
-        role="region"
-        aria-label={m.list_entity_view_active()}
+      <SectionNav
+        label={m.list_entity_view_label()}
+        value={view}
+        options={
+          rows.length > 0 || showArchive
+            ? [
+                { value: 'active', label: m.list_entity_view_active() },
+                { value: 'archived', label: m.list_entity_view_archived() },
+              ]
+            : []
+        }
+        onChange={changeView}
       >
-        {children}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {showArchive && !error && !data && <p role="status">{m.app_loading()}</p>}
-      {showArchive && rows.length > 0 && (
-        <ArchivedEntityView entity={entity} recoveryRows={rows} target={target} />
-      )}
+        <div
+          hidden={showArchive}
+          ref={activeContent}
+          tabIndex={-1}
+          role="region"
+          aria-label={m.list_entity_view_active()}
+        >
+          {children}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        {showArchive && !error && !data && <p role="status">{m.app_loading()}</p>}
+        {showArchive && rows.length > 0 && (
+          <ArchivedEntityView entity={entity} recoveryRows={rows} target={target} />
+        )}
+      </SectionNav>
     </ListPage>
   )
 }

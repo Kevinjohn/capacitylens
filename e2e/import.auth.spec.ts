@@ -56,7 +56,7 @@ test('an Owner previews, cancels, then confirms one password-bound company impor
   await page.getByRole('button', { name: 'Sign in' }).click()
   await waitForAppLanding(page, page.locator('#main'))
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
-  await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+  await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
   await page.getByRole('button', { name: 'Import and export', exact: true }).click()
 
   await chooseFile(page, document)

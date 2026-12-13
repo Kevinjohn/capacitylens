@@ -14,7 +14,7 @@ export function TeamTable({
   children: ReactNode
 }) {
   return (
-    <div className="overflow-x-auto border-y focus-visible:outline-ring">
+    <div className="overflow-x-auto rounded-lg border bg-card focus-visible:outline-ring">
       <table className="w-full text-sm" data-testid={testId}>
         <caption className="sr-only">{title}</caption>
         <thead className="max-md:sr-only">
@@ -34,7 +34,7 @@ export function TeamTable({
         </thead>
         <tbody
           className={cn(
-            'divide-y [&>tr]:transition-colors [&>tr:focus-within]:bg-accent/30 [&>tr:hover]:bg-accent/30 md:[&_td]:px-3 md:[&_td]:py-2',
+            'divide-y [&>tr]:bg-card [&>tr]:transition-colors [&>tr:focus-within]:bg-accent/30 [&>tr:hover]:bg-accent/30 md:[&_td]:px-3 md:[&_td]:py-2',
             'max-md:[&>tr]:grid max-md:[&>tr]:grid-cols-[minmax(0,1fr)_auto] max-md:[&>tr]:gap-x-2 max-md:[&>tr]:gap-y-1 max-md:[&>tr]:py-3',
             'max-md:[&_td]:wrap-anywhere max-md:[&_td:last-child]:col-span-full max-md:[&_td:empty]:hidden'
           )}

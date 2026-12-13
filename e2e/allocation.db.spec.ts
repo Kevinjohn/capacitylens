@@ -324,7 +324,7 @@ test.describe('Allocation editor', () => {
   )
   test('adds a new activity inline and uses it for the allocation', async ({ page }) => {
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+    await page.getByRole('tab', { name: 'Scheduling features', exact: true }).click()
     const inlineActivityCreation = page.getByRole('switch', { name: 'Inline activity creation' })
     await expect(inlineActivityCreation).toHaveAttribute('aria-checked', 'false')
     await inlineActivityCreation.click()
@@ -363,7 +363,7 @@ test.describe('Allocation editor', () => {
     // Placeholders are hidden by default (per-company pref), turn them on in Settings first so
     // the seeded placeholder's lane (and its "+" button) appears in the schedule.
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+    await page.getByRole('tab', { name: 'Scheduling features', exact: true }).click()
     await showPlaceholders(page)
     await page.getByRole('link', { name: 'Schedule' }).click()
     await setZoom(page, 4)

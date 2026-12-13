@@ -18,12 +18,12 @@ async function moveDianaToSupplementary(page: Page) {
     page.getByRole('button', { name: 'Save' }).click()
   )
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
-  await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+  await page.getByRole('tab', { name: 'Scheduling features', exact: true }).click()
 }
 
 async function restoreDisciplines(page: Page) {
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
-  await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+  await page.getByRole('tab', { name: 'Scheduling features', exact: true }).click()
   const useDisciplines = page.getByRole('switch', { name: 'Use disciplines' })
   await changeCompanySetting(page, () => useDisciplines.click())
   await expect(page.getByRole('link', { name: 'Disciplines' })).toBeVisible()

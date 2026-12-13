@@ -31,7 +31,7 @@ describe('identity archive rows', () => {
         </PermissionContext.Provider>
       </MemoryRouter>
     )
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Archived' }))
     expect(screen.getByRole('link', { name: 'View archived parent' })).toHaveAttribute(
       'href',
       '/clients#archived-client%2Fone'
@@ -49,7 +49,7 @@ describe('identity archive rows', () => {
         </PermissionContext.Provider>
       </MemoryRouter>
     )
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Archived' }))
     expect(screen.getByRole('link', { name: 'View archived parent' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument()
   })
@@ -66,10 +66,17 @@ describe('identity archive rows', () => {
     )
     const { rerender } = render(content())
 
-    expect(screen.getByRole('button', { name: 'Active' })).toHaveAttribute('aria-pressed', 'true')
+    const activeTab = screen.getByRole('tab', { name: 'Active' })
+    expect(activeTab).toHaveAttribute('aria-selected', 'true')
+    expect(activeTab).not.toHaveFocus()
     expect(screen.queryByTestId('archived-row')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Archived' }))
-    expect(screen.getByRole('button', { name: 'Archived' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(activeTab)
+    expect(activeTab).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    const archivedTab = screen.getByRole('tab', { name: 'Archived' })
+    await user.keyboard('{Enter}')
+    expect(archivedTab).toHaveAttribute('aria-selected', 'true')
+    expect(archivedTab).toHaveFocus()
     expect(screen.getByText('Active projects')).not.toBeVisible()
     expect(screen.getByTestId('archived-row')).toBeVisible()
 
@@ -81,7 +88,7 @@ describe('identity archive rows', () => {
     recovery.mockReturnValue({ data: { companyId: 'a-studio', rows: [row] }, error: null })
     rerender(content())
     expect(screen.getByTestId('archived-row')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Active' }))
+    await user.click(activeTab)
     expect(screen.getByText('Active projects')).toBeVisible()
   })
 

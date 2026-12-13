@@ -14,7 +14,7 @@ As a company member, I want current and future time off grouped by resource so t
 
 ## Acceptance criteria
 
-- A selector starts with **All** selected and shows both **Company closures** and **Personal time off**. Selecting one shows only that group and moves focus to its heading; **All** restores both lists. Each group keeps its search and page. Existing links open the corresponding group, and browser Back and Forward restore earlier selections. The selector is hidden when only one group is available. Personal entries share a compact list with the person’s name alongside their dates on wide screens.
+- The **All** tab shows both **Company closures** and **Personal time off**. Selecting one shows only that group; **All** restores both lists. Each group keeps its search and page. Existing links open the corresponding group, and browser Back and Forward restore earlier selections. The tabs are hidden when only one group is available. Personal entries share a compact list with the person’s name alongside their dates on wide screens.
 
 - The Time off page groups entries by resource under **Personal time off**.
 - The list shows 25 entries per page; its page footer (**Showing 1–25 of 64**, **Previous**, page numbers and **Next**) appears only when there are more. Removing or archiving the last row on a page shows the new last page. Above 10 entries a **Search Personal time off** field filters as you type by the person's name, ignoring case, and returns to the first page. A search without matches shows **Nothing matches** with **Clear search**, which returns focus to the field, distinct from the empty state.
@@ -26,7 +26,7 @@ As a company member, I want current and future time off grouped by resource so t
 ```mermaid
 flowchart TD
   Page["Open Time off with All selected"] --> Sections["See Company closures and Personal time off"]
-  Sections -->|Choose a section| Single["Show only that group and focus its heading; preserve searches and hashes"]
+  Sections -->|Choose a section| Single["Show only that group; preserve searches and page numbers"]
   Single -->|Choose All| Sections
   Single -->|Back or Forward| Previous["Restore an earlier section selection"]
   Sections --> Eligible{"Any entries in the forward view?"}

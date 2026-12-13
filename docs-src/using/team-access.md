@@ -19,8 +19,9 @@ their **You** row under **Members**.
 If you need different access, ask your agency's Owner or Admin.
 [Roles and permissions](/getting-started/roles-and-permissions) compares every role.
 
-Owners and Admins can switch between **Members**, **Invitations**, and **Waiting for approval**.
-The selected section has a blue underline and a tinted background.
+Owners and Admins start on **Members**. Use the tabs at the top to switch to **Invitations** or
+**Waiting for approval**. The selected tab has a blue underline and a tinted background.
+**Your access** is below the list. For other roles it appears first.
 
 ![Team & access with Members selected beside Invitations and Waiting for approval](../screenshots/flows/using_team_access_1.png)
 

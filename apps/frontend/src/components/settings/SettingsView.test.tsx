@@ -119,27 +119,26 @@ describe('SettingsView — Overview access', () => {
 })
 
 describe('SettingsView — section help', () => {
-  it('shows help for the selected settings section and keeps the navigation on screen', async () => {
+  it('shows help for the selected settings section and keeps its tabs on screen', async () => {
     const user = userEvent.setup()
     render(<SettingsView />)
-    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
-    const companyLink = within(navigation).getByRole('link', { name: 'Company setup' })
-    expect(companyLink).toHaveAttribute('aria-current', 'location')
+    const tabs = screen.getByRole('tablist', { name: 'Settings sections' })
+    const companyTab = within(tabs).getByRole('tab', { name: 'Company setup' })
+    expect(companyTab).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('button', { name: 'About Allocation units' })).toHaveAttribute(
       'title',
       'About Allocation units'
     )
     expect(screen.queryByRole('button', { name: 'About Company features' })).not.toBeInTheDocument()
-    await user.click(within(navigation).getByRole('link', { name: 'Scheduling features' }))
+    const schedulingTab = within(tabs).getByRole('tab', { name: 'Scheduling features' })
+    await user.click(schedulingTab)
+    expect(schedulingTab).toHaveFocus()
     expect(screen.getByRole('button', { name: 'About Company features' })).toHaveAttribute(
       'title',
       'About Company features'
     )
-    expect(within(navigation).getByRole('link', { name: 'Scheduling features' })).toHaveAttribute(
-      'aria-current',
-      'location'
-    )
-    expect(navigation).toBeVisible()
+    expect(schedulingTab).toHaveAttribute('aria-selected', 'true')
+    expect(tabs).toBeVisible()
     expect(
       within(screen.getByRole('region', { name: 'Scheduling features' })).getByText(
         'Shared with everyone who has access to this company.'
@@ -157,12 +156,12 @@ describe('SettingsView — section help', () => {
 
     expect(screen.getByRole('radio', { name: 'Days' })).toBeDisabled()
     expect(screen.getByRole('checkbox', { name: 'Monday' })).toBeDisabled()
-    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
-    await user.click(within(navigation).getByRole('link', { name: 'Scheduling features' }))
+    const tabs = screen.getByRole('tablist', { name: 'Settings sections' })
+    await user.click(within(tabs).getByRole('tab', { name: 'Scheduling features' }))
     expect(screen.getByRole('button', { name: 'About Company features' })).toBeEnabled()
     expect(screen.getByRole('switch', { name: 'Use disciplines' })).toBeDisabled()
     expect(screen.getByRole('switch', { name: 'Show task field in schedule' })).toBeDisabled()
-    await user.click(within(navigation).getByRole('link', { name: 'Data and support' }))
+    await user.click(within(tabs).getByRole('tab', { name: 'Data and support' }))
     expect(screen.getByRole('cell', { name: 'Test Co' })).toBeInTheDocument()
   })
 })
@@ -537,13 +536,13 @@ describe('SettingsView — company options selected at creation', () => {
   it('keeps an in-progress company name edit when changing panels', async () => {
     const user = userEvent.setup()
     renderInSection(<SettingsView />, 'data-and-support')
-    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
+    const tabs = screen.getByRole('tablist', { name: 'Settings sections' })
     const companyName = screen.getByRole('textbox', { name: 'Company name' })
     await user.clear(companyName)
     await user.type(companyName, 'Draft Company')
 
-    await user.click(within(navigation).getByRole('link', { name: 'Company setup' }))
-    await user.click(within(navigation).getByRole('link', { name: 'Data and support' }))
+    await user.click(within(tabs).getByRole('tab', { name: 'Company setup' }))
+    await user.click(within(tabs).getByRole('tab', { name: 'Data and support' }))
 
     expect(screen.getByRole('textbox', { name: 'Company name' })).toBe(companyName)
     expect(companyName).toHaveValue('Draft Company')

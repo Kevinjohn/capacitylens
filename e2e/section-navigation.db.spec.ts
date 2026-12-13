@@ -5,22 +5,25 @@ const pages = [
   {
     path: '/timeoff',
     label: 'Time off sections',
-    ids: ['company-closures-heading', 'personal-time-off-heading'],
+    tabs: ['All', 'Company closures', 'Personal time off'],
+    selectedPanel: ['company-closures-heading', 'personal-time-off-heading'],
   },
   {
     path: '/activities',
     label: 'Activity sections',
-    ids: ['activities-internal', 'activities-allProjects', 'activities-project'],
+    tabs: ['All', 'Internal activities', 'All-projects activities', 'Project-specific activities'],
+    selectedPanel: ['activities-internal', 'activities-allProjects', 'activities-project'],
   },
   {
     path: '/resources',
     label: 'Resource sections',
-    ids: ['people-resources', 'placeholder-heading'],
+    tabs: ['All', 'People', 'Placeholders'],
+    selectedPanel: ['people-resources', 'placeholder-heading'],
   },
 ] as const
 
-for (const { path, label, ids } of pages) {
-  test(`${label} support keyboard selection, history and direct links @engine`, async ({
+for (const { path, label, tabs, selectedPanel } of pages) {
+  test(`${label} use tabs, preserve their URL hashes and keep focus on selection @engine`, async ({
     page,
   }) => {
     await page.addInitScript(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
@@ -28,59 +31,93 @@ for (const { path, label, ids } of pages) {
       await openApp(page, '/settings#scheduling-features')
       await showPlaceholders(page)
     }
-    const nav = page.getByRole('navigation', { name: label })
-    const all = nav.getByRole('link', { name: 'All', exact: true })
-    const [first, second] = ids
-    const firstLink = nav.locator(`a[href$="#${first}"]`)
-    const secondLink = nav.locator(`a[href$="#${second}"]`)
-    for (const width of [1280, 320]) {
-      await page.setViewportSize({ width, height: 800 })
-      await openApp(page, path)
-      await expect(nav.getByRole('link')).toHaveCount(ids.length + 1)
-      await expect(all).toHaveAttribute('aria-current', 'location')
-      for (const id of ids) await expect(page.locator(`#${id}`)).toBeVisible()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await openApp(page, path)
+    const tablist = page.getByRole('tablist', { name: label })
+    const all = tablist.getByRole('tab', { name: 'All', exact: true })
+    await expect(tablist.getByRole('tab')).toHaveCount(tabs.length)
+    await expect(all).toHaveAttribute('aria-selected', 'true')
+    expect(await page.evaluate(() => document.activeElement?.matches('h1, h2, h3'))).toBe(false)
+    for (const id of selectedPanel) await expect(page.locator(`#${id}`)).toBeVisible()
 
-      await firstLink.press('Enter')
-      await expect(page).toHaveURL(new RegExp(`${path}#${first}$`))
-      await expect(page.locator(`#${first}`)).toBeFocused()
-      await expect(firstLink).toHaveAttribute('aria-current', 'location')
-      await expect(nav.locator('[aria-current]')).toHaveCount(1)
-      for (const id of ids.slice(1)) await expect(page.locator(`#${id}`)).toBeHidden()
+    const secondTab = tablist.getByRole('tab', { name: tabs[1], exact: true })
+    await all.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(secondTab).toBeFocused()
+    await expect(all).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Enter')
+    await expect(secondTab).toHaveAttribute('aria-selected', 'true')
+    await expect(secondTab).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`${path}#${selectedPanel[0]}$`))
+    await expect(page.locator(`#${selectedPanel[0]}`)).toBeVisible()
+    for (const id of selectedPanel.slice(1)) await expect(page.locator(`#${id}`)).toBeHidden()
 
-      await secondLink.click()
-      await expect(page.locator(`#${second}`)).toBeVisible()
-      await expect(page.locator(`#${first}`)).toBeHidden()
-      await page.goBack()
-      await expect(firstLink).toHaveAttribute('aria-current', 'location')
-      await expect(page.locator(`#${first}`)).toBeVisible()
-      await page.goForward()
-      await expect(secondLink).toHaveAttribute('aria-current', 'location')
+    const thirdTab = tablist.getByRole('tab', { name: tabs[2], exact: true })
+    await thirdTab.click()
+    await expect(thirdTab).toHaveAttribute('aria-selected', 'true')
+    await expect(thirdTab).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`${path}#${selectedPanel[1]}$`))
+    await page.goBack()
+    await expect(secondTab).toHaveAttribute('aria-selected', 'true')
+    await page.goForward()
+    await expect(thirdTab).toHaveAttribute('aria-selected', 'true')
 
-      await page.reload()
-      await expect(page.locator(`#${second}`)).toBeFocused()
-      await expect(page.locator(`#${first}`)).toBeHidden()
-      await expect(nav).toBeInViewport()
-      await expect(page.locator('html')).toHaveJSProperty('scrollWidth', width)
-      await all.click()
-      await expect(page).toHaveURL(new RegExp(`${path}$`))
-      await expect(all).toHaveAttribute('aria-current', 'location')
-      for (const id of ids) await expect(page.locator(`#${id}`)).toBeVisible()
-    }
+    await page.reload()
+    await expect(thirdTab).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator(`#${selectedPanel[1]}`)).toBeVisible()
+    await expect(page.locator(`#${selectedPanel[0]}`)).toBeHidden()
+    await all.click()
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await expect(all).toHaveAttribute('aria-selected', 'true')
+    for (const id of selectedPanel) await expect(page.locator(`#${id}`)).toBeVisible()
+    await page.setViewportSize({ width: 320, height: 800 })
+    await expect(tablist).toBeInViewport()
+    await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320)
   })
 }
 
-test('Team sections show the current view at phone width without changing the address', async ({
+test('Team tabs support desktop keyboard selection without changing the address', async ({
   page,
 }) => {
   await page.addInitScript(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openApp(page, '/team')
+  const tablist = page.getByRole('tablist', { name: 'Member management' })
+  const members = tablist.getByRole('tab', { name: 'Members', exact: true })
+  const invitations = tablist.getByRole('tab', { name: 'Invitations', exact: true })
+  const approvals = tablist.getByRole('tab', { name: 'Waiting for approval', exact: true })
+  await expect(tablist.getByRole('tab')).toHaveCount(3)
+  await expect(members).toHaveAttribute('aria-selected', 'true')
+  expect(await page.evaluate(() => document.activeElement?.matches('h1, h2, h3'))).toBe(false)
+
+  await members.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(invitations).toBeFocused()
+  await expect(members).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+  await expect(invitations).toHaveAttribute('aria-selected', 'true')
+  await expect(invitations).toBeFocused()
+  await expect(page.getByTestId('invites-section')).toBeVisible()
+  await expect(page).toHaveURL(/\/team$/)
+
+  await approvals.click()
+  await expect(approvals).toHaveAttribute('aria-selected', 'true')
+  await expect(approvals).toBeFocused()
+  await expect(page).toHaveURL(/\/team$/)
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 1280)
+})
+
+test('Team tabs remain usable at phone width without changing the address', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('capacitylens/rotateHintDismissed', '1'))
   await page.setViewportSize({ width: 320, height: 740 })
   await openApp(page, '/team')
-  const sections = page.getByRole('group', { name: 'Member management' })
+  const tabs = page.getByRole('tablist', { name: 'Member management' })
   for (const name of ['Invitations', 'Waiting for approval', 'Members']) {
-    const button = sections.getByRole('button', { name, exact: true })
-    await button.click()
-    await expect(button).toHaveAttribute('aria-pressed', 'true')
-    await expect(sections.locator('[aria-pressed=true]')).toHaveCount(1)
+    const tab = tabs.getByRole('tab', { name, exact: true })
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+    await expect(tab).toBeFocused()
+    await expect(tabs.locator('[aria-selected=true]')).toHaveCount(1)
     await expect(page).toHaveURL(/\/team$/)
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 320)
   }

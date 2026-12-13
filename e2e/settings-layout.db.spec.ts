@@ -94,11 +94,13 @@ for (const width of [1280, 390, 320]) {
       }
       await openApp(page, '/settings')
       await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-      const navigation = page.getByRole('navigation', { name: 'Settings sections' })
+      const tablist = page.getByRole('tablist', { name: 'Settings sections' })
+      await expect(page.getByRole('heading', { name: 'Settings', exact: true })).not.toBeFocused()
       for (const name of groups) {
-        const link = navigation.getByRole('link', { name, exact: true })
-        await link.click()
-        await expect(link).toHaveAttribute('aria-current', 'location')
+        const tab = tablist.getByRole('tab', { name, exact: true })
+        await tab.click()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        await expect(tab).toBeFocused()
         await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(name)
         await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
         await assertReflow(page)
@@ -122,24 +124,22 @@ for (const width of [1280, 390, 320]) {
   )
 }
 
-test('Settings section navigation supports browser back and forward', async ({ page }) => {
+test('Settings tabs preserve browser back and forward navigation', async ({ page }) => {
   await openApp(page, '/settings')
-  const navigation = page.getByRole('navigation', { name: 'Settings sections' })
-  await navigation.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+  const tablist = page.getByRole('tablist', { name: 'Settings sections' })
+  const companySetup = tablist.getByRole('tab', { name: 'Company setup', exact: true })
+  const scheduling = tablist.getByRole('tab', { name: 'Scheduling features', exact: true })
+  await scheduling.click()
+  await expect(scheduling).toBeFocused()
+  await expect(page).toHaveURL(/\/settings#scheduling-features$/)
   await expect(page.getByRole('region', { name: 'Scheduling features' })).toBeVisible()
 
   await page.goBack()
-  await expect(navigation.getByRole('link', { name: 'Company setup' })).toHaveAttribute(
-    'aria-current',
-    'location'
-  )
+  await expect(companySetup).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Company setup' })).toBeVisible()
 
   await page.goForward()
-  await expect(navigation.getByRole('link', { name: 'Scheduling features' })).toHaveAttribute(
-    'aria-current',
-    'location'
-  )
+  await expect(scheduling).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: 'Scheduling features' })).toBeVisible()
 })
 
@@ -149,14 +149,14 @@ test(
   async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await openApp(page, '/settings')
-    await page.getByRole('link', { name: 'My display', exact: true }).click()
+    await page.getByRole('tab', { name: 'My display', exact: true }).click()
     await page.getByRole('radio', { name: 'Light', exact: true }).click()
     await assertAccessible(page)
 
     await page.getByRole('radio', { name: 'Dark', exact: true }).click()
     await assertAccessible(page)
 
-    await page.getByRole('link', { name: 'Company setup', exact: true }).click()
+    await page.getByRole('tab', { name: 'Company setup', exact: true }).click()
     await assertWorkingDays(page)
     await assertAccessible(page)
   }
@@ -167,7 +167,7 @@ test(
   { tag: '@engine' },
   async ({ page }) => {
     await openApp(page, '/settings')
-    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+    await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
     const help = page.getByRole('button', { name: 'About Company details', exact: true })
     await help.focus()
     await page.keyboard.press('Enter')

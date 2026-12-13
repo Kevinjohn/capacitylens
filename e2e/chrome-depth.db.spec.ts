@@ -148,7 +148,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('link', { name: 'Settings', exact: true }).click()
       for (const name of ['Scheduling input', 'Date format', 'Theme']) {
         if (name === 'Theme')
-          await page.getByRole('link', { name: 'My display', exact: true }).click()
+          await page.getByRole('tab', { name: 'My display', exact: true }).click()
         const group = page.getByRole('radiogroup', { name })
         await expectSegmentGeometry(group, {
           trackRadius: '7px',

@@ -45,41 +45,53 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('SettingsView — grouped information architecture', () => {
-  it('selects one visible panel and marks its navigation link as current', () => {
+  it('selects one visible panel and exposes its selected tab', () => {
     render(<SettingsView />)
 
-    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
-    const links = within(navigation).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual([
+    const tabs = screen.getByRole('tablist', { name: 'Settings sections' })
+    const items = within(tabs).getAllByRole('tab')
+    expect(items.map((item) => item.textContent)).toEqual([
       'Company setup',
       'Scheduling features',
       'My display',
       'Data and support',
     ])
-    expect(links[0]).toHaveAttribute('aria-current', 'location')
-    expect(screen.getByRole('region', { name: 'Company setup' })).toHaveAttribute('tabindex', '-1')
+    expect(items[0]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('region', { name: 'Company setup' })).not.toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Company setup' })).not.toHaveFocus()
     expect(screen.queryByRole('region', { name: 'My display' })).not.toBeInTheDocument()
   })
 
-  it('opens a linked panel directly and moves focus to its content', () => {
+  it('opens a linked panel directly and selects its tab without moving focus to content', () => {
     window.history.replaceState(null, '', '/settings#my-display')
     const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
     render(<SettingsView />)
 
     const panel = screen.getByRole('region', { name: 'My display' })
-    expect(panel).toHaveFocus()
+    expect(screen.getByRole('tab', { name: 'My display' })).toHaveAttribute('aria-selected', 'true')
+    expect(panel).not.toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'My display' })).not.toHaveFocus()
     expect(scroll).not.toHaveBeenCalled()
     scroll.mockRestore()
   })
 
-  it('focuses a newly selected panel without scrolling its navigation away', async () => {
+  it('keeps focus on the selected tab without scrolling it away', async () => {
     const user = userEvent.setup()
     const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
     render(<SettingsView />)
 
-    await user.click(screen.getByRole('link', { name: 'Data and support' }))
+    const tab = screen.getByRole('tab', { name: 'Data and support' })
+    await user.click(tab)
 
-    expect(screen.getByRole('region', { name: 'Data and support' })).toHaveFocus()
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+    expect(tab).toHaveFocus()
+    expect(screen.getByRole('region', { name: 'Data and support' })).not.toHaveFocus()
+    await user.keyboard('{ArrowLeft}')
+    const previousTab = screen.getByRole('tab', { name: 'My display' })
+    await user.keyboard('{Enter}')
+    expect(previousTab).toHaveAttribute('aria-selected', 'true')
+    expect(previousTab).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'My display' })).not.toHaveFocus()
     expect(scroll).not.toHaveBeenCalled()
     scroll.mockRestore()
   })
@@ -100,7 +112,7 @@ describe('SettingsView — grouped information architecture', () => {
     expect(within(company).getByRole('heading', { name: 'Date format', level: 3 })).toBeVisible()
     expect(within(company).getByRole('radio', { name: 'Everyone' })).toBeVisible()
 
-    await user.click(screen.getByRole('link', { name: 'Scheduling features' }))
+    await user.click(screen.getByRole('tab', { name: 'Scheduling features' }))
     const features = screen.getByRole('region', { name: 'Scheduling features' })
     expect(
       within(features).getByRole('heading', { name: 'Company features', level: 3 })
@@ -115,7 +127,7 @@ describe('SettingsView — grouped information architecture', () => {
       expect(within(features).getByRole('switch', { name })).toBeVisible()
     }
 
-    await user.click(screen.getByRole('link', { name: 'My display' }))
+    await user.click(screen.getByRole('tab', { name: 'My display' }))
     const display = screen.getByRole('region', { name: 'My display' })
     expect(within(display).getByText('Applies only to your display on this device.')).toBeVisible()
     expect(within(display).queryByText(/This device/)).not.toBeInTheDocument()
@@ -128,7 +140,7 @@ describe('SettingsView — grouped information architecture', () => {
       expect(within(display).getByRole('heading', { name: heading, level: 3 })).toBeVisible()
     }
 
-    await user.click(screen.getByRole('link', { name: 'Data and support' }))
+    await user.click(screen.getByRole('tab', { name: 'Data and support' }))
     const support = screen.getByRole('region', { name: 'Data and support' })
     for (const heading of ['Import and export', 'Company details']) {
       expect(within(support).getByRole('heading', { name: heading, level: 3 })).toBeVisible()
@@ -153,13 +165,13 @@ describe('SettingsView — grouped information architecture', () => {
     )
     const company = screen.getByRole('region', { name: 'Company setup' })
     expect(within(company).getByRole('radio', { name: 'Everyone' })).toBeDisabled()
-    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
-    await user.click(within(navigation).getByRole('link', { name: 'Data and support' }))
+    const tabs = screen.getByRole('tablist', { name: 'Settings sections' })
+    await user.click(within(tabs).getByRole('tab', { name: 'Data and support' }))
     // The Viewer guide sends people here for their company's name, which no menu shows.
     const support = screen.getByRole('region', { name: 'Data and support' })
     expect(within(support).getByRole('row', { name: 'Company name Test Co' })).toBeVisible()
     expect(within(support).queryByRole('textbox', { name: 'Company name' })).not.toBeInTheDocument()
-    await user.click(within(navigation).getByRole('link', { name: 'My display' }))
+    await user.click(within(tabs).getByRole('tab', { name: 'My display' }))
     const display = screen.getByRole('region', { name: 'My display' })
     const minimise = within(display).getByRole('switch', { name: 'Minimise weekends' })
     const before = useStore.getState().minimiseWeekends
@@ -187,10 +199,10 @@ describe('SettingsView — grouped information architecture', () => {
       )
       expect(screen.getByRole('radio', { name: 'Days' })).toBeDisabled()
       expect(screen.getByRole('radio', { name: 'Everyone' })).toBeEnabled()
-      const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
-      await user.click(within(navigation).getByRole('link', { name: 'Scheduling features' }))
+      const tabs = screen.getByRole('tablist', { name: 'Settings sections' })
+      await user.click(within(tabs).getByRole('tab', { name: 'Scheduling features' }))
       expect(screen.getByRole('switch', { name: 'Use disciplines' })).toBeDisabled()
-      await user.click(within(navigation).getByRole('link', { name: 'My display' }))
+      await user.click(within(tabs).getByRole('tab', { name: 'My display' }))
       expect(screen.getByRole('switch', { name: 'Minimise weekends' })).toBeEnabled()
       expect(screen.queryByTestId('archived-section')).not.toBeInTheDocument()
     } finally {
@@ -201,7 +213,7 @@ describe('SettingsView — grouped information architecture', () => {
   it('hides Device data and Deleted items in Settings', async () => {
     const user = userEvent.setup()
     render(<SettingsView />)
-    await user.click(screen.getByRole('link', { name: 'Data and support' }))
+    await user.click(screen.getByRole('tab', { name: 'Data and support' }))
     const support = screen.getByRole('region', { name: 'Data and support' })
     expect(
       within(support).queryByRole('heading', { name: 'Device data', level: 3 })

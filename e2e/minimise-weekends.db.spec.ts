@@ -81,7 +81,7 @@ test.describe('Minimise weekends', { tag: '@engine' }, () => {
     await page.reload()
     // The server restores the company and route after reload.
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'My display', exact: true }).click()
+    await page.getByRole('tab', { name: 'My display', exact: true }).click()
     await expect(page.getByRole('switch', { name: 'Minimise weekends' })).toHaveAttribute(
       'aria-checked',
       'false'
@@ -172,7 +172,7 @@ test.describe('Minimise weekends', { tag: '@engine' }, () => {
     await openWithFreeScrollSnapOff(page)
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'My display', exact: true }).click()
+    await page.getByRole('tab', { name: 'My display', exact: true }).click()
     await page.getByRole('switch', { name: 'Minimise weekends' }).click()
     await page.getByRole('link', { name: 'Schedule' }).click()
     await setZoom(page, 1)

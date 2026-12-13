@@ -42,7 +42,7 @@ const render = (ui: React.ReactElement, path = '/') =>
   renderWithQueryClient(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>)
 
 async function openArchive() {
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+  await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
 }
 
 function authenticated(children: ReactNode, role: 'owner' | 'admin' | 'editor') {

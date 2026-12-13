@@ -502,7 +502,7 @@ describe('ResourceList archive flow', () => {
     expect(bob.archivedAt).toBeTruthy()
     expect(screen.getByText('Alice')).toBeInTheDocument()
     expect(screen.getAllByTestId('resource-row')).toHaveLength(1)
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-resources-section')).getByText('Bob')
     ).toBeInTheDocument()
@@ -549,7 +549,7 @@ describe('ResourceList archive flow', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Archive' }))
 
     expect(useStore.getState().data.resources[0]?.archivedAt).toBeTruthy()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     const archived = await screen.findByTestId('archived-resources-section')
     expect(
       within(archived).getByTestId('archived-row').querySelector('.font-medium')
@@ -596,7 +596,7 @@ describe('ResourceList archived grouping', () => {
 
     render(<ResourceList />)
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     const archived = await screen.findByTestId('archived-resources-section')
     const requests = await readFetchCalls(vi.mocked(fetch))
     expect(requests.filter((request) => request.path.includes('includeInactive=1'))).toEqual([])
@@ -643,7 +643,7 @@ describe('ResourceList archived grouping', () => {
 
     render(<ResourceList />)
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     const archived = await screen.findByTestId('archived-resources-section')
     expect(
       within(archived).getByRole('heading', { name: 'Archived Studio (1)' })

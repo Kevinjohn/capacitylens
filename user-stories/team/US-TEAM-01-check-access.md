@@ -13,7 +13,7 @@ As a company member, I want to see my role and its permissions so that I underst
 - **Your access** shows the member’s role and a summary of what it allows. Owner and Admin can also see their role on their own **You** row in **Members**. The left menu has no company name or role label. **See all permissions** expands a list marking each capability with a check or cross and screen-reader text of **Allowed** or **Not allowed** (view the schedule, edit scheduling data, manage members and invites, see time-off notes, see private real names, transfer ownership); **Hide all permissions** collapses it.
 - Owners and Admins with management access can open member management. Other roles see who manages invitations and access. During **View as member**, the section shows the viewed role with the read-only grant and the management controls stay closed.
 - Email confirmation, admission and joining can stop entry before the app opens. If the app opens without an active company, Team & access stays behind the company-recovery screen.
-- Team & access section buttons use a clear active underline and background. Choosing a section switches content in place without changing the page URL. The **Active** and **Suspended** member controls mark the selected list with an underline and a tinted background.
+- Owners and Admins start on **Members** with **Invitations** and **Waiting for approval** alongside it. **Your access** appears below the selected list for managers and first for other roles. Choosing a section switches content in place without changing the page URL. The **Active** and **Suspended** member controls mark the selected list with an underline and a tinted background.
 
 ## User flow
 

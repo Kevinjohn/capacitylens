@@ -115,10 +115,13 @@ async function refuseInviteWithoutMail(page: Page): Promise<void> {
   await dialog.getByTestId('invite-submit').click()
   await expect(dialog).toContainText('Invitations need email delivery')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await page.getByRole('button', { name: 'Invitations', exact: true }).click()
+  const invitations = page.getByRole('tab', { name: 'Invitations', exact: true })
+  await invitations.click()
+  await expect(invitations).toHaveAttribute('aria-selected', 'true')
+  await expect(invitations).toBeFocused()
   await expect(page.getByTestId('invites-section')).toBeVisible()
   await expect(page.getByTestId('invite-row')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Members', exact: true }).click()
+  await page.getByRole('tab', { name: 'Members', exact: true }).click()
   await page.unroute('**/api/v1/invitations')
 }
 
@@ -271,7 +274,10 @@ async function manageOwnerMembers(
   ).toBeFocused()
   await ownerPage.getByRole('alertdialog').getByRole('button', { name: 'Suspend' }).click()
   await expect(activeTarget).toHaveCount(0)
-  await ownerPage.getByRole('button', { name: 'Suspended', exact: true }).click()
+  const suspendedView = ownerPage.getByRole('tab', { name: 'Suspended', exact: true })
+  await suspendedView.click()
+  await expect(suspendedView).toHaveAttribute('aria-selected', 'true')
+  await expect(suspendedView).toBeFocused()
   const suspendedTarget = ownerPage
     .getByTestId('suspended-members-table')
     .getByTestId('member-row')
@@ -301,7 +307,7 @@ async function manageOwnerMembers(
     .click()
   await expect(activeTarget).toBeVisible()
   await expect(activeTarget).not.toContainText('Suspended')
-  await expect(ownerPage.getByRole('button', { name: 'Suspended', exact: true })).toHaveCount(0)
+  await expect(ownerPage.getByRole('tab', { name: 'Suspended', exact: true })).toHaveCount(0)
   // Restoring does not bring sessions back; the member signs in again.
   const restoredEditor = { ...editor, cookie: await signInUser(request, EDITOR) }
   await signEditorOutEverywhere(ownerPage, request, restoredEditor)

@@ -11,7 +11,7 @@ As a company member, I want a scannable resource roster so that I can find peopl
 ## Acceptance criteria
 
 - The page explains that Resources are scheduled people and Team membership controls sign-in. On narrow screens, supporting details sit below the name so row actions stay available.
-- When multiple groups are available, a selector shows **All** selected by default plus the available group names. **All** shows all groups; selecting a group shows only it and moves focus to its heading. Each group keeps its search and page. Existing links open the corresponding group, and browser Back and Forward restore earlier selections. The selector is hidden when only one group is available. This applies to grouped archived Resources too. **Active** and **Archived** mark the selected list with an underline and a tinted background. The archive box moves a scheduling record out of active use. It does not suspend a sign-in.
+- When multiple groups are available, the tabs start with **All** selected, followed by the available group names. **All** shows all groups; selecting a group shows only it. Each group keeps its search and page. Existing links open the corresponding group, and browser Back and Forward restore earlier selections. The tabs are hidden when only one group is available. This applies to grouped archived Resources too. **Active** and **Archived** mark the selected list with an underline and a tinted background. The archive box moves a scheduling record out of active use. It does not suspend a sign-in.
 
 - The Resources screen lists people first; **Placeholders** appears only when Show placeholders is on and **External** only when Show external resources is on. People split into **Studio** and **Supplementary** when an active Supplementary person exists.
 - For Editors, Admins and Owners, people and external-party rows show a favourite toggle; placeholders do not. Favourites sort first, then rows sort by displayed name with stable IDs breaking ties, within People (or Studio and Supplementary) and within External. When grouped, Studio precedes Supplementary.
@@ -23,7 +23,7 @@ As a company member, I want a scannable resource roster so that I can find peopl
 ```mermaid
 flowchart TD
   A["Open Resources with All selected by default"] --> PEOPLE{"Any people in the roster?"}
-  A -->|Choose a group when multiple are available| ONLY["Show only that group and focus its heading; keep searches and existing hashes"]
+  A -->|Choose a group when multiple are available| ONLY["Show only that group; keep searches and page numbers"]
   ONLY -->|Choose All| A
   ONLY -->|Back or Forward| PREVIOUS["Restore an earlier group selection"]
   PEOPLE -->|Yes| C{"Supplementary people present?"}

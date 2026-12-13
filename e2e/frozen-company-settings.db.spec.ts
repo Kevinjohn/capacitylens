@@ -147,7 +147,7 @@ test.describe('first-install calendar settings', { tag: '@engine' }, () => {
     await finishFirstCompanySetup(page, 'Queen Industries')
     await expect.poll(async () => visibleScheduleWeekday(page)).toBe(0)
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+    await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
     const summary = page
       .getByRole('heading', { name: 'Company details' })
       .locator('xpath=ancestor::*[@data-slot="settings-row"]')

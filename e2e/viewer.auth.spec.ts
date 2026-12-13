@@ -118,7 +118,7 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   // company context, directory or management controls.
   await expect(page.getByTestId('getting-started')).toHaveCount(0)
   await page.getByRole('link', { name: 'Settings' }).click()
-  await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+  await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
   const companyDetails = page
     .getByRole('heading', { name: 'Company details', exact: true })
     .locator('xpath=ancestor::*[@data-slot="settings-row"]')
@@ -190,7 +190,7 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
 
   await expect(page.getByTestId('getting-started')).toBeVisible()
   await page.getByRole('link', { name: 'Settings' }).click()
-  await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+  await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
   const editorCompanyName = page.getByRole('textbox', { name: 'Company name' })
   await expect(editorCompanyName).toBeEnabled()
   await editorCompanyName.fill(`Viewer Studio ${STAMP} Editors`)
@@ -205,7 +205,7 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   await page.getByRole('link', { name: 'Schedule' }).click()
   await page.getByTestId('undo-button').click()
   await page.getByRole('link', { name: 'Settings' }).click()
-  await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+  await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
     `Viewer Studio ${STAMP} Editors`
   )

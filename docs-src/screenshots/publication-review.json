@@ -9,7 +9,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_team_access_1.png",
-    "sha256": "1f5664facf92cfbc85086c9af12f0a7c28400be3109d1910eed77a814a000362"
+    "sha256": "ed188905b4ca963cb119bb92da869722c1d6d23b22b37cd9bf68dc3d2064b2d3"
   },
   {
     "path": "docs-src/screenshots/flows/admin_add_people_2.png",
@@ -65,7 +65,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/viewer_access_current.jpg",
-    "sha256": "1ef42e152fad3f61b7b7ee757f5d3259cbfd252e0d90dde3f58c4e140cd08bab"
+    "sha256": "7f04195f0c0f10f3f2d0e4f2ff6a2968caed27cd36e0407c811e1cde2916fc3e"
   },
   {
     "path": "docs-src/screenshots/flows/editor_access_current.jpg",
@@ -237,7 +237,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_activities_1.png",
-    "sha256": "2142e394186ff10089ca31b9774cb0e1a37a9dfcd25d6bb60a8e52ae5c680e34"
+    "sha256": "281d4770eaecd7ac6701df4ef0755ac4c6dc212e789dc2aa9da44dc2d2694b15"
   },
   {
     "path": "docs-src/screenshots/flows/using_clients_1.png",
@@ -265,7 +265,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/resources_archive.png",
-    "sha256": "f058ee3be0581541e4494ad495e183f833a75168106fab847b33b3be54c65e66"
+    "sha256": "0422157faaee9b0257376c71c80d50d0bb4f5cc11012d80984097cce60b4b69f"
   },
   {
     "path": "docs-src/screenshots/flows/using_read_the_schedule_1.png",

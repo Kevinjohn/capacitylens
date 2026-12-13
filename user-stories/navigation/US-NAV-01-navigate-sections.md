@@ -14,8 +14,9 @@ As an Owner, Admin, Editor, or Viewer, I want to open the sections available to 
 
 ## Acceptance criteria
 
-- **Settings** opens **Company setup** by default. Choose **Scheduling features**, **My display** or **Data and support** to display that panel and move focus to it. The selected link has a clear underline and background. Back and Forward restore earlier sections. The direct import link opens **Data and support** with **Import and export** expanded.
-- **Team & access** uses in-page section buttons; the selected button has the same clear underline and background. Switching sections stays within the page.
+- On Settings, Team & access, Resources, Activities and Time off, use Left and Right to move between tabs and Enter or Space to select one. The selected tab is underlined and tinted.
+- **Settings** opens **Company setup** by default. Choose **Scheduling features**, **My display** or **Data and support** to display that panel. The selected tab has a clear underline and background. Back and Forward restore earlier sections. The direct import link opens **Data and support** with **Import and export** expanded.
+- **Team & access** uses tabs. The selected tab has the same clear underline and background. Switching sections stays within the page.
 - Switching pages starts the new page at the top. A link to a particular section or record takes precedence, including archived parents and settings sections.
 - Selecting a permitted destination renders its page and preserves valid deep links; a safe trailing-slash page request redirects to the trimmed address with its query preserved. Unmatched page addresses follow [Recover from an unmatched address](US-NAV-18-not-found-route.md). A direct link to Overview or Diagnostics without access, or to Disciplines while disciplines are off, returns to the Schedule. The sidebar lists the working destinations, **Team & access** and **Settings**, then **Help** and **Account**; Diagnostics is reached from Help or the command palette, not the sidebar.
 
