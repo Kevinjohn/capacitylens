@@ -67,7 +67,7 @@ function reportExampleData(
   }
 }
 
-/** Shares the example-data eligibility and replacement action between Settings and onboarding. */
+/** Shares the example-data eligibility and replacement action between Settings and Getting started. */
 export function useExampleData() {
   const companyId = useStore((state) => state.activeCompanyId)
   const setNotice = useStore((state) => state.setNotice)
