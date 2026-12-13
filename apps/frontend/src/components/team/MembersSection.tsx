@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
 import { useAuth } from '@/auth/authContext'
 import { m } from '@/i18n'
@@ -9,6 +9,7 @@ import { FieldError } from '@/components/ui/field'
 import { ListPagination } from '@/components/common/ListPagination'
 import { ListResultsStatus } from '@/components/common/ListResultsStatus'
 import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSearch'
+import { SectionNav } from '@/components/common/SectionNav'
 import { resolvePageRange } from '@/components/common/listPaginationModel'
 import { InviteMemberPanel } from './InviteMemberPanel'
 import { MemberConfirmations } from './MemberConfirmations'
@@ -22,20 +23,47 @@ import type { MemberListState } from './useMemberList'
 
 // Member controls require an authoritative Owner/Admin directory read, while server authorization remains independent. Fresh invitation secrets are displayed once and never read back.
 
+interface MemberPanelVisibility {
+  showMembers?: boolean
+  showInvitations?: boolean
+}
+
 /** Shows member administration only after the members read authorizes the authenticated user. Ordinary controls exclude ownership changes, which use the transfer ceremony. */
-export function MembersSection() {
+export function MembersSection({
+  showMembers = true,
+  showInvitations = true,
+}: MemberPanelVisibility) {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const { user } = useAuth()
   const generation = useStore((state) =>
     state.masquerade.kind === 'inactive' ? 0 : state.masquerade.generation
   )
   const scope = JSON.stringify([user?.id ?? null, activeCompanyId, generation])
-  return <CompanyMembersSection key={scope} activeCompanyId={activeCompanyId} />
+  return (
+    <CompanyMembersSection
+      key={scope}
+      activeCompanyId={activeCompanyId}
+      showMembers={showMembers}
+      showInvitations={showInvitations}
+    />
+  )
 }
 
 // Member intent belongs to one user, company and projection lifetime.
-function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | null }) {
-  const { setActionStatusElement, ...orchestration } = useMembersOrchestration(activeCompanyId)
+function CompanyMembersSection({
+  activeCompanyId,
+  showMembers,
+  showInvitations,
+}: {
+  activeCompanyId: string | null
+  showMembers: boolean
+  showInvitations: boolean
+}) {
+  const orchestration = useMembersOrchestration(activeCompanyId)
+  const actionStatusRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (orchestration.busy) actionStatusRef.current?.focus()
+  }, [orchestration.busy])
 
   if (!orchestration.enabled) return null
   // Privileged controls stay fail-closed until the current company's members read authorizes this
@@ -49,7 +77,7 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
         ? orchestration.directory.content.snapshot
         : null
   if (!snapshot) {
-    if (orchestration.directory.kind === 'error') {
+    if (orchestration.directory.kind === 'error' && (showMembers || showInvitations)) {
       return (
         <MembersErrorSection
           errorId={orchestration.errorId}
@@ -60,32 +88,56 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
     }
     return null
   }
+  const actionError =
+    orchestration.errorField === null ||
+    (orchestration.mayManageInvites &&
+      !orchestration.inviteDialogOpen &&
+      (orchestration.errorField === 'invite' || orchestration.errorField === 'invite-form'))
+      ? orchestration.error
+      : null
+  const feedback = actionError && <FieldError id={orchestration.errorId}>{actionError}</FieldError>
   return (
     <>
-      <MembersDirectorySection
-        members={orchestration}
-        setActionStatusElement={setActionStatusElement}
-      />
-      {orchestration.mayManageInvites && (
-        <InviteMemberPanel
-          busy={orchestration.busy}
-          inviteRole={orchestration.inviteRole}
-          setInviteRole={orchestration.setInviteRole}
-          invitationPreauthorizedEmail={orchestration.invitationPreauthorizedEmail}
-          setInvitationPreauthorizedEmail={orchestration.setInvitationPreauthorizedEmail}
-          error={orchestration.error}
-          errorField={orchestration.errorField}
-          errorId={orchestration.errorId}
-          clear={orchestration.clear}
-          inviteDialogOpen={orchestration.inviteDialogOpen}
-          closeInviteDialog={orchestration.closeInviteDialog}
-          submitInvite={orchestration.submitInvite}
-          invitations={orchestration.invitationList}
-          renderedAt={orchestration.renderedAt}
-          revokeInvite={orchestration.revokeInvite}
-          resendInvite={orchestration.resendInvite}
-          roleOptions={orchestration.roleOptions}
+      <p ref={actionStatusRef} role="status" aria-live="polite" tabIndex={-1} className="sr-only">
+        {orchestration.busy ? m.settings_members_updating() : ''}
+      </p>
+      {!showMembers && !showInvitations && feedback && (
+        <div className="px-4 pt-3 sm:px-5">{feedback}</div>
+      )}
+      <div hidden={!showMembers}>
+        <MembersDirectorySection
+          members={orchestration}
+          actionStatusRef={actionStatusRef}
+          visible={showMembers}
+          showInviteAction={showMembers && orchestration.mayManageInvites}
+          feedback={showMembers ? feedback : null}
+          linkedResourceIds={new Set(snapshot.linkedResourceIds)}
         />
+      </div>
+      {orchestration.mayManageInvites && (
+        <div hidden={!showInvitations}>
+          <InviteMemberPanel
+            openInviteDialog={showMembers ? undefined : orchestration.openInviteDialog}
+            feedback={!showMembers && showInvitations ? feedback : null}
+            busy={orchestration.busy}
+            inviteRole={orchestration.inviteRole}
+            setInviteRole={orchestration.setInviteRole}
+            invitationPreauthorizedEmail={orchestration.invitationPreauthorizedEmail}
+            setInvitationPreauthorizedEmail={orchestration.setInvitationPreauthorizedEmail}
+            error={orchestration.error}
+            errorField={orchestration.errorField}
+            errorId={orchestration.errorId}
+            clear={orchestration.clear}
+            inviteDialogOpen={orchestration.inviteDialogOpen}
+            closeInviteDialog={orchestration.closeInviteDialog}
+            submitInvite={orchestration.submitInvite}
+            invitations={orchestration.invitationList}
+            renderedAt={orchestration.renderedAt}
+            revokeInvite={orchestration.revokeInvite}
+            resendInvite={orchestration.resendInvite}
+            roleOptions={orchestration.roleOptions}
+          />
+        </div>
       )}
       <MemberConfirmations
         memberConfirmation={orchestration.memberConfirmation}
@@ -101,10 +153,7 @@ function CompanyMembersSection({ activeCompanyId }: { activeCompanyId: string | 
   )
 }
 
-type MembersOrchestration = Omit<
-  ReturnType<typeof useMembersOrchestration>,
-  'setActionStatusElement'
->
+type MembersOrchestration = ReturnType<typeof useMembersOrchestration>
 type MemberTableDependencies = Pick<
   MembersOrchestration,
   | 'myRole'
@@ -121,12 +170,10 @@ type MemberTableDependencies = Pick<
   | 'errorField'
   | 'errorId'
 >
-type DirectoryDependencies = MemberTableDependencies &
-  Pick<MembersOrchestration, 'memberLists' | 'announcedList'>
-type MembersDirectoryDependencies = DirectoryDependencies &
+type MembersDirectoryDependencies = MemberTableDependencies &
   Pick<
     MembersOrchestration,
-    'directory' | 'mayManageInvites' | 'openInviteDialog' | 'inviteDialogOpen' | 'reload'
+    'directory' | 'memberLists' | 'mayManageInvites' | 'openInviteDialog' | 'reload'
   >
 
 function MembersErrorSection({
@@ -139,7 +186,7 @@ function MembersErrorSection({
   reload(): void
 }) {
   return (
-    <TeamSection title={m.settings_members_heading()} testId="members-section">
+    <TeamSection title={m.settings_members_heading()} testId="members-section" focusableHeading>
       <div className="flex flex-col items-start gap-3">
         <FieldError id={errorId}>{error}</FieldError>
         <Button type="button" variant="outline" size="sm" onClick={reload}>
@@ -215,7 +262,7 @@ const MEMBER_LIST_COPY = {
   },
 } satisfies Record<MembershipStatus, unknown>
 
-// Describes the list last paged or searched for the results status region. Empty while the
+// Describes the visible list for the results status region. Empty while the
 // previous page stays on screen, so the same text is announced again once it lands.
 function describeMemberResults(list: MemberListState): string {
   const page = list.data?.page
@@ -229,55 +276,15 @@ function describeMemberResults(list: MemberListState): string {
   })
 }
 
-interface MemberListProps {
-  list: MemberListState
-  /** Reads the team and both lists again, as Retry does. */
-  reload(): void
-  memberActions: MemberTableDependencies
-  linkedResourceIds: ReadonlySet<string>
-  busy: boolean
-  testId: string
-  action?: ReactNode
-  /** Status and error lines shown between the heading and the rows. */
-  children?: ReactNode
-}
-
-function MemberListContent({
-  list,
-  reload,
-  memberActions,
-  linkedResourceIds,
-  clearSearch,
-}: Pick<MemberListProps, 'list' | 'reload' | 'memberActions' | 'linkedResourceIds'> & {
-  clearSearch(): void
-}) {
-  return (
-    <>
-      {/* A failed read keeps the rows it last read, as the Team read does. */}
-      {list.error !== null && (
-        <div className="flex flex-col items-start gap-2">
-          <p className="text-sm text-destructive">{list.error}</p>
-          <Button type="button" variant="outline" size="sm" onClick={reload}>
-            {m.settings_members_retry()}
-          </Button>
-        </div>
-      )}
-      <MemberRows
-        list={list}
-        memberActions={memberActions}
-        linkedResourceIds={linkedResourceIds}
-        clearSearch={clearSearch}
-      />
-    </>
-  )
-}
-
 function MemberRows({
   list,
   memberActions,
   linkedResourceIds,
   clearSearch,
-}: Pick<MemberListProps, 'list' | 'memberActions' | 'linkedResourceIds'> & {
+}: {
+  list: MemberListState
+  memberActions: MemberTableDependencies
+  linkedResourceIds: ReadonlySet<string>
   clearSearch(): void
 }) {
   const copy = MEMBER_LIST_COPY[list.status]
@@ -316,59 +323,26 @@ function MemberRows({
   )
 }
 
-/** One member list: its heading and own search, then its rows and page footer. */
-function MemberList({ busy, testId, action, children, ...content }: MemberListProps) {
-  const searchRef = useRef<HTMLInputElement>(null)
-  const { list } = content
-  const copy = MEMBER_LIST_COPY[list.status]
-  return (
-    <TeamSection
-      title={copy.heading()}
-      testId={testId}
-      busy={busy}
-      actions={
-        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
-          <ListSearchInput
-            value={list.searchInput}
-            onValueChange={list.setSearchInput}
-            label={copy.searchLabel()}
-            placeholder={m.settings_members_search_placeholder()}
-            inputRef={searchRef}
-            className="max-w-none sm:w-56"
-          />
-          {action}
-        </div>
-      }
-    >
-      {children}
-      <MemberListContent
-        {...content}
-        clearSearch={() => {
-          list.clearSearch()
-          searchRef.current?.focus()
-        }}
-      />
-    </TeamSection>
-  )
-}
-
 function MembersDirectorySection({
   members,
-  setActionStatusElement,
+  actionStatusRef,
+  visible,
+  showInviteAction,
+  feedback,
+  linkedResourceIds,
 }: {
   members: MembersDirectoryDependencies
-  setActionStatusElement(element: HTMLParagraphElement | null): void
+  actionStatusRef: RefObject<HTMLParagraphElement | null>
+  visible: boolean
+  showInviteAction: boolean
+  feedback: ReactNode
+  linkedResourceIds: ReadonlySet<string>
 }) {
-  const snapshot =
-    members.directory.kind === 'ready'
-      ? members.directory.snapshot
-      : members.directory.kind === 'error' && members.directory.content.kind === 'authorized'
-        ? members.directory.content.snapshot
-        : null
   const { active, suspended } = members.memberLists
-  // The suspended list stays while it has members, a search or a failed read, so clearing a search
-  // never removes the field that holds focus. While a read is pending the total shown is the
-  // previous query's, so the list keeps whether it was shown until the read lands.
+  const [selected, setSelected] = useState<MembershipStatus>('active')
+  const searchRef = useRef<HTMLInputElement>(null)
+  const previousStatus = useRef<MembershipStatus>('active')
+  // Keep the switch available when a search narrows the suspended list or a failed read needs retry.
   const showSuspended = useShownUntilSettled(
     (suspended.data?.page.total ?? 0) > 0 ||
       suspended.query.search !== '' ||
@@ -376,62 +350,83 @@ function MembersDirectorySection({
       suspended.error !== null,
     suspended.showingPreviousPage
   )
-  if (!snapshot) return null
-  const linkedResourceIds = new Set(snapshot.linkedResourceIds)
-  const listProps = (list: MemberListState) => ({
-    list,
-    reload: members.reload,
-    memberActions: members,
-    linkedResourceIds,
-    busy: members.busy || list.showingPreviousPage,
-  })
+  // When the suspended list becomes unavailable, return the directory to Active.
+  if (!showSuspended && selected === 'suspended') setSelected('active')
+  const list = showSuspended ? members.memberLists[selected] : active
+  const status = list.status
+  useLayoutEffect(() => {
+    const suspendedWasSelected = previousStatus.current === 'suspended'
+    previousStatus.current = status
+    if (
+      !showSuspended &&
+      suspendedWasSelected &&
+      visible &&
+      actionStatusRef.current === document.activeElement
+    ) {
+      searchRef.current?.focus()
+    }
+  }, [actionStatusRef, showSuspended, status, visible])
+  const copy = MEMBER_LIST_COPY[list.status]
   return (
-    <>
-      <MemberList
-        {...listProps(active)}
-        testId="members-section"
-        action={
-          members.mayManageInvites && (
-            <Button
-              type="button"
-              size="sm"
-              data-testid="invite-open"
-              onClick={members.openInviteDialog}
-            >
-              {m.settings_invite_open()}
-            </Button>
-          )
-        }
-      >
-        <p
-          ref={setActionStatusElement}
-          role="status"
-          aria-live="polite"
-          tabIndex={-1}
-          className="sr-only"
-        >
-          {members.busy ? m.settings_members_updating() : ''}
-        </p>
-        <ListResultsStatus>
-          {describeMemberResults(members.memberLists[members.announcedList])}
-        </ListResultsStatus>
-        <FieldError id={members.errorId}>
-          {members.errorField === null ||
-          (members.mayManageInvites &&
-            !members.inviteDialogOpen &&
-            (members.errorField === 'invite' || members.errorField === 'invite-form'))
-            ? members.error
-            : null}
-        </FieldError>
-        {members.directory.kind === 'error' && (
-          <div>
-            <Button type="button" variant="outline" size="sm" onClick={members.reload}>
-              {m.settings_members_retry()}
-            </Button>
-          </div>
+    <TeamSection
+      title={m.settings_members_heading()}
+      testId="members-section"
+      focusableHeading
+      busy={members.busy || list.showingPreviousPage}
+      actions={
+        showInviteAction && (
+          <Button
+            type="button"
+            size="sm"
+            data-testid="invite-open"
+            onClick={members.openInviteDialog}
+          >
+            {m.settings_invite_open()}
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {showSuspended && (
+          <SectionNav
+            label={m.settings_members_status_filter()}
+            value={list.status}
+            options={[
+              { value: 'active', label: m.settings_members_show_active() },
+              { value: 'suspended', label: m.settings_members_show_suspended() },
+            ]}
+            onChange={setSelected}
+          />
         )}
-      </MemberList>
-      {showSuspended && <MemberList {...listProps(suspended)} testId="suspended-members-section" />}
-    </>
+        <ListSearchInput
+          key={list.status}
+          value={list.searchInput}
+          onValueChange={list.setSearchInput}
+          label={copy.searchLabel()}
+          placeholder={m.settings_members_search_placeholder()}
+          inputRef={searchRef}
+          className="ml-auto max-w-none sm:w-56"
+        />
+      </div>
+      <ListResultsStatus>{describeMemberResults(list)}</ListResultsStatus>
+      {feedback}
+      {list.error !== null && <p className="text-sm text-destructive">{list.error}</p>}
+      {(members.directory.kind === 'error' || list.error !== null) && (
+        <div>
+          <Button type="button" variant="outline" size="sm" onClick={members.reload}>
+            {m.settings_members_retry()}
+          </Button>
+        </div>
+      )}
+      <MemberRows
+        list={list}
+        memberActions={members}
+        linkedResourceIds={linkedResourceIds}
+        clearSearch={() => {
+          list.clearSearch()
+          searchRef.current?.focus()
+        }}
+      />
+    </TeamSection>
   )
 }

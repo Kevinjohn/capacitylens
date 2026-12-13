@@ -59,7 +59,9 @@ test(
     // under Resources.
     await page.getByRole('button', { name: 'Collapse menu' }).click()
     await expect(page.getByTestId('app-sidebar')).toHaveAttribute('data-state', 'collapsed')
-    await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(9)
+    await expect(
+      page.getByTestId('app-sidebar').getByRole('navigation').getByRole('link')
+    ).toHaveCount(9)
     await expect(page.getByRole('link', { name: 'Disciplines' })).toHaveCount(0)
     await page.getByTestId('app-sidebar').getByRole('button', { name: 'Expand menu' }).click()
 

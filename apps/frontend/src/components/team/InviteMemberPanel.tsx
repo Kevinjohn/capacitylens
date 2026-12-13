@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import type { ReactNode } from 'react'
 import { m } from '@/i18n'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
@@ -19,6 +20,8 @@ import { TeamSection } from './TeamSection'
 import { TeamTable } from './TeamTable'
 
 type InviteMemberPanelProps = {
+  openInviteDialog?: (() => void) | undefined
+  feedback?: ReactNode
   busy: boolean
   inviteRole: InvitationRole
   setInviteRole(role: InvitationRole): void
@@ -58,15 +61,29 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
       testId="invites-section"
       busy={props.busy || loading || list.showingPreviousPage}
       actions={
-        showOutstanding && (
-          <ListSearchInput
-            value={list.searchInput}
-            onValueChange={list.setSearchInput}
-            label={m.settings_invites_search_label()}
-            placeholder={m.settings_invites_search_placeholder()}
-            inputRef={searchRef}
-            className="max-w-none sm:w-56"
-          />
+        (showOutstanding || props.openInviteDialog) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {showOutstanding && (
+              <ListSearchInput
+                value={list.searchInput}
+                onValueChange={list.setSearchInput}
+                label={m.settings_invites_search_label()}
+                placeholder={m.settings_invites_search_placeholder()}
+                inputRef={searchRef}
+                className="max-w-none sm:w-56"
+              />
+            )}
+            {props.openInviteDialog && (
+              <Button
+                type="button"
+                size="sm"
+                data-testid="invite-open"
+                onClick={props.openInviteDialog}
+              >
+                {m.settings_invite_open()}
+              </Button>
+            )}
+          </div>
         )
       }
     >
@@ -90,6 +107,7 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
           <InviteForm {...props} />
         </FormDialog>
       )}
+      {props.feedback}
       <ListResultsStatus>{describeInvitationResults(list)}</ListResultsStatus>
       {loading && (
         <p role="status" className="text-sm text-muted-foreground">

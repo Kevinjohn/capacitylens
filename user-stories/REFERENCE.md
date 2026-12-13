@@ -308,9 +308,11 @@ standing pagination decision.
   access and calls [`archiveRecovery`](../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L38)
   to return role-projected rows: Editors receive identity and parent labels only, while Owners and
   Admins (`members:manage`) also receive each resource's job title as `detail`.
-- [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) renders the
-  returned rows, with a Restore action for an archived row, ancestor links where applicable, and an
-  Anonymise action on directly archived resources when the reader holds `resources:anonymise`.
+- [The archived list](../apps/frontend/src/components/common/ArchivedEntitySection.tsx) makes
+  **Archived** available on each page with rows to recover. The page starts on **Active**. An
+  archived parent link selects **Archived** and opens the page containing the parent. The view
+  offers **Restore** on directly archived rows and **Anonymise** on directly archived resources
+  when the reader holds `resources:anonymise`.
   [Lifecycle operations](../apps/frontend/src/hooks/useLifecycleOperations.ts) send a typed write
   and invalidate inactive reads after the sender resolves, including a local no-op. A rejected
   send reaches the lifecycle caller's error notice. The ordinary Activities list sends its own

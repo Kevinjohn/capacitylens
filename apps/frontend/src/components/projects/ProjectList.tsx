@@ -1,6 +1,6 @@
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
-import { ColorSwatch, EmptyState, ListPage } from '@/components/common/ui'
+import { ColorSwatch, EmptyState } from '@/components/common/ui'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
 import { useClientPagedList } from '@/components/common/useClientPagedList'
@@ -31,6 +31,7 @@ interface ProjectItemsProps {
 function ProjectItems({ projects, clientsById, onEdit, onArchive }: ProjectItemsProps) {
   return (
     <EntityRows
+      removal="archive"
       rows={projects}
       rowTestId="project-row"
       contentClassName="flex-row items-center gap-2"
@@ -74,7 +75,12 @@ export function ProjectList() {
   const { dialog, create, edit, confirm, close } = useEntityListState<Project>()
 
   return (
-    <ListPage title={m.list_projects_title()} addLabel={m.list_projects_add()} onAdd={create}>
+    <ArchivedEntitySection
+      entity="projects"
+      title={m.list_projects_title()}
+      addLabel={m.list_projects_add()}
+      onAdd={create}
+    >
       {projects.length === 0 ? (
         <EmptyState
           icon={Folder}
@@ -101,8 +107,6 @@ export function ProjectList() {
         </ClientPagedListContent>
       )}
 
-      <ArchivedEntitySection entity="projects" />
-
       {dialog.kind === 'creating' && <ProjectForm onClose={close} />}
       {dialog.kind === 'editing' && (
         <ProjectForm key={dialog.item.id} project={dialog.item} onClose={close} />
@@ -118,6 +122,6 @@ export function ProjectList() {
           onClose={close}
         />
       )}
-    </ListPage>
+    </ArchivedEntitySection>
   )
 }

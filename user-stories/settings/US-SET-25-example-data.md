@@ -5,7 +5,7 @@ As an Owner or Admin, I want to add example data to an empty company so that I c
 **Status:** Current
 **Access:** Owner, Admin
 **Entry:** Settings → Data and support → Add example data
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#data-and-support)
 **Source:** [SettingsDataSection.tsx](../../apps/frontend/src/components/settings/SettingsDataSection.tsx)
 
 ## Acceptance criteria

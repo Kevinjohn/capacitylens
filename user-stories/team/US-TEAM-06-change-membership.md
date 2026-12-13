@@ -15,7 +15,7 @@ As an Owner or Admin, I want to change an eligible member's role so that company
 | Member role | Select  | Required. Prefilled with the current role. Options are Admin, Editor and Viewer; the Owner role is not offered. Shown for manageable active members. |
 
 - **Save role** closes the dialog and sends a request only when the selected role differs from the current role. **Cancel** closes without changing the role.
-- **Change member role?** shows a summary of the selected role. A successful change shows **Role updated.** and refreshes the Members and Suspended members lists. A refusal shows its error; an uncertain result warns and reconciles authoritative access before another attempt.
+- **Change member role?** shows a summary of the selected role. A successful change shows **Role updated.** and refreshes both member lists. A refusal shows its error; an uncertain result warns and reconciles authoritative access before another attempt.
 - A target that becomes ineligible is refused by the server. Ownership changes use [Transfer company ownership](../settings/US-SET-18-ownership-transfer.md). Admission approval is managed through [Waiting for approval](../settings/US-SET-19-company-admission.md).
 
 ## User flow

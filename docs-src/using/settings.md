@@ -10,10 +10,11 @@ next: false
 Choose how the schedule looks in your browser, and set the planning rules your whole company
 shares.
 
-![Settings showing company setup, scheduling features and My display preferences](../screenshots/flows/using_settings_1.png)
+![Settings with links to Company setup, Scheduling features, My display and Data and support](../screenshots/flows/using_settings_1.png)
 
-Open **Settings** near the bottom of the left menu. One scrollable page holds four groups. Each
-row's question-mark button, **About &lt;section&gt;**, opens a fuller explanation.
+Open **Settings** near the bottom of the left menu. Use the links at the top to jump to one of
+the four groups on the page. Each row's question-mark button, **About &lt;section&gt;**, opens a
+fuller explanation.
 
 | Group               | Who it affects and who can change it                                                                                   |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -22,8 +23,6 @@ row's question-mark button, **About &lt;section&gt;**, opens a fuller explanatio
 | Scheduling features | Everyone. Editors and above change the **Company features** switches. A Viewer sees them disabled.                     |
 | Data and support    | Example data, import and export, resource anonymisation and company details. Actions depend on your role. |
 
-![Settings with the Company setup group, full-width choices and compact rows](../screenshots/flows/settings_overview.png)
-
 [Choose company settings](/admin/company-settings) walks through each company choice for the people
 managing the plan.
 
@@ -31,8 +30,6 @@ managing the plan.
 
 These preferences are saved in this browser. They don't change a teammate's display or travel
 with an export.
-
-![Settings showing company setup and scheduling features above My display preferences](../screenshots/flows/settings_schedule_device.png)
 
 - **Schedule on this device:** **Minimise weekends** narrows Saturday and Sunday so the working
   week gets more room. Weekend work still appears.
@@ -216,7 +213,7 @@ values in the file.
 Owners and Admins can copy build details and a support report from
 [Diagnostics](/admin/diagnostics).
 
-![Data and support with company anonymisation, Import and export closed, and company details](../screenshots/flows/settings_account_disclosures.png)
+![My display preferences and Data and support with anonymisation, Import and export and company details](../screenshots/flows/settings_account_disclosures.png)
 
 ## Change your sign-in or password
 

@@ -5,7 +5,7 @@ As a company Editor, I want to choose the date format so that planning dates are
 **Status:** Current
 **Access:** Owner, Admin and Editor can change the setting. Viewer can read it.
 **Entry:** Settings → Company setup → Date format
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#company-setup)
 **Source:** [SettingsDateFormatSection.tsx](../../apps/frontend/src/components/settings/SettingsDateFormatSection.tsx)
 
 ## Acceptance criteria

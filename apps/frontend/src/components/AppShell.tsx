@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { matchPath, Outlet, useLocation, useNavigate } from 'react-router'
 import { GettingStarted } from './GettingStarted'
@@ -130,6 +130,13 @@ function GatedMain({
 }: Pick<GatedAppProps, 'hydrated' | 'masqueradeBanner' | 'navigate'> & {
   orientation: ReturnType<typeof useProductOrientation>
 }) {
+  const { pathname } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  // The shell keeps its scroll container between pages. Reset it before the destination
+  // focuses a selected record or a section linked by a URL fragment.
+  useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
+  }, [pathname])
   const loader = <AppShellLoader />
   const projectionChanging = useStore(
     (state) => state.masquerade.kind === 'starting' || state.masquerade.kind === 'ending'
@@ -137,6 +144,7 @@ function GatedMain({
   const planningProblem = useStore((state) => readPlanningProblem(state.planning))
   return (
     <main
+      ref={mainRef}
       id="main"
       tabIndex={-1}
       data-orientation-settled={orientation.settled ? 'true' : 'false'}

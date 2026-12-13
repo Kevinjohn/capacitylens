@@ -5,7 +5,7 @@ As a company member, I want to keep display preferences on my device so that the
 **Status:** Current
 **Access:** Owner, Admin, Editor, Viewer
 **Entry:** Settings → My display
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#my-display)
 **Source:** [SettingsView.tsx](../../apps/frontend/src/components/settings/SettingsView.tsx)
 
 ## Acceptance criteria

@@ -5,7 +5,7 @@ As a company member, I want to choose which utilisation figures appear on my sch
 **Status:** Current
 **Access:** Viewer, Editor, Admin and Owner; this device only.
 **Entry:** Settings → My display → Utilisation figures on this device.
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#my-display)
 **Source:** [SettingsAppearanceSection.tsx](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx), [displayPrefs.ts](../../apps/frontend/src/lib/displayPrefs.ts)
 
 ## Acceptance criteria

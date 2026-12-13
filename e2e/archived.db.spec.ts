@@ -6,8 +6,8 @@ import { openApp } from './browserTestKit'
 
 const RESOURCE = 'Barry Allen'
 
-test.describe('Inline archives and anonymisation', () => {
-  test('archive a resource → it vanishes from the schedule + active list → inline restore → re-archive → anonymise', async ({
+test.describe('Archived views and anonymisation', () => {
+  test('archive a resource → it vanishes from the schedule + active list → restore from Archived → re-archive → anonymise', async ({
     page,
   }) => {
     await openApp(page, '/resources')
@@ -22,6 +22,12 @@ test.describe('Inline archives and anonymisation', () => {
 
     await expect(page.getByTestId('resource-row').filter({ hasText: RESOURCE })).toHaveCount(0)
 
+    await page.goto('/resources#archive-group-studio')
+    await expect(page.locator('#archive-group-studio')).toBeFocused()
+    await page.getByRole('button', { name: 'Active', exact: true }).click()
+    await expect(page).toHaveURL(/\/resources$/)
+    const archivedView = page.getByRole('button', { name: 'Archived', exact: true })
+    await archivedView.click()
     let section = page.getByTestId('archived-resources-section')
     await expect(section).toBeVisible()
     let archivedRow = section.getByTestId('archived-row').filter({ hasText: RESOURCE })
@@ -31,6 +37,7 @@ test.describe('Inline archives and anonymisation', () => {
     await expect(page.getByTestId('scheduler-row').filter({ hasText: RESOURCE })).toHaveCount(0)
 
     await page.getByRole('link', { name: 'Resources' }).click()
+    await archivedView.click()
     section = page.getByTestId('archived-resources-section')
     archivedRow = section.getByTestId('archived-row').filter({ hasText: RESOURCE })
 
@@ -51,6 +58,7 @@ test.describe('Inline archives and anonymisation', () => {
       .getByRole('button', { name: 'Archive', exact: true })
       .click()
 
+    await archivedView.click()
     const section2 = page.getByTestId('archived-resources-section')
     const archivedRow2 = section2.getByTestId('archived-row').filter({ hasText: RESOURCE })
     await expect(archivedRow2).toBeVisible()

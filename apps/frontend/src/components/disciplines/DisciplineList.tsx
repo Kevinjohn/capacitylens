@@ -43,6 +43,7 @@ export function DisciplineList() {
         <ClientPagedListContent list={list} name={m.list_disciplines_title()}>
           {(rows) => (
             <EntityRows
+              removal="delete"
               rows={rows}
               rowTestId="discipline-row"
               contentClassName="flex-row items-center gap-2"

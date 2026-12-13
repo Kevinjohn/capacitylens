@@ -10,6 +10,8 @@ As a company member, I want a scannable resource roster so that I can find peopl
 
 ## Acceptance criteria
 
+- The links at the top jump to the available groups without clearing their searches. The archive box moves a scheduling record out of active use. It does not suspend a sign-in.
+
 - The Resources screen lists people first; **Placeholders** appears only when Show placeholders is on and **External** only when Show external resources is on. People split into **Studio** and **Supplementary** when an active Supplementary person exists.
 - For Editors, Admins and Owners, people and external-party rows show a favourite toggle; placeholders do not. Favourites sort first, then rows sort by displayed name with stable IDs breaking ties, within People (or Studio and Supplementary) and within External. When grouped, Studio precedes Supplementary.
 - With no people, the list shows **No resources yet.**; when no resources of any kind are visible it adds **Add your first resource** for Editors and above.

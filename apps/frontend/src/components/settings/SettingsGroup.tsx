@@ -20,9 +20,9 @@ export function SettingsGroup({
       id={id}
       tabIndex={id ? -1 : undefined}
       aria-labelledby={headingId}
-      className="min-w-0 scroll-mt-4 rounded-xl border bg-card text-card-foreground"
+      className="min-w-0 scroll-mt-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
-      <header className="border-b px-4 py-4 sm:px-6">
+      <header className="border-b pb-2.5">
         <h2 id={headingId} className="text-base font-semibold">
           {title}
         </h2>

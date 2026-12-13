@@ -67,13 +67,16 @@ export function MemberResourceLink(props: MemberResourceLinkProps) {
 
 function MemberResourceCell({ linked, view }: { linked: boolean; view: MemberResourceView }) {
   return (
-    <td data-testid="member-resource-cell">
+    <td data-testid="member-resource-cell" className="max-md:col-span-full">
       <div className="flex flex-col items-start gap-1">
         <span
           className="text-xs text-muted-foreground"
           aria-live="polite"
           data-testid="member-resource-status"
         >
+          <span aria-hidden="true" className="mr-1 md:hidden">
+            {m.settings_member_col_scheduled_person()}
+          </span>
           {linked ? view.currentPersonLabel : m.settings_member_resource_not_linked()}
         </span>
         {view.showInactive && (

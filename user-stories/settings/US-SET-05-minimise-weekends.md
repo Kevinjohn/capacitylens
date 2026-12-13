@@ -5,7 +5,7 @@ As a company member, I want to minimise weekend columns so that working days hav
 **Status:** Current
 **Access:** Owner, Admin, Editor, Viewer
 **Entry:** Settings → My display → Schedule on this device
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#my-display)
 **Source:** [ScheduleViewSection](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L95)
 
 ## Acceptance criteria

@@ -5,7 +5,7 @@ As an Owner or Admin, I want to control Overview access so that the page is avai
 **Status:** Current
 **Access:** Owner, Admin can change; all roles see configured access
 **Entry:** Settings → Company setup → Overview access
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#company-setup)
 **Source:** [SettingsSchedulingSection.tsx](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx)
 
 ## Acceptance criteria

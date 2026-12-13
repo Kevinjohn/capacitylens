@@ -53,11 +53,10 @@ privacy and placeholders.
 [Archive or restore a client or project](/using/projects#archive-or-restore-a-client-or-project)
 explains what happens to their bookings.
 
-![Editor Resources view with a name-only archived Barbara Gordon row and Restore](../screenshots/flows/editor_archive_restore.jpg)
-
-Editors can restore eligible records from the inline archive, which shows only the identity details
-needed to choose a record. Owners and Admins have the full inactive-data view. Use **Restore** on the archived item. Linked
-work returns when the related records remain eligible.
+Open **Archived** on Resources, Clients, Projects or Activities when the page has records to recover.
+Editors see the identity details needed to choose a record. Owners and Admins also see resource job
+titles. Select **Restore** on the archived item. Linked work returns when the related records remain
+eligible.
 
 ## Book work
 

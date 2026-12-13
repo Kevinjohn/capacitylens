@@ -5,7 +5,6 @@ import { AddButton, ColorSwatch, EmptyState, SectionHelp } from '@/components/co
 import { EntityRows } from '@/components/common/EntityRows'
 import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
 import { useClientPagedList } from '@/components/common/useClientPagedList'
-import { Separator } from '@/components/ui/separator'
 import { getExternalExplainer } from '@/lib/externalCopy'
 import { NEUTRAL_COLOR } from '@/lib/palette'
 import { FavouriteButton } from './FavouriteButton'
@@ -32,10 +31,9 @@ export function ExternalResourceSection({
   )
   return (
     <section aria-labelledby="external-heading">
-      <Separator className="mt-8" />
-      <div className="mb-4 mt-8 flex items-center justify-between gap-4">
+      <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <h2 id="external-heading" className="text-lg font-semibold">
+          <h2 id="external-heading" tabIndex={-1} className="scroll-mt-4 text-base font-semibold">
             {m.list_resources_external_heading()}
           </h2>
           <SectionHelp title={m.list_resources_external_heading()}>
@@ -61,6 +59,7 @@ export function ExternalResourceSection({
         <ClientPagedListContent list={list} name={m.list_resources_external_heading()}>
           {(pageRows) => (
             <EntityRows
+              removal="archive"
               rows={pageRows}
               rowTestId="external-row"
               contentClassName="flex-row flex-wrap items-center gap-2"

@@ -7,7 +7,7 @@ export function ListPage({
   title,
   addLabel,
   onAdd,
-  wide = false,
+  wide = true,
   children,
 }: {
   title: string
@@ -17,8 +17,8 @@ export function ListPage({
   children?: ReactNode
 }) {
   return (
-    <div className={wide ? 'mx-auto max-w-4xl p-6' : 'mx-auto max-w-3xl p-6'}>
-      <div className="mb-4 flex items-center justify-between">
+    <div className={`mx-auto min-w-0 px-4 py-5 sm:p-6 ${wide ? 'max-w-4xl' : 'max-w-3xl'}`}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{title}</h1>
         {onAdd && <AddButton label={addLabel ?? m.form_add()} onClick={onAdd} />}
       </div>

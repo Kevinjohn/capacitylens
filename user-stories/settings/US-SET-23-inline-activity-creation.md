@@ -5,7 +5,7 @@ As a company Editor, I want to enable inline activity creation so that I can add
 **Status:** Current
 **Access:** Owner, Admin and Editor can change the setting. Viewer can read it.
 **Entry:** Settings → Scheduling features → Inline activity creation
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#scheduling-features)
 **Source:** [SettingsSchedulingSection.tsx](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx)
 
 ## Acceptance criteria

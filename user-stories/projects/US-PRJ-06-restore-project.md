@@ -4,7 +4,7 @@ As an Editor, I want to restore an archived project so that its active work retu
 
 **Status:** Current
 **Access:** Editor and above (Editor, Admin, Owner)
-**Entry:** Projects screen → Archived projects → Restore
+**Entry:** Projects screen → Archived → Restore
 **Documentation:** [Projects guide](../../docs-src/using/projects.md)
 **Source:** [ProjectList.tsx](../../apps/frontend/src/components/projects/ProjectList.tsx) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx)
 
@@ -17,7 +17,7 @@ As an Editor, I want to restore an archived project so that its active work retu
 
 ```mermaid
 flowchart TD
-  A["Open Archived projects"] --> Load{"Archive data available?"}
+  A["Select Archived on Projects"] --> Load{"Archive data available?"}
   Load -->|Read failed| Inline["See inline error"]
   Load -->|No rows or not ready| Hide["No archive rows appear"]
   Load -->|yes| List["Inspect archived rows"]
@@ -56,7 +56,7 @@ flowchart TD
 **Code references:**
 
 - [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L104)
-- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L278)
+- [ArchivedEntitySection](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L376)
 - [Archive gate](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)

@@ -19,7 +19,7 @@ export function HelpView() {
   const { canShowTour, tourBusy, showTour } = useTourOperation(setNotice)
 
   return (
-    <ListPage title={m.help_title()}>
+    <ListPage wide={false} title={m.help_title()}>
       <div className="flex flex-col items-start gap-4">
         <p className="text-sm text-muted-foreground">{m.help_description()}</p>
         <Button

@@ -5,7 +5,7 @@ As a company Editor, I want to set company working days so that capacity reflect
 **Status:** Current
 **Access:** Owner, Admin and Editor can change the setting. Viewer can read it.
 **Entry:** Settings → Company setup → Company-wide working days
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#company-setup)
 **Source:** [SettingsWorkingDaysSection.tsx](../../apps/frontend/src/components/settings/SettingsWorkingDaysSection.tsx)
 
 ## Acceptance criteria

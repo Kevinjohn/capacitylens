@@ -18,5 +18,7 @@ their **You** row under **Members**.
 If you need different access, ask your agency's Owner or Admin.
 [Roles and permissions](/getting-started/roles-and-permissions) compares every role.
 
-Owners and Admins can select **Invite someone** beside the **Members** search and review outstanding invitations under **Invitations**.
+Owners and Admins can switch between **Members**, **Invitations**, and **Waiting for approval**.
+Select **Invite someone** in **Members** or **Invitations** to send an invitation. When suspended members are available, select
+**Suspended** in **Members** to find them and **Active** to return to the active list.
 [Invite teammates](/admin/invite-teammates).

@@ -4,7 +4,7 @@ As an Owner or Admin, I want to anonymise an archived resource so that identifyi
 
 **Status:** Current
 **Access:** Owner and Admin
-**Entry:** Resources screen → archived resource row → Anonymise
+**Entry:** Resources screen → Archived → Anonymise
 **Documentation:** [Resources guide](../../docs-src/using/resources.md#archive-someone-who-leaves)
 **Source:** [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx) · [DECISIONS.md](../../DECISIONS.md)
 
@@ -32,7 +32,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  ENTRY["ArchiveRecoverySection offers Anonymise for directly archived resources when resources:anonymise is granted"] --> CHOICE{"ConfirmDialog action"}
+  ENTRY["ArchivedEntityView offers Anonymise for directly archived resources when resources:anonymise is granted"] --> CHOICE{"ConfirmDialog action"}
   CHOICE -->|Cancel| CLOSE["Close dialog. No request"]
   CHOICE -->|Anonymise| RUN["useExclusiveOperation → useLifecycleOperations.anonymise. Close dialog"]
   RUN -->|company left before dispatch| OUT["Skip dispatch or discard completion for the previous view"]
@@ -52,4 +52,4 @@ flowchart TD
 
 Owner and Admin can use this action with ordinary confirmation. The server also checks admitted membership, `resources:anonymise` and view-as-member refusal. It looks up a resource by company and id, so the endpoint can also scrub an active resource even though the UI entry is archive-only. The scrub replaces the name with a deterministic masked name and resets the job title. It clears the avatar URL and linked allocation and time-off notes, including soft-deleted dependent rows, and keeps the resource and its links. The same transaction discards the company’s restoration groups and planning history. A fresh read reconciles uncertainty. See [Archived records](../REFERENCE.md#archived-records) for the privileged projected rows that expose the browser action.
 
-**Code references:** [queryClient.ts:217](../../apps/frontend/src/api/queryClient.ts#L217) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L202) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L95) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L253) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L36) · [resourceAnonymisation.ts](../../apps/frontend/src/store/resourceAnonymisation.ts#L26) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L54) · [companyDataRequests.ts](../../apps/frontend/src/data/companyDataRequests.ts#L107) · [anonymise.ts](../../apps/backend/start/routes/anonymise.ts#L12) · [resource_anonymisations_controller.ts](../../apps/backend/app/controllers/resource_anonymisations_controller.ts#L28) · [anonymisation_service.ts](../../apps/backend/app/services/anonymisation_service.ts#L18) · [transitions.ts](../../packages/shared/src/domain/lifecycle/transitions.ts#L90) · [anonymise.spec.ts](../../apps/backend/tests/functional/anonymise.spec.ts#L215)
+**Code references:** [queryClient.ts:217](../../apps/frontend/src/api/queryClient.ts#L217) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L231) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L104) · [ArchivedEntitySection.tsx](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L279) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L36) · [resourceAnonymisation.ts](../../apps/frontend/src/store/resourceAnonymisation.ts#L26) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L54) · [companyDataRequests.ts](../../apps/frontend/src/data/companyDataRequests.ts#L107) · [anonymise.ts](../../apps/backend/start/routes/anonymise.ts#L12) · [resource_anonymisations_controller.ts](../../apps/backend/app/controllers/resource_anonymisations_controller.ts#L28) · [anonymisation_service.ts](../../apps/backend/app/services/anonymisation_service.ts#L18) · [transitions.ts](../../packages/shared/src/domain/lifecycle/transitions.ts#L90) · [anonymise.spec.ts](../../apps/backend/tests/functional/anonymise.spec.ts#L215)

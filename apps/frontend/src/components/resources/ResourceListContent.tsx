@@ -1,3 +1,4 @@
+import { SectionLinks } from '@/components/common/SectionLinks'
 import { Plus, Users } from 'lucide-react'
 import type { Resource, ResourceKind } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
@@ -6,7 +7,6 @@ import { EntityRows } from '@/components/common/EntityRows'
 import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
 import { useClientPagedList } from '@/components/common/useClientPagedList'
 import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
 import { resolveResourceDisplayName } from '@/lib/metadata'
 import { FavouriteButton } from './FavouriteButton'
 import { ExternalResourceSection } from './ExternalResourceSection'
@@ -24,8 +24,26 @@ type ResourceListContentProps = {
 
 /** Displays resource rows and empty states from an already prepared list model. */
 export function ResourceListContent(props: ResourceListContentProps) {
+  const { model } = props
+  const sections =
+    model.groupByEngagement && model.people.length > 0
+      ? [
+          { id: 'studio-resources-heading', label: m.list_resources_studio_heading() },
+          {
+            id: 'supplementary-resources-heading',
+            label: m.list_resources_supplementary_heading(),
+          },
+        ]
+      : [{ id: 'people-resources', label: m.list_resources_people() }]
+  if (model.placeholdersEnabled) {
+    sections.push({ id: 'placeholder-heading', label: m.list_resources_placeholders_heading() })
+  }
+  if (model.externalEnabled) {
+    sections.push({ id: 'external-heading', label: m.list_resources_external_heading() })
+  }
   return (
     <>
+      <SectionLinks label={m.list_resources_sections()} sections={sections} />
       <PeopleSections {...props} />
       {props.model.placeholdersEnabled && <PlaceholderSection {...props} />}
       {props.model.externalEnabled && (
@@ -54,13 +72,15 @@ function PeopleSections(props: ResourceListContentProps) {
           }
         : undefined
     return (
-      <ResourceRows
-        rows={model.people}
-        name={m.list_resources_title()}
-        empty={m.list_resources_empty()}
-        {...(emptyAction ? { enrich: emptyAction } : {})}
-        {...props}
-      />
+      <div id="people-resources" tabIndex={-1} className="scroll-mt-4">
+        <ResourceRows
+          rows={model.people}
+          name={m.list_resources_title()}
+          empty={m.list_resources_empty()}
+          {...(emptyAction ? { enrich: emptyAction } : {})}
+          {...props}
+        />
+      </div>
     )
   }
   return (
@@ -87,9 +107,10 @@ function PeopleSections(props: ResourceListContentProps) {
 function PlaceholderSection(props: ResourceListContentProps) {
   return (
     <>
-      <Separator className="mt-8" />
-      <div className="mb-4 mt-8 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{m.list_resources_placeholders_heading()}</h2>
+      <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="placeholder-heading" tabIndex={-1} className="scroll-mt-4 text-base font-semibold">
+          {m.list_resources_placeholders_heading()}
+        </h2>
         <AddButton
           label={m.list_resources_add_placeholder()}
           onClick={() => props.onAdd('placeholder')}
@@ -122,9 +143,8 @@ function EngagementSection({
   ...props
 }: EngagementSectionProps) {
   return (
-    <section aria-labelledby={id}>
-      {separated && <Separator className="mt-8" />}
-      <h2 id={id} className="mb-4 mt-8 text-lg font-semibold">
+    <section aria-labelledby={id} className={separated ? 'mt-6' : undefined}>
+      <h2 id={id} tabIndex={-1} className="mb-3 scroll-mt-4 text-base font-semibold">
         {title}
       </h2>
       <ResourceRows rows={rows} name={title} empty={empty} {...props} />
@@ -174,6 +194,7 @@ function ResourceRows({
     <ClientPagedListContent list={list} name={name}>
       {(pageRows) => (
         <EntityRows
+          removal="archive"
           rows={pageRows}
           rowTestId="resource-row"
           contentClassName="flex-row flex-wrap items-center gap-2"

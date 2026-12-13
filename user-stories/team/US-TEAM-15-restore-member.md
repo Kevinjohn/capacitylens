@@ -4,7 +4,7 @@ As an Owner or Admin, I want to restore a suspended member so that they can use 
 
 **Status:** Current
 **Access:** Owner or Admin with current member-management authority. The target must be another manageable suspended member; the actor and Owner cannot be restored by this operation.
-**Entry:** Team & access → Suspended members → More actions → Restore membership
+**Entry:** Team & access → Members → Suspended → More actions → Restore membership
 **Documentation:** [Stop access](../../docs-src/admin/invite-teammates.md#stop-access)
 **Source:** [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx); [MemberConfirmations.tsx](../../apps/frontend/src/components/team/MemberConfirmations.tsx)
 
@@ -19,7 +19,7 @@ As an Owner or Admin, I want to restore a suspended member so that they can use 
 
 ```mermaid
 flowchart TD
-  row["Open a manageable member in Suspended members"] --> menu["More actions → Restore membership"]
+  row["Open a manageable member under Members → Suspended"] --> menu["More actions → Restore membership"]
   menu --> confirm{"Restore this member?"}
   confirm -->|Cancel| close["Close without changing membership"]
   confirm -->|Restore membership| request["Restore active membership"]

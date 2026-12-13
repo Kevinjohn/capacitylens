@@ -5,7 +5,7 @@ As an Owner, I want to anonymise all people so that identifying details and depe
 **Status:** Current
 **Access:** Owner with current company access, outside View as member.
 **Entry:** Settings → Data and support → Anonymise all people
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#data-and-support)
 **Source:** [CompanyAnonymiseSection.tsx](../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx); [PasswordConfirmationDialog.tsx](../../apps/frontend/src/auth/PasswordConfirmationDialog.tsx)
 
 ## Acceptance criteria

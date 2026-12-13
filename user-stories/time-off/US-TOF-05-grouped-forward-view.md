@@ -14,6 +14,8 @@ As a company member, I want current and future time off grouped by resource so t
 
 ## Acceptance criteria
 
+- The section links jump to **Company closures** and **Personal time off**. Personal entries share a compact list with the person’s name alongside their dates on wide screens.
+
 - The Time off page groups entries by resource under **Personal time off**.
 - The list shows 25 entries per page; its page footer (**Showing 1–25 of 64**, **Previous**, page numbers and **Next**) appears only when there are more. Removing or archiving the last row on a page shows the new last page. Above 10 entries a **Search Personal time off** field filters as you type by the person's name, ignoring case, and returns to the first page. A search without matches shows **Nothing matches** with **Clear search**, which returns focus to the field, distinct from the empty state.
 - Resource groups sort by displayed name with stable resource IDs breaking ties; entries within a group sort by start date, end date and stable entry ID. Pages count entries, not people: a person whose entries continue on the next page keeps their heading on both.

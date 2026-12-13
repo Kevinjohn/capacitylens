@@ -1,6 +1,7 @@
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, within, waitFor } from '@testing-library/react'
-import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
+import { renderWithQueryClient } from '@/test/renderWithQueryClient'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createTuyauReactQueryClient } from '@tuyau/react-query'
@@ -36,6 +37,13 @@ const archivedRecovery = (
   companyId: string,
   role: 'owner' | 'admin' | 'editor' = 'editor'
 ): ArchiveRecovery => archiveRecovery(serverData, companyId, role)
+
+const render = (ui: React.ReactElement, path = '/') =>
+  renderWithQueryClient(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>)
+
+async function openArchive() {
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+}
 
 function authenticated(children: ReactNode, role: 'owner' | 'admin' | 'editor') {
   return (
@@ -113,7 +121,8 @@ function setPlanningRole(role: 'owner' | 'admin' | 'editor', companyId = DEFAULT
 describe('archived resource actions', () => {
   it('renders job title and confirms anonymisation for an Owner from planning_archive without includeInactive', async () => {
     const user = userEvent.setup()
-    render(authenticated(<ArchivedEntitySection entity="resources" />, 'owner'))
+    render(authenticated(<ArchivedEntitySection entity="resources" title="Resources" />, 'owner'))
+    await openArchive()
     const anonymiseButton = await screen.findByRole('button', { name: 'Anonymise Diana Prince' })
     expect(screen.getByText('Designer')).toBeInTheDocument()
     expect(request).toHaveBeenCalledWith(
@@ -143,7 +152,8 @@ describe('archived resource actions', () => {
 
   it('renders job title and anonymisation controls for an Admin from planning_archive without includeInactive', async () => {
     setPlanningRole('admin')
-    render(authenticated(<ArchivedEntitySection entity="resources" />, 'admin'))
+    render(authenticated(<ArchivedEntitySection entity="resources" title="Resources" />, 'admin'))
+    await openArchive()
     expect(
       await screen.findByRole('button', { name: 'Anonymise Diana Prince' })
     ).toBeInTheDocument()
@@ -177,15 +187,18 @@ describe('archived resource actions', () => {
       ),
     }))
     const user = userEvent.setup()
-    render(authenticated(<ArchivedEntitySection entity="resources" />, 'owner'))
+    render(authenticated(<ArchivedEntitySection entity="resources" title="Resources" />, 'owner'))
+    await openArchive()
     await user.click(await screen.findByRole('button', { name: 'Anonymise Diana Prince' }))
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
 
     act(() => setPlanningRole('owner', otherCompanyId))
+    await openArchive()
     expect(await screen.findByRole('button', { name: 'Anonymise Bruce Wayne' })).toBeVisible()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 
     act(() => setPlanningRole('owner', DEFAULT_COMPANY_ID))
+    await openArchive()
     await screen.findByText('Diana Prince')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
@@ -195,9 +208,10 @@ describe('archived resource actions', () => {
     request.mockResolvedValue({ data: archivedRecovery(DEFAULT_COMPANY_ID, 'editor') })
     render(
       <QueryClientProvider client={new QueryClient()}>
-        {authenticated(<ArchivedEntitySection entity="resources" />, 'editor')}
+        {authenticated(<ArchivedEntitySection entity="resources" title="Resources" />, 'editor')}
       </QueryClientProvider>
     )
+    await openArchive()
     expect(await screen.findByRole('button', { name: 'Restore Diana Prince' })).toBeInTheDocument()
     expect(request).toHaveBeenCalledWith(
       'api.planning_archive.show',
@@ -216,13 +230,21 @@ describe('archived resource actions', () => {
     const user = userEvent.setup()
     render(
       <QueryClientProvider client={new QueryClient()}>
-        {authenticated(<ArchivedEntitySection entity="resources" />, 'editor')}
+        {authenticated(
+          <ArchivedEntitySection entity="resources" title="Resources">
+            <h2>Active resources</h2>
+          </ArchivedEntitySection>,
+          'editor'
+        )}
       </QueryClientProvider>
     )
+    await openArchive()
     await user.click(await screen.findByRole('button', { name: 'Restore Diana Prince' }))
     await waitFor(() =>
       expect(screen.queryByTestId('archived-resources-section')).not.toBeInTheDocument()
     )
+    expect(screen.getByRole('heading', { name: 'Active resources' }).parentElement).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Archived' })).not.toBeInTheDocument()
     expect(useStore.getState().data.resources[0]?.archivedAt).toBeNull()
     expect(request).toHaveBeenCalledWith(
       'api.planning_archive.show',
@@ -261,8 +283,9 @@ describe('archived paging and search', () => {
       },
     })
     setPlanningRole('editor')
-    render(authenticated(<ArchivedEntitySection entity="resources" />, 'editor'))
+    render(authenticated(<ArchivedEntitySection entity="resources" title="Resources" />, 'editor'))
 
+    await openArchive()
     const studio = within(await screen.findByTestId('archived-resources-studio-group'))
     const external = within(screen.getByTestId('archived-resources-external-group'))
     expect(studio.getAllByTestId('archived-row')).toHaveLength(25)
@@ -295,16 +318,14 @@ describe('archived paging and search', () => {
         })),
       },
     })
-    window.history.replaceState(null, '', '/clients#archived-client-28')
-    try {
-      setPlanningRole('editor')
-      render(authenticated(<ArchivedEntitySection entity="clients" />, 'editor'))
+    setPlanningRole('editor')
+    render(
+      authenticated(<ArchivedEntitySection entity="clients" title="Clients" />, 'editor'),
+      '/clients#archived-client-28'
+    )
 
-      const rows = await screen.findAllByTestId('archived-row')
-      expect(rows).toHaveLength(5)
-      expect(document.getElementById('archived-client-28')).toBeInTheDocument()
-    } finally {
-      window.history.replaceState(null, '', '/')
-    }
+    const rows = await screen.findAllByTestId('archived-row')
+    expect(rows).toHaveLength(5)
+    expect(document.getElementById('archived-client-28')).toHaveFocus()
   })
 })

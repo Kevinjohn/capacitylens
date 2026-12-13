@@ -5,7 +5,7 @@ As a company Editor, I want to choose scheduling units so that bookings use the 
 **Status:** Current
 **Access:** Owner, Admin and Editor can change the setting. Viewer can read it.
 **Entry:** Settings → Company setup → Allocation units
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#company-setup)
 **Source:** [SettingsSchedulingSection.tsx](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx)
 
 ## Acceptance criteria

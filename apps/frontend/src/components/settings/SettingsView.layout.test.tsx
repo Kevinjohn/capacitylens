@@ -29,6 +29,39 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('SettingsView — grouped information architecture', () => {
+  it('links each entry in the Settings navigation to its focusable group', () => {
+    render(<SettingsView />)
+
+    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
+    const links = within(navigation).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Company setup',
+      'Scheduling features',
+      'My display',
+      'Data and support',
+    ])
+    for (const link of links) {
+      const region = screen.getByRole('region', { name: link.textContent })
+      expect(link).toHaveAttribute('href', `#${region.id}`)
+      expect(region).toHaveAttribute('tabindex', '-1')
+    }
+  })
+
+  it('focuses and scrolls to the selected group when opening a Settings section link', () => {
+    const previousUrl = window.location.href
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
+    try {
+      window.history.replaceState(null, '', '/settings#my-display')
+      render(<SettingsView />)
+
+      expect(screen.getByRole('region', { name: 'My display' })).toHaveFocus()
+      expect(scroll).toHaveBeenCalledWith({ block: 'start' })
+    } finally {
+      window.history.replaceState(null, '', previousUrl)
+      scroll.mockRestore()
+    }
+  })
+
   it('groups company, feature, device and support controls in the agreed heading order', () => {
     vi.stubEnv('VITE_CAPACITYLENS_BUILD_SHA', 'a1b2c3d')
     vi.stubEnv('VITE_CAPACITYLENS_FEEDBACK_MAILTO', 'owner@example.com')

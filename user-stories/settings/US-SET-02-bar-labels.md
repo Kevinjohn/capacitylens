@@ -5,7 +5,7 @@ As a company member, I want to choose allocation bar labels so that schedule bar
 **Status:** Current
 **Access:** Owner, Admin, Editor, Viewer
 **Entry:** Settings → My display → Allocation labels on this device
-**Documentation:** [Settings](../../docs-src/using/settings.md)
+**Documentation:** [Settings](../../docs-src/using/settings.md#my-display)
 **Source:** [SettingsAppearanceSection.tsx](../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx)
 
 ## Acceptance criteria

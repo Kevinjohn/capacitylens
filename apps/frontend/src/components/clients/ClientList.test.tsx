@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -44,7 +45,9 @@ function TestProviders({ children }: { children: ReactNode }) {
           signOut: async () => {},
         }}
       >
-        <OwnerPermissions>{children}</OwnerPermissions>
+        <OwnerPermissions>
+          <MemoryRouter>{children}</MemoryRouter>
+        </OwnerPermissions>
       </AuthContext.Provider>
     </QueryClientProvider>
   )
@@ -184,6 +187,7 @@ describe('ClientList archive flow', () => {
     expect(useStore.getState().data.phases).toHaveLength(1)
     expect(useStore.getState().data.activities).toHaveLength(1)
     expect(screen.queryByTestId('client-row')).not.toBeInTheDocument()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-clients-section')).getByText('Ferris')
     ).toBeInTheDocument()
@@ -203,7 +207,7 @@ describe('ClientList archive flow', () => {
     await user.click(screen.getByRole('button', { name: 'Archive Ferris' }))
 
     expect(screen.getByRole('alertdialog')).toHaveTextContent(
-      'Editors, Admins and Owners can restore it from Archived clients.'
+      'Editors, Admins and Owners can restore it by selecting Archived on Clients.'
     )
   })
 
@@ -243,6 +247,7 @@ describe('ClientList archive flow', () => {
       </QueryClientProvider>
     )
     expect(screen.queryByTestId('client-row')).not.toBeInTheDocument()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
     const archive = within(await screen.findByTestId('archived-clients-section'))
     expect(archive.getByText('Ferris')).toBeInTheDocument()
     expect(archive.queryByRole('button', { name: /Edit|Anonymise/ })).not.toBeInTheDocument()
@@ -275,7 +280,7 @@ describe('ClientList archive flow', () => {
     expect(screen.queryByTestId('archived-clients-section')).not.toBeInTheDocument()
   })
 
-  it('restores an archived client from the expanded section', async () => {
+  it('restores an archived client from the Archived view', async () => {
     const user = userEvent.setup()
     const client = await requireCreated(
       useStore.getState().addClient({ name: 'Ferris', color: '#2d75da' })
@@ -287,7 +292,8 @@ describe('ClientList archive flow', () => {
       upserts: [{ entity: 'clients', row: { ...client, archivedAt: null } }],
       removed: [],
     }))
-    await user.click(await screen.findByRole('button', { name: 'Restore Ferris' }))
+    await user.click(await screen.findByRole('button', { name: 'Archived' }))
+    await user.click(screen.getByRole('button', { name: 'Restore Ferris' }))
 
     expect(useStore.getState().data.clients[0]).toHaveProperty('archivedAt', null)
     expect(screen.getByTestId('client-row')).toHaveTextContent('Ferris')

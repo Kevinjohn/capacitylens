@@ -45,8 +45,7 @@ Outside them capacity is zero, but existing bookings stay visible. Check
 [Set availability dates](/using/resources#set-availability-dates) before narrowing someone's
 availability.
 
-Archive a person when they leave active scheduling. Archived people are listed at the bottom of
-Resources.
+Archive a person when they leave active scheduling. Open **Archived** on **Resources** to find them.
 
 ## Add a company closure
 

@@ -4,6 +4,7 @@ import { hasPlaceholdersEnabled, resolveWeekStart } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { AddButton, EmptyState, ListPage } from '@/components/common/ui'
+import { SectionLinks } from '@/components/common/SectionLinks'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
 import { useClientPagedList } from '@/components/common/useClientPagedList'
@@ -56,8 +57,8 @@ function PersonalTimeOffSection({ groups, onAdd, onEdit, onDelete }: PersonalTim
   const list = useClientPagedList(rows, (row) => row.group.name)
   return (
     <section aria-labelledby="personal-time-off-heading">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h2 id="personal-time-off-heading" className="text-base font-semibold">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="personal-time-off-heading" tabIndex={-1} className="text-base font-semibold">
           {m.list_time_off_personal_title()}
         </h2>
         <AddButton label={m.list_time_off_add()} onClick={onAdd} />
@@ -79,7 +80,7 @@ function PersonalTimeOffSection({ groups, onAdd, onEdit, onDelete }: PersonalTim
 
 function TimeOffGroups({ groups, onEdit, onDelete }: Omit<PersonalTimeOffSectionProps, 'onAdd'>) {
   return (
-    <div className="flex flex-col gap-6" data-testid="timeoff-groups">
+    <div className="divide-y rounded-lg border bg-card" data-testid="timeoff-groups">
       {groups.map((group) => {
         const groupKey = group.kind === 'resource' ? `resource-${group.resourceId}` : group.kind
         const headingId = `time-off-group-${encodeURIComponent(groupKey)}`
@@ -87,11 +88,12 @@ function TimeOffGroups({ groups, onEdit, onDelete }: Omit<PersonalTimeOffSection
           <section
             key={groupKey}
             aria-labelledby={headingId}
+            className="grid items-start sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
             data-testid="timeoff-group"
             data-group-kind={group.kind}
             data-resource-id={group.kind === 'resource' ? group.resourceId : undefined}
           >
-            <h3 id={headingId} className="mb-2 text-sm font-semibold">
+            <h3 id={headingId} className="px-3 pt-2.5 text-sm font-medium wrap-anywhere sm:pb-2.5">
               {group.name}
             </h3>
             <TimeOffRows
@@ -123,6 +125,8 @@ function TimeOffRows({ entries, resourceName, onEdit, onDelete }: TimeOffRowsPro
   })
   return (
     <EntityRows
+      removal="delete"
+      embedded
       rows={entries}
       rowTestId="timeoff-row"
       renderContent={(timeOff) => (
@@ -167,7 +171,14 @@ export function TimeOffList() {
 
   return (
     <ListPage title={m.list_time_off_title()}>
-      <div className="flex flex-col gap-8">
+      <SectionLinks
+        label={m.list_time_off_sections()}
+        sections={[
+          { id: 'company-closures-heading', label: m.list_closures_title() },
+          { id: 'personal-time-off-heading', label: m.list_time_off_personal_title() },
+        ]}
+      />
+      <div className="flex flex-col gap-6">
         <CompanyClosureSection />
         <PersonalTimeOffSection groups={groups} onAdd={create} onEdit={edit} onDelete={confirm} />
       </div>

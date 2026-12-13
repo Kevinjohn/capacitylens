@@ -11,9 +11,9 @@ Record time off and company closures so the schedule shows who is really availab
 Everyone can see time off; only an Editor, Admin or Owner can add or change it. There is no role
 for entering only your own holiday, so a Viewer asks whoever books work to add it.
 
-![Time off with four company closures above personal time off entries grouped by person, with page navigation showing 1–25 of 37](../screenshots/flows/using_time_off_1.png)
+![Company closures above personal time off, with separate actions and dates grouped by person](../screenshots/flows/using_time_off_1.png)
 
-Open **Time off** and find your name under **Personal time off**. Company closures are listed
+Open **Time off** and select **Personal time off** at the top to jump to the list grouped by person. Company closures are listed
 above it.
 
 ## Find time off on Schedule
@@ -29,7 +29,7 @@ them. [Resources](/using/resources) explains external parties and placeholders.
 
 ## Record time off
 
-![Personal time off with Add time off, a name search, entries grouped by person and page navigation](../screenshots/flows/using_record_time_off_1.png)
+![Personal time off with Add time off, search and entries grouped by person](../screenshots/flows/using_record_time_off_1.png)
 
 1. Open **Time off** and select **Add time off**.
 2. Choose **Resource**, **Start**, **End** and **Type**: holiday, sick, unpaid or other.
@@ -92,8 +92,6 @@ Personal entries are grouped by person, alphabetically, then by date. Entries wh
 
 Personal time off shows 25 entries at a time; a person whose entries continue on the next page
 keeps their heading on both. Above 10 entries a search field filters them by the person's name.
-
-![The Time off page with the Christmas & New Year shutdown, Easter, Independence Day and Thanksgiving & Black Friday under Company closures above personal time off](../screenshots/flows/timeoff_company_closures.jpg)
 
 ## Plan a company closure
 
