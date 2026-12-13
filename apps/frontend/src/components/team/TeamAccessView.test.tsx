@@ -167,6 +167,15 @@ describe('TeamAccessView member management', () => {
     expect(screen.getByTestId('current-access')).toHaveTextContent('single Owner')
     expect(screen.getByTestId('member-management')).toBeInTheDocument()
     expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
+    const title = screen.getByRole('heading', { name: 'Team & access' })
+    const membersTab = screen.getByRole('tab', { name: 'Members' })
+    expect(
+      title.compareDocumentPosition(membersTab) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(
+      membersTab.compareDocumentPosition(screen.getByTestId('current-access')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it('keeps ownership transfer available only to the real online Owner', () => {
@@ -216,28 +225,28 @@ describe('TeamAccessView member management', () => {
         </MemoryRouter>
       )
     }
-    const invitationButton = () => screen.queryByRole('button', { name: 'Invitations' })
+    const invitationButton = () => screen.queryByRole('tab', { name: 'Invitations' })
     const screenView = render(view(true))
-    const initialInvitations = screen.getByRole('button', { name: 'Invitations' })
+    const initialInvitations = screen.getByRole('tab', { name: 'Invitations' })
     initialInvitations.focus()
     fireEvent.click(initialInvitations)
-    expect(initialInvitations).toHaveAttribute('aria-pressed', 'true')
+    expect(initialInvitations).toHaveAttribute('aria-selected', 'true')
 
     screenView.rerender(view(false))
     expect(invitationButton()).not.toBeInTheDocument()
-    const members = screen.getByRole('button', { name: 'Members' })
-    expect(members).toHaveAttribute('aria-pressed', 'true')
+    const members = screen.getByRole('tab', { name: 'Members' })
+    expect(members).toHaveAttribute('aria-selected', 'true')
     expect(members).toHaveFocus()
 
     screenView.rerender(view(true))
-    expect(invitationButton()).toHaveAttribute('aria-pressed', 'false')
+    expect(invitationButton()).toHaveAttribute('aria-selected', 'false')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Invitations' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Invitations' }))
     const permissionToggle = screen.getByTestId('permissions-toggle')
     permissionToggle.focus()
     screenView.rerender(view(false))
     expect(permissionToggle).toHaveFocus()
-    expect(members).toHaveAttribute('aria-pressed', 'true')
+    expect(members).toHaveAttribute('aria-selected', 'true')
   })
 
   it('unmounts member management while a membership recheck fails closed', () => {
@@ -303,7 +312,7 @@ describe('TeamAccessView member management', () => {
       useStore.setState({ activeCompanyId: 'a-studio' })
       const view = renderView({ role: 'admin' })
       await screen.findByText(oldRequest.email)
-      fireEvent.click(screen.getByRole('button', { name: 'Waiting for approval' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Waiting for approval' }))
       fireEvent.click(screen.getByTestId('admission-approve'))
       const listingCountBeforeContextChange = pendingReads()
       shown = successorRequest
@@ -325,7 +334,7 @@ describe('TeamAccessView member management', () => {
       await waitFor(() => expect(pendingReads()).toBe(listingCountBeforeContextChange + 1))
       const successorListingCount = listingCountBeforeContextChange + 1
       expect(await screen.findByText(successorRequest.email)).not.toBeVisible()
-      fireEvent.click(screen.getByRole('button', { name: 'Waiting for approval' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Waiting for approval' }))
 
       await act(async () => {
         if (changedContext === 'user') {

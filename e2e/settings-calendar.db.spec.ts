@@ -23,7 +23,9 @@ test.describe('Company details', () => {
         'My display',
         'Data and support',
       ]) {
-        await page.getByRole('link', { name, exact: true }).click()
+        const tab = page.getByRole('tab', { name, exact: true })
+        await tab.click()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
         const panel = page.getByRole('region', { name, exact: true })
         await expect(panel).toBeVisible()
         const titles = panel.locator('[data-slot="settings-row"] h3')
@@ -69,7 +71,7 @@ test.describe('Company details', () => {
     await page.getByRole('link', { name: 'Schedule' }).click()
     await page.getByTestId('undo-button').click()
     await page.getByRole('link', { name: 'Settings' }).click()
-    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+    await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
       'Wayne Enterprises International'
     )

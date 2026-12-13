@@ -228,7 +228,7 @@ describe('MembersSection member pages', () => {
     expect(readMemberListQueries(fetchMock, 'suspended').at(-1)?.get('search')).toBe('Selina')
     expect(activeReads(fetchMock).at(-1)?.get('search')).toBe('Harvey')
 
-    await user.click(screen.getByRole('button', { name: m.settings_members_show_active() }))
+    await user.click(screen.getByRole('tab', { name: m.settings_members_show_active() }))
     expect(screen.getByRole('searchbox', { name: m.settings_members_search_label() })).toHaveValue(
       'Harvey'
     )
@@ -261,7 +261,7 @@ describe('MembersSection member pages', () => {
     expect(readMemberListQueries(fetchMock, 'suspended').at(-1)?.get('page')).toBe('2')
     expect(activeReads(fetchMock).every((query) => query.get('page') === '1')).toBe(true)
     expect(announced(m.pagination_showing_range({ first: 26, last: 27, total: 27 }))).toBe(true)
-    await user.click(screen.getByRole('button', { name: m.settings_members_show_active() }))
+    await user.click(screen.getByRole('tab', { name: m.settings_members_show_active() }))
     await waitForMemberText(/editor02@wayne\.test/)
     expect(await openSuspendedMembers(user)).toHaveTextContent(/former27@gotham\.test/)
   })

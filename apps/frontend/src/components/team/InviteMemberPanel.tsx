@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
+import { Plus } from 'lucide-react'
 import { m } from '@/i18n'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
@@ -80,6 +81,7 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
                 data-testid="invite-open"
                 onClick={props.openInviteDialog}
               >
+                <Plus aria-hidden="true" />
                 {m.settings_invite_open()}
               </Button>
             )}

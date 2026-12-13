@@ -109,7 +109,7 @@ test('keeps a legacy unattributed edit unchanged and places inline activities in
   await editor.getByRole('button', { name: 'Cancel' }).click()
 
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
-  await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+  await page.getByRole('tab', { name: 'Scheduling features', exact: true }).click()
   await enableInlineActivityCreation(page)
   await page.getByRole('link', { name: 'Schedule' }).click()
   await setZoom(page, 4)
@@ -133,7 +133,7 @@ test(
   { tag: '@engine' },
   async ({ page }) => {
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
+    await page.getByRole('tab', { name: 'Scheduling features', exact: true }).click()
     await showPlaceholders(page)
     await page.getByRole('link', { name: 'Schedule' }).click()
     await setZoom(page, 4)
@@ -194,7 +194,7 @@ test(
       .getByRole('alertdialog', { name: 'Archive project?' })
       .getByRole('button', { name: 'Archive', exact: true })
       .click()
-    await page.getByRole('button', { name: 'Archived', exact: true }).click()
+    await page.getByRole('tab', { name: 'Archived', exact: true }).click()
     await page
       .getByTestId('archived-projects-section')
       .getByTestId('archived-row')

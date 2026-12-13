@@ -29,7 +29,7 @@ test.describe('Allocation bar labels', () => {
     await expect(bar).not.toContainText('Queen Consolidated')
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'My display', exact: true }).click()
+    await page.getByRole('tab', { name: 'My display', exact: true }).click()
     await page.getByRole('switch', { name: 'Show project name' }).click()
     await page.getByRole('link', { name: 'Schedule' }).click()
     await expect(bar).toBeVisible()

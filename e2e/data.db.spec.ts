@@ -19,7 +19,7 @@ function restoredDocument() {
 
 async function importFile(page: Page, body: string) {
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
-  await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+  await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
   await page.getByRole('button', { name: 'Import and export', exact: true }).click()
   await page.getByTestId('import-input').setInputFiles({
     name: 'company-transfer.json',

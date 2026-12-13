@@ -105,7 +105,7 @@ describe('TeamAccessView reads', () => {
     ])
 
     const selectPanel = async (label: string) =>
-      user.click(screen.getByRole('button', { name: label }))
+      user.click(screen.getByRole('tab', { name: label }))
 
     const openAndCloseInvite = async () => {
       await user.click(screen.getByRole('button', { name: m.settings_invite_open() }))

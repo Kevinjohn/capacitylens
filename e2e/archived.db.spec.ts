@@ -23,11 +23,21 @@ test.describe('Archived views and anonymisation', () => {
     await expect(page.getByTestId('resource-row').filter({ hasText: RESOURCE })).toHaveCount(0)
 
     await page.goto('/resources#archive-group-studio')
-    await expect(page.locator('#archive-group-studio')).toBeFocused()
-    await page.getByRole('button', { name: 'Active', exact: true }).click()
+    await expect(page.getByRole('tab', { name: 'Archived', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    await expect(page.locator('#archive-group-studio')).toBeInViewport()
+    await expect(page.locator('#archive-group-studio')).not.toBeFocused()
+    const activeView = page.getByRole('tab', { name: 'Active', exact: true })
+    await activeView.click()
+    await expect(activeView).toHaveAttribute('aria-selected', 'true')
+    await expect(activeView).toBeFocused()
     await expect(page).toHaveURL(/\/resources$/)
-    const archivedView = page.getByRole('button', { name: 'Archived', exact: true })
+    const archivedView = page.getByRole('tab', { name: 'Archived', exact: true })
     await archivedView.click()
+    await expect(archivedView).toHaveAttribute('aria-selected', 'true')
+    await expect(archivedView).toBeFocused()
     let section = page.getByTestId('archived-resources-section')
     await expect(section).toBeVisible()
     let archivedRow = section.getByTestId('archived-row').filter({ hasText: RESOURCE })
@@ -72,7 +82,7 @@ test.describe('Archived views and anonymisation', () => {
       section2.getByTestId('archived-row').filter({ hasText: /Removed person/ })
     ).toBeVisible()
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
+    await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Deleted items' })).toHaveCount(0)
   })
 })

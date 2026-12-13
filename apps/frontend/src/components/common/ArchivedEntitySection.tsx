@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { SectionLinks } from './SectionLinks'
+import { SectionLinks, SectionPanel } from './SectionLinks'
 import { SectionNav } from '@/components/common/SectionNav'
 import { ListPage } from './ListPage'
 import { useArchiveRecovery } from '@/hooks/useArchiveRecovery'
@@ -175,35 +175,32 @@ function ArchivedList({
 } & ArchivedRowActions) {
   return (
     <section
-      className={entity === 'resources' ? 'space-y-6' : 'space-y-3'}
+      className={entity === 'resources' ? undefined : 'space-y-3'}
       data-testid={`archived-${entity}-section`}
     >
       {entity === 'resources' ? (
-        <>
-          <SectionLinks
-            label={m.list_resources_archived_heading()}
-            sections={groups.map((group) => ({
-              id: `archive-group-${group.key}`,
-              label: group.heading,
-            }))}
-          />
+        <SectionLinks
+          label={m.list_resources_archived_heading()}
+          sections={groups.map((group) => ({
+            id: `archive-group-${group.key}`,
+            label: group.heading,
+          }))}
+        >
           {groups.map((group) => (
-            <section
-              key={group.key}
-              className="space-y-3"
-              data-testid={`archived-resources-${group.key}-group`}
-            >
-              <h2
-                tabIndex={-1}
-                id={`archive-group-${group.key}`}
-                className="scroll-mt-4 text-base font-semibold"
-              >
-                {group.heading} ({group.rows.length})
-              </h2>
-              <ArchivedRows rows={group.rows} name={group.heading} target={target} {...actions} />
-            </section>
+            <SectionPanel id={`archive-group-${group.key}`} key={group.key}>
+              <section className="space-y-3" data-testid={`archived-resources-${group.key}-group`}>
+                <h2
+                  tabIndex={-1}
+                  id={`archive-group-${group.key}`}
+                  className="scroll-mt-4 text-base font-semibold"
+                >
+                  {group.heading} ({group.rows.length})
+                </h2>
+                <ArchivedRows rows={group.rows} name={group.heading} target={target} {...actions} />
+              </section>
+            </SectionPanel>
           ))}
-        </>
+        </SectionLinks>
       ) : (
         <>
           <h2 className="text-base font-semibold">
@@ -371,33 +368,34 @@ function ArchiveRecoverySection({ entity, children, onAdd, ...page }: ArchivedEn
 
   return (
     <ListPage {...page} {...(add ? { onAdd: add } : {})}>
-      {(rows.length > 0 || showArchive) && (
-        <div className="mb-4">
-          <SectionNav
-            label={m.list_entity_view_label()}
-            value={view}
-            options={[
-              { value: 'active', label: m.list_entity_view_active() },
-              { value: 'archived', label: m.list_entity_view_archived() },
-            ]}
-            onChange={changeView}
-          />
-        </div>
-      )}
-      <div
-        hidden={showArchive}
-        ref={activeContent}
-        tabIndex={-1}
-        role="region"
-        aria-label={m.list_entity_view_active()}
+      <SectionNav
+        label={m.list_entity_view_label()}
+        value={view}
+        options={
+          rows.length > 0 || showArchive
+            ? [
+                { value: 'active', label: m.list_entity_view_active() },
+                { value: 'archived', label: m.list_entity_view_archived() },
+              ]
+            : []
+        }
+        onChange={changeView}
       >
-        {children}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {showArchive && !error && !data && <p role="status">{m.app_loading()}</p>}
-      {showArchive && rows.length > 0 && (
-        <ArchivedEntityView entity={entity} recoveryRows={rows} target={target} />
-      )}
+        <div
+          hidden={showArchive}
+          ref={activeContent}
+          tabIndex={-1}
+          role="region"
+          aria-label={m.list_entity_view_active()}
+        >
+          {children}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        {showArchive && !error && !data && <p role="status">{m.app_loading()}</p>}
+        {showArchive && rows.length > 0 && (
+          <ArchivedEntityView entity={entity} recoveryRows={rows} target={target} />
+        )}
+      </SectionNav>
     </ListPage>
   )
 }

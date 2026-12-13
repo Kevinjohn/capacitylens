@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
+import { Plus } from 'lucide-react'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
 import { useAuth } from '@/auth/authContext'
 import { m } from '@/i18n'
@@ -374,59 +375,63 @@ function MembersDirectorySection({
       focusableHeading
       busy={members.busy || list.showingPreviousPage}
       actions={
-        showInviteAction && (
-          <Button
-            type="button"
-            size="sm"
-            data-testid="invite-open"
-            onClick={members.openInviteDialog}
-          >
-            {m.settings_invite_open()}
-          </Button>
-        )
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <ListSearchInput
+            key={list.status}
+            value={list.searchInput}
+            onValueChange={list.setSearchInput}
+            label={copy.searchLabel()}
+            placeholder={m.settings_members_search_placeholder()}
+            inputRef={searchRef}
+            className="max-w-none sm:w-56"
+          />
+          {showInviteAction && (
+            <Button
+              type="button"
+              size="sm"
+              data-testid="invite-open"
+              onClick={members.openInviteDialog}
+            >
+              <Plus aria-hidden="true" />
+              {m.settings_invite_open()}
+            </Button>
+          )}
+        </div>
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {showSuspended && (
-          <SectionNav
-            label={m.settings_members_status_filter()}
-            value={list.status}
-            options={[
-              { value: 'active', label: m.settings_members_show_active() },
-              { value: 'suspended', label: m.settings_members_show_suspended() },
-            ]}
-            onChange={setSelected}
-          />
+      <SectionNav
+        label={m.settings_members_status_filter()}
+        value={list.status}
+        options={
+          showSuspended
+            ? [
+                { value: 'active', label: m.settings_members_show_active() },
+                { value: 'suspended', label: m.settings_members_show_suspended() },
+              ]
+            : []
+        }
+        onChange={setSelected}
+      >
+        <ListResultsStatus>{describeMemberResults(list)}</ListResultsStatus>
+        {feedback}
+        {list.error !== null && <p className="text-sm text-destructive">{list.error}</p>}
+        {(members.directory.kind === 'error' || list.error !== null) && (
+          <div>
+            <Button type="button" variant="outline" size="sm" onClick={members.reload}>
+              {m.settings_members_retry()}
+            </Button>
+          </div>
         )}
-        <ListSearchInput
-          key={list.status}
-          value={list.searchInput}
-          onValueChange={list.setSearchInput}
-          label={copy.searchLabel()}
-          placeholder={m.settings_members_search_placeholder()}
-          inputRef={searchRef}
-          className="ml-auto max-w-none sm:w-56"
+        <MemberRows
+          list={list}
+          memberActions={members}
+          linkedResourceIds={linkedResourceIds}
+          clearSearch={() => {
+            list.clearSearch()
+            searchRef.current?.focus()
+          }}
         />
-      </div>
-      <ListResultsStatus>{describeMemberResults(list)}</ListResultsStatus>
-      {feedback}
-      {list.error !== null && <p className="text-sm text-destructive">{list.error}</p>}
-      {(members.directory.kind === 'error' || list.error !== null) && (
-        <div>
-          <Button type="button" variant="outline" size="sm" onClick={members.reload}>
-            {m.settings_members_retry()}
-          </Button>
-        </div>
-      )}
-      <MemberRows
-        list={list}
-        memberActions={members}
-        linkedResourceIds={linkedResourceIds}
-        clearSearch={() => {
-          list.clearSearch()
-          searchRef.current?.focus()
-        }}
-      />
+      </SectionNav>
     </TeamSection>
   )
 }

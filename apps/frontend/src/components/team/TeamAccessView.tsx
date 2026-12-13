@@ -162,7 +162,9 @@ function ManagementPanels({
       (document.activeElement === document.body || document.activeElement === focused)
     ) {
       const target =
-        navRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+        navRef.current?.querySelector<HTMLElement>(
+          '[role="tablist"] [role="tab"][aria-selected="true"]'
+        ) ??
         managementRef.current?.querySelector<HTMLElement>('h2[tabindex="-1"]') ??
         managementRef.current
       target?.focus()
@@ -182,22 +184,24 @@ function ManagementPanels({
         }
       }}
     >
-      {options.length > 1 && (
-        <div ref={navRef} className="px-4 pt-3 sm:px-5">
-          <SectionNav
-            label={m.access_management_heading()}
-            value={panel}
-            options={options}
-            onChange={setSelected}
+      <div ref={navRef}>
+        <SectionNav
+          label={m.access_management_heading()}
+          value={panel}
+          options={options}
+          onChange={setSelected}
+        >
+          <MembersSection
+            showMembers={panel === 'members'}
+            showInvitations={panel === 'invitations'}
           />
-        </div>
-      )}
-      <MembersSection showMembers={panel === 'members'} showInvitations={panel === 'invitations'} />
-      {showApprovals && (
-        <div hidden={panel !== 'approvals'}>
-          <AdmissionRequestsPanel companyId={companyId} />
-        </div>
-      )}
+          {showApprovals && (
+            <div hidden={panel !== 'approvals'}>
+              <AdmissionRequestsPanel companyId={companyId} />
+            </div>
+          )}
+        </SectionNav>
+      </div>
     </div>
   )
 }
@@ -228,7 +232,18 @@ export function TeamAccessView() {
 
   return (
     <ListPage title={m.access_title()} wide>
-      <div className="divide-y rounded-lg border bg-card">
+      <div className="space-y-6">
+        {/* Resolve permission before mounting: lower roles must not issue privileged directory reads
+            merely by visiting this page. */}
+        {mayManage && (
+          <ManagementPanels
+            key={JSON.stringify([activeCompanyId, user?.id])}
+            companyId={activeCompanyId}
+            mayInvite={mayInvite}
+            showApprovals={showApprovals}
+          />
+        )}
+
         <CurrentAccessSection
           accessLabel={accessLabel}
           accessSummary={accessSummary}
@@ -236,16 +251,7 @@ export function TeamAccessView() {
           grant={grant}
         />
 
-        {/* Resolve permission before mounting: lower roles must not issue privileged directory reads
-            merely by visiting this page. */}
-        {mayManage ? (
-          <ManagementPanels
-            key={JSON.stringify([activeCompanyId, user?.id])}
-            companyId={activeCompanyId}
-            mayInvite={mayInvite}
-            showApprovals={showApprovals}
-          />
-        ) : (
+        {!mayManage && (
           <AccessManagement
             masqueradeActive={masqueradeActive}
             permissionStatus={permissionStatus}

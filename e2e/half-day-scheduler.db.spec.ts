@@ -109,7 +109,7 @@ test(
     await allocation.getByRole('button', { name: 'Cancel' }).click()
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
-    await page.getByRole('link', { name: 'My display', exact: true }).click()
+    await page.getByRole('tab', { name: 'My display', exact: true }).click()
     await page.getByRole('radio', { name: 'Dark' }).click()
     await page.getByRole('link', { name: 'Schedule', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

@@ -24,7 +24,7 @@ export function TeamSection({
       aria-labelledby={titleId}
       aria-busy={busy}
       data-testid={testId}
-      className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:px-5"
+      className="flex min-w-0 flex-col gap-3"
     >
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 max-w-prose flex-col gap-1">

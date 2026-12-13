@@ -42,7 +42,7 @@ const render = (ui: React.ReactElement, path = '/') =>
   renderWithQueryClient(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>)
 
 async function openArchive() {
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+  await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
 }
 
 function authenticated(children: ReactNode, role: 'owner' | 'admin' | 'editor') {
@@ -244,7 +244,7 @@ describe('archived resource actions', () => {
       expect(screen.queryByTestId('archived-resources-section')).not.toBeInTheDocument()
     )
     expect(screen.getByRole('heading', { name: 'Active resources' }).parentElement).toHaveFocus()
-    expect(screen.queryByRole('button', { name: 'Archived' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Archived' })).not.toBeInTheDocument()
     expect(useStore.getState().data.resources[0]?.archivedAt).toBeNull()
     expect(request).toHaveBeenCalledWith(
       'api.planning_archive.show',

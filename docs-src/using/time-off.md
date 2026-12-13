@@ -13,8 +13,9 @@ for entering only your own holiday, so a Viewer asks whoever books work to add i
 
 ![Company closures above personal time off, with separate actions and dates grouped by person](../screenshots/flows/using_time_off_1.png)
 
-Open **Time off** and select **Personal time off** at the top to jump to the list grouped by person. Company closures are listed
-above it.
+Open **Time off** to see company closures and personal time off together. Choose
+**Company closures** or **Personal time off** to work on one list. Select **All** to see
+both again. Each list keeps its search and page, and Back and Forward revisit earlier selections.
 
 ## Find time off on Schedule
 

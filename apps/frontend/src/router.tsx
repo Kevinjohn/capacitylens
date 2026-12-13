@@ -142,10 +142,12 @@ function ActivityRoute() {
   } catch {
     // A malformed bookmark still opens the complete list without selecting an arbitrary row.
   }
-  // Each navigation, even to the activity already selected, opens the list afresh on the page
-  // holding the selection; the list keeps no page or search to carry over.
+  // Only a record link needs a fresh list to reveal its row. Group tabs retain searches and pages.
   return (
-    <ActivityList key={key} {...(selectedActivityId === undefined ? {} : { selectedActivityId })} />
+    <ActivityList
+      key={selectedActivityId === undefined ? undefined : key}
+      {...(selectedActivityId === undefined ? {} : { selectedActivityId })}
+    />
   )
 }
 

@@ -16,7 +16,7 @@ As a company member, I want to browse the activity catalogue by work kind and pr
 
 ## Acceptance criteria
 
-- The three section links move keyboard focus to the selected heading while keeping the other lists and searches in place.
+- When multiple groups are available, the tabs start with **All** selected, followed by **Internal activities**, **All-projects activities** and **Project-specific activities**. **All** shows the full catalogue; selecting a group shows only that group. Each group keeps its search and page. Existing links open the corresponding group, and browser Back and Forward restore earlier selections. The tabs are hidden when only one group is available.
 
 - **Internal activities**, **All-projects activities** and **Project-specific activities** appear in that order. Internal and all-projects lists sort by name with stable IDs breaking ties. Project-specific activities group by displayed client name and then displayed project name, with activities sorted by name within a project; stable IDs break ties at each level. Unresolved references use **Unavailable client** or **Unavailable project**, after named groups at the corresponding level. Archived activities and work hidden by archived parents are excluded from the active list.
 - An empty section shows the matching **No internal activities yet.**, **No all-projects activities yet.** or **No project-specific activities yet.** message. With planning write access, **Add activity** opens the [create form](US-ACT-01-add-activity.md).
@@ -27,7 +27,10 @@ As a company member, I want to browse the activity catalogue by work kind and pr
 
 ```mermaid
 flowchart TD
-  OPEN["Open Activities from the menu or select an activity from the command palette"] --> SECTIONS["Browse Internal, All-projects and Project-specific activity sections"]
+  OPEN["Open Activities from the menu or select an activity from the command palette"] -->|All selected by default| SECTIONS["Browse Internal, All-projects and Project-specific activity groups"]
+  SECTIONS -->|Choose a group| ONE["Show only that group"]
+  ONE -->|Choose All| SECTIONS
+  ONE -->|Back or Forward| PREVIOUS["Restore an earlier group selection"]
   SECTIONS -->|Section has more than 10 activities| SEARCH["Search that section by activity name; Project-specific also matches client and project"]
   SECTIONS -->|Section has more than 25 matching activities| PAGE["Move through that section's pages; project and client headings repeat when their rows continue"]
   SEARCH -->|No matches| NOMATCH["See Nothing matches; Clear search restores focus and page 1"]

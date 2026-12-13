@@ -349,7 +349,7 @@ describe('ProjectList', () => {
     expect(useStore.getState().data.projects[0]?.archivedAt).toBeTruthy()
     expect(useStore.getState().data.activities).toHaveLength(1)
     expect(screen.queryByTestId('project-row')).not.toBeInTheDocument()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-projects-section')).getByText('Doomed Project')
     ).toBeInTheDocument()
@@ -374,7 +374,7 @@ describe('ProjectList', () => {
     render(<ProjectList />)
 
     expect(screen.queryByTestId('project-row')).not.toBeInTheDocument()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-projects-section')).getByText('Alpha Project')
     ).toBeInTheDocument()

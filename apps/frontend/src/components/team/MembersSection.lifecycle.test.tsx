@@ -218,9 +218,10 @@ describe('MembersSection — member lifecycle', () => {
 
     const suspendedTable = await openSuspendedMembers(user)
     expect(screen.queryByTestId('members-table')).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: m.settings_members_show_suspended() })
-    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('tab', { name: m.settings_members_show_suspended() })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
     expect(
       screen.getByRole('searchbox', { name: m.settings_members_suspended_search_label() })
     ).toBeInTheDocument()
@@ -248,7 +249,7 @@ describe('MembersSection — member lifecycle', () => {
 
     await screen.findByTestId('members-table')
     expect(
-      screen.queryByRole('button', { name: m.settings_members_show_suspended() })
+      screen.queryByRole('tab', { name: m.settings_members_show_suspended() })
     ).not.toBeInTheDocument()
   })
   it('offers no member action against the Owner or against yourself', async () => {

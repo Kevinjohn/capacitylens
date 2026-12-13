@@ -1,4 +1,4 @@
-import { SectionLinks } from '@/components/common/SectionLinks'
+import { SectionLinks, SectionPanel } from '@/components/common/SectionLinks'
 import { Plus, Users } from 'lucide-react'
 import type { Resource, ResourceKind } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
@@ -42,19 +42,24 @@ export function ResourceListContent(props: ResourceListContentProps) {
     sections.push({ id: 'external-heading', label: m.list_resources_external_heading() })
   }
   return (
-    <>
-      <SectionLinks label={m.list_resources_sections()} sections={sections} />
+    <SectionLinks label={m.list_resources_sections()} sections={sections}>
       <PeopleSections {...props} />
-      {props.model.placeholdersEnabled && <PlaceholderSection {...props} />}
-      {props.model.externalEnabled && (
-        <ExternalResourceSection
-          externals={props.model.externals}
-          onAdd={props.onAddExternal}
-          onEdit={props.onEditExternal}
-          onRequestArchive={props.onRequestExternalArchive}
-        />
+      {props.model.placeholdersEnabled && (
+        <SectionPanel id="placeholder-heading">
+          <PlaceholderSection {...props} />
+        </SectionPanel>
       )}
-    </>
+      {props.model.externalEnabled && (
+        <SectionPanel id="external-heading">
+          <ExternalResourceSection
+            externals={props.model.externals}
+            onAdd={props.onAddExternal}
+            onEdit={props.onEditExternal}
+            onRequestArchive={props.onRequestExternalArchive}
+          />
+        </SectionPanel>
+      )}
+    </SectionLinks>
   )
 }
 
@@ -72,15 +77,17 @@ function PeopleSections(props: ResourceListContentProps) {
           }
         : undefined
     return (
-      <div id="people-resources" tabIndex={-1} className="scroll-mt-4">
-        <ResourceRows
-          rows={model.people}
-          name={m.list_resources_title()}
-          empty={m.list_resources_empty()}
-          {...(emptyAction ? { enrich: emptyAction } : {})}
-          {...props}
-        />
-      </div>
+      <SectionPanel id="people-resources">
+        <div id="people-resources" tabIndex={-1} className="scroll-mt-4">
+          <ResourceRows
+            rows={model.people}
+            name={m.list_resources_title()}
+            empty={m.list_resources_empty()}
+            {...(emptyAction ? { enrich: emptyAction } : {})}
+            {...props}
+          />
+        </div>
+      </SectionPanel>
     )
   }
   return (
@@ -97,7 +104,6 @@ function PeopleSections(props: ResourceListContentProps) {
         title={m.list_resources_supplementary_heading()}
         rows={model.supplementaryPeople}
         empty={m.list_resources_supplementary_empty()}
-        separated
         {...props}
       />
     </>
@@ -107,7 +113,7 @@ function PeopleSections(props: ResourceListContentProps) {
 function PlaceholderSection(props: ResourceListContentProps) {
   return (
     <>
-      <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="placeholder-heading" tabIndex={-1} className="scroll-mt-4 text-base font-semibold">
           {m.list_resources_placeholders_heading()}
         </h2>
@@ -131,24 +137,18 @@ type EngagementSectionProps = ResourceListContentProps & {
   title: string
   rows: Resource[]
   empty: string
-  separated?: boolean
 }
 
-function EngagementSection({
-  id,
-  title,
-  rows,
-  empty,
-  separated = false,
-  ...props
-}: EngagementSectionProps) {
+function EngagementSection({ id, title, rows, empty, ...props }: EngagementSectionProps) {
   return (
-    <section aria-labelledby={id} className={separated ? 'mt-6' : undefined}>
-      <h2 id={id} tabIndex={-1} className="mb-3 scroll-mt-4 text-base font-semibold">
-        {title}
-      </h2>
-      <ResourceRows rows={rows} name={title} empty={empty} {...props} />
-    </section>
+    <SectionPanel id={id}>
+      <section aria-labelledby={id}>
+        <h2 id={id} tabIndex={-1} className="mb-3 scroll-mt-4 text-base font-semibold">
+          {title}
+        </h2>
+        <ResourceRows rows={rows} name={title} empty={empty} {...props} />
+      </section>
+    </SectionPanel>
   )
 }
 
