@@ -32,7 +32,8 @@ them. [Resources](/using/resources) explains external parties and placeholders.
 ![Personal time off with Add time off, search and entries grouped by person](../screenshots/flows/using_record_time_off_1.png)
 
 1. Open **Time off** and select **Add time off**.
-2. Choose **Resource**, **Start**, **End** and **Type**: holiday, sick, unpaid or other.
+2. Choose **Resource**, **Start**, **End** and **Type**: holiday, sick, unpaid or other. When the
+   dates form a valid range, the form shows the inclusive day count beneath them.
 3. Leave **Repeat** as **Doesn’t repeat**, or choose a pattern and set **Repeat until**. The
    preview shows the count and final entry. Select **Show all dates** to inspect every range.
 4. Owners and Admins can enter an optional **Note**, such as "Conference" or a return date.

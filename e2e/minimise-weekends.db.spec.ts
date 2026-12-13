@@ -121,7 +121,7 @@ test.describe('Minimise weekends', { tag: '@engine' }, () => {
     await expectEditableBar(bar)
     await bar.click()
     let dialog = page.getByRole('dialog', { name: 'Edit allocation' })
-    const startBefore = await dialog.getByLabel(/^Start Date/).inputValue()
+    const startBefore = await dialog.getByLabel(/^Start/).inputValue()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
 
     const b0 = await box(bar)
@@ -139,7 +139,7 @@ test.describe('Minimise weekends', { tag: '@engine' }, () => {
 
     await bar.click()
     dialog = page.getByRole('dialog', { name: 'Edit allocation' })
-    const startAfter = await dialog.getByLabel(/^Start Date/).inputValue()
+    const startAfter = await dialog.getByLabel(/^Start/).inputValue()
     expect(startAfter > startBefore).toBe(true)
   })
   // Resize and weekend minimisation must preserve the exact left-edge date. Disable idle snapping so it cannot mask navigation snapping.

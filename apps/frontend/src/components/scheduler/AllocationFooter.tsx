@@ -40,39 +40,50 @@ export function AllocationFooter({
   return (
     <>
       {deleteDialog}
-      {editing && canEdit && (
-        <>
-          <Button
-            size="sm"
-            type="button"
-            variant="danger-soft"
-            disabled={pending}
-            onClick={() => setConfirmDelete(true)}
-          >
-            {m.form_delete()}
-          </Button>
-          {!editing.seriesId && (
+      <div className="w-full">
+        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center">
+          {editing && canEdit && (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                type="button"
+                variant="danger-soft"
+                disabled={pending}
+                onClick={() => setConfirmDelete(true)}
+              >
+                {m.form_delete()}
+              </Button>
+              {!editing.seriesId && (
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={onDuplicate}
+                >
+                  {m.form_allocation_duplicate()}
+                </Button>
+              )}
+            </div>
+          )}
+          <div className="flex flex-1 gap-2 sm:justify-end">
             <Button
+              className="flex-1 sm:flex-none"
               size="sm"
               type="button"
               variant="outline"
-              disabled={pending}
-              onClick={onDuplicate}
+              onClick={onClose}
             >
-              {m.form_allocation_duplicate()}
+              {m.form_cancel()}
             </Button>
-          )}
-        </>
-      )}
-      <span className="flex-1" />
-      <Button size="sm" type="button" variant="outline" onClick={onClose}>
-        {m.form_cancel()}
-      </Button>
-      {canEdit && (
-        <Button size="sm" type="submit" disabled={pending}>
-          {m.form_save()}
-        </Button>
-      )}
+            {canEdit && (
+              <Button className="flex-1 sm:flex-none" size="sm" type="submit" disabled={pending}>
+                {m.form_save()}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
     </>
   )
 }

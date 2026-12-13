@@ -121,6 +121,44 @@ test.describe('Time off', { tag: '@engine' }, () => {
       'Sick'
     )
   })
+  test('supports editing time off at desktop and phone widths', async ({ page }) => {
+    await openApp(page, '/timeoff')
+    const row = page
+      .getByTestId('timeoff-group')
+      .filter({ has: page.getByRole('heading', { name: 'Bruce Wayne', exact: true }) })
+      .getByTestId('timeoff-row')
+
+    await row.getByRole('button', { name: /^Edit / }).click()
+    let dialog = page.getByRole('dialog', { name: 'Edit time off' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel(/^End/).fill('2026-06-11')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(row).toContainText('2 days')
+
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page
+      .getByRole('dialog', { name: 'Best in landscape' })
+      .getByRole('button', { name: 'Got it' })
+      .click()
+    await row.getByRole('button', { name: /^Edit / }).click()
+    dialog = page.getByRole('dialog', { name: 'Edit time off' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('Start')).toHaveValue('2026-06-10')
+    await expect(dialog.getByLabel(/^End/)).toHaveValue('2026-06-11')
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeInViewport()
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport()
+    await expect(dialog.getByRole('textbox', { name: 'Note' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+    await selectShadOption(dialog.getByLabel('Type'), { label: 'Sick' })
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+
+    await row.getByRole('button', { name: /^Edit / }).click()
+    await expect(page.getByRole('dialog', { name: 'Edit time off' }).getByLabel('Type')).toHaveText(
+      'Sick'
+    )
+  })
   test('deletes a time-off entry after confirmation, and Undo restores it', async ({ page }) => {
     await openApp(page, '/timeoff')
     const bruceGroup = page

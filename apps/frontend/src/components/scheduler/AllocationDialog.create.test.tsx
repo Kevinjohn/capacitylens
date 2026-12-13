@@ -184,7 +184,7 @@ describe('AllocationDialog create', () => {
       )
       await chooseOption(user, 'Project', 'Ferris / Lightning')
       await chooseOption(user, 'Activity', 'Wireframes')
-      const start = screen.getByLabelText('Start Date')
+      const start = screen.getByLabelText('Start')
       const end = screen.getByLabelText('End')
       if (manualEnd) fireEvent.change(end, { target: { value: manualEnd } })
       fireEvent.change(start, { target: { value: '' } })
@@ -280,13 +280,13 @@ describe('AllocationDialog create', () => {
     await chooseOption(user, 'Activity', 'Wireframes')
 
     // Clearing a date must not produce a NaN-geometry allocation.
-    fireEvent.change(screen.getByLabelText('Start Date'), {
+    fireEvent.change(screen.getByLabelText('Start'), {
       target: { value: '' },
     })
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByRole('alert')).toHaveTextContent(/start and end dates are required/i)
-    expect(screen.getByLabelText('Start Date')).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText('Start Date')).toHaveFocus()
+    expect(screen.getByLabelText('Start')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Start')).toHaveFocus()
     expect(useStore.getState().data.allocations).toHaveLength(0)
   })
 

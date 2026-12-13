@@ -126,7 +126,7 @@ async function assertCreateFields(dialog: Locator) {
     .boundingBox()
   expect(checkboxLabelBox!.x).toBeGreaterThan(checkboxBox!.x + checkboxBox!.width)
   await expectFullWidthSchedulingRow(dialog, [
-    dialog.getByLabel('Start Date'),
+    dialog.getByLabel('Start'),
     dialog.getByLabel(/^End/),
     dialog.getByLabel('Hours / day'),
   ])
@@ -156,13 +156,13 @@ async function chooseWeeklyActivity(dialog: Locator) {
 }
 
 async function assertNarrowCreateLayout(page: Page, dialog: Locator, testInfo: TestInfo) {
-  await dialog.getByLabel('Start Date').fill('')
+  await dialog.getByLabel('Start').fill('')
   await dialog.getByRole('button', { name: 'Save' }).click()
   const error = dialog.getByRole('alert')
   const errorId = await error.getAttribute('id')
   expect(errorId).toBeTruthy()
-  await expect(dialog.getByLabel('Start Date')).toHaveAttribute('aria-describedby', errorId!)
-  await expect(dialog.getByLabel('Start Date')).toBeFocused()
+  await expect(dialog.getByLabel('Start')).toHaveAttribute('aria-describedby', errorId!)
+  await expect(dialog.getByLabel('Start')).toBeFocused()
 
   await dismissLandscapeHint(page)
   const projectField = dialog
@@ -190,7 +190,7 @@ async function assertEditSchedulingRow(page: Page, testInfo: TestInfo) {
   const dialog = page.getByRole('dialog', { name: 'Edit allocation' })
   await expectLabelControl(dialog.getByRole('combobox', { name: 'Assignee' }))
   await expectFullWidthSchedulingRow(dialog, [
-    dialog.getByLabel('Start Date'),
+    dialog.getByLabel('Start'),
     dialog.getByLabel(/^End/),
     dialog.getByLabel('Hours / day'),
   ])
@@ -204,9 +204,7 @@ async function assertDaysAndBlocks(page: Page) {
   let dialog = await openCreate(page, 'Clark Kent')
   await expectFullWidthSchedulingRow(
     dialog,
-    ['Start Date', 'Days of work', 'Days over'].map((label) =>
-      dialog.getByLabel(label, { exact: true })
-    )
+    ['Start', 'Days of work', 'Days over'].map((label) => dialog.getByLabel(label, { exact: true }))
   )
   await expect(
     dialog.getByText(/^Ends /).locator('xpath=ancestor::*[@data-allocation-span-row][1]')
@@ -216,7 +214,7 @@ async function assertDaysAndBlocks(page: Page) {
   await chooseSchedulingMode(page, 'Blocks')
   dialog = await openCreate(page, 'Clark Kent')
   await expectFullWidthSchedulingRow(dialog, [
-    dialog.getByLabel('Start Date'),
+    dialog.getByLabel('Start'),
     dialog.getByLabel('Days over'),
   ])
   await expect(
@@ -236,7 +234,7 @@ async function assertExternalVariants(page: Page, testInfo: TestInfo) {
 
   let dialog = await openCreate(page, 'Kord Industries')
   await expectFullWidthSchedulingRow(dialog, [
-    dialog.getByLabel('Start Date'),
+    dialog.getByLabel('Start'),
     dialog.getByLabel(/^End/),
   ])
   await expect(dialog.getByRole('checkbox', { name: 'Ignore working days' })).toHaveCount(0)
@@ -280,10 +278,53 @@ test.describe('Allocation dialog label/control layout', { tag: '@engine' }, () =
     const dialog = await openCreate(page, 'Clark Kent')
     await dismissLandscapeHint(page)
     await expectStackedSchedulingRow(dialog, [
-      dialog.getByLabel('Start Date'),
+      dialog.getByLabel('Start'),
       dialog.getByLabel(/^End/),
       dialog.getByLabel('Hours / day'),
     ])
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  })
+
+  test('supports editing a booking at desktop and phone widths', async ({ page }) => {
+    await expectEditableBar(
+      page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' }).first()
+    )
+    await page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' }).first().click()
+    let dialog = page.getByRole('dialog', { name: 'Edit allocation' })
+    await expect(dialog).toBeVisible()
+    const desktopDeleteBox = await dialog.getByRole('button', { name: 'Delete' }).boundingBox()
+    const desktopCancelBox = await dialog.getByRole('button', { name: 'Cancel' }).boundingBox()
+    expect(desktopDeleteBox).not.toBeNull()
+    expect(desktopCancelBox).not.toBeNull()
+    expect(desktopDeleteBox!.x).toBeLessThan(desktopCancelBox!.x)
+    await dialog.getByLabel('Note').fill('Desktop edit')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
+
+    await page.setViewportSize({ width: 360, height: 740 })
+    const landscapeHint = page.getByRole('dialog', { name: 'Best in landscape' })
+    await landscapeHint.getByRole('button', { name: 'Got it' }).click()
+    await page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' }).first().click()
+    dialog = page.getByRole('dialog', { name: 'Edit allocation' })
+    await expect(dialog).toBeVisible()
+    await expectStackedSchedulingRow(dialog, [
+      dialog.getByLabel('Start'),
+      dialog.getByLabel(/^End/),
+      dialog.getByLabel('Hours / day'),
+    ])
+    await expect(dialog.getByLabel('Note')).toBeVisible()
+    await expect(dialog.getByRole('checkbox', { name: 'Ignore working days' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+
+    const save = dialog.getByRole('button', { name: 'Save' })
+    const saveBox = await save.boundingBox()
+    const deleteBox = await dialog.getByRole('button', { name: 'Delete' }).boundingBox()
+    expect(saveBox).not.toBeNull()
+    expect(deleteBox).not.toBeNull()
+    expect(saveBox!.y + saveBox!.height).toBeLessThanOrEqual(740)
+    expect(deleteBox!.y).toBeGreaterThan(saveBox!.y + saveBox!.height)
+    await dialog.getByLabel('Note').fill('Updated design pass')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toHaveCount(0)
   })
 })

@@ -149,7 +149,7 @@ When placing or moving work, each scheduled day must fall within the person's [a
 
 ![The New allocation form showing a rejected non-working-day start date and the message that new allocations must begin on a company and personal working day](../screenshots/flows/allocation_non_working_day_rejected.png)
 
-External-party forms use literal **Start Date** and **End** fields. The company working week still applies to placement and gesture calculations where a working pattern is required.
+External-party forms use literal **Start** and **End** fields. The company working week still applies to placement and gesture calculations where a working pattern is required.
 
 ### Repeat a booking
 

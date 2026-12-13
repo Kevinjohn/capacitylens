@@ -133,7 +133,7 @@ test.describe('External parties (per-company pref, default off)', () => {
       await expect(dialog.getByLabel('Hours / day')).toHaveCount(0)
       // Externals already use literal calendar spans, so the override is hidden.
       await expect(dialog.getByRole('checkbox', { name: 'Ignore working days' })).toHaveCount(0)
-      await expect(dialog.getByLabel('Start Date')).toBeVisible()
+      await expect(dialog.getByLabel('Start')).toBeVisible()
 
       await selectShadOption(dialog.getByLabel('Project', { exact: true }), 'p-acme')
       await selectShadOption(

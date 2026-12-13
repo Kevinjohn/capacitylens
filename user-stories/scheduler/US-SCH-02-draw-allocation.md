@@ -15,7 +15,7 @@ As an Editor, I want to draw a date range on an empty resource lane so that I ca
 ## Acceptance criteria
 
 - In Work mode, clicking or drawing from an eligible empty resource lane can open a prefilled allocation form.
-- The form uses that resource. Hours and external-party forms retain the literal **Start Date** and **End**. For tracked resources in Days or Blocks, **Days over** counts working days in the drawn span and the form computes the end. That can shorten a span drawn through a trailing non-working day.
+- The form uses that resource. Hours and external-party forms retain the literal **Start** and **End**. For tracked resources in Days or Blocks, **Days over** counts working days in the drawn span and the form computes the end. That can shorten a span drawn through a trailing non-working day.
 
 - A blocked pointer-down day, a pointer-down date that becomes blocked before release or an ineligible sorted start can leave no form.
 - Escape, pointer cancellation, or changing the materialized timeline dates, column geometry or lane resource cancels the draw and clears its preview.
@@ -42,7 +42,7 @@ flowchart TD
   Up --> Open["openDrawDialog checks the proposed first Work date"]
   Open -->|blocked or missing resource| None
   Open -->|allowed| Dialog["SchedulerDialog seeds AllocationDialog with sorted dates"]
-  Dialog -->|Hours or external| LITERAL["Keep literal Start Date and End"]
+  Dialog -->|Hours or external| LITERAL["Keep literal Start and End"]
   Dialog -->|Tracked Days or Blocks| COUNT["buildAllocationDialogSeed counts working days. Form computes End from Days over"]
 ```
 

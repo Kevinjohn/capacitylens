@@ -104,7 +104,7 @@ test(
     await page.mouse.click(point.x, point.y)
     const allocation = page.getByRole('dialog', { name: 'New allocation' })
     await expect(allocation).toBeVisible()
-    await expect(allocation.getByLabel('Start Date')).toHaveValue('2026-06-09')
+    await expect(allocation.getByLabel('Start')).toHaveValue('2026-06-09')
     await expect(allocation.getByLabel(/^End/)).toHaveValue('2026-06-09')
     await allocation.getByRole('button', { name: 'Cancel' }).click()
 

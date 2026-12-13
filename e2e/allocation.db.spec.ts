@@ -97,7 +97,7 @@ test.describe('Allocation editor', () => {
       dialog.getByRole('combobox', { name: 'Activity', exact: true }),
       't-wires'
     )
-    await dialog.getByLabel('Start Date').fill('2026-06-10')
+    await dialog.getByLabel('Start').fill('2026-06-10')
     await dialog.getByLabel(/^End/).fill('2026-06-12')
     await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'weekly')
     const repeatUntil = dialog.getByLabel('Repeat until')
@@ -138,7 +138,7 @@ test.describe('Allocation editor', () => {
       't-wires'
     )
     // A new allocation series must start on an effective working day; creation has no option to ignore that rule.
-    await dialog.getByLabel('Start Date').fill('2026-06-12')
+    await dialog.getByLabel('Start').fill('2026-06-12')
     await dialog.getByLabel(/^End/).fill('2026-06-12')
     await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'every-three-weeks')
     await dialog.getByLabel('Repeat until').fill('2026-09-13')
@@ -161,7 +161,7 @@ test.describe('Allocation editor', () => {
       )
       // The form requires a weekday start, but later monthly occurrences may drift onto weekends.
       // This test verifies that the later dates are still created.
-      await dialog.getByLabel('Start Date').fill('2026-06-12')
+      await dialog.getByLabel('Start').fill('2026-06-12')
       await dialog.getByLabel(/^End/).fill('2026-06-12')
       await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'monthly')
       await dialog.getByLabel('Repeat until').fill('2026-09-13')
@@ -234,7 +234,7 @@ test.describe('Allocation editor', () => {
       )
       // This weekday day-29 anchor exercises the February month-length clamp without relying on
       // a month-end fallback.
-      await dialog.getByLabel('Start Date').fill('2027-01-29')
+      await dialog.getByLabel('Start').fill('2027-01-29')
       await dialog.getByLabel(/^End/).fill('2027-01-29')
       await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'monthly')
       await dialog.getByLabel('Repeat until').fill('2027-04-30')

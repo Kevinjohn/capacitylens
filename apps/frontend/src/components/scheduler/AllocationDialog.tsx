@@ -31,6 +31,7 @@ export function AllocationDialog(props: AllocationDialogProps) {
       onClose={onClose}
       onSubmit={submit}
       onEdit={clear}
+      pinFooter
       footer={<AllocationFooter {...state.footer} />}
     >
       <AllocationTargetFields {...state.targetFields} />

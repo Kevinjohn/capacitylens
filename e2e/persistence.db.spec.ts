@@ -55,7 +55,7 @@ test.describe('database-backed persistence', () => {
         dialog.getByRole('combobox', { name: 'Activity', exact: true }),
         't-wires'
       )
-      await dialog.getByLabel('Start Date').fill('2026-06-10')
+      await dialog.getByLabel('Start').fill('2026-06-10')
       await dialog.getByLabel(/^End/).fill('2026-06-10')
       await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'weekly')
       await dialog.getByLabel('Repeat until').fill('2026-09-10')

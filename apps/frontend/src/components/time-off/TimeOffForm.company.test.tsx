@@ -34,6 +34,18 @@ afterEach(() => {
 })
 
 describe('TimeOffForm personal assignee', () => {
+  it('shows the inclusive calendar-day duration beneath the date range', async () => {
+    await useStore.getState().addResource(personDraft)
+    render(<TimeOffForm defaults={{ startDate: '2026-06-03' }} onClose={() => {}} />)
+
+    expect(screen.getByTestId('time-off-duration')).toHaveTextContent('1 calendar day')
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '2026-06-05' } })
+    expect(screen.getByTestId('time-off-duration')).toHaveTextContent('3 calendar days')
+
+    fireEvent.change(screen.getByLabelText('End'), { target: { value: '2026-06-02' } })
+    expect(screen.queryByTestId('time-off-duration')).not.toBeInTheDocument()
+  })
+
   it('lists only resources and keeps all personal time-off types', async () => {
     await useStore.getState().addResource(personDraft)
     render(<TimeOffForm onClose={() => {}} />)
