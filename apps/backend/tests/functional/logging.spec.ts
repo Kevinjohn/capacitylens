@@ -275,6 +275,33 @@ test.group('general HTTP logging privacy', (group) => {
     for (const requestId of requestIds) assert.match(requestId, UUID)
   })
 
+  test('echoes a server-generated X-Request-Id header even when request logging is off and exposes correlation and rate-limit headers', async ({
+    client,
+    assert,
+  }) => {
+    const suppliedId = 'client-supplied-id-should-be-ignored'
+    const response = await client.visit('health.live').header('x-request-id', suppliedId).send()
+
+    assert.equal(response.status(), 200)
+    const echoedId = String(response.header('x-request-id') ?? '')
+    assert.notEqual(echoedId, suppliedId)
+    assert.match(echoedId, UUID)
+
+    const exposed = String(response.header('access-control-expose-headers') ?? '')
+      .split(',')
+      .map((header) => header.trim().toLowerCase())
+    for (const expected of [
+      'x-capacitylens-audit-warning',
+      'x-request-id',
+      'retry-after',
+      'x-ratelimit-limit',
+      'x-ratelimit-remaining',
+      'x-ratelimit-reset',
+    ]) {
+      assert.include(exposed, expected)
+    }
+  })
+
   test('logs malformed body-parser requests without including their body', async ({
     client,
     assert,

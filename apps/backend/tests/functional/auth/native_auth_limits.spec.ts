@@ -1,10 +1,17 @@
 import { test } from '@japa/runner'
+import router from '@adonisjs/core/services/router'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import type { ApiClient } from '@japa/api-client'
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
 import env from '#start/env'
+import { apiPrefix } from '#start/api'
+import { heavyThrottle, throttle } from '#start/limiter'
+import User from '#models/user'
+import { clearIdentities, createIdentity } from '#tests/helpers/identities'
+import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
+import { resetState } from '#tests/helpers/state_fixture'
 
 test.group('native auth and API rate limits', (group) => {
   type MutableKey = 'CAPACITYLENS_RATE_LIMIT'
@@ -175,5 +182,111 @@ test.group('native auth and API rate limits', (group) => {
       assert.notInclude(String(entry.key), email)
       assert.notInclude(String(entry.key), 'never-store-this-password-012345')
     }
+  })
+
+  test('every versioned API route carries throttle, health stays exempt, and heavy routes carry heavyThrottle', ({
+    assert,
+  }) => {
+    const routes = Object.values(router.toJSON()).flat()
+    const apiRoutes = routes.filter((route) => route.pattern.startsWith(`${apiPrefix}/`))
+    assert.isNotEmpty(apiRoutes)
+
+    const unthrottled = apiRoutes
+      .filter((route) => {
+        const applied = [...route.middleware.all()]
+        return !applied.includes(throttle) && !applied.includes(heavyThrottle)
+      })
+      .map((route) => `${route.methods.join(',')} ${route.pattern}`)
+    assert.deepEqual(unthrottled, [])
+
+    const throttledHealth = routes
+      .filter(
+        (route) =>
+          route.pattern.startsWith('/health/') &&
+          ([...route.middleware.all()].includes(throttle) ||
+            [...route.middleware.all()].includes(heavyThrottle))
+      )
+      .map((route) => `${route.methods.join(',')} ${route.pattern}`)
+    assert.deepEqual(throttledHealth, [])
+
+    const heavyRoutes = routes
+      .filter((route) => [...route.middleware.all()].includes(heavyThrottle))
+      .map((route) => `${route.methods.join(',')} ${route.pattern}`)
+      .sort()
+    assert.deepEqual(heavyRoutes, [
+      'GET,HEAD /api/v1/companies/:companyId/export',
+      'POST /api/v1/companies/:companyId/anonymisation',
+      'POST /api/v1/companies/:companyId/example-data',
+      'POST /api/v1/companies/:companyId/resources/:id/anonymisation',
+      'POST /api/v1/import',
+      'POST /api/v1/import/preview',
+    ])
+  })
+
+  test('signed-in users get independent per-user budgets when sharing one client address', async ({
+    client,
+    assert,
+    cleanup,
+    db: dbAssert,
+  }) => {
+    captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
+    await resetState(false)
+    await clearIdentities()
+    const bruceId = await createIdentity('bruce.wayne@wayne.example', { name: 'Bruce Wayne' })
+    const dickId = await createIdentity('dick.grayson@wayne.example', { name: 'Dick Grayson' })
+    const bruce = await User.findOrFail(bruceId)
+    const dick = await User.findOrFail(dickId)
+
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 2)
+    await db.from('rate_limits').delete()
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ok = await client.visit('api.session.show').loginAs(bruce).send()
+      assert.equal(ok.status(), 200)
+    }
+    const bruceLimited = await client.visit('api.session.show').loginAs(bruce).send()
+    assert.equal(bruceLimited.status(), 429)
+
+    const dickAllowed = await client.visit('api.session.show').loginAs(dick).send()
+    assert.equal(dickAllowed.status(), 200)
+
+    await dbAssert.assertCount('rate_limits', 2)
+    const persistedLimits = await db.from('rate_limits').select('key')
+    for (const limit of persistedLimits) {
+      assert.match(String(limit.key), /^rlflx:api_[a-f0-9]{64}$/)
+      assert.notInclude(String(limit.key), bruceId)
+      assert.notInclude(String(limit.key), dickId)
+    }
+  })
+
+  test('heavy endpoints enforce a tighter budget than ordinary API routes', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
+    await resetState(false)
+    await clearIdentities()
+    const ownerId = await createIdentity('bruce.wayne@wayne.example', { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'wayne-heavy')
+    const owner = await User.findOrFail(ownerId)
+
+    // 30 req/min general budget -> floor(30 / 15) = 2 req/min heavy budget.
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 30)
+    await db.from('rate_limits').delete()
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ok = await client.get('/api/v1/companies/wayne-heavy/export').loginAs(owner).send()
+      assert.equal(ok.status(), 200)
+    }
+    const heavyLimited = await client
+      .get('/api/v1/companies/wayne-heavy/export')
+      .loginAs(owner)
+      .send()
+    assert.equal(heavyLimited.status(), 429)
+    assert.equal(heavyLimited.header('x-ratelimit-limit'), '2')
+
+    const ordinaryAllowed = await client.visit('api.session.show').loginAs(owner).send()
+    assert.equal(ordinaryAllowed.status(), 200)
   })
 })
