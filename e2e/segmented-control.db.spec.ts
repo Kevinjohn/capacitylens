@@ -51,7 +51,9 @@ test(
     const initialWidth = await group.evaluate((element) => element.getBoundingClientRect().width)
 
     for (const theme of ['Light', 'Dark'] as const) {
+      await page.getByRole('link', { name: 'My display', exact: true }).click()
       await page.getByRole('radio', { name: theme, exact: true }).click()
+      await page.getByRole('link', { name: 'Company setup', exact: true }).click()
 
       await expectConnectedSelectionEdges(group, async (segment) => {
         await expectSelectedTreatment(segment)
