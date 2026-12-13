@@ -373,6 +373,23 @@ test.group('data routes', (group) => {
     )
   })
 
+  test('example data still loads after the demonstration date is cleared', async ({
+    client,
+    cleanup,
+  }) => {
+    const pinned = env.get('CAPACITYLENS_FIXED_TODAY')
+    cleanup(() => env.set('CAPACITYLENS_FIXED_TODAY', pinned ?? ''))
+    env.set('CAPACITYLENS_FIXED_TODAY', '')
+    const owner = await seedDataOwner(false)
+    const companyId = await createFixtureCompanyForOwner(owner.id, 'Stark Industries', 'a-example')
+    const response = await trusted(
+      signedInAs(client.visit('api.example_data.store', { companyId }), owner)
+    )
+      .json({})
+      .send()
+    response.assertStatus(201)
+  })
+
   test('example data refuses an existing active resource without changing it', async ({
     client,
     assert,
