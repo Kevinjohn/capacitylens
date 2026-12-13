@@ -25,12 +25,22 @@ function resolveGroupSummary({
   group,
   collapsed,
   showDisciplineUtilisation,
-}: ResolveGroupSummaryOptions): string {
-  if (collapsed) return m.scheduler_group_hidden({ count: group.rows.length })
-  if (group.external || !showDisciplineUtilisation) return ''
+}: ResolveGroupSummaryOptions) {
+  if (collapsed) {
+    return {
+      label: m.scheduler_group_hidden({ count: group.rows.length }),
+      compact: String(group.rows.length),
+    }
+  }
+  if (group.external || !showDisciplineUtilisation) return null
   // A group with no capacity-tracked row shows no average rather than 0%.
   const percent = buildAverageUtilisationLabel(group.rows)
-  return percent === null ? '' : m.scheduler_group_avg_utilisation({ percent })
+  return percent === null
+    ? null
+    : {
+        label: m.scheduler_group_avg_utilisation({ percent }),
+        compact: m.capacity_overview_percent({ pct: percent }),
+      }
 }
 
 /** Labels one grouped section of schedule rows. */
@@ -43,6 +53,11 @@ export function SchedulerGridGroupHeader({
   utilisationPrefs: utilisationPreferences,
 }: SchedulerGridGroupHeaderProps) {
   const collapsed = ui.collapsedGroups.includes(group.key)
+  const summary = resolveGroupSummary({
+    group,
+    collapsed,
+    showDisciplineUtilisation: utilisationPreferences.showDiscipline,
+  })
   return (
     <div
       role="row"
@@ -54,7 +69,7 @@ export function SchedulerGridGroupHeader({
       <div
         role="rowheader"
         aria-colindex={1}
-        className="sticky left-0 z-10 shrink-0"
+        className="sticky left-0 z-10 shrink-0 bg-scheduler-group"
         style={{ width: LAYOUT.leftColWidth }}
       >
         <Button
@@ -78,14 +93,23 @@ export function SchedulerGridGroupHeader({
       <div
         role="gridcell"
         aria-colindex={2}
-        className="flex shrink-0 items-center px-3 text-xs"
+        className="flex shrink-0 items-center text-xs"
         style={{ width: geometry.totalWidth }}
       >
-        {resolveGroupSummary({
-          group,
-          collapsed,
-          showDisciplineUtilisation: utilisationPreferences.showDiscipline,
-        })}
+        {summary && (
+          <span
+            className="sticky @container text-muted-foreground"
+            style={{ left: LAYOUT.leftColWidth, width: 'var(--sched-visible-width)' }}
+            title={summary.label}
+          >
+            <span className="sr-only @min-[11rem]:not-sr-only @min-[11rem]:px-3">
+              {summary.label}
+            </span>
+            <span aria-hidden="true" className="px-1 @min-[11rem]:hidden">
+              {summary.compact}
+            </span>
+          </span>
+        )}
       </div>
     </div>
   )

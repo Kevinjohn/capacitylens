@@ -59,7 +59,7 @@ party** last. People without a discipline also fall back to these bands, after t
 discipline groups. A team with no active Supplementary people gets one band instead:
 **Unassigned** when disciplines are on, or **Resources** when they are off.
 
-Empty groups are omitted. Select a group heading to collapse it, and again to expand it. A collapsed group shows its hidden row count, such as `4 hidden`. An expanded group with tracked resources shows their average when **Show Discipline Utilisation** is on. The **External party** group has no average.
+Empty groups are omitted. Select a group heading to collapse it, and again to expand it. A collapsed group shows its hidden row count, such as `4 hidden`. An expanded group with tracked resources shows their average when **Show Discipline Utilisation** is on. The **External party** group has no average. On narrow screens the group heading shows just the percentage or hidden row count beside the name.
 
 ## Change the weeks on screen
 
