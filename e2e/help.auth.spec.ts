@@ -18,7 +18,6 @@ const USERS = {
 }
 
 test('every company role can open Help; a Viewer can start the read-only tour', async ({
-  baseURL,
   request,
   newObservedContext,
 }) => {
@@ -30,7 +29,7 @@ test('every company role can open Help; a Viewer can start the read-only tour', 
   }
 
   for (const email of Object.values(USERS)) {
-    const context = await newObservedContext({ baseURL })
+    const context = await newObservedContext()
     const page = await context.newPage()
     await page.goto('/help')
     await page.getByLabel('Email').fill(email)
