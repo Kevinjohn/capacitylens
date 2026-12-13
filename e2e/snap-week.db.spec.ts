@@ -87,6 +87,7 @@ test.describe('Week snap', { tag: '@engine' }, () => {
     // weekend labelled "S", indistinguishable from a Saturday, making the column-width probe
     // unreliable. Off → the Sunday reads a full "Sun" and every column is the same width.
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'My display', exact: true }).click()
     await page.getByRole('switch', { name: 'Minimise weekends' }).click()
 
     await page.getByRole('link', { name: 'Schedule' }).click()

@@ -193,15 +193,11 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_settings_1.png",
-    "sha256": "04514d68d818e359c1d439161c78ced1e589285da730b81933512a8c47233792"
+    "sha256": "d606028e19609b682056217648d0d575b42d2257aa8a53bcaae80edd8d027532"
   },
   {
     "path": "docs-src/screenshots/flows/schedule_filters_open.png",
     "sha256": "742762dffb2225321783c942305e2ca070bf68fab5e75a214018fddf53a66e1c"
-  },
-  {
-    "path": "docs-src/screenshots/flows/admin_company_settings_1.png",
-    "sha256": "3a0534415a1ed2a63e31871adfa81e6adabfa2f18157d93337e994b56ac7ef70"
   },
   {
     "path": "docs-src/screenshots/flows/schedule_filter_unallocated.png",
@@ -225,11 +221,11 @@
   },
   {
     "path": "docs-src/screenshots/flows/settings_account_disclosures.png",
-    "sha256": "3af830aa7e4bb57bc90e087422e1894563eb030d54df0ed4e553c4656f635db0"
+    "sha256": "f9a6ddd5cbe0fb6bfece3e5e011ce15ad079dc39da39a993cab9574a96fe89e5"
   },
   {
     "path": "docs-src/screenshots/flows/admin_company_settings_2.png",
-    "sha256": "3a0534415a1ed2a63e31871adfa81e6adabfa2f18157d93337e994b56ac7ef70"
+    "sha256": "46fcc93cd99f71a98e18a436ffde2709f7aac6dbc39b0a384baef1ef0bdc5af1"
   },
   {
     "path": "docs-src/screenshots/steps/owner_approve_admin.png",
@@ -237,7 +233,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_resources_1.png",
-    "sha256": "6053d17e935df5707e806108ddd399a189dde24ffc56ae20645cedc438669724"
+    "sha256": "481575f797abb954df3761a543f21a8e67d7c7f0b2ae37a2f928914cc4ae0390"
   },
   {
     "path": "docs-src/screenshots/flows/using_activities_1.png",
@@ -245,11 +241,11 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_clients_1.png",
-    "sha256": "627d40322e5a6a996c3ccbd5608323c619177dc0d1c13e3cc7e6f069feede028"
+    "sha256": "32532e4bce20a2456a8c57d15af0d123601501be88369d0d4891c81bc3459ec6"
   },
   {
     "path": "docs-src/screenshots/flows/using_projects_1.png",
-    "sha256": "d95c77812b537bb0ea377aa68791010604cf354dbe6437606649d6f8333a7de9"
+    "sha256": "b3dfa7552db207fbc22314f5b06810f9409ce6c8f9223dbd666217c01a21bfc3"
   },
   {
     "path": "docs-src/screenshots/flows/using_time_off_1.png",
@@ -290,5 +286,9 @@
   {
     "path": "docs-src/screenshots/flows/using_overview_2.png",
     "sha256": "15789320f672904a623f4966ca096ea05ccae99d427473b6252e5f3844558d97"
+  },
+  {
+    "path": "docs-src/screenshots/flows/personal_settings.png",
+    "sha256": "60a023c0387eb09589be9a0bdb03cc3dd0c2d57f8e2650aabcb825446499a01a"
   }
 ]

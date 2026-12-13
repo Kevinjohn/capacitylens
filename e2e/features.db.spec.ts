@@ -232,7 +232,7 @@ test.describe('Feature flows', () => {
     'drawing on a placeholder locks the dialog to its bound project',
     { tag: '@engine' },
     async ({ page }) => {
-      await openApp(page, '/settings')
+      await openApp(page, '/settings#scheduling-features')
       await showPlaceholders(page)
       await page.getByRole('link', { name: 'Schedule' }).click()
       await setZoom(page, 4)

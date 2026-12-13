@@ -227,6 +227,7 @@ async function assertDaysAndBlocks(page: Page) {
 
 async function assertExternalVariants(page: Page, testInfo: TestInfo) {
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
   const external = page.getByRole('switch', { name: 'Show external resources' })
   await changeCompanySetting(page, () => external.click())
   await expect(external).toHaveAttribute('aria-checked', 'true')
@@ -258,6 +259,7 @@ test.describe('Allocation dialog label/control layout', { tag: '@engine' }, () =
     page,
   }, testInfo: TestInfo) => {
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
     await enableInlineActivityCreation(page)
     await page.getByRole('link', { name: 'Schedule', exact: true }).click()
     await setZoom(page, 4)

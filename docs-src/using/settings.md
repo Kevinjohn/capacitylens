@@ -12,9 +12,9 @@ shares.
 
 ![Settings with links to Company setup, Scheduling features, My display and Data and support](../screenshots/flows/using_settings_1.png)
 
-Open **Settings** near the bottom of the left menu. Use the links at the top to jump to one of
-the four groups on the page. Each row's question-mark button, **About &lt;section&gt;**, opens a
-fuller explanation.
+Open **Settings** near the bottom of the left menu. The links at the top select one of four
+panels at a time. **My display** affects only this browser. The other panels describe company
+settings and actions available to your role. Use Back and Forward to revisit a panel. Each row's question-mark button, **About &lt;section&gt;**, opens a fuller explanation.
 
 | Group               | Who it affects and who can change it                                                                                   |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -27,6 +27,8 @@ fuller explanation.
 managing the plan.
 
 ## My display
+
+![My display with weekend, label, utilisation and theme preferences](../screenshots/flows/personal_settings.png)
 
 These preferences are saved in this browser. They don't change a teammate's display or travel
 with an export.
@@ -213,7 +215,7 @@ values in the file.
 Owners and Admins can copy build details and a support report from
 [Diagnostics](/admin/diagnostics).
 
-![My display preferences and Data and support with anonymisation, Import and export and company details](../screenshots/flows/settings_account_disclosures.png)
+![Data and support with company details, Import and export and Anonymise all people](../screenshots/flows/settings_account_disclosures.png)
 
 ## Change your sign-in or password
 

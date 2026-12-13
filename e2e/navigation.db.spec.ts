@@ -26,7 +26,12 @@ test.describe('Navigation & shell', () => {
     await link.focus()
     await link.press('Enter')
     await expect(page.getByRole('region', { name: 'Data and support' })).toBeFocused()
+    await page.getByRole('button', { name: 'Import and export', exact: true }).click()
+    await expect(page.getByTestId('export-data')).toBeVisible()
     const main = page.getByRole('main')
+    await main.evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
     await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
     await page.getByRole('link', { name: 'Activities', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Activities', exact: true })).toBeInViewport()
@@ -129,7 +134,7 @@ test.describe('Navigation & shell', () => {
       [
         'Settings',
         async () =>
-          void (await expect(page.getByRole('heading', { name: 'Company details' })).toBeVisible()),
+          void (await expect(page.getByRole('heading', { name: 'Company setup' })).toBeVisible()),
       ],
       ['Help', async () => void (await expect(page.getByTestId('show-tour')).toBeVisible())],
       [
@@ -181,13 +186,14 @@ test.describe('Navigation & shell', () => {
 
     await expect(page.getByTestId('export-data')).toHaveCount(0)
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Import and export' })).toBeVisible()
     await page.getByRole('button', { name: 'Import and export', exact: true }).click()
     await expect(page.getByTestId('export-data')).toBeVisible()
     await expect(page.getByTestId('import-data')).toBeVisible()
   })
   test('settings toggles the colour theme', async ({ page }) => {
-    await openApp(page, '/settings')
+    await openApp(page, '/settings#my-display')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expect(page.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true')
 
@@ -252,6 +258,7 @@ test.describe('Navigation & shell', () => {
     await clientDialog.getByRole('button', { name: 'Cancel' }).click()
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'Data and support', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Device data' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Deleted items' })).toHaveCount(0)
   })

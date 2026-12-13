@@ -15,6 +15,7 @@ const clarkOverMarkers = (page: Page) => clarkLane(page).getByTestId('over-marke
 async function openScheduleWithInlineActivityCreation(page: Page) {
   await openApp(page)
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
   await enableInlineActivityCreation(page)
   await page.getByRole('link', { name: 'Schedule' }).click()
   await setZoom(page, 2)

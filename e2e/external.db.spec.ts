@@ -13,6 +13,7 @@ import {
 // exercise the band / assignee behaviour, which all need externals visible first.
 async function enableExternal(page: import('@playwright/test').Page): Promise<void> {
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
   const toggle = page.getByRole('switch', { name: 'Show external resources' })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await toggle.click()
@@ -90,10 +91,11 @@ test.describe('External parties (per-company pref, default off)', () => {
     'the choice survives navigation and a server-backed reload',
     { tag: '@engine' },
     async ({ page }) => {
-      await openApp(page, '/settings')
+      await openApp(page, '/settings#scheduling-features')
       await page.getByRole('switch', { name: 'Show external resources' }).click()
       await page.getByRole('link', { name: 'Schedule' }).click()
       await page.getByRole('link', { name: 'Settings', exact: true }).click()
+      await page.getByRole('link', { name: 'Scheduling features', exact: true }).click()
       await page.reload()
       await expect(page.getByRole('switch', { name: 'Show external resources' })).toHaveAttribute(
         'aria-checked',

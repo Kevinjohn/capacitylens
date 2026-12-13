@@ -15,7 +15,7 @@ Owner can add or change them.
 
 <span id="clients"></span>
 
-![Active clients listed by name with colour swatches, search and the Archived option](../screenshots/flows/using_clients_1.png)
+![Active clients with colour swatches and actions to see bookings, edit or archive](../screenshots/flows/using_clients_1.png)
 
 Open **Clients** to see them alphabetically. The built-in **Internal** client appears in the
 project form and Schedule's **Filter by client**. The filter matches Internal projects and
@@ -24,16 +24,19 @@ form hides the colour picker for Internal projects, which use neutral grey.
 
 ## Browse projects
 
-![Active projects ordered by client with supporting client names, search and the Archived option](../screenshots/flows/using_projects_1.png)
+![Projects with client names and actions to see bookings, edit or archive](../screenshots/flows/using_projects_1.png)
 
 Open **Projects** to see them sorted by client, then by project, with the client in grey beside
-each name.
+each name. On narrow screens the client appears below the project.
 
 Clients, Projects and each archived list show 25 rows at a time, with **Previous**, page numbers
 and **Next** below a longer list. Above 10 rows a search field filters the list by name as you
 type; on Projects it also matches the client name.
 
-To see a client's or project's bookings, open **Schedule**, select **Show filters** and choose it.
+Select the calendar icon beside an active client or project to see its bookings on **Schedule**.
+For example, the button beside LexCorp is labelled **View LexCorp in the schedule**. It replaces the previous Schedule filters.
+Viewers can use it too. Select **Show filters** to change the selection or **Clear Filters** to
+return to the full schedule.
 See [Filter and search](/using/read-the-schedule#filtering-and-searching).
 
 ## Add a client or project

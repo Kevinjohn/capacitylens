@@ -122,6 +122,7 @@ test(
     await page.screenshot({ path: testInfo.outputPath('issue_283_holiday_conflict.png') })
 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByRole('link', { name: 'My display', exact: true }).click()
     await page.getByRole('radio', { name: 'Dark' }).click()
     await page.getByRole('link', { name: 'Schedule', exact: true }).click()
     await markerOnFirstTimeOff(page.locator('[data-resource-id="r-nike"]'))

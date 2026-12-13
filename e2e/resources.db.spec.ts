@@ -164,7 +164,7 @@ test(
 test('adds a placeholder bound to a project and shows it as "Placeholder" on the schedule', async ({
   page,
 }) => {
-  await openApp(page, '/settings')
+  await openApp(page, '/settings#scheduling-features')
   // Placeholders are hidden by default (per-company pref), turn them on so the management
   // section + "Add placeholder" button appear on the Resources page.
   await showPlaceholders(page)
@@ -184,7 +184,7 @@ test('adds a placeholder bound to a project and shows it as "Placeholder" on the
 })
 
 test('rejects a placeholder with no bound project', async ({ page }) => {
-  await openApp(page, '/settings')
+  await openApp(page, '/settings#scheduling-features')
   await showPlaceholders(page)
   await page.getByRole('link', { name: 'Resources' }).click()
   await page.getByRole('button', { name: 'Add placeholder' }).click()

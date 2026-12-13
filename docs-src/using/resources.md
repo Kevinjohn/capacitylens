@@ -10,13 +10,14 @@ next: false
 Add and maintain everyone who can be booked on [Schedule](/using/read-the-schedule): your people,
 plus any placeholders and external parties. Only an Editor, Admin or Owner can change them.
 
-![Resources showing the Active and Archived views, section links and starred Studio people first](../screenshots/flows/using_resources_1.png)
+![Resources showing people, roles and disciplines with favourite, edit and archive actions](../screenshots/flows/using_resources_1.png)
 
 Open **Resources** to see each person with their role and discipline where supplied. To see
 someone's work, open their [work list on Schedule](/using/read-the-schedule#your-work-list).
 
-A person on Resources has no sign-in, and inviting a [member](/reference/glossary#member) adds no
-row; a [link](#link-a-person-to-a-member) joins the two.
+A person on Resources is a schedulable record and has no sign-in. A [member](/reference/glossary#member)
+is a sign-in with access to the company; inviting a member adds no Resources row. A
+[link](#link-a-person-to-a-member) connects the two records without changing either one's role.
 
 ## Add a person
 

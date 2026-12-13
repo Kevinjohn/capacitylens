@@ -16,7 +16,7 @@ bottom of the left menu. Editors can change most of these; only Owners and Admin
 
 ## Company setup
 
-![Settings: Company setup with Hours selected and Overview access set to Admins](../screenshots/flows/admin_company_settings_1.png)
+![Settings: Company setup with Hours selected and Overview access set to Admins](../screenshots/flows/using_settings_1.png)
 
 | Setting                   | What it changes                                                                                     |
 | ------------------------- | --------------------------------------------------------------------------------------------------- |

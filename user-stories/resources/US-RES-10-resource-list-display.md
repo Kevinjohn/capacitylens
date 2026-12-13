@@ -10,6 +10,7 @@ As a company member, I want a scannable resource roster so that I can find peopl
 
 ## Acceptance criteria
 
+- The page explains that Resources are scheduled people and Team membership controls sign-in. On narrow screens, supporting details sit below the name so row actions stay available.
 - The links at the top jump to the available groups without clearing their searches. The archive box moves a scheduling record out of active use. It does not suspend a sign-in.
 
 - The Resources screen lists people first; **Placeholders** appears only when Show placeholders is on and **External** only when Show external resources is on. People split into **Studio** and **Supplementary** when an active Supplementary person exists.
