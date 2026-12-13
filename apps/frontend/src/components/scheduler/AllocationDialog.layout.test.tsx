@@ -66,7 +66,7 @@ describe('AllocationDialog compact layout', () => {
     }
     expect(screen.getByRole('radiogroup', { name: 'Status' })).toHaveClass('w-full')
     expectAllocationSpanRow([
-      screen.getByLabelText('Start Date'),
+      screen.getByLabelText('Start'),
       screen.getByLabelText('End'),
       screen.getByLabelText('Hours / day'),
     ])
@@ -98,15 +98,15 @@ describe('AllocationDialog compact layout', () => {
     expectLabelControl(screen.getByRole('combobox', { name: 'Assignee' }))
     expect(screen.queryByRole('combobox', { name: 'Repeat' })).not.toBeInTheDocument()
     expectAllocationSpanRow([
-      screen.getByLabelText('Start Date'),
+      screen.getByLabelText('Start'),
       screen.getByLabelText('End'),
       screen.getByLabelText('Hours / day'),
     ])
   })
 
   it.each([
-    ['days', ['Start Date', 'Days of work', 'Days over']],
-    ['blocks', ['Start Date', 'Days over']],
+    ['days', ['Start', 'Days of work', 'Days over']],
+    ['blocks', ['Start', 'Days over']],
   ] as const)('uses a full-width scheduling row for %s mode', async (mode, labels) => {
     await useStore.getState().updateCompany(ACC, { schedulingMode: mode })
     const resource = await requireCreated(
@@ -145,7 +145,7 @@ describe('AllocationDialog compact layout', () => {
         onClose={vi.fn()}
       />
     )
-    expectAllocationSpanRow([screen.getByLabelText('Start Date'), screen.getByLabelText('End')])
+    expectAllocationSpanRow([screen.getByLabelText('Start'), screen.getByLabelText('End')])
     expect(screen.queryByRole('checkbox', { name: 'Ignore working days' })).not.toBeInTheDocument()
     externalView.unmount()
 
@@ -170,5 +170,30 @@ describe('AllocationDialog compact layout', () => {
       />
     )
     expectInAllocationControlColumn(screen.getByText('Placeholder — locked to its bound project.'))
+  })
+
+  it('keeps destructive and save actions in separate footer groups', async () => {
+    const resource = await requireCreated(
+      useStore.getState().addResource({ ...person('Barbara'), workingDays: [1, 2, 3, 4, 5] })
+    )
+    const allocation = requireCreated(
+      await useStore.getState().addAllocation({
+        resourceId: resource.id,
+        activityId: 't1',
+        startDate: '2026-06-01',
+        endDate: '2026-06-03',
+        hoursPerDay: 8,
+        status: 'confirmed',
+      })
+    )
+    renderAsOwner(<AllocationDialog kind="edit" allocationId={allocation.id} onClose={vi.fn()} />)
+
+    const save = screen.getByRole('button', { name: 'Save' })
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    const remove = screen.getByRole('button', { name: 'Delete' })
+    const duplicate = screen.getByRole('button', { name: 'Duplicate' })
+    expect(save.parentElement).toBe(cancel.parentElement)
+    expect(remove.parentElement).toBe(duplicate.parentElement)
+    expect(remove.parentElement).not.toBe(save.parentElement)
   })
 })

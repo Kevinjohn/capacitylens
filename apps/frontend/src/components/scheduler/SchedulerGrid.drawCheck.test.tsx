@@ -74,7 +74,7 @@ describe('SchedulerGrid draw check', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Draw on 3 June' }))
 
     const dialog = await screen.findByRole('dialog', { name: /new allocation/i })
-    expect(within(dialog).getByLabelText('Start Date')).toHaveValue('2026-06-03')
+    expect(within(dialog).getByLabelText('Start')).toHaveValue('2026-06-03')
   })
 
   it('opens over a closure omitted for an invalid date range', async () => {
@@ -93,7 +93,7 @@ describe('SchedulerGrid draw check', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Draw on 3 June' }))
 
     const dialog = await screen.findByRole('dialog', { name: /new allocation/i })
-    expect(within(dialog).getByLabelText('Start Date')).toHaveValue('2026-06-03')
+    expect(within(dialog).getByLabelText('Start')).toHaveValue('2026-06-03')
     expect(error).toHaveBeenCalledWith(`Scheduler omitted ${corrupt.id}: invalid date range.`)
     error.mockRestore()
   })
@@ -114,7 +114,7 @@ describe('SchedulerGrid draw check', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Draw on 3 June' }))
 
     const dialog = await screen.findByRole('dialog', { name: /new allocation/i })
-    expect(within(dialog).getByLabelText('Start Date')).toHaveValue('2026-06-03')
+    expect(within(dialog).getByLabelText('Start')).toHaveValue('2026-06-03')
     expect(error).toHaveBeenCalledWith(`Scheduler omitted ${corrupt.id}: invalid date range.`)
     error.mockRestore()
   })

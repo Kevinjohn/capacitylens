@@ -40,6 +40,7 @@ export function FormDialog({
   children,
   footer,
   warnOnDirty = true,
+  pinFooter = false,
   dirty,
   onEdit,
 }: {
@@ -52,6 +53,8 @@ export function FormDialog({
   footer?: ReactNode
   /** Disable for confirmation-only dialogs whose inputs are a gate, not savable form data. */
   warnOnDirty?: boolean
+  /** Keeps the form actions visible while only the form body scrolls. */
+  pinFooter?: boolean
   /** Overrides internal edit tracking when the caller derives whether the form has unsaved changes. */
   dirty?: boolean
   /** Called for every form edit, including edits after the form is already dirty. */
@@ -87,7 +90,11 @@ export function FormDialog({
         showCloseButton={false}
         aria-modal="true"
         aria-describedby={description ? descriptionId : undefined}
-        className="max-h-[90dvh] max-w-md grid-cols-[minmax(0,1fr)] gap-0 overflow-y-auto p-0"
+        className={
+          pinFooter
+            ? 'max-h-[90dvh] max-w-md flex flex-col gap-0 overflow-hidden p-0'
+            : 'max-h-[90dvh] max-w-md grid-cols-[minmax(0,1fr)] gap-0 overflow-y-auto p-0'
+        }
         initialFocus={(interactionType) => {
           const popup = popupRef.current
           const active = document.activeElement
@@ -106,7 +113,7 @@ export function FormDialog({
           <DialogTitle className="text-base">{title}</DialogTitle>
           {description && <DialogDescription id={descriptionId}>{description}</DialogDescription>}
         </DialogHeader>
-        <DialogForm onSubmit={onSubmit} markDirty={markDirty} footer={footer}>
+        <DialogForm onSubmit={onSubmit} markDirty={markDirty} footer={footer} pinFooter={pinFooter}>
           {children}
         </DialogForm>
       </DialogContent>
@@ -173,16 +180,19 @@ function DialogForm({
   onSubmit,
   markDirty,
   footer,
+  pinFooter,
   children,
 }: {
   onSubmit: (() => void) | undefined
   markDirty: () => void
   footer: ReactNode | undefined
+  pinFooter: boolean
   children: ReactNode
 }) {
   return (
     <FormDirtyContext.Provider value={markDirty}>
       <form
+        className={pinFooter ? 'flex min-h-0 flex-1 flex-col' : undefined}
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
@@ -197,8 +207,20 @@ function DialogForm({
           if (toggle && !toggle.hasAttribute('data-form-dirty-managed')) markDirty()
         }}
       >
-        <div className="flex min-w-0 flex-col gap-3 p-4">{children}</div>
-        {footer && <DialogFooter className="border-t px-4 py-3">{footer}</DialogFooter>}
+        {pinFooter ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="flex min-w-0 flex-col gap-3 p-4">{children}</div>
+          </div>
+        ) : (
+          <div className="flex min-w-0 flex-col gap-3 p-4">{children}</div>
+        )}
+        {footer && (
+          <DialogFooter
+            className={pinFooter ? 'shrink-0 border-t px-4 py-3' : 'border-t px-4 py-3'}
+          >
+            {footer}
+          </DialogFooter>
+        )}
       </form>
     </FormDirtyContext.Provider>
   )

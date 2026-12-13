@@ -14,7 +14,7 @@ As an Editor, I want quick-create to use the date at the left edge of the visibl
 
 ## Acceptance criteria
 
-- The row **+** seeds the date at the left edge of the visible timeline. Hours and external work start with equal **Start Date** and **End**. Time off starts with equal literal **Start** and **End** and a preselected, changeable resource. Tracked Days and Blocks show **Start Date**, a counted **Days over** and an **Ends {date}** hint. Days also shows **Days of work**. Work quick-create can seed a date that the allocation form refuses on Save.
+- The row **+** seeds the date at the left edge of the visible timeline. Hours and external work start with equal **Start** and **End**. Time off starts with equal literal **Start** and **End** and a preselected, changeable resource. Tracked Days and Blocks show **Start**, a counted **Days over** and an **Ends {date}** hint. Days also shows **Days of work**. Work quick-create can seed a date that the allocation form refuses on Save.
 
 ## User flow
 
@@ -34,8 +34,8 @@ flowchart TD
   Click --> Seed["setDialog supplies selected resource and same start/end date"]
   Seed -->|Time off, tracked row| Off["SchedulerDialog opens TimeOffForm with literal dates"]
   Seed -->|Work| Work["SchedulerDialog opens AllocationDialog"]
-  Work -->|external or Hours| Dates["AllocationScheduleFields shows Start Date and End"]
-  Work -->|tracked Days or Blocks| Counted["AllocationScheduleFields shows Start Date, Days over and the Ends date hint. Days also shows Days of work"]
+  Work -->|external or Hours| Dates["AllocationScheduleFields shows Start and End"]
+  Work -->|tracked Days or Blocks| Counted["AllocationScheduleFields shows Start, Days over and the Ends date hint. Days also shows Days of work"]
 ```
 
 `useVisibleStartDate` uses the geometry and live scroll position when the viewport element exists. With no viewport element it tries the first materialised date. If the selected lookup supplies no date, it uses `ui.originDate`. Time off + is absent for external rows. This flow ends at form initialization. [US-ALL-01](../allocation/US-ALL-01-create.md) and [US-TOF-01](../time-off/US-TOF-01-book-time-off.md) trace persistence and dismissal.

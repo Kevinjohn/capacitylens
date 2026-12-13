@@ -16,6 +16,7 @@ As an Editor, I want overall and discipline utilisation summaries so that I can 
 
 - With Show Total Utilisation on, the Schedule header shows **Utilisation · {span}**, the mean of the per-resource ratios for tracked rows in currently projected groups over the selected window. Rows hidden by group collapse still count. With no tracked rows, the enabled total is 0%.
 - With Show Discipline Utilisation on, an expanded, non-external group with tracked rows shows **{percent}% avg utilisation** for the visible window.
+- When space is tight, the summary stays beside the group name and shows just the percentage or hidden count. The full label remains available to screen readers.
 - Panning or changing **Weeks visible** changes the sample for both figures. Dates with zero availability are excluded from each resource’s ratio. A collapsed group shows its hidden-row count in place of the percentage. Settings offers **Show Discipline Utilisation** while disciplines are enabled; its stored choice can still govern eligible fallback bands.
 
 ## User flow

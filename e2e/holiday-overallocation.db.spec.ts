@@ -76,7 +76,7 @@ test(
 
     await bruceLane.getByTestId('allocation-bar').filter({ hasText: 'Visual Design' }).click()
     const editor = page.getByRole('dialog', { name: 'Edit allocation' })
-    await editor.getByLabel('Start Date').fill('2026-06-10')
+    await editor.getByLabel('Start').fill('2026-06-10')
     await editor.getByLabel(/^End/).fill('2026-06-10')
     await editor.getByRole('button', { name: 'Save' }).click()
     await expect(editor).toBeHidden()
@@ -108,7 +108,7 @@ test(
       create.getByRole('combobox', { name: 'Activity', exact: true }),
       't-wires'
     )
-    await create.getByLabel('Start Date').fill('2026-06-10')
+    await create.getByLabel('Start').fill('2026-06-10')
     await create.getByLabel(/^End/).fill('2026-06-10')
     await selectShadOption(create.getByRole('combobox', { name: 'Repeat' }), 'weekly')
     await create.getByLabel('Repeat until').fill('2026-06-17')
@@ -160,7 +160,7 @@ test(
     // personal weekend; only the three time-off dates are conflicts.
     await bruceLane.getByTestId('allocation-bar').filter({ hasText: 'Visual Design' }).click()
     const editor = page.getByRole('dialog', { name: 'Edit allocation' })
-    await editor.getByLabel('Start Date').fill('2026-06-10')
+    await editor.getByLabel('Start').fill('2026-06-10')
     await editor.getByLabel('Days over').fill('5')
     await editor.getByRole('button', { name: 'Save' }).click()
     await expect(editor).toBeHidden()

@@ -121,7 +121,7 @@ describe('AllocationDialog days mode', () => {
     await chooseOption(user, 'Project', 'Ferris / Lightning')
     await chooseOption(user, 'Activity', 'Wireframes')
 
-    const startDate = screen.getByLabelText('Start Date')
+    const startDate = screen.getByLabelText('Start')
     expect(screen.getByText(/^Ends /)).toBeInTheDocument()
     fireEvent.change(startDate, { target: { value: '20260-11-30' } })
     expect(screen.queryByText(/^Ends /)).not.toBeInTheDocument()

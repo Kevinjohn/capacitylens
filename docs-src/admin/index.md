@@ -37,7 +37,7 @@ the Owner or installation guides.
    work being booked, such as Wireframes or Build; a **Project-specific** one must pick its
    project. [Prepare clients and work](/admin/prepare-work)
 
-4. ![New allocation for Clark Kent dialog with Project, Activity, Start Date, Days of work, Status and Save](../screenshots/steps/admin_new_allocation_dialog.png)
+4. ![New allocation for Clark Kent dialog with Project, Activity, Start, Days of work, Status and Save](../screenshots/steps/admin_new_allocation_dialog.png)
 
    **Book the first work.** Open **Schedule** and drag across some days in a person's row. The
    booking form is called **New allocation**. Choose the project and activity, then select

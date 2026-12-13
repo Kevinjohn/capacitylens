@@ -50,11 +50,12 @@ After release, an eligible change is shown as a faded bar where it is visible in
 
 ### Edit, duplicate or delete a booking
 
-![Edit allocation dialog with dates, activity, Days of work, Status, Note and Delete](../screenshots/flows/using_change_work_2.png)
+![Edit allocation with Hours / day, Delete and Duplicate on the left and Cancel and Save on the right](../screenshots/flows/using_change_work_2.png)
 
 Select the bar to open **Edit allocation**. Change the assignee, project, activity, dates, amount,
 status, task or note, then select **Save**. Select **Duplicate** to copy the booking, or **Delete**
-to remove it. Repeat occurrences can't be duplicated.
+to remove it. Repeat occurrences can’t be duplicated. On a phone, scroll through the fields while
+**Cancel** and **Save** stay visible above the separate **Delete** and **Duplicate** actions.
 
 If another session changes the schedule while the form is open, Save is refused: **The schedule
 changed while you were editing. Close and reopen the form, then re-apply your changes.** This keeps
@@ -149,7 +150,7 @@ When placing or moving work, each scheduled day must fall within the person's [a
 
 ![The New allocation form showing a rejected non-working-day start date and the message that new allocations must begin on a company and personal working day](../screenshots/flows/allocation_non_working_day_rejected.png)
 
-External-party forms use literal **Start Date** and **End** fields. The company working week still applies to placement and gesture calculations where a working pattern is required.
+External-party forms use literal **Start** and **End** fields. The company working week still applies to placement and gesture calculations where a working pattern is required.
 
 ### Repeat a booking
 

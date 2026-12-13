@@ -58,7 +58,7 @@ describe('AllocationDialog edit', () => {
     )
     const user = userEvent.setup()
     renderAsOwner(<AllocationDialog kind="edit" allocationId={allocation.id} onClose={vi.fn()} />)
-    fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2026-06-01' } })
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '2026-06-01' } })
     expect(screen.getByLabelText('End')).toHaveValue('2026-06-02')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 

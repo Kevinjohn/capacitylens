@@ -22,6 +22,7 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 
 - **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled. A dispatched request can still settle.
 - An accepted Save changes this entry only. Start and End are inclusive calendar dates. Working days, other time off and closures leave them as entered. An edit that ends before the current company week can leave the forward list.
+- When both dates form a valid range, the form shows the inclusive calendar-day count beneath them and updates it as the dates change.
 
 ## User flow
 

@@ -92,7 +92,7 @@ describe('AllocationDialog repeat creation', { timeout: 15_000 }, () => {
     const repeatUntil = screen.getByLabelText('Repeat until')
     expect(repeatUntil).toHaveValue('2028-02-29')
 
-    const start = screen.getByLabelText('Start Date')
+    const start = screen.getByLabelText('Start')
     await user.clear(start)
     await user.type(start, '2028-01-10')
     expect(repeatUntil).toHaveValue('2028-03-31')
@@ -114,7 +114,7 @@ describe('AllocationDialog repeat creation', { timeout: 15_000 }, () => {
         onClose={vi.fn()}
       />
     )
-    const start = screen.getByLabelText('Start Date')
+    const start = screen.getByLabelText('Start')
     await user.clear(start)
     await chooseOption(user, 'Repeat', 'Weekly')
     const repeatUntil = screen.getByLabelText('Repeat until')

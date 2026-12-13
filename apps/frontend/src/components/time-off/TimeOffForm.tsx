@@ -21,6 +21,8 @@ import { FieldError } from '@/components/ui/field'
 import { buildTimeOffTypeOptions, resolveResourceDisplayName } from '@/lib/metadata'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { isResourceKindEnabled } from '@/lib/resourceGrouping'
+import { countDaysInclusive } from '@capacitylens/shared/lib/dateMath'
+import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { isExternalResource } from '@capacitylens/shared/types/entities'
 import type { ISODate, TimeOff, TimeOffType } from '@capacitylens/shared/types/entities'
 import { useAccessGrant } from '@/auth/permissionContext'
@@ -215,6 +217,7 @@ export function TimeOffForm({ timeOff, defaults, onClose: close }: TimeOffFormPr
         submit(prepareSave).catch((cause: unknown) => fail(null, resolveErrorMessage(cause)))
       }}
       onEdit={clear}
+      pinFooter
       footer={<FormButtons onCancel={onClose} disabled={pending} />}
     >
       <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
@@ -318,26 +321,49 @@ function TimeOffDateFields({
   errorId: string
   disabled: boolean
 }) {
+  const dayCount =
+    isValidISODate(startDate) && isValidISODate(endDate) && startDate <= endDate
+      ? countDaysInclusive(startDate, endDate)
+      : null
+  const duration =
+    dayCount === null
+      ? null
+      : dayCount === 1
+        ? m.form_time_off_duration_calendar_days_one({ count: dayCount })
+        : m.form_time_off_duration_calendar_days_other({ count: dayCount })
+
   return (
-    <div data-time-off-date-row className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-      <DateField
-        label={m.form_time_off_start_label()}
-        value={startDate}
-        onChange={setStartDate}
-        required
-        invalid={invalid}
-        describedById={errorId}
-        disabled={disabled}
-      />
-      <DateField
-        label={m.form_time_off_end_label()}
-        value={endDate}
-        onChange={setEndDate}
-        required
-        invalid={invalid}
-        describedById={errorId}
-        disabled={disabled}
-      />
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <div data-time-off-date-row className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+        <DateField
+          label={m.form_time_off_start_label()}
+          value={startDate}
+          onChange={setStartDate}
+          required
+          invalid={invalid}
+          describedById={errorId}
+          disabled={disabled}
+        />
+        <DateField
+          label={m.form_time_off_end_label()}
+          value={endDate}
+          onChange={setEndDate}
+          required
+          invalid={invalid}
+          describedById={errorId}
+          disabled={disabled}
+        />
+      </div>
+      {duration && (
+        <p
+          data-time-off-duration
+          data-testid="time-off-duration"
+          aria-live="polite"
+          className="text-xs text-muted-foreground"
+        >
+          {duration}
+        </p>
+      )}
     </div>
   )
 }

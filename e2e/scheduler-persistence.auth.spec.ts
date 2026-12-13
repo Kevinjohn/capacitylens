@@ -142,7 +142,7 @@ async function createAllocation(page: Page, projectId: string, activityId: strin
     dialog.getByRole('combobox', { name: 'Activity', exact: true }),
     activityId
   )
-  await dialog.getByLabel('Start Date').fill('2026-06-01')
+  await dialog.getByLabel('Start').fill('2026-06-01')
   await dialog.getByLabel('Days of work').fill('1')
   await dialog.getByRole('button', { name: 'Save' }).click()
   return page.getByTestId('allocation-bar').filter({ hasText: 'City planning' })
@@ -617,7 +617,7 @@ test('each scheduler gesture is one typed write with Undo and Redo, and reload c
         dialog.getByRole('combobox', { name: 'Activity', exact: true }),
         activityId
       )
-      await dialog.getByLabel('Start Date').fill('2026-06-08')
+      await dialog.getByLabel('Start').fill('2026-06-08')
       await dialog.getByLabel('Days of work').fill('1')
       await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'weekly')
       await dialog.getByLabel('Repeat until').fill('2026-06-22')
@@ -721,7 +721,7 @@ test('a weekly repeat persists all 14 occurrences as one series through one type
         dialog.getByRole('combobox', { name: 'Activity', exact: true }),
         activityId
       )
-      await dialog.getByLabel('Start Date').fill('2026-06-10')
+      await dialog.getByLabel('Start').fill('2026-06-10')
       await dialog.getByLabel('Days of work').fill('1')
       await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'weekly')
       await dialog.getByLabel('Repeat until').fill('2026-09-10')
