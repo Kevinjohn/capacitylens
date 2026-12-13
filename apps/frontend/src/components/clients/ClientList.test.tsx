@@ -206,7 +206,7 @@ describe('ClientList archive flow', () => {
     expect(useStore.getState().data.phases).toHaveLength(1)
     expect(useStore.getState().data.activities).toHaveLength(1)
     expect(screen.queryByTestId('client-row')).not.toBeInTheDocument()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     expect(
       within(await screen.findByTestId('archived-clients-section')).getByText('Ferris')
     ).toBeInTheDocument()
@@ -266,7 +266,7 @@ describe('ClientList archive flow', () => {
       </QueryClientProvider>
     )
     expect(screen.queryByTestId('client-row')).not.toBeInTheDocument()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Archived' }))
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Archived' }))
     const archive = within(await screen.findByTestId('archived-clients-section'))
     expect(archive.getByText('Ferris')).toBeInTheDocument()
     expect(archive.queryByRole('button', { name: /Edit|Anonymise/ })).not.toBeInTheDocument()
@@ -311,7 +311,7 @@ describe('ClientList archive flow', () => {
       upserts: [{ entity: 'clients', row: { ...client, archivedAt: null } }],
       removed: [],
     }))
-    await user.click(await screen.findByRole('button', { name: 'Archived' }))
+    await user.click(await screen.findByRole('tab', { name: 'Archived' }))
     await user.click(screen.getByRole('button', { name: 'Restore Ferris' }))
 
     expect(useStore.getState().data.clients[0]).toHaveProperty('archivedAt', null)
