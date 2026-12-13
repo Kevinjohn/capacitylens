@@ -125,6 +125,9 @@ Placeholders are off by default; an Editor, Admin or Owner turns on **Show place
 **Company features** in [Settings](/using/settings#placeholders-and-external-resources).
 Then select **Add placeholder** in the **Placeholders** section.
 
+Canceling Add keeps the selected Resources group. After adding someone or changing their engagement from a selected group, Resources
+shows their destination group. Starting from **All** keeps **All** selected.
+
 The name is optional (it shows by its role instead), but a placeholder must be bound to a project.
 Placeholders carry a "placeholder" badge and hatched styling on Schedule. They have no personal
 working pattern, so they follow the company's working days.

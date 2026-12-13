@@ -153,6 +153,12 @@ describe('SettingsView — grouped information architecture', () => {
     expect(screen.queryByTestId('build-stamp')).not.toBeInTheDocument()
     expect(screen.queryByTestId('send-feedback')).not.toBeInTheDocument()
     expect(within(support).getByText(/Editors and higher can rename the company/)).toBeVisible()
+    expect(
+      within(support).getByText('Company data; available actions depend on your role.')
+    ).toBeVisible()
+    expect(
+      within(support).queryByText('Company data — available actions depend on your access.')
+    ).not.toBeInTheDocument()
     expect(within(support).queryByRole('heading', { name: 'Diagnostics' })).not.toBeInTheDocument()
   })
 

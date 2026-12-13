@@ -590,7 +590,10 @@ describe('SchedulerToolbar Clear filter presentation', () => {
 
     expect(screen.getByTestId('active-filter-summary')).toHaveTextContent('Client · Acme +2')
     expect(screen.queryByLabelText('Search people')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Clear Filters' }))
+    const clear = screen.getByRole('button', { name: m.scheduler_clear() })
+    expect(clear).toHaveAttribute('data-variant', 'outline')
+    expect(clear.querySelector('svg')).toBeNull()
+    await user.click(clear)
 
     expect(useStore.getState().ui.filters).toEqual(buildEmptyFilters())
     expect(screen.queryByTestId('active-filter-summary')).not.toBeInTheDocument()
@@ -601,7 +604,7 @@ describe('SchedulerToolbar Clear filter presentation', () => {
     { activityId: 'activity-1' },
     { activityKind: 'internal' },
   ] as const)(
-    'resets the work lens and view filters when Clear Filters is clicked (%o)',
+    'resets the work lens and view filters when Clear filters is clicked (%o)',
     async (lens) => {
       const user = userEvent.setup()
       useStore.getState().setFilters({
@@ -614,7 +617,9 @@ describe('SchedulerToolbar Clear filter presentation', () => {
       render(<SchedulerToolbar />)
       showFilters()
 
-      const clear = screen.getByRole('button', { name: 'Clear Filters' })
+      const clear = screen.getByRole('button', { name: m.scheduler_clear() })
+      expect(clear).toHaveAttribute('data-variant', 'outline')
+      expect(clear.querySelector('svg')).toBeNull()
       await user.click(clear)
 
       expect(useStore.getState().ui.filters).toEqual(buildEmptyFilters())
@@ -635,7 +640,7 @@ describe('SchedulerToolbar Clear filter concurrency', () => {
 
     await user.type(screen.getByLabelText('Search people'), 'jo')
 
-    await user.click(screen.getByRole('button', { name: 'Clear Filters' }))
+    await user.click(screen.getByRole('button', { name: m.scheduler_clear() }))
 
     await new Promise((r) => setTimeout(r, 250))
     expect(useStore.getState().ui.filters.search).toBe('')

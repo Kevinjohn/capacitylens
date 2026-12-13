@@ -31,9 +31,9 @@ const buildKindOptions = (): { value: ActivityKind; label: string }[] => {
   return ACTIVITY_KIND_ORDER.map((value) => ({ value, label: labels[value] }))
 }
 
-function useActivityFields(activity?: Activity) {
+function useActivityFields(activity?: Activity, initialKind: ActivityKind = 'project') {
   const [name, setName] = useState(activity?.name ?? '')
-  const [kind, setKind] = useState<ActivityKind>(activity?.kind ?? 'project')
+  const [kind, setKind] = useState<ActivityKind>(activity?.kind ?? initialKind)
   const [projectId, setProjectId] = useState(activity?.projectId ?? '')
   const [phaseId, setPhaseId] = useState(activity?.phaseId ?? '')
   const changeKind = (next: ActivityKind) => {
@@ -130,16 +130,22 @@ function useProjectOptions(activity?: Activity) {
 /** Creates or edits an activity and closes after save or cancel. Only project activities carry project and phase attribution. */
 export function ActivityForm({
   activity,
+  initialKind = 'project',
+  onSaved,
   onClose: close,
 }: {
   activity?: Activity
+  initialKind?: ActivityKind
+  onSaved?: (kind: ActivityKind) => void
   onClose: () => void
 }) {
   const onClose = useFormLifetimeClose(close)
   const add = useStore((state) => state.addActivity)
   const update = useStore((state) => state.updateActivity)
-  const { name, setName, kind, projectId, phaseId, changeKind, changeProject } =
-    useActivityFields(activity)
+  const { name, setName, kind, projectId, phaseId, changeKind, changeProject } = useActivityFields(
+    activity,
+    initialKind
+  )
   const { error, errorField, errorId, fail } = useFieldError()
   const projectOptions = useProjectOptions(activity)
   const activities = useStore((state) => state.data.activities)
@@ -148,7 +154,10 @@ export function ActivityForm({
     rows: activities,
     staleMessage: m.form_activity_err_changed,
     fail,
-    onSaved: onClose,
+    onSaved: () => {
+      onSaved?.(kind)
+      onClose()
+    },
   })
 
   const prepareSave = () => {

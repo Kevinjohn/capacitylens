@@ -11,7 +11,7 @@ next: false
 
 ## Why can't I find my name?
 
-On [Schedule](/using/read-the-schedule), select **Show filters**, then **Clear Filters**, and
+On [Schedule](/using/read-the-schedule), select **Show filters**, then **Clear filters**, and
 search for your name.
 
 Still missing? Ask your Admin to add you in [Resources](/using/resources); an invitation alone

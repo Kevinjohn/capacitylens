@@ -7,10 +7,15 @@ import { Input } from '@/components/ui/input'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { authApi } from './authApi'
 
+type ForgotPasswordProps = {
+  email: string
+  onEmailChange: (email: string) => void
+  onBackToSignIn: () => void
+}
+
 /** Optional self-service recovery; success never reveals whether an address is registered. */
-export function ForgotPassword() {
-  const [phase, setPhase] = useState<'closed' | 'form' | 'sent'>('closed')
-  const [email, setEmail] = useState('')
+export function ForgotPassword({ email, onEmailChange, onBackToSignIn }: ForgotPasswordProps) {
+  const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const emailId = useId()
@@ -26,7 +31,7 @@ export function ForgotPassword() {
     setError(null)
     try {
       const response = await authApi.requestPasswordReset(normalizedEmail)
-      if (!response.error) setPhase('sent')
+      if (!response.error) setSent(true)
       else setError(m.sign_in_reset_request_failed())
     } catch {
       // Surface a transport failure inline so password recovery remains retryable without reporting whether the address exists.
@@ -35,24 +40,16 @@ export function ForgotPassword() {
       setBusy(false)
     }
   }
-  if (phase === 'sent') {
+  if (sent) {
     return (
-      <p className="mt-3 text-sm" role="status" data-testid="forgot-password-confirmation">
-        {m.sign_in_reset_confirmation()}
-      </p>
-    )
-  }
-  if (phase === 'closed') {
-    return (
-      <Button
-        className="mt-3"
-        variant="link"
-        type="button"
-        data-testid="forgot-password"
-        onClick={() => setPhase('form')}
-      >
-        {m.sign_in_forgot_password()}
-      </Button>
+      <div className="mt-3 flex flex-col items-start gap-3">
+        <p className="text-sm" role="status" data-testid="forgot-password-confirmation">
+          {m.sign_in_reset_confirmation()}
+        </p>
+        <Button type="button" variant="link" className="h-auto p-0" onClick={onBackToSignIn}>
+          {m.sign_in_back_to_sign_in()}
+        </Button>
+      </div>
     )
   }
   return (
@@ -64,9 +61,10 @@ export function ForgotPassword() {
           data-testid="forgot-password-email"
           type="email"
           autoComplete="email"
+          autoFocus
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => onEmailChange(event.target.value)}
           aria-describedby={error ? errorId : undefined}
         />
       </Field>
@@ -77,6 +75,9 @@ export function ForgotPassword() {
       )}
       <Button type="submit" data-testid="forgot-password-submit" disabled={busy}>
         {m.sign_in_send_reset_link()}
+      </Button>
+      <Button type="button" variant="link" className="self-start" onClick={onBackToSignIn}>
+        {m.sign_in_back_to_sign_in()}
       </Button>
     </form>
   )

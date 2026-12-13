@@ -13,7 +13,7 @@ export function useDiagnosticsViewModel() {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const scope = useQueryScope()
   // One observation per view: the cache keeps nothing once the view closes.
-  const { data: observation = EMPTY_OBSERVATION } = useQuery<ServerObservation>(
+  const { data: observation = EMPTY_OBSERVATION, isPending } = useQuery<ServerObservation>(
     scopedRouteQuery(
       api.api.diagnostics.show.queryOptions(),
       scope,
@@ -52,5 +52,5 @@ export function useDiagnosticsViewModel() {
       setCopyState('failed')
     }
   }
-  return { report, copyState, copyReport }
+  return { report, copyState, copyReport, loading: isPending }
 }

@@ -10,6 +10,8 @@ As an Editor, I want to edit an activity name, kind or project so that its catal
 
 ## Acceptance criteria
 
+- After a successful kind change from a selected group, Activities shows the new group. **All** stays selected when editing from **All**.
+
 | Field   | Control          | Required/default/conditions                                                                                                                                                                                                                                                |
 | ------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Name    | Text field       | Required; current value prefilled; at least 2 letters or digits; up to 100 characters after normalization                                                                                                                                                                  |
@@ -76,7 +78,7 @@ flowchart TD
 
 **Code references:**
 
-- [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L228)
+- [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L281)
 - [ActivityForm](../../apps/frontend/src/components/activities/ActivityForm.tsx#L131)
 - [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [FormButtons](../../apps/frontend/src/components/common/FormButtons.tsx#L17)

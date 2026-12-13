@@ -15,8 +15,8 @@ As a company member, I want to show or hide the filter row so that I can keep th
 ## Acceptance criteria
 
 - **Show filters** opens the filter row and changes to **Hide filters**; hiding it removes those controls from view and keeps the current filters. A search that was already pending can still take effect.
-- When the row is hidden and a filter applies, the toolbar shows the first selection, a count of additional filters and **Clear Filters**. Clearing restores unfiltered results without expanding the row.
-- The expanded row contains **Search people…**, the discipline, client, project and activity filters that apply, **Tentative**, the Work / Time off draw mode for Editors and above, **Show unallocated** while a client, project or activity filter is set, and **Clear Filters**.
+- When the row is hidden and a filter applies, the toolbar shows the first selection, a count of additional filters and **Clear filters**. Clearing restores unfiltered results without expanding the row.
+- The expanded row contains **Search people…**, the discipline, client, project and activity filters that apply, **Tentative**, the Work / Time off draw mode for Editors and above, **Show unallocated** while a client, project or activity filter is set, and **Clear filters**.
 
 ## User flow
 
@@ -28,7 +28,7 @@ flowchart TD
   N1 --> N2
   N2 --> N3
   N3 -->|Active selection| SUMMARY["Review the selection and extra filter count"]
-  SUMMARY -->|Clear Filters| ALL["Return to unfiltered rows"]
+  SUMMARY -->|Clear filters| ALL["Return to unfiltered rows"]
 ```
 
 ## Code flow
@@ -47,4 +47,4 @@ flowchart TD
 
 These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The row toggle changes component state only. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity. Discipline and activity controls depend on settings or active options and retained selections. Show unallocated requires a work lens.
 
-**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L100) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L23) · [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L72) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L109) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L150) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L127)
+**Code references:** [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L53) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L23) · [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L72) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L148) · [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L189) · [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L127)

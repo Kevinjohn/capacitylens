@@ -1,4 +1,5 @@
 import { test, expect } from './dbFixtures'
+import { holdRequestsUntilReleased } from './failRequestsUntilReleased'
 import { waitForAppLanding, freezeBrowserDate, openApp, setTheme } from './browserTestKit'
 
 // Covers route navigation and theme switching. Database resilience specs exercise load failures and recovery.
@@ -368,4 +369,26 @@ test.describe('single-company reload entry', { tag: '@engine' }, () => {
     await expect(page.getByRole('heading', { name: 'Choose a company' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /Switch company/i })).toHaveCount(0)
   })
+})
+
+test('diagnostics waits for the server before copying the displayed report', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+  const gate = await holdRequestsUntilReleased(page, '**/api/v1/diagnostics')
+  const copy = page.getByTestId('copy-diagnostics')
+  const report = page.getByTestId('diagnostics-report-text')
+  try {
+    await openApp(page, '/diagnostics')
+    await expect.poll(gate.held).toBe(1)
+    await expect(copy).toBeDisabled()
+    await expect(page.getByRole('main')).not.toContainText('Server connectivity: unavailable')
+  } finally {
+    await gate.release()
+  }
+  await expect(report).toContainText('Server connectivity: ok')
+  await copy.click()
+  await expect(page.getByText('Diagnostics copied.', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await report.innerText())
 })

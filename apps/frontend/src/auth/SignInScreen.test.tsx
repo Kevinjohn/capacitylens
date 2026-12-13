@@ -123,6 +123,19 @@ describe('SignInScreen — per-control error cues (WCAG 3.3.1)', () => {
     expect(screen.queryByText('Invalid email or password.')).not.toBeInTheDocument()
   })
 
+  it('returns to sign-in if open sign-up becomes unavailable while active', () => {
+    const onSignedIn = vi.fn()
+    const { rerender } = render(<SignInScreen allowOpenSignUp onSignedIn={onSignedIn} />)
+    fireEvent.click(screen.getByTestId('sign-up-mode'))
+    expect(screen.getByRole('heading', { name: m.sign_up_heading() })).toBeVisible()
+
+    rerender(<SignInScreen onSignedIn={onSignedIn} />)
+
+    expect(screen.getByLabelText('Email')).toBeVisible()
+    expect(screen.getByLabelText('Password')).toBeVisible()
+    expect(screen.getByRole('button', { name: m.sign_in_button() })).toBeVisible()
+  })
+
   it('normalizes a pasted sign-in email before authenticating', async () => {
     signInEmail.mockResolvedValue({ data: {}, error: null })
     render(<SignInScreen onSignedIn={vi.fn()} />)

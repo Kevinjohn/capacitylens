@@ -97,6 +97,9 @@ keeps their heading on both. Above 10 entries a search field filters them by the
 
 ## Plan a company closure
 
+With more than 10 upcoming or current closures, use **Search Company closures** to find one
+by name. Each page shows up to 25 closures. Searching returns you to the first page.
+
 Under **Company closures**, select **Add closure**. Enter a name and the start and end dates. Dates
 are inclusive and literal: a span through a weekend covers Saturday and Sunday.
 

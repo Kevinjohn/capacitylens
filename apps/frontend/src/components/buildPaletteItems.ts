@@ -48,7 +48,16 @@ function filterPaletteItems({
   showAllWithoutQuery = false,
 }: FilterPaletteItemsOptions): PaletteItem[] {
   if (!query) return showAllWithoutQuery ? items : items.slice(0, SECTION_LIMIT)
-  return filterFuzzy(items, query, (item) => item.label).slice(0, SECTION_LIMIT)
+
+  const directMatches = filterFuzzy(items, query, (item) => item.label)
+  const directMatchIds = new Set(directMatches.map((item) => item.id))
+  const contextMatches = filterFuzzy(
+    items.filter((item) => item.sublabel),
+    query,
+    (item) => item.sublabel ?? ''
+  ).filter((item) => !directMatchIds.has(item.id))
+
+  return [...directMatches, ...contextMatches].slice(0, SECTION_LIMIT)
 }
 
 function buildActionItems({
@@ -197,8 +206,8 @@ export function buildPaletteItems(input: BuildPaletteItemsInput): PaletteItem[] 
     actions,
     pages,
     filterPaletteItems({ items: buildResourceItems(input), query }),
-    filterPaletteItems({ items: buildProjectItems(input), query }),
     filterPaletteItems({ items: buildClientItems(input), query }),
+    filterPaletteItems({ items: buildProjectItems(input), query }),
     filterPaletteItems({ items: buildActivityItems(input), query }),
   ].flat()
 }

@@ -24,9 +24,19 @@ import type { ResourceFormState } from './useResourceFormState'
 import { useResourceSubmit } from './useResourceSubmit'
 import type { ResourceSubmitDraft } from './useResourceSubmit'
 import { ResourceAvailabilityFields } from './ResourceAvailabilityFields'
-import type { Discipline, Resource, ResourceKind } from '@capacitylens/shared/types/entities'
+import type {
+  Discipline,
+  Resource,
+  ResourceEngagement,
+  ResourceKind,
+} from '@capacitylens/shared/types/entities'
 
-type ResourceFormProps = { resource?: Resource; kind?: ResourceKind; onClose: () => void }
+type ResourceFormProps = {
+  resource?: Resource
+  kind?: ResourceKind
+  onClose: () => void
+  onPersonSaved?: (engagement: ResourceEngagement) => void
+}
 type ResolveFormTitleOptions = { resource: Resource | undefined; isPlaceholder: boolean }
 function resolveFormTitle({ resource, isPlaceholder }: ResolveFormTitleOptions) {
   if (resource) {
@@ -196,7 +206,12 @@ function buildResourceSubmitDraft(form: ResourceFormState): ResourceSubmitDraft 
 }
 
 /** Add or edit a person or placeholder while preserving kind-specific capacity semantics. */
-export function ResourceForm({ resource, kind: kindProp, onClose }: ResourceFormProps) {
+export function ResourceForm({
+  resource,
+  kind: kindProp,
+  onClose,
+  onPersonSaved,
+}: ResourceFormProps) {
   const add = useStore((state) => state.addResource)
   const update = useStore((state) => state.updateResource)
   const data = useActiveScopedData()
@@ -232,7 +247,10 @@ export function ResourceForm({ resource, kind: kindProp, onClose }: ResourceForm
     draft,
     resources,
     fail,
-    onClose,
+    onClose: () => {
+      if (isPerson) onPersonSaved?.(form.engagement)
+      onClose()
+    },
     add,
     update,
     readActiveCompanyId: () => useStore.getState().activeCompanyId,
@@ -262,6 +280,7 @@ export function ResourceForm({ resource, kind: kindProp, onClose }: ResourceForm
         title={resolveFormTitle({ resource, isPlaceholder })}
         onClose={onClose}
         onSubmit={handleSubmit}
+        pinFooter
         footer={<FormButtons onCancel={onClose} disabled={submitting} />}
       >
         <ResourceFormBody

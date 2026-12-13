@@ -75,7 +75,8 @@ everywhere, including the browser you used. Sign in again with the new password.
 A password needs 8 to 128 characters. CapacityLens refuses a commonly used password, and one that
 contains your email address or the product name.
 
-Select **Forgot password?** when it appears on the sign-in page. If the control is unavailable or
+Select **Forgot password?** when it appears on the sign-in page. Check the email address, then choose
+**Email reset link**. **Back to sign in** returns you to the password form. If recovery is unavailable or
 the email does not arrive, contact the installer. The installer’s
 [stopped-server recovery command](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password)
 applies to an eligible sole Owner.

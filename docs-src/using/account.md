@@ -90,7 +90,9 @@ ownership there, then delete.
 
 ## If you can't sign in
 
-Select **Forgot password?** when it appears on the sign-in page and open the emailed link. If the
+Select **Forgot password?** when it appears on the sign-in page. The recovery form replaces the
+sign-in form, carries over and focuses the email address, and offers **Back to sign in**. Submit
+**Email reset link**; the confirmation does not reveal whether the address has an account. If the
 control is unavailable or the email does not arrive, ask your installer. Resetting your password
 ends your existing sessions on every browser and device. If the reset confirms a previously
 unconfirmed address, CapacityLens also applies its admission and membership rules to any waiting

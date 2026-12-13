@@ -5,7 +5,13 @@ import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { archiveRecovery } from '@capacitylens/shared/domain/lifecycle'
 import { requireCreated } from '@/test/requireCreated'
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
-import { render as renderTestingLibrary, screen, within } from '@testing-library/react'
+import {
+  waitFor,
+  fireEvent,
+  render as renderTestingLibrary,
+  screen,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { ResourceList } from './ResourceList'
@@ -27,7 +33,13 @@ import { queuePlanningPatch } from '@/test/planning/queuePlanningPatch'
 import { permissionValue } from '@/test/permissionGrants'
 import { readFetchCalls } from '@/test/fetchRequests'
 
-function TestProviders({ children }: { children: ReactNode }) {
+function TestProviders({
+  children,
+  initialEntry = '/',
+}: {
+  children: ReactNode
+  initialEntry?: string
+}) {
   const [cache] = useState(() => new QueryClient())
   return (
     <QueryClientProvider client={cache}>
@@ -39,15 +51,19 @@ function TestProviders({ children }: { children: ReactNode }) {
         }}
       >
         <OwnerPermissions>
-          <MemoryRouter>{children}</MemoryRouter>
+          <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
         </OwnerPermissions>
       </AuthContext.Provider>
     </QueryClientProvider>
   )
 }
 
-const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
-  renderTestingLibrary(ui, { wrapper: TestProviders })
+const render = (ui: Parameters<typeof renderTestingLibrary>[0], initialEntry = '/') =>
+  renderTestingLibrary(ui, {
+    wrapper: ({ children }) => (
+      <TestProviders initialEntry={initialEntry}>{children}</TestProviders>
+    ),
+  })
 
 function mockInactiveRead() {
   vi.stubGlobal(
@@ -101,6 +117,76 @@ const freelancerDraft = (name: string) => ({
 })
 
 describe('ResourceList display', () => {
+  it('reveals Supplementary when the first Supplementary person creates the split', async () => {
+    const user = userEvent.setup()
+    await useStore.getState().addResource(personDraft('Bruce Wayne'))
+    render(<ResourceList />, '/resources#people-resources')
+
+    await user.click(screen.getByRole('button', { name: 'Add resource' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add resource' })
+    await user.type(within(dialog).getByLabelText('Name'), 'Barry Allen')
+    const engagement = within(dialog).getByRole('radiogroup', { name: 'Engagement' })
+    await user.click(within(engagement).getByRole('radio', { name: 'Supplementary' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Supplementary' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    )
+    expect(screen.getByText('Barry Allen')).toBeVisible()
+  })
+
+  it('reveals External after a successful external-party creation', async () => {
+    const user = userEvent.setup()
+    await setExternalEnabled({ on: true })
+    render(<ResourceList />, '/resources#external-heading')
+
+    await user.click(screen.getByRole('button', { name: 'Add external party' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add external party' })
+    await user.type(within(dialog).getByLabelText('Company'), 'Ferris Air')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('tab', { name: 'External' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('Ferris Air')).toBeVisible()
+  })
+
+  it('keeps the Placeholders group on cancel and reveals it after a placeholder is saved', async () => {
+    const user = userEvent.setup()
+    const client = await requireCreated(
+      useStore.getState().addClient({ name: 'Ferris', color: '#2d75da' })
+    )
+    await requireCreated(
+      useStore.getState().addProject({ name: 'Lightning', clientId: client.id, color: '#76a5e7' })
+    )
+    render(<ResourceList />)
+
+    await user.click(screen.getByRole('tab', { name: 'Placeholders' }))
+    await user.click(screen.getByRole('button', { name: 'Add placeholder' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add placeholder' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('tab', { name: 'Placeholders' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Add placeholder' }))
+    const reopened = screen.getByRole('dialog', { name: 'Add placeholder' })
+    await user.type(within(reopened).getByLabelText('Job title'), 'Design lead')
+    fireEvent.keyDown(within(reopened).getByLabelText('Bound project'), { key: 'ArrowDown' })
+    await user.click(screen.getByRole('option', { name: 'Ferris / Lightning' }))
+    await user.click(within(reopened).getByRole('button', { name: 'Save' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Placeholders' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    expect(screen.getByText('Design lead')).toBeVisible()
+  })
+
   it('does not direct resource management to Team & access', () => {
     render(
       <PermissionContext.Provider value={permissionValue('owner', 'resolved')}>

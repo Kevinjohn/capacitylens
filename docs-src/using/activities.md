@@ -28,7 +28,10 @@ Your own assignments are in your [work list on Schedule](/using/read-the-schedul
 
 ## Choose where an activity can be used
 
-Select **Add activity** beside the page heading and choose its kind.
+Select **Add activity** beside the page heading and choose its kind. When one kind group is
+selected, the form starts with that kind. **Cancel** or Escape keeps the selected group. After a
+successful add or change of kind from a selected group, Activities shows the destination group. Starting from
+**All** keeps **All** selected.
 
 ![The Add activity form with Internal, All projects and Project-specific choices](../screenshots/flows/activity_form.png)
 

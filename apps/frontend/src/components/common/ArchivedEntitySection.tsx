@@ -362,7 +362,10 @@ function ArchiveRecoverySection({ entity, children, onAdd, ...page }: ArchivedEn
   const add =
     onAdd &&
     (() => {
-      changeView('active')
+      setView('active')
+      if (hash.startsWith('#archived-') || hash.startsWith('#archive-group-')) {
+        void navigate({ search, hash: '' }, { replace: true })
+      }
       onAdd()
     })
 

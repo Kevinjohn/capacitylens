@@ -12,6 +12,7 @@ As a company member, I want to review current and upcoming company closures so t
 
 - The **Company closures** section shows each eligible closure’s name and inclusive date range, ordered by Start date, End date, then ID.
 - A closure remains visible while its End date is on or after the start of the current company week. Older closures stay recorded and are absent from this forward list.
+- Above 10 closures, **Search Company closures** filters by name across all pages. A search resets to page one. Show 25 closures per page and hide page controls when one page is enough. Removing the last closure on a page returns to the previous page.
 - With no eligible closures, the section shows **No company closures planned.**
 - The list is readable to every planning reader. **Add closure**, Edit and Delete appear only for planning writers.
 
@@ -41,7 +42,8 @@ flowchart TD
   Data --> Week["CompanyClosureSection derives company week start from Today and company week-start setting"]
   Week --> Project["buildClosureList keeps endDate >= weekStart; sorts by startDate, endDate and id"]
   Project -->|empty| Empty["Render No company closures planned."]
-  Project -->|rows| Render["Render closure name and formatted inclusive date range"]
+  Project -->|rows| PageRows["Filter closure names and page the ordered results"]
+  PageRows --> Render["Render closure name and formatted inclusive date range"]
   Page --> Add["AddButton uses planning write access for Add closure"]
   Render --> Actions["EntityRows exposes write actions only to planning writers"]
 ```
@@ -52,7 +54,7 @@ The section renders the current role-projected planning data; it does not fetch 
 
 - [router.tsx](../../apps/frontend/src/router.tsx#L183)
 - [CompanyDateRoute](../../apps/frontend/src/router.tsx#L96)
-- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L48)
+- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L57)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
 - [useActiveScopedData](../../apps/frontend/src/store/useScopedData.ts)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

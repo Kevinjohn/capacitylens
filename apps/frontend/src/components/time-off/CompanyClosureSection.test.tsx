@@ -37,6 +37,37 @@ describe('CompanyClosureSection', () => {
     expect(screen.queryByRole('button', { name: 'Add a closure' })).not.toBeInTheDocument()
   })
 
+  it('searches all upcoming closures and returns to the previous page after deletion', async () => {
+    const user = userEvent.setup()
+    for (let day = 1; day <= 26; day++) {
+      const date = '2026-07-' + String(day).padStart(2, '0')
+      await requireCreated(
+        useStore.getState().addClosure({
+          name: day === 26 ? 'Summer break' : 'Studio day ' + day,
+          startDate: date,
+          endDate: date,
+        })
+      )
+    }
+    render(<CompanyClosureSection />)
+    const rows = () => screen.getAllByTestId('company-closure-row')
+    const search = screen.getByRole('searchbox', { name: 'Search Company closures' })
+    expect(rows()).toHaveLength(25)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(rows()).toHaveLength(1)
+    await user.type(search, 'STUDIO')
+    expect(rows()).toHaveLength(25)
+    await user.clear(search)
+    expect(rows()[0]).toHaveTextContent('Studio day 1')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: /Delete Summer break closure/ }))
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' })
+    )
+    expect(rows()).toHaveLength(25)
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+  })
+
   it('shows the required name and complete inclusive date span', async () => {
     await useStore.getState().addClosure({
       name: 'Summer shutdown',

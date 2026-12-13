@@ -49,7 +49,6 @@ function SettingsImportSection({ open }: { open: boolean }) {
       id={importSectionId}
       title={m.settings_data_heading()}
       help={m.settings_data_description()}
-      description={m.settings_company_data_scope()}
       collapsible
       defaultOpen={open}
     >

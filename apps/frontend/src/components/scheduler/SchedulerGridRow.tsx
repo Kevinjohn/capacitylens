@@ -186,7 +186,7 @@ export function SchedulerGridRow(props: SchedulerGridRowProps) {
       data-testid="scheduler-row"
       data-dimmed={dimmed || undefined}
       title={dimmed ? m.scheduler_row_dimmed_title() : undefined}
-      className={`flex border-b border-line-soft bg-scheduler-canvas ${dimmed ? 'opacity-45' : ''}`}
+      className={`flex border-b border-line-soft bg-scheduler-canvas ${dimmed ? 'grayscale' : ''}`}
       style={{ height: rowHeight }}
     >
       <SchedulerGridRowHeader

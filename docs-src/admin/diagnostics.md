@@ -16,7 +16,7 @@ command palette. Editors and Viewers who visit `/diagnostics` return to the sche
 
 ![Diagnostics with observed server checks and the fixed Support report above Copy diagnostics](../screenshots/flows/diagnostics.jpg)
 
-1. Open **Diagnostics**.
+1. Open **Diagnostics** and wait for the server check to finish. Copy is disabled while it is checking.
 2. Select **Copy diagnostics**. A message confirms the copy, or says the browser blocked the
    clipboard.
 3. Paste the report into your request.
@@ -28,7 +28,7 @@ The page shows exactly the text that is copied:
   recorded in the newest backup bundle, as observed when the page opened (**Observed at**);
 - the browser's viewport, time zone and language. The user-agent field is always **Unknown**.
 
-A value the page cannot read shows **Unknown** or **unavailable**. The newest backup time is
+A failed server check shows **unavailable** once the observation settles. Other values the page cannot read show **Unknown** or **unavailable**. The newest backup time is
 **Unknown** when it cannot be read or no backup is found. This recorded time does not establish that
 a backup completed successfully, is intact or can be restored. If the build provides a revision or feedback address,
 **Build details** shows it and may include a **Send feedback** link.

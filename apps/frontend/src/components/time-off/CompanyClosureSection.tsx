@@ -10,6 +10,8 @@ import { resolveWeekStart } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useStore } from '@/store/useStore'
 import { AddButton, EmptyState } from '@/components/common/ui'
+import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
+import { useClientPagedList } from '@/components/common/useClientPagedList'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
 import { ItemDescription, ItemTitle } from '@/components/ui/item'
@@ -66,6 +68,8 @@ export function CompanyClosureSection() {
     [currentWeekStart, data.closures]
   )
 
+  const list = useClientPagedList(closures, (closure) => closure.name)
+
   return (
     <section aria-labelledby="company-closures-heading" data-testid="company-closures-section">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -82,7 +86,9 @@ export function CompanyClosureSection() {
           </EmptyState>
         </div>
       ) : (
-        <ClosureItems closures={closures} onEdit={edit} onDelete={confirm} />
+        <ClientPagedListContent list={list} name={m.list_closures_title()}>
+          {(rows) => <ClosureItems closures={rows} onEdit={edit} onDelete={confirm} />}
+        </ClientPagedListContent>
       )}
 
       {dialog.kind === 'creating' && <ClosureForm onClose={close} />}

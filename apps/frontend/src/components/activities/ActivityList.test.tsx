@@ -10,6 +10,7 @@ import {
   fireEvent,
   render as renderTestingLibrary,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -33,7 +34,13 @@ import type { ReactNode } from 'react'
 import { archiveForTest } from '@/test/fixtures'
 import { queuePlanningPatch } from '@/test/planning/queuePlanningPatch'
 
-function TestProviders({ children }: { children: ReactNode }) {
+function TestProviders({
+  children,
+  initialEntry = '/',
+}: {
+  children: ReactNode
+  initialEntry?: string
+}) {
   const [cache] = useState(() => new QueryClient())
   return (
     <QueryClientProvider client={cache}>
@@ -45,15 +52,19 @@ function TestProviders({ children }: { children: ReactNode }) {
         }}
       >
         <OwnerPermissions>
-          <MemoryRouter>{children}</MemoryRouter>
+          <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
         </OwnerPermissions>
       </AuthContext.Provider>
     </QueryClientProvider>
   )
 }
 
-const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
-  renderTestingLibrary(ui, { wrapper: TestProviders })
+const render = (ui: Parameters<typeof renderTestingLibrary>[0], initialEntry = '/') =>
+  renderTestingLibrary(ui, {
+    wrapper: ({ children }) => (
+      <TestProviders initialEntry={initialEntry}>{children}</TestProviders>
+    ),
+  })
 
 function mockInactiveRead() {
   vi.stubGlobal(
@@ -112,6 +123,51 @@ describe('ActivityList', () => {
     expect(within(dialog).getByLabelText('Project')).toBeInTheDocument()
   })
 
+  it('keeps the selected group on cancel and reveals the saved activity kind', async () => {
+    const user = userEvent.setup()
+    render(<ActivityList />, '/activities#activities-internal')
+
+    await user.click(screen.getByRole('button', { name: 'Add activity' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add activity' })
+    expect(within(dialog).getByRole('radio', { name: 'Internal' })).toBeChecked()
+    expect(within(dialog).queryByLabelText('Project')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Internal activities' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    expect(screen.getByRole('tab', { name: 'Project-specific activities' })).toHaveAttribute(
+      'aria-selected',
+      'false'
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Add activity' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Internal activities' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Add activity' }))
+    const reopened = screen.getByRole('dialog', { name: 'Add activity' })
+    await user.type(within(reopened).getByLabelText('Name'), 'Internal guide')
+    await user.click(within(reopened).getByRole('radio', { name: 'All projects' }))
+    await user.click(within(reopened).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'All-projects activities' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    )
+    expect(
+      within(screen.getByTestId('cross-project-activities')).getByTestId('activity-row')
+    ).toHaveTextContent('Internal guide')
+  })
+
   it('focuses the activity selected by a command-palette deep link', async () => {
     const client = await requireCreated(
       useStore.getState().addClient({ name: 'Ferris', color: '#2d75da' })
@@ -164,6 +220,7 @@ describe('ActivityList', () => {
     expect(screen.getByRole('heading', { name: 'Internal activities' })).toBeInTheDocument()
     const row = within(screen.getByTestId('internal-activities')).getByTestId('activity-row')
     expect(row).toHaveTextContent('Internal sync')
+    expect(screen.getByRole('tab', { name: 'All' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('saves an all-projects activity under the All-projects activities section', async () => {

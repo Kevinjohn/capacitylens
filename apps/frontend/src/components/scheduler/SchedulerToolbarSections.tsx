@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { ListFilter, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { ListFilter, Redo2, Undo2 } from 'lucide-react'
 import { m } from '@/i18n'
 import type { StoreState } from '@/store/useStore'
 import { hasLensFilter } from '@/store/useStore'
@@ -91,7 +91,7 @@ export function SchedulerToolbarChrome(props: ChromeProps) {
               </div>
               <Button
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 className="whitespace-nowrap"
                 onClick={props.onClearFilters}
               >
@@ -228,13 +228,7 @@ function ViewFilters(props: FiltersProps) {
           <FieldLabel htmlFor="show-unmatched">{m.scheduler_show_unallocated()}</FieldLabel>
         </Field>
       )}
-      <Button
-        size="sm"
-        variant={props.filtersActive ? 'danger-soft' : 'outline'}
-        onClick={props.onClear}
-        disabled={!props.filtersActive}
-      >
-        {props.filtersActive && <Trash2 aria-hidden="true" />}
+      <Button size="sm" variant="outline" onClick={props.onClear} disabled={!props.filtersActive}>
         {m.scheduler_clear()}
       </Button>
     </>
@@ -272,10 +266,7 @@ export function SchedulerToolbarFilters(props: FiltersProps) {
           <FieldError id={searchErrorId}>{m.validation_text_too_long()}</FieldError>
         )}
       </div>
-      <div
-        data-testid="scheduler-filter-controls"
-        className="ml-auto flex flex-wrap items-center justify-end gap-2"
-      >
+      <div data-testid="scheduler-filter-controls" className="contents">
         <EntityFilters {...props} />
         <ViewFilters {...props} />
       </div>
