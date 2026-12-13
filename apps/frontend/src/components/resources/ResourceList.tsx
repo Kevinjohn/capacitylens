@@ -29,6 +29,7 @@ export function ResourceList() {
     <ArchivedEntitySection
       entity="resources"
       title={m.list_resources_title()}
+      description={m.list_resources_scope_description()}
       addLabel={m.list_resources_add()}
       onAdd={() => create('person')}
     >

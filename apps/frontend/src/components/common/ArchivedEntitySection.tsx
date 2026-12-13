@@ -321,6 +321,7 @@ interface ArchiveTarget {
 interface ArchivedEntitySectionProps {
   entity: ArchivedEntity
   title: string
+  description?: string
   addLabel?: string
   onAdd?: () => void
   children?: ReactNode

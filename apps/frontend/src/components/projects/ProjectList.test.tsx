@@ -72,6 +72,30 @@ beforeEach(async () => {
 })
 
 describe('ProjectList', () => {
+  it('opens the schedule on one project and clears stale filters', async () => {
+    const client = await requireCreated(
+      useStore.getState().addClient({ name: 'Wayne Enterprises', color: '#2d75da' })
+    )
+    const project = await requireCreated(
+      useStore
+        .getState()
+        .addProject({ name: 'Batcave refit', clientId: client.id, color: '#da2d92' })
+    )
+    useStore.getState().setFilters({ search: 'old search', disciplineId: 'stale-discipline' })
+    const user = userEvent.setup()
+    render(<ProjectList />)
+
+    await user.click(screen.getByRole('button', { name: 'View Batcave refit in the schedule' }))
+
+    expect(useStore.getState().ui.filters).toMatchObject({
+      lens: 'clientProject',
+      clientId: client.id,
+      projectId: project.id,
+      search: '',
+      disciplineId: null,
+    })
+  })
+
   it('sorts by effective client then effective project name without changing stored order', async () => {
     const zuluClient = await requireCreated(
       useStore.getState().addClient({ name: 'Zulu Client', color: '#2d75da' })
@@ -158,7 +182,7 @@ describe('ProjectList', () => {
       screen
         .getAllByTestId('project-row')
         .map((row) => row.querySelector('.text-muted-foreground')?.textContent)
-    ).toEqual(['· Alpha Client', '· Alpha Client', '· Zulu Client', '· Zulu Client'])
+    ).toEqual(['Alpha Client', 'Alpha Client', 'Zulu Client', 'Zulu Client'])
     expect(useStore.getState().data.projects.map((project) => project.id)).toEqual(storedIds)
   })
 
@@ -178,7 +202,7 @@ describe('ProjectList', () => {
     render(<ProjectList />)
 
     expect(screen.getByText('Alpha Project')).toBeInTheDocument()
-    expect(screen.getByText('· Ferris Corp')).toBeInTheDocument()
+    expect(screen.getByText('Ferris Corp')).toBeInTheDocument()
   })
 
   it('gives repeated project edit controls distinct contextual names', async () => {
@@ -217,7 +241,7 @@ describe('ProjectList', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('New Project')).toBeInTheDocument()
-    expect(screen.getByText('· Ferris Corp')).toBeInTheDocument()
+    expect(screen.getByText('Ferris Corp')).toBeInTheDocument()
 
     const projects = useStore.getState().data.projects
     expect(projects).toHaveLength(1)
@@ -422,12 +446,12 @@ it('pages 25 projects at a time and filters them by project or client name', asy
   const search = screen.getByRole('searchbox', { name: 'Search Projects' })
   await user.type(search, 'wayne')
   expect(screen.getAllByTestId('project-row').map((row) => row.textContent)).toEqual([
-    'Batcave refit· Wayne Enterprises',
+    'Batcave refitWayne Enterprises',
   ])
   await user.clear(search)
   await user.type(search, 'page 07')
   expect(screen.getAllByTestId('project-row').map((row) => row.textContent)).toEqual([
-    'Front page 07· Daily Planet',
+    'Front page 07Daily Planet',
   ])
   expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
 })

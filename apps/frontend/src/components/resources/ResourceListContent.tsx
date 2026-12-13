@@ -197,20 +197,28 @@ function ResourceRows({
           removal="archive"
           rows={pageRows}
           rowTestId="resource-row"
-          contentClassName="flex-row flex-wrap items-center gap-2"
+          contentClassName="wrap-break-word"
           renderContent={(resource) => {
             const metadata = model.buildMetadata(resource)
             return (
-              <>
-                <ColorSwatch color={model.resolveSwatchColor(resource)} />
-                <span className="font-medium">{resolveResourceDisplayName(resource)}</span>
-                {resource.kind === 'placeholder' && (
-                  <Badge variant="outline">{m.list_resources_placeholder_badge()}</Badge>
-                )}
+              <div className="flex min-w-0 flex-col gap-0 sm:flex-row sm:items-center sm:gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0">
+                    <ColorSwatch color={model.resolveSwatchColor(resource)} />
+                  </span>
+                  <span className="font-medium wrap-break-word">
+                    {resolveResourceDisplayName(resource)}
+                  </span>
+                  {resource.kind === 'placeholder' && (
+                    <Badge variant="outline">{m.list_resources_placeholder_badge()}</Badge>
+                  )}
+                </div>
                 {metadata && (
-                  <span className="text-sm text-muted-foreground">{` · ${metadata}`}</span>
+                  <span className="pl-6 text-sm text-muted-foreground wrap-break-word sm:pl-0">
+                    {metadata}
+                  </span>
                 )}
-              </>
+              </div>
             )
           }}
           renderLeadingActions={(resource) =>
