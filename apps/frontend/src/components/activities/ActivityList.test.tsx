@@ -758,6 +758,26 @@ describe('ActivityList paging and search', () => {
     expect(rowNames(screen.getByTestId('project-specific-activities'))).toHaveLength(25)
   })
 
+  it('keeps the search and page for each group while switching sections', async () => {
+    const user = userEvent.setup()
+    render(<ActivityList />)
+    const nav = within(screen.getByRole('navigation', { name: 'Activity sections' }))
+    const pages = screen.getByRole('navigation', { name: 'Internal activities pages' })
+    await user.click(within(pages).getByRole('button', { name: 'Page 2' }))
+    await user.click(nav.getByRole('link', { name: 'Project-specific activities' }))
+    expect(screen.getByTestId('internal-activities')).not.toBeVisible()
+    const search = screen.getByRole('searchbox', { name: 'Search Project-specific activities' })
+    await user.type(search, 'Watchtower')
+    await user.click(nav.getByRole('link', { name: 'Internal activities' }))
+    expect(search).not.toBeVisible()
+    expect(rowNames(screen.getByTestId('internal-activities'))[0]).toBe('Patrol 26')
+    await user.click(nav.getByRole('link', { name: 'All', exact: true }))
+    expect(
+      screen.getByRole('searchbox', { name: 'Search Project-specific activities' })
+    ).toHaveValue('Watchtower')
+    expect(rowNames(screen.getByTestId('internal-activities'))[0]).toBe('Patrol 26')
+  })
+
   it('slices one large client at the activity level and keeps its headings on every page', async () => {
     const user = userEvent.setup()
     render(<ActivityList />)

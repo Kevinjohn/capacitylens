@@ -31,7 +31,7 @@ export function ExternalResourceSection({
   )
   return (
     <section aria-labelledby="external-heading">
-      <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <h2 id="external-heading" tabIndex={-1} className="scroll-mt-4 text-base font-semibold">
             {m.list_resources_external_heading()}

@@ -685,6 +685,7 @@
   "palette_resource_external_suffix": " (external)",
   "palette_activity_internal": "Internal",
   "palette_activity_all_projects": "All projects",
+  "list_sections_all": "All",
   "list_resources_sections": "Resource sections",
   "list_resources_people": "People",
   "list_activities_sections": "Activity sections",

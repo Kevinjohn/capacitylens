@@ -13,8 +13,10 @@ shares.
 ![Settings with links to Company setup, Scheduling features, My display and Data and support](../screenshots/flows/using_settings_1.png)
 
 Open **Settings** near the bottom of the left menu. The links at the top select one of four
-panels at a time. **My display** affects only this browser. The other panels describe company
-settings and actions available to your role. Use Back and Forward to revisit a panel. Each row's question-mark button, **About &lt;section&gt;**, opens a fuller explanation.
+panels at a time, with the current panel marked by a clear underline and background. **My display**
+affects only this browser. The other panels describe company settings and actions available to your
+role. Use Back and Forward to revisit a panel. Each row's question-mark button, **About &lt;section&gt;**,
+opens a fuller explanation.
 
 | Group               | Who it affects and who can change it                                                                                   |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |

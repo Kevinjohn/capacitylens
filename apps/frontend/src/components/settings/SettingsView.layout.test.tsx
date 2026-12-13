@@ -68,7 +68,7 @@ describe('SettingsView — grouped information architecture', () => {
 
     const panel = screen.getByRole('region', { name: 'My display' })
     expect(panel).toHaveFocus()
-    expect(scroll).toHaveBeenCalledWith({ block: 'start' })
+    expect(scroll).not.toHaveBeenCalled()
     scroll.mockRestore()
   })
 

@@ -1,36 +1,49 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { useLocation } from 'react-router'
+import { m } from '@/i18n'
+import { SectionNav } from './SectionNav'
 
-type SectionLink = { id: string; label: string }
+const ActiveSection = createContext('')
 
-/** Links to existing sections without discarding search text, pages or unsaved form input. */
+/** A missing or unrelated fragment keeps every list available, including selected rows. */
 export function SectionLinks({
   label,
   sections,
+  children,
 }: {
   label: string
-  sections: readonly SectionLink[]
+  sections: readonly { id: string; label: string }[]
+  children: ReactNode
 }) {
-  // A direct link can arrive before lazy page content has rendered.
-  const [initialHash] = useState(() => window.location.hash)
-  const target = sections.find(({ id }) => initialHash === `#${id}`)?.id
+  const { hash, search } = useLocation()
+  const selected = sections.find(({ id }) => hash === `#${id}`)?.id ?? ''
   useEffect(() => {
-    if (!target) return
-    const section = document.getElementById(target)
-    section?.scrollIntoView({ block: 'start' })
-    section?.focus({ preventScroll: true })
-  }, [target])
-  if (sections.length < 2) return null
+    if (selected) document.getElementById(selected)?.focus({ preventScroll: true })
+  }, [selected])
+
   return (
-    <nav aria-label={label} className="mb-5 flex flex-wrap gap-x-5 gap-y-1 border-b pb-2">
-      {sections.map(({ id, label: text }) => (
-        <a
-          key={id}
-          href={`#${id}`}
-          className="inline-flex min-h-8 items-center text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {text}
-        </a>
-      ))}
-    </nav>
+    <ActiveSection.Provider value={selected}>
+      {sections.length > 1 && (
+        <div className="mb-5">
+          <SectionNav
+            label={label}
+            value={selected}
+            search={search}
+            options={[
+              { value: '', label: m.list_sections_all() },
+              ...sections.map(({ id, label: name }) => ({ value: id, label: name })),
+            ]}
+          />
+        </div>
+      )}
+      <div className="flex flex-col gap-6">{children}</div>
+    </ActiveSection.Provider>
   )
+}
+
+/** Keep searches and page positions mounted when switching between groups. */
+export function SectionPanel({ id, children }: { id: string; children: ReactNode }) {
+  const selected = useContext(ActiveSection)
+  return <div hidden={selected !== '' && id !== selected}>{children}</div>
 }

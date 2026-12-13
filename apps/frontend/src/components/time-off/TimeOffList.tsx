@@ -4,7 +4,7 @@ import { hasPlaceholdersEnabled, resolveWeekStart } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { AddButton, EmptyState, ListPage } from '@/components/common/ui'
-import { SectionLinks } from '@/components/common/SectionLinks'
+import { SectionLinks, SectionPanel } from '@/components/common/SectionLinks'
 import { EntityRows } from '@/components/common/EntityRows'
 import { ClientPagedListContent } from '@/components/common/ClientPagedListContent'
 import { useClientPagedList } from '@/components/common/useClientPagedList'
@@ -177,11 +177,14 @@ export function TimeOffList() {
           { id: 'company-closures-heading', label: m.list_closures_title() },
           { id: 'personal-time-off-heading', label: m.list_time_off_personal_title() },
         ]}
-      />
-      <div className="flex flex-col gap-6">
-        <CompanyClosureSection />
-        <PersonalTimeOffSection groups={groups} onAdd={create} onEdit={edit} onDelete={confirm} />
-      </div>
+      >
+        <SectionPanel id="company-closures-heading">
+          <CompanyClosureSection />
+        </SectionPanel>
+        <SectionPanel id="personal-time-off-heading">
+          <PersonalTimeOffSection groups={groups} onAdd={create} onEdit={edit} onDelete={confirm} />
+        </SectionPanel>
+      </SectionLinks>
 
       {dialog.kind === 'creating' && <TimeOffForm onClose={close} />}
       {dialog.kind === 'editing' && (

@@ -95,7 +95,12 @@ Once anyone is **Supplementary**, Resources splits people into **Studio** and **
 sections, followed by Placeholders and External. A team with only Studio people sees one People
 list. Archived people and external parties don't trigger the split. Each section is alphabetical.
 
-Use the section links above a long roster to jump directly to a group. **Archived** lists scheduling records you can restore. To restore a suspended sign-in, open **Team & access → Members → Suspended** instead.
+When there are several groups, select a group above the roster to see just its people or
+resources. **All** brings the groups back together. Each group keeps its search and page.
+Use Back and Forward to revisit earlier selections.
+
+**Archived** lists scheduling records you can restore. To restore a suspended sign-in,
+open **Team & access → Members → Suspended** instead.
 
 Each section, and each archived group, shows 25 rows at a time, with page controls below a longer
 one. Above 10 rows a section gets its own search field. It matches the name, job title and
@@ -146,6 +151,9 @@ Select the archive box icon in the person's row and confirm **Archive resource?*
 from Schedule and the assignee picker but keeps their past bookings.
 
 Select **Archived** at the top of **Resources**, then select **Restore** on the resource.
+If several groups have archived records, choose one group to narrow the list or **All** to
+see them together.
+
 Editors see the identity details needed to choose a record. Owners and Admins also see job titles.
 When the final archived resource is restored, the page returns to **Active**.
 

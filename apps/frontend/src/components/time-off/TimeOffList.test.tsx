@@ -28,11 +28,18 @@ import { OwnerPermissions } from '@/test/ownerPermissions'
 import { getStubPlanningTransport } from '@/test/planningTransportHandle'
 import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { permissionValue } from '@/test/permissionGrants'
+import { MemoryRouter } from 'react-router'
 
 const realUpdateTimeOff = useStore.getState().updateTimeOff
 
 const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
-  renderTestingLibrary(ui, { wrapper: OwnerPermissions })
+  renderTestingLibrary(ui, {
+    wrapper: ({ children }) => (
+      <MemoryRouter>
+        <OwnerPermissions>{children}</OwnerPermissions>
+      </MemoryRouter>
+    ),
+  })
 
 const resourceDraft = {
   kind: 'person' as const,

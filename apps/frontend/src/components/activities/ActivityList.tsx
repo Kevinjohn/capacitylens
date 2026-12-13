@@ -1,4 +1,4 @@
-import { SectionLinks } from '@/components/common/SectionLinks'
+import { SectionLinks, SectionPanel } from '@/components/common/SectionLinks'
 import { useActiveScopedData } from '@/store/useScopedData'
 import { useEntityListState } from '@/hooks/useEntityListState'
 import { EmptyState } from '@/components/common/ui'
@@ -11,7 +11,7 @@ import { LIST_PAGE_SIZE } from '@/components/common/listPaginationModel'
 import { ActivityForm } from './ActivityForm'
 import type { Activity } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { buildActivityListModel } from './activityListModel'
 import { useStore } from '@/store/useStore'
@@ -239,13 +239,12 @@ function ActivitySections({ model, selectedActivityId, renderRows }: ActivitySec
     }[kind],
   }))
   return (
-    <>
-      <SectionLinks label={m.list_activities_sections()} sections={sections} />
-      {sections.map(({ kind, id, label: name }, index) => {
+    <SectionLinks label={m.list_activities_sections()} sections={sections}>
+      {sections.map(({ kind, id, label: name }) => {
         const section = { name, selectedActivityId, renderRows }
         return (
-          <Fragment key={kind}>
-            <div className={`mb-3 flex items-center justify-between${index > 0 ? ' mt-6' : ''}`}>
+          <SectionPanel id={id} key={kind}>
+            <div className="mb-3 flex items-center justify-between">
               <h2 id={id} tabIndex={-1} className="scroll-mt-4 text-base font-semibold">
                 {name}
               </h2>
@@ -269,10 +268,10 @@ function ActivitySections({ model, selectedActivityId, renderRows }: ActivitySec
               />
             )}
             {kind === 'project' && <ProjectActivities {...section} clients={model.clients} />}
-          </Fragment>
+          </SectionPanel>
         )
       })}
-    </>
+    </SectionLinks>
   )
 }
 

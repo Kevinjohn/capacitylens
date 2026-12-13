@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { m } from '@/i18n'
+import { SectionNav } from '@/components/common/SectionNav'
 import { ListPage } from '@/components/common/ui'
 import { ImportExport } from '@/components/ImportExport'
 import { SettingsCompanyOptions } from './SettingsCompanySections'
@@ -49,7 +50,6 @@ function useSelectedSectionFocus(hash: string, selected: string) {
     previousSelection.current = selected
     if (hash === `#${importSectionId}` || (initial && hash === '')) return
     const section = document.getElementById(selected)
-    if (initial && hash !== '') section?.scrollIntoView({ block: 'start' })
     section?.focus({ preventScroll: true })
   }, [hash, selected])
 }
@@ -97,7 +97,7 @@ function SettingsBottomSections({
 /** Coordinates company, scheduling, data, and security settings for the current role. */
 export function SettingsView() {
   const viewModel = useSettingsViewModel()
-  const { hash } = useLocation()
+  const { hash, search } = useLocation()
   const selected = selectedSection(hash)
   useImportTarget(viewModel.activeCompany !== null, selected, hash)
   useSelectedSectionFocus(hash, selected)
@@ -105,22 +105,14 @@ export function SettingsView() {
   const { scheduling, display } = viewModel
   return (
     <ListPage title={m.settings_title()} wide>
-      <nav
-        aria-label={m.settings_sections_navigation()}
-        className="mb-5 flex flex-wrap gap-x-5 gap-y-1 border-b pb-2"
-      >
-        {groups.map(({ id, label }) => (
-          <Link
-            key={id}
-            to={{ hash: `#${id}` }}
-            preventScrollReset
-            aria-current={selected === id ? 'location' : undefined}
-            className={`inline-flex min-h-8 items-center rounded-md px-2 text-sm font-medium underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected === id ? 'bg-accent text-foreground' : 'text-brand hover:underline'}`}
-          >
-            {label()}
-          </Link>
-        ))}
-      </nav>
+      <div className="mb-5">
+        <SectionNav
+          label={m.settings_sections_navigation()}
+          value={selected}
+          search={search}
+          options={groups.map(({ id, label }) => ({ value: id, label: label() }))}
+        />
+      </div>
       <div className="flex flex-col gap-6">
         <div hidden={selected !== companySetup.id}>
           <SettingsGroup

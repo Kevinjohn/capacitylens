@@ -10,12 +10,14 @@ next: false
 Set up the kinds of work people are booked to do, such as Wireframes, Build or Admin, and choose
 where each can be used. Only an Editor, Admin or Owner can add or change them.
 
-![Activities with links to each group and the searchable list of Internal activities](../screenshots/flows/using_activities_1.png)
+![Activities with All selected and three groups of work](../screenshots/flows/using_activities_1.png)
 
-Open **Activities**. Use the links at the top to jump between sections without clearing their searches. The page groups activities by where they can be used: **Internal activities**,
-**All-projects activities** and **Project-specific activities**, the last listed under their client
-and project. Internal and All-projects activities are alphabetical; project-specific ones are
-ordered by client, project and activity.
+Open **Activities** to see all groups. Choose **Internal activities**, **All-projects activities**
+or **Project-specific activities** to focus on one group. Select **All** to see them together.
+Each group keeps its search and page, and Back and Forward revisit earlier selections.
+
+Internal and All-projects activities are alphabetical. Project-specific activities are ordered by
+client, project and activity.
 
 Each section shows 25 activities at a time; when there are more, use **Previous**, the page
 numbers and **Next** below it. A section with more than 10 activities has its own search, which
