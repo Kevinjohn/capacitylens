@@ -16,6 +16,7 @@ import { SchedulerToolbar } from './SchedulerToolbar'
 import { buildEmptyFilters, useStore } from '@/store/useStore'
 import {
   DEFAULT_COMPANY_ID,
+  makeClient,
   makeResourceDraft,
   resetStoreWithCompany,
   resetStoreWithData,
@@ -576,6 +577,25 @@ describe('SchedulerToolbar history notices', () => {
 })
 
 describe('SchedulerToolbar Clear filter presentation', () => {
+  it('summarizes active filters and lets people clear them while the panel is hidden', async () => {
+    const user = userEvent.setup()
+    useStore.setState((state) => ({
+      data: {
+        ...state.data,
+        clients: [...state.data.clients, makeClient({ id: 'acme', name: 'Acme' })],
+      },
+    }))
+    useStore.getState().setFilters({ clientId: 'acme', search: 'Robin', hideTentative: true })
+    render(<SchedulerToolbar />)
+
+    expect(screen.getByTestId('active-filter-summary')).toHaveTextContent('Client · Acme +2')
+    expect(screen.queryByLabelText('Search people')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear Filters' }))
+
+    expect(useStore.getState().ui.filters).toEqual(buildEmptyFilters())
+    expect(screen.queryByTestId('active-filter-summary')).not.toBeInTheDocument()
+  })
+
   it.each([
     { clientId: 'c1', projectId: 'p1' },
     { activityId: 'activity-1' },

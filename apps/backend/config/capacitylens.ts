@@ -20,7 +20,8 @@ const capacitylens = {
   },
   /** The date that replaces today, for tests and demonstrations. */
   get fixedToday() {
-    return env.get('CAPACITYLENS_FIXED_TODAY')
+    const date = env.get('CAPACITYLENS_FIXED_TODAY')
+    return date === '' ? undefined : date
   },
   /** Whether the development bootstrap creates the administrator account. */
   get createAdmin() {

@@ -30,6 +30,10 @@ interface ChromeProps {
   redo: () => void
   filtersOpen: boolean
   setFiltersOpen: (value: boolean | ((open: boolean) => boolean)) => void
+  activeFilterLabel: string
+  additionalFilterCount: number
+  activeFilterTitle: string
+  onClearFilters: () => void
 }
 /** Filter values, options, and callbacks used by toolbar controls. */
 export interface FiltersProps extends Options {
@@ -56,15 +60,45 @@ export function SchedulerToolbarChrome(props: ChromeProps) {
       <h1 className="mr-auto min-w-0 text-lg font-semibold @max-[680px]:basis-full">
         {m.scheduler_title()}
       </h1>
-      <div className="flex flex-wrap items-center gap-2 @max-[680px]:w-full @max-[680px]:justify-between">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 @max-[680px]:w-full @max-[680px]:justify-between">
         <ToolbarDateNavigation
           zoom={props.zoom}
           onZoomChange={props.setZoom}
           onPanDays={props.panDays}
           onToday={props.goToToday}
         />
-        <div data-testid="scheduler-toolbar-actions" className="flex items-center gap-2">
+        <div
+          data-testid="scheduler-toolbar-actions"
+          className="flex min-w-0 flex-wrap items-center gap-2"
+        >
           <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
+          {!props.filtersOpen && props.activeFilterLabel.length > 0 && (
+            <>
+              <div
+                className="flex min-w-0 items-center gap-1"
+                data-testid="active-filter-summary"
+                title={props.activeFilterTitle}
+              >
+                <span className="max-w-[min(13rem,45vw)] truncate text-xs text-muted-foreground">
+                  {props.activeFilterLabel}
+                </span>
+                {props.additionalFilterCount > 0 && (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {' '}
+                    {m.scheduler_active_filter_remainder({ count: props.additionalFilterCount })}
+                  </span>
+                )}
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="whitespace-nowrap"
+                onClick={props.onClearFilters}
+              >
+                {m.scheduler_clear()}
+              </Button>
+            </>
+          )}
           {props.canEdit && (
             <>
               <div className="flex items-center gap-1">
@@ -97,6 +131,7 @@ export function SchedulerToolbarChrome(props: ChromeProps) {
           <Button
             size="sm"
             variant="outline"
+            className="whitespace-nowrap"
             onClick={() => props.setFiltersOpen((open) => !open)}
             aria-expanded={props.filtersOpen}
             aria-controls="scheduler-filters"

@@ -1,3 +1,4 @@
+import env from '#start/env'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import {
@@ -325,8 +326,12 @@ test.group('data routes', (group) => {
   test('example data inserts once and refuses a second request', async ({
     client,
     assert,
+    cleanup,
     db: dbAssert,
   }) => {
+    const pinned = env.get('CAPACITYLENS_FIXED_TODAY')
+    cleanup(() => env.set('CAPACITYLENS_FIXED_TODAY', pinned ?? ''))
+    env.set('CAPACITYLENS_FIXED_TODAY', '2026-06-03')
     const dataOwner = await seedDataOwner(false)
     const company = { ...seed().companies[0]!, id: 'a-example' }
     await insertProductRows('companies', [company])
@@ -349,6 +354,11 @@ test.group('data routes', (group) => {
       .send()
     assert.equal(first.status(), 201, JSON.stringify(first.body().data))
     assert.isAbove((first.body().data as { added: number }).added, 0)
+    const { allocations } = await readState(company.id, true)
+    assert.include(
+      allocations.map((booking) => booking.startDate),
+      '2026-06-01'
+    )
     assert.deepEqual(await readState(otherCompanyId, true), otherBefore)
     const second = await trusted(
       signedInAs(client.visit('api.example_data.store', params), dataOwner)
@@ -361,6 +371,23 @@ test.group('data routes', (group) => {
       { company_id: company.id, operation: 'exampleData' },
       1
     )
+  })
+
+  test('example data still loads after the demonstration date is cleared', async ({
+    client,
+    cleanup,
+  }) => {
+    const pinned = env.get('CAPACITYLENS_FIXED_TODAY')
+    cleanup(() => env.set('CAPACITYLENS_FIXED_TODAY', pinned ?? ''))
+    env.set('CAPACITYLENS_FIXED_TODAY', '')
+    const owner = await seedDataOwner(false)
+    const companyId = await createFixtureCompanyForOwner(owner.id, 'Stark Industries', 'a-example')
+    const response = await trusted(
+      signedInAs(client.visit('api.example_data.store', { companyId }), owner)
+    )
+      .json({})
+      .send()
+    response.assertStatus(201)
   })
 
   test('example data refuses an existing active resource without changing it', async ({

@@ -52,12 +52,13 @@ the Owner or installation guides.
 
 </div>
 
-The **Getting started** checklist on Schedule ticks off steps 2 to 4 as you go, in any order, and leaves when all five steps are done or an Owner or Admin dismisses it.
-Setup starts with company defaults and the built-in Internal client. An Owner or Admin can [add
-example data](/using/settings#example-data) separately. If someone has added it, those checklist
-steps may already be done. The example records are
-ordinary editable records: archive them from Resources, Clients and Projects when you no longer
-need them. Archived rows remain stored and can be restored from their archived section.
+The **Getting started** checklist on Schedule follows three steps. Add a person, create an activity
+and save a booking. You can use an Internal activity and set up client work later. The checklist
+closes after the first booking. An Owner or Admin can also dismiss it for everyone.
+
+In an empty company, an Owner or Admin can choose **Explore with example data** and confirm
+before adding [example records](/using/settings#example-data). These records become part of the
+company schedule. You can edit or archive them just like records you add yourself.
 
 ## Who gets which role
 

@@ -47,7 +47,7 @@ Start with [Install CapacityLens](/self-hosting/install) to check host requireme
 
 To try a booking before adding a client, follow **Getting started → Make a first booking**.
 Add a person, create an **Internal** activity and book it on that person’s row.
-**Set up client work** covers the other two steps. You can add the client and project later.
+**Optional client work** covers the other two steps. You can add the client and project later.
 
 <div class="steps">
 
@@ -84,15 +84,20 @@ That's a working schedule.
 
 ## Follow the Getting started checklist
 
+![Getting started with three first-booking steps, optional client work and Explore with example data](../screenshots/flows/getting_started_first_booking.png)
+
 <span id="make-your-first-schedule-useful"></span>
 
-![Getting started progress at 0/5 with the five setup milestones on Schedule](../screenshots/flows/getting_started_five_steps.png)
+**Getting started** on Schedule tracks the required first booking: add a person, add an activity and
+schedule work for that person. An Internal activity lets you start without a client. Client and
+project setup is optional and does not delay completion. Editors can open and close the checklist.
+Owners and Admins can dismiss it for everyone and are asked to confirm. **Show me around** starts a
+short tour.
 
-**Getting started** on Schedule groups the five milestones under **Make a first booking** and
-**Set up client work**. It ticks them off as you go, in any order, and leaves when all five are
-done, or earlier when an Owner or Admin dismisses it. **Show me around** starts a short tour.
-
-Steps complete from active company records, including imported ones. Add a real person, a client other than Internal, an active project for that client, an activity with valid links and a booking assigned to an active person. Editors can open and close the checklist. Owners and Admins can dismiss it for everyone and are asked to confirm. If checklist progress fails to load, use **Retry**. Until the initial read succeeds, it can show **0/5**.
+Eligible Owners and Admins can also choose **Explore with example data**. Confirming adds fictional
+people, a client, a project and bookings as ordinary editable company records. They appear in the
+schedule with anything you add later and must be deleted like other records. If progress fails to
+load, it shows **Progress unavailable**; use **Retry** to read it again.
 
 ## Bring in the team
 

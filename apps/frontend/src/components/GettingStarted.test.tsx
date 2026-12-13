@@ -60,8 +60,10 @@ describe('Getting started', () => {
     const checklist = within(panel).getByRole('region', { name: 'Getting started' })
     expect(checklist).toHaveAttribute('data-testid', 'getting-started')
     expect(within(checklist).getByRole('heading', { name: 'Make a first booking' })).toBeVisible()
-    expect(within(checklist).getByRole('heading', { name: 'Set up client work' })).toBeVisible()
-    expect(within(checklist).getByText(/use an Internal activity/)).toBeVisible()
+    expect(within(checklist).getByRole('heading', { name: 'Optional client work' })).toBeVisible()
+    expect(
+      within(checklist).getByRole('button', { name: 'Explore with example data' })
+    ).toBeVisible()
     expect(checklist.closest('[data-slot="card"]')).toBeNull()
     expect(within(checklist).getByTestId('getting-started-tour')).toHaveAttribute(
       'data-variant',
@@ -71,10 +73,11 @@ describe('Getting started', () => {
     expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(1)
   })
 
-  it('shows all five milestones immediately and a zero progress bar', async () => {
+  it('shows first-booking steps and separates optional client work', async () => {
     renderChecklist('owner')
     expect(await screen.findByTestId('getting-started')).toBeVisible()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '3')
     expect(screen.getByRole('link', { name: 'Add someone to the schedule' })).toHaveAttribute(
       'href',
       '/resources'
@@ -92,7 +95,34 @@ describe('Getting started', () => {
       'href',
       '/'
     )
-    expect(screen.queryByText('Set up manually')).not.toBeInTheDocument()
+    expect(screen.getByText('Optional client work')).toBeVisible()
+  })
+
+  it('offers eligible admins example data with a clear editable-record warning before adding', async () => {
+    useStore.setState((state) => ({
+      planning: { ...state.planning, exampleDataAvailable: true },
+    }))
+    const user = userEvent.setup()
+    renderChecklist('admin')
+    await screen.findByTestId('getting-started')
+    await user.click(screen.getByRole('button', { name: 'Explore with example data' }))
+    const warning = screen.getByRole('alertdialog', { name: 'Add example data?' })
+    expect(warning).toHaveTextContent('ordinary editable company records')
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(([input, init]) => readRequestTarget(input, init).method === 'POST')
+    ).toBe(false)
+    await user.click(within(warning).getByRole('button', { name: 'Add example data' }))
+    await vi.waitFor(() =>
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.some(([input, init]) =>
+            readRequestTarget(input, init).path.includes('/example-data')
+          )
+      ).toBe(true)
+    )
   })
 
   it('opens from another page and lets an editor hide the card', async () => {
@@ -186,6 +216,7 @@ describe('Getting started', () => {
     await act(async () => {})
     expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
     expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
+    expect(useStore.getState().notice).toBeNull()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(
       vi
@@ -198,7 +229,7 @@ describe('Getting started', () => {
     vi.mocked(fetch)
       .mockImplementationOnce(async () => new Response(readReply(false, { person: true })))
       .mockImplementationOnce(
-        async () => new Response(readReply(false, { person: true, client: true }))
+        async () => new Response(readReply(false, { person: true, activity: true, client: true }))
       )
     renderChecklist('owner')
     await vi.waitFor(() =>
@@ -213,6 +244,29 @@ describe('Getting started', () => {
       expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
     )
     expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('announces a first booking completed during this visit, but skips the notice for existing bookings', async () => {
+    vi.mocked(fetch)
+      .mockImplementationOnce(async () => new Response(readReply(false)))
+      .mockImplementationOnce(
+        async () =>
+          new Response(readReply(false, { person: true, activity: true, scheduled: true }))
+      )
+    renderChecklist('owner')
+    await screen.findByTestId('getting-started')
+    act(() =>
+      useStore.setState((state) => ({
+        planning: { ...state.planning, revision: (state.planning.revision ?? 0) + 1 },
+      }))
+    )
+    await vi.waitFor(() =>
+      expect(useStore.getState().notice).toEqual({
+        message: 'Your first booking is on the Schedule.',
+        tone: 'info',
+      })
+    )
+    expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
   })
 
   it('keeps the bar on screen while a planning change re-reads the milestones', async () => {
@@ -231,7 +285,9 @@ describe('Getting started', () => {
     )
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
     expect(screen.getByTestId('getting-started-progress')).toBeVisible()
-    await act(async () => finish(new Response(readReply(false, { person: true, client: true }))))
+    await act(async () =>
+      finish(new Response(readReply(false, { person: true, activity: true, client: true })))
+    )
     await vi.waitFor(() =>
       expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
     )
@@ -393,7 +449,8 @@ describe('Getting started', () => {
     const user = userEvent.setup()
     renderChecklist('owner')
     expect(await screen.findByTestId('getting-started-progress')).toBeVisible()
-    expect(screen.getByTestId('getting-started')).toBeVisible()
+    expect(screen.queryByTestId('getting-started')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Progress unavailable')
     expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
     expect(errorLog).toHaveBeenCalledWith('GettingStarted: company state could not be loaded')
     expect(errorLog.mock.calls.flat().join(' ')).not.toContain('sensitive server detail')
@@ -421,6 +478,8 @@ describe('Getting started', () => {
 
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeVisible()
     expect(screen.getByTestId('getting-started-progress')).toBeVisible()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Progress unavailable')
     expect(errorLog).toHaveBeenCalledWith('GettingStarted: company state could not be loaded')
   })
 

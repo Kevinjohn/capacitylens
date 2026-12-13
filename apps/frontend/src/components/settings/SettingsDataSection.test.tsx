@@ -82,6 +82,14 @@ afterEach(() => {
 })
 
 describe('Settings example data', () => {
+  async function confirmExampleData() {
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Add example data' }))
+    expect(screen.getByText(/ordinary editable company records/)).toBeVisible()
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Add example data' })
+    )
+  }
   it('is offered to an admin of an empty company from planning.exampleDataAvailable with no extra reads', () => {
     useStore.setState((state) => ({
       data: {
@@ -142,8 +150,9 @@ describe('Settings example data', () => {
     vi.mocked(fetchApi).mockResolvedValue(jsonResponse({ data: { added: 15 } }, 201))
     const add = vi.spyOn(companyDataRequests, 'addExampleData')
     renderSection()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Add example data' }))
+    await confirmExampleData()
     await waitFor(() => expect(useStore.getState().notice?.message).toBe('Example data added.'))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(add).toHaveBeenCalledWith(DEFAULT_COMPANY_ID)
     expect(planningProbe.reads).toBe(1)
     expect(planningProbe.freshReads).toBe(1)
@@ -158,13 +167,14 @@ describe('Settings example data', () => {
       )
     )
     renderSection()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Add example data' }))
+    await confirmExampleData()
     await waitFor(() =>
       expect(useStore.getState().notice).toMatchObject({
         tone: 'error',
         message: 'Example data can only be added to an empty company.',
       })
     )
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(planningProbe.reads).toBe(0)
     expect(planningProbe.releases).toBe(1)
   })
@@ -173,7 +183,7 @@ describe('Settings example data', () => {
     const add = vi.spyOn(companyDataRequests, 'addExampleData')
     useStore.setState({ suspendPlanningIntents: () => null })
     renderSection()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Add example data' }))
+    await confirmExampleData()
     expect(add).not.toHaveBeenCalled()
     expect(useStore.getState().notice?.tone).toBe('error')
   })
@@ -184,7 +194,7 @@ describe('Settings example data', () => {
     )
     useStore.setState({ refreshPlanning: async () => false })
     renderSection()
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Add example data' }))
+    await confirmExampleData()
     await waitFor(() => expect(useStore.getState().notice?.tone).toBe('error'))
     expect(planningProbe.releases).toBe(0)
     expect(useStore.getState().notice?.message).toContain('Unavailable')

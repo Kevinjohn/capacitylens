@@ -15,6 +15,7 @@ As a company member, I want to show or hide the filter row so that I can keep th
 ## Acceptance criteria
 
 - **Show filters** opens the filter row and changes to **Hide filters**; hiding it removes those controls from view and keeps the current filters. A search that was already pending can still take effect.
+- When the row is hidden and a filter applies, the toolbar shows the first selection, a count of additional filters and **Clear Filters**. Clearing restores unfiltered results without expanding the row.
 - The expanded row contains **Search people…**, the discipline, client, project and activity filters that apply, **Tentative**, the Work / Time off draw mode for Editors and above, **Show unallocated** while a client, project or activity filter is set, and **Clear Filters**.
 
 ## User flow
@@ -26,6 +27,8 @@ flowchart TD
   N3["choose Hide filters to close it; selections remain"]
   N1 --> N2
   N2 --> N3
+  N3 -->|Active selection| SUMMARY["Review the selection and extra filter count"]
+  SUMMARY -->|Clear Filters| ALL["Return to unfiltered rows"]
 ```
 
 ## Code flow
@@ -35,6 +38,7 @@ flowchart TD
   CHROME["SchedulerToolbarChrome renders Show filters with aria-expanded"] --> TOGGLE["SchedulerToolbarChrome toggles the local filtersOpen state, initially closed"]
   TOGGLE --> OPEN{"SchedulerToolbar sees filtersOpen?"}
   OPEN -->|No| HIDE["Unmount SchedulerToolbarFilters and keep useToolbarSearch and its timer mounted"]
+  HIDE -->|Active filters| SUMMARY["Show a compact summary and clear action"]
   OPEN -->|Yes| SHOW["Mount SchedulerToolbarFilters using existing ui.filters"]
   SHOW --> EDIT{"useCanEdit allows planning writes?"}
   EDIT -->|Yes| DRAW["ViewFilters includes Work / Time off draw mode"]

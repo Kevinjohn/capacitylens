@@ -152,9 +152,11 @@ that point. The app never replaces a failed read with a browser snapshot or queu
 
 Owners and Admins can select **Add example data** when the active and archived reads show no
 resources, clients other than the built-in Internal client, projects or bookings. The server checks
-again before adding examples. The booking reads exclude soft-deleted bookings. The action adds two
-people, a client, a project and a few bookings across this week and next. The examples are ordinary
-records that can be archived.
+again before adding examples. Soft-deleted bookings do not count. You can also start from
+**Explore with example data** in the Getting started checklist. Both paths show a confirmation.
+Cancel to keep the company empty, or select **Add example data** to add two
+people, a client, a project and bookings across this week and next. You can edit these records
+alongside your own work.
 
 <!-- Compatibility anchor for existing links to import and export. -->
 

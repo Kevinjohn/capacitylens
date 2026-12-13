@@ -8,6 +8,7 @@ import { useActiveScopedData } from '@/store/useScopedData'
 import { SchedulerToolbarChrome, SchedulerToolbarFilters } from './SchedulerToolbarSections'
 import { buildFilterOptions } from './toolbarFilterOptions'
 import { useToolbarSearch } from './useToolbarSearch'
+import { m } from '@/i18n'
 
 function useToolbarHistory() {
   const undoPlanning = useStore((state) => state.undoPlanning)
@@ -38,6 +39,7 @@ export function SchedulerToolbar() {
     () => buildFilterOptions(data, filters.clientId, filters.projectId),
     [data, filters.clientId, filters.projectId]
   )
+  const activeFilterSummary = buildActiveFilterSummary(filters, options)
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const disciplinesEnabled = useStore((state) =>
     hasDisciplinesEnabled(state.data, state.activeCompanyId)
@@ -52,6 +54,10 @@ export function SchedulerToolbar() {
     ...history,
     filtersOpen: search.filtersOpen,
     setFiltersOpen: search.setFiltersOpen,
+    activeFilterLabel: activeFilterSummary.label,
+    additionalFilterCount: activeFilterSummary.additionalCount,
+    activeFilterTitle: activeFilterSummary.title,
+    onClearFilters: search.onClear,
   }
   const filterProps = {
     ...options,
@@ -72,4 +78,57 @@ export function SchedulerToolbar() {
       {search.filtersOpen && <SchedulerToolbarFilters {...filterProps} />}
     </div>
   )
+}
+
+function buildActiveFilterSummary(
+  filters: ReturnType<typeof useStore.getState>['ui']['filters'],
+  options: ReturnType<typeof buildFilterOptions>
+): { label: string; additionalCount: number; title: string } {
+  const parts: string[] = []
+  let projectTitle = ''
+  if (filters.lens === 'clientProject') {
+    if (filters.projectId) {
+      const project = options.projectOptions.find((option) => option.id === filters.projectId)
+      const projectName =
+        project?.primaryLabel ?? project?.label ?? m.scheduler_summary_unavailable()
+      parts.push(projectName)
+      projectTitle = `${m.scheduler_summary_project()} · ${projectName}`
+    } else {
+      const client = options.clientOptions.find((option) => option.id === filters.clientId)
+      parts.push(
+        `${m.scheduler_summary_client()} · ${client?.label ?? m.scheduler_summary_unavailable()}`
+      )
+    }
+  } else if (filters.lens === 'activity') {
+    const activity = [...options.internalActivities, ...options.allProjectsActivities].find(
+      (option) => option.id === filters.activityId
+    )
+    parts.push(
+      `${m.scheduler_summary_activity()} · ${activity?.name ?? m.scheduler_filter_activity_unavailable()}`
+    )
+  } else if (filters.lens === 'activityKind') {
+    parts.push(
+      `${m.scheduler_summary_activity()} · ${filters.activityKind === 'internal' ? m.scheduler_filter_internal_all() : m.scheduler_filter_all_projects_all()}`
+    )
+  }
+  if (filters.disciplineId) {
+    const discipline = options.disciplineOptions.find(
+      (option) => option.id === filters.disciplineId
+    )
+    parts.push(
+      `${m.scheduler_summary_discipline()} · ${discipline?.label ?? m.scheduler_summary_unavailable()}`
+    )
+  }
+  if (filters.search.trim()) {
+    parts.push(`${m.scheduler_summary_search()} · ${filters.search.trim()}`)
+  }
+  if (filters.hideTentative) {
+    parts.push(m.scheduler_summary_hide_tentative())
+  }
+  const [label, ...rest] = parts
+  return {
+    label: label ?? '',
+    additionalCount: rest.length,
+    title: `${projectTitle || label}${rest.length ? ` ${m.scheduler_active_filter_remainder({ count: rest.length })}` : ''}`,
+  }
 }
