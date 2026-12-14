@@ -44,7 +44,7 @@ export class DisposableDemoService {
       if (await trx.from('memberships').first()) {
         throw new Error('Refusing demo seed: memberships already exist')
       }
-      const data = seedForCurrentWeek()
+      const data = seedForCurrentWeek(capacitylens.fixedToday)
       const company = data.companies.find((row) => row.id === 'a-studio')
       if (!company) throw new Error('Disposable demo company is missing')
       for (const key of Object.keys(productModels) as AppDataKey[]) {

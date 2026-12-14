@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { Logger } from '@adonisjs/core/logger'
 import db from '@adonisjs/lucid/services/db'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { E_ACCOUNT_KIT_UNVERIFIED_EMAIL } from '@kevinjohn/adonisjs-account-kit/errors'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import type { CurrentAccountInput } from '@kevinjohn/adonisjs-account-kit/types'
 import {
@@ -107,6 +108,7 @@ export class AdmissionDecisionService {
       credential: 'live',
       current: async ({ trx }) => {
         const account = await accountKit.authentication.currentInTransaction(current, trx)
+        if (!account.active) throw new E_ACCOUNT_KIT_UNVERIFIED_EMAIL()
         return account.id
       },
     }

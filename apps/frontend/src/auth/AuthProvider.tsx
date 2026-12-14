@@ -71,7 +71,7 @@ function publishAuthCheck(
     )
     return previous
   }
-  if (next.kind === 'signIn') {
+  if (next.kind === 'signIn' || (next.kind === 'pass' && next.accessGate !== undefined)) {
     masqueradeModel.invalidate()
     clearScopedQueries()
     useStore.getState().clearPlanning()

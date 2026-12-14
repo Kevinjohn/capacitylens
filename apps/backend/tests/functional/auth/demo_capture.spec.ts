@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import type { ApplicationService } from '@adonisjs/core/types'
 import db from '@adonisjs/lucid/services/db'
+import env from '#start/env'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { createIdentity } from '#tests/helpers/identities'
 import { assertSafeFailure, operatorFixture } from '#tests/helpers/operator_command_helpers'
@@ -131,6 +132,33 @@ test.group('disposable demo capture dataset', (group) => {
     await dbAssert.assertCount('account_invitations', CAPTURE_ROWS)
     await db.from('companies').where('id', companyId).where('external_enabled', true).firstOrFail()
     await assert.rejects(() => capture.addCaptureDataset(app), /capture rows already exist/)
+  })
+
+  test('anchors both seeded and captured dates to CAPACITYLENS_FIXED_TODAY when set', async ({
+    db: dbAssert,
+  }) => {
+    const previous = env.get('CAPACITYLENS_FIXED_TODAY')
+    env.set('CAPACITYLENS_FIXED_TODAY', '2026-06-03')
+    try {
+      await createIdentity(email, { password })
+      await disposableDemo.seedDisposableDemo(app)
+      const capture = await app.container.make(DemoCaptureService)
+      await capture.addCaptureDataset(app)
+
+      // 2026-06-03's Monday week start is 2026-06-01; captured holidays start 8 weeks later.
+      await dbAssert.assertHas('allocations', {
+        company_id: companyId,
+        id: 'a-tyler-1',
+        start_date: '2026-06-01',
+      })
+      await dbAssert.assertHas('time_off', {
+        company_id: companyId,
+        id: 'capture-time-off-01',
+        start_date: '2026-07-27',
+      })
+    } finally {
+      env.set('CAPACITYLENS_FIXED_TODAY', previous ?? '')
+    }
   })
 
   test('the command refuses a database the demo launcher did not create', ({ assert, test: t }) => {

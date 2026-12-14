@@ -1,3 +1,4 @@
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -1089,7 +1090,14 @@ test.group('native read-only masquerade', (group) => {
   })
 
   test('refuses starting a view for an Admin whose email is unconfirmed', async ({ client }) => {
-    const { targetId } = await fixture(client)
+    const ownerId = await createIdentity('bruce.wayne@wayne.example', { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'a-studio')
+    const targetId = await createIdentity('dick.grayson@wayne.example', { name: 'Dick Grayson' })
+    await MembershipFactory.merge({
+      scopeId: 'a-studio',
+      userId: targetId,
+      role: 'editor',
+    }).create()
     const adminId = await createIdentity('barbara.gordon@wayne.example', { verified: false })
     await MembershipFactory.merge({ scopeId: 'a-studio', userId: adminId, role: 'admin' }).create()
     const admin = await User.findOrFail(adminId)
@@ -1101,5 +1109,31 @@ test.group('native read-only masquerade', (group) => {
       .json({ targetUserId: targetId })
       .send()
     started.assertStatus(403)
+  })
+
+  test('ends an active view and surfaces the admission gate when admission is revoked mid-session', async ({
+    client,
+    assert,
+  }) => {
+    const { cookie, adminId, targetId } = await adminFixture(client)
+    const admin = await User.findOrFail(adminId)
+    const started = await startView(client, cookie, targetId)
+    started.assertStatus(200)
+
+    await admission.operator.revoke({ email: admin.email })
+
+    const status = await asSession(client.visit('api.masquerade.show'), cookie).send()
+    status.assertStatus(200)
+    assert.deepInclude(status.body().data as Record<string, unknown>, { active: false })
+
+    const bootstrap = await asSession(client.visit('api.bootstrap.show'), cookie).send()
+    bootstrap.assertStatus(200)
+    const body = bootstrap.body().data as {
+      masquerade: { active: boolean }
+      session: { authenticated: boolean; admission: { admitted: boolean } } | null
+    }
+    assert.isFalse(body.masquerade.active)
+    assert.isNotNull(body.session)
+    assert.isFalse(body.session?.admission.admitted)
   })
 })

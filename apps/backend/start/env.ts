@@ -50,6 +50,19 @@ const parseOptionalISODate: OptionalStringValidator = (key, value) => {
   return value
 }
 
+/**
+ * An optional `'0'` or `'1'` switch. `Env.schema.enum.optional(['0', '1'])` cannot be used here
+ * because `@poppinss/validator-lite` coerces `'0'`/`'1'` to booleans before checking string choices.
+ */
+const parseOptionalBinaryFlag: (key: string, value?: string) => '0' | '1' | undefined = (
+  key,
+  value
+) => {
+  if (value === undefined || value === '') return undefined
+  if (value === '0' || value === '1') return value
+  throw new Error(`${key} must be 0 or 1`)
+}
+
 type StringValidator = ReturnType<typeof Env.schema.string>
 type NumberValidator = ReturnType<typeof Env.schema.number>
 type SecretValidator = ReturnType<typeof Env.schema.secret>
@@ -115,7 +128,7 @@ type CapacityLensEnvironmentSchema = {
   APP_KEY: SecretValidator
   APP_URL: StringValidator
   CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: OptionalSecretValidator
-  CAPACITYLENS_LOG: ReturnType<typeof Env.schema.enum.optional<'0' | '1'>>
+  CAPACITYLENS_LOG: typeof parseOptionalBinaryFlag
   CAPACITYLENS_MAIL_PASSWORD: OptionalSecretValidator
   CAPACITYLENS_TRUST_PROXY_HEADERS: ProxyTrustValidator
   CAPACITYLENS_BACKUP_KEEP: OptionalNumberValidator
@@ -156,7 +169,7 @@ export const envSchema: CapacityLensEnvironmentSchema = {
   CAPACITYLENS_DEV_WEB_ORIGINS: optional,
   // Set by scripts/e2e_server.mjs so the server's today matches the browser tests' frozen date.
   CAPACITYLENS_FIXED_TODAY: parseOptionalISODate,
-  CAPACITYLENS_LOG: Env.schema.enum.optional(['0', '1'] as const),
+  CAPACITYLENS_LOG: parseOptionalBinaryFlag,
   CAPACITYLENS_MAIL_FROM: Env.schema.string.optional({ format: 'email' }),
   CAPACITYLENS_MAIL_HOST: Env.schema.string.optional({ format: 'host' }),
   CAPACITYLENS_MAIL_PASSWORD: Env.schema.secret.optional(),
