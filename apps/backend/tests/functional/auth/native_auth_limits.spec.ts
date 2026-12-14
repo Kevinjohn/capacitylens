@@ -1,10 +1,17 @@
 import { test } from '@japa/runner'
+import router from '@adonisjs/core/services/router'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import type { ApiClient } from '@japa/api-client'
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
 import env from '#start/env'
+import { apiPrefix } from '#start/api'
+import { heavyThrottle, throttle } from '#start/limiter'
+import User from '#models/user'
+import { clearIdentities, createIdentity } from '#tests/helpers/identities'
+import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
+import { resetState } from '#tests/helpers/state_fixture'
 
 test.group('native auth and API rate limits', (group) => {
   type MutableKey = 'CAPACITYLENS_RATE_LIMIT'
@@ -96,6 +103,34 @@ test.group('native auth and API rate limits', (group) => {
       assert.equal(await responseStatus(client.visit('health.live').send()), 200)
   })
 
+  test('signed-out state and export requests use separate budgets before authentication', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 15)
+
+    const state = await client.visit('api.company_state.show').send()
+    assert.equal(state.status(), 401)
+    assert.equal(state.header('x-ratelimit-limit'), '15')
+    assert.equal(state.header('x-ratelimit-remaining'), '14')
+
+    const first = await client.visit('api.company_export.show', { companyId: 'wayne-heavy' }).send()
+    assert.equal(first.status(), 401)
+    assert.equal(first.header('x-ratelimit-limit'), '1')
+    assert.equal(first.header('x-ratelimit-remaining'), '0')
+
+    const second = await client
+      .visit('api.company_export.show', { companyId: 'wayne-heavy' })
+      .send()
+    assert.equal(second.status(), 429)
+    assert.match(String(second.header('x-ratelimit-reset')), /^\d{4}-\d{2}-\d{2}T/)
+    assert.equal(second.header('x-ratelimit-limit'), '1')
+    assert.equal(second.header('x-ratelimit-remaining'), '0')
+    assert.match(String(second.header('retry-after')), /^[1-9]\d*$/)
+  })
+
   test('GET /health/live is not limited', async ({ client, assert, cleanup }) => {
     captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
     setEnvironment('CAPACITYLENS_RATE_LIMIT', 1)
@@ -175,5 +210,117 @@ test.group('native auth and API rate limits', (group) => {
       assert.notInclude(String(entry.key), email)
       assert.notInclude(String(entry.key), 'never-store-this-password-012345')
     }
+  })
+
+  test('every versioned API route carries exactly its intended limiter, while health stays exempt', ({
+    assert,
+  }) => {
+    const routes = Object.values(router.toJSON()).flat()
+    const apiRoutes = routes.filter((route) => route.pattern.startsWith(`${apiPrefix}/`))
+    assert.isNotEmpty(apiRoutes)
+
+    const incorrectlyLimited = apiRoutes
+      .filter((route) => {
+        const applied = [...route.middleware.all()]
+        const appliedLimiters = applied.filter(
+          (entry) => entry === throttle || entry === heavyThrottle
+        )
+        return appliedLimiters.length !== 1
+      })
+      .map((route) => `${route.methods.join(',')} ${route.pattern}`)
+    assert.deepEqual(incorrectlyLimited, [])
+
+    const throttledHealth = routes
+      .filter(
+        (route) =>
+          route.pattern.startsWith('/health/') &&
+          ([...route.middleware.all()].includes(throttle) ||
+            [...route.middleware.all()].includes(heavyThrottle))
+      )
+      .map((route) => `${route.methods.join(',')} ${route.pattern}`)
+    assert.deepEqual(throttledHealth, [])
+
+    const heavyRoutes = apiRoutes
+      .filter((route) => [...route.middleware.all()].includes(heavyThrottle))
+      .map((route) => `${route.methods.join(',')} ${route.pattern}`)
+      .sort()
+    assert.deepEqual(heavyRoutes, [
+      'GET,HEAD /api/v1/companies/:companyId/export',
+      'POST /api/v1/companies/:companyId/anonymisation',
+      'POST /api/v1/companies/:companyId/example-data',
+      'POST /api/v1/companies/:companyId/resources/:id/anonymisation',
+      'POST /api/v1/import',
+      'POST /api/v1/import/preview',
+    ])
+  })
+
+  test('signed-in users get independent per-user budgets when sharing one client address', async ({
+    client,
+    assert,
+    cleanup,
+    db: dbAssert,
+  }) => {
+    captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
+    await resetState(false)
+    await clearIdentities()
+    const bruceId = await createIdentity('bruce.wayne@wayne.example', { name: 'Bruce Wayne' })
+    const dickId = await createIdentity('dick.grayson@wayne.example', { name: 'Dick Grayson' })
+    const bruce = await User.findOrFail(bruceId)
+    const dick = await User.findOrFail(dickId)
+
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 2)
+    await db.from('rate_limits').delete()
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ok = await client.visit('api.session.show').loginAs(bruce).send()
+      assert.equal(ok.status(), 200)
+    }
+    const bruceLimited = await client.visit('api.session.show').loginAs(bruce).send()
+    assert.equal(bruceLimited.status(), 429)
+
+    const dickAllowed = await client.visit('api.session.show').loginAs(dick).send()
+    assert.equal(dickAllowed.status(), 200)
+
+    await dbAssert.assertCount('rate_limits', 2)
+    const persistedLimits = await db.from('rate_limits').select('key')
+    for (const limit of persistedLimits) {
+      assert.match(String(limit.key), /^rlflx:api_[a-f0-9]{64}$/)
+      assert.notInclude(String(limit.key), bruceId)
+      assert.notInclude(String(limit.key), dickId)
+    }
+  })
+
+  test('heavy endpoints enforce a tighter budget than ordinary API routes', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
+    await resetState(false)
+    await clearIdentities()
+    const ownerId = await createIdentity('bruce.wayne@wayne.example', { name: 'Bruce Wayne' })
+    await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', 'wayne-heavy')
+    const owner = await User.findOrFail(ownerId)
+
+    // 30 req/min general budget -> floor(30 / 15) = 2 req/min heavy budget.
+    setEnvironment('CAPACITYLENS_RATE_LIMIT', 30)
+    await db.from('rate_limits').delete()
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ok = await client
+        .visit('api.company_export.show', { companyId: 'wayne-heavy' })
+        .loginAs(owner)
+        .send()
+      assert.equal(ok.status(), 200)
+    }
+    const heavyLimited = await client
+      .visit('api.company_export.show', { companyId: 'wayne-heavy' })
+      .loginAs(owner)
+      .send()
+    assert.equal(heavyLimited.status(), 429)
+    assert.equal(heavyLimited.header('x-ratelimit-limit'), '2')
+
+    const ordinaryAllowed = await client.visit('api.session.show').loginAs(owner).send()
+    assert.equal(ordinaryAllowed.status(), 200)
   })
 })

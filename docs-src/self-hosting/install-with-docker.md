@@ -8,7 +8,8 @@ description: Run the published API and web images with Docker Compose, with opti
 Use these instructions with a release that publishes both the API and web images to GitHub
 Container Registry. The Compose file runs them as separate containers and sends API requests across
 the private Compose network. The API trusts forwarded client addresses from that network
-(`CAPACITYLENS_TRUST_PROXY_HEADERS=private`), so each client keeps its own request limits. Docker is
+(`CAPACITYLENS_TRUST_PROXY_HEADERS=private`), so signed-out requests are limited by the originating
+client address; signed-in requests are limited by user across addresses. Docker is
 optional; the [repository install](/self-hosting/install-without-docker) remains the expected
 installation.
 

@@ -100,6 +100,8 @@ test.group('beta import apply', (group) => {
 
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
+    // The fixture reuses one owner across cases. Each case needs its own import budget.
+    await db.from('rate_limits').delete()
     await db.from('account_member_resources').delete()
     await db.from('password_confirmations').delete()
   })

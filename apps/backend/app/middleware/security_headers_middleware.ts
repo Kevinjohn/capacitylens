@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import { exposedResponseHeaders } from '#config/cors'
 import { publicOrigin } from '#config/public_origin'
 import { contentSecurityPolicy, strictTransportSecurity } from '#config/shield'
 export default class SecurityHeadersMiddleware {
@@ -10,7 +11,7 @@ export default class SecurityHeadersMiddleware {
     // the reset, confirmation and invitation link routes rely on.
     response.header('Referrer-Policy', 'no-referrer')
     response.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-    response.header('Access-Control-Expose-Headers', 'x-capacitylens-audit-warning')
+    response.header('Access-Control-Expose-Headers', exposedResponseHeaders.join(', '))
     response.header('Cache-Control', 'no-store')
     response.header('Pragma', 'no-cache')
     // Shield runs only after a route matches, so static files and server-stack refusals get its headers here.

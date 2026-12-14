@@ -30,6 +30,16 @@ export const corsOrigins = appendDevelopmentWebOrigins(
   environment
 )
 
+/** Response headers exposed to cross-origin browsers alongside the default CORS-safelisted set. */
+export const exposedResponseHeaders = [
+  'x-capacitylens-audit-warning',
+  'x-request-id',
+  'retry-after',
+  'x-ratelimit-limit',
+  'x-ratelimit-remaining',
+  'x-ratelimit-reset',
+]
+
 const corsConfig = defineConfig({
   enabled: true,
 
@@ -49,7 +59,7 @@ const corsConfig = defineConfig({
     'x-capacitylens-sync-sequence',
   ],
 
-  exposeHeaders: [],
+  exposeHeaders: exposedResponseHeaders,
   credentials: true,
   maxAge: 90,
 })

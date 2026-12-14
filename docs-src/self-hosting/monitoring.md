@@ -54,6 +54,12 @@ Unexpected failures remain visible, with private messages and request/response p
 Do not enable verbose request-body logging in a proxy or collect invitation, sign-in or
 password-reset links.
 
+HTTP 429 responses include `Retry-After` and the `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+`X-RateLimit-Reset` headers. These headers and the server-generated `X-Request-Id` are exposed to
+cross-origin browsers. A signed-in user's ordinary API and heavy-route budgets follow that user
+across addresses. Signed-out requests use the trusted client address. See
+[Configuration](/self-hosting/configuration#network-and-logging) for the heavy-route budget.
+
 Authentication and request-work safeguards are process-wide, not per-company reservations.
 Authentication is identity-global before company selection. Use edge/global quotas or separate
 CapacityLens instances when installations require resource isolation; one shared instance does not

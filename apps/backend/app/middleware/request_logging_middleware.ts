@@ -15,6 +15,9 @@ declare module '@adonisjs/core/http' {
 /** Emit one bounded completion record for every request, including parser and route failures. */
 export default class RequestLoggingMiddleware {
   async handle(ctx: HttpContext, next: () => Promise<void>) {
+    // Eagerly allocate the server-generated request id so AdonisJS echoes `X-Request-Id` on every
+    // response, even when structured request logging is disabled.
+    ctx.request.id()
     const method = normalizeRequestMethod(ctx.request.method())
     ctx.requestLog = {}
     try {
