@@ -1,3 +1,4 @@
+import { createDateRangeStartChange } from '@/components/common/fields/createDateRangeStartChange'
 import { useFormLifetimeClose } from '@/hooks/useFormLifetimeClose'
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -338,7 +339,7 @@ function TimeOffDateFields({
         <DateField
           label={m.form_time_off_start_label()}
           value={startDate}
-          onChange={setStartDate}
+          onChange={createDateRangeStartChange(setStartDate, endDate, setEndDate)}
           required
           invalid={invalid}
           describedById={errorId}

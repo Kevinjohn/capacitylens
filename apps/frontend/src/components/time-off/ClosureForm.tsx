@@ -1,3 +1,4 @@
+import { createDateRangeStartChange } from '@/components/common/fields/createDateRangeStartChange'
 import { useFormLifetimeClose } from '@/hooks/useFormLifetimeClose'
 import { useState } from 'react'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
@@ -47,7 +48,11 @@ function ClosureFormFields(props: ClosureFormFieldsProps) {
         <DateField
           label={m.form_closure_start_label()}
           value={props.startDate}
-          onChange={props.onStartDateChange}
+          onChange={createDateRangeStartChange(
+            props.onStartDateChange,
+            props.endDate,
+            props.onEndDateChange
+          )}
           required
           invalid={props.errorField === 'dates'}
           describedById={props.errorId}

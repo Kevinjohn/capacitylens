@@ -23,6 +23,7 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 | End   | Date input | Required. Prefilled with saved End. Cannot precede Start.                                                          |
 
 - A closure is one inclusive company-calendar span. The form has no Resource or Repeat fields.
+- If you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**.
 - The Schedule band and capacity change apply to people and placeholders, including dates with personal absences. The edited closure can leave the forward list.
 
 ## User flow

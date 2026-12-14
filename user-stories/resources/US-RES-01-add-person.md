@@ -22,6 +22,7 @@ As an Editor, I want to add a person with a role, working pattern and optional t
 
 - Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
 - A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** on the affected field and keeps the form open.
+- If you move **Start date** past a filled **End date**, **End date** moves to the same date. An equal or later End stays in place, and a blank End stays blank. Editing **End date** never changes **Start date**.
 - If **End date** is earlier than the company's **Today**, saving asks **End date in the past** and **The end date is in the past. Was that intentional?** Choose **Yes** to continue saving or **No** to return to the form with the draft intact.
 - **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish. An acknowledged addition appears in People and on eligible Schedule rows.
 

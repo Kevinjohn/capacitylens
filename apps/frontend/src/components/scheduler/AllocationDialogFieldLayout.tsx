@@ -1,3 +1,4 @@
+import { createDateRangeStartChange } from '@/components/common/fields/createDateRangeStartChange'
 import type { ReactNode } from 'react'
 import type { ISODate } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
@@ -60,7 +61,7 @@ export function DateRangeFields({
       <DateField
         label={m.form_allocation_start_date_label()}
         value={startDate}
-        onChange={onStartChange}
+        onChange={createDateRangeStartChange(onStartChange, endDate, onEndChange)}
         required
         invalid={invalid}
         {...(describedById ? { describedById } : {})}

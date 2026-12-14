@@ -135,6 +135,9 @@ A booking is a date range plus how much of each day it takes. Your company's
   hours per day.
 - **Blocks**: a span of days with no hours, which doesn't count towards utilisation.
 
+When the form shows both dates, you can enter **End** first. It only changes automatically if
+you move **Start** past it, in which case both dates match.
+
 Changing the units doesn't rewrite existing bookings. CapacityLens plans capacity; it is not a
 timesheet. [What is CapacityLens?](/getting-started/what-is-capacitylens) explains why.
 

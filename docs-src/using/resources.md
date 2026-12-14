@@ -59,7 +59,9 @@ Profile pictures come from each person's own sign-in, not this form; initials ar
 
 Studio and Supplementary people can have an optional **Start date** (first day they can work) and
 **End date** (last day). Both are inclusive; leave either blank for no limit, or use the same date
-in both for one day. An invalid date, or a start after the end, is rejected and the form stays open.
+in both for one day. Moving **Start date** past an existing **End date** brings the end forward
+to match. A blank or later end stays as it is. If you enter an invalid date or set the end before
+the start, the form stays open so you can correct it.
 
 If you save a new person with an **End date** before the company's **Today**, or change a saved
 End date to one before Today, confirm that choice in **End date in the past**. Choose **Yes** to

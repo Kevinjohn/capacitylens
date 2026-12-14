@@ -114,19 +114,22 @@ describe('ResourceForm availability dates', () => {
     })
   })
 
-  it('saves equal inclusive boundaries', async () => {
+  it('leaves an open end blank and saves an earlier end advanced to the new start', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
     render(<ResourceForm kind="person" onClose={onClose} />)
 
     await user.type(screen.getByLabelText('Name'), 'Barbara Gordon')
     fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-10' } })
-    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-10' } })
+    expect(screen.getByLabelText('End date')).toHaveValue('')
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '2026-09-11' } })
+    fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-09-14' } })
+    expect(screen.getByLabelText('End date')).toHaveValue('2026-09-14')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(useStore.getState().data.resources[0]).toMatchObject({
-      firstAvailableDate: '2026-09-10',
-      lastAvailableDate: '2026-09-10',
+      firstAvailableDate: '2026-09-14',
+      lastAvailableDate: '2026-09-14',
     })
     expect(onClose).toHaveBeenCalledOnce()
   })
