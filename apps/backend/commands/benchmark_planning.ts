@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { relative, resolve } from 'node:path'
 import { inject } from '@adonisjs/core'
@@ -10,10 +10,14 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import type {
+  AuthenticationGuard,
+  CurrentAccountInput,
+} from '@kevinjohn/adonisjs-account-kit/types'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import type { AppData, AppDataKey, ISODate } from '@capacitylens/shared/types/entities'
 import { addDaysISO, formatISODate, getWeekday } from '@capacitylens/shared/lib/dateMath'
-import { DateTime } from 'luxon'
 import OperatorCommand from '#commands/_operator_command'
 import {
   benchmarkScales,
@@ -67,6 +71,14 @@ const milliseconds = (value: number) => value.toFixed(1)
 const pickAny = <T>(values: readonly T[]) =>
   cycle(values, Math.floor(Math.random() * values.length))
 
+/** Holds a command sign-in only in memory; the benchmark revokes it when measurements finish. */
+const commandGuard: AuthenticationGuard<CurrentAccountInput> = {
+  strategy: 'session',
+  name: 'web',
+  establish: async (userId, revision, sessionHandle) => ({ userId, revision, sessionHandle }),
+  terminate: async () => {},
+}
+
 /**
  * Seeds one fictional company at a named scale into an empty scratch database, then times planning
  * reads and allocation mutations through the services the planning routes call. It never runs in a
@@ -114,31 +126,35 @@ export default class BenchmarkPlanning extends OperatorCommand {
 
     const seedStarted = performance.now()
     const company = buildBenchmarkCompany(scale, formatISODate(new Date()))
-    const { signIn } = await this.#seed(company, initialCompanyAccess)
-    this.logger.info(
-      `Seeded ${scale} in ${milliseconds((performance.now() - seedStarted) / 1000)} s: ${this.#describeRows(company.data)}`
-    )
+    const { signIn, credential } = await this.#seed(company, initialCompanyAccess)
 
-    // Resolved before the timed repository is swapped in, so the component timings stay untimed.
-    const repository = await this.app.container.make(StateRepositoryService)
-    const phases: Phases = { readState: 0, clone: 0 }
-    this.app.container.swap(StateRepositoryService, () => new TimedStateRepositoryService(phases))
-    const original = globalThis.structuredClone
-    globalThis.structuredClone = ((...input: Parameters<typeof structuredClone>) => {
-      const started = performance.now()
-      try {
-        return original(...input)
-      } finally {
-        phases.clone += performance.now() - started
-      }
-    }) as typeof structuredClone
     try {
-      const planning = await this.app.container.make(PlanningService)
-      await this.#measureAll(company, planning, currentActor, signIn, phases)
-      await this.#measureComponents(company, repository)
+      this.logger.info(
+        `Seeded ${scale} in ${milliseconds((performance.now() - seedStarted) / 1000)} s: ${this.#describeRows(company.data)}`
+      )
+      // Resolve before the timed repository is swapped in, so setup and sign-in stay untimed.
+      const repository = await this.app.container.make(StateRepositoryService)
+      const phases: Phases = { readState: 0, clone: 0 }
+      this.app.container.swap(StateRepositoryService, () => new TimedStateRepositoryService(phases))
+      const original = globalThis.structuredClone
+      globalThis.structuredClone = ((...input: Parameters<typeof structuredClone>) => {
+        const started = performance.now()
+        try {
+          return original(...input)
+        } finally {
+          phases.clone += performance.now() - started
+        }
+      }) as typeof structuredClone
+      try {
+        const planning = await this.app.container.make(PlanningService)
+        await this.#measureAll(company, planning, currentActor, signIn, phases)
+        await this.#measureComponents(company, repository)
+      } finally {
+        globalThis.structuredClone = original
+        this.app.container.restore(StateRepositoryService)
+      }
     } finally {
-      globalThis.structuredClone = original
-      this.app.container.restore(StateRepositoryService)
+      await accountKit.authentication.revokeCredential(commandGuard, credential, credential)
     }
   }
 
@@ -152,21 +168,20 @@ export default class BenchmarkPlanning extends OperatorCommand {
     }
   }
 
-  /** Stores the company, its Owner and one live sign-in, as an installed company would hold them. */
+  /** Creates an Owner through Account Kit, then stores the company and signs in outside timing. */
   async #seed(company: BenchmarkCompany, initialCompanyAccess: InitialCompanyAccessService) {
     const email = 'perry.white@dailyplanet.example'
-    const user = await db.transaction((trx) =>
-      User.create(
-        {
-          email,
-          displayName: 'Perry White',
-          password: null,
-          emailVerifiedAt: DateTime.local(),
-          unverifiedEmail: null,
-        },
-        { client: trx }
-      )
-    )
+    const password = randomBytes(24).toString('base64url')
+    const { url } = await accountKit.operator.invite({ email, role: 'viewer', deliver: 'print' })
+    const token = url && new URLSearchParams(new URL(url).hash.slice(1)).get('token')
+    if (!token) {
+      throw new Error('The planning benchmark could not create an Account Kit invitation.')
+    }
+    const user = await accountKit.invitations.accept({
+      token,
+      password,
+      registrationData: { name: 'Perry White' },
+    })
     await admission.operator.approve({ email })
     // The Kit runner holds the writer lock the membership write relies on.
     await new TransactionManager(db).run(async (trx) => {
@@ -180,39 +195,41 @@ export default class BenchmarkPlanning extends OperatorCommand {
       }
       await initialCompanyAccess.initializeCompanyAccess(trx, {
         companyId: company.companyId,
-        ownerId: user.id,
-        actorId: user.id,
+        ownerId: String(user.id),
+        actorId: String(user.id),
         now: new Date().toISOString(),
       })
     })
-    // The Account Kit stores a sign-in as the hash of the handle its session guard keeps.
-    const handle = randomBytes(32).toString('base64url')
-    const now = DateTime.utc()
-    await db.table('account_sessions').insert({
-      user_id: user.id,
-      handle_hash: createHash('sha256').update(handle).digest('hex'),
-      label: 'Planning benchmark',
-      created_at: now.toISO(),
-      last_seen_at: now.toISO(),
-      expires_at: now.plus({ days: 14 }).toISO(),
-    })
-    // What the two session guards hand `withActor` for this signed-in, non-masquerading Owner.
+    const { credential } = await accountKit.authentication.login(
+      { email, password, clientKey: 'benchmark:planning', sessionLabel: 'Planning benchmark' },
+      commandGuard
+    )
+    // The benchmark's in-memory request adapter uses the real credential made by Account Kit.
     const context: ResolvedContext = {
       namespace: 'capacitylens',
-      actorId: user.id,
+      actorId: String(user.id),
       actorIncarnation: '',
-      effectiveId: user.id,
+      effectiveId: String(user.id),
       effectiveIncarnation: '',
       contextToken: '',
       isMasquerading: false,
     }
-    const signIn = {
+    const signIn: RequestSignIn = {
       session: {
-        current: async () => ({ userId: user.id, revision: null, sessionHandle: handle }),
+        current: async () => credential,
+        forRequest: () => {
+          throw new Error('The benchmark does not create HTTP request guards.')
+        },
       },
-      effective: { authenticationAttempted: true, context },
-    } as unknown as RequestSignIn
-    return { signIn }
+      effective: {
+        authenticationAttempted: true,
+        authenticate: async () => {
+          throw new Error('The benchmark does not authenticate HTTP request guards.')
+        },
+        context,
+      },
+    }
+    return { signIn, credential }
   }
 
   #describeRows(data: AppData) {
