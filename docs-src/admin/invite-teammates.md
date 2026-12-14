@@ -11,8 +11,8 @@ next: false
 # Invite teammates
 
 Invite people, choose what they can do, and later change or stop their access. Only an Owner or
-Admin can do this. An Editor or Viewer who opens **Team & access** sees their own role instead of
-**Invite someone**.
+Admin can do this. An Editor or Viewer who opens **Team & access** sees a note pointing to
+**Account** instead of **Invite someone**.
 
 ## Send an invitation
 
@@ -20,7 +20,7 @@ Admin can do this. An Editor or Viewer who opens **Team & access** sees their ow
 
 1. Open **Team & access** and select **Invite someone** in **Members** or **Invitations**.
 2. Choose the **Role**. The dialog summarises the selected role. To inspect your own permissions,
-   use **See all permissions** under **Your access**.
+   use **See all permissions** under **Your access** in **Account**.
    [Roles and permissions](/getting-started/roles-and-permissions) compares the roles.
 3. Enter the teammate's email. Only that address can accept the invitation.
 4. Select **Create invite**. CapacityLens emails the link.

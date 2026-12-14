@@ -1,4 +1,4 @@
-# US-CAP-01 — Review four-, eight- or twelve-week capacity
+# US-CAP-01 — Review capacity across four, eight or twelve weeks
 
 As a company member, I want to compare available capacity across the selected weeks so that I can decide where upcoming work can fit.
 
@@ -14,7 +14,7 @@ As a company member, I want to compare available capacity across the selected we
 
 ## Acceptance criteria
 
-- The **Overview horizon** segmented control offers **4 weeks**, **8 weeks** and **12 weeks**. It starts at **4 weeks**. The first column runs from the company’s current date to the end of its week.
+- The **Overview horizon** segmented control offers **4 weeks**, **8 weeks** and **12 weeks**. It starts at **8 weeks**. The first column runs from the company’s current date to the end of its week.
 - The **Cell display** segmented control offers **Ledger** by default and **Load curve**. Each shows the same capacity and remains accessible to assistive technology. The display and horizon controls sit above the Tentative, Has availability and Totals filters.
 - **Tentative**, **Has availability** and **Totals** change the displayed demand, people or weekly summary; they default to on, off and off respectively. These controls are local to the page and return to their defaults when it is reopened.
 - **Has availability** keeps people with at least a quarter day free in any displayed period and placeholders with positive demand. **Totals** combines the precise hours of people who pass the filter, including people in collapsed groups, before formatting.
@@ -37,7 +37,7 @@ flowchart TD
   Date -->|read failed| Notice["See the planning error above the page; wait for a successful read"]
   Date -->|yes| Measured{"Measured scheduling input?"}
   Measured -->|Blocks| Explanation["Show Overview needs measured capacity"]
-  Measured -->|Hours or Days| Table["Open four-week capacity in Ledger"]
+  Measured -->|Hours or Days| Table["Open eight-week capacity in Ledger"]
   Table -->|change horizon or display controls| Result{"Any rows match the current view?"}
   Result -->|yes| Table
   Result -->|no| Empty["Show No people match this view."]

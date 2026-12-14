@@ -87,7 +87,8 @@ test('Team tabs support desktop keyboard selection without changing the address'
   const members = tablist.getByRole('tab', { name: 'Members', exact: true })
   const invitations = tablist.getByRole('tab', { name: 'Invitations', exact: true })
   const approvals = tablist.getByRole('tab', { name: 'Waiting for approval', exact: true })
-  await expect(tablist.getByRole('tab')).toHaveCount(3)
+  const transfer = tablist.getByRole('tab', { name: 'Transfer ownership', exact: true })
+  await expect(tablist.getByRole('tab')).toHaveCount(4)
   await expect(members).toHaveAttribute('aria-selected', 'true')
   expect(await page.evaluate(() => document.activeElement?.matches('h1, h2, h3'))).toBe(false)
 
@@ -105,6 +106,12 @@ test('Team tabs support desktop keyboard selection without changing the address'
   await expect(approvals).toHaveAttribute('aria-selected', 'true')
   await expect(approvals).toBeFocused()
   await expect(page).toHaveURL(/\/team$/)
+
+  await page.keyboard.press('ArrowRight')
+  await expect(transfer).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(transfer).toHaveAttribute('aria-selected', 'true')
+  await expect(page).toHaveURL(/\/team$/)
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 1280)
 })
 
@@ -113,7 +120,7 @@ test('Team tabs remain usable at phone width without changing the address', asyn
   await page.setViewportSize({ width: 320, height: 740 })
   await openApp(page, '/team')
   const tabs = page.getByRole('tablist', { name: 'Member management' })
-  for (const name of ['Invitations', 'Waiting for approval', 'Members']) {
+  for (const name of ['Invitations', 'Waiting for approval', 'Transfer ownership', 'Members']) {
     const tab = tabs.getByRole('tab', { name, exact: true })
     await tab.click()
     await expect(tab).toHaveAttribute('aria-selected', 'true')

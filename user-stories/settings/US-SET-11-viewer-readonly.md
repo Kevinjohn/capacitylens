@@ -4,9 +4,9 @@ As a Viewer, I want to see which actions my role allows so that I know how I can
 
 **Status:** Current
 **Access:** Viewer. The permissions list is available to all roles and shows their effective grant.
-**Entry:** Team & access → Your access → See all permissions
-**Documentation:** [Team & access](../../docs-src/using/team-access.md)
-**Source:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx)
+**Entry:** Account → Your access → See all permissions
+**Documentation:** [Account](../../docs-src/using/account.md#your-access)
+**Source:** [CurrentAccessSection.tsx](../../apps/frontend/src/components/account/CurrentAccessSection.tsx); [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx)
 
 ## Acceptance criteria
 
@@ -17,7 +17,7 @@ As a Viewer, I want to see which actions my role allows so that I know how I can
 
 ```mermaid
 flowchart TD
-  open["Open Team & access → Your access"] --> list["Select See all permissions"]
+  open["Open Account → Your access"] --> list["Select See all permissions"]
   list --> read["Review the permissions available to Viewer"]
   read --> hide["Select Hide all permissions"]
 ```
@@ -26,10 +26,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  view["TeamAccessView supplies the effective grant to CurrentAccessCard"] -->|See all permissions| list["PermissionList maps grants to status icons and screen-reader text"]
+  view["AccountView renders CurrentAccessSection with the effective grant"] -->|See all permissions| list["PermissionList maps grants to status icons and screen-reader text"]
   list -->|Hide all permissions| view
 ```
 
 See [Check company access](../team/US-TEAM-01-check-access.md#code-flow) for the grant and pending-permission branches.
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L43) · [CurrentAccessCard](../../apps/frontend/src/components/team/TeamAccessView.tsx#L81)
+**Code references:** [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L93) · [CurrentAccessSection.tsx](../../apps/frontend/src/components/account/CurrentAccessSection.tsx#L53) · [PermissionList](../../apps/frontend/src/components/account/CurrentAccessSection.tsx#L30)

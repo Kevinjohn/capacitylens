@@ -17,9 +17,9 @@ Owner imports data, transfers ownership or anonymises all people.
 
 ## Check your role and company
 
-![Team & access identifying the Editor role and its restrictions](../screenshots/flows/editor_access_current.jpg)
+![Account showing the company role summary under Your access](../screenshots/flows/using_account_1.png)
 
-Open **Team & access** near the bottom of the menu and check your role. If it says Viewer, ask an
+Open **Account** near the bottom of the menu and check your role under **Your access**. If it says Viewer, ask an
 Owner or Admin for Editor access. If the installation reports more than one stored company, ask
 the installer to resolve it before continuing.
 

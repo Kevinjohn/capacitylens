@@ -17,7 +17,7 @@ approving new people. The installer handles installation, email delivery, backup
 
 ## Transfer ownership
 
-Only the current Owner can transfer ownership. In **Team & access → Company ownership**, select
+Only the current Owner can transfer ownership. In **Team & access → Transfer ownership**, select
 **Manage ownership**, then choose an active Admin from **Next Owner**. An Admin whose approval was
 revoked is not listed until they are approved again. Select
 **Transfer ownership** and review the confirmation: the selected Admin becomes Owner and you become

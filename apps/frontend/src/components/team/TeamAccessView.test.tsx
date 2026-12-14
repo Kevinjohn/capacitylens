@@ -10,7 +10,7 @@ import { teamAccessApi } from '@/account/teamAccessApi'
 import type { AdmissionRequest } from '@/account/teamAccessApi'
 import { TeamAccessView } from './TeamAccessView'
 import { useStore } from '@/store/useStore'
-import { permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
+import { permissionValue } from '@/test/permissionGrants'
 
 vi.mock('./MembersSection', () => ({
   MembersSection: () => <div data-testid="member-management">Member controls</div>,
@@ -47,160 +47,35 @@ function renderView({
   )
 }
 
-function showPermissions(): void {
-  fireEvent.click(screen.getByTestId('permissions-toggle'))
-}
-
 beforeEach(() => {
   useStore.setState({ masquerade: { kind: 'inactive' } })
 })
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('TeamAccessView access presentation', () => {
-  it('keeps the permission list collapsed until it is asked for', async () => {
-    renderView({ role: 'viewer' })
-    const toggle = screen.getByTestId('permissions-toggle')
-    const target = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
-    expect(target).toBeInTheDocument()
-    expect(target).not.toBeVisible()
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText('View the schedule')).not.toBeInTheDocument()
-
-    showPermissions()
-    expect(screen.getByTestId('permissions-toggle')).toHaveAttribute('aria-expanded', 'true')
-    expect(target).toBeVisible()
-    expect(screen.getByText('View the schedule')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByTestId('permissions-toggle'))
-    expect(target).not.toBeVisible()
-    expect(screen.queryByText('View the schedule')).not.toBeInTheDocument()
-  })
-
-  it('does not present a persisted server as open access', () => {
-    renderView({ role: null, status: 'unavailable' })
-
-    expect(screen.getByTestId('current-access')).toHaveTextContent('Your access')
-    expect(screen.getByTestId('current-access')).not.toHaveTextContent('Open access')
-    expect(
-      screen.queryByText(/Anyone who can reach this installation can view and edit/i)
-    ).not.toBeInTheDocument()
-  })
-
-  it('shows every Viewer permission and keeps management understandable but unavailable', () => {
-    renderView({ role: 'viewer' })
-    expect(screen.getByTestId('current-access')).toHaveTextContent('Viewer')
-    showPermissions()
-    expect(screen.getByText('View the schedule')).toBeInTheDocument()
-    expect(screen.getByText('Edit scheduling data')).toHaveClass('text-muted-foreground')
-    expect(screen.getByText('View the schedule').closest('li')).toHaveTextContent('Allowed:')
-    expect(screen.getByText('Edit scheduling data').closest('li')).toHaveTextContent('Not allowed:')
-    expect(screen.getByText(/An Owner or Admin manages invitations/)).toBeInTheDocument()
-    expect(screen.queryByTestId('member-management')).not.toBeInTheDocument()
-  })
-
-  it('lists permissions from the grant, so viewing as an Editor shows editing as not allowed', () => {
-    render(
-      <MemoryRouter>
-        <AuthContext.Provider value={auth()}>
-          <PermissionContext.Provider
-            value={{ role: 'editor', status: 'resolved', grant: masqueradeGrantFor('editor') }}
-          >
-            <TeamAccessView />
-          </PermissionContext.Provider>
-        </AuthContext.Provider>
-      </MemoryRouter>
-    )
-    expect(screen.getByTestId('current-access')).toHaveTextContent('Editor')
-    showPermissions()
-    expect(screen.getByText('View the schedule').closest('li')).toHaveTextContent('Allowed:')
-    expect(screen.getByText('Edit scheduling data').closest('li')).toHaveTextContent('Not allowed:')
-  })
-
-  it('summarises a view-as as read-only instead of describing the viewed role', () => {
-    useStore.setState({
-      masquerade: {
-        kind: 'active',
-        projection: 'warm',
-        generation: 1,
-        state: {
-          companyId: 'a-studio',
-          targetUserId: 'target-user',
-          targetName: 'Kara Danvers',
-          effectiveRole: 'admin',
-          ...masqueradeGrantFor('admin'),
-          startedAt: '2026-09-01T10:00:00.000Z',
-          expiresAt: '2999-09-01T10:15:00.000Z',
-          token: 'session-token',
-        },
-      },
-    })
-    render(
-      <MemoryRouter>
-        <AuthContext.Provider value={auth()}>
-          <PermissionContext.Provider
-            value={{ role: 'admin', status: 'resolved', grant: masqueradeGrantFor('admin') }}
-          >
-            <TeamAccessView />
-          </PermissionContext.Provider>
-        </AuthContext.Provider>
-      </MemoryRouter>
-    )
-
-    const card = screen.getByTestId('current-access')
-    expect(card).toHaveTextContent('Admin')
-    expect(card).toHaveTextContent('View as member is read-only.')
-    expect(card).not.toHaveTextContent(/Can edit the schedule/)
-    expect(
-      screen.getByText(
-        'Invitations and membership changes are not available during View as member.'
-      )
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/An Owner or Admin manages invitations/)).not.toBeInTheDocument()
-    expect(screen.queryByTestId('member-management')).not.toBeInTheDocument()
-  })
-})
-
 describe('TeamAccessView member management', () => {
   it('shows management controls to the single Owner', () => {
     renderView({ role: 'owner' })
-    expect(screen.getByTestId('current-access')).toHaveTextContent('single Owner')
-    expect(screen.getByTestId('member-management')).toBeInTheDocument()
-    expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
-    const title = screen.getByRole('heading', { name: 'Team & access' })
-    const membersTab = screen.getByRole('tab', { name: 'Members' })
-    expect(
-      title.compareDocumentPosition(membersTab) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
-    expect(
-      membersTab.compareDocumentPosition(screen.getByTestId('current-access')) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
+    expect(screen.queryByTestId('current-access')).not.toBeInTheDocument()
+    expect(screen.getByTestId('member-management')).toBeVisible()
+    expect(screen.queryByTestId('ownership-transfer-card')).not.toBeInTheDocument()
+    const transfer = screen.getByRole('tab', { name: 'Transfer ownership' })
+    fireEvent.click(transfer)
+    expect(transfer).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('ownership-transfer-card')).toBeVisible()
+    fireEvent.click(screen.getByRole('tab', { name: 'Members' }))
+    expect(screen.queryByTestId('ownership-transfer-card')).not.toBeInTheDocument()
   })
 
-  it('keeps ownership transfer available only to the real online Owner', () => {
-    const admin = renderView({ role: 'admin' })
-    expect(screen.queryByTestId('ownership-transfer-card')).toBeNull()
-    admin.unmount()
-
-    const owner = renderView({ role: 'owner' })
-    expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
-    owner.unmount()
-  })
-
-  it.each([
-    ['pending', 'Checking access'],
-    ['unavailable', 'Access unavailable'],
-  ] as const)(
-    'does not present Viewer as authoritative while membership is %s',
-    (status, label) => {
-      renderView({ role: 'viewer', status })
-
-      expect(screen.getByTestId('current-access')).toHaveTextContent(label)
-      expect(screen.getByTestId('current-access')).not.toHaveTextContent('Viewer')
+  it.each(['admin', 'editor', 'viewer'] as const)('hides the ownership tab from an %s', (role) => {
+    renderView({ role })
+    expect(screen.queryByRole('tab', { name: 'Transfer ownership' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ownership-transfer-card')).not.toBeInTheDocument()
+    if (role !== 'admin') {
+      expect(screen.getByText(/An Owner or Admin manages invitations/)).toBeVisible()
       expect(screen.queryByTestId('member-management')).not.toBeInTheDocument()
     }
-  )
+  })
 
   it('returns to Members when the selected panel becomes unavailable', () => {
     const permission = permissionValue('admin', 'resolved')
@@ -242,10 +117,12 @@ describe('TeamAccessView member management', () => {
     expect(invitationButton()).toHaveAttribute('aria-selected', 'false')
 
     fireEvent.click(screen.getByRole('tab', { name: 'Invitations' }))
-    const permissionToggle = screen.getByTestId('permissions-toggle')
-    permissionToggle.focus()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
     screenView.rerender(view(false))
-    expect(permissionToggle).toHaveFocus()
+    expect(outside).toHaveFocus()
+    outside.remove()
     expect(members).toHaveAttribute('aria-selected', 'true')
   })
 

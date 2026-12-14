@@ -125,13 +125,14 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   await expect(companyDetails.getByRole('textbox', { name: 'Company name' })).toHaveCount(0)
   await expect(companyDetails.getByRole('cell', { name: 'Viewer Studio ' + STAMP })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Team & access' }).click()
+  await page.getByRole('link', { name: 'Account', exact: true }).click()
   const currentAccess = page.getByTestId('current-access')
   await expect(currentAccess).toContainText('Viewer')
   await expect(currentAccess.getByText('View the schedule')).toHaveCount(0)
   await currentAccess.getByTestId('permissions-toggle').click()
   await expect(currentAccess.getByText('View the schedule')).toBeVisible()
   await expect(currentAccess.getByText('Edit scheduling data')).toHaveClass(/text-muted/)
+  await page.getByRole('link', { name: 'Team & access' }).click()
   await expect(page.getByText(/An Owner or Admin manages invitations/)).toBeVisible()
   await expect(page.getByTestId('members-section')).toHaveCount(0)
 
@@ -212,8 +213,10 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   await page.getByRole('link', { name: 'Schedule' }).click()
 
   await expect(page.getByRole('link', { name: 'Invite your team' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Team & access' }).click()
+  await page.getByRole('link', { name: 'Account', exact: true }).click()
   await expect(page.getByTestId('current-access')).toContainText('Editor')
+  await page.getByRole('link', { name: 'Team & access' }).click()
+  await expect(page.getByText(/An Owner or Admin manages invitations/)).toBeVisible()
   await expect(page.getByTestId('members-section')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Clients' }).click()

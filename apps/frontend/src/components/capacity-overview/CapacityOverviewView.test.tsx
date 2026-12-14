@@ -100,7 +100,7 @@ describe('CapacityOverviewView', () => {
       'false'
     )
     expect(screen.getByRole('button', { name: 'Totals' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText('Capacity across the next 4 weeks')).toBeInTheDocument()
+    expect(screen.getByText('Capacity across the next 8 weeks')).toBeInTheDocument()
   })
 
   it('switches between the four-, eight- and twelve-week horizons without resetting other controls', async () => {
@@ -108,8 +108,8 @@ describe('CapacityOverviewView', () => {
     renderOverview()
 
     const table = screen.getByRole('table', { name: 'Overview' })
-    expect(within(table).getAllByRole('columnheader')).toHaveLength(5)
-    expect(screen.getByRole('radio', { name: '4 weeks' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(9)
+    expect(screen.getByRole('radio', { name: '8 weeks' })).toHaveAttribute('aria-checked', 'true')
 
     await user.click(screen.getByRole('radio', { name: '12 weeks' }))
 
@@ -120,19 +120,19 @@ describe('CapacityOverviewView', () => {
 
     await user.click(screen.getByRole('button', { name: 'Tentative' }))
     await user.click(screen.getByRole('button', { name: 'Totals' }))
-    await user.click(screen.getByRole('radio', { name: '8 weeks' }))
+    await user.click(screen.getByRole('radio', { name: '4 weeks' }))
 
-    expect(within(table).getAllByRole('columnheader')).toHaveLength(9)
-    expect(screen.getByText('Capacity across the next 8 weeks')).toBeInTheDocument()
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(5)
+    expect(screen.getByText('Capacity across the next 4 weeks')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tentative' })).toHaveAttribute(
       'aria-pressed',
       'false'
     )
     expect(screen.getByRole('button', { name: 'Totals' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getAllByTestId('capacity-overview-totals-cell')).toHaveLength(8)
+    expect(screen.getAllByTestId('capacity-overview-totals-cell')).toHaveLength(4)
   })
 
-  it('resets the horizon when Overview is remounted', async () => {
+  it('uses the default horizon when Overview is remounted', async () => {
     const user = userEvent.setup()
     const { unmount } = renderOverview()
     await user.click(screen.getByRole('radio', { name: '12 weeks' }))
@@ -140,10 +140,10 @@ describe('CapacityOverviewView', () => {
 
     renderOverview()
 
-    expect(screen.getByRole('radio', { name: '4 weeks' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: '8 weeks' })).toHaveAttribute('aria-checked', 'true')
     expect(
       within(screen.getByRole('table', { name: 'Overview' })).getAllByRole('columnheader')
-    ).toHaveLength(5)
+    ).toHaveLength(9)
   })
 
   it('keeps a collapsed group collapsed while the horizon changes', async () => {

@@ -20,7 +20,7 @@ export function CapacityOverviewView() {
   const [hasAvailability, setHasAvailability] = useState(false)
   const [showTotals, setShowTotals] = useState(false)
   const [capacityDisplayMode, setCapacityDisplayMode] = useState<CapacityDisplayMode>('ledger')
-  const [horizon, setHorizon] = useState<CapacityOverviewHorizon>('4-weeks')
+  const [horizon, setHorizon] = useState<CapacityOverviewHorizon>('8-weeks')
   const data = useStore((state) => state.data)
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const scopedData = useActiveScopedData()

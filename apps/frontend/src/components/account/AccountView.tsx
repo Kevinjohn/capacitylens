@@ -1,3 +1,4 @@
+import { CurrentAccessSection } from './CurrentAccessSection'
 import { KeyRoundIcon, LogOutIcon, Trash2Icon } from 'lucide-react'
 import { SignOutButton } from '@/auth/SignOutButton'
 import { useAuth } from '@/auth/authContext'
@@ -46,7 +47,7 @@ function AccountActionRow({ description, children }: { description: string; chil
 
 type AccountDialog = SecurityDialog | 'name'
 
-/** Renders the signed-in person's identity and personal security controls outside company data. */
+/** Renders the signed-in person's identity, company access and personal security controls. */
 export function AccountView() {
   const { user, signOut, refreshAuth } = useAuth()
   const [activeDialog, setActiveDialog] = useState<AccountDialog>('none')
@@ -88,6 +89,8 @@ export function AccountView() {
             </Button>
           </div>
         </section>
+
+        <CurrentAccessSection />
 
         <section aria-labelledby="account-security-heading" className="space-y-3">
           <h2 id="account-security-heading" className="text-base font-semibold text-ink">

@@ -1,29 +1,20 @@
 ---
 title: Team & access
-description: Check your company role, understand its permissions, and ask for the access you need.
+description: Manage company members, invitations, access requests and ownership transfer.
 prev: false
 next: false
 ---
 
 # Team & access
 
-Check your role in this company and what it lets you do.
-
-![Team and access showing a Viewer's access explanation](../screenshots/flows/viewer_access_current.jpg)
-
-Open **Team & access** near the bottom of the left menu.
-**Your access** shows your role and its summary. Select
-**See all permissions** to check what you can do. Owners and Admins can also see their own role on
-their **You** row under **Members**.
-
-If you need different access, ask your agency's Owner or Admin.
-[Roles and permissions](/getting-started/roles-and-permissions) compares every role.
+Manage company members and review access requests. To check your own role and permissions, open
+[Account](/using/account#your-access).
 
 Owners and Admins start on **Members**. Use the tabs at the top to switch to **Invitations** or
-**Waiting for approval**. The selected tab has a blue underline and a tinted background.
-**Your access** is below the list. For other roles it appears first.
+**Waiting for approval**. Only the Owner sees **Transfer ownership**.
+The selected tab has a blue underline and a tinted background.
 
-![Team & access with Members selected beside Invitations and Waiting for approval](../screenshots/flows/using_team_access_1.png)
+![Team & access with Members selected beside Invitations, Waiting for approval and Transfer ownership](../screenshots/flows/using_team_access_1.png)
 
 On a narrow screen, look below each person’s details for their actions. On wider screens, use the
 **Actions** column at the end of the row.

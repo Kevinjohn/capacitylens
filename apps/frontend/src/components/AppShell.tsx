@@ -1,5 +1,3 @@
-import { SearchIcon } from 'lucide-react'
-import { Button } from './ui/button'
 import { Suspense, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { matchPath, Outlet, useLocation, useNavigate } from 'react-router'
@@ -50,7 +48,6 @@ type GatedAppProps = {
   setSidebarOpen: (open: boolean) => void
   dirtyForm: boolean
   paletteOpen: boolean
-  openPalette: () => void
   closePalette: () => void
   masqueradeBanner: ReturnType<typeof buildMasqueradeBannerContent>
   navigate: ReturnType<typeof useNavigate>
@@ -66,7 +63,6 @@ function GatedApp({
   setSidebarOpen,
   dirtyForm,
   paletteOpen,
-  openPalette,
   closePalette,
   masqueradeBanner,
   navigate,
@@ -91,10 +87,9 @@ function GatedApp({
           className="h-full min-h-0"
           style={{ '--sidebar-width': '12rem', '--sidebar-width-icon': '3.5rem' } as CSSProperties}
         >
-          <GatedSidebar sidebarOpen={sidebarOpen} openPalette={openPalette} />
+          <GatedSidebar sidebarOpen={sidebarOpen} />
           {/* prettier-ignore */}
           <GatedMain
-            openPalette={openPalette}
             hydrated={hydrated}
             masqueradeBanner={masqueradeBanner}
             navigate={navigate}
@@ -108,10 +103,7 @@ function GatedApp({
   )
 }
 
-function GatedSidebar({
-  sidebarOpen,
-  openPalette,
-}: Pick<GatedAppProps, 'sidebarOpen' | 'openPalette'>) {
+function GatedSidebar({ sidebarOpen }: Pick<GatedAppProps, 'sidebarOpen'>) {
   const routes = useVisibleRoutes()
   return (
     <>
@@ -124,7 +116,6 @@ function GatedSidebar({
       <AppSidebar
         adminLinks={routes.filter(({ sidebar }) => sidebar === 'admin')}
         navLinks={routes.filter(({ sidebar }) => sidebar === 'primary')}
-        openPalette={openPalette}
         open={sidebarOpen}
       />
     </>
@@ -136,8 +127,7 @@ function GatedMain({
   masqueradeBanner,
   navigate,
   orientation,
-  openPalette,
-}: Pick<GatedAppProps, 'openPalette' | 'hydrated' | 'masqueradeBanner' | 'navigate'> & {
+}: Pick<GatedAppProps, 'hydrated' | 'masqueradeBanner' | 'navigate'> & {
   orientation: ReturnType<typeof useProductOrientation>
 }) {
   const { pathname } = useLocation()
@@ -162,10 +152,6 @@ function GatedMain({
     >
       <div className="flex items-center justify-between border-b border-line bg-surface px-3 py-1 md:hidden">
         <MobileSidebarTrigger />
-        <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={openPalette}>
-          <SearchIcon aria-hidden="true" />
-          {m.nav_search_workspace()}
-        </Button>
       </div>
       {masqueradeBanner && <MasqueradeBanner banner={masqueradeBanner} navigate={navigate} />}
       {planningProblem && (
@@ -201,7 +187,7 @@ function GatedMain({
 /** Coordinates application routes, navigation, company notices, and global dialogs. */
 export function AppShell() {
   const navigate = useNavigate()
-  const { paletteOpen, openPalette, closePalette } = useAppShellViewModel()
+  const { paletteOpen, closePalette } = useAppShellViewModel()
   const hydrated = useStore((state) => state.hydrated)
   const masquerade = useStore((state) => state.masquerade)
   const masqueradeBanner = buildMasqueradeBannerContent(masquerade)
@@ -235,7 +221,6 @@ export function AppShell() {
         setSidebarOpen={setSidebarOpen}
         dirtyForm={dirtyForm}
         paletteOpen={paletteOpen}
-        openPalette={openPalette}
         closePalette={closePalette}
         masqueradeBanner={masqueradeBanner}
         navigate={navigate}
