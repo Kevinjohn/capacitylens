@@ -32,7 +32,7 @@ they signed up without an invitation, check **Waiting for approval** in **Team &
 
 ## Why is a Settings control disabled?
 
-Check **Your access** in **Team & access**. Most company settings need Editor or above; **Overview
+Check **Your access** in **Account**. Most company settings need Editor or above. **Overview
 access** needs Admin or Owner.
 
 <span id="can-i-change-the-week-start-timezone-or-language"></span>

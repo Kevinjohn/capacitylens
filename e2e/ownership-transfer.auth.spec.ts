@@ -76,8 +76,12 @@ test('the Owner confirms one immediate handover and both memberships refresh', a
   try {
     const ownerPage = await openTeamAccess(ownerContext, OWNER)
     const adminPage = await openTeamAccess(adminContext, ADMIN)
-    await expect(ownerPage.getByTestId('current-access')).toContainText('Owner')
-    await expect(adminPage.getByTestId('current-access')).toContainText('Admin')
+    const ownerTab = ownerPage.getByRole('tab', { name: 'Transfer ownership' })
+    const adminTab = adminPage.getByRole('tab', { name: 'Transfer ownership' })
+    await expect(ownerTab).toBeVisible()
+    await expect(adminPage.getByTestId('members-section')).toBeVisible()
+    await expect(adminTab).toHaveCount(0)
+    await expect(ownerPage.getByTestId('ownership-transfer-card')).toHaveCount(0)
     await expect(adminPage.getByTestId('ownership-transfer-card')).toHaveCount(0)
     const refused = await request.post(`${API}/api/v1/companies/${companyId}/ownership-transfer`, {
       headers: await masqueradeTokenHeaders(request, editor.cookie),
@@ -85,6 +89,7 @@ test('the Owner confirms one immediate handover and both memberships refresh', a
     })
     expect(refused.status()).toBe(403)
 
+    await ownerTab.click()
     await ownerPage.getByTestId('ownership-transfer-open').click()
     const dialog = ownerPage.getByRole('dialog', { name: 'Company ownership' })
     await expect(dialog).toBeVisible()
@@ -98,10 +103,16 @@ test('the Owner confirms one immediate handover and both memberships refresh', a
     await expect
       .poll(() => readRoles(request, owner.cookie, companyId, [admin.userId, owner.userId]))
       .toEqual(['owner', 'admin'])
-    await expect(ownerPage.getByTestId('current-access')).toContainText('Admin')
+    await expect(ownerTab).toHaveCount(0)
+    await expect(ownerPage.getByRole('tab', { name: 'Members' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
     await expect(ownerPage.getByTestId('ownership-transfer-card')).toHaveCount(0)
+    await ownerPage.getByRole('link', { name: 'Account', exact: true }).click()
+    await expect(ownerPage.getByTestId('current-access')).toContainText('Admin')
     await adminPage.reload()
-    await expect(adminPage.getByTestId('current-access')).toContainText('Owner')
+    await adminTab.click()
     await expect(adminPage.getByTestId('ownership-transfer-card')).toBeVisible()
   } finally {
     await adminContext.close()

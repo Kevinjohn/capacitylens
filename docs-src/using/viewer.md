@@ -16,10 +16,7 @@ company settings needs the Editor role or above.
 
 ## Check your role and company
 
-![Team & access showing the Viewer role and its limits](../screenshots/flows/viewer_access_current.jpg)
-
-Open **Team & access** near the bottom of the menu to see your role under **Your access**; the left
-menu doesn't show your role. Your company's name is under **Company details** in **Settings**. If
+Open [Account](/using/account#your-access) near the bottom of the menu to see your role under **Your access**. Your company's name is under **Company details** in **Settings**. If
 you need a different role or cannot access the company, ask an Owner or Admin.
 
 Signing in alone doesn't admit you to a company: you need an invitation and an Owner's or Admin's approval.

@@ -40,9 +40,9 @@ and your role.
 
 ## Check your access after joining
 
-![Team & access showing the role and its restrictions after entering a company](../screenshots/flows/viewer_access_current.jpg)
+![Account showing the company role summary under Your access](../screenshots/flows/using_account_1.png)
 
-Your role is under **Team & access → Your access**. Joining doesn't put you on the schedule.
+Your role is under [Account → Your access](/using/account#your-access). Joining doesn't put you on the schedule.
 If you can't find your row, ask your Admin to add you in **Resources** and link it to your sign-in.
 
 <span id="what-s-next"></span>

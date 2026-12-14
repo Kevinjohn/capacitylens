@@ -111,7 +111,7 @@ test.describe('Navigation & shell', () => {
       ],
       [
         'Team & access',
-        async () => void (await expect(page.getByTestId('current-access')).toContainText('Owner')),
+        async () => void (await expect(page.getByTestId('members-section')).toBeVisible()),
       ],
       [
         'Disciplines',

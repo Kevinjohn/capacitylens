@@ -60,7 +60,7 @@ test('an invited person accepts, waits for approval, and enters with the invited
 
   await admission.getByRole('button', { name: 'Check again' }).click()
   await waitForAppLanding(page, page.locator('#main'))
-  await page.getByRole('link', { name: 'Team & access' }).click()
+  await page.getByRole('link', { name: 'Account', exact: true }).click()
   await expect(page.getByTestId('current-access')).toContainText('Editor')
 })
 
@@ -105,6 +105,6 @@ test('a person with an operator invitation for no company is approved and enters
   // The invitation names no company, but the approval grants the membership with the invited role.
   await admission.getByRole('button', { name: 'Check again' }).click()
   await waitForAppLanding(page, page.locator('#main'))
-  await page.getByRole('link', { name: 'Team & access' }).click()
+  await page.getByRole('link', { name: 'Account', exact: true }).click()
   await expect(page.getByTestId('current-access')).toContainText('Editor')
 })

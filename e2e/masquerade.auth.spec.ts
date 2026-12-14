@@ -66,8 +66,13 @@ test.describe('member masquerade', () => {
     // Starting from Team & access lands on the schedule, not the page's restriction card.
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
-    await page.getByRole('link', { name: 'Team & access' }).click()
+    await page.getByRole('link', { name: 'Account', exact: true }).click()
     await expect(page.getByTestId('current-access')).toContainText('Viewer')
+    await page.getByRole('link', { name: 'Team & access' }).click()
+    await expect(
+      page.getByText(/Invitations and membership changes are not available/)
+    ).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Transfer ownership' })).toHaveCount(0)
     await expect(page.getByTestId('members-section')).toHaveCount(0)
 
     await banner.getByRole('button', { name: 'End now' }).click()
@@ -76,7 +81,7 @@ test.describe('member masquerade', () => {
     await expect(page.getByTestId('masquerade-banner')).toHaveCount(0)
     await expect(page.getByTestId('getting-started')).toBeVisible()
     await page.getByRole('link', { name: 'Team & access' }).click()
-    await expect(page.getByTestId('current-access')).toContainText('Owner')
+    await expect(page.getByRole('tab', { name: 'Transfer ownership' })).toBeVisible()
     await expect(page.getByTestId('members-section')).toBeVisible()
   })
 
@@ -96,7 +101,7 @@ test.describe('member masquerade', () => {
 
     const gettingStartedPath = `/api/v1/companies/${companyId}/getting-started`
     await page.getByRole('link', { name: 'Team & access' }).click()
-    await expect(page.getByTestId('current-access')).toContainText('Owner')
+    await expect(page.getByRole('tab', { name: 'Transfer ownership' })).toBeVisible()
     await expect(page.getByTestId('getting-started-progress')).toBeVisible()
 
     const gettingStartedRequests: string[] = []
@@ -118,7 +123,7 @@ test.describe('member masquerade', () => {
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
     await expectNoGettingStartedNoise(page, gettingStartedRequests)
-    await page.getByRole('link', { name: 'Team & access' }).click()
+    await page.getByRole('link', { name: 'Account', exact: true }).click()
     await expect(page.getByTestId('current-access')).toContainText('Editor')
     await expectNoGettingStartedNoise(page, gettingStartedRequests)
 
@@ -182,7 +187,7 @@ test.describe('member masquerade', () => {
     await expect(page.getByTestId('masquerade-banner')).toHaveCount(0)
     await expect(page.getByTestId('getting-started')).toBeVisible()
     await page.getByRole('link', { name: 'Team & access' }).click()
-    await expect(page.getByTestId('current-access')).toContainText('Owner')
+    await expect(page.getByRole('tab', { name: 'Transfer ownership' })).toBeVisible()
 
     const editorContext = await newObservedContext({
       baseURL: new URL(page.url()).origin,
@@ -193,7 +198,7 @@ test.describe('member masquerade', () => {
       await signIn(editorPage, editor.email)
       await expect(editorPage.getByTestId('getting-started-progress')).toBeVisible()
       await expect(editorPage.getByTestId('getting-started')).toBeVisible()
-      await editorPage.getByRole('link', { name: 'Team & access' }).click()
+      await editorPage.getByRole('link', { name: 'Account', exact: true }).click()
       await expect(editorPage.getByTestId('current-access')).toContainText('Editor')
       await expect(editorPage.getByTestId('getting-started-progress')).toBeVisible()
     } finally {

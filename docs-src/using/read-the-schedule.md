@@ -168,9 +168,8 @@ When you open a protected page, the app checks your session first. Use **Try aga
 
 ## Jump to a page with the command palette
 
-Select **Search** in the sidebar, or at the top of the page on a phone. You can also press
-**⌘K** on macOS or **Ctrl+K** on Windows and Linux, even from a text field. Finish any text
-composition, save or cancel pending edits and close other dialogs first.
+Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux to open the palette, even from a text
+field. Finish any text composition, save or cancel pending edits and close other dialogs first.
 
 With no query, **Pages** lists the destinations available to you. Type a page name, person,
 client, project or date to narrow the results. Choosing a client or project clears the previous

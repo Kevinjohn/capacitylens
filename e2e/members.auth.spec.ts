@@ -141,13 +141,14 @@ async function manageAdminMembers(
   await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
   await page.getByRole('button', { name: 'Got it' }).click()
   await expect(page.getByTestId('getting-started')).toBeVisible()
-  await page.getByRole('link', { name: 'Team & access' }).click()
+  await page.getByRole('link', { name: 'Account', exact: true }).click()
   await expect(page.getByTestId('current-access')).toContainText('Admin')
-  await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible()
   await expect(page.getByText('View the schedule')).toHaveCount(0)
   await page.getByTestId('permissions-toggle').click()
   await expect(page.getByText('View the schedule')).toBeVisible()
   await page.getByTestId('permissions-toggle').click()
+  await page.getByRole('link', { name: 'Team & access' }).click()
+  await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible()
   const rows = page.getByTestId('member-row')
   await expect(rows).toHaveCount(3)
   await expect(page.getByText(OWNER)).toBeVisible()
@@ -243,7 +244,7 @@ async function signEditorOutEverywhere(
   await confirmation.getByRole('button', { name: 'Sign out everywhere' }).click()
   await expect(ownerPage.getByText('Member signed out everywhere.')).toBeVisible()
   expect(await readEditorSession()).toBe(401)
-  await expect(ownerPage.getByTestId('current-access')).toContainText('Owner')
+  await expect(ownerPage.getByRole('tab', { name: 'Transfer ownership' })).toBeVisible()
 }
 
 async function manageOwnerMembers(
@@ -262,7 +263,7 @@ async function manageOwnerMembers(
   await expect(ownerPage.getByRole('heading', { name: 'Choose a company' })).toHaveCount(0)
   await waitForAppLanding(ownerPage, ownerPage.locator('#main'))
   await ownerPage.getByRole('link', { name: 'Team & access' }).click()
-  await expect(ownerPage.getByTestId('current-access')).toContainText('Owner')
+  await expect(ownerPage.getByRole('tab', { name: 'Transfer ownership' })).toBeVisible()
   const activeTarget = ownerPage
     .getByTestId('members-table')
     .getByTestId('member-row')

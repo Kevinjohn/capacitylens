@@ -1,7 +1,7 @@
 [
   {
     "path": "docs-src/screenshots/flows/using_account_1.png",
-    "sha256": "feaf819ac7ffccd6829e6e6b9cb3e24819c133ff61cb3ffc34c9ec7fd83b51fd"
+    "sha256": "ef18a5cbdd20ac7064d1644ea8c171fd9886074ae2b3ab98e4f6e6738422cb5b"
   },
   {
     "path": "docs-src/screenshots/flows/account.jpg",
@@ -9,7 +9,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_team_access_1.png",
-    "sha256": "ed188905b4ca963cb119bb92da869722c1d6d23b22b37cd9bf68dc3d2064b2d3"
+    "sha256": "0acaeadb51e0fea665b0570d09a7746697e88ce7d3deac2f586af44820cb07b8"
   },
   {
     "path": "docs-src/screenshots/flows/admin_add_people_2.png",
@@ -269,7 +269,7 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_read_the_schedule_1.png",
-    "sha256": "b5bac0ac8b4c072a902b99ce8acdd668ce973350061e375e4ba846a77cbff659"
+    "sha256": "25a1094389d7543006f0a70c665fe7b8c225d5cfc43215efd4cd09a6b50d6e43"
   },
   {
     "path": "docs-src/screenshots/flows/help_owner.png",
@@ -277,15 +277,15 @@
   },
   {
     "path": "docs-src/screenshots/flows/using_overview_1.png",
-    "sha256": "80a9db34f4b3f095687ebda58062364a5d2d5ef5dcc678217b52230cc69d65c0"
+    "sha256": "d2c32c1d04ae8e71055425485063a4b537c54f90639800767830173bfd65b809"
   },
   {
     "path": "docs-src/screenshots/flows/capacity_overview.png",
-    "sha256": "12c05cb22c800c31f5ecb3a7069559965575df11d0937bd1d379cac07ce8096b"
+    "sha256": "9ef9b76f67c60cc99222148ee98d1d7e24af92856574c087a37224d0d5adc8ce"
   },
   {
     "path": "docs-src/screenshots/flows/using_overview_2.png",
-    "sha256": "15789320f672904a623f4966ca096ea05ccae99d427473b6252e5f3844558d97"
+    "sha256": "55fe258718442524513c6361dd06a64f70feb81bb169a3d7b43814c78267dd71"
   },
   {
     "path": "docs-src/screenshots/flows/personal_settings.png",

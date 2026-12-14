@@ -30,7 +30,7 @@ booking is missing. [See your own work](/using/read-the-schedule#your-work-list)
 
 ## Why can't I change a booking?
 
-Check your role in [Team & access](/using/team-access). Viewers can't edit bookings. Ask an Owner
+Check your role in [Account](/using/account#your-access). Viewers can't edit bookings. Ask an Owner
 or Admin if you need editing access.
 
 ## Why is an empty day not available?

@@ -238,47 +238,33 @@ describe('AppShell undo/redo keyboard', () => {
   })
 })
 
-describe('AppShell command palette dirty-form guard', () => {
-  it('blocks sidebar search while an edit is unsaved', async () => {
-    const user = userEvent.setup()
-    renderAppShell({})
-    act(() => useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: true }))
-    await user.click(
-      within(screen.getByTestId('app-sidebar')).getByRole('button', { name: 'Search' })
-    )
-    expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument()
-    expect(
-      await screen.findByText('You have unsaved changes — use Cancel or Save to close this dialog.')
-    ).toBeVisible()
-  })
-  it('Ctrl+K with dirtyForm=true shows the unsaved-changes notice and does NOT open the palette', async () => {
-    useStore.getState().setHydrated(true)
+describe('AppShell command palette', () => {
+  it('does not render a sidebar or mobile header search trigger', () => {
     renderAppShell({})
 
-    act(() => {
-      useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: true })
-    })
+    expect(
+      within(screen.getByTestId('app-sidebar')).queryByRole('button', { name: 'Search' })
+    ).not.toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Search' })).toBeNull()
+    expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument()
+  })
+  it('Ctrl+K with dirtyForm=true shows the unsaved-changes notice and does NOT open the palette', async () => {
+    renderAppShell({})
+    act(() => useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: true }))
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
     })
 
     expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument()
-    // Toast notices mount through a portal asynchronously, so wait for the rendered message.
     expect(
       await screen.findByText('You have unsaved changes — use Cancel or Save to close this dialog.')
     ).toBeInTheDocument()
   })
   it('Ctrl+K with dirtyForm=false opens the palette', () => {
-    useStore.getState().setHydrated(true)
     renderAppShell({})
-
-    act(() => {
-      useStore.getState().setDirtyFormSource({ source: testDirtySource, dirty: false })
-    })
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
     })
-
     expect(screen.getByTestId('command-palette')).toBeInTheDocument()
   })
   it('leaves Cmd/Ctrl+K to an existing dialog', () => {
@@ -315,22 +301,18 @@ describe('AppShell command palette dirty-form guard', () => {
   })
   it('keeps the palette open when the Ctrl+K keydown repeats', () => {
     renderAppShell({})
-
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, repeat: true }))
     })
-
     expect(screen.getByTestId('command-palette')).toBeInTheDocument()
   })
   it('closes the open palette with a second Ctrl+K', () => {
     renderAppShell({})
-
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
     })
     expect(screen.getByTestId('command-palette')).toBeInTheDocument()
-
     act(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
     })
@@ -342,7 +324,6 @@ describe('AppShell command palette dirty-form guard', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
     })
     expect(screen.getByTestId('command-palette')).toBeInTheDocument()
-
     const dialog = document.createElement('div')
     dialog.setAttribute('role', 'dialog')
     dialog.setAttribute('aria-modal', 'true')

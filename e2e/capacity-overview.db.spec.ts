@@ -2,7 +2,7 @@ import { expect, test } from './dbFixtures'
 import { openApp } from './browserTestKit'
 import { openFirstCompanySetup, finishFirstCompanySetup } from './firstCompanyTestKit'
 
-test('reviews the four-week capacity ledger and filters available rows', async ({ page }) => {
+test('reviews the eight-week capacity ledger and filters available rows', async ({ page }) => {
   await openApp(page)
 
   const capacityLink = page.getByRole('link', { name: 'Overview' })
@@ -11,13 +11,17 @@ test('reviews the four-week capacity ledger and filters available rows', async (
   await capacityLink.click()
 
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
-  await expect(page.getByText('Capacity across the next 4 weeks')).toBeVisible()
+  await expect(page.getByText('Capacity across the next 8 weeks')).toBeVisible()
   const table = page.getByRole('table', { name: 'Overview' })
-  await expect(table.getByRole('columnheader')).toHaveCount(5)
+  await expect(table.getByRole('columnheader')).toHaveCount(9)
   await expect(table.getByRole('columnheader', { name: '3 – 7 Jun' })).toBeVisible()
   await expect(table.getByRole('columnheader', { name: '8 – 14 Jun' })).toBeVisible()
   await expect(table.getByRole('columnheader', { name: '15 – 21 Jun' })).toBeVisible()
   await expect(table.getByRole('columnheader', { name: '22 – 28 Jun' })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: '29 Jun – 5 Jul' })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: '6 – 12 Jul' })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: '13 – 19 Jul' })).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: '20 – 26 Jul' })).toBeVisible()
 
   await expect(page.getByRole('radio', { name: 'Ledger' })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('button', { name: 'Tentative' })).toHaveAttribute(
@@ -45,7 +49,7 @@ test('reviews the four-week capacity ledger and filters available rows', async (
 
   await page.getByRole('button', { name: 'Totals' }).click()
   await expect(page.getByRole('button', { name: 'Totals' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('capacity-overview-totals-cell')).toHaveCount(4)
+  await expect(page.getByTestId('capacity-overview-totals-cell')).toHaveCount(8)
 
   await page.getByRole('radio', { name: 'Load curve' }).click()
   await expect(page.getByRole('radio', { name: 'Load curve' })).toHaveAttribute(
@@ -131,7 +135,7 @@ test.describe('Overview layout stability', { tag: '@engine' }, () => {
     expect(baseline[0]).toBeGreaterThanOrEqual(230)
 
     await page.getByRole('button', { name: 'Totals' }).click()
-    await expect(page.getByTestId('capacity-overview-totals-cell')).toHaveCount(4)
+    await expect(page.getByTestId('capacity-overview-totals-cell')).toHaveCount(8)
     expect(await columnWidths(page)).toEqual(baseline)
 
     await page.getByRole('radio', { name: 'Load curve' }).click()

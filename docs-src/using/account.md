@@ -1,22 +1,29 @@
 ---
 title: Account
-description: Check your signed-in identity, edit your display name, change your password, delete your account and recover access.
+description: Check your identity and company permissions, edit your display name, change your password, delete your account and recover access.
 prev: false
 next: false
 ---
 
 # Account
 
-Check who you're signed in as, edit your display name, change your password or delete your account. Every member can
-use it, including a Viewer.
+Check who you're signed in as, review your company permissions, edit your display name, change your password or delete your account. Every member can use it, including a Viewer.
 
-![Account showing Your identity, Edit name and the three Security actions](../screenshots/flows/using_account_1.png)
+![Account showing Your identity, Your access, Edit name and the Security actions](../screenshots/flows/using_account_1.png)
 
 Open **Account** at the bottom of the left menu. **Your identity** shows your avatar, name and
-email. Hover over or focus a shortened email to read it in full. Find **Change password**,
-**Sign out** and **Delete account** under **Security**.
+email. Hover over or focus a shortened email to read it in full.
 
-Check **Team & access → Your access** for your role in the company.
+## Your access
+
+**Your access** shows your company role and its summary. Select **See all permissions** to check
+what you can do. **Hide all permissions** collapses the list. If you need different access, ask
+your company's Owner or Admin. [Roles and permissions](/getting-started/roles-and-permissions)
+compares every role.
+
+## Security
+
+Find **Change password**, **Sign out** and **Delete account** under **Security**.
 
 ## Edit your display name
 
@@ -85,8 +92,8 @@ wrong passwords in a minute, password confirmation is blocked for 20 minutes.
 If the connection fails and the outcome is unclear, try signing in before attempting deletion again.
 
 An Owner cannot delete their account while they own a company. For an Owner, **Delete account** asks
-for no password: it says to transfer ownership first and offers **Go to Team & access**. Transfer
-ownership there, then delete.
+for no password: it says to transfer ownership first and offers **Go to Team & access**. Open the
+**Transfer ownership** tab and complete the transfer before deleting your account.
 
 ## If you can't sign in
 
@@ -102,4 +109,4 @@ The reset page checks the link before showing the password fields. A used or exp
 and offers **Go to sign in**, where you can request a new one. If the page cannot check the link
 right now, select **Try again**.
 
-Next: [Team & access](/using/team-access) — check your role.
+Next: [Team & access](/using/team-access) — manage company members and access requests.

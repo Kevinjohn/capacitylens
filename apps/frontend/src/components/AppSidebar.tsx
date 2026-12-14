@@ -1,5 +1,3 @@
-import { SearchIcon } from 'lucide-react'
-import { buildPrimaryShortcut } from '@/lib/keyboardShortcuts'
 import { matchPath, NavLink, useLocation } from 'react-router'
 import { useAuth } from '@/auth/authContext'
 import { ACCOUNT_LINK, HELP_LINK } from '@/lib/navLinks'
@@ -29,12 +27,11 @@ import { APP_NAME } from '@capacitylens/shared/brand'
 interface AppSidebarProps {
   adminLinks: NavigationLinkDefinition[]
   navLinks: NavigationLinkDefinition[]
-  openPalette: () => void
   open: boolean
 }
 
 /** CapacityLens navigation composed from the standard ShadCN Sidebar primitives. */
-export function AppSidebar({ adminLinks, navLinks, open, openPalette }: AppSidebarProps) {
+export function AppSidebar({ adminLinks, navLinks, open }: AppSidebarProps) {
   const { pathname } = useLocation()
   const { isMobile, openMobile, setOpenMobile } = useSidebar()
   const expanded = isMobile ? openMobile : open
@@ -61,27 +58,6 @@ export function AppSidebar({ adminLinks, navLinks, open, openPalette }: AppSideb
       }
     >
       <SidebarHeaderContent expanded={expanded} toggleLabel={toggleLabel} />
-      {!isMobile && (
-        <div className="relative px-2 pb-1">
-          <SidebarMenuButton
-            aria-label={m.nav_search_workspace()}
-            aria-haspopup="dialog"
-            aria-keyshortcuts="Control+k Meta+k"
-            tooltip={m.palette_search_aria()}
-            onClick={openPalette}
-            className="border border-sidebar-border bg-sidebar-accent"
-          >
-            <SearchIcon aria-hidden="true" />
-            <span>{m.nav_search_workspace()}</span>
-          </SidebarMenuButton>
-          <kbd
-            aria-hidden="true"
-            className="pointer-events-none absolute top-2 right-4 font-sans text-xs opacity-80 group-data-[collapsible=icon]:hidden"
-          >
-            {buildPrimaryShortcut({ key: 'K' })}
-          </kbd>
-        </div>
-      )}
       <SidebarNavigation
         navLinks={navLinks}
         adminLinks={adminLinks}

@@ -90,7 +90,7 @@ describe('TeamAccessView reads', () => {
     expect(await screen.findByText(/tim@wayne\.test/)).not.toBeVisible()
     expect(await screen.findByText('stephanie@wayne.test')).not.toBeVisible()
     expect(screen.getByTestId('invite-open')).toBeVisible()
-    expect(screen.getByTestId('ownership-transfer-card')).toBeInTheDocument()
+    expect(screen.queryByTestId('ownership-transfer-card')).not.toBeInTheDocument()
 
     // One Team read every reader shares, and the first page of each member, invitation and
     // admission list.
@@ -130,7 +130,9 @@ describe('TeamAccessView reads', () => {
     await selectPanel(m.settings_admission_heading())
     expect(invitationSearch).not.toBeVisible()
     expect(screen.getByText('stephanie@wayne.test')).toBeVisible()
+    await selectPanel(m.ownership_transfer_submit())
     expect(screen.getByTestId('ownership-transfer-card')).toBeVisible()
+    expect(screen.getByText('stephanie@wayne.test')).not.toBeVisible()
 
     await selectPanel(m.settings_members_heading())
     expect(screen.getByText('Selina Kyle')).toBeVisible()
@@ -166,6 +168,7 @@ describe('TeamAccessView reads', () => {
     expect(readMemberListQueries(fetchMock, 'active')).toHaveLength(1)
 
     // Ownership candidates come from the server whatever member page the directory shows.
+    await user.click(screen.getByRole('tab', { name: m.ownership_transfer_submit() }))
     await user.click(screen.getByTestId('ownership-transfer-open'))
     await user.click(
       await screen.findByRole('combobox', { name: m.ownership_transfer_nominee_label() })
@@ -174,6 +177,7 @@ describe('TeamAccessView reads', () => {
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: m.ownership_transfer_close() }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('tab', { name: m.settings_members_heading() }))
     const readsBeforePaging = readMemberListQueries(fetchMock, 'active').length
     const otherReads = () =>
       fetchMock.requests.filter((request) => !request.url.searchParams.has('status', 'active'))

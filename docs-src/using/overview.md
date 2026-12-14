@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: See who has room for more work, comparing free capacity, tentative work and overbooking week by week across four, eight or twelve weeks.
+description: See who has room for more work across four, eight or twelve weeks, starting with eight.
 prev: false
 next: false
 ---
@@ -10,10 +10,10 @@ next: false
 See who has room for more work, one week per column. By default only Owners and Admins can open
 it.
 
-![Overview ledger showing each person's free days out of capacity for this week and the next three weeks, grouped by discipline](../screenshots/flows/using_overview_1.png)
+![Overview ledger showing each person's free days out of capacity across the default eight-week horizon, grouped by discipline](../screenshots/flows/using_overview_1.png)
 
 Open **Overview**, above **Schedule** in the left menu. It opens in **Ledger** with the rest of
-this week and the next three weeks. If the company date is still loading, the table waits for it.
+this week and the next seven weeks. If the company date is still loading, the table waits for it.
 If that read fails, the planning error appears above the page.
 
 If Overview is missing from your menu, your company restricts it; see
@@ -22,7 +22,7 @@ to Hours or Days in **Settings** to use it.
 
 ## Read a week
 
-![Overview ledger with the Totals row on, showing each person's free days out of capacity for four weeks, red overbooked figures and grey tentative hatches](../screenshots/flows/capacity_overview.png)
+![Overview ledger with the Totals row on, showing each person's free days out of capacity, red overbooked figures and grey tentative hatches](../screenshots/flows/capacity_overview.png)
 
 People are grouped by discipline, with **Unassigned** for people without one. With disciplines
 off, the fallback is **Overall**. Either fallback splits into **Studio** and **Supplementary**
@@ -58,7 +58,7 @@ Overview's columns, and leaves the table as it was.
 Choose **8 weeks** or **12 weeks** to add more weeks, and scroll across to reach them. Weeks follow
 the company's Monday or Sunday start, and each heading shows its dates. The headings stay visible as
 you scroll down through a long roster. The subtitle under the title names the range in use. The
-choice returns to **4 weeks** when you reopen or reload the page.
+choice returns to **8 weeks** when you reopen or reload the page.
 
 **Load curve** replaces the figures with a vertical fill that rises with each person's free share,
 tentative hatching above it. Hover over a cell for its figures, or return to **Ledger**.
