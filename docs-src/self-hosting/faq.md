@@ -56,9 +56,10 @@ until a restore has passed startup checks. See [Backups and restore](/self-hosti
 
 ### Can I upgrade by replacing the files and restarting?
 
-No. Stop the service and follow [Upgrades](/self-hosting/upgrades#upgrade-to-a-new-tag). Run the
-upgrade in the new build directory as the service user with the service environment. The command
-backs up the existing database before running any pending migrations. Start the service only after the command succeeds.
+No. Each beta needs a fresh database. If you want to keep your schedule, follow
+[Restore beta planning into a fresh installation](/self-hosting/upgrades#restore-beta-planning-into-a-fresh-installation)
+before stopping the old service. For upgrades between stable releases, follow
+[Upgrade to a new tag](/self-hosting/upgrades#upgrade-to-a-new-tag).
 
 ### How do I recover the sole Owner's access?
 

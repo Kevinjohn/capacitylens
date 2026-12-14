@@ -1,20 +1,42 @@
 ---
 title: Upgrades
-description: Upgrade CapacityLens by fetching a new tag, building it and running the migration command, with a verified pre-migration backup.
+description: Start a new beta with a fresh database and optionally bring your planning data across from an earlier beta.
 ---
 
 # Upgrade CapacityLens
 
-Keep the database and backup directory outside the clone. Before changing the running code, read
-the release notes and confirm that a recent backup can be read. Use one process and stop it before
-running the migration command.
+**Each beta needs a fresh database.** Before the first stable release, migrations can change in
+place. You cannot upgrade an alpha or beta database in place.
+
+- **Starting fresh?** [Install the new release](/self-hosting/install) with a new database path.
+- **Keeping a beta schedule?** Export it before stopping the old installation. Follow the
+  [restore steps below](#restore-beta-planning-into-a-fresh-installation). Sign-in accounts stay
+  on the old installation.
+
+## Restore beta planning into a fresh installation
+
+A full beta-native JSON export can move planning without upgrading the source database. While
+the source still runs, sign in as its Owner and download **Export JSON** from **Settings → Data and
+support → Import and export**. Keep the file unchanged and preserve the source database.
+
+Follow [Install without Docker](/self-hosting/install-without-docker) with a new database path,
+bootstrap a new Owner and create the destination company. As that Owner, select **Import JSON**,
+preview the full file and confirm **Replace data** with your destination password. The imported
+name, supported settings and scheduling records replace the initial company data; its company ID
+and sign-in records remain local. Scheduling IDs and relationships are preserved. Reinvite members
+and establish their person links as needed.
+
+Check all imported records and settings, make an allocation edit, and reload before retiring the
+source installation. This imports only full `capacitylens-beta` version `2` documents. It does
+not migrate authentication. Redacted and malformed documents are refused.
 
 ## Upgrade to a new tag
 
-Until the first stable release, migrations are edited in place, so a beta database cannot be
-upgraded to a newer release: start a fresh installation and database, and move planning with a
-[beta export](#restore-beta-planning-into-a-fresh-installation). Upgrading from alpha releases is not
-supported either. These steps apply from the first stable release onward.
+These commands apply only to upgrades between stable releases. For a beta, use the
+[fresh installation steps above](#restore-beta-planning-into-a-fresh-installation).
+
+Keep the database and backup directory outside the clone. Before changing the running code, read
+the release notes and confirm that a recent backup can be read. Run only one service process.
 
 Stop the service first: the build replaces the directory the running server reads. Then fetch
 the new tag, install the locked dependencies and build:
@@ -63,23 +85,6 @@ sudo systemctl start capacitylens
 Check `/health/ready`. Keep the backup until the
 new release has passed sign-in, reads, writes and backup checks. Pre-upgrade backups are kept
 separately from daily/manual retention; copy them off-host and keep the needed recovery points.
-
-## Restore beta planning into a fresh installation
-
-A full beta-native JSON export can move planning without upgrading the source database. While
-the source still runs, sign in as its Owner and download **Export JSON** from **Settings → Data and
-support → Import and export**. Keep the file unchanged and preserve the source database.
-
-Follow [Install without Docker](/self-hosting/install-without-docker) with a new database path,
-bootstrap a new Owner and create the destination company. As that Owner, select **Import JSON**,
-preview the full file and confirm **Replace data** with your destination password. The imported
-name, supported settings and scheduling records replace the initial company data; its company ID
-and sign-in records remain local. Scheduling IDs and relationships are preserved. Reinvite members
-and establish their person links as needed.
-
-Check all imported records and settings, make an allocation edit, and reload before retiring the
-source installation. This imports only full `capacitylens-beta` version `2` documents. It does
-not migrate authentication. Redacted and malformed documents are refused.
 
 ## Databases that cannot be upgraded
 
