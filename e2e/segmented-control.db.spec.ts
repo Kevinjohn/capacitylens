@@ -47,7 +47,7 @@ test(
     await disableCssMotion(page)
 
     const group = page.getByRole('radiogroup', { name: 'Scheduling input' })
-    const selected = page.getByRole('radio', { name: 'Days', exact: true })
+    const selected = group.getByRole('radio', { name: 'Days', exact: true })
     const initialWidth = await group.evaluate((element) => element.getBoundingClientRect().width)
 
     for (const theme of ['Light', 'Dark'] as const) {
@@ -55,6 +55,7 @@ test(
       await page.getByRole('radio', { name: theme, exact: true }).click()
       await page.getByRole('tab', { name: 'Company setup', exact: true }).click()
 
+      await expect(group.getByRole('radio')).toHaveCount(3)
       await expectConnectedSelectionEdges(group, async (segment) => {
         await expectSelectedTreatment(segment)
         await expect
@@ -63,6 +64,7 @@ test(
       })
     }
 
+    await expect(selected).toBeEnabled()
     await selected.click()
     await expect(selected).toHaveAttribute('aria-checked', 'true')
     const selectedBackground = (await selectedTreatment(selected)).backgroundColor
