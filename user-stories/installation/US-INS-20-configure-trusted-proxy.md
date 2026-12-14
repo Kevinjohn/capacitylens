@@ -7,7 +7,7 @@ As a hosting operator, I want to connect CapacityLens to my HTTPS proxy so that 
 **Entry:** Set the proxy trust and listener environment, restart the service and check health through the edge.
 **Documentation:** [TLS and networking](../../docs-src/self-hosting/tls-and-networking.md)
 **Source:** [Environment validator](../../apps/backend/start/env.ts), [HTTP configuration](../../apps/backend/config/app.ts)
-**Coverage:** [Forwarded-header contract](../../apps/backend/tests/functional/http_contract.spec.ts)
+**Coverage:** [Forwarded-header contract](../../apps/backend/tests/functional/http_contract.spec.ts) · [API request budgets](../../apps/backend/tests/functional/auth/native_auth_limits.spec.ts)
 
 ## Acceptance criteria
 
@@ -18,7 +18,7 @@ As a hosting operator, I want to connect CapacityLens to my HTTPS proxy so that 
 | `HOST` and `PORT`                       | Environment values | Required host and numeric port. Use loopback for a same-host proxy. For a separate host or container, bind on an interface the proxy can reach over the private network and configure the firewall to restrict access to the proxy. The packaged Compose stack selects `private` on its private API network. |
 
 - Keep the proxy-to-app HTTP hop on a private network. Configure the edge to preserve the original host and overwrite forwarded client addresses.
-- Through a trusted peer, requests use the forwarded client address for request limits. Through an untrusted peer, forwarded client addresses do not affect those limits.
+- When signed out, API requests use the forwarded address only through a trusted peer. Otherwise the direct peer address applies. Signed-in requests count against the signed-in user across client addresses, including in view-as mode.
 - Check **/health/live** and **/health/ready** via the intended edge. If startup reports an invalid trust value, correct it and restart. For health failures, follow [the monitoring journey](US-INS-02-monitor-service-and-backups.md).
 
 ## User flow
@@ -42,7 +42,9 @@ flowchart TD
   A["Env.create validates CAPACITYLENS_TRUST_PROXY_HEADERS with parseProxyTrust"] --> B{"Is the value valid?"}
   B -->|No| C["Throw the environment error during startup"]
   B -->|Yes| D["trustedProxies selects deny-all, framework loopback, isPrivatePeer or the proxy-addr matcher"]
-  D --> E{"Does HTTP trust the forwarding peer?"}
+  D --> I{"Is the API request signed in?"}
+  I -->|Yes| J["requestActorKey hashes the signed-in user ID"]
+  I -->|No| E{"Does HTTP trust the forwarding peer?"}
   E -->|Yes| F["AdonisJS resolves the client address from the trusted forwarding chain"]
   E -->|No| G["AdonisJS uses the direct peer address"]
   F --> H["The limiter passes request.ip to requestClientKey"]

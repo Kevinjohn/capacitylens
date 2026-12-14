@@ -8,14 +8,13 @@ router
   .group(() => {
     router
       .get('/state', [controllers.CompanyState, 'show'])
-      .use([throttle, middleware.auth({ guards: ['web_effective'], access: 'admitted' })])
+      .use(throttle)
+      .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
     router
       .get('/companies/:companyId/export', [controllers.CompanyExport, 'show'])
-      .use([
-        heavyThrottle,
-        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
-        middleware.companyScope({ planning: true }),
-      ])
+      .use(heavyThrottle)
+      .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
+      .use(middleware.companyScope({ planning: true }))
   })
   .prefix(apiPrefix)
   .as('api')
