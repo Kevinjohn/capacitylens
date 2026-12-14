@@ -64,14 +64,6 @@
     "sha256": "3daf136863bb83d349187528ddbd6de0b68ada2179f46923693e8de397e66c31"
   },
   {
-    "path": "docs-src/screenshots/flows/viewer_access_current.jpg",
-    "sha256": "7f04195f0c0f10f3f2d0e4f2ff6a2968caed27cd36e0407c811e1cde2916fc3e"
-  },
-  {
-    "path": "docs-src/screenshots/flows/editor_access_current.jpg",
-    "sha256": "9665f03053d44755335166c2b9774369575252d05f5a369ad9d16f0d66693c7f"
-  },
-  {
     "path": "docs-src/screenshots/flows/owner_delete_company_confirmation.jpg",
     "sha256": "9527ba0f43fa8bab8c72d81b4a75d41c27767d515639537db4a4ecc25e5f4547"
   },

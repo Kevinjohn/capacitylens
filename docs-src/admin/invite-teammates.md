@@ -11,8 +11,8 @@ next: false
 # Invite teammates
 
 Invite people, choose what they can do, and later change or stop their access. Only an Owner or
-Admin can do this. An Editor or Viewer who opens **Team & access** sees their own role instead of
-**Invite someone**.
+Admin can do this. An Editor or Viewer who opens **Team & access** sees a note pointing to
+**Account** instead of **Invite someone**.
 
 ## Send an invitation
 
