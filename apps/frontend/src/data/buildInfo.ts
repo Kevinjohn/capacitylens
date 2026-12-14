@@ -6,7 +6,7 @@
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { isAccountEmail } from '@capacitylens/shared/account/validation'
 import { COMPANY_EXPORT_SCHEMA_VERSION } from '@capacitylens/shared/data/companyExport'
-import packageJson from '../../../../package.json'
+import { version as appVersion } from '../../../../package.json'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 
 /** Whether the observed diagnostics response was reachable; `unavailable` means no response was usable. */
@@ -164,7 +164,7 @@ export function readDiagnostics(
 ): DiagnosticsReport {
   return {
     observedAt: readTimestamp(observedAt) ?? null,
-    appVersion: packageJson.version,
+    appVersion,
     buildRevision: readBuildRevision(),
     deploymentMode: 'server',
     // The export schema is a client-side format marker; it is deliberately not presented as the

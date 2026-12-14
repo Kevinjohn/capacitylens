@@ -19,6 +19,7 @@ import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import { buildExternalCapacityDefaults } from '@capacitylens/shared/types/entities'
 import type { AppData, Weekday } from '@capacitylens/shared/types/entities'
 import access from '#config/access_control'
+import capacitylens from '#config/capacitylens'
 import Company from '#models/company'
 import Resource from '#models/resource'
 import User from '#models/user'
@@ -93,13 +94,13 @@ function people(group: number) {
 
 /** Members linked to the seeded studio person each one represents. */
 const LINKED_MEMBERS = [
-  { name: 'Batman', email: 'batman@fakedomain.com', role: 'admin', resourceId: 'r-tyler' },
-  { name: 'Superman', email: 'superman@fakedomain.com', role: 'editor', resourceId: 'r-nike' },
-  { name: 'Wonder Woman', email: 'wonderwoman@fakedomain.com', role: 'admin', resourceId: 'r-pam' },
-  { name: 'The Flash', email: 'flash@fakedomain.com', role: 'editor', resourceId: 'r-alex' },
+  { name: 'Batman', email: 'batman@example.test', role: 'admin', resourceId: 'r-tyler' },
+  { name: 'Superman', email: 'superman@example.test', role: 'editor', resourceId: 'r-nike' },
+  { name: 'Wonder Woman', email: 'wonderwoman@example.test', role: 'admin', resourceId: 'r-pam' },
+  { name: 'The Flash', email: 'flash@example.test', role: 'editor', resourceId: 'r-alex' },
   {
     name: 'Green Lantern',
-    email: 'greenlantern@fakedomain.com',
+    email: 'greenlantern@example.test',
     role: 'viewer',
     resourceId: 'r-john-stewart',
   },
@@ -189,7 +190,7 @@ export class DemoCaptureService {
       company.updatedAt = now
       await company.save()
       const weekStart = startOfWeekISO(
-        resolveCalendarToday(company.timezone ?? undefined).date,
+        capacitylens.fixedToday ?? resolveCalendarToday(company.timezone ?? undefined).date,
         company.weekStartsOn ?? 1
       )
       const timeOffHolders = await Resource.query({ client: trx })

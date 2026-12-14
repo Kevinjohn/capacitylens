@@ -9,6 +9,7 @@ import { resetState } from '#tests/helpers/state_fixture'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import {
   clearIdentities,
+  createIdentity,
   signInThroughRoute,
   signUpAndInThroughRoute,
 } from '#tests/helpers/identities'
@@ -1085,5 +1086,20 @@ test.group('native read-only masquerade', (group) => {
         path
       )
     }
+  })
+
+  test('refuses starting a view for an Admin whose email is unconfirmed', async ({ client }) => {
+    const { targetId } = await fixture(client)
+    const adminId = await createIdentity('barbara.gordon@wayne.example', { verified: false })
+    await MembershipFactory.merge({ scopeId: 'a-studio', userId: adminId, role: 'admin' }).create()
+    const admin = await User.findOrFail(adminId)
+
+    const started = await client
+      .visit('api.masquerade.store', { companyId: 'a-studio' })
+      .header('sec-fetch-site', 'same-origin')
+      .loginAs(admin)
+      .json({ targetUserId: targetId })
+      .send()
+    started.assertStatus(403)
   })
 })

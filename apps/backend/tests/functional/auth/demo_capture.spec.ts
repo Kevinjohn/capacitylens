@@ -106,8 +106,8 @@ test.group('disposable demo capture dataset', (group) => {
     assert.includeDeepMembers(
       links.map(({ email: address, resource_id: resourceId }) => [address, resourceId]),
       [
-        ['batman@fakedomain.com', 'r-tyler'],
-        ['superman@fakedomain.com', 'r-nike'],
+        ['batman@example.test', 'r-tyler'],
+        ['superman@example.test', 'r-nike'],
       ]
     )
     assert.include(

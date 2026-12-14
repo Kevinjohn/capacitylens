@@ -30,6 +30,8 @@ services:
       HOST: 0.0.0.0
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      CAPACITYLENS_LOG: ${CAPACITYLENS_LOG:-}
+      CAPACITYLENS_RATE_LIMIT: ${CAPACITYLENS_RATE_LIMIT:-}
       APP_KEY: ${APP_KEY:-}
       # Production refuses a plain-HTTP public address; set the HTTPS address your edge proxy serves.
       APP_URL: ${CAPACITYLENS_PUBLIC_URL:?set CAPACITYLENS_PUBLIC_URL to the public HTTPS address}
