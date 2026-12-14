@@ -46,7 +46,7 @@ test(
     await search.fill('Clark')
     await expect(person).toHaveCount(0)
     await expect(page.getByRole('button', { name: /View Clark Kent/ })).toBeVisible()
-    await page.getByRole('button', { name: 'Clear Filters' }).tap()
+    await page.getByRole('button', { name: 'Clear filters' }).tap()
     await expect(person).toBeVisible()
     await expect(search).toHaveValue('')
   }

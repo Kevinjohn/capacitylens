@@ -72,7 +72,7 @@ test('creates, labels, filters, edits and clears an attributed allocation', asyn
   await showScheduleFilters(page)
   await selectShadOption(page.getByLabel('Filter by project'), 'p-acme')
   await expect(attributedBar(page)).toBeVisible()
-  await page.getByRole('button', { name: 'Clear Filters' }).click()
+  await page.getByRole('button', { name: 'Clear filters' }).click()
 
   await attributedBar(page).click()
   editor = page.getByRole('dialog', { name: 'Edit allocation' })

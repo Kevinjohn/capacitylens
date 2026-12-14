@@ -190,7 +190,6 @@ function ArchivedList({
             <SectionPanel id={`archive-group-${group.key}`} key={group.key}>
               <section className="space-y-3" data-testid={`archived-resources-${group.key}-group`}>
                 <h2
-                  tabIndex={-1}
                   id={`archive-group-${group.key}`}
                   className="scroll-mt-4 text-base font-semibold"
                 >
@@ -362,7 +361,10 @@ function ArchiveRecoverySection({ entity, children, onAdd, ...page }: ArchivedEn
   const add =
     onAdd &&
     (() => {
-      changeView('active')
+      setView('active')
+      if (hash.startsWith('#archived-') || hash.startsWith('#archive-group-')) {
+        void navigate({ search, hash: '' }, { replace: true })
+      }
       onAdd()
     })
 

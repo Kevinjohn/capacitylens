@@ -23,7 +23,7 @@ test(
     await expect(page.getByTestId('allocation-bar')).toContainText('Brand System')
     await showScheduleFilters(page)
     await expect(page.getByLabel('Filter by client')).toContainText('LexCorp')
-    await page.getByRole('button', { name: 'Clear Filters' }).click()
+    await page.getByRole('button', { name: 'Clear filters' }).click()
     await expect(page.getByTestId('allocation-bar')).toHaveCount(6)
   }
 )

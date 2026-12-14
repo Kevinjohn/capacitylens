@@ -35,11 +35,11 @@ function AccountEmail({ email }: { email: string }) {
 
 function AccountActionRow({ description, children }: { description: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:gap-6">
+    <li className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <p className="text-sm text-muted-foreground">{description}</p>
       <div className="sm:w-48 sm:shrink-0 [&_button]:justify-start [&_button]:sm:w-full">
         {children}
       </div>
-      <p className="text-sm text-muted-foreground">{description}</p>
     </li>
   )
 }
@@ -106,12 +106,7 @@ export function AccountView() {
               </Button>
             </AccountActionRow>
             <AccountActionRow description={m.account_sign_out_description()}>
-              <SignOutButton
-                size="sm"
-                variant="outline"
-                onSignOut={signOut}
-                className="self-start sm:self-end"
-              >
+              <SignOutButton size="sm" variant="outline" onSignOut={signOut}>
                 <LogOutIcon aria-hidden="true" />
                 {m.nav_sign_out()}
               </SignOutButton>

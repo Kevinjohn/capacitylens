@@ -53,7 +53,12 @@ export function SignInScreen({
       needsSetup={needsSetup}
       passwordResetEmail={passwordResetEmail}
       signUpOffered={allowOpenSignUp && !needsSetup}
-      mode={mode}
+      mode={
+        (mode === 'recovery' && !passwordResetEmail) ||
+        (mode === 'signUp' && !(allowOpenSignUp && !needsSetup))
+          ? 'signIn'
+          : mode
+      }
       setMode={(next) => {
         setError(null)
         setMode(next)
@@ -71,7 +76,7 @@ export function SignInScreen({
   )
 }
 
-type Mode = 'signIn' | 'signUp'
+type Mode = 'signIn' | 'signUp' | 'recovery'
 
 type SignInViewProps = {
   needsSetup: boolean
@@ -91,12 +96,14 @@ type SignInViewProps = {
 }
 
 function SignInView(props: SignInViewProps) {
+  const recovering = props.mode === 'recovery' && props.passwordResetEmail
   return (
     <div className="flex min-h-full items-center justify-center bg-canvas p-6">
       <main className="w-full max-w-md">
         <SignInHeading
           needsSetup={props.needsSetup}
           signingUp={props.signUpOffered && props.mode === 'signUp'}
+          recovering={recovering}
         />
         <Card className="gap-0 rounded-lg py-0">
           <CardContent className="px-6 py-6 sm:px-8 sm:py-7">
@@ -112,7 +119,14 @@ function SignInView(props: SignInViewProps) {
                 onSentChange={props.onSignUpSentChange}
               />
             )}
-            {!props.needsSetup && !(props.signUpOffered && props.mode === 'signUp') && (
+            {!props.needsSetup && props.mode === 'recovery' && props.passwordResetEmail && (
+              <ForgotPassword
+                email={props.passwordSignIn.email}
+                onEmailChange={props.passwordSignIn.setEmail}
+                onBackToSignIn={() => props.setMode('signIn')}
+              />
+            )}
+            {!props.needsSetup && props.mode === 'signIn' && (
               <>
                 <SignInForm
                   passwordAutoFocus
@@ -121,10 +135,20 @@ function SignInView(props: SignInViewProps) {
                   ids={props.ids}
                   passwordSignIn={props.passwordSignIn}
                 />
-                {props.passwordResetEmail && <ForgotPassword />}
+                {props.passwordResetEmail && (
+                  <Button
+                    className="mt-3"
+                    variant="link"
+                    type="button"
+                    data-testid="forgot-password"
+                    onClick={() => props.setMode('recovery')}
+                  >
+                    {m.sign_in_forgot_password()}
+                  </Button>
+                )}
               </>
             )}
-            {props.signUpOffered && !props.signUpSent && (
+            {props.signUpOffered && !props.signUpSent && props.mode !== 'recovery' && (
               <ModeToggle mode={props.mode} setMode={props.setMode} />
             )}
           </CardContent>
@@ -134,14 +158,26 @@ function SignInView(props: SignInViewProps) {
   )
 }
 
-function SignInHeading({ signingUp, needsSetup }: { signingUp: boolean; needsSetup: boolean }) {
+function SignInHeading({
+  signingUp,
+  recovering,
+  needsSetup,
+}: {
+  signingUp: boolean
+  recovering: boolean
+  needsSetup: boolean
+}) {
   return (
     <div className="mb-5 text-left">
       <div className="mb-2 text-sm font-semibold tracking-wide text-brand">{APP_NAME}</div>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">
-        {signingUp ? m.sign_up_heading() : m.sign_in_button()}
+        {signingUp
+          ? m.sign_up_heading()
+          : recovering
+            ? m.sign_in_recovery_heading()
+            : m.sign_in_button()}
       </h1>
-      {!needsSetup && !signingUp && (
+      {!needsSetup && !signingUp && !recovering && (
         <p className="mt-1 text-sm text-muted-foreground">{m.sign_in_subtitle()}</p>
       )}
     </div>

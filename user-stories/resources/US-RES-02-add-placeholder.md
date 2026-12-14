@@ -17,7 +17,7 @@ As an Editor, I want to add a placeholder bound to a project so that reserved ca
 | Discipline      | Picker     | Optional, initially blank with **— None —**. Shown when disciplines are enabled and there is an active option. See [Discipline assignment](US-RES-08-discipline-grouping.md) |
 | Bound project   | Picker     | Required. Starts at **— Select project —**. Options are active scoped projects labelled Client / Project using projected names                                               |
 
-- **Show placeholders** enables the Placeholders section and **Add placeholder**. An acknowledged addition appears in the single Placeholders section, with its project binding retained.
+- **Show placeholders** enables the Placeholders section and **Add placeholder**. An acknowledged addition appears in the single Placeholders section, with its project binding retained. Opening Add from a selected group preserves that group on Cancel or Escape; after a successful save, the destination group is shown. Starting from All keeps All selected.
 - A placeholder uses company working days. The form offers neither Engagement nor personal availability controls.
 - Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
 - **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish.
@@ -27,11 +27,11 @@ As an Editor, I want to add a placeholder bound to a project so that reserved ca
 ```mermaid
 flowchart TD
   OPEN["Choose Add placeholder in Placeholders"] --> DRAFT["Enter optional name and job title and choose Bound project"]
-  DRAFT -->|Cancel| CLOSE["Close form"]
+  DRAFT -->|Cancel| CLOSE["Close form and keep the selected group"]
   DRAFT -->|Save| SAVE{"Save outcome"}
   SAVE -->|Invalid fields| FIELD["Form stays open with an error"]
   SAVE -->|Request refused or outcome unknown| ERROR["Open form reports a problem. Check planning status before retrying"]
-  SAVE -->|Acknowledged| DONE["Placeholder appears in the Placeholders section"]
+  SAVE -->|Acknowledged| DONE["Show the destination group when started from a selected group; otherwise keep All. The placeholder appears in Placeholders"]
   SAVE -->|Cancel while saving| CLOSE
   DONE -->|Planning refresh still outstanding| WAIT["Wait for the current planning read before another edit"]
   SAVE -->|Create blocked| OPENFORM["Form stays open"]
@@ -56,7 +56,7 @@ flowchart TD
 
 The server validates kind and project scope. The active roster uses one Placeholders section. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
-**Code references:** [Project options](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L26) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [workingWeek.ts](../../packages/shared/src/lib/workingWeek.ts#L87) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L216) · [resources.db.spec.ts](../../e2e/resources.db.spec.ts#L188) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315)
+**Code references:** [Project options](../../apps/frontend/src/components/common/projectOptions.ts#L25) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L27) · [ResourceListContent.tsx](../../apps/frontend/src/components/resources/ResourceListContent.tsx#L26) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L209) · [ResourceForm.tsx](../../apps/frontend/src/components/resources/ResourceForm.tsx#L70) · [useResourceFormState.ts](../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [workingWeek.ts](../../packages/shared/src/lib/workingWeek.ts#L87) · [refs.ts](../../packages/shared/src/domain/assertions/refs.ts#L216) · [resources.db.spec.ts](../../e2e/resources.db.spec.ts#L188) · [Cancel button](../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L197) · [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L315)
 
 - [ResourceIntentService.save](../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
 - [EntityWriteService.writeEntity](../../apps/backend/app/services/planning/entity_write_service.ts#L116)

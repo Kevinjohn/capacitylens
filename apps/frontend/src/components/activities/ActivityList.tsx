@@ -9,9 +9,11 @@ import { useClientPagedList } from '@/components/common/useClientPagedList'
 import type { ClientPagedList } from '@/components/common/useClientPagedList'
 import { LIST_PAGE_SIZE } from '@/components/common/listPaginationModel'
 import { ActivityForm } from './ActivityForm'
-import type { Activity } from '@capacitylens/shared/types/entities'
+import type { Activity, ActivityKind } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+import { useRevealSavedSection } from '@/components/common/useRevealSavedSection'
 import { ClipboardCheck } from 'lucide-react'
 import { buildActivityListModel } from './activityListModel'
 import { useStore } from '@/store/useStore'
@@ -277,6 +279,18 @@ function ActivitySections({ model, selectedActivityId, renderRows }: ActivitySec
 
 /** Lists scoped activities with selection and editing actions. */
 export function ActivityList({ selectedActivityId }: { selectedActivityId?: string }) {
+  const { hash } = useLocation()
+  const revealSection = useRevealSavedSection()
+  const initialKind: ActivityKind =
+    hash === '#activities-internal'
+      ? 'internal'
+      : hash === '#activities-allProjects'
+        ? 'allProjects'
+        : 'project'
+  const revealActivityKind = (kind: ActivityKind) => {
+    if (!hash.startsWith('#activities-')) return
+    revealSection(`#activities-${kind}`)
+  }
   const data = useActiveScopedData()
   const activities = data.activities
   const projects = data.projects
@@ -338,9 +352,16 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
         renderRows={renderRows}
       />
 
-      {dialog.kind === 'creating' && <ActivityForm onClose={close} />}
+      {dialog.kind === 'creating' && (
+        <ActivityForm initialKind={initialKind} onSaved={revealActivityKind} onClose={close} />
+      )}
       {dialog.kind === 'editing' && (
-        <ActivityForm key={dialog.item.id} activity={dialog.item} onClose={close} />
+        <ActivityForm
+          key={dialog.item.id}
+          activity={dialog.item}
+          onSaved={revealActivityKind}
+          onClose={close}
+        />
       )}
       {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog

@@ -10,11 +10,12 @@ As a person with an account, I want to reset a forgotten password so that I can 
 
 ## Acceptance criteria
 
-| Field | Control     | Required/default/conditions                                                                   |
-| ----- | ----------- | --------------------------------------------------------------------------------------------- |
-| Email | Email input | Required and initially blank. Trim and lowercase; a valid address is at most 254 UTF-8 bytes. |
+| Field | Control     | Required/default/conditions                                                                                                  |
+| ----- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Email | Email input | Required and prefilled from the sign-in form when available. Trim and lowercase; a valid address is at most 254 UTF-8 bytes. |
 
 - **Email reset link** requests a link. An accepted request says **If an account uses that address, we've emailed a reset link.** even when the address has no account or delivery fails. Invalid syntax, unavailable mail, throttling and failure to reach the server show an error and allow retry.
+- **Forgot password?** replaces the sign-in form in place. The recovery address receives focus; **Back to sign in** returns to the sign-in form with the address retained.
 
 | Field            | Control        | Required/default/conditions                              |
 | ---------------- | -------------- | -------------------------------------------------------- |
@@ -28,9 +29,11 @@ As a person with an account, I want to reset a forgotten password so that I can 
 
 ```mermaid
 flowchart TD
-  open["Sign-in screen → Forgot password?"] --> email["Enter email → Email reset link"]
-  email -->|Accepted| confirmation["See neutral confirmation"]
-  email -->|Invalid or failed| requestError["Read the error and retry"]
+  open["Sign-in screen → Forgot password?"] --> email["Recovery form opens with the sign-in address focused"]
+  email -->|Back to sign in| open
+  email -->|Enter or edit email| request["Email reset link"]
+  request -->|Accepted| confirmation["See neutral confirmation → Back to sign in"]
+  request -->|Invalid or failed| requestError["Read the error and retry"]
   requestError --> email
   confirmation --> open2["Open emailed link: Checking link…"]
   open2 -->|Used, expired or malformed| spent["Read the invalid-link message → Go to sign in"]
@@ -68,4 +71,4 @@ flowchart TD
 
 The inspection does not spend the link; only submission does. See [Password-reset availability](../settings/US-SET-13-password-reset-links.md) for the sign-in affordance.
 
-**Code references:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L97) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L18) · [password_reset_requests_controller.ts](../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [Reset preview and update routes](../../apps/backend/start/routes/auth.ts#L20) · [useResetLinkInspection](../../apps/frontend/src/auth/ResetPassword.tsx#L50) · [ResetPassword route token](../../apps/frontend/src/auth/ResetPassword.tsx#L231) · [Reset route precedence](../../apps/frontend/src/auth/AuthProvider.tsx#L372) · [password_resets_controller.ts](../../apps/backend/app/controllers/password_resets_controller.ts#L12) · [AccountRequestService.resetPassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L71) · [Invitation effects callback](../../apps/backend/providers/package_callbacks_provider.ts#L84) · [recovery.spec.ts](../../apps/backend/tests/functional/auth/recovery.spec.ts#L109)
+**Code references:** [SignInScreen.tsx](../../apps/frontend/src/auth/SignInScreen.tsx#L98) · [ForgotPassword.tsx](../../apps/frontend/src/auth/ForgotPassword.tsx#L17) · [password_reset_requests_controller.ts](../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [Reset preview and update routes](../../apps/backend/start/routes/auth.ts#L20) · [useResetLinkInspection](../../apps/frontend/src/auth/ResetPassword.tsx#L50) · [ResetPassword route token](../../apps/frontend/src/auth/ResetPassword.tsx#L231) · [Reset route precedence](../../apps/frontend/src/auth/AuthProvider.tsx#L372) · [password_resets_controller.ts](../../apps/backend/app/controllers/password_resets_controller.ts#L12) · [AccountRequestService.resetPassword](../../apps/backend/app/services/account_kit/account_request_service.ts#L71) · [Invitation effects callback](../../apps/backend/providers/package_callbacks_provider.ts#L84) · [recovery.spec.ts](../../apps/backend/tests/functional/auth/recovery.spec.ts#L109)

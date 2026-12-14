@@ -341,6 +341,45 @@ describe('CommandPalette', () => {
     expect(tylerOption).toBeTruthy()
   })
 
+  it('searches visible job titles after direct resource name matches', async () => {
+    await useStore
+      .getState()
+      .addResource(makeResourceDraft({ name: 'Designer', jobTitle: 'Artist' }))
+    renderPalette()
+
+    fireEvent.change(screen.getByTestId('command-palette-input'), {
+      target: { value: 'Designer' },
+    })
+
+    const people = within(screen.getByRole('group', { name: m.palette_section_people() }))
+    const labels = people
+      .getAllByTestId('command-palette-option')
+      .map((option) => option.firstElementChild?.textContent)
+    expect(labels).toEqual(['Designer', 'Bruce Wayne'])
+  })
+
+  it('searches projects by their visible client name', async () => {
+    const client = await requireCreated(
+      useStore.getState().addClient({ name: 'LexCorp', color: '#6366f1' })
+    )
+    await requireCreated(
+      useStore.getState().addProject({
+        name: 'Metropolis Rebrand',
+        clientId: client.id,
+        color: '#6366f1',
+      })
+    )
+    renderPalette()
+
+    fireEvent.change(screen.getByTestId('command-palette-input'), {
+      target: { value: 'LexCorp' },
+    })
+
+    const options = screen.getAllByTestId('command-palette-option')
+    const labels = options.map((option) => option.firstElementChild?.textContent)
+    expect(labels).toEqual(['LexCorp', 'Metropolis Rebrand'])
+  })
+
   it('omits placeholder and external jump targets while their account settings are off', async () => {
     await addOptionalResources()
     renderPalette()

@@ -1,6 +1,13 @@
 import { useState } from 'react'
-import type { Resource, ResourceKind } from '@capacitylens/shared/types/entities'
+import { useRevealSavedSection } from '@/components/common/useRevealSavedSection'
+import type {
+  Resource,
+  ResourceEngagement,
+  ResourceKind,
+} from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
+import { hasResourceEngagementGrouping } from '@/store/selectors'
+import { useStore } from '@/store/useStore'
 import { useLifecycleOperations } from '@/hooks/useLifecycleOperations'
 import { resolveResourceDisplayName } from '@/lib/metadata'
 import { ConfirmRemoveDialog } from '@/components/common/ConfirmRemoveDialog'
@@ -18,6 +25,7 @@ type ResourceDialog =
 
 /** Shows scoped people and external resources using the resource list model. */
 export function ResourceList() {
+  const revealSection = useRevealSavedSection()
   const model = useResourceListModel()
   const { archive } = useLifecycleOperations()
   const [dialog, setDialog] = useState<ResourceDialog>({ kind: 'idle' })
@@ -25,6 +33,14 @@ export function ResourceList() {
   const edit = (resource: Resource) => setDialog({ kind: 'editing', resource })
   const confirm = (resource: Resource) => setDialog({ kind: 'confirming', resource })
   const close = () => setDialog((current) => (current === dialog ? { kind: 'idle' } : current))
+  const revealPerson = (engagement: ResourceEngagement) => {
+    // Saving the first or last supplementary person changes which tabs exist.
+    const { data, activeCompanyId } = useStore.getState()
+    const destinationHash = hasResourceEngagementGrouping(data, activeCompanyId)
+      ? `#${engagement}-resources-heading`
+      : '#people-resources'
+    revealSection(destinationHash)
+  }
   return (
     <ArchivedEntitySection
       entity="resources"
@@ -46,13 +62,23 @@ export function ResourceList() {
         (dialog.resourceKind === 'external' ? (
           <ExternalForm onClose={close} />
         ) : (
-          <ResourceForm key={dialog.resourceKind} kind={dialog.resourceKind} onClose={close} />
+          <ResourceForm
+            key={dialog.resourceKind}
+            kind={dialog.resourceKind}
+            onPersonSaved={revealPerson}
+            onClose={close}
+          />
         ))}
       {dialog.kind === 'editing' &&
         (dialog.resource.kind === 'external' ? (
           <ExternalForm key={dialog.resource.id} resource={dialog.resource} onClose={close} />
         ) : (
-          <ResourceForm key={dialog.resource.id} resource={dialog.resource} onClose={close} />
+          <ResourceForm
+            key={dialog.resource.id}
+            resource={dialog.resource}
+            onPersonSaved={revealPerson}
+            onClose={close}
+          />
         ))}
       {dialog.kind === 'confirming' && (
         <ConfirmRemoveDialog

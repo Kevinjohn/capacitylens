@@ -64,7 +64,7 @@ test.describe('Toolbar', () => {
       .toBeLessThan(4000)
   })
   test(
-    'shows a responsive filter row with search left and the remaining controls grouped right',
+    'keeps search and selectors together and wraps the filter actions on laptops',
     { tag: '@engine' },
     async ({ page }) => {
       await page.setViewportSize({ width: 1920, height: 1080 })
@@ -87,35 +87,35 @@ test.describe('Toolbar', () => {
       await expect(hide).toHaveAttribute('aria-expanded', 'true')
       const filterbar = page.locator('#scheduler-filters')
       const search = page.getByLabel('Search people')
-      const controls = page.getByTestId('scheduler-filter-controls')
-      const clear = page.getByRole('button', { name: 'Clear Filters' })
+      const firstFilter = page.getByLabel('Filter by discipline')
+      const clear = page.getByRole('button', { name: 'Clear filters' })
       await expect(search).toBeVisible()
       await expect(page.getByRole('radiogroup', { name: 'Draw mode' })).toBeVisible()
       await search.fill('Clark')
       await expect(clear).toBeEnabled()
 
-      const [filterbarBox, searchBox, controlsBox, clearBox] = await Promise.all([
-        box(filterbar),
-        box(search),
-        box(controls),
-        box(clear),
-      ])
-      expect(searchBox.x).toBeLessThanOrEqual(filterbarBox.x + 17)
-      expect(controlsBox.x).toBeGreaterThan(searchBox.x + searchBox.width)
-      expect(clearBox.x + clearBox.width).toBeLessThanOrEqual(controlsBox.x + controlsBox.width + 1)
-      expect(controlsBox.x + controlsBox.width).toBeLessThanOrEqual(
-        filterbarBox.x + filterbarBox.width
-      )
-
-      await page.setViewportSize({ width: 800, height: 900 })
-      await expect
-        .poll(() => filterbar.evaluate((element) => element.scrollWidth - element.clientWidth))
-        .toBeLessThanOrEqual(0)
-      const narrowLayout = await filterbar.evaluate((element) => ({
-        controlsBottom: element.children[1]?.getBoundingClientRect().bottom,
-        filterbarBottom: element.getBoundingClientRect().bottom,
-      }))
-      expect(narrowLayout.controlsBottom).toBeLessThanOrEqual(narrowLayout.filterbarBottom)
+      for (const width of [1920, 1024, 800]) {
+        await page.setViewportSize({ width, height: 720 })
+        await expect
+          .poll(() => filterbar.evaluate((element) => element.scrollWidth - element.clientWidth))
+          .toBeLessThanOrEqual(0)
+        const [filterbarBox, searchBox, selectorBox, clearBox] = await Promise.all([
+          box(filterbar),
+          box(search),
+          box(firstFilter),
+          box(clear),
+        ])
+        expect(searchBox.x).toBeLessThanOrEqual(filterbarBox.x + 17)
+        expect(clearBox.x + clearBox.width).toBeLessThanOrEqual(filterbarBox.x + filterbarBox.width)
+        expect(clearBox.y + clearBox.height).toBeLessThanOrEqual(
+          filterbarBox.y + filterbarBox.height
+        )
+        if (width >= 1024) {
+          expect(selectorBox.x).toBeGreaterThan(searchBox.x + searchBox.width)
+          expect(Math.abs(selectorBox.y - searchBox.y)).toBeLessThan(3)
+          expect(filterbarBox.height).toBeLessThanOrEqual(width === 1920 ? 65 : 110)
+        }
+      }
 
       await hide.click()
       await expect(page.getByLabel('Search people')).toHaveCount(0)

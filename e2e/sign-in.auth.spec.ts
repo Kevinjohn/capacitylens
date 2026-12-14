@@ -225,3 +225,18 @@ test.describe('sign-in screen (password sign-in)', () => {
     await expect(page.getByRole('button', { name: 'New company' })).toHaveCount(0)
   })
 })
+
+test('password recovery reuses the address and offers one clear way back', async ({ page }) => {
+  await page.goto('/')
+  const email = page.getByRole('textbox', { name: 'Email', exact: true })
+  await email.fill('bruce@example.com')
+  await page.getByRole('button', { name: 'Forgot password?' }).click()
+  await expect(email).toHaveCount(1)
+  await expect(email).toHaveValue('bruce@example.com')
+  await expect(email).toBeFocused()
+  await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Email reset link' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back to sign in' }).click()
+  await expect(email).toHaveValue('bruce@example.com')
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
+})

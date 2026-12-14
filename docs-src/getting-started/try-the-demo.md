@@ -62,12 +62,12 @@ the project, then compare how much time people have across all their work.
    On **Schedule**, select **Show filters**. Open **All projects** and choose
    **Queen Consolidated / Project Watchtower**.
 
-2. ![A project filter with Show unallocated selected and Diana Prince shown dimmed](../screenshots/flows/schedule_filter_unallocated.png)
+2. ![A project filter with Show unallocated selected and Diana Prince shown in grayscale](../screenshots/flows/schedule_filter_unallocated.png)
 
    Turn on **Show unallocated** to bring back people with no Watchtower bookings in view. Their
-   rows are dimmed and may still show bookings for other projects.
+   rows appear in grayscale and may still show bookings for other projects.
 
-3. Select **Clear Filters**, then open **Overview** from the sidebar and turn on
+3. Select **Clear filters**, then open **Overview** from the sidebar and turn on
    **Has availability**. Compare the free days across the displayed weeks to find someone with
    enough time for the extra work.
 

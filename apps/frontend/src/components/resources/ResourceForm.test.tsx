@@ -25,10 +25,13 @@ describe('ResourceForm layout', () => {
   it("uses the compact row for a placeholder's bound project", () => {
     render(<ResourceForm kind="placeholder" onClose={vi.fn()} />)
 
+    const dialog = screen.getByRole('dialog', { name: 'Add placeholder' })
     expect(screen.getByLabelText('Bound project').closest('[data-slot="field"]')).toHaveAttribute(
       'data-product-layout',
       'label-control'
     )
+    expect(dialog.querySelector('form')).toHaveClass('flex', 'min-h-0', 'flex-1', 'flex-col')
+    expect(dialog.querySelector('[data-slot="dialog-footer"]')).toHaveClass('shrink-0')
   })
 
   it('rejects a person name with fewer than two letters or digits', () => {

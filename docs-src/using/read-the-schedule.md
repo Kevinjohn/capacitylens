@@ -42,7 +42,7 @@ editing, select it to open its form.
 ## If your work is missing
 
 Select **Show filters** and search for your name, or check for an active client, project or
-activity filter. **Clear Filters** removes them. **Today** returns to the current week.
+activity filter. **Clear filters** removes them. **Today** returns to the current week.
 
 If you still can't find yourself, ask your Admin to check your access and schedule.
 
@@ -118,9 +118,8 @@ The red 14-day warning doesn't move when you zoom. Blocks don't measure capacity
 
 An empty day is not proof of free time: working patterns, closures and time off also count.
 
-A red day means over capacity that day; a red percentage means over capacity within 14 days. A red
-**Clear Filters** only means filters are on. The glossary entry [red](/reference/glossary#red)
-lists every meaning, including Overview's.
+A red day means over capacity that day; a red percentage means over capacity within 14 days. The
+glossary entry [red](/reference/glossary#red) lists every meaning, including Overview's.
 
 ## See time off and closures
 
@@ -142,23 +141,23 @@ Select **Show filters** in the toolbar to open the filter row.
 **Hide filters** closes it without clearing anything. When filters are active, the toolbar
 keeps one selection in view and shows how many others apply. For example, a project name
 followed by **+1** means another filter also limits the results. Select **Show filters** to
-inspect them or **Clear Filters** to remove them without reopening the row.
+inspect them or **Clear filters** to remove them without reopening the row.
 
-![Schedule with edit access, showing person search, filters, Work and Time off draw modes, and Clear Filters](../screenshots/flows/schedule_filters_open.png)
+![Schedule with edit access, showing person search, filters, Work and Time off draw modes, and Clear filters](../screenshots/flows/schedule_filters_open.png)
 
 Search people on the left. On the right are the discipline, client, project and activity filters,
 and the **Tentative** pill. With edit access, the toolbar also shows **Undo** and **Redo**, and the filter row includes the **Work** / **Time off** draw mode.
 
-The project menu starts with **All projects**, then sorts projects by displayed client and project names. Choosing a client limits the choices and clears an incompatible project. If someone moves the project you already selected to a different client, the choice stays visible so you can change it. **All clients** clears both client and project. A committed restriction turns **Clear Filters** red.
+The project menu starts with **All projects**, then sorts projects by displayed client and project names. Choosing a client limits the choices and clears an incompatible project. If someone moves the project you already selected to a different client, the choice stays visible so you can change it. **All clients** clears both client and project. **Clear filters** stays neutral whether filters are active or not.
 
-![The Schedule filtered to a project, with Clear Filters active in red](../screenshots/flows/schedule_filter_project.png)
+![The Schedule filtered to a project, with Clear filters available](../screenshots/flows/schedule_filter_project.png)
 
 With a client, project or activity selected, turn on **Show unallocated** to bring back people
-with no matching work. Their rows are dimmed and can still show unrelated bookings allowed by **Tentative**.
+with no matching work. Their rows appear in grayscale and can still show unrelated bookings allowed by **Tentative**.
 
-![A project filter with Show unallocated selected and Diana Prince shown dimmed](../screenshots/flows/schedule_filter_unallocated.png)
+![A project filter with Show unallocated selected and Diana Prince shown in grayscale](../screenshots/flows/schedule_filter_unallocated.png)
 
-**Clear Filters** resets the search, every dropdown and **Show unallocated**, and turns
+**Clear filters** resets the search, every dropdown and **Show unallocated**, and turns
 **Tentative** back on. An overlong-paste message can remain until you edit the search or close the filter row.
 
 With edit access, use **Undo** or **Redo** in the toolbar. The keyboard shortcuts are **Ctrl+Z** and **Ctrl+Shift+Z** (**⌘Z** and **⌘⇧Z** on macOS).

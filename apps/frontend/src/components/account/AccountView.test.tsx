@@ -81,6 +81,14 @@ describe('AccountView', () => {
     expect(identity.getByText('Diana Prince')).toBeVisible()
     expect(identity.getByRole('button', { name: 'Edit name' })).toBeVisible()
     expect(security.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    const firstAction = security.getByRole('list').firstElementChild
+    expect(firstAction).toHaveClass('sm:justify-between')
+    expect(firstAction?.firstElementChild).toHaveTextContent(
+      'Changing your password signs you out on all devices.'
+    )
+    expect(firstAction?.lastElementChild).toContainElement(
+      security.getByRole('button', { name: 'Change password' })
+    )
     const emailTrigger = identity.getByLabelText(email)
 
     await user.tab()

@@ -161,7 +161,7 @@ test.describe('Command palette', { tag: '@engine' }, () => {
     await page.getByTestId('command-palette-input').fill('Queen Consolidated')
     await page
       .getByTestId('command-palette-option')
-      .filter({ hasText: 'Queen Consolidated' })
+      .filter({ hasText: /^Queen Consolidated$/ })
       .click()
     await showScheduleFilters(page)
     await expect(page.getByRole('combobox', { name: 'Filter by client' })).toHaveText(
@@ -241,7 +241,7 @@ test.describe('Command palette', { tag: '@engine' }, () => {
 
     const projectOption = page
       .getByTestId('command-palette-option')
-      .filter({ hasText: 'Project Watchtower' })
+      .filter({ hasText: /^Project Watchtower/ })
     await expect(projectOption).toBeVisible()
     await projectOption.click()
 
@@ -276,4 +276,18 @@ test.describe('Command palette', { tag: '@engine' }, () => {
       )
     ).toEqual([])
   })
+})
+
+test('search finds people by job title and projects by client, with direct names first', async ({
+  page,
+}) => {
+  await openApp(page)
+  await page.keyboard.press('ControlOrMeta+k')
+  const search = page.getByTestId('command-palette-input')
+  const results = page.getByTestId('command-palette-option')
+  await search.fill('Designer')
+  await expect(results.filter({ hasText: 'Bruce Wayne' })).toBeVisible()
+  await search.fill('LexCorp')
+  await expect(results.filter({ hasText: 'Metropolis Rebrand' })).toBeVisible()
+  await expect(results.filter({ hasText: 'LexCorp' }).first()).toHaveText('LexCorp')
 })

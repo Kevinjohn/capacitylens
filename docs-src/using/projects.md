@@ -35,7 +35,7 @@ type; on Projects it also matches the client name.
 
 Select the calendar icon beside an active client or project to see its bookings on **Schedule**.
 For example, the button beside LexCorp is labelled **View LexCorp in the schedule**. It replaces the previous Schedule filters.
-Viewers can use it too. Select **Show filters** to change the selection or **Clear Filters** to
+Viewers can use it too. Select **Show filters** to change the selection or **Clear filters** to
 return to the full schedule.
 See [Filter and search](/using/read-the-schedule#filtering-and-searching).
 

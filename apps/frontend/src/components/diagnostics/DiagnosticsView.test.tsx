@@ -39,6 +39,7 @@ describe('DiagnosticsView — report', () => {
     render(<DiagnosticsView />)
 
     expect(screen.getByRole('heading', { name: 'Diagnostics', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByTestId('diagnostics-report-text')).toBeInTheDocument()
     expect(reportText()).toHaveTextContent('Build revision: a1b2c3d')
     expect(reportText()).toHaveTextContent('Deployment mode: server')
     expect(await screen.findByText(/Database: ok/)).toBeInTheDocument()
@@ -46,7 +47,7 @@ describe('DiagnosticsView — report', () => {
     expect(fetchMock.fetch).toHaveBeenCalled()
   })
 
-  it('never includes the signed-in identity', () => {
+  it('never includes the signed-in identity', async () => {
     render(
       <AuthContext.Provider
         value={{
@@ -59,6 +60,7 @@ describe('DiagnosticsView — report', () => {
       </AuthContext.Provider>
     )
 
+    expect(await screen.findByTestId('diagnostics-report-text')).toBeInTheDocument()
     expect(reportText()).not.toHaveTextContent('Sign-in mode')
     expect(reportText()).not.toHaveTextContent('Bruce Wayne')
     expect(reportText()).not.toHaveTextContent('@')
@@ -121,7 +123,12 @@ describe('DiagnosticsView — observation', () => {
     )
     try {
       render(<DiagnosticsView />)
-      expect(reportText()).toHaveTextContent('Observed at: Unknown')
+      const copyButton = screen.getByTestId('copy-diagnostics')
+      expect(copyButton).toBeDisabled()
+      expect(copyButton).toHaveTextContent('Copy diagnostics')
+      expect(screen.getByTestId('diagnostics-loading')).toHaveTextContent('Checking server…')
+      expect(screen.getAllByText('Checking server…')).toHaveLength(1)
+      expect(screen.queryByTestId('diagnostics-report-text')).not.toBeInTheDocument()
       // The API client reaches fetch after a few asynchronous steps.
       await act(async () => {
         for (let step = 0; step < 20 && !resolveResponse; step += 1) {
@@ -129,7 +136,7 @@ describe('DiagnosticsView — observation', () => {
         }
       })
       expect(resolveResponse).toBeDefined()
-      expect(reportText()).toHaveTextContent('Observed at: Unknown')
+      expect(screen.getByTestId('diagnostics-loading')).toBeInTheDocument()
 
       await act(async () => {
         resolveResponse?.(
@@ -152,6 +159,7 @@ describe('DiagnosticsView — observation', () => {
       expect(reportText()).toHaveTextContent(`Observed at: ${observedAt}`)
       expect(reportText()).toHaveTextContent(`Schema migration: ${migration}`)
       expect(reportText()).toHaveTextContent('Newest backup: Unknown')
+      expect(copyButton).toBeEnabled()
     } finally {
       vi.useRealTimers()
     }
@@ -178,5 +186,23 @@ describe('DiagnosticsView — clipboard', () => {
     writeText.mockRejectedValueOnce(new Error('denied'))
     await user.click(screen.getByTestId('copy-diagnostics'))
     expect(screen.getByRole('status')).toHaveTextContent('Diagnostics could not be copied')
+  })
+
+  it('copies the displayed unavailable report after a real diagnostics failure', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+    fetchMock.fetch.mockRejectedValueOnce(new TypeError('offline'))
+    render(<DiagnosticsView />)
+
+    await waitFor(() => expect(screen.getByTestId('copy-diagnostics')).toBeEnabled())
+    expect(reportText()).toHaveTextContent('Server connectivity: unavailable')
+    const report = reportText().textContent
+    const copyButton = screen.getByTestId('copy-diagnostics')
+    expect(copyButton).toBeEnabled()
+    await user.click(copyButton)
+
+    expect(writeText).toHaveBeenCalledWith(report)
+    expect(screen.getByRole('status')).toHaveTextContent('Diagnostics copied.')
   })
 })
