@@ -87,6 +87,7 @@ export async function expectConnectedSelectionEdges(
   const count = await items.count()
   for (let selectedIndex = 0; selectedIndex < count; selectedIndex += 1) {
     const selected = items.nth(selectedIndex)
+    await expect(selected).toBeEnabled()
     await selected.click()
     await expect(selected).toHaveAttribute('aria-checked', 'true')
     await selected.evaluate((element) => (element as HTMLElement).blur())
