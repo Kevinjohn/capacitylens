@@ -1,3 +1,4 @@
+import { createDateRangeStartChange } from '@/components/common/fields/createDateRangeStartChange'
 import { m } from '@/i18n'
 import { DateField, WorkingDayPicker } from '@/components/common/ui'
 import { Separator } from '@/components/ui/separator'
@@ -37,7 +38,11 @@ export function ResourceAvailabilityFields({
         <DateField
           label={m.form_resource_first_available_date_label()}
           value={form.firstAvailableDate}
-          onChange={form.setFirstAvailableDate}
+          onChange={createDateRangeStartChange(
+            form.setFirstAvailableDate,
+            form.lastAvailableDate,
+            form.setLastAvailableDate
+          )}
           invalid={errorField === 'firstAvailableDate'}
           describedById={errorId}
         />

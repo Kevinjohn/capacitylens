@@ -167,6 +167,7 @@ describe('AllocationDialog create', () => {
 
   it.each([
     ['one-day seed', '2026-12-07', undefined, '2026-12-17'],
+    ['manually selected earlier end', '2026-12-07', '2026-12-11', '2026-12-17'],
     ['manually selected end', '2026-12-07', '2026-12-18', '2026-12-18'],
     ['drawn date range', '2026-12-18', undefined, '2026-12-18'],
   ] as const)(
@@ -186,6 +187,8 @@ describe('AllocationDialog create', () => {
       await chooseOption(user, 'Activity', 'Wireframes')
       const start = screen.getByLabelText('Start')
       const end = screen.getByLabelText('End')
+      fireEvent.change(start, { target: { value: '2026-12-04' } })
+      expect(end).toHaveValue(seedEnd)
       if (manualEnd) fireEvent.change(end, { target: { value: manualEnd } })
       fireEvent.change(start, { target: { value: '' } })
       expect(end).toHaveValue(manualEnd ?? seedEnd)

@@ -33,8 +33,10 @@ them. [Resources](/using/resources) explains external parties and placeholders.
 ![Personal time off with Add time off, search and entries grouped by person](../screenshots/flows/using_record_time_off_1.png)
 
 1. Open **Time off** and select **Add time off**.
-2. Choose **Resource**, **Start**, **End** and **Type**: holiday, sick, unpaid or other. When the
-   dates form a valid range, the form shows the inclusive day count beneath them.
+2. Choose **Resource**, **Start**, **End** and **Type**: holiday, sick, unpaid or other. If you
+   choose a start date after the current end, **End** moves to match. You can also enter **End**
+   first and keep it by choosing an earlier start. The form shows the inclusive day count for
+   a valid range.
 3. Leave **Repeat** as **Doesn’t repeat**, or choose a pattern and set **Repeat until**. The
    preview shows the count and final entry. Select **Show all dates** to inspect every range.
 4. Owners and Admins can enter an optional **Note**, such as "Conference" or a return date.
@@ -101,7 +103,8 @@ With more than 10 upcoming or current closures, use **Search Company closures** 
 by name. Each page shows up to 25 closures. Searching returns you to the first page.
 
 Under **Company closures**, select **Add closure**. Enter a name and the start and end dates. Dates
-are inclusive and literal: a span through a weekend covers Saturday and Sunday.
+are inclusive and literal: a span through a weekend covers Saturday and Sunday. As with personal time
+off, **End** moves to match **Start** only if you move **Start** past it.
 
 A closure applies to every person and placeholder, including people added later, with no personal
 exceptions. On Schedule it is one named band across their rows.

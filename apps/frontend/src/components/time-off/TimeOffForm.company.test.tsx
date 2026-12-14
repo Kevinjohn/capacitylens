@@ -34,6 +34,22 @@ afterEach(() => {
 })
 
 describe('TimeOffForm personal assignee', () => {
+  it('advances an earlier end and keeps a later holiday end chosen first', async () => {
+    await useStore.getState().addResource(personDraft)
+    render(<TimeOffForm onClose={() => {}} />)
+    const start = screen.getByLabelText('Start')
+    const end = screen.getByLabelText('End')
+
+    fireEvent.change(start, { target: { value: '2026-11-09' } })
+    expect(end).toHaveValue('2026-11-09')
+    expect(screen.getByTestId('time-off-duration')).toHaveTextContent('1 calendar day')
+
+    fireEvent.change(end, { target: { value: '2026-11-20' } })
+    fireEvent.change(start, { target: { value: '2026-11-16' } })
+    expect(end).toHaveValue('2026-11-20')
+    expect(screen.getByTestId('time-off-duration')).toHaveTextContent('5 calendar days')
+  })
+
   it('shows the inclusive calendar-day duration beneath the date range', async () => {
     await useStore.getState().addResource(personDraft)
     render(<TimeOffForm defaults={{ startDate: '2026-06-03' }} onClose={() => {}} />)

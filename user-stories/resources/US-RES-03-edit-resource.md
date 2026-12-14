@@ -24,6 +24,7 @@ As an Editor, I want to edit a resource’s details so that the roster and sched
 
 - Short text is normalized on submit and limited to 100 Unicode characters. Disallowed characters or an overlong value produce a field error.
 - A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** on the affected field and keeps the form open.
+- If you move **Start date** past a filled **End date**, **End date** moves to the same date. An equal or later End stays in place, and a blank End stays blank. Editing **End date** never changes **Start date**.
 - When a person's **End date** changes to before the company's **Today**, Save asks **End date in the past** and **The end date is in the past. Was that intentional?** **Yes** continues saving; **No** returns to the form with its draft intact. Keeping an already past End date while editing another field does not ask again.
 - **Save** submits the form. Field failures and refused saves keep the open draft available. Save and the editors are disabled while a request is pending. **Cancel** closes the form and a save already sent can still finish. An unchanged draft can close without a mutation. If the row changed while open, close and reopen to reapply the edits.
 - Clearing availability dates removes those bounds. The server can refuse a placeholder project change that conflicts with its existing bookings.

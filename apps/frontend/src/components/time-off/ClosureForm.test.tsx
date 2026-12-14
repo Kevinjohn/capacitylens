@@ -48,6 +48,7 @@ describe('ClosureForm', () => {
 
     await user.type(screen.getByLabelText('Name'), 'Summer shutdown')
     fireEvent.change(screen.getByLabelText('Start'), { target: { value: '2026-08-10' } })
+    expect(screen.getByLabelText('End')).toHaveValue('2026-08-10')
     fireEvent.change(screen.getByLabelText('End'), { target: { value: '2026-08-08' } })
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
