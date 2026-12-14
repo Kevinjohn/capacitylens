@@ -257,7 +257,7 @@ test.group('general HTTP logging privacy', (group) => {
     assert,
   }) => {
     const suppliedId = `SENTINEL_${'UNTRUSTED'.repeat(512)}`
-    const { output } = await captureLogs(() =>
+    const { output, result: responses } = await captureLogs(() =>
       Promise.all(
         Array.from({ length: 3 }, () =>
           client.visit('health.live').header('x-request-id', suppliedId).send()
@@ -273,32 +273,52 @@ test.group('general HTTP logging privacy', (group) => {
     assert.lengthOf(requestIds, 3)
     assert.lengthOf(new Set(requestIds), 3)
     for (const requestId of requestIds) assert.match(requestId, UUID)
+    assert.sameMembers(
+      responses.map((response) => response.header('x-request-id')),
+      requestIds
+    )
   })
 
   test('echoes a server-generated X-Request-Id header even when request logging is off and exposes correlation and rate-limit headers', async ({
     client,
     assert,
   }) => {
-    const suppliedId = 'client-supplied-id-should-be-ignored'
-    const response = await client.visit('health.live').header('x-request-id', suppliedId).send()
+    const previousLoggingSetting = env.get('CAPACITYLENS_LOG')
+    env.set('CAPACITYLENS_LOG', '0')
+    try {
+      const { output, result: response } = await captureLogs(() =>
+        client
+          .visit('health.live')
+          .headers({
+            'origin': 'http://localhost:5173',
+            'sec-fetch-site': 'cross-site',
+          })
+          .send()
+      )
 
-    assert.equal(response.status(), 200)
-    const echoedId = String(response.header('x-request-id') ?? '')
-    assert.notEqual(echoedId, suppliedId)
-    assert.match(echoedId, UUID)
+      assert.equal(response.status(), 200)
+      assert.equal(output, '')
+      assert.equal(response.header('access-control-allow-origin'), 'http://localhost:5173')
+      assert.equal(response.header('access-control-allow-credentials'), 'true')
 
-    const exposed = String(response.header('access-control-expose-headers') ?? '')
-      .split(',')
-      .map((header) => header.trim().toLowerCase())
-    for (const expected of [
-      'x-capacitylens-audit-warning',
-      'x-request-id',
-      'retry-after',
-      'x-ratelimit-limit',
-      'x-ratelimit-remaining',
-      'x-ratelimit-reset',
-    ]) {
-      assert.include(exposed, expected)
+      const echoedId = String(response.header('x-request-id') ?? '')
+      assert.match(echoedId, UUID)
+
+      const exposed = String(response.header('access-control-expose-headers') ?? '')
+        .split(',')
+        .map((header) => header.trim().toLowerCase())
+      for (const expected of [
+        'x-capacitylens-audit-warning',
+        'x-request-id',
+        'retry-after',
+        'x-ratelimit-limit',
+        'x-ratelimit-remaining',
+        'x-ratelimit-reset',
+      ]) {
+        assert.include(exposed, expected)
+      }
+    } finally {
+      env.set('CAPACITYLENS_LOG', previousLoggingSetting ?? '')
     }
   })
 

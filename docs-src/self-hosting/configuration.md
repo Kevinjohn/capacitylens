@@ -104,8 +104,19 @@ cross-origin requests from it.
 logs. Sign-in records identify success, credential failure or throttling and share the request's
 `request_id`; they omit identity, network, user-agent and credential values. Sensitive
 request/response values are redacted, and unexpected failures remain logged without their private
-messages. Set
-`CAPACITYLENS_RATE_LIMIT` to change the process-wide request limit; it is not a per-company
-reservation. Supply a whole number from 0 to 1,000,000; production requires at least 1.
-The default is 300 in production and disabled in development/test.
+messages. The server returns a generated `X-Request-Id` even when routine logging is off.
+
+Set `CAPACITYLENS_RATE_LIMIT` to a whole number from 0 to 1,000,000. Production requires at
+least 1 and defaults to 300 requests per minute. Outside production, the default is 0, which
+disables both budgets.
+
+- Signed-in requests share a budget per user across addresses, including while viewing as a member.
+  Signed-out requests share a budget per trusted client address.
+- Import preview and apply, export, anonymisation and example data share a separate budget.
+  Divide the configured limit by 15, round down and clamp the result to 1–20 requests per minute.
+  The production default gives each user or signed-out address 20 such requests per minute.
+
+Browsers on allowed origins can read `X-Request-Id`, `X-RateLimit-Limit` and
+`X-RateLimit-Remaining`, plus `Retry-After` and `X-RateLimit-Reset` on 429 responses.
+
 SMTP and test HTTP ports must be whole numbers from 1 to 65,535.

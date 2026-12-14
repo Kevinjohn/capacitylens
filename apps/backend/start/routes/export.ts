@@ -7,13 +7,15 @@ import { controllers } from '#generated/controllers'
 router
   .group(() => {
     router
-      .group(() => {
-        router.get('/state', [controllers.CompanyState, 'show']).use(throttle)
-        router
-          .get('/companies/:companyId/export', [controllers.CompanyExport, 'show'])
-          .use([heavyThrottle, middleware.companyScope({ planning: true })])
-      })
-      .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
+      .get('/state', [controllers.CompanyState, 'show'])
+      .use([throttle, middleware.auth({ guards: ['web_effective'], access: 'admitted' })])
+    router
+      .get('/companies/:companyId/export', [controllers.CompanyExport, 'show'])
+      .use([
+        heavyThrottle,
+        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
+        middleware.companyScope({ planning: true }),
+      ])
   })
   .prefix(apiPrefix)
   .as('api')

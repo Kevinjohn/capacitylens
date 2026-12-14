@@ -21,7 +21,7 @@ policy.
 | Invitation, address-confirmation and reset proofs | Browser links use a URL fragment. The API accepts each proof in a bounded JSON body. Invitation links last 7 days, confirmation and reset links 1 hour. | Account Kit plus application routes and admission rules | One-time proofs are stored as SHA-256 digests. Address confirmation and admission are checked before product access. |
 | Password confirmation request | Password plus bounded action/intent payload | `@kevinjohn/adonisjs-confirm-action-with-password` and host `authorizePasswordConfirmation` in `app/services/auth/password_confirmation_service.ts`, which `config/password_confirmations.ts` hands to the package | Owner authorization is checked in the current Kit transaction; the five-minute confirmation binds user, session, credential revision, company, action and intent and is consumed with the mutation |
 | Operator commands | Shell arguments and current SQLite state | Registered Account Kit/operator commands (excluding `account-kit:reset-link`) | Bootstrap issues the first invitation; `owner:reset-password` requires a stopped server and eligible sole Owner and writes an audit row before displaying its link |
-| CORS, origin and forwarding headers | HTTP headers | Root middleware and configured proxy trust | Exact origin allow-list, unsafe cross-site refusal and configured trusted-proxy handling |
+| CORS, origin and forwarding headers | HTTP headers | Root middleware and configured proxy trust | Exact origin allow-list, unsafe cross-site refusal and configured trusted-proxy handling; cross-origin browsers can read `X-Request-Id`, `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` and the audit-warning header |
 | Environment and numeric settings | Process environment | Startup parsers and production refusals in `start/env.ts` | Bounded integers, explicit boolean grammar and production guards |
 
 There is no runtime XML, LDAP, XPath, GraphQL, WebSocket, WYSIWYG, LaTeX, archive, image,
@@ -56,7 +56,7 @@ proxy or application; operators should prevent SMTP and mailbox logs from retain
 | Invitation and reset lookup | Account Kit SHA-256 token digest | Random one-time token shown to the recipient | Expiring, single-use rows are removed or invalidated by the Kit flow |
 | Session registry handle | Account Kit random token and SHA-256 digest | Raw token remains in the server session; registry stores the digest | Database-backed session with sliding idle expiry; no maximum simultaneous-session count is configured |
 | Password confirmation intent | SHA-256 over canonical action, company and intent; 128-bit random confirmation id | No raw import document is stored in the confirmation | Five-minute, single-use, session- and company-bound confirmation; mutation and consume share a transaction |
-| API rate-limit key | SHA-256 of request client IP | Address-derived limiter key | Used as the limiter key; application configuration controls the API request limit |
+| API rate-limit key | SHA-256 of `user:<user id>` for signed-in requests, otherwise SHA-256 of the trusted client IP | User-derived key for signed-in requests (including view-as), address-derived key for signed-out requests | Raw user identifiers and addresses are not stored as limiter keys; application configuration controls ordinary and heavy-route budgets |
 | View as member context | Package-owned revision and random nonce | Identity-wide context checked on covered mutations, including idle-mode writes | Idle control rows remain to reject stale contexts; active modes expire after 15 minutes |
 | Account-operation payload | Package-owned SHA-256 over plain-JSON company and payload; command/idempotency UUIDs scoped per operation and actor | Payload hash and operation context | Replay/identity handles only; raw credentials are not stored as operation results |
 | Import impact fingerprint | SHA-256 of canonical full export rows | Current company data fingerprint | Compares previewed content with current rows; stale-preview rejection separately compares the planning revision and requires a new preview |
@@ -69,7 +69,7 @@ proxy or application; operators should prevent SMTP and mailbox logs from retain
 Runtime `node:crypto` importers are accounted for here: `apps/backend/app/models/user.ts` creates
 UUID identifiers; `account_operation_service.ts` creates command ids; `@kevinjohn/adonisjs-request-deduplication` owns payload hashes and receipts;
 `@kevinjohn/adonisjs-confirm-action-with-password` creates 128-bit random confirmation ids and intent hashes; `auth/request_limit.ts` hashes client
-IP keys; `company_import_service.ts` hashes import snapshots; and
+IP and user-identifier limiter keys; `company_import_service.ts` hashes import snapshots; and
 `planning/restoration_service.ts` creates restoration-group UUIDs. The browser uses Web Crypto
 for UUIDs and a command digest. Build scripts use SHA-256 for file integrity; end-to-end test
 tooling uses UUIDs. These are identifiers or integrity/limiter hashes, not password or bearer-token
@@ -87,7 +87,7 @@ policy and backup-encryption controls.
 | API accepted sockets | 512 per process | New sockets are refused; proxy surfaces upstream failure |
 | API request/incomplete connection | 30 seconds for request reception and socket inactivity | These are HTTP receive/inactivity timeouts, not handler or database execution deadlines; clients and proxies should bound retries and upstream waits |
 | SQLite | One synchronous connection per process and database file | Pool acquisition waits up to five seconds; SQLite lock waits up to one second before surfacing failure; these are separate limits, not an aggregate operation deadline; do not spawn another writer |
-| Production API requests | 300 per minute per IP by default; operator may configure another bounded value | Production startup rejects invalid or zero values; unset configuration uses the 300/minute default; retain edge controls for deployment protection |
+| Production API requests | 300 per minute per signed-in user or signed-out client address by default; heavy routes use 20 per minute by default | `CAPACITYLENS_RATE_LIMIT` sets the ordinary one-minute budget (default 300); the heavy-route budget is `floor(configured / 15)`, from 1 to 20 per minute. Production startup rejects invalid or zero values; retain edge controls for deployment protection |
 | Failed password confirmation checks | 5 failures per minute per account, then a 20-minute block | The confirm-action-with-password package reserves each attempt before hashing through the app database limiter; success resets only that account; sign-in has separate Account Kit throttles |
 | Account Kit sign-in throttle | 10 requests/minute per client; 5/minute per identity with a 20-minute block | Defaults in the pinned Account Kit release; application configuration changes only test throttling |
 | Import preparation | Atomic database operation; framework request-size limit | Invalid imports fail without replacing stored data |
@@ -98,7 +98,7 @@ policy and backup-encryption controls.
 
 | Layer | Events | Format/destination | Sensitive-data rule |
 | --- | --- | --- | --- |
-| API request log | Event, method, route, status, outcome and `request_id` when request logging is enabled; no latency is recorded | Pino JSON stdout | No request/response bodies, cookie or authorization values; the route pattern is logged, never the request path |
+| API request log | Event, method, route, status, outcome and `request_id` when request logging is enabled; no latency is recorded | Pino JSON stdout; the server-generated `X-Request-Id` response header is present even when logging is disabled | No request/response bodies, cookie or authorization values; the route pattern is logged, never the request path |
 | Application audit | Actor, company, action, entity, id and changed field names | Transactional SQLite `audit_entries` table | No entity values, passwords or bearer tokens |
 | Member-view lifecycle | Actor, target, revision, time, outcome and transition kind | Package-owned SQLite control/event tables, included in database backups | Historical product audit remains; new events omit company and legacy end classifications; excluded from scheduling exports |
 | Authentication events | When `CAPACITYLENS_LOG=1`, password sign-in success, credential failure and throttling are structured `auth.sign_in` events with outcome and `request_id` | Pino JSON stdout, correlated with the HTTP completion record | Events omit email, IP, user-agent, password, session and bearer values; log access and retention remain operator responsibilities |

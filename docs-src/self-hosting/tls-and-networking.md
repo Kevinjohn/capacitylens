@@ -15,8 +15,10 @@ forward the original host and overwrite the forwarded client address headers. Th
 certificate paths and network before installation.
 
 `CAPACITYLENS_TRUST_PROXY_HEADERS` names the peers whose forwarded client address and protocol
-headers the application believes. Any other peer is keyed by its own address, so without trust
-every client behind a proxy shares the proxy's request-limit budget.
+headers the application believes. Signed-in API requests are keyed by user, regardless of
+forwarded address. Signed-out requests are keyed by the client address; without proxy trust, every
+signed-out client behind a proxy shares the proxy's request-limit budget. Configure proxy trust
+correctly so signed-out traffic is grouped by the originating client address.
 
 | Proxy location                          | Setting                                                         | `HOST`                               |
 | --------------------------------------- | --------------------------------------------------------------- | ------------------------------------ |
