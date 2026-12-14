@@ -34,6 +34,11 @@ As an Editor, I want to change an allocation in place so that an updated plan ke
 ```mermaid
 flowchart TD
   Bar["Select a work bar in Work mode to open Edit allocation"] --> Form["Change the booking"]
+  Form -->|Hours or external: move Start past End| Align["End moves to the new Start date"]
+  Align --> Form
+  Form -->|Hours or external: move End| Form
+  Form -->|Days or Blocks| Counted["Set Days over; review the derived end-date hint"]
+  Counted --> Form
   Form -->|Cancel| Closed["Discard the unsent draft"]
   Form -->|Save| Check{"Draft current and field values valid?"}
   Check -->|stale| Reopen["Reopen to edit current values"]
@@ -51,8 +56,14 @@ flowchart TD
 ```mermaid
 flowchart TD
   Bar["AllocationBar activation in Work mode"] --> Draft["useAllocationDialogInputs captures company context and revision"]
-  Draft -->|Cancel or projected row disappears| Close["Close form"]
-  Draft --> Submit["createAllocationIntents checks canEdit and opening draft basis"]
+  Draft --> Form["AllocationDialog shows the saved values"]
+  Form -->|Hours or external: edit Start past End| Align["DateRangeFields and createDateRangeStartChange advance End to Start"]
+  Align --> Form
+  Form -->|Hours or external: edit End| Form
+  Form -->|Days or Blocks: edit span| Counted["CountedSpanFields updates Days over and its derived end hint"]
+  Counted --> Form
+  Form -->|Cancel or projected row disappears| Close["Close form"]
+  Form -->|Save| Submit["createAllocationIntents checks canEdit and opening draft basis"]
   Submit -->|stale| Stale["Keep form open with reopen error"]
   Submit -->|current| Validate["parseAllocationIntentDraft; recheck start for changed assignee"]
   Validate -->|invalid| Field["Field error; keep draft"]
@@ -73,9 +84,11 @@ flowchart TD
 
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L200)
 - [useAllocationDialogState.ts](../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L55)
+- [DateRangeFields](../../apps/frontend/src/components/scheduler/AllocationDialogFieldLayout.tsx#L44)
+- [createDateRangeStartChange](../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L161)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
 - [allocationSlice.ts](../../apps/frontend/src/store/slices/allocationSlice.ts#L138)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)
 - [entity_write_service.ts](../../apps/backend/app/services/planning/entity_write_service.ts#L80)
-- [AllocationDialog.edit.test.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.edit.test.tsx#L151)
+- [AllocationDialog.edit.test.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.edit.test.tsx#L174)

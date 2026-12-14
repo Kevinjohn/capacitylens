@@ -38,4 +38,4 @@ flowchart TD
   menu["NavMenu computes active destination"] --> nav["SidebarMenuButton supplies data-active for navigation styling"]
 ```
 
-**Code references:** [button.tsx:15](../../apps/frontend/src/components/ui/button.tsx#L15) · [AppSidebar.tsx:84](../../apps/frontend/src/components/AppSidebar.tsx#L84) · [AppSidebar.tsx:189](../../apps/frontend/src/components/AppSidebar.tsx#L189) · [sidebar.tsx:521](../../apps/frontend/src/components/ui/sidebar.tsx#L521) · [index.css:1](../../apps/frontend/src/index.css#L1)
+**Code references:** [button.tsx:15](../../apps/frontend/src/components/ui/button.tsx#L15) · [AppSidebar.tsx:84](../../apps/frontend/src/components/AppSidebar.tsx#L84) · [AppSidebar.tsx:188](../../apps/frontend/src/components/AppSidebar.tsx#L188) · [sidebar.tsx:521](../../apps/frontend/src/components/ui/sidebar.tsx#L521) · [index.css:1](../../apps/frontend/src/index.css#L1)

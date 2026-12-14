@@ -68,11 +68,11 @@ of every implementation guarantee.
   refusal without leaving visible feedback. [Browser data](../DECISIONS.md#browser-data) calls
   for visible failures. See [Read the planning error](navigation/US-NAV-04-persist-error-banner.md).
 - **A scope change can focus orientation again.** A change to another eligible scope without a saved
-  dismissal can remount [the guidance](../apps/frontend/src/components/AppShell.tsx#L181) and focus
+  dismissal can remount [the guidance](../apps/frontend/src/components/AppShell.tsx#L189) and focus
   its [heading](../apps/frontend/src/components/ProductOrientation.tsx#L17). See
   [Understand the product at entry](navigation/US-NAV-12-product-orientation.md).
 - **Import help understates what is replaced.** The
-  [in-app text](../apps/frontend/messages/en.json#L155) says the import keeps setup settings.
+  [in-app text](../apps/frontend/messages/en.json#L163) says the import keeps setup settings.
   The [import transaction](../apps/backend/app/services/company_import_service.ts#L250) replaces
   the supported settings, including company name, week start and time zone. It keeps the
   destination company ID, sign-ins and memberships. See [Import JSON](data/US-DAT-02-import-json.md).
@@ -91,7 +91,7 @@ of every implementation guarantee.
   can send a reason for the retained company-transition path. The
   [controller](../apps/backend/app/controllers/masquerade_controller.ts#L75) passes only the
   checked context to the package stop call. Decide if the product needs a separate audit reason.
-- **Example-data eligibility.** The [eligibility read](../apps/backend/app/services/example_data_service.ts#L53)
+- **Example-data eligibility.** The [eligibility read](../apps/backend/app/services/example_data_service.ts#L54)
   includes archived rows but still uses the Allocation model's
   [default deletion scope](../apps/backend/app/models/allocation.ts#L11). A retained deleted
   allocation is excluded from the check. The UI copy and story must distinguish this from
@@ -131,7 +131,7 @@ of every implementation guarantee.
 - **Password-context wording — clarified.** The
   [account decision](../DECISIONS.md#accounts-admission-and-security) now specifies a local part
   of at least four characters, matching the
-  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.12.0/src/password_screening.ts#L31)
+  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.4/src/password_screening.ts#L39)
   and the password stories. Product behaviour is unchanged.
 
 - **Company rename — fixed by [#2675](https://github.com/Kevinjohn/capacitylens/pull/2675).**
@@ -161,6 +161,13 @@ The matrix keeps every historical story discoverable by status.
 | --------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Project phases and assigning an activity to a phase | Hidden       | The current [project form](../apps/frontend/src/components/projects/ProjectForm.tsx) has no phase-management entry; the [activity form](../apps/frontend/src/components/activities/ActivityForm.tsx) preserves phase attribution but renders no phase picker. Keep the existing project and activity stories. The decision permits phase references; it does not promise a current phase editor. |
 
+## Planned availability
+
+- [Install one agency instance](installation/US-INS-01-install-one-agency.md) uses
+  [SQLite](../apps/backend/config/database.ts). The [database decision](../DECISIONS.md#data-and-company-separation)
+  records PostgreSQL 16 as an optional future target requiring explicit approval. It has no
+  installation option in this release.
+
 ## Source capabilities without an ordinary UI
 
 - **Member sign-in tracking:** the server route and mutation support recording sign-ins, but
@@ -171,9 +178,20 @@ The matrix keeps every historical story discoverable by status.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
   describe those rendered actions. **Members** offers **Approve access** for a member whose approval is
-  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action.
+  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action. The [command registration](../apps/backend/adonisrc.ts) also excludes
+  `admission:revoke`. [Cancelling a waiting setup approval](installation/US-INS-24-recover-bootstrap.md)
+  cannot withdraw an existing account decision.
 
 ## Coverage omissions addressed
+
+- [Trace a request](installation/US-INS-21-trace-request.md) and
+  [review request limits](installation/US-INS-22-api-budgets.md) cover response headers,
+  service logs and retries separately from health checks. The
+  [packaged environment example](../packaging/release/capacitylens.env.example#L18) describes
+  a budget per browser. The [limiter](../apps/backend/start/limiter.ts) counts signed-in
+  users and signed-out client addresses. Follow the [configuration guide](../docs-src/self-hosting/configuration.md#network-and-logging).
+- [Rollback](installation/US-INS-23-roll-back-release.md) covers the choice between reusing
+  an unchanged database and staging a pre-upgrade bundle with the earlier build.
 
 - [Fresh beta planning migration](installation/US-INS-03-restore-beta-planning.md) covers the source Owner’s
   full export, a fresh destination, import and restoring the team’s access. The [operator reference](REFERENCE.md#operator-actions)

@@ -32,7 +32,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  GRID["useSchedulerGridModel returns model and hasActiveFilters result"] --> EMPTY{"SchedulerGridContents sees an empty model?"}
+  GRID["useSchedulerGridModel returns model and hasActiveFilters result"] --> EMPTY{"SchedulerGrid sees an empty model?"}
   EMPTY -->|No| ROWS["Render scheduler rows"]
   EMPTY -->|Yes| ACTIVE{"SchedulerEmptyRow sees active filters?"}
   ACTIVE -->|Yes| CLEAR["No resources match the current filters → Clear filters"]
@@ -44,4 +44,4 @@ flowchart TD
 
 These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. Recomputing after Clear filters produces eligible rows or the unfiltered empty state. The grid’s store action replaces the filter object, so the toolbar reconciles its draft and cancels its pending debounce. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity.
 
-**Code references:** [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L223) · [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L208) · [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L68) · [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L364) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L99) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L25) · [SchedulerGrid.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.test.tsx#L457)
+**Code references:** [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L223) · [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L297) · [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L68) · [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L364) · [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L99) · [useToolbarSearch.ts](../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L25) · [SchedulerGrid.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.test.tsx#L457)

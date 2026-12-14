@@ -5,7 +5,7 @@ As a hosting operator, I want to issue an audited password reset link for an eli
 **Status:** Operator
 **Access:** Hosting operator who confirms the service is stopped; target must have a local password and be the sole active Owner of at least one company.
 **Entry:** `owner:reset-password <email> --confirm-server-stopped`
-**Documentation:** [Recover a sole Owner's local password](../../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owners-local-password)
+**Documentation:** [Recover a sole Owner's local password](https://kevinjohn.github.io/capacitylens/self-hosting/backups-and-restore.html#recover-a-sole-owner-s-local-password)
 **Source:** [owner_reset_password.ts](../../apps/backend/commands/owner_reset_password.ts); [OwnerRecoveryService](../../apps/backend/app/services/operator/owner_recovery_service.ts)
 **Coverage:** [owner_reset_command.spec.ts](../../apps/backend/tests/unit/owner_reset_command.spec.ts)
 
@@ -33,11 +33,13 @@ flowchart TD
 flowchart TD
   command["OwnerResetPassword accepts email and --confirm-server-stopped"] --> database["OperatorDatabase checks operator confirmation, configured SQLite pool and on-disk database"]
   database -->|Refused| failure["Report bounded command failure"]
-  database --> lock["OperatorDatabase.run takes SQLite exclusive lock; no process-liveness check"]
+  database --> email["OwnerRecoveryService.recover normalizes and checks the email"]
+  email -->|Invalid| failure
+  email -->|Valid| lock["OperatorDatabase.run takes SQLite exclusive lock; no process-liveness check"]
   lock -->|Busy or refused| failure
   lock --> schema["SchemaIntegrityService checks shipped migration journal"]
   schema -->|Failure| failure
-  schema --> target["Normalize email; require local-password identity and sole active Owner company"]
+  schema --> target["Require local-password identity and sole active Owner company"]
   target -->|Ineligible| failure
   target --> issue["Account Kit operator.resetLink issues printable single-use bearer"]
   issue --> audit["Write identity.owner_recovery_issued audit for each eligible company"]
@@ -45,4 +47,4 @@ flowchart TD
   audit -->|Success| print["Return and print link for private delivery"]
 ```
 
-**Code references:** [Command](../../apps/backend/commands/owner_reset_password.ts#L8) · [OwnerRecoveryService](../../apps/backend/app/services/operator/owner_recovery_service.ts#L14) · [OperatorDatabase in SQLite Backup v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.2) · [Operator command tests](../../apps/backend/tests/unit/owner_reset_command.spec.ts#L47) · [Backup and restore guide](../../docs-src/self-hosting/backups-and-restore.md#recover-a-sole-owners-local-password)
+**Code references:** [Command](../../apps/backend/commands/owner_reset_password.ts#L8) · [OwnerRecoveryService](../../apps/backend/app/services/operator/owner_recovery_service.ts#L14) · [OperatorDatabase in SQLite Backup v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.2) · [Operator command tests](../../apps/backend/tests/unit/owner_reset_command.spec.ts#L47) · [Backup and restore guide](https://kevinjohn.github.io/capacitylens/self-hosting/backups-and-restore.html#recover-a-sole-owner-s-local-password)

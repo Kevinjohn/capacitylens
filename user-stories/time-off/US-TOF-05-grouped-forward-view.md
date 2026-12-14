@@ -60,9 +60,9 @@ The page consumes the authorized, role-projected [planning read](../REFERENCE.md
 
 **Code references:**
 
-- [router.tsx](../../apps/frontend/src/router.tsx#L183)
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L54)
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L142)
+- [router.tsx](../../apps/frontend/src/router.tsx#L185)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L55)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L146)
 - [ClientPagedListContent.tsx](../../apps/frontend/src/components/common/ClientPagedListContent.tsx)
 - [useClientPagedList.ts](../../apps/frontend/src/components/common/useClientPagedList.ts)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L41)

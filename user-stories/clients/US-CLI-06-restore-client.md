@@ -12,6 +12,7 @@ As an Editor, I want to restore an archived client so that its active work retur
 
 - A directly archived client has **Restore** (accessible name **Restore {name}**). All three writer roles use the same archive list. Restore is unavailable while an operation is pending. The archive query hides its rows while planning is writing, then shows applicable rows again when the planning context is ready. A read failure is shown inline. Selecting **Restore** clears the archive status. The client returns to active views when its dependencies are active.
 - Clients have no parent record. When a client is the first archived ancestor of a project or activity, the archived list shows **Hidden because Client {name} is archived.** and **View archived parent**, which links to the client’s archived row. Restoring the client reveals otherwise eligible descendants.
+- Above 10 archived clients, **Search Archived clients** filters by name; results page 25 rows at a time. No matches show **Nothing matches** with **Clear search**.
 
 ## User flow
 
@@ -21,6 +22,9 @@ flowchart TD
   Load -->|Read failed| Inline["See inline error"]
   Load -->|No rows or not ready| Hide["No archive rows appear"]
   Load -->|yes| List["Inspect archived rows"]
+  List -->|More than 10 rows| Search["Search archived client names and move through pages of 25"]
+  Search -->|No matches| NOMATCH["See Nothing matches; Clear search restores the list"]
+  Search -->|Directly archived row| Try
   List -->|directly archived, choose Restore| Try["Request restore"]
   Try -->|accepted| Done["Record can return to active views when its dependencies are active"]
   Try -->|company changed before dispatch| Skip["Restore does not start"]
@@ -38,7 +42,8 @@ flowchart TD
   Gate -->|no| Absent
   Role -->|Viewer or view as member| Absent["Archived section absent"]
   Recovery -->|failed| Inline["Render inline alert"]
-  Recovery -->|role-projected rows| Rows["ArchivedList renders returned rows"]
+  Recovery -->|role-projected rows| Rows["ArchivedList renders returned rows; ArchivedRows searches names and pages 25"]
+  Rows -->|No search matches| NOMATCH["ClientPagedListContent shows Nothing matches and Clear search"]
   Rows -->|directly archived, Restore clicked| Lock["useExclusiveOperation prevents a second restore. Rows hide when planning leaves ready"]
   Lock --> Send["useLifecycleOperations.restore queues the change"]
   Send -->|company changed| Skip["Skip dispatch"]

@@ -6,7 +6,7 @@ As a company member, I want internal work to use neutral grey so that it uses a 
 **Access:** Owner, Admin, Editor, Viewer
 **Entry:** Schedule, Projects and the Project form
 **Documentation:** [Schedule and change work](../../docs-src/using/schedule-work.md)
-**Source:** [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx), [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx)
+**Source:** [ProjectList.tsx](../../apps/frontend/src/components/projects/ProjectList.tsx); [ProjectForm.tsx](../../apps/frontend/src/components/projects/ProjectForm.tsx); [barColors.ts](../../apps/frontend/src/lib/barColors.ts); [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts); [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx)
 
 ## Acceptance criteria
 
@@ -16,7 +16,10 @@ As a company member, I want internal work to use neutral grey so that it uses a 
 
 ```mermaid
 flowchart TD
-A["View internal work on the Schedule"] --> B["Read its neutral grey presentation"]
+  projects["View a project belonging to the built-in Internal client"] --> list["Read its neutral grey swatch in Projects"]
+  form["Create or edit a project with the built-in Internal client"] --> picker["No project colour picker is shown"]
+  schedule["View an Internal activity or effective Internal project in Schedule"] --> bar["Read its neutral grey bar"]
+  schedule -->|All projects booking without named attribution| resource["The resource colour may be used"]
 ```
 
 ## Code flow
@@ -35,4 +38,4 @@ flowchart TD
   chosen --> bar
 ```
 
-**Code references:** [ProjectForm.tsx:59](../../apps/frontend/src/components/projects/ProjectForm.tsx#L59) · [ProjectList.tsx:29](../../apps/frontend/src/components/projects/ProjectList.tsx#L31) · [barColors.ts:27](../../apps/frontend/src/lib/barColors.ts#L27) · [barColors.ts:48](../../apps/frontend/src/lib/barColors.ts#L48) · [schedulerRowModel.ts:99](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L99)
+**Code references:** [ProjectForm.tsx:59](../../apps/frontend/src/components/projects/ProjectForm.tsx#L59) · [ProjectList.tsx:31](../../apps/frontend/src/components/projects/ProjectList.tsx#L31) · [barColors.ts:27](../../apps/frontend/src/lib/barColors.ts#L27) · [barColors.ts:48](../../apps/frontend/src/lib/barColors.ts#L48) · [schedulerRowModel.ts:99](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L99)

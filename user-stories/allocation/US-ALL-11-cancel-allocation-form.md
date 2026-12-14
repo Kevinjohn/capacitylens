@@ -45,6 +45,6 @@ The separately saved inline activity survives allocation form dismissal.
 - [AllocationDialog.tsx](../../apps/frontend/src/components/scheduler/AllocationDialog.tsx#L24)
 - [AllocationFooter.tsx](../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L59)
 - [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L65)
-- [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L141)
+- [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L148)
 - [useFormLifetimeClose.ts](../../apps/frontend/src/hooks/useFormLifetimeClose.ts#L4)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L268)

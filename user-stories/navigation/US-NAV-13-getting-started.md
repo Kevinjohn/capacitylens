@@ -18,7 +18,7 @@ As an Owner, Admin, or Editor, I want visible first-schedule milestones so that 
 - Incomplete first-booking steps link to Resources (**Add someone to the schedule**), Activities (**Add an Activity**) and Schedule (**Schedule the first piece of work**). Optional client work links to Clients (**Add a client**) and Projects (**Add a project to the client**). **Show me around** starts the optional tour.
 - An Owner or Admin with access to manage members can choose **Explore with example data** while the company is eligible. Before adding, a confirmation explains that the fictional people, client, project and bookings become ordinary editable company records. The same eligibility and replacement action are used in Settings.
 - **Hide checklist** and **Show checklist** collapse and expand the checklist detail while keeping its progress header. Schedule starts expanded, other pages start collapsed. Owners and Admins see **Dismiss**, which hides the panel for everyone in the company; it always first asks **Hide this checklist for everyone?** (**Yes** / **No**). After a first booking the panel is not shown; it can return if the booking milestone is undone and the company has never dismissed the panel. Editors can use the panel but have no **Dismiss**.
-- When a first booking is completed during the current visit, show a one-time, dismissible **Your first booking is on the Schedule** status on Schedule. It clears when dismissed or when leaving Schedule. Existing bookings do not replay this feedback. Adding example data uses its own confirmation and does not trigger first-booking feedback.
+- When a first booking is completed during the current visit on Schedule, show the dismissible **Your first booking is on the Schedule** info toast if no other notice is present. It dismisses automatically after four seconds or when closed. Existing bookings do not replay this feedback. Adding example data uses its own confirmation and does not trigger first-booking feedback.
 - **Retry** appears after a failed read. Failed reads show **Progress unavailable**, with no placeholder count. **Show me around** starts the role-aware schedule tour when available. The [Help tour](US-NAV-16-help-and-role-tour.md) is also available independently of checklist progress.
 
 ## User flow
@@ -40,6 +40,7 @@ flowchart TD
   confirm -->|Yes, saved| hide["Hide the panel for the company"]
   confirm -->|Yes, save fails| fail["Show error; keep the panel"]
   review -->|First booking complete| gone["Panel is no longer shown"]
+  schedule -->|First booking completed during this visit and no notice is present| feedback["See Your first booking is on the Schedule toast; close it or let it dismiss"]
   review --> tour["Show me around starts the role-based tour"]
 ```
 
@@ -61,11 +62,14 @@ flowchart TD
   panelData -->|Dismissed or first booking complete| hidden["Hide the checklist"]
   panelData -->|Incomplete| panel["Render progress; open by default on Schedule"]
   panel -->|Show or hide| toggle["Store the one most recent path-tagged open choice"]
-  panel -->|Unfinished step link| nav["FirstUseMilestones renders route from StepRow"]
+  panel -->|Unfinished step link| nav["GettingStartedChecklist renders StepRow links to the relevant route"]
   panel -->|Show me around| tour["useTourOperation starts the eligible tour"]
   panel -->|Eligible Owner or Admin chooses Explore with example data| example["Shared Settings action checks eligibility and asks for confirmation before adding ordinary editable records"]
   summary -->|Committed planning receipt| receipt["planningCache recomputes milestone steps from the updated planning rows"]
   receipt --> panelData
+  receipt -->|First transition to scheduled during this visit| completion["GettingStarted effect publishes the one-time status when on Schedule, no notice is present, and example-data feedback is suppressed"]
+  completion --> notice["AppShell useNoticeBridge shows the info toast"]
+  notice -->|Close or four-second timeout| clear["Toast closes and clears the notice"]
   summary -->|Any planning read, including an unchanged one, carries a different dismissal, such as one made in another tab| dismissal["planningCache applies gettingStartedDismissed to the summary"]
   dismissal --> panelData
   panel -->|Eligible Owner or Admin chooses dismissal| dialog["Open AlertDialog before saving"]

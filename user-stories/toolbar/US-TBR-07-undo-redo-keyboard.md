@@ -56,7 +56,7 @@ The shortcut guard recognizes open modal dialogs and alert dialogs across portal
 - [globalShortcuts.ts](../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L34)
 - [planningHistoryNotice.ts](../../apps/frontend/src/store/planningHistoryNotice.ts#L10)
 - [shortcutFilters.ts](../../apps/frontend/src/lib/shortcutFilters.ts#L19)
-- [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L74)
+- [dialogs.tsx](../../apps/frontend/src/components/common/dialogs.tsx#L77)
 - [alert-dialog.tsx](../../apps/frontend/src/components/ui/alert-dialog.tsx#L61)
 - [AppShell.keyboard.test.tsx](../../apps/frontend/src/components/AppShell.keyboard.test.tsx#L100)
 - [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L219)

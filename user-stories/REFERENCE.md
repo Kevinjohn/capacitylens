@@ -17,12 +17,11 @@ agreed product. [DECISIONS.md](../DECISIONS.md) records the owner's product rule
 Read status together with access and entry conditions. A Current story can include an unavailable
 alternative, explicitly labelled as such. Status is source-reviewed availability, not a claim
 that its journey was exercised in a browser. A retained story does not authorise new functionality.
-The previous catalogue baseline was [c3e3a8f3](https://github.com/Kevinjohn/capacitylens/commit/c3e3a8f3cb69679a93df868ad174a1b408b1ac9b),
-with application and hosting source reviewed at [9728a6c5](https://github.com/Kevinjohn/capacitylens/commit/9728a6c59f60f0178e69aeab64dd617f1ab51b56).
-This refresh reconciles changes through [f87a1c018](https://github.com/Kevinjohn/capacitylens/commit/f87a1c01856871be65527fee145585dc7a0a9567):
-planning and Team access lists, past resource end dates, proxy trust, and disposable demo and
-capture data. The release and dependency updates preserve existing application journeys;
-the conventions gate changes pull request validation.
+
+The last full source review covered [f87a1c018](https://github.com/Kevinjohn/capacitylens/commit/f87a1c01856871be65527fee145585dc7a0a9567).
+This edition reconciles the [changes through 1badf4817](https://github.com/Kevinjohn/capacitylens/compare/f87a1c01856871be65527fee145585dc7a0a9567...1badf48173bd0cdf37ecb6f8d1a24517228ab389)
+across all 19 areas, including the demo, first booking, planning dates, list navigation, personal
+permissions, Team access, server requests and operator recovery.
 
 ## Reading the diagrams
 
@@ -134,6 +133,14 @@ For full rules and any departures, follow [DECISIONS.md](../DECISIONS.md). For r
 use the existing tests and [testing guide](../docs-src/reference/how-it-is-tested.md).
 
 ### Signed-in requests
+
+- The [router stack](../apps/backend/start/kernel.ts) initializes authentication before the
+  Masquerade package checks the route and member context. The package can refuse a write or
+  sensitive operation before the handler runs. An admitted member view still has to pass
+  the action's own checks.
+- [API request limits](installation/US-INS-22-api-budgets.md) follow the real signed-in user
+  even when a read uses the viewed member's permissions. Signed-out requests use the client
+  address. Import, export, anonymisation and example data share their own budget.
 
 - The [raw `web` guard](../apps/backend/config/auth.ts) uses Account Kit's session guard.
   The effective guard can supply a viewed-as identity and context for member routes.
@@ -333,6 +340,10 @@ change reconciles the projected receipt as described above.
 
 ### Operator actions
 
+- For an incident, [trace the reported request](installation/US-INS-21-trace-request.md)
+  or [check the applicable request budget](installation/US-INS-22-api-budgets.md).
+- [Roll back a supported release](installation/US-INS-23-roll-back-release.md) distinguishes
+  an unchanged database from one that requires a verified pre-upgrade copy.
 - [Install one agency instance](installation/US-INS-01-install-one-agency.md) covers the release build,
   native startup and first Owner setup. [Install with Docker](../docs-src/self-hosting/install-with-docker.md)
   covers the tagged Compose alternative and uses the same browser setup.
@@ -349,6 +360,8 @@ change reconciles the projected receipt as described above.
   cover different account and installation recovery points.
 - [Replace a disposable installation](installation/US-INS-10-reset-disposable-installation.md)
   covers the non-production reset command, verified archive and fresh destination.
+- [Recover an unfinished setup](installation/US-INS-24-recover-bootstrap.md) covers replacing a link
+  and cancelling only its waiting approval.
 - [Issue an operator invitation](installation/US-INS-19-issue-operator-invitation.md)
   covers the server-side account invitation, with optional company membership on acceptance.
   It leaves admission approval to the existing approval paths.
@@ -362,6 +375,8 @@ change reconciles the projected receipt as described above.
 - [Benchmark planning on a scratch database](installation/US-INS-12-benchmark-planning.md)
   covers disposable planning fixtures and timings for maintainers.
 - [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher to prepare, seed and open a temporary 37-person fictional company.
+- [Find room for another day of work](data/US-DAT-10-demo-capacity.md) compares project bookings
+  with availability across all work in the seeded studio.
 - [Prepare a populated demo for list captures](data/US-DAT-09-demo-capture.md) adds planning
   and Team access records before the same launcher starts the servers.
 - [Configure trusted proxy networking](installation/US-INS-20-configure-trusted-proxy.md)

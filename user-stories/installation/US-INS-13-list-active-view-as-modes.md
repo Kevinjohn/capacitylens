@@ -26,7 +26,7 @@ flowchart TD
   Start["Run masquerade:status with the service environment"] --> Read{"Can the application and control store be read?"}
   Read -->|No| Error["Read the reported setup or store failure"]
   Read -->|Yes, no active modes| Empty["See No active masquerade modes in any namespace."]
-  Read -->|Yes, active modes| Report["Review actor, target, namespace, read-only access and expiry IDs"]
+  Read -->|Yes, active modes| Report["Review actor, target, namespace, read-only access and expiry time"]
   Report -->|Result count reaches limit| More["Choose a larger --limit if more rows may need review"]
 ```
 
@@ -34,12 +34,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  CLI["StatusCommand.run accepts optional --limit"] --> Limit["DefaultActiveModeLimit is 50; validate integer 1..1000"]
+  CLI["StatusCommand.run accepts optional --limit"] --> Limit["DEFAULT_ACTIVE_MODE_LIMIT is 50, validate integer 1..1000"]
   Limit -->|Invalid| Refuse["Ace reports invalid arguments"]
-  Limit -->|Valid| Config["resolveMasqueradeConfig and runtimeStoreOpener open the configured store"]
-  Config -->|Store unavailable| Failure["completed reports store-unavailable error and safe cause"]
-  Config -->|Available| List["listActiveModes requests one activeBatch at current time"]
+  Limit -->|Valid| Config["resolveMasqueradeConfig and runtimeStoreOpener supply the store settings"]
+  Config --> List["listActiveModes opens the store and requests one activeBatch at current time"]
   List -->|No eligible active rows| Empty["Print no-active-modes result"]
+  List -->|Store unavailable| Failure["completed reports store-unavailable error and safe cause"]
   List -->|Rows| Table["Print namespace, actorId, actorIncarnation, targetId, access and expiresAt"]
   Table -->|count equals limit| Hint["Print first-N hint; no look-ahead proves more rows exist"]
 ```

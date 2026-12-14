@@ -5,7 +5,7 @@ As an Owner or Admin, I want to revoke an outstanding invitation so that its unu
 **Status:** Current
 **Access:** Owner or Admin with current invitation-management authority.
 **Entry:** Team & access → Invitations → Revoke
-**Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md#outstanding-invites)
+**Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md#revoke-an-invitation)
 **Source:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx); [useMemberInvites.ts](../../apps/frontend/src/components/team/useMemberInvites.ts)
 
 ## Acceptance criteria
@@ -37,4 +37,4 @@ flowchart TD
   mutation -->|Unknown or transport failure| recover["Warn, read the invitations list again and reconcile directory before another attempt"]
 ```
 
-**Code references:** [InvitationRows](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L220) · [useMemberInvites.createRevokeInvite](../../apps/frontend/src/components/team/useMemberInvites.ts#L134) · [InvitationsController.destroy](../../apps/backend/app/controllers/invitations_controller.ts#L57) · [Account admission rules](../REFERENCE.md#account-admission) · [Invitation coverage](../../apps/backend/tests/functional/auth/invitations.spec.ts#L359)
+**Code references:** [InvitationRows](../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L220) · [useMemberInvites.createRevokeInvite](../../apps/frontend/src/components/team/useMemberInvites.ts#L138) · [InvitationsController.destroy](../../apps/backend/app/controllers/invitations_controller.ts#L57) · [Account admission rules](../REFERENCE.md#account-admission) · [Invitation coverage](../../apps/backend/tests/functional/auth/invitations.spec.ts#L359)

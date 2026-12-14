@@ -8,7 +8,7 @@ As an Editor, I want allocation details available on hover or focus so that I ca
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#check-a-bookings-details)
+**Documentation:** [Schedule](https://kevinjohn.github.io/capacitylens/using/read-the-schedule.html#check-a-booking-s-details)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
@@ -50,5 +50,5 @@ Projected attribution may contain both client and project or just the one availa
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34)
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L113)
 - [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L227)
-- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L434)
+- [AllocationBar.tsx](../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L447)
 - [useDragResize.ts](../../apps/frontend/src/hooks/useDragResize.ts)

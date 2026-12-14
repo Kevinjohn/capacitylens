@@ -5,7 +5,7 @@ As an Owner or Admin, I want to resend an outstanding invitation so that its rec
 **Status:** Current
 **Access:** Owner or Admin with current invitation-management authority.
 **Entry:** Team & access → Invitations
-**Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md#outstanding-invites)
+**Documentation:** [Invite teammates](../../docs-src/admin/invite-teammates.md#send-an-invitation)
 **Source:** [InviteMemberPanel.tsx](../../apps/frontend/src/components/team/InviteMemberPanel.tsx)
 
 ## Acceptance criteria

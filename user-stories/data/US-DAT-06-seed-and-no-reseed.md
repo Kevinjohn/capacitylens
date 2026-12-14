@@ -16,6 +16,7 @@ As an evaluator, I want to explore a demo company on the real server so that I c
 - Preparation and seeding refuse production and nonempty company or membership storage. Seeding independently requires the admitted development identity.
 - Demo rows, the Owner membership, planning revision and initialisation audit commit together.
 
+Try [finding room for an extra day on Project Watchtower](US-DAT-10-demo-capacity.md).
 For a larger dataset used to capture paginated screens, see [Prepare a populated demo for list captures](US-DAT-09-demo-capture.md).
 
 ## User flow

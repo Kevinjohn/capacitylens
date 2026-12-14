@@ -44,6 +44,6 @@ Prev and Next are available to Schedule readers. The action only changes the tim
 
 - [ToolbarDateNavigation.tsx](../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx#L35)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L146)
-- [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L170)
+- [useSchedulerViewport.ts](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L176)
 - [planningRefresh.ts](../../apps/frontend/src/store/planningRefresh.ts#L8)
 - [schedulerRowModel.ts](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)

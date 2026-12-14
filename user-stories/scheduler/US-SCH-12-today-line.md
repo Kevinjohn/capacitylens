@@ -24,6 +24,8 @@ As an Editor, I want today marked on the timeline so that I can orient myself wi
 ```mermaid
 flowchart TD
   A["Viewer opens or pans the Schedule"] --> B{"Company Today inside the loaded timeline?"}
+  A --> HEADER["Month tier labels the timeline above day or week labels; week starts stay marked"]
+  A --> TOOLBAR["Toolbar keeps Prev, Today, Next and Weeks visible together; it wraps on narrow screens"]
   B -->|yes| Marks["Render row line and day-header highlight where enabled"]
   Marks -->|Pan the cues out of view| CLIP["The cues can remain on the loaded timeline off screen"]
   B -->|no| None["Show no Today marker"]
@@ -46,6 +48,8 @@ flowchart TD
   View -->|in range| Line["ResourceLane draws Today line"]
   View -->|out of range| None["No row line"]
   Cache --> Header["DateHeader highlights the matching day when the day tier renders"]
+  Cache --> Month["DateHeader renders aligned month and day or week tiers with week-start divisions"]
+  Chrome["SchedulerToolbarChrome groups date controls and wraps title and controls at narrow container widths"] --> Toolbar["ToolbarDateNavigation presents Prev, Today, Next and Weeks visible"]
 ```
 
 [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces the read, scope and retry outcomes. The five-minute interval triggers a session check. A same-revision planning reply can advance Today without replacing rows.
@@ -59,6 +63,8 @@ flowchart TD
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L137)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L239)
 - [useSchedulerGridModel.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L191)
-- [DateHeader.tsx](../../apps/frontend/src/components/scheduler/DateHeader.tsx#L175)
+- [DateHeader.tsx](../../apps/frontend/src/components/scheduler/DateHeader.tsx#L179)
+- [SchedulerToolbarChrome](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L53)
+- [ToolbarDateNavigation](../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx#L35)
 - [ResourceLane.tsx](../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L167)
 - [SchedulerGrid.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.test.tsx#L436)

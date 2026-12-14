@@ -33,6 +33,7 @@ flowchart TD
   command["CompanyInitialize accepts email, companyName and --confirm-server-stopped"] --> guard["OperatorDatabase checks operator confirmation, configured SQLite pool and on-disk database; normalize email and parse company name"]
   guard -->|Invalid| refuse["Report refusal without writing"]
   guard --> lock["OperatorDatabase.run takes SQLite exclusive lock; no process-liveness check"]
+  lock -->|Busy or refused| refuse
   lock --> schema["SchemaIntegrityService checks migration journal"]
   schema -->|Failure| refuse
   schema --> tx["TransactionManager opens serialized transaction"]
