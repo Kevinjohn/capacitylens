@@ -209,23 +209,16 @@ async function assertEditedAndDeletedClosure(
   await setZoom(page, 1)
   await goToSeedWeek(page)
   await expect(page.getByTestId('scheduler-closure-band')).toHaveCount(0)
-
-  await page.getByTestId('undo-button').click()
-  await expect(page.getByTestId('scheduler-closure-band')).toHaveCount(1)
-  await expect
-    .poll(async () => {
-      const response = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-        headers: { cookie: editorCookie },
-      })
-      const state = (
-        (await response.json()) as { data: { closures: Array<{ id: string; name: string }> } }
-      ).data
-      return state.closures.find((closure) => closure.id === closureId)?.name
-    })
-    .toBe('Studio shutdown')
+  // Deleting a company closure does not enter the lightweight schedule undo stack.
+  await expect(page.getByTestId('undo-button')).toBeDisabled()
+  await page.reload()
+  await page.getByRole('heading', { name: 'Schedule' }).waitFor()
+  await setZoom(page, 1)
+  await goToSeedWeek(page)
+  await expect(page.getByTestId('scheduler-closure-band')).toHaveCount(0)
 }
 
-test('an editor creates, edits, deletes and restores a literal company closure band', async ({
+test('an editor creates, edits and deletes a literal company closure band', async ({
   page,
   request,
 }) => {

@@ -91,14 +91,53 @@ describe('scheduleHistory helpers', () => {
       { ...makeCanonicalData(), allocations: [alloc], timeOff: [] },
       deleteReceipt
     )
+    // Legacy non-UUID IDs receive a fresh UUID shared across undo (create) and redo (delete).
     expect(deleteEntry?.undo[0]?.operation).toBe('timeOff.create')
-    expect(deleteEntry?.redo).toEqual([{ operation: 'timeOff.delete', id: 'to-1' }])
+    const restoredId =
+      deleteEntry?.undo[0]?.operation === 'timeOff.create' ? deleteEntry.undo[0].timeOff.id : ''
+    expect(restoredId).toMatch(/^[0-9a-f-]{36}$/i)
+    expect(deleteEntry?.redo).toEqual([{ operation: 'timeOff.delete', id: restoredId }])
 
     const settingsIntent: PlanningIntent = {
       operation: 'settings.update',
       changes: { timezone: 'Europe/London' },
     }
     expect(buildScheduleHistoryEntry(settingsIntent, beforeData, beforeData, receipt)).toBeNull()
+
+    const repeatIntent: PlanningIntent = {
+      operation: 'allocation.createGroup',
+      allocation: {
+        id: 'alloc-r1',
+        resourceId: 'res-1',
+        activityId: 'act-1',
+        projectId: null,
+        startDate: '2026-06-08',
+        endDate: '2026-06-08',
+        hoursPerDay: 8,
+        status: 'confirmed',
+      },
+      repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-06-22' },
+    }
+    const repeatReceipt: PlanningMutationSuccess = {
+      ...makeReceipt('m-3', 4),
+      changes: {
+        upserts: [
+          { entity: 'allocations', row: makeAllocation({ id: 'alloc-r1' }) },
+          { entity: 'allocations', row: makeAllocation({ id: 'alloc-r2' }) },
+        ],
+        removed: [],
+      },
+    }
+    const repeatEntry = buildScheduleHistoryEntry(
+      repeatIntent,
+      beforeData,
+      beforeData,
+      repeatReceipt
+    )
+    expect(repeatEntry).toEqual({
+      undo: [{ operation: 'allocation.deleteGroup', ids: ['alloc-r1', 'alloc-r2'] }],
+      redo: [repeatIntent],
+    })
   })
 
   it('caps the undo stack at MAX_SCHEDULE_HISTORY and clears redo on a new edit', () => {

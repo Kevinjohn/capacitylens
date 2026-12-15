@@ -154,4 +154,5 @@ export interface PlanningCacheOptions {
   readMasqueradeToken: () => string | null
   createMutationId?: () => string
   onAuthLoss?: () => void
+  onRemoteRevisionAdvance?: () => void
 }

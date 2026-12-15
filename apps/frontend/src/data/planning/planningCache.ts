@@ -233,6 +233,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         new PlanningCacheError('Planning access changed before the change could be sent.')
       )
       abortAll()
+      options.onRemoteRevisionAdvance?.()
       todayReadAt = older ? null : Date.now()
       store.setState(() => ({
         data: older || snapshot.content === 'unchanged' ? createEmptyAppData() : snapshot.data,
@@ -274,6 +275,10 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           }
         : null
     if (acknowledged) attempt = null
+    const remoteRevisionAdvanced =
+      !acknowledged &&
+      current.planning.revision !== null &&
+      snapshot.revision > current.planning.revision
     todayReadAt = Date.now()
     const phaseAfterRead = (phase: PlanningPhase): PlanningPhase => {
       if (acknowledged) return { kind: 'ready', lastWrite: acknowledged }
@@ -311,6 +316,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           : {}),
       },
     }))
+    if (remoteRevisionAdvanced) options.onRemoteRevisionAdvance?.()
     return true
   }
 

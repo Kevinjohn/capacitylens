@@ -281,7 +281,7 @@ test(
       database
         .prepare('INSERT INTO adonis_sessions (id, data, user_id, expires_at) VALUES (?, ?, ?, ?)')
         .run('preserved-session', '{}', admin.id, expires)
-      const session = database
+      database
         .prepare(
           'INSERT INTO account_sessions (user_id, handle_hash, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?)'
         )
@@ -299,16 +299,9 @@ test(
         .run()
       database
         .prepare(
-          'INSERT INTO deleted_batches (id, company_id, actor_id, account_session_id, mutation_id, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+          'INSERT INTO planning_mutations (company_id, mutation_id, actor_id, revision, created_at) VALUES (?, ?, ?, ?, ?)'
         )
-        .run(
-          'pending-group',
-          'a-studio',
-          admin.id,
-          session.lastInsertRowid,
-          'deleted-mutation',
-          now
-        )
+        .run('a-studio', 'recorded-mutation', admin.id, 42, now)
       database
         .prepare(
           'INSERT INTO request_receipts (id, scope_id, command_id, operation, request_key, payload_hash, state, result, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -332,7 +325,7 @@ test(
         database.prepare('SELECT revision FROM company_planning_revisions').get().revision,
         0
       )
-      for (const table of ['deleted_batches', 'request_receipts'])
+      for (const table of ['planning_mutations', 'request_receipts'])
         assert.equal(
           database.prepare(`SELECT COUNT(*) AS count FROM "${table}"`).get().count,
           0,

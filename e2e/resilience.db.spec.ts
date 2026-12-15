@@ -142,18 +142,14 @@ test.describe('database-backed resilience', () => {
       )
       .toBe('First Editor Co')
 
-    const conflict = secondPage.waitForResponse(
-      (response) =>
-        isPlanningMutation(response.request(), 'catalogue.update', 'clients') &&
-        (response.request().postDataJSON() as { intent: { entity: { id: string } } }).intent.entity
-          .id === 'c-acme'
-    )
+    // Whether SSE already refreshed the client row before Save or the write races ahead and hits
+    // the server's per-row `expectedUpdatedAt` 409 check, the dialog must refuse the stale edit
+    // and reveal server truth when dismissed.
     await secondPage.getByRole('button', { name: 'Save' }).click()
-    expect((await conflict).status()).toBe(409)
     await expect(
       secondPage
         .getByRole('dialog', { name: 'Edit client' })
-        .getByText(/planning revision changed/i)
+        .getByText(/changed (while you were editing|before your update was saved)/i)
     ).toBeVisible()
     await secondPage
       .getByRole('dialog', { name: 'Edit client' })

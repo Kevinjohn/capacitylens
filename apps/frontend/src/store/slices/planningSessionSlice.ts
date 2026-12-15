@@ -98,6 +98,9 @@ export function createPlanningSessionSlice(
         ),
       transport,
       onAuthLoss: () => clearPrivatePlanning(true),
+      onRemoteRevisionAdvance: () => {
+        set({ scheduleHistory: history.clear() })
+      },
       readMasqueradeToken: getMasqueradeToken,
     })
     const history = createScheduleHistory()
@@ -184,12 +187,22 @@ export function createPlanningSessionSlice(
       if (!entry) return false
       const intents = direction === 'undo' ? entry.undo : entry.redo
       const epochBefore = tokenEpoch
+      let updatedEntry: typeof entry | undefined
       for (const intent of intents) {
-        const receipt = await cache.execute(cache.begin(), intent)
+        let beforeData = get().data
+        const receipt = await cache.execute(cache.begin(), intent, undefined, () => {
+          beforeData = get().data
+        })
         if (!receipt || epochBefore !== tokenEpoch) return false
+        if (
+          direction === 'redo' &&
+          (intent.operation === 'allocation.createGroup' || intent.operation === 'timeOff.repeat')
+        ) {
+          updatedEntry = buildScheduleHistoryEntry(intent, beforeData, get().data, receipt) ?? entry
+        }
       }
       if (epochBefore !== tokenEpoch) return false
-      set({ scheduleHistory: history.commitStep(direction) })
+      set({ scheduleHistory: history.commitStep(direction, updatedEntry) })
       return true
     }
 

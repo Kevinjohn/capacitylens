@@ -1,5 +1,5 @@
 import { Agent, createServer, request as forward } from 'node:http'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { ClientRequest, IncomingMessage, ServerResponse } from 'node:http'
 
 type Exchange = { method: string; path: string }
 
@@ -79,12 +79,21 @@ export async function startDrainProxy(): Promise<DrainProxy> {
     inFlight.set(key, exchange)
     let serverDone = false
     let browserDone = false
+    let isEventStream = false
     let upstream: IncomingMessage | undefined
+    let outgoingRequest: ClientRequest | undefined
     const settle = () => {
       if (serverDone && browserDone) inFlight.delete(key)
     }
     response.once('close', () => {
       browserDone = true
+      if (isEventStream) {
+        // Long-lived SSE streams stay open until the upstream socket closes; tear down the
+        // upstream request when the browser leaves so the server cleans up its subscriber.
+        outgoingRequest?.destroy()
+        settle()
+        return
+      }
       // Keep reading a response nobody receives, so the count ends when the server's does. The
       // unpipe comes first: unpiping pauses the source, which would undo the resume.
       upstream?.unpipe(response)
@@ -117,14 +126,20 @@ export async function startDrainProxy(): Promise<DrainProxy> {
           },
           (answer) => {
             upstream = answer
+            const contentType = answer.headers['content-type']
+            isEventStream =
+              typeof contentType === 'string' && contentType.startsWith('text/event-stream')
             hold?.answered(answer.statusCode ?? 0)
-            if (browserDone) answer.resume()
-            else {
+            if (browserDone) {
+              if (isEventStream) outgoing.destroy()
+              else answer.resume()
+            } else {
               response.writeHead(answer.statusCode ?? 502, answer.rawHeaders)
               answer.pipe(response)
             }
           }
         )
+        outgoingRequest = outgoing
         outgoing.once('close', () => {
           serverDone = true
           settle()

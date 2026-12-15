@@ -16,11 +16,21 @@ export interface ScheduleHistoryEntry {
   readonly redo: readonly PlanningIntent[]
 }
 
-function toAllocationCreate(row: Allocation): PlanningIntent {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Reuses a deleted row's UUID when recreating it on Undo, or mints a fresh UUID for legacy or
+ * example rows whose IDs are short strings (which the `create` validator rejects).
+ */
+function resolveRestoreId(id: string): string {
+  return UUID_RE.test(id) ? id : crypto.randomUUID()
+}
+
+function toAllocationCreate(row: Allocation, id = row.id): PlanningIntent {
   return {
     operation: 'allocation.create',
     allocation: {
-      id: row.id,
+      id,
       resourceId: row.resourceId,
       activityId: row.activityId,
       projectId: row.projectId,
@@ -35,11 +45,11 @@ function toAllocationCreate(row: Allocation): PlanningIntent {
   }
 }
 
-function toTimeOffCreate(row: TimeOff): PlanningIntent {
+function toTimeOffCreate(row: TimeOff, id = row.id): PlanningIntent {
   return {
     operation: 'timeOff.create',
     timeOff: {
-      id: row.id,
+      id,
       resourceId: row.resourceId,
       startDate: row.startDate,
       endDate: row.endDate,
@@ -106,7 +116,7 @@ export function buildScheduleHistoryEntry(
       if (created.length === 0) return null
       return {
         undo: [{ operation: 'allocation.deleteGroup', ids: created.map((row) => row.id) }],
-        redo: created.map(toAllocationCreate),
+        redo: [intent],
       }
     }
     case 'allocation.update': {
@@ -167,12 +177,15 @@ export function buildScheduleHistoryEntry(
         .filter((row): row is Allocation => row !== undefined)
       const [onlyRemoved] = removed
       if (!onlyRemoved) return null
+      const restored = removed.map((row) => ({ row, id: resolveRestoreId(row.id) }))
+      const [onlyRestored] = restored
+      if (!onlyRestored) return null
       return {
-        undo: removed.map(toAllocationCreate),
+        undo: restored.map(({ row, id }) => toAllocationCreate(row, id)),
         redo:
-          removed.length === 1
-            ? [{ operation: 'allocation.delete', id: onlyRemoved.id }]
-            : [{ operation: 'allocation.deleteGroup', ids: removed.map((row) => row.id) }],
+          restored.length === 1
+            ? [{ operation: 'allocation.delete', id: onlyRestored.id }]
+            : [{ operation: 'allocation.deleteGroup', ids: restored.map(({ id }) => id) }],
       }
     }
     case 'allocation.deleteGroup': {
@@ -180,9 +193,10 @@ export function buildScheduleHistoryEntry(
         .map((id) => beforeData.allocations.find((row) => row.id === id))
         .filter((row): row is Allocation => row !== undefined)
       if (removed.length === 0) return null
+      const restored = removed.map((row) => ({ row, id: resolveRestoreId(row.id) }))
       return {
-        undo: removed.map(toAllocationCreate),
-        redo: [{ operation: 'allocation.deleteGroup', ids: removed.map((row) => row.id) }],
+        undo: restored.map(({ row, id }) => toAllocationCreate(row, id)),
+        redo: [{ operation: 'allocation.deleteGroup', ids: restored.map(({ id }) => id) }],
       }
     }
     case 'timeOff.create': {
@@ -200,7 +214,7 @@ export function buildScheduleHistoryEntry(
       if (created.length === 0) return null
       return {
         undo: [{ operation: 'timeOff.deleteGroup', ids: created.map((row) => row.id) }],
-        redo: created.map(toTimeOffCreate),
+        redo: [intent],
       }
     }
     case 'timeOff.update': {
@@ -225,9 +239,10 @@ export function buildScheduleHistoryEntry(
     case 'timeOff.delete': {
       const removed = beforeData.timeOff.find((row) => row.id === intent.id)
       if (!removed) return null
+      const restoredId = resolveRestoreId(removed.id)
       return {
-        undo: [toTimeOffCreate(removed)],
-        redo: [{ operation: 'timeOff.delete', id: removed.id }],
+        undo: [toTimeOffCreate(removed, restoredId)],
+        redo: [{ operation: 'timeOff.delete', id: restoredId }],
       }
     }
     case 'timeOff.deleteGroup': {
@@ -235,9 +250,10 @@ export function buildScheduleHistoryEntry(
         .map((id) => beforeData.timeOff.find((row) => row.id === id))
         .filter((row): row is TimeOff => row !== undefined)
       if (removed.length === 0) return null
+      const restored = removed.map((row) => ({ row, id: resolveRestoreId(row.id) }))
       return {
-        undo: removed.map(toTimeOffCreate),
-        redo: [{ operation: 'timeOff.deleteGroup', ids: removed.map((row) => row.id) }],
+        undo: restored.map(({ row, id }) => toTimeOffCreate(row, id)),
+        redo: [{ operation: 'timeOff.deleteGroup', ids: restored.map(({ id }) => id) }],
       }
     }
     case 'catalogue.create':
@@ -282,13 +298,16 @@ export function createScheduleHistory(maxEntries = MAX_SCHEDULE_HISTORY) {
     peek(direction: 'undo' | 'redo'): ScheduleHistoryEntry | undefined {
       return direction === 'undo' ? past.at(-1) : future.at(-1)
     },
-    commitStep(direction: 'undo' | 'redo'): ScheduleHistoryState {
+    commitStep(
+      direction: 'undo' | 'redo',
+      updatedEntry?: ScheduleHistoryEntry
+    ): ScheduleHistoryState {
       if (direction === 'undo') {
         const entry = past.pop()
-        if (entry) future = [...future.slice(-(maxEntries - 1)), entry]
+        if (entry) future = [...future.slice(-(maxEntries - 1)), updatedEntry ?? entry]
       } else {
         const entry = future.pop()
-        if (entry) past = [...past.slice(-(maxEntries - 1)), entry]
+        if (entry) past = [...past.slice(-(maxEntries - 1)), updatedEntry ?? entry]
       }
       return snapshot()
     },
