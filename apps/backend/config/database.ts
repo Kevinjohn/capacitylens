@@ -25,9 +25,9 @@ const dbConfig = defineConfig({
         afterCreate(connection, done) {
           try {
             connection.pragma('journal_mode = WAL')
-            connection.pragma('synchronous = FULL')
+            connection.pragma('synchronous = NORMAL')
             connection.pragma('foreign_keys = ON')
-            connection.pragma('busy_timeout = 1000')
+            connection.pragma('busy_timeout = 5000')
             done(null, connection)
           } catch (error) {
             done(error, connection)
