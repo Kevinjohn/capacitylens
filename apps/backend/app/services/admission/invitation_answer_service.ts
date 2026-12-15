@@ -1,5 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { Invitation } from '@kevinjohn/adonisjs-account-kit/types'
+import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
+import { InvitationLinkCapture } from '#services/admission/invitation_link_capture'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import NotFoundException from '#exceptions/not_found_exception'
@@ -11,15 +13,18 @@ export class InvitationAnswerService {
   #authorization: AuthorizationService
   #currentActor: CurrentActorService
   #installationCompany: InstallationCompanyService
+  #linkCapture: InvitationLinkCapture
 
   constructor(
     authorization: AuthorizationService,
     currentActor: CurrentActorService,
-    installationCompany: InstallationCompanyService
+    installationCompany: InstallationCompanyService,
+    linkCapture: InvitationLinkCapture
   ) {
     this.#authorization = authorization
     this.#currentActor = currentActor
     this.#installationCompany = installationCompany
+    this.#linkCapture = linkCapture
   }
 
   /** The invitation fields a manager sees. */
@@ -39,6 +44,20 @@ export class InvitationAnswerService {
       ...this.buildInvitationView(invitation),
       emailed: false,
       inviteUrl,
+    }
+  }
+
+  /**
+   * Runs an Account Kit send or resend while mail delivery is unconfigured and returns the view
+   * with its one-time link, or null when the invitation committed but the link is unavailable.
+   */
+  async issueWithoutMail(issue: () => Promise<Invitation>) {
+    try {
+      const { result, inviteUrl } = await this.#linkCapture.capture(issue)
+      return inviteUrl ? this.buildManualInvitationView(result, inviteUrl) : null
+    } catch (error) {
+      if (!isCommittedFailure(error)) throw error
+      return null
     }
   }
 

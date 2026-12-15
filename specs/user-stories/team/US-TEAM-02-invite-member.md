@@ -48,7 +48,7 @@ flowchart TD
   request --> auth["Validate and normalise request; requireInvitationManager checks live invitations:manage for the installation company"]
   auth -->|Allowed| mail{"Mail configured?"}
   auth -->|Refused| error
-  mail -->|No| capture["Run Account Kit send inside captureInvitationLink and return one-time inviteUrl (or 202 linkUnavailable if capture missed)"]
+  mail -->|No| capture["Run Account Kit send inside the InvitationLinkCapture slot and return one-time inviteUrl (or 202 linkUnavailable if capture missed)"]
   mail -->|Yes| kit["Account Kit send uses the registered Access Control authorization callback, then saves before delivery"]
   capture -->|Saved and captured| copyDialog["Open one-time copyable InviteLinkDialog and scrub mutation cache; clear email and close invite dialog"]
   capture -->|Saved but capture missed| linkWarning["HTTP 202: show link-unavailable warning and point to Resend"]

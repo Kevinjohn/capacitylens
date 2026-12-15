@@ -4,25 +4,26 @@ interface CapturedInvitationLink {
   url: string | null
 }
 
-const storage = new AsyncLocalStorage<CapturedInvitationLink>()
-
 /**
- * Runs one invitation issuance or rotation inside a request-scoped capture slot so Account Kit's
- * `invitationProvision` callback can hand the single-use acceptance URL back to the caller when
- * SMTP mail delivery is not configured.
+ * Hands Account Kit's single-use acceptance URL back to the request that issued or rotated the
+ * invitation, when SMTP mail delivery is not configured. One instance serves the application: the
+ * callbacks provider binds it as a singleton, so the Kit callback and the request share its slot.
  */
-export async function captureInvitationLink<T>(
-  run: () => Promise<T>
-): Promise<{ result: T; inviteUrl: string | null }> {
-  const box: CapturedInvitationLink = { url: null }
-  const result = await storage.run(box, run)
-  return { result, inviteUrl: box.url }
-}
+export class InvitationLinkCapture {
+  #storage = new AsyncLocalStorage<CapturedInvitationLink>()
 
-/** Records the invitation acceptance URL for the active capture context, if one is running. */
-export function recordCapturedInvitationLink(url: string): boolean {
-  const box = storage.getStore()
-  if (!box) return false
-  box.url = url
-  return true
+  /** Runs one invitation issuance or rotation inside its own request-scoped capture slot. */
+  async capture<T>(run: () => Promise<T>): Promise<{ result: T; inviteUrl: string | null }> {
+    const box: CapturedInvitationLink = { url: null }
+    const result = await this.#storage.run(box, run)
+    return { result, inviteUrl: box.url }
+  }
+
+  /** Records the acceptance URL in the running capture slot; false when none is running. */
+  record(url: string): boolean {
+    const box = this.#storage.getStore()
+    if (!box) return false
+    box.url = url
+    return true
+  }
 }

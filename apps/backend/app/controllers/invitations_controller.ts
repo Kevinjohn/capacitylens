@@ -3,7 +3,6 @@ import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
-import { captureInvitationLink } from '#services/admission/invitation_link_capture'
 import { InvitationService } from '#services/admission/invitation_service'
 import InvitationTransformer from '#transformers/invitation_transformer'
 import {
@@ -31,39 +30,16 @@ export default class InvitationsController {
     const { email } = body
     const actorId = await this.#invitations.requireInvitationManager(signIn, body.companyId)
     if (!this.#companyInvitations.isMailConfigured()) {
-      try {
-        const { result: invitation, inviteUrl } = await captureInvitationLink(() =>
-          accountKit.invitations.send({
-            actorId,
-            email,
-            role: body.role,
-            scope: body.companyId,
-          })
-        )
-        response.header('Cache-Control', 'no-store')
-        response.header('Referrer-Policy', 'no-referrer')
-        if (!inviteUrl) {
-          logger.warn(
-            { code: 'INVITATION_LINK_CAPTURE_FAILED' },
-            'Invitation link capture did not receive a URL'
-          )
-          return response.accepted(
-            await serialize({ committed: true, emailed: false, linkUnavailable: true })
-          )
-        }
-        return response.created(
-          await serialize(this.#invitations.buildManualInvitationView(invitation, inviteUrl))
-        )
-      } catch (error) {
-        if (!isCommittedFailure(error)) throw error
-        logger.warn(
-          { code: 'INVITATION_LINK_CAPTURE_FAILED' },
-          'Invitation link issuance failed after commit'
-        )
-        return response.accepted(
-          await serialize({ committed: true, emailed: false, linkUnavailable: true })
-        )
-      }
+      const view = await this.#invitations.issueWithoutMail(() =>
+        accountKit.invitations.send({ actorId, email, role: body.role, scope: body.companyId })
+      )
+      response.header('Cache-Control', 'no-store')
+      response.header('Referrer-Policy', 'no-referrer')
+      if (view) return response.created(await serialize(view))
+      logger.warn({ code: 'INVITATION_LINK_CAPTURE_FAILED' }, 'Invitation link unavailable')
+      return response.accepted(
+        await serialize({ committed: true, emailed: false, linkUnavailable: true })
+      )
     }
     try {
       const invitation = await accountKit.invitations.send({
