@@ -47,7 +47,7 @@ type InviteMemberPanelProps = {
   roleOptions: { value: Role; label: string }[]
 }
 
-/** Emails an account invitation with a permitted role, and lists the pending ones. */
+/** Issues an account invitation with a permitted role (email or copyable link) and lists pending ones. */
 export function InviteMemberPanel(props: InviteMemberPanelProps) {
   const searchRef = useRef<HTMLInputElement>(null)
   const list = props.invitations
@@ -115,7 +115,7 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
       )}
       {props.issuedInviteLink && props.clearIssuedInviteLink && (
         <InviteLinkDialog
-          key={props.issuedInviteLink.url}
+          key={props.issuedInviteLink.id}
           link={props.issuedInviteLink}
           onClose={props.clearIssuedInviteLink}
         />
@@ -227,7 +227,8 @@ function InviteLinkDialog({ link, onClose }: { link: IssuedInviteLink; onClose()
       title={m.settings_invite_link_heading()}
       description={m.settings_invite_link_intro({ email: link.email })}
       onClose={onClose}
-      warnOnDirty={false}
+      dirty={!copied}
+      warnOnDirty={!copied}
       footer={
         <>
           <Button

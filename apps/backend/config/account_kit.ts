@@ -16,6 +16,7 @@ import {
 } from '@capacitylens/shared/domain/password'
 import { SESSION_ABSOLUTE_EXPIRY, SESSION_IDLE_EXPIRY } from '#config/session'
 import capacitylens from '#config/capacitylens'
+import logger from '@adonisjs/core/services/logger'
 import { recordCapturedInvitationLink } from '#services/admission/invitation_link_capture'
 
 // Each link carries its token as `#token=…`, which browsers never send to the server.
@@ -55,7 +56,12 @@ const notify: NotificationCallbacks = {
       await mailNotifications.invitationProvision(invitation, url)
       return
     }
-    recordCapturedInvitationLink(url)
+    if (!recordCapturedInvitationLink(url)) {
+      logger.warn(
+        { code: 'INVITATION_LINK_CAPTURE_MISSED' },
+        'Invitation link generated without an active request capture slot'
+      )
+    }
   },
   emailChangeProvision: whenMailConfigured(mailNotifications.emailChangeProvision),
   emailChanged: whenMailConfigured(mailNotifications.emailChanged),

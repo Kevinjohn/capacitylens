@@ -31,25 +31,39 @@ export default class InvitationsController {
     const { email } = body
     const actorId = await this.#invitations.requireInvitationManager(signIn, body.companyId)
     if (!this.#companyInvitations.isMailConfigured()) {
-      const { result: invitation, inviteUrl } = await captureInvitationLink(() =>
-        accountKit.invitations.send({
-          actorId,
-          email,
-          role: body.role,
-          scope: body.companyId,
-        })
-      )
-      response.header('Cache-Control', 'no-store')
-      response.header('Referrer-Policy', 'no-referrer')
-      const payload: ReturnType<InvitationAnswerService['buildInvitationView']> & {
-        emailed: boolean
-        inviteUrl?: string
-      } = {
-        ...this.#invitations.buildInvitationView(invitation),
-        emailed: false,
-        ...(inviteUrl ? { inviteUrl } : {}),
+      try {
+        const { result: invitation, inviteUrl } = await captureInvitationLink(() =>
+          accountKit.invitations.send({
+            actorId,
+            email,
+            role: body.role,
+            scope: body.companyId,
+          })
+        )
+        response.header('Cache-Control', 'no-store')
+        response.header('Referrer-Policy', 'no-referrer')
+        if (!inviteUrl) {
+          logger.warn(
+            { code: 'INVITATION_LINK_CAPTURE_FAILED' },
+            'Invitation link capture did not receive a URL'
+          )
+          return response.accepted(
+            await serialize({ committed: true, emailed: false, linkUnavailable: true })
+          )
+        }
+        return response.created(
+          await serialize(this.#invitations.buildManualInvitationView(invitation, inviteUrl))
+        )
+      } catch (error) {
+        if (!isCommittedFailure(error)) throw error
+        logger.warn(
+          { code: 'INVITATION_LINK_CAPTURE_FAILED' },
+          'Invitation link issuance failed after commit'
+        )
+        return response.accepted(
+          await serialize({ committed: true, emailed: false, linkUnavailable: true })
+        )
       }
-      return response.created(await serialize(payload))
     }
     try {
       const invitation = await accountKit.invitations.send({

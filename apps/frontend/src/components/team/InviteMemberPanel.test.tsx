@@ -92,35 +92,51 @@ describe('InviteMemberPanel creation guidance', () => {
     expect(screen.getByTestId('invite-preauth')).toHaveAttribute('aria-describedby', 'invite-error')
   })
 
-  it('shows a copyable single-use invite link dialog and closes when Done is clicked', async () => {
+  it('shows a copyable single-use invite link dialog, handles clipboard failure, and closes when Done is clicked', async () => {
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
     const clearIssuedInviteLink = vi.fn()
-    const writeText = vi.fn(async () => {})
+    const writeText = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('Clipboard denied'))
+      .mockResolvedValueOnce(undefined)
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
       configurable: true,
     })
 
-    renderInvite({
-      issuedInviteLink: {
-        email: 'diana@example.com',
-        url: 'https://capacitylens.example/invitation#token=abc123',
-      },
-      clearIssuedInviteLink,
-    })
+    try {
+      renderInvite({
+        issuedInviteLink: {
+          id: 1,
+          email: 'diana@example.com',
+          url: 'https://capacitylens.example/invitation#token=abc123',
+        },
+        clearIssuedInviteLink,
+      })
 
-    const dialog = screen.getByRole('dialog')
-    expect(dialog).toHaveAccessibleName('Copy invitation link')
-    expect(dialog).toHaveAccessibleDescription(/diana@example\.com/)
-    expect(screen.getByTestId('invite-link-input')).toHaveValue(
-      'https://capacitylens.example/invitation#token=abc123'
-    )
+      const dialog = screen.getByRole('dialog')
+      expect(dialog).toHaveAccessibleName('Copy invitation link')
+      expect(dialog).toHaveAccessibleDescription(/diana@example\.com/)
+      expect(screen.getByTestId('invite-link-input')).toHaveValue(
+        'https://capacitylens.example/invitation#token=abc123'
+      )
 
-    await userEvent.click(screen.getByTestId('invite-link-copy'))
-    expect(writeText).toHaveBeenCalledWith('https://capacitylens.example/invitation#token=abc123')
-    expect(screen.getByTestId('invite-link-copy')).toHaveTextContent('Copied')
+      await userEvent.click(screen.getByTestId('invite-link-copy'))
+      expect(screen.getByText(/Could not copy automatically/i)).toBeVisible()
 
-    await userEvent.click(screen.getByTestId('invite-link-done'))
-    expect(clearIssuedInviteLink).toHaveBeenCalledOnce()
+      await userEvent.click(screen.getByTestId('invite-link-copy'))
+      expect(writeText).toHaveBeenCalledWith('https://capacitylens.example/invitation#token=abc123')
+      expect(screen.getByTestId('invite-link-copy')).toHaveTextContent('Copied')
+
+      await userEvent.click(screen.getByTestId('invite-link-done'))
+      expect(clearIssuedInviteLink).toHaveBeenCalledOnce()
+    } finally {
+      if (originalClipboard) {
+        Object.defineProperty(navigator, 'clipboard', originalClipboard)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
   })
 })
 

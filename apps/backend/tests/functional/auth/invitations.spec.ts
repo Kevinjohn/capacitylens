@@ -35,7 +35,7 @@ test.group('company invitations', (group) => {
   const extractInvitationToken = (inviteUrl: string): string => {
     const hash = new URL(inviteUrl).hash
     const match = /^#token=(.+)$/.exec(hash)
-    if (!match?.[1]) throw new Error(`Expected #token= fragment in ${inviteUrl}`)
+    if (!match?.[1]) throw new Error('Expected #token= fragment in invitation link')
     return decodeURIComponent(match[1])
   }
 
@@ -339,11 +339,31 @@ test.group('company invitations', (group) => {
     await expectStatus(readPreview(client, firstToken), 404)
     await expectStatus(readPreview(client, rotatedToken), 200)
 
-    const revoked = await signedInAs(
-      client.visit('api.invitations.destroy', { companyId, id: linkData.id }),
+    // Listing open invitations never exposes the acceptance URL or bearer token.
+    const listed = await signedInAs(
+      client.visit('api.invitations.index', { companyId }),
       ownerUser
     ).send()
-    revoked.assertStatus(204)
+    listed.assertStatus(200)
+    const listedBody = JSON.stringify(listed.body())
+    assert.notInclude(listedBody, rotatedToken)
+    assert.notInclude(listedBody, 'inviteUrl')
+
+    // Accepting the rotated copyable link creates the member account and refuses reuse.
+    const accepted = await accept(client, rotatedToken)
+    accepted.assertStatus(201)
+    await expectStatus(accept(client, rotatedToken), 400)
+    const spent = await readPreview(client, rotatedToken)
+    spent.assertStatus(404)
+    assert.deepEqual(spent.body(), errorBody('E_INVALID_TOKEN', 'This link is invalid or expired.'))
+
+    // Clean up accepted test user so the remaining SMTP-configured assertions below start cleanly.
+    const acceptedUser = await User.findByOrFail('email', invitee)
+    await db.from('memberships').where('user_id', acceptedUser.id).delete()
+    await db.from('account_admissions').where('user_id', acceptedUser.id).delete()
+    await db.from('account_sessions').where('user_id', acceptedUser.id).delete()
+    await db.from('account_invitations').where('email', invitee).delete()
+    await acceptedUser.delete()
 
     using mail = captureMail()
     await expectStatus(invite(client, ownerUser, invitee, 'owner'), 422)

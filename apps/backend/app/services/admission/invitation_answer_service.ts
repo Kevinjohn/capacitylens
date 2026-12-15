@@ -33,6 +33,15 @@ export class InvitationAnswerService {
     }
   }
 
+  /** Response payload for an invitation issued or rotated when mail delivery is unconfigured. */
+  buildManualInvitationView(invitation: Invitation, inviteUrl: string) {
+    return {
+      ...this.buildInvitationView(invitation),
+      emailed: false,
+      inviteUrl,
+    }
+  }
+
   /** Confirms the caller manages invitations for this installation's company. */
   async requireInvitationManager(signIn: RequestSignIn, companyId: string) {
     return this.#currentActor.withActor(signIn, async ({ actor, trx }) => {

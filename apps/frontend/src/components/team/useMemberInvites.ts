@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/queryClient'
 import type { RouteMutation } from '@/api/queryClient'
 import { m } from '@/i18n'
@@ -31,6 +31,8 @@ interface InviteWrites {
 
 /** One-time acceptance link returned when mail delivery is not configured. */
 export interface IssuedInviteLink {
+  /** Opaque client counter used as React key so the bearer URL never enters React fiber keys. */
+  id: number
   email: string
   url: string
 }
@@ -39,7 +41,8 @@ interface InviteMutationDependencies extends MemberInviteDependencies, InviteWri
   invitationPreauthorizedEmail: string
   inviteRole: InvitationRole
   setInvitationPreauthorizedEmail: Dispatch<SetStateAction<string>>
-  setIssuedInviteLink: Dispatch<SetStateAction<IssuedInviteLink | null>>
+  presentIssuedInviteLink: (email: string, url: string) => void
+  scrubInviteMutationCache: () => void
   closeInviteDialog: () => void
 }
 
@@ -59,7 +62,8 @@ function createSubmitInvite({
   invitationPreauthorizedEmail,
   inviteRole,
   setInvitationPreauthorizedEmail,
-  setIssuedInviteLink,
+  presentIssuedInviteLink,
+  scrubInviteMutationCache,
   closeInviteDialog,
   createInvitation,
 }: InviteMutationDependencies) {
@@ -76,6 +80,7 @@ function createSubmitInvite({
           role: inviteRole,
           email,
         })
+        scrubInviteMutationCache()
         if (!isActiveCompany(companyId)) return
         if (result.kind === 'alreadyInvited') {
           fail('invite', m.settings_invite_already_pending({ address: email }))
@@ -100,8 +105,10 @@ function createSubmitInvite({
         if (result.value.emailed) {
           setNotice(m.settings_invite_emailed({ address: email }))
         } else if (result.value.inviteUrl) {
-          setIssuedInviteLink({ email, url: result.value.inviteUrl })
+          presentIssuedInviteLink(email, result.value.inviteUrl)
           setNotice(m.settings_invite_link_created({ address: email }))
+        } else if (result.value.linkUnavailable) {
+          setNotice(m.settings_invite_link_unavailable(), 'warning')
         } else {
           setNotice(m.settings_invite_not_emailed(), 'warning')
         }
@@ -111,6 +118,7 @@ function createSubmitInvite({
         closeInviteDialog()
         void reloadInvites()
       } catch (e) {
+        scrubInviteMutationCache()
         if (!isActiveCompany(companyId)) return
         // Invitation creation may have committed despite a lost response, so reconcile before sending another.
         void reloadInvites()
@@ -123,7 +131,7 @@ function createSubmitInvite({
   }
 }
 
-type InviteActionDependencies = Pick<
+type RevokeActionDependencies = Pick<
   InviteMutationDependencies,
   | 'withMemberAction'
   | 'isActiveCompany'
@@ -132,8 +140,19 @@ type InviteActionDependencies = Pick<
   | 'reloadInvites'
   | 'reconcileUnknownMutation'
   | 'revokeInvitation'
+>
+
+type ResendActionDependencies = Pick<
+  InviteMutationDependencies,
+  | 'withMemberAction'
+  | 'isActiveCompany'
+  | 'fail'
+  | 'setNotice'
+  | 'reloadInvites'
+  | 'reconcileUnknownMutation'
   | 'resendInvitation'
-  | 'setIssuedInviteLink'
+  | 'presentIssuedInviteLink'
+  | 'scrubInviteMutationCache'
 >
 
 function createRevokeInvite({
@@ -144,7 +163,7 @@ function createRevokeInvite({
   reloadInvites,
   reconcileUnknownMutation,
   revokeInvitation,
-}: InviteActionDependencies) {
+}: RevokeActionDependencies) {
   return (id: string) =>
     withMemberAction(async (companyId) => {
       try {
@@ -187,9 +206,11 @@ function createResendInvite({
   fail,
   setNotice,
   reloadInvites,
+  reconcileUnknownMutation,
   resendInvitation,
-  setIssuedInviteLink,
-}: InviteActionDependencies) {
+  presentIssuedInviteLink,
+  scrubInviteMutationCache,
+}: ResendActionDependencies) {
   return (invitation: TeamInvitation) =>
     withMemberAction(async (companyId) => {
       try {
@@ -198,7 +219,13 @@ function createResendInvite({
           companyId,
           invitation.id
         )
+        scrubInviteMutationCache()
         if (!isActiveCompany(companyId)) return
+        if (result.kind === 'unknown') {
+          void reloadInvites()
+          await reconcileUnknownMutation(m.settings_members_unknown_invite_resend())
+          return
+        }
         if (result.kind !== 'ok') {
           fail(null, resolveRefusalMessage(result, m.settings_invite_resend_failed()))
           // The invitation expired or was removed on the server, so the stale row is reread away.
@@ -208,31 +235,76 @@ function createResendInvite({
         if (result.value.emailed) {
           setNotice(m.settings_invite_resent({ email: invitation.preauthEmail }))
         } else if (result.value.inviteUrl) {
-          setIssuedInviteLink({ email: invitation.preauthEmail, url: result.value.inviteUrl })
+          presentIssuedInviteLink(invitation.preauthEmail, result.value.inviteUrl)
           setNotice(m.settings_invite_link_reissued({ email: invitation.preauthEmail }))
+        } else if (result.value.linkUnavailable) {
+          setNotice(m.settings_invite_link_unavailable(), 'warning')
         } else setNotice(m.settings_invite_not_emailed(), 'warning')
         void reloadInvites()
       } catch (e) {
+        scrubInviteMutationCache()
         if (!isActiveCompany(companyId)) return
-        console.warn('Invitation resend failed', e)
-        fail(null, resolveInviteMutationError(m.settings_invite_resend_failed(), e))
+        // A lost resend response may have rotated the previous link on the server, so reconcile.
+        void reloadInvites()
+        await reconcileUnknownMutation(
+          resolveInviteMutationError(m.settings_members_unknown_invite_resend(), e)
+        )
       }
     })
 }
 
+function hasInviteUrlData(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || !('data' in value)) return false
+  const payload = value.data
+  return typeof payload === 'object' && payload !== null && 'inviteUrl' in payload
+}
+
+function purgeInviteBearerMutations(queryClient: ReturnType<typeof useQueryClient>) {
+  const cache = queryClient.getMutationCache()
+  for (const mutation of cache.getAll()) {
+    if (mutation.state.status !== 'pending' && hasInviteUrlData(mutation.state.data)) {
+      cache.remove(mutation)
+    }
+  }
+}
+
 /** Holds the invitation draft and binds its actions to the member directory. */
 export function useMemberInvites(closeInviteDialog: () => void) {
+  const queryClient = useQueryClient()
+  const nextLinkId = useRef(0)
   const [inviteRole, setInviteRole] = useState<InvitationRole>('editor')
   const [invitationPreauthorizedEmail, setInvitationPreauthorizedEmail] = useState('')
   const [issuedInviteLink, setIssuedInviteLink] = useState<IssuedInviteLink | null>(null)
-  const clearIssuedInviteLink = useCallback(() => setIssuedInviteLink(null), [])
+  const invitationCreation = useMutation({
+    ...api.api.invitations.store.mutationOptions(),
+    gcTime: 0,
+  })
+  const invitationRevocation = useMutation(api.api.invitations.destroy.mutationOptions())
+  const invitationDelivery = useMutation({
+    ...api.api.invitationDeliveries.store.mutationOptions(),
+    gcTime: 0,
+  })
+  const { reset: resetCreation } = invitationCreation
+  const { reset: resetDelivery } = invitationDelivery
+  const scrubInviteMutationCache = useCallback(() => {
+    resetCreation()
+    resetDelivery()
+    purgeInviteBearerMutations(queryClient)
+  }, [queryClient, resetCreation, resetDelivery])
+  const presentIssuedInviteLink = useCallback((email: string, url: string) => {
+    nextLinkId.current += 1
+    setIssuedInviteLink({ id: nextLinkId.current, email, url })
+  }, [])
+  const clearIssuedInviteLink = useCallback(() => {
+    setIssuedInviteLink(null)
+    scrubInviteMutationCache()
+  }, [scrubInviteMutationCache])
   const resetInviteDraft = useCallback(() => {
     setInvitationPreauthorizedEmail('')
     setIssuedInviteLink(null)
-  }, [])
-  const invitationCreation = useMutation(api.api.invitations.store.mutationOptions())
-  const invitationRevocation = useMutation(api.api.invitations.destroy.mutationOptions())
-  const invitationDelivery = useMutation(api.api.invitationDeliveries.store.mutationOptions())
+    scrubInviteMutationCache()
+  }, [scrubInviteMutationCache])
+  useEffect(() => () => scrubInviteMutationCache(), [scrubInviteMutationCache])
   const writes: InviteWrites = {
     createInvitation: invitationCreation.mutateAsync,
     revokeInvitation: invitationRevocation.mutateAsync,
@@ -246,11 +318,17 @@ export function useMemberInvites(closeInviteDialog: () => void) {
       invitationPreauthorizedEmail,
       inviteRole,
       setInvitationPreauthorizedEmail,
-      setIssuedInviteLink,
+      presentIssuedInviteLink,
+      scrubInviteMutationCache,
       closeInviteDialog,
     }),
-    revokeInvite: createRevokeInvite({ ...dependencies, ...writes, setIssuedInviteLink }),
-    resendInvite: createResendInvite({ ...dependencies, ...writes, setIssuedInviteLink }),
+    revokeInvite: createRevokeInvite({ ...dependencies, ...writes }),
+    resendInvite: createResendInvite({
+      ...dependencies,
+      ...writes,
+      presentIssuedInviteLink,
+      scrubInviteMutationCache,
+    }),
   })
   return {
     inviteRole,

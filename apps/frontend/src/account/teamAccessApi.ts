@@ -259,6 +259,7 @@ export const teamAccessApi = {
     | TeamAccessResult<{
         emailed: boolean
         inviteUrl: string | null
+        linkUnavailable: boolean
         invitation: TeamInvitation | null
       }>
     | { kind: 'alreadyInvited'; status: 409 }
@@ -274,6 +275,7 @@ export const teamAccessApi = {
     return readOperationResult(result, ({ data }) => ({
       emailed: data.emailed,
       inviteUrl: 'inviteUrl' in data && typeof data.inviteUrl === 'string' ? data.inviteUrl : null,
+      linkUnavailable: 'linkUnavailable' in data && data.linkUnavailable === true,
       invitation: 'id' in data ? (toInvitation(data)[0] ?? null) : null,
     }))
   },
@@ -287,15 +289,17 @@ export const teamAccessApi = {
     TeamAccessResult<{
       emailed: boolean
       inviteUrl: string | null
+      linkUnavailable: boolean
       invitation: TeamInvitation | null
     }>
   > {
     const result = await requestMutation(send, {
       params: { companyId, id: invitationId },
     })
-    return readResult(result, ({ data }) => ({
+    return readOperationResult(result, ({ data }) => ({
       emailed: data.emailed,
       inviteUrl: 'inviteUrl' in data && typeof data.inviteUrl === 'string' ? data.inviteUrl : null,
+      linkUnavailable: 'linkUnavailable' in data && data.linkUnavailable === true,
       invitation: 'id' in data ? (toInvitation(data)[0] ?? null) : null,
     }))
   },

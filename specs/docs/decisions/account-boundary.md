@@ -51,10 +51,12 @@ account service or database.
 Account Kit applies its password policy, token lifetimes, throttling, credential and session rules,
 and calls the configured delivery adapter. CapacityLens configures seven-day invitations,
 fourteen-day session idle expiry, and SMTP delivery. Credential changes end every session.
-Invitations, email verification and password reset links use that SMTP delivery. Password-change,
-reset-completion and account-deletion notices carry no bearer. Sending an invitation without a configured
-`CAPACITYLENS_MAIL_HOST` is refused with `E_MAIL_UNAVAILABLE`. Production links require an HTTPS
-public origin.
+Invitations, email verification and password reset links use that SMTP delivery when configured.
+Password-change, reset-completion and account-deletion notices carry no bearer. Without a configured
+`CAPACITYLENS_MAIL_HOST`, email verification and password resets are refused with
+`E_MAIL_UNAVAILABLE`, while creating or resending an invitation captures the single-use acceptance
+link once in memory and returns it to the issuing Owner or Admin to share privately. Production
+links require an HTTPS public origin.
 
 Account Admission evaluates approval and any allowed-domain restriction. Accepting an Owner or
 Admin's invitation records invitation evidence and that inviter's approval in one transaction.

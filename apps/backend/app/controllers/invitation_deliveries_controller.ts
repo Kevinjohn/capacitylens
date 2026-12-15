@@ -18,25 +18,37 @@ export default class InvitationDeliveriesController {
     this.#companyInvitations = companyInvitations
   }
 
-  async store({ signIn, request, response, serialize }: HttpContext) {
+  async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const { params } = await request.validateUsing(resendInvitationValidator)
     const { id } = params
     const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
     if (!this.#companyInvitations.isMailConfigured()) {
-      const { result: invitation, inviteUrl } = await captureInvitationLink(() =>
-        accountKit.invitations.resend({ actorId, invitationId: id })
-      )
-      response.header('Cache-Control', 'no-store')
-      response.header('Referrer-Policy', 'no-referrer')
-      const payload: ReturnType<InvitationAnswerService['buildInvitationView']> & {
-        emailed: boolean
-        inviteUrl?: string
-      } = {
-        ...this.#invitations.buildInvitationView(invitation),
-        emailed: false,
-        ...(inviteUrl ? { inviteUrl } : {}),
+      try {
+        const { result: invitation, inviteUrl } = await captureInvitationLink(() =>
+          accountKit.invitations.resend({ actorId, invitationId: id })
+        )
+        response.header('Cache-Control', 'no-store')
+        response.header('Referrer-Policy', 'no-referrer')
+        if (!inviteUrl) {
+          logger.warn(
+            { code: 'INVITATION_LINK_CAPTURE_FAILED' },
+            'Invitation resend link capture did not receive a URL'
+          )
+          return response.accepted(
+            await serialize({ committed: true, emailed: false, linkUnavailable: true })
+          )
+        }
+        return serialize(this.#invitations.buildManualInvitationView(invitation, inviteUrl))
+      } catch (error) {
+        if (!isCommittedFailure(error)) throw error
+        logger.warn(
+          { code: 'INVITATION_LINK_CAPTURE_FAILED' },
+          'Invitation resend link issuance failed after commit'
+        )
+        return response.accepted(
+          await serialize({ committed: true, emailed: false, linkUnavailable: true })
+        )
       }
-      return serialize(payload)
     }
     try {
       const invitation = await accountKit.invitations.resend({ actorId, invitationId: id })
