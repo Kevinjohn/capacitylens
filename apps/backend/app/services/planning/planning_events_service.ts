@@ -128,12 +128,7 @@ export class PlanningEventsService {
 
   /** Close every active subscriber stream cleanly (used during graceful shutdown). */
   closeAll(): void {
-    for (const [companyId, listeners] of [...subscribersByCompany.entries()]) {
-      for (const subscriber of [...listeners]) {
-        closeSubscriber(companyId, subscriber)
-      }
-    }
-    subscribersByCompany.clear()
+    closeAllPlanningEventStreams()
   }
 
   /** Number of active subscribers for a company (useful in tests and diagnostics). */

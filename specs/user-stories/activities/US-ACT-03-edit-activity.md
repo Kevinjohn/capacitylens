@@ -64,17 +64,13 @@ flowchart TD
   Send --> Commit["CatalogueIntentService.save validates scoped fields and writes in planning transaction"]
   Commit -->|invalid placeholder relation or refusal| Reply["useEditSubmit keeps the draft with error"]
   Commit -->|resulting kind disallows attribution| Attribution["Clear project attribution from linked allocations"]
-  Commit -->|resulting kind allows attribution| Check{"Activity kind changed?"}
-  Attribution --> Check
-  Check -->|yes| Consent["PlanningService checks restoration consent before committing"]
-  Check -->|no| Result["Reconcile the write through the planning cache"]
-  Consent -->|no confirmation needed, or confirmed resend commits| Result
-  Consent -->|declined or refused| Keep["Keep the draft open"]
+  Commit -->|resulting kind allows attribution| Result["Reconcile the write through the planning cache"]
+  Attribution --> Result
   Result -->|accepted receipt| Done["Close and show projected update"]
   Result -->|unconfirmed| Unknown["Refresh canonical state; keep draft open with the error"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. The active list excludes hidden ancestry. Changing Project or leaving Project-specific clears the local phase immediately, even if you return to the original Project and Kind. A name-only edit preserves it. [Restoration consent](../REFERENCE.md#restoration-consent) covers the counted prompt, rollback, recheck and clearing history on an actual kind change.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. The active list excludes hidden ancestry. Changing Project or leaving Project-specific clears the local phase immediately, even if you return to the original Project and Kind. A name-only edit preserves it.
 
 **Code references:**
 

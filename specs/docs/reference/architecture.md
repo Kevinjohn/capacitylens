@@ -267,22 +267,21 @@ An acknowledged, refused or unconfirmed result is recorded as the last write.
 | writing | Contiguous receipt | Apply rows directly; stay in `writing` for the next queued write (zero snap-back) or transition to `ready` |
 | writing | Non-contiguous receipt | Record the acknowledgement and refresh. If the read fails, keep the commitment and read error and reject queued writes |
 | writing | Stale revision or another ordinary 409 | Record refusal and refetch. Reconciliation can clear the recorded refusal before a notice is visible |
-| writing | Known refusal such as no change, 422 or a 403 that keeps scope | `ready` with refused last write. A refused history step also initiates a read |
-| writing | Restoration confirmation required | Show the count. Resend the same execution once with consent or keep the draft on cancel |
-| writing | Lost or invalid reply, 408, 5xx or reused commitment ID | `loading` with an unconfirmed outcome and a new history ID. The read settles to `ready` or `failed` |
+| writing | Known refusal such as no change, 422 or a 403 that keeps scope | `ready` with refused last write |
+| writing | Lost or invalid reply, 408, 5xx or reused commitment ID | `loading` with an unconfirmed outcome. The read settles to `ready` or `failed` |
 
 These transitions are pinned in `apps/frontend/src/data/planning/planningCache.test.ts`,
 `apps/frontend/src/data/planning/planningCache.access.test.ts`,
 `apps/frontend/src/data/planning/planningCache.accessChanges.test.ts`,
 `apps/frontend/src/data/planning/planningCache.sessionScope.test.ts`,
 `apps/frontend/src/data/planning/planningCache.scopeTransitions.test.ts`,
-`apps/frontend/src/data/planning/planningCache.history.test.ts`,
-`apps/frontend/src/data/planning/planningCache.historyTransitions.test.ts`,
+`apps/frontend/src/data/planning/planningCache.queue.test.ts`,
 `apps/frontend/src/data/planning/planningCache.readTransitions.test.ts`,
 `apps/frontend/src/data/planning/planningCache.reconciliation.test.ts`,
 `apps/frontend/src/data/planning/planningCache.uncertainWrites.test.ts`,
 `apps/frontend/src/data/planning/planningCache.writeTransitions.test.ts`,
-`apps/frontend/src/data/planning/restorationConfirmation.test.ts`,
+`apps/frontend/src/data/planning/scheduleHistory.test.ts`,
+`apps/frontend/src/data/planning/planningEvents.test.ts`,
 `apps/frontend/src/data/planning/typedPlanningFlow.test.ts`,
 `apps/frontend/src/store/useStore.planningOwnership.test.ts` and
 `apps/frontend/src/components/ImportExport.test.tsx`.
@@ -295,7 +294,7 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 
 | Capability | Entry | Owning module | Transaction owner | Live authorization check | Projection point | Failure codes | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` matches, no planning slice is read or sent. The company time zone is still read to calculate Today. Access, revision, Today and history are returned; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `projectStateForReader` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/planning/state_projection.spec.ts` |
+| Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` matches, no planning slice is read or sent. The company time zone is still read to calculate Today. Access, revision and Today are returned; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `projectStateForReader` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/planning/state_projection.spec.ts` |
 | Archive recovery read | `GET …/planning/archive`; archive screens | `app/services/planning_service.ts` `readArchiveRecovery` | Read-only `withActor` | `resolvePlanningAccess` plus `canWrite` (false under view-as) | `archiveRecovery` role-projected rows (identity-only for Editors; adds resource `detail` for Owner and Admin) | `E_AUTHORIZATION_DENIED`, `E_MASQUERADE_ACTION_BLOCKED`, `E_ACCOUNT_MEMBERSHIP_LOST` | `tests/functional/planning/archive_recovery.spec.ts` |
 | Allocation intents | `POST …/planning/mutations`, `allocation.*`; scheduler | `app/services/planning/handlers/allocation_intent_service.ts`, `app/services/planning/planning_writer_service.ts` | `withActor` in `mutatePlanning` | `resolvePlanningAccess`, `planning:write` ability, access grant re-check, privacy gate | `buildProjectionChanges` | Planning failure table | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/availability.spec.ts`, `tests/functional/planning/company_bulk.spec.ts` |
 | Catalogue intents | `POST …/planning/mutations`, `catalogue.*`; catalogue editors | `app/services/planning/handlers/catalogue_intent_service.ts`, `app/services/planning/entity_rules.ts` | `withActor` in `mutatePlanning` | As allocation, plus owner-only privacy fields and the built-in client | `buildProjectionChanges` | Failure table, `E_RECORD_CHANGED`, `E_PLANNING_CONFLICT` | `tests/functional/planning/operations.spec.ts`, `tests/functional/planning/independent_operations.spec.ts` |

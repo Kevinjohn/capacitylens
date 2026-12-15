@@ -18,7 +18,6 @@ As an Owner, I want to set a client code name so that non-Owners see the safe na
 
 - The other form fields follow [add client](US-CLI-01-add-client.md) or [edit client](US-CLI-02-edit-client.md).
 - Turning the switch off and saving an existing private client clears the code name. After an accepted save, the Owner sees the real name. Other roles see the quoted code name for a private client and its real name when public.
-- A change to an existing record’s privacy or code name can ask for restoration consent. A private create skips that prompt.
 - The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - A 99- or 100-character code name can block the ordinary non-Owner form edit described in [edit client](US-CLI-02-edit-client.md).
 
@@ -31,12 +30,6 @@ flowchart TD
   Form -->|Save| Save["Check the fields"]
   Save -->|invalid or stale| Field["Correct the field or reopen a stale edit"]
   Save -->|accepted| Done["See the current real or projected name under each role"]
-  Save -->|counted confirmation| Consent["This change clears the shown number of restorable items"]
-  Consent -->|Cancel| Stay["Return to the open draft without saving"]
-  Consent -->|Save change| Recheck{"Can the confirmed change still be saved?"}
-  Recheck -->|no| Recover["See the refusal; reopen a stale edit"]
-  Recheck -->|accepted| Done
-  Recheck -->|unconfirmed response| Unknown
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
@@ -57,19 +50,12 @@ flowchart TD
   Create --> Restricted["CatalogueIntentService.save checks server restricted-field authority"]
   Update --> Restricted
   Restricted -->|refused| Error
-  Restricted -->|actual change to existing privacy fields| Consent["PlanningService checks restoration consent before committing"]
-  Restricted -->|valid create or ordinary update| Receipt["Commit role-projected receipt"]
-  Consent -->|counted confirmation required| Prompt["Roll back. Cache opens the restoration confirmation"]
-  Prompt -->|Cancel| Keep["Keep the draft open"]
-  Prompt -->|Save change| Resend["Cache resends the same intent and opening tokens with the confirmed count"]
-  Resend -->|Checks pass| Receipt
-  Resend -->|Refused or unconfirmed| Error
-  Consent -->|No items or matching confirmed count| Receipt
+  Restricted -->|valid create or update| Receipt["Commit role-projected receipt"]
   Receipt -->|unconfirmed| Error
   Receipt -->|acknowledged| Saved["useEditSubmit closes form after accepted receipt"]
 ```
 
-[Restoration consent](../REFERENCE.md#restoration-consent) covers clearing recovery and prior history, and [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers transport, projection and refresh outcomes. Protected-field validation is owned by the server even when the browser hides the controls.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers transport, projection and refresh outcomes. Protected-field validation is owned by the server even when the browser hides the controls.
 
 **Code references:**
 
@@ -80,6 +66,4 @@ flowchart TD
 - [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
 - [Restricted fields](../../../apps/backend/app/services/planning/restricted_fields.ts#L21)
 - [Role projection](../../../apps/backend/app/services/planning/state_projection.ts#L10)
-- [Restoration consent tests](../../../apps/backend/tests/functional/planning/restoration_pending_batches.spec.ts#L30)
-- [Restoration consent](../REFERENCE.md#restoration-consent)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

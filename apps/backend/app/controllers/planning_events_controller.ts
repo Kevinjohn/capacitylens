@@ -123,6 +123,11 @@ export default class PlanningEventsController {
       })
     }
 
+    if (response.response.destroyed || response.response.writableEnded) {
+      cleanup()
+      return
+    }
+
     keepalive = setInterval(() => {
       writeChunk(': keepalive\n\n')
     }, KEEPALIVE_INTERVAL_MS)
@@ -132,7 +137,7 @@ export default class PlanningEventsController {
     lifetime = setTimeout(cleanup, MAX_STREAM_LIFETIME_MS)
     lifetime.unref()
 
-    request.request.once('close', cleanup)
+    response.response.once('close', cleanup)
     stream.once('close', cleanup)
 
     response.header('Content-Type', 'text/event-stream; charset=utf-8')
