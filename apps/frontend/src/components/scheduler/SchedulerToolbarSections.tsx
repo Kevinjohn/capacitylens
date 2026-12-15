@@ -1,9 +1,8 @@
 import { useId, useState } from 'react'
-import { ListFilter, Redo2, Undo2 } from 'lucide-react'
+import { ListFilter } from 'lucide-react'
 import { m } from '@/i18n'
 import type { StoreState } from '@/store/useStore'
 import { hasLensFilter } from '@/store/useStore'
-import { buildRedoShortcut, buildUndoShortcut } from '@/lib/keyboardShortcuts'
 import { SegmentedControl, TogglePill } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -23,11 +22,6 @@ interface ChromeProps {
   setZoom: StoreState['setZoom']
   panDays: StoreState['panDays']
   goToToday: StoreState['goToToday']
-  canEdit: boolean
-  canUndo: boolean
-  canRedo: boolean
-  undo: () => void
-  redo: () => void
   filtersOpen: boolean
   setFiltersOpen: (value: boolean | ((open: boolean) => boolean)) => void
   activeFilterLabel: string
@@ -97,35 +91,6 @@ export function SchedulerToolbarChrome(props: ChromeProps) {
               >
                 {m.scheduler_clear()}
               </Button>
-            </>
-          )}
-          {props.canEdit && (
-            <>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  onClick={props.undo}
-                  disabled={!props.canUndo}
-                  aria-label={m.scheduler_undo()}
-                  title={m.scheduler_undo_title({ shortcut: buildUndoShortcut() })}
-                  data-testid="undo-button"
-                >
-                  <Undo2 />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  onClick={props.redo}
-                  disabled={!props.canRedo}
-                  aria-label={m.scheduler_redo()}
-                  title={m.scheduler_redo_title({ shortcut: buildRedoShortcut() })}
-                  data-testid="redo-button"
-                >
-                  <Redo2 />
-                </Button>
-              </div>
-              <Separator orientation="vertical" className="data-[orientation=vertical]:h-6" />
             </>
           )}
           <Button

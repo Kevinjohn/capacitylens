@@ -7,7 +7,7 @@ export const REQUEST_RECEIPT_RETENTION_MS = 24 * 60 * 60_000
 
 /**
  * Committed planning-mutation markers are kept this long, so a reused mutation id is refused for
- * at least this window. A marker whose restoration group is still pending stays regardless.
+ * at least this window.
  */
 export const PLANNING_MUTATION_RETENTION_MS = 30 * 24 * 60 * 60_000
 
@@ -33,25 +33,12 @@ export class StorageMaintenanceService {
   }
 
   /**
-   * Deletes committed planning-mutation markers older than the retention window. A marker whose
-   * restoration group is still pending stays while that group can still be restored.
+   * Deletes committed planning-mutation markers older than the retention window.
    * @returns the number of markers deleted.
    */
   async prunePlanningMutations(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - PLANNING_MUTATION_RETENTION_MS).toISOString()
-    // Restoration bookkeeping, not a product row.
-    return Number(
-      await db
-        .from('planning_mutations')
-        .where('created_at', '<', cutoff)
-        .whereNotExists((pending) =>
-          pending
-            .from('deleted_batches')
-            .whereColumn('deleted_batches.id', 'planning_mutations.restoration_group_id')
-            .whereNull('deleted_batches.consumed_at')
-        )
-        .delete()
-    )
+    return Number(await db.from('planning_mutations').where('created_at', '<', cutoff).delete())
   }
 
   /**

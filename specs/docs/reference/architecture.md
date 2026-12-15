@@ -124,48 +124,40 @@ Then, in order:
 7. The write is refused unless `canWrite` holds.
 8. Idempotency: a row in `planning_mutations` with this `mutationId` means `E_MUTATION_ID_REUSED`.
    The hourly maintenance pass (`StorageMaintenanceService`) deletes markers 30 days after their
-   commit, except one whose restoration group is still pending, and audit entries after 365 days.
-9. `assertPlanningBaseRevision` (`apps/backend/app/services/planning_revision_service.ts`) refuses a stale
-   `baseRevision` with `E_STALE_REVISION`.
-10. Before image, from `apps/backend/app/services/state_repository_service.ts`. An allocation,
+   commit and audit entries after 365 days.
+9. Before image, from `apps/backend/app/services/state_repository_service.ts`. An allocation,
     time-off or closure intent reads with `readMutationStateWithClient` only the rows its rules,
     capacity advisory, receipt and audit reach: every company, catalogue and closure row, plus,
     for an allocation intent, the allocations and time off of each resource it books and the
     repeat series a "this and later" delete reaches, and for a time-off intent the entries it
     names (`resolveMutationScope` in `apps/backend/app/services/planning/mutation_scope.ts`).
-    Catalogue, resource, settings and restore intents, whose rules read across the company, and
+    Catalogue, resource and settings intents, whose rules read across the company, and
     bulk lists of more than 500 ids read the whole company with `readStateWithClient`.
     Both reads, like every company state read, build no model instance: each table's model
-    query keeps its company and soft-delete scopes, runs the model's own `before:fetch` hooks
-    (Lucid skips them for plain rows), reads plain rows with `pojo()`, and `serializeStoredRows`
+    query keeps its company scope, reads plain rows with `pojo()`, and `serializeStoredRows`
     (`apps/backend/app/services/models/stored_rows.ts`) applies the model's column options as
     `serialize()` would. A timestamp column's `consume` checks the stored string and returns it
     unchanged, so the stored string is sent without building a date-time.
-    A model read on a transaction adds two listeners per row to it.
-    `structuredClone` copies what was read into the working state the write changes.
-11. `executePlanningIntent` (`apps/backend/app/services/planning/planning_execution_service.ts`) re-checks the write
+    `PlanningChangeSet` shallow-copies only the top-level entity arrays and replaces modified slots
+    immutably without deep-cloning the whole company snapshot.
+10. `executePlanningIntent` (`apps/backend/app/services/planning/planning_execution_service.ts`) re-checks the write
     permission and hands the intent to its operation's handler in
     `apps/backend/app/services/planning/handlers/`, whose `writeEntity` (`apps/backend/app/services/planning/entity_write_service.ts`) applies
-    the privacy gate, existence check, the `expectedUpdatedAt` precondition, `prepareEntityWrite`
+    the privacy gate, existence check, the per-row `expectedUpdatedAt` precondition, `prepareEntityWrite`
     from `apps/backend/app/services/planning/entity_rules.ts` and the working-day gate when the
-    resource changes, and `writeRow` (`apps/backend/app/services/planning/planning_writer_service.ts`) runs the SQL
-    update.
-12. After image: the working state, which each write updates as it persists a row.
-13. `E_NO_CHANGE` guard: if the before and after images are semantically equal, the throw rolls the
-    update back.
-14. Restoration guard: a catalogue change to privacy, code name or activity kind that would clear
-    pending restoration groups needs an exact confirmation count. An hours change skips it.
-15. `advancePlanningRevision` moves the company revision forward once.
-16. The commitment marker is inserted into `planning_mutations`.
-17. `buildProjectionChanges` diffs the active before and after rows as projected for the
-    reader's role. Those projected changes go in the receipt.
-18. `writeAudit` (`apps/backend/app/services/audit_service.ts`) records the operation using
-    `listAuditedEntities`. The service also saves or discards the page's history. Any failure
-    here rolls back the rows, revision and marker together.
-19. The receipt carries `status: 'committed'`, `mutationId`, `revision`, `restoration`,
-    `changes` and `history`, plus archive impact or save advisory fields when applicable.
+    resource changes, and `PlanningWriterService` (`apps/backend/app/services/planning/planning_writer_service.ts`) runs the SQL
+    insert, update or hard delete.
+11. `E_NO_CHANGE` guard: if the handler wrote no rows, the throw rolls the transaction back.
+12. `advancePlanningRevision` moves the company revision forward once.
+13. The commitment marker is inserted into `planning_mutations`.
+14. `buildWrittenProjectionChanges` / `buildLifecycleProjectionChanges` projects only the written
+    and removed rows for the reader's role. Those projected changes go in the receipt.
+15. `writeAudit` (`apps/backend/app/services/audit_service.ts`) records the operation using
+    `listAuditedEntities`. Any failure here rolls back the rows, revision and marker together.
+16. The receipt carries `status: 'committed'`, `mutationId`, `revision` and `changes`, plus archive
+    impact or save advisory fields when applicable.
     `withCurrent` commits on successful completion. The controller then serializes the receipt.
-20. Refusals and faults reach the common [exception handler](./adonisjs-conventions.md#exceptions).
+17. Refusals and faults reach the common [exception handler](./adonisjs-conventions.md#exceptions).
     A client may lose the reply after commit.
 
 To time this path and the planning read at agency scale, run `benchmark:planning` from
@@ -191,25 +183,22 @@ refusal returns a 422 with its product error entry.
 | Code | HTTP | Meaning |
 | --- | --- | --- |
 | `E_VALIDATION_ERROR`, `E_VALIDATION_REFUSAL` | 422 | Malformed body, route and intent disagree, or a domain rule refused: the first code from a request validator, the second from the product |
-| `E_AUTHORIZATION_DENIED` | 403 | Role, privacy field, settings access or restoration ownership refused |
+| `E_AUTHORIZATION_DENIED` | 403 | Role, privacy field or settings access refused |
 | `E_ACCOUNT_MEMBERSHIP_LOST` | 403 | No active membership, or the company row is gone |
-| `E_STALE_REVISION` | 409 | `baseRevision` is not the current company revision, or `expectedUpdatedAt` no longer matches the stored row; nothing was written |
+| `E_STALE_REVISION` | 409 | `expectedUpdatedAt` no longer matches the stored row; nothing was written |
 | `E_MUTATION_ID_REUSED` | 409 | This `mutationId` already committed. The browser refreshes planning and asks the person to check the result |
 | `E_NO_CHANGE` | 400 | The intent would change nothing; no revision, marker or audit |
-| `E_RESTORATION_CONFIRMATION_REQUIRED` | 409 | Pending restoration groups would be cleared; body has `restorableItemCount` |
-| `E_RESTORATION_CONFIRMATION_STALE` | 409 | The confirmed count no longer matches; body has the new count |
-| `E_PLANNING_CONFLICT` | 409 | Built-in client, frozen setting or restoration conflict; the message names why |
-| `E_EMPTY_HISTORY` | 409 | Undo or redo has no step in that direction; nothing was attempted |
+| `E_PLANNING_CONFLICT` | 409 | Built-in client or frozen setting conflict; the message names why |
 | `E_MASQUERADE_*` | 403, 409, 428 | Refused by the view-as context middleware before the controller |
 | Account Kit and Account Admission codes | Package | Session, address or admission refusals (`E_ADMISSION_REQUIRED` 403) pass through |
 | `E_SIGN_IN_REQUIRED` | 401 | No valid session |
 | `E_INTERNAL_SERVER_ERROR` | 500 | Unexpected failure. A fault inside the transaction rolls it back. The browser treats a failed reply as inconclusive |
 
 Planning operation exceptions carry their own status and code. The browser reads the first
-error entry and handles `E_PLANNING_CONFLICT` and `E_EMPTY_HISTORY` as 409 conflicts.
+error entry and handles `E_PLANNING_CONFLICT` as a 409 conflict.
 
 A request that times out or loses its response may or may not have committed. The browser sends
-nothing new: it refetches, shows the server's state, clears undo history and records an
+nothing new: it refetches, shows the server's state and records an
 `unconfirmed` outcome, which asks the person to check that their change is there.
 
 ## Planning internals other modules import

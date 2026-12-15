@@ -1,21 +1,14 @@
 import { useEffect } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { m } from '@/i18n'
-import { hasOpenDialog, isTextEntryShortcutOwner } from '@/lib/shortcutFilters'
-import { runHistoryStepWithNotice } from '@/store/planningHistoryNotice'
+import { hasOpenDialog } from '@/lib/shortcutFilters'
 import { useStore } from '@/store/useStore'
-import type { StoreState } from '@/store/types'
 
 interface GlobalShortcutsInput {
-  redo: StoreState['redoPlanning']
   setPaletteOpen: Dispatch<SetStateAction<boolean>>
-  undo: StoreState['undoPlanning']
 }
 
-type PaletteShortcutInput = Pick<GlobalShortcutsInput, 'setPaletteOpen'>
-type HistoryShortcutInput = Pick<GlobalShortcutsInput, 'redo' | 'undo'>
-
-function handlePaletteShortcut(event: KeyboardEvent, input: PaletteShortcutInput): boolean {
+function handlePaletteShortcut(event: KeyboardEvent, input: GlobalShortcutsInput): boolean {
   if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return false
   if (event.isComposing) return true
   if (useStore.getState().dirtyForm) {
@@ -31,25 +24,14 @@ function handlePaletteShortcut(event: KeyboardEvent, input: PaletteShortcutInput
   return true
 }
 
-function handleHistoryShortcut(event: KeyboardEvent, input: HistoryShortcutInput) {
-  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return
-  if (event.isComposing || isTextEntryShortcutOwner(event.target) || hasOpenDialog()) return
-  if (useStore.getState().dirtyForm) return
-  event.preventDefault()
-  if (event.shiftKey) runHistoryStepWithNotice('redo', input.redo)
-  else runHistoryStepWithNotice('undo', input.undo)
-}
-
-/** Binds the command-palette and undo/redo keyboard shortcuts. */
+/** Binds the command-palette keyboard shortcut. */
 export function useGlobalShortcuts(input: GlobalShortcutsInput) {
-  const { redo, setPaletteOpen, undo } = input
+  const { setPaletteOpen } = input
   useEffect(() => {
     const dispatchShortcut = (event: KeyboardEvent) => {
-      if (!handlePaletteShortcut(event, { setPaletteOpen })) {
-        handleHistoryShortcut(event, { redo, undo })
-      }
+      handlePaletteShortcut(event, { setPaletteOpen })
     }
     window.addEventListener('keydown', dispatchShortcut)
     return () => window.removeEventListener('keydown', dispatchShortcut)
-  }, [redo, setPaletteOpen, undo])
+  }, [setPaletteOpen])
 }

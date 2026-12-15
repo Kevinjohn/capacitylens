@@ -38,18 +38,6 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"planning"],[0,"mutations"]],
     types: placeholder as Registry['api.planning_mutations.store']['types'],
   },
-  'api.planning_undo.store': {
-    methods: ["POST"],
-    pattern: '/api/v1/companies/:companyId/planning/undo',
-    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"planning"],[0,"undo"]],
-    types: placeholder as Registry['api.planning_undo.store']['types'],
-  },
-  'api.planning_redo.store': {
-    methods: ["POST"],
-    pattern: '/api/v1/companies/:companyId/planning/redo',
-    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"planning"],[0,"redo"]],
-    types: placeholder as Registry['api.planning_redo.store']['types'],
-  },
   'api.first_company_setup.store': {
     methods: ["POST"],
     pattern: '/api/v1/installation/company',

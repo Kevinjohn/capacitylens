@@ -5,21 +5,13 @@ export class PlanningCacheError extends Error {
   readonly code: string | undefined
   readonly status: number | undefined
   readonly uncertain: boolean
-  readonly restorableItemCount: number | undefined
 
-  constructor(
-    message: string,
-    code?: string,
-    status?: number,
-    uncertain = false,
-    restorableItemCount?: number
-  ) {
+  constructor(message: string, code?: string, status?: number, uncertain = false) {
     super(message)
     this.name = 'PlanningCacheError'
     this.code = code
     this.status = status
     this.uncertain = uncertain
-    this.restorableItemCount = restorableItemCount
   }
 }
 

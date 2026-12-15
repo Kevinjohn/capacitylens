@@ -4,12 +4,10 @@ import { errors as vineErrors } from '@vinejs/vine'
 import { DomainError } from '@capacitylens/shared/domain/errors'
 import { LifecycleTransitionError } from '@capacitylens/shared/domain/lifecycle'
 import type { AppData } from '@capacitylens/shared/types/entities'
-import type { PlanningIntent, PlanningMutationSuccess } from '#validators/planning/contracts'
+import type { PlanningIntent } from '#validators/planning/contracts'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import type { WrittenRow } from '#services/planning/writer'
 import { PlanningChangeSet } from '#services/planning/planning_change_set'
-import type { RestorationIdentity } from '#services/planning/restoration_service'
-import { RestorationService } from '#services/planning/restoration_service'
 import type {
   PlanningIntentHandler,
   PlanningIntentHandlers,
@@ -34,18 +32,18 @@ export interface ExecutePlanningIntentOptions {
   intent: PlanningIntent
   accessGrant: PlanningAccessGrant
   /**
-   * The mutable company snapshot: the whole company, or for a single-entity intent the rows
-   * `resolveMutationScope` names. The caller keeps its own before-image.
+   * The read-only company snapshot: the whole company, or for a single-entity intent the rows
+   * `resolveMutationScope` names. `PlanningChangeSet` shallow-copies arrays and replaces updated
+   * slots so the caller's `before` snapshot is never mutated.
    */
   data: AppData
-  identity: RestorationIdentity
-  /** The edited row's `updatedAt` when its form opened; only single-row updates check it. */
+  /** The edited row's `updatedAt` when its form opened; single-row updates/transitions/deletes check it. */
   expectedUpdatedAt?: string
 }
 
-/** What one executed intent did: its restoration handles and every product row it wrote. */
+/** What one executed intent did: the resulting snapshot, every product row it wrote, and the committed intent. */
 export interface PlanningExecution {
-  restoration: PlanningMutationSuccess['restoration']
+  after: AppData
   written: WrittenRow[]
   /** The intent as committed: a repeat also names the occurrence ids the server minted. */
   intent: PlanningIntent
@@ -84,8 +82,7 @@ export class PlanningExecutionService {
     resources: ResourceIntentService,
     timeOff: TimeOffIntentService,
     closures: ClosureIntentService,
-    settings: SettingsIntentService,
-    restoration: RestorationService
+    settings: SettingsIntentService
   ) {
     this.#handlers = {
       'allocation.create': (intent, options) => allocations.create(intent, options),
@@ -113,19 +110,12 @@ export class PlanningExecutionService {
       'closure.update': (intent, options) => closures.save(intent, options),
       'closure.delete': (intent, options) => closures.delete(intent, options),
       'settings.update': (intent, options) => settings.update(intent, options),
-      'planning.restoreGroup': async (intent, { changes }) => {
-        await restoration.restoreGroup(changes, intent.restorationGroupId)
-        return {
-          restoration: { consumedGroupId: intent.restorationGroupId, replacementGroupId: null },
-        }
-      },
     }
   }
 
   /**
-   * Applies one intent to the caller's transaction and mutable company snapshot.
-   * The caller retains a separate before-image and owns rollback, revision, audit and commitment.
-   * Typed allocation deletes return a new restoration group; restore returns the group it consumed.
+   * Applies one intent to the caller's transaction without mutating `options.data`.
+   * The caller owns rollback, revision, audit and commitment.
    */
   async executePlanningIntent(options: ExecutePlanningIntentOptions): Promise<PlanningExecution> {
     const { companyId, intent, accessGrant, data, expectedUpdatedAt } = options
@@ -138,13 +128,12 @@ export class PlanningExecutionService {
     if (!Object.hasOwn(this.#handlers, intent.operation)) {
       throw new PlanningAuthorizationException('This operation is unavailable.')
     }
-    // The table holds the handler for this intent's own operation.
     const handle = this.#handlers[intent.operation] as PlanningIntentHandler<PlanningOperation>
-    const changes = new PlanningChangeSet(options)
+    const changes = new PlanningChangeSet({ trx: options.trx, companyId, data })
     try {
       const outcome = await handle(intent, { changes, accessGrant, expectedUpdatedAt })
       return {
-        restoration: outcome.restoration ?? { consumedGroupId: null, replacementGroupId: null },
+        after: changes.data,
         written: changes.written,
         intent: outcome.committed ?? intent,
       }

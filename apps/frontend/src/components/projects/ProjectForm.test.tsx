@@ -1,5 +1,4 @@
 import { archiveForTest } from '@/test/fixtures'
-import { RestorationCleanupDialog } from '@/components/common/RestorationCleanupDialog'
 import { requireCreated } from '@/test/requireCreated'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -12,8 +11,6 @@ import { PermissionContext } from '@/auth/permissionContext'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import { queuePlanningPatch } from '@/test/planning/queuePlanningPatch'
-import { getStubPlanningTransport } from '@/test/planningTransportHandle'
-import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { permissionValue } from '@/test/permissionGrants'
 
 beforeEach(async () => {
@@ -32,55 +29,6 @@ describe('ProjectForm', () => {
     await useStore.getState().refreshPlanning()
     return internal
   }
-
-  it('keeps the edited draft open without error when Restore cleanup is cancelled', async () => {
-    const user = userEvent.setup()
-    const client = await requireCreated(
-      useStore.getState().addClient({ name: 'Ferris', color: '#111111' })
-    )
-    const project = await requireCreated(
-      useStore.getState().addProject({ name: 'Gotham', clientId: client.id, color: '#da2d92' })
-    )
-    const closure = await requireCreated(
-      useStore
-        .getState()
-        .addClosure({ name: 'Gotham closure', startDate: '2026-12-24', endDate: '2026-12-25' })
-    )
-    queuePlanningPatch(() => ({ upserts: [], removed: [{ entity: 'closures', id: closure.id }] }), {
-      replacementGroupId: 'closure-restore-group',
-    })
-    await useStore.getState().deleteClosure(closure.id)
-    getStubPlanningTransport().failNext(
-      new PlanningCacheError(
-        'This change clears 1 restorable item.',
-        'E_RESTORATION_CONFIRMATION_REQUIRED',
-        409,
-        false,
-        1
-      )
-    )
-    const before = structuredClone(useStore.getState().data)
-    const history = useStore.getState().planning.history
-    const onClose = vi.fn()
-    renderOwner(
-      <>
-        <ProjectForm project={project} onClose={onClose} />
-        <RestorationCleanupDialog />
-      </>
-    )
-    await user.click(screen.getByRole('switch', { name: 'Use code name' }))
-    await user.type(screen.getByLabelText('Code name'), 'Nightwatch')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
-      'This change clears 1 restorable item'
-    )
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(onClose).not.toHaveBeenCalled()
-    expect(screen.getByLabelText('Code name')).toHaveValue('Nightwatch')
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(useStore.getState().data).toEqual(before)
-    expect(useStore.getState().planning.history).toEqual(history)
-  })
 
   it('stores an owner-configured private project and normalizes display quotes out of storage', async () => {
     const user = userEvent.setup()

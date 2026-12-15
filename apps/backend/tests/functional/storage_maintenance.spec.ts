@@ -1,11 +1,10 @@
 import { test } from '@japa/runner'
 import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
 import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
-import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
-import { createIdentity, fixtureSession } from '#tests/helpers/identities'
+import { createIdentity } from '#tests/helpers/identities'
 import {
   AUDIT_ENTRY_RETENTION_MS,
   PLANNING_MUTATION_RETENTION_MS,
@@ -54,7 +53,7 @@ test.group('storage maintenance', (group) => {
     await dbAssert.assertHas('request_receipts', { id: 'completed-at-window' }, 1)
     await dbAssert.assertHas('request_receipts', { id: 'pending-past-window' }, 1)
   })
-  test('planning-mutation markers past the window go unless their restoration group is pending', async ({
+  test('planning-mutation markers past the window are deleted and newer ones kept', async ({
     assert,
     db: dbAssert,
   }) => {
@@ -64,42 +63,22 @@ test.group('storage maintenance', (group) => {
     const company = await db.from('companies').select('id').firstOrFail()
     const companyId = company.id as string
     const actorId = await createIdentity('bruce@wayne.example', { admitted: false })
-    const sessionId = await fixtureSession(actorId)
-    const batch = (id: string, consumedAt: string | null) => ({
-      id,
-      companyId,
-      actorId,
-      accountSessionId: sessionId,
-      mutationId: `${id}-mutation`,
-      createdAt: past,
-      consumedAt,
-    })
-    await DeletedBatchFactory.merge([
-      batch('pending-group', null),
-      batch('consumed-group', past),
-    ]).createMany(2)
-    const marker = (id: string, createdAt: string, restorationGroupId: string | null) => ({
+    const marker = (id: string, createdAt: string) => ({
       companyId,
       mutationId: id,
       actorId,
       revision: 1,
-      restorationGroupId,
-      originSessionId: restorationGroupId ? sessionId : null,
       createdAt,
     })
     await PlanningMutationFactory.merge([
-      marker('past-without-group', past, null),
-      marker('past-consumed-group', past, 'consumed-group'),
-      marker('past-ended-group', past, 'ended-group'),
-      marker('past-pending-group', past, 'pending-group'),
-      marker('at-window-without-group', atWindow, null),
-    ]).createMany(5)
+      marker('past-marker', past),
+      marker('at-window-marker', atWindow),
+    ]).createMany(2)
 
-    assert.equal(await storageMaintenance.prunePlanningMutations(now), 3)
+    assert.equal(await storageMaintenance.prunePlanningMutations(now), 1)
 
-    await dbAssert.assertCount('planning_mutations', 2)
-    await dbAssert.assertHas('planning_mutations', { mutation_id: 'at-window-without-group' })
-    await dbAssert.assertHas('planning_mutations', { mutation_id: 'past-pending-group' })
+    await dbAssert.assertCount('planning_mutations', 1)
+    await dbAssert.assertHas('planning_mutations', { mutation_id: 'at-window-marker' })
   })
 
   test('audit entries past the window are deleted and newer ones kept', async ({

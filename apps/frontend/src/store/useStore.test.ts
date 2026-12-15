@@ -8,11 +8,8 @@ import {
   makeAppData,
   makeCompany,
   makeResourceDraft,
-  requireValue,
   updatePlanningFixtureSource,
 } from '@/test/fixtures'
-import type { PlanningExecution, PlanningMutationSuccess } from '@/api/planningContracts'
-import { getStubPlanningTransport } from '@/test/planningTransportHandle'
 import { addDaysISO, getWeekday } from '@capacitylens/shared/lib/dateMath'
 import { formatDayMonth } from '@/lib/dateDisplay'
 import { resolveDateStyle } from './selectors'
@@ -92,63 +89,6 @@ describe('store scheduler UI', () => {
     }).toEqual(before)
   })
 
-  it('preserves undo and redo across an unchanged same-company replacement', async () => {
-    await s().addClient({ name: 'Undoable', color: '#111111' })
-    await s().undoPlanning()
-    expect(s().planning.history.canRedo).toBe(true)
-
-    updatePlanningFixtureSource(structuredClone(s().data))
-    await s().refreshPlanning()
-
-    expect(s().planning.history.canRedo).toBe(true)
-    await s().redoPlanning()
-    expect(s().data.clients.some((client) => client.name === 'Undoable')).toBe(true)
-  })
-
-  it('clears history when a same-company replacement contains a remote revision', async () => {
-    const client = await requireCreated(s().addClient({ name: 'Local', color: '#111111' }))
-    await s().addClient({ name: 'Another local client', color: '#222222' })
-    await s().undoPlanning()
-    expect(s().planning.history.canRedo).toBe(true)
-    const revision = s().planning.revision
-    const context = s().planning.context
-    if (revision === null || !context) throw new Error('Expected a ready planning context.')
-    const remoteClient = {
-      ...requireValue(
-        s().data.clients.find((row) => row.id === client.id),
-        'remote client'
-      ),
-      name: 'Remote',
-      updatedAt: '2099-01-01T00:00:00.000Z',
-    }
-    const mutationId = crypto.randomUUID()
-    const remoteExecution: PlanningExecution = {
-      mutationId,
-      baseRevision: revision,
-      confirmedRestorationCount: 0,
-      intent: {
-        operation: 'catalogue.update',
-        entity: { entity: 'clients', id: client.id, changes: { name: 'Remote' } },
-      },
-    }
-    const remoteReceipt: PlanningMutationSuccess = {
-      status: 'committed',
-      mutationId,
-      revision: revision + 1,
-      restoration: { consumedGroupId: null, replacementGroupId: null },
-      changes: { upserts: [], removed: [] },
-    }
-    getStubPlanningTransport().respondNext(remoteReceipt, undefined, () => ({
-      removed: [],
-      upserts: [{ entity: 'clients', row: remoteClient }],
-    }))
-    await getStubPlanningTransport().execute(context, remoteExecution, new AbortController().signal)
-    await s().refreshPlanning()
-
-    expect(s().planning.history.canUndo).toBe(false)
-    expect(s().planning.history.canRedo).toBe(false)
-  })
-
   it.each([0, 1] as const)(
     're-anchors the first canonical snapshot to the selected company week start (%s)',
     async (weekStartsOn) => {
@@ -178,17 +118,13 @@ describe('store scheduler UI', () => {
     expect(s().weekSnapEnabled).toBe(true)
   })
 
-  it('the date format is company data: undoable and followed by the formatters', async () => {
+  it('the date format is company data and followed by the formatters', async () => {
     const companyId = s().activeCompanyId
     if (!companyId) throw new Error('Expected an active company.')
     await s().updateCompany(companyId, { dateStyle: 'month-day' })
     expect(resolveDateStyle(s().data, companyId)).toBe('month-day')
 
     expect(formatDayMonth('2026-09-09', resolveDateStyle(s().data, companyId))).toBe('Sep 9')
-
-    await s().undoPlanning()
-    expect(resolveDateStyle(s().data, companyId)).toBe('day-month')
-    expect(formatDayMonth('2026-09-09', resolveDateStyle(s().data, companyId))).toBe('9 Sep')
   })
 
   it('setDrawMode toggles between work and time off', () => {
@@ -203,36 +139,6 @@ describe('store scheduler UI', () => {
     expect(s().ui.collapsedGroups).toContain('d-design')
     s().toggleGroup('d-design')
     expect(s().ui.collapsedGroups).not.toContain('d-design')
-  })
-  it('undo and redo move through mutation history', async () => {
-    await resetStoreWithCompany()
-    const c = await requireCreated(s().addClient({ name: 'Ferris', color: '#1' }))
-    expect(s().data.clients).toHaveLength(1)
-    await s().undoPlanning()
-    expect(s().data.clients).toHaveLength(1)
-    expect(s().data.clients[0]?.id).toBe(c.id)
-    expect(typeof s().data.clients[0]?.archivedAt).toBe('string')
-    await s().redoPlanning()
-    expect(s().data.clients).toHaveLength(1)
-    expect(s().data.clients[0]).toMatchObject({ id: c.id, archivedAt: null })
-  })
-
-  it('undo restores changed client fields without changing unrelated rows', async () => {
-    await resetStoreWithCompany()
-    const clients = []
-    for (let index = 0; index < 100; index += 1) {
-      clients.push(await requireCreated(s().addClient({ name: `Client ${index}`, color: '#1' })))
-    }
-    const unrelatedClients = clients.slice(1)
-    await s().updateClient(requireValue(clients[0], 'first client').id, { name: 'Changed' })
-
-    await s().undoPlanning()
-
-    expect(s().data.clients[0]?.name).toBe('Client 0')
-    expect(s().data.clients).toHaveLength(clients.length)
-    for (const client of unrelatedClients) {
-      expect(s().data.clients.find(({ id }) => id === client.id)).toEqual(client)
-    }
   })
   it('setFilters merges, hasActiveFilters reflects state, clearFilters resets', () => {
     s().clearFilters()
@@ -353,24 +259,5 @@ describe('store scheduler UI', () => {
     expect(getWeekday(useStore.getState().ui.focusDate)).toBe(0)
 
     expect(useStore.getState().ui.originDate).toBe(addDaysISO('2026-09-06', -PAST_BUFFER_DAYS))
-  })
-})
-
-describe('restoration cleanup hosts', () => {
-  it('keeps the pending decision attached until the last host leaves', async () => {
-    const detachFirst = s().attachRestorationCleanupHost()
-    const detachLast = s().attachRestorationCleanupHost()
-    const decision = s().requestRestorationCleanup(2, new AbortController().signal)
-    expect(s().restorationCleanupCount).toBe(2)
-
-    detachFirst()
-
-    try {
-      expect(s().restorationCleanupCount).toBe(2)
-    } finally {
-      detachLast()
-    }
-    await expect(decision).resolves.toBe(false)
-    expect(s().restorationCleanupCount).toBeNull()
   })
 })

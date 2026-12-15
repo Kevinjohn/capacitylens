@@ -8,7 +8,7 @@ import {
 } from '@capacitylens/shared/lib/workingWeek'
 import { requireExistingRow } from '#services/planning/writer'
 import { EntityWriteService } from '#services/planning/entity_write_service'
-import { RestorationService } from '#services/planning/restoration_service'
+import { PlanningWriterService } from '#services/planning/planning_writer_service'
 import { buildAllocationOccurrences } from '#services/planning/repeat_occurrences'
 import type {
   IntentOf,
@@ -33,11 +33,11 @@ function resolveSeriesFrom(data: AppData, id: string): string[] {
 @inject()
 export class AllocationIntentService {
   #entityWrites: EntityWriteService
-  #restoration: RestorationService
+  #writer: PlanningWriterService
 
-  constructor(entityWrites: EntityWriteService, restoration: RestorationService) {
+  constructor(entityWrites: EntityWriteService, writer: PlanningWriterService) {
     this.#entityWrites = entityWrites
-    this.#restoration = restoration
+    this.#writer = writer
   }
 
   async create(
@@ -54,7 +54,7 @@ export class AllocationIntentService {
     return {}
   }
 
-  /** Writes a repeat as one series; a redo replays the ids minted when it was first committed. */
+  /** Writes a repeat as one series. */
   async createGroup(
     intent: IntentOf<'allocation.createGroup'>,
     options: PlanningIntentOptions
@@ -156,7 +156,7 @@ export class AllocationIntentService {
   /** Deletes one allocation, a listed group, or an occurrence and every later one in its series. */
   async delete(
     intent: IntentOf<'allocation.delete' | 'allocation.deleteGroup'>,
-    { changes }: PlanningIntentOptions
+    { changes, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
     const ids =
       intent.operation === 'allocation.deleteGroup'
@@ -164,7 +164,7 @@ export class AllocationIntentService {
         : intent.scope === 'future'
           ? resolveSeriesFrom(changes.data, intent.id)
           : [intent.id]
-    const groupId = await this.#restoration.deleteRows(changes, 'allocations', ids)
-    return { restoration: { consumedGroupId: null, replacementGroupId: groupId } }
+    await this.#writer.deleteRows(changes, 'allocations', ids, expectedUpdatedAt)
+    return {}
   }
 }

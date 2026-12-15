@@ -11,18 +11,6 @@ export function isPlanningReadyForChange(planning: PlanningCacheMetadata): boole
   )
 }
 
-/** Undo or Redo is available when a change could be made and the server's last read reported a
- * step in that direction for this page's history. */
-export function isPlanningHistoryReady(
-  planning: PlanningCacheMetadata,
-  step: 'undo' | 'redo'
-): boolean {
-  return (
-    isPlanningReadyForChange(planning) &&
-    (step === 'undo' ? planning.history.canUndo : planning.history.canRedo)
-  )
-}
-
 /**
  * Returns whether `planning` is `basis` advanced by exactly one acknowledged change in the same
  * context. Every committed change advances the company revision by one, so nothing else was

@@ -112,28 +112,21 @@ and the tests, not here.
 - A planning read returns the current access grant, one integer company revision, the company's
   today and the complete, confidentially projected company slice, from one transaction. When the
   reader names the revision it already holds and that revision is current, the server reads and
-  sends no slice. Every typed mutation carries the
-  company revision it was drafted against; a mismatch returns 409 and the client refetches. An edit
-  form's update also carries the row's `updatedAt` from when the form opened, and a mismatch
-  returns the same 409. No automatic rebase or replay. A revision advances once per transaction
-  that changes planning data, planning projection or membership access; session activity, mail
-  and configuration edits that change neither do not advance it.
+  sends no slice. Concurrency is enforced per row via `expectedUpdatedAt` on single-row updates,
+  deletes and lifecycle transitions (a mismatch returns 409 `E_STALE_REVISION` and the client
+  refetches), so concurrent edits to different rows commit independently without whole-company
+  locking. A revision advances once per transaction that changes planning data, planning projection
+  or membership access; session activity, mail and configuration edits that change neither do not
+  advance it.
 - A planning mutation is identified by a client-minted UUID recorded with the audit row in the
   same transaction; reusing a committed identity returns 409. The identity's commitment marker is
-  pruned 30 days after the commit, never while the restoration group it created can still be
-  restored; a reused identity is refused at least that long. When a write's reply is lost, the
-  browser refetches, shows the server's state, clears undo history and asks the person to check
-  that their change is there. It never replays the write.
-- Undo and redo are held on the server, per company, for its last writer. Stored inverses never
-  leave the server, undo and redo write audit rows, and there is no cross-device undo. Each
-  history entry expires two hours after its change is committed; a redo entry starts its lifetime
-  when the undo creates it. Reads silently omit expired or timestamp-free entries.
-- Deleted planning rows stay restorable through package-managed soft deletion. Restore is one
-  atomic operation under current authorisation; internal deletion fields and hidden values never
-  leave the server. A change to a client or project privacy or code-name field, or to an activity
-  kind, clears that company's restorable rows in the same transaction, after one confirmation that
-  states how many; anonymisation and import clear them too. Relaxing this needs a way to prove
-  old hidden recovery data is still safe to restore.
+  pruned 30 days after the commit; a reused identity is refused at least that long. When a write's
+  reply is lost, the browser refetches, shows the server's state and asks the person to check that
+  their change is there. It never replays the write.
+- Deleted planning rows (`allocations`, `time_off`, `closures`, `phases`, `disciplines`) are
+  hard-deleted in the commit transaction, with surviving children detached (`activities.phase_id`,
+  `resources.discipline_id`). Server-side undo/redo and restoration-group tables were removed in
+  favour of direct per-row mutations (and lightweight client-side schedule undo in Step 10).
 - Ordinary writes reject invalid supplied input; nothing is repaired on the way in. Blind writers
   cannot echo hidden names or notes, so an unrelated edit preserves protected stored values.
   Unknown request fields are stripped by the validator. Identity, membership and import routes

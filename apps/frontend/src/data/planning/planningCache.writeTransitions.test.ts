@@ -2,16 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { PlanningSnapshot } from './planningCacheTypes'
-import { isPlanningHistoryReady } from './planningReadiness'
 import { isShownByPlanningState, readPlanningProblem } from './planningNotices'
 import { PlanningCacheError } from './planningErrors'
-import {
-  update,
-  makeReceipt,
-  ready,
-  snapshot,
-  readyWithHistory,
-} from '@/test/planningTransitionHarness'
+import { update, makeReceipt, ready, snapshot } from '@/test/planningTransitionHarness'
 import { makePlanningAccess } from '@/test/planning/planningAccessFixtures'
 import { createDeferred } from '@/test/createDeferred'
 
@@ -37,54 +30,45 @@ describe('planning write transitions', () => {
       write: { execution: { mutationId: 'mutation-1', baseRevision: 1 } },
       readError: null,
     })
-    expect(isPlanningHistoryReady(planning, 'undo')).toBe(false)
     h.server.revision = 2
     response.resolve(makeReceipt('mutation-1', 2))
     await expect(write).resolves.toMatchObject({ revision: 2 })
     expect(h.state().planning.phase).toMatchObject({ kind: 'ready' })
   })
 
-  it("sends an edit's opening row timestamp, and Undo sends only its history step", async () => {
+  it("sends an edit's opening row timestamp", async () => {
     const h = await ready()
     const openedAt = '2026-01-01T00:00:00.000Z'
     await h.cache.execute(h.cache.begin(), update, openedAt)
-    const historyId = h.execute.mock.calls[0]?.[1].historyId
-    expect(historyId).toEqual(expect.any(String))
     expect(h.execute.mock.calls[0]?.[1]).toEqual({
       mutationId: 'mutation-1',
       baseRevision: 1,
-      historyId,
       intent: update,
       expectedUpdatedAt: openedAt,
     })
-    await expect(h.cache.undo()).resolves.toBe(true)
-    expect(h.undo.mock.calls[0]?.[1]).toEqual({
-      mutationId: 'mutation-2',
-      baseRevision: 2,
-      historyId,
-    })
   })
 
-  it("an acknowledged write without receipt rows shows the server's rows only after the canonical read", async () => {
+  it("a non-contiguous acknowledged write shows the server's rows only after the canonical read", async () => {
     const h = await ready()
     const before = h.state().data
-    const canonical = snapshot(2, 'Ferris Aircraft')
+    const canonical = snapshot(3, 'Ferris Aircraft')
     const canonicalRead = createDeferred<PlanningSnapshot>()
+    h.execute.mockResolvedValueOnce(makeReceipt('mutation-1', 3))
     h.read.mockImplementationOnce(() => canonicalRead.promise)
     const write = h.cache.execute(h.cache.begin(), update)
     await vi.waitFor(() =>
-      expect(h.state().planning.phase).toMatchObject({ write: { commitment: { revision: 2 } } })
+      expect(h.state().planning.phase).toMatchObject({ write: { commitment: { revision: 3 } } })
     )
     expect(h.state().data).toBe(before)
-    expect(h.state().planning).toMatchObject({ phase: { kind: 'writing' }, revision: 2 })
+    expect(h.state().planning).toMatchObject({ phase: { kind: 'writing' }, revision: 1 })
     canonicalRead.resolve(canonical)
-    await expect(write).resolves.toMatchObject({ revision: 2 })
+    await expect(write).resolves.toMatchObject({ revision: 3 })
     expect(h.state().data).toEqual(canonical.data)
-    expect(h.state().planning).toMatchObject({ phase: { kind: 'ready' }, revision: 2 })
+    expect(h.state().planning).toMatchObject({ phase: { kind: 'ready' }, revision: 3 })
   })
 
   it.each([
-    { name: 'a skipped revision', make: () => makeReceipt('mutation-1', 3) },
+    { name: 'a non-advancing revision', make: () => makeReceipt('mutation-1', 1) },
     { name: 'another mutation id', make: () => makeReceipt('mutation-9', 2) },
   ])('treats a receipt with $name as unconfirmed and shows the server state', async ({ make }) => {
     const h = await ready()
@@ -106,16 +90,13 @@ describe('planning write transitions', () => {
     expect(h.execute).toHaveBeenCalledOnce()
   })
 
-  it('shows history ended by another change and resolves a stale refusal through the refetch', async () => {
-    const h = await readyWithHistory()
+  it('resolves a stale refusal through the refetch', async () => {
+    const h = await ready()
     const response = createDeferred<PlanningMutationSuccess>()
     h.execute.mockImplementationOnce(() => response.promise)
     const write = h.cache.execute(h.cache.begin(), update)
     h.server.revision = 3
     await h.cache.refresh()
-    // Another change moved the revision on, so the server reports this page's history as ended,
-    // even while the write is unresolved.
-    expect(h.state().planning.history.canUndo).toBe(false)
     expect(h.state().planning.phase.kind).toBe('writing')
     const stale = new PlanningCacheError('The schedule changed.', 'E_STALE_REVISION', 409)
     response.reject(stale)
@@ -124,25 +105,22 @@ describe('planning write transitions', () => {
     expect(h.state().planning).toMatchObject({
       phase: { kind: 'ready', lastWrite: null },
       revision: 3,
-      history: { canUndo: false, canRedo: false },
     })
     expect(isShownByPlanningState(stale)).toBe(true)
-    expect(h.execute).toHaveBeenCalledTimes(2)
+    expect(h.execute).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps history when a row-timestamp refusal leaves the revision where it was', async () => {
-    const h = await readyWithHistory()
+  it('refreshes cleanly on a row-timestamp refusal', async () => {
+    const h = await ready()
     const stale = new PlanningCacheError('The record changed.', 'E_STALE_REVISION', 409)
     h.execute.mockRejectedValueOnce(stale)
     await expect(
       h.cache.execute(h.cache.begin(), update, '2026-01-01T00:00:00.000Z')
     ).rejects.toMatchObject({ code: 'E_STALE_REVISION' })
     expect(h.state().planning).toMatchObject({
-      revision: 2,
+      revision: 1,
       phase: { kind: 'ready', lastWrite: null },
     })
-    expect(h.state().planning.history.canUndo).toBe(true)
-    expect(isPlanningHistoryReady(h.state().planning, 'undo')).toBe(true)
   })
 
   it.each([
@@ -151,7 +129,7 @@ describe('planning write transitions', () => {
   ])(
     'records an out-of-date View as member context (%s) as a refusal callers report',
     async (code, status) => {
-      const h = await readyWithHistory()
+      const h = await ready()
       const reads = h.read.mock.calls.length
       const refusal = new PlanningCacheError('This page is out of date.', code, status)
       h.execute.mockRejectedValueOnce(refusal)
@@ -161,7 +139,7 @@ describe('planning write transitions', () => {
       })
       expect(h.state().planning.phase).toEqual({
         kind: 'ready',
-        lastWrite: { kind: 'refused', mutationId: 'mutation-2', code, error: refusal },
+        lastWrite: { kind: 'refused', mutationId: 'mutation-1', code, error: refusal },
       })
       // Not a stale revision: no refetch answers it, so the caller shows the refusal.
       expect(h.read).toHaveBeenCalledTimes(reads)
@@ -169,8 +147,8 @@ describe('planning write transitions', () => {
     }
   )
 
-  it('keeps rows and history for a validation refusal and allows Undo from the refused state', async () => {
-    const h = await readyWithHistory()
+  it('keeps rows for a validation refusal and stays ready for the next write', async () => {
+    const h = await ready()
     const reads = h.read.mock.calls.length
     const refusal = new PlanningCacheError('Invalid hours.', undefined, 422)
     h.execute.mockRejectedValueOnce(refusal)
@@ -182,17 +160,15 @@ describe('planning write transitions', () => {
       kind: 'ready',
       lastWrite: {
         kind: 'refused',
-        mutationId: 'mutation-2',
+        mutationId: 'mutation-1',
         error: refusal,
       },
     })
-    expect(h.state().planning.history.canUndo).toBe(true)
     expect(h.state().data.clients).toHaveLength(1)
     expect(h.read).toHaveBeenCalledTimes(reads)
     expect(isShownByPlanningState(refusal)).toBe(false)
     expect(readPlanningProblem(h.state().planning)).toBeNull()
-    expect(isPlanningHistoryReady(h.state().planning, 'undo')).toBe(true)
-    await expect(h.cache.undo()).resolves.toBe(true)
+    expect(() => h.cache.begin()).not.toThrow()
   })
 
   it('treats a server failure as unconfirmed with one canonical read and no resend', async () => {
@@ -214,7 +190,7 @@ describe('planning write transitions', () => {
 
   it('reports a 401 write as one authentication loss and clears the projection', async () => {
     const onAuthLoss = vi.fn()
-    const h = await readyWithHistory({ onAuthLoss })
+    const h = await ready({ onAuthLoss })
     h.execute.mockRejectedValueOnce(new PlanningCacheError('Signed out', undefined, 401))
     await expect(h.cache.execute(h.cache.begin(), update)).rejects.toMatchObject({
       status: 401,
@@ -222,29 +198,14 @@ describe('planning write transitions', () => {
     })
     expect(onAuthLoss).toHaveBeenCalledOnce()
     expect(h.state().planning).toMatchObject({ phase: { kind: 'idle' }, context: null })
-    expect(h.state().planning.history).toEqual({ canUndo: false, canRedo: false })
     expect(h.state().data).toEqual(createEmptyAppData())
   })
 
-  it('refuses and refetches a restoration confirmation when no dialog is available', async () => {
+  it('finalizes a non-contiguous write when the post-write read is past its revision', async () => {
     const h = await ready()
-    const reads = h.read.mock.calls.length
-    h.execute.mockRejectedValueOnce(
-      new PlanningCacheError('Clears 3', 'E_RESTORATION_CONFIRMATION_REQUIRED', 409, false, 3)
-    )
-    await expect(h.cache.execute(h.cache.begin(), update)).rejects.toMatchObject({
-      code: 'E_RESTORATION_CONFIRMATION_REQUIRED',
-    })
-    expect(h.read).toHaveBeenCalledTimes(reads + 1)
-    expect(h.state().planning.phase).toEqual({ kind: 'ready', lastWrite: null })
-    expect(h.execute).toHaveBeenCalledOnce()
-  })
-
-  it('finalizes a write but drops history when the post-write read is past its revision', async () => {
-    const h = await readyWithHistory()
     h.execute.mockImplementationOnce(async (_context, execution) => {
       h.server.revision = 4
-      return makeReceipt(execution.mutationId, execution.baseRevision + 1)
+      return makeReceipt(execution.mutationId, 3)
     })
     await expect(h.cache.execute(h.cache.begin(), update)).resolves.toMatchObject({
       revision: 3,
@@ -252,7 +213,6 @@ describe('planning write transitions', () => {
     expect(h.state().planning).toMatchObject({
       phase: { kind: 'ready', lastWrite: { kind: 'acknowledged', revision: 3 } },
       revision: 4,
-      history: { canUndo: false, canRedo: false },
     })
   })
 
@@ -267,13 +227,11 @@ describe('planning write transitions', () => {
         changes: { upserts: [{ entity: 'clients', row: renamed }], removed: [] },
       })
     })
-    h.read.mockImplementationOnce(async (_context, _signal, request) => {
-      if (request?.ifRevision !== 2) throw new Error('Expected the read to name revision 2.')
-      return unchanged(2)
-    })
+    const readsBefore = h.read.mock.calls.length
     await expect(h.cache.execute(h.cache.begin(), update)).resolves.toMatchObject({
       revision: 2,
     })
+    expect(h.read).toHaveBeenCalledTimes(readsBefore)
     expect(h.state().data.clients).toEqual([renamed])
     expect(h.state().planning).toMatchObject({ phase: { kind: 'ready' }, revision: 2 })
   })

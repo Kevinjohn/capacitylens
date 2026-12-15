@@ -91,7 +91,7 @@ describe('planning cache', () => {
     expect(execute.mock.calls[0]?.[1]).toMatchObject({ baseRevision: 1, intent: finalIntent })
   })
 
-  it('keeps acknowledged writes locked until every operation receives a canonical refresh', async () => {
+  it('keeps non-contiguous acknowledged writes locked until they receive a canonical refresh', async () => {
     const read = vi
       .fn()
       .mockResolvedValueOnce({
@@ -102,17 +102,17 @@ describe('planning cache', () => {
       })
       .mockRejectedValueOnce(new TypeError('read unavailable'))
     const execute = vi.fn<PlanningTransport['execute']>((_context, execution) =>
-      Promise.resolve(makeReceipt(execution.mutationId, 2))
+      Promise.resolve(makeReceipt(execution.mutationId, 3))
     )
     const h = createHarness({ execute, read })
     h.cache.setContext(context)
     await h.cache.refresh()
     const draft = h.cache.begin()
     await expect(h.cache.execute(draft, intent)).resolves.toMatchObject({
-      revision: 2,
+      revision: 3,
     })
     const { phase } = h.state().planning
-    expect(phase).toMatchObject({ kind: 'writing', write: { commitment: { revision: 2 } } })
+    expect(phase).toMatchObject({ kind: 'writing', write: { commitment: { revision: 3 } } })
     expect(phase.kind === 'writing' && phase.readError).toBeInstanceOf(TypeError)
     expect(readPlanningProblem(h.state().planning)).toBe('unavailable')
     expect(() => h.cache.begin()).toThrow()
@@ -223,7 +223,6 @@ describe('planning cache', () => {
             upserts: [{ entity: 'resources', row: person }],
             removed: [],
           },
-          history: { canUndo: true, canRedo: false },
         })
       )
     )
@@ -239,7 +238,6 @@ describe('planning cache', () => {
     expect(h.state().data.resources).toEqual([person])
     expect(h.state().planning).toMatchObject({
       revision: 2,
-      history: { canUndo: true, canRedo: false },
       phase: {
         kind: 'ready',
         lastWrite: { kind: 'acknowledged', mutationId: 'mutation-1', revision: 2 },
@@ -257,67 +255,13 @@ describe('planning cache', () => {
     })
   })
 
-  it('finalizes undo and redo with receipt history without follow-up reads', async () => {
-    const person = makeResource({
-      id: 'person-1',
-      companyId: context.companyId,
-      kind: 'person',
-      name: 'Dick Grayson',
-    })
-    const execute = vi.fn<PlanningTransport['execute']>(async (_context, execution) =>
-      makeReceipt(execution.mutationId, 2, {
-        changes: { upserts: [{ entity: 'resources', row: person }], removed: [] },
-        history: { canUndo: true, canRedo: false },
-      })
-    )
-    const undo = vi.fn<PlanningTransport['undo']>(async (_context, step) =>
-      makeReceipt(step.mutationId, 3, {
-        changes: { upserts: [], removed: [{ entity: 'resources', id: person.id }] },
-        history: { canUndo: false, canRedo: true },
-      })
-    )
-    const redo = vi.fn<PlanningTransport['redo']>(async (_context, step) =>
-      makeReceipt(step.mutationId, 4, {
-        changes: { upserts: [{ entity: 'resources', row: person }], removed: [] },
-        history: { canUndo: true, canRedo: false },
-      })
-    )
-    const h = createHarness({ execute, read: vi.fn<PlanningTransport['read']>(), undo, redo })
-    h.cache.setContext(context)
-    await h.readSnapshot({
-      revision: 1,
-      access: makePlanningAccess(),
-      data: makeCanonicalData(),
-      today: companyToday,
-    })
-    const readsBefore = h.read.mock.calls.length
-
-    await h.cache.execute(h.cache.begin(), intent)
-    await expect(h.cache.undo()).resolves.toBe(true)
-    expect(h.state().data.resources).toEqual([])
-    expect(h.state().planning).toMatchObject({
-      revision: 3,
-      history: { canUndo: false, canRedo: true },
-      phase: { kind: 'ready', lastWrite: { kind: 'acknowledged', revision: 3 } },
-    })
-
-    await expect(h.cache.redo()).resolves.toBe(true)
-    expect(h.state().data.resources).toEqual([person])
-    expect(h.state().planning).toMatchObject({
-      revision: 4,
-      history: { canUndo: true, canRedo: false },
-      phase: { kind: 'ready', lastWrite: { kind: 'acknowledged', revision: 4 } },
-    })
-    expect(h.read).toHaveBeenCalledTimes(readsBefore)
-  })
-
   it("reads again after a write once the company's date has passed midnight", async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(new Date('2026-06-03T23:59:00.000Z'))
       const read = vi.fn<PlanningTransport['read']>()
       const execute = vi.fn<PlanningTransport['execute']>(async (_context, execution) =>
-        makeReceipt(execution.mutationId, 2, { history: { canUndo: true, canRedo: false } })
+        makeReceipt(execution.mutationId, 2)
       )
       const h = createHarness({ execute, read })
       h.cache.setContext(context)
@@ -345,13 +289,14 @@ describe('planning cache', () => {
     }
   })
 
-  it('rejects a receipt with malformed history as unconfirmed and refreshes', async () => {
+  it('rejects a receipt with missing changes as unconfirmed and refreshes', async () => {
     const read = vi.fn<PlanningTransport['read']>()
     const execute = vi.fn<PlanningTransport['execute']>(
       async (_context, execution) =>
         ({
-          ...makeReceipt(execution.mutationId, 2),
-          history: { canUndo: 'yes', canRedo: false },
+          status: 'committed',
+          mutationId: execution.mutationId,
+          revision: 2,
         }) as unknown as PlanningMutationSuccess
     )
     const h = createHarness({ execute, read })
@@ -374,7 +319,7 @@ describe('planning cache', () => {
     })
   })
 
-  it('still refreshes on a non-contiguous revision even when the receipt carries history', async () => {
+  it('still refreshes on a non-contiguous revision', async () => {
     const response = createDeferred<PlanningMutationSuccess>()
     const execute = vi.fn<PlanningTransport['execute']>(() => response.promise)
     const read = vi.fn<PlanningTransport['read']>()
@@ -401,11 +346,7 @@ describe('planning cache', () => {
       data: makeCanonicalData(),
       today: companyToday,
     })
-    response.resolve(
-      makeReceipt('mutation-1', 2, {
-        history: { canUndo: true, canRedo: false },
-      })
-    )
+    response.resolve(makeReceipt('mutation-1', 2))
     await write
     expect(h.read).toHaveBeenCalledTimes(readsBefore + 1)
     expect(h.state().planning.revision).toBe(3)
@@ -420,9 +361,7 @@ describe('planning cache', () => {
       return quietRead.promise
     })
     const execute = vi.fn<PlanningTransport['execute']>(async (_context, execution) =>
-      makeReceipt(execution.mutationId, 2, {
-        history: { canUndo: true, canRedo: false },
-      })
+      makeReceipt(execution.mutationId, 2)
     )
     const h = createHarness({ execute, read })
     h.cache.setContext(context)
@@ -447,7 +386,6 @@ describe('planning cache', () => {
     expect(h.state().planning).toMatchObject({
       revision: 2,
       phase: { kind: 'ready', lastWrite: { kind: 'acknowledged', revision: 2 } },
-      history: { canUndo: true, canRedo: false },
     })
   })
 
@@ -470,7 +408,6 @@ describe('planning cache', () => {
         revision: 2,
         access: makePlanningAccess(),
         today: '2026-06-07',
-        history: { canUndo: true, canRedo: false },
       })
     const execute = vi.fn<PlanningTransport['execute']>(async (_context, execution) =>
       makeReceipt(execution.mutationId, 2, {
@@ -478,7 +415,6 @@ describe('planning cache', () => {
           upserts: [{ entity: 'companies', row: updatedCompany }],
           removed: [],
         },
-        history: { canUndo: true, canRedo: false },
       })
     )
     const h = createHarness({ execute, read })

@@ -36,7 +36,7 @@ processing entry point.
 | Identity and admission data | Name, email, memberships, invitation evidence, approval decisions and last sign-in confirmation | SQLite over the configured connection | Retained while needed for account access; identity/account removal follows the account deletion policy |
 | Company confidential data | Schedule, notes and real private client/project names | SQLite, backups and role-filtered API | Operator controls database, exports, backups and retention |
 | Audit metadata | Timestamp, actor, company, action, entity, id and changed field names | Transactional `audit_entries` rows in SQLite | Values and credentials are not included; the server deletes entries 365 days after they are written (hourly pass); backup retention is operator-controlled |
-| Planning-mutation markers | Company, actor, mutation id, revision and restoration group id of each committed planning write | `planning_mutations` rows in SQLite, written in the commit's transaction | The server deletes a marker 30 days after its commit (hourly pass), but not while the restoration group it created can still be restored; backup retention is operator-controlled |
+| Planning-mutation markers | Company, actor, mutation id and revision of each committed planning write | `planning_mutations` rows in SQLite, written in the commit's transaction | The server deletes a marker 30 days after its commit (hourly pass); backup retention is operator-controlled |
 | Session metadata | User, session registry handle, user-agent label (up to 200 characters), expiry and last-seen time | Kit session registry and application session store in SQLite | 14-day idle expiry and 90-day absolute expiry; no concurrent-session cap or product session list; an Owner or Admin can sign a member they manage out everywhere from Team & access |
 | Device preference | Theme, zoom and similar settings | Browser `localStorage` | Device-local and outside company export |
 
@@ -60,7 +60,7 @@ proxy or application; operators should prevent SMTP and mailbox logs from retain
 | View as member context | Package-owned revision and random nonce | Identity-wide context checked on covered mutations, including idle-mode writes | Idle control rows remain to reject stale contexts; active modes expire after 15 minutes |
 | Account-operation payload | Package-owned SHA-256 over plain-JSON company and payload; command/idempotency UUIDs scoped per operation and actor | Payload hash and operation context | Replay/identity handles only; raw credentials are not stored as operation results |
 | Import impact fingerprint | SHA-256 of canonical full export rows | Current company data fingerprint | Compares previewed content with current rows; stale-preview rejection separately compares the planning revision and requires a new preview |
-| Record identifiers | CSPRNG UUIDs | Identifier, not a secret | Used for users, restoration groups and account operation records |
+| Record identifiers | CSPRNG UUIDs | Identifier, not a secret | Used for users and account operation records |
 | Encryption configuration | AdonisJS AES-256-GCM encryptor declaration | `APP_KEY` | The application configures the key, but this inventory does not establish which stored application data uses the encryptor; the session cookie flags are configured separately |
 | Account Kit limiter | HMAC-keyed limiter with `APP_KEY` | `APP_KEY` | Keeps rate-limit keys scoped to the application secret |
 | Internal proxy-to-API transport | HTTP on a private hop in the current repository | Loopback for a same-machine proxy, a private network for a separate proxy trusted by address, or the private network for Compose | Restrict the API listener to the trusted proxy; the hop is unencrypted, so a separate proxy needs a private network. The archive-era per-install TLS identity is historical deployment evidence. |
@@ -69,8 +69,7 @@ proxy or application; operators should prevent SMTP and mailbox logs from retain
 Runtime `node:crypto` importers are accounted for here: `apps/backend/app/models/user.ts` creates
 UUID identifiers; `account_operation_service.ts` creates command ids; `@kevinjohn/adonisjs-request-deduplication` owns payload hashes and receipts;
 `@kevinjohn/adonisjs-confirm-action-with-password` creates 128-bit random confirmation ids and intent hashes; `auth/request_limit.ts` hashes client
-IP and user-identifier limiter keys; `company_import_service.ts` hashes import snapshots; and
-`planning/restoration_service.ts` creates restoration-group UUIDs. The browser uses Web Crypto
+IP and user-identifier limiter keys; and `company_import_service.ts` hashes import snapshots. The browser uses Web Crypto
 for UUIDs and a command digest. Build scripts use SHA-256 for file integrity; end-to-end test
 tooling uses UUIDs. These are identifiers or integrity/limiter hashes, not password or bearer-token
 storage.

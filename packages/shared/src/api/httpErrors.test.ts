@@ -14,23 +14,8 @@ describe('HTTP error body boundary', () => {
       )
     ).toEqual({ code: 'E_ADMISSION_REQUIRED', message: 'Waiting', decision, committed: true })
     expect(
-      readHttpError(
-        body({ code: 2, message: 1, decision: [], committed: 'true', restorableItemCount: -1 }),
-        'Fallback'
-      )
+      readHttpError(body({ code: 2, message: 1, decision: [], committed: 'true' }), 'Fallback')
     ).toEqual({ message: 'Fallback' })
-  })
-  it('narrows safe restoration counts and rejects fractional, infinite and string counts', () => {
-    for (const count of [0, 3]) {
-      expect(
-        readHttpError(body({ restorableItemCount: count }), 'Fallback').restorableItemCount
-      ).toBe(count)
-    }
-    for (const count of [-1, 0.5, Infinity, '3', Number.MAX_SAFE_INTEGER + 1]) {
-      expect(
-        readHttpError(body({ restorableItemCount: count }), 'Fallback').restorableItemCount
-      ).toBeUndefined()
-    }
   })
   it('reads the first entry of a validation answer', () => {
     const validation = {

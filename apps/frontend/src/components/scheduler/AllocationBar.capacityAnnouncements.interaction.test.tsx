@@ -101,11 +101,10 @@ describe('AllocationBar capacity announcement interactions', () => {
       await settlePlanning()
       const transport = getPlanningTransportHandle()
       const execute = transport.execute.bind(transport)
-      // Omit receipt history once to exercise the fallback read path when that read fails.
+      // Advance receipt revision beyond contiguous once to exercise the fallback read path when that read fails.
       vi.spyOn(transport, 'execute').mockImplementationOnce(async (...args) => {
         const receipt = await execute(...args)
-        delete receipt.history
-        return receipt
+        return { ...receipt, revision: receipt.revision + 1 }
       })
       vi.spyOn(transport, 'read').mockRejectedValueOnce(new TypeError('read unavailable'))
       render(

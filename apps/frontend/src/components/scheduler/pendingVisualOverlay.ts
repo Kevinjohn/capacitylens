@@ -134,7 +134,7 @@ export function applyPendingVisualOverlay(
   phase: PlanningPhase,
   companyId: ID
 ): ScheduledAllocation[] {
-  if (phase.kind !== 'writing' || phase.write.kind !== 'new') return allocations
+  if (phase.kind !== 'writing') return allocations
   const { intent } = phase.write.execution
   // Every other operation leaves the allocation bars as confirmed.
   if (intent.operation === 'allocation.update') return buildUpdated(allocations, intent)

@@ -28,7 +28,6 @@ function snapshot(name: string, revision = 1): FullPlanningSnapshot {
       clients: [makeClient({ companyId: 'wayne', name })],
     }),
     today: '2026-06-03',
-    history: { canUndo: true, canRedo: false },
   }
 }
 
@@ -40,7 +39,7 @@ async function setup() {
     readMasqueradeToken: getMasqueradeToken,
     getState: store.getState,
     setState: store.setState,
-    transport: { read, execute, undo: vi.fn(), redo: vi.fn() },
+    transport: { read, execute },
   })
   cache.setContext(context)
   await cache.refresh()
@@ -74,16 +73,13 @@ describe('planning request access boundaries', () => {
   })
 
   for (const stage of ['read', 'execute'] as const) {
-    it(`clears rows, history and pending state atomically after ${stage} reports 401`, async () => {
+    it(`clears rows and pending state atomically after ${stage} reports 401`, async () => {
       const fixture = await setup()
       const publications: boolean[] = []
       fixture.store.subscribe((state) => {
         if (state.planning.context !== null) return
         publications.push(
-          state.data.clients.length === 0 &&
-            !state.planning.history.canUndo &&
-            !state.planning.history.canRedo &&
-            state.planning.phase.kind !== 'writing'
+          state.data.clients.length === 0 && state.planning.phase.kind !== 'writing'
         )
       })
       rejectStage(fixture, stage, new PlanningCacheError('Access ended', undefined, 401))
@@ -93,17 +89,15 @@ describe('planning request access boundaries', () => {
       expect(publications).toEqual([true])
     })
 
-    // Every 403 keeps data and history and shows the refusal; nothing finer.
+    // Every 403 keeps data and shows the refusal; nothing finer.
     for (const code of ['E_AUTHORIZATION_DENIED', 'E_ACCOUNT_MEMBERSHIP_LOST']) {
-      it(`keeps readable rows and history and shows the refusal after ${stage} reports 403/${code}`, async () => {
+      it(`keeps readable rows and shows the refusal after ${stage} reports 403/${code}`, async () => {
         const fixture = await setup()
-        const history = fixture.store.getState().planning.history
         rejectStage(fixture, stage, new PlanningCacheError('Action refused', code, 403))
         await startRequest(fixture, stage).catch((error: unknown) => error)
         const state = fixture.store.getState()
         expect(state.planning.context).toEqual(context)
         expect(state.data.clients[0]?.name).toBe('Wayne Enterprises')
-        expect(state.planning.history).toEqual(history)
         expect(readPlanningError(state.planning.phase)).toMatchObject({ code, status: 403 })
       })
     }
@@ -146,12 +140,10 @@ describe('planning request access boundaries', () => {
       status: 'committed',
       mutationId: execution?.mutationId ?? 'missing',
       revision: 2,
-      restoration: { consumedGroupId: null, replacementGroupId: null },
       changes: { upserts: [], removed: [] },
     })
     await oldRequest
     expect(fixture.store.getState().data.clients[0]?.name).toBe('Gotham')
-    expect(fixture.store.getState().planning.history).toEqual({ canUndo: false, canRedo: false })
     expect(fixture.store.getState().planning.phase.kind).not.toBe('writing')
     await expect(fixture.cache.execute(draft, update)).rejects.toThrow(/context/i)
   })

@@ -16,8 +16,6 @@ export const PRODUCT_ERROR_CODES = [
   'E_STALE_REVISION',
   'E_MUTATION_ID_REUSED',
   'E_NO_CHANGE',
-  'E_RESTORATION_CONFIRMATION_REQUIRED',
-  'E_RESTORATION_CONFIRMATION_STALE',
   'E_PLANNING_CONFLICT',
   'E_SIGN_IN_REQUIRED',
   'E_PASSWORD_CONFIRMATION_DENIED',
@@ -81,7 +79,6 @@ export interface HttpErrorEntry {
   message: string
   decision?: object
   committed?: boolean
-  restorableItemCount?: number
 }
 
 /** Every API error response body, whatever answered it. */
@@ -94,18 +91,11 @@ export type ProductHttpErrorEntry =
   | {
       code: Exclude<
         ProductErrorCode,
-        | 'E_RESTORATION_CONFIRMATION_REQUIRED'
-        | 'E_RESTORATION_CONFIRMATION_STALE'
         | 'E_VERIFICATION_COMMITTED'
         | 'E_CREDENTIAL_UPDATE_COMMITTED'
         | 'E_ACCOUNT_DELETION_COMMITTED'
       >
       message: string
-    }
-  | {
-      code: 'E_RESTORATION_CONFIRMATION_REQUIRED' | 'E_RESTORATION_CONFIRMATION_STALE'
-      message: string
-      restorableItemCount: number
     }
   | {
       code:
@@ -151,10 +141,5 @@ export function readHttpError(value: unknown, fallback: string): HttpErrorReadin
     ...(typeof entry.code === 'string' ? { code: entry.code } : {}),
     ...(isRecord(entry.decision) ? { decision: entry.decision } : {}),
     ...(typeof entry.committed === 'boolean' ? { committed: entry.committed } : {}),
-    ...(typeof entry.restorableItemCount === 'number' &&
-    Number.isSafeInteger(entry.restorableItemCount) &&
-    entry.restorableItemCount >= 0
-      ? { restorableItemCount: entry.restorableItemCount }
-      : {}),
   }
 }

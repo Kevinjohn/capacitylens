@@ -10,7 +10,6 @@ import type {
   PlanningCacheMetadata,
   PlanningCacheOptions,
   PlanningDraft,
-  PlanningHistory,
   PlanningPendingMutation,
   PlanningPhase,
   PlanningSnapshot,
@@ -18,15 +17,9 @@ import type {
 } from './planningCacheTypes'
 import { buildAccessKey, canWritePlanning } from './planningAccess'
 import { getErrorDetails, isStaleRevisionRefusal, PlanningCacheError } from './planningErrors'
-import { isPlanningHistoryReady, isPlanningReadyForChange } from './planningReadiness'
+import { isPlanningReadyForChange } from './planningReadiness'
 import { isSnapshotForCompany, isValidReceipt, isValidSnapshot } from './planningReceipts'
 import { applyReceiptChanges } from './planningReceiptChanges'
-
-// A declined restoration confirmation; distinct from any reply the transport can return.
-const DECLINED = Symbol('declined')
-
-/** Neither direction is available: the state before a read reports the page's history. */
-const buildEmptyHistory = (): PlanningHistory => ({ canUndo: false, canRedo: false })
 
 function cloneImmutable<T>(value: T): T {
   const cloned = structuredClone(value)
@@ -39,10 +32,11 @@ function cloneImmutable<T>(value: T): T {
   return cloned
 }
 
-/** A new change carries its intent; an undo or redo names only the page's server-held history. */
-type AttemptRequest =
-  | { kind: 'new'; intent: PlanningIntent; expectedUpdatedAt?: string; endsHistory: boolean }
-  | { kind: 'undo' | 'redo' }
+type AttemptRequest = {
+  kind: 'new'
+  intent: PlanningIntent
+  expectedUpdatedAt?: string
+}
 
 /** The last write a new or accepted read still reports: a refusal ends when the next read starts. */
 function keptLastWrite(phase: PlanningPhase): PlanningWriteResult | null {
@@ -59,7 +53,6 @@ const initialMetadata = (context: PlanningSessionScope | null = null): PlanningC
   orientationDismissed: null,
   exampleDataAvailable: null,
   phase: context ? { kind: 'loading', lastWrite: null } : { kind: 'idle' },
-  history: buildEmptyHistory(),
 })
 
 function hasUserContent(data: AppData): boolean {
@@ -98,17 +91,12 @@ function isScopeLoss(error: unknown): boolean {
 }
 
 /**
- * Owns one client's planning request ordering and the page's history id. The server holds the
- * history itself; the id lives only in memory, so a reload starts a new, empty history.
+ * Owns one client's planning request ordering and canonical cache synchronization.
  */
 export function createPlanningCache(options: PlanningCacheOptions) {
   const { transport } = options
   const store: PlanningCacheStore = { getState: options.getState, setState: options.setState }
   const createMutationId = options.createMutationId ?? (() => crypto.randomUUID())
-  // Mints the page's in-memory history id. Replacing the id ends the page's history: the server
-  // never reports another id's steps.
-  const createHistoryId = () => crypto.randomUUID()
-  let historyId = createHistoryId()
   const withMasqueradeToken = (context: PlanningSessionScope): PlanningSessionScope =>
     context.masqueradeToken === undefined
       ? Object.freeze({ ...context, masqueradeToken: options.readMasqueradeToken() })
@@ -171,7 +159,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     generation += 1
     readSequence += 1
     attempt = null
-    historyId = createHistoryId()
     abortAll()
     store.setState(() => ({
       data: createEmptyAppData(),
@@ -211,7 +198,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       generation += 1
       readSequence += 1
       attempt = null
-      historyId = createHistoryId()
       abortAll()
       todayReadAt = older ? null : Date.now()
       store.setState(() => ({
@@ -253,10 +239,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
             revision: commitment.revision,
           }
         : null
-    // A read reports the page's undo and redo availability; none reported is none.
-    const history = snapshot.history
-      ? { canUndo: snapshot.history.canUndo, canRedo: snapshot.history.canRedo }
-      : buildEmptyHistory()
     if (acknowledged) attempt = null
     todayReadAt = Date.now()
     const phaseAfterRead = (phase: PlanningPhase): PlanningPhase => {
@@ -274,7 +256,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         revision: snapshot.revision,
         today: snapshot.today,
         phase: phaseAfterRead(state.planning.phase),
-        history,
         ...(snapshot.content !== 'unchanged' && snapshot.gettingStarted !== undefined
           ? { gettingStarted: snapshot.gettingStarted }
           : snapshot.content === 'unchanged' &&
@@ -342,7 +323,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     }
     try {
       const snapshot = await transport.read(withMasqueradeToken(context), controller.signal, {
-        historyId,
         ...(full || revision === null ? {} : { ifRevision: revision }),
       })
       if (!isCurrent(capturedGeneration, context)) return false
@@ -433,27 +413,17 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     draft: PlanningDraft,
     request: AttemptRequest
   ): NonNullable<typeof attempt> {
-    const identity = {
-      mutationId: createMutationId(),
-      baseRevision: draft.baseRevision,
-      historyId,
+    const pending: PlanningPendingMutation = {
+      kind: 'new',
+      execution: cloneImmutable({
+        mutationId: createMutationId(),
+        baseRevision: draft.baseRevision,
+        intent: request.intent,
+        ...(request.expectedUpdatedAt === undefined
+          ? {}
+          : { expectedUpdatedAt: request.expectedUpdatedAt }),
+      }),
     }
-    const pending: PlanningPendingMutation =
-      request.kind === 'new'
-        ? {
-            kind: 'new',
-            execution: cloneImmutable({
-              mutationId: identity.mutationId,
-              baseRevision: identity.baseRevision,
-              // A write that names no history ends the company's history on the server.
-              ...(request.endsHistory ? {} : { historyId }),
-              intent: request.intent,
-              ...(request.expectedUpdatedAt === undefined
-                ? {}
-                : { expectedUpdatedAt: request.expectedUpdatedAt }),
-            }),
-          }
-        : { kind: request.kind, execution: cloneImmutable(identity) }
     const owner = { pending, draft }
     attempt = owner
     store.setState((current) => ({
@@ -463,58 +433,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       },
     }))
     return owner
-  }
-
-  /** Sends the attempt, asking once to confirm restoration cleanup when the server requires it of
-   * a new change. Returns DECLINED when the person declines, after restoring the planning state
-   * from before. An undo or redo is never asked to confirm. */
-  async function send(
-    owner: NonNullable<typeof attempt>,
-    before: PlanningCacheMetadata,
-    controller: AbortController
-  ): Promise<PlanningMutationSuccess | typeof DECLINED> {
-    const { pending, draft } = owner
-    if (pending.kind !== 'new') {
-      return transport[pending.kind](draft.requestContext, pending.execution, controller.signal)
-    }
-    try {
-      return await transport.execute(draft.requestContext, pending.execution, controller.signal)
-    } catch (error) {
-      if (
-        !(error instanceof PlanningCacheError) ||
-        error.code !== 'E_RESTORATION_CONFIRMATION_REQUIRED' ||
-        !Number.isSafeInteger(error.restorableItemCount) ||
-        error.restorableItemCount === undefined ||
-        error.restorableItemCount <= 0 ||
-        !options.confirmRestorationCleanup
-      ) {
-        throw error
-      }
-      if (!isAttemptOwner(owner) || controller.signal.aborted) throw error
-      const accepted = await options.confirmRestorationCleanup(
-        error.restorableItemCount,
-        controller.signal
-      )
-      controller.signal.throwIfAborted()
-      if (!isAttemptOwner(owner)) {
-        throw new PlanningCacheError('Planning context changed before confirmation.')
-      }
-      if (!accepted) {
-        attempt = null
-        store.setState((current) => ({
-          planning:
-            current.planning.revision === before.revision
-              ? before
-              : { ...current.planning, phase: { kind: 'ready', lastWrite: null } },
-        }))
-        return DECLINED
-      }
-      pending.execution = cloneImmutable({
-        ...pending.execution,
-        confirmedRestorationCount: error.restorableItemCount,
-      })
-      return transport.execute(draft.requestContext, pending.execution, controller.signal)
-    }
   }
 
   async function acceptReceipt(
@@ -534,22 +452,17 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         true
       )
     }
-    // A contiguous receipt that carries the page's updated history finalizes the write without an
-    // extra read, unless the server's `today`, which only reads report, may have moved: company
-    // settings changed (their timezone) or the company's date passed midnight since the last read.
-    // Abort any in-flight read so it cannot land after the revision advances.
+    // A contiguous receipt finalizes the write without an extra read, unless the server's `today`,
+    // which only reads report, may have moved: company settings changed (their timezone) or the
+    // company's date passed midnight since the last read. Abort any in-flight read so it cannot
+    // land after the revision advances.
     const updatesCompany = receipt.changes.upserts.some((upsert) => upsert.entity === 'companies')
     if (
       isCurrent(draft.generation, draft.context) &&
       store.getState().planning.revision === receipt.revision - 1 &&
-      receipt.history !== undefined &&
       !updatesCompany &&
       isTodayCurrent(store.getState())
     ) {
-      const nextHistory: PlanningHistory = {
-        canUndo: receipt.history.canUndo,
-        canRedo: receipt.history.canRedo,
-      }
       readSequence += 1
       latestRead = null
       readController?.abort()
@@ -562,7 +475,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           planning: {
             ...state.planning,
             revision: receipt.revision,
-            history: nextHistory,
             phase: {
               kind: 'ready',
               lastWrite: {
@@ -589,7 +501,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     }
     acknowledge(owner, receipt.revision)
     // The receipt's rows apply only on top of the revision it was written against; otherwise the
-    // read below differs in revision and returns the full data.
+    // read below differs in revision and returns the full data (picking up concurrent edits).
     if (
       isCurrent(draft.generation, draft.context) &&
       store.getState().planning.revision === receipt.revision - 1
@@ -616,7 +528,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         }
       })
     }
-    // Fall back to a read when the receipt omitted history or landed on a non-contiguous revision.
+    // Fall back to a read when the receipt landed on a non-contiguous revision or needs fresh `today`.
     await refresh()
     return isCurrent(draft.generation, draft.context) ? receipt : null
   }
@@ -644,13 +556,11 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   }
 
   /**
-   * A write whose reply was lost may or may not have committed. Show the server's state, clear undo
-   * history and keep an `unconfirmed` last write so the person checks their change; never resend it.
-   * A new history id is how the history clears: the server reports nothing for it yet.
+   * A write whose reply was lost may or may not have committed. Show the server's state and keep
+   * an `unconfirmed` last write so the person checks their change; never resend it.
    */
   async function settleUnconfirmed(owner: NonNullable<typeof attempt>): Promise<void> {
     attempt = null
-    historyId = createHistoryId()
     store.setState((current) => ({
       planning: {
         ...current.planning,
@@ -658,7 +568,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           kind: 'loading',
           lastWrite: { kind: 'unconfirmed', mutationId: owner.pending.execution.mutationId },
         },
-        history: buildEmptyHistory(),
       },
     }))
     await refresh()
@@ -695,8 +604,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     ) {
       if (isAttemptOwner(owner)) {
         markRefused(owner, error, details.code)
-        // A refused undo or redo ends the page's history on the server; the read shows that.
-        if (owner.pending.kind !== 'new') await refresh()
       }
       throw new PlanningCacheError(details.message, details.code, details.status)
     }
@@ -709,12 +616,14 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     request: AttemptRequest
   ): Promise<PlanningMutationSuccess | null> {
     assertCanPerform(draft)
-    const before = store.getState().planning
     const owner = startAttempt(draft, request)
     const controller = requestController()
     try {
-      const receipt = await send(owner, before, controller)
-      if (receipt === DECLINED) return null
+      const receipt = await transport.execute(
+        draft.requestContext,
+        owner.pending.execution,
+        controller.signal
+      )
       return await acceptReceipt(owner, receipt)
     } catch (error) {
       return await settleFailure(owner, error)
@@ -723,46 +632,17 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     }
   }
 
-  /** Returns no receipt after context invalidation or a declined cleanup confirmation. An edit
-   * form passes its row's opening `updatedAt`; Undo and Redo never send one. A change that ends the
-   * history is sent without the page's history id, so it is not offered for undo. */
+  /** Returns no receipt after context invalidation. An edit form passes its row's opening `updatedAt`. */
   async function execute(
     draft: PlanningDraft,
     intent: PlanningIntent,
-    expectedUpdatedAt?: string,
-    endsHistory = false
+    expectedUpdatedAt?: string
   ): Promise<PlanningMutationSuccess | null> {
     return perform(draft, {
       kind: 'new',
       intent: cloneImmutable(intent),
-      endsHistory,
       ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
     })
-  }
-
-  /** Asks the server to take one step through the page's history, when it reported one. */
-  async function step(kind: 'undo' | 'redo'): Promise<boolean> {
-    const state = store.getState()
-    if (
-      !state.planning.context ||
-      state.planning.revision === null ||
-      !isPlanningHistoryReady(state.planning, kind)
-    ) {
-      return false
-    }
-    const context = Object.freeze({ ...state.planning.context })
-    const requestContext = Object.freeze({
-      ...context,
-      masqueradeToken: options.readMasqueradeToken(),
-    })
-    const draft: PlanningDraft = Object.freeze({
-      baseRevision: state.planning.revision,
-      context,
-      requestContext,
-      generation,
-    })
-    await perform(draft, { kind })
-    return isCurrent(draft.generation, draft.context)
   }
 
   return {
@@ -770,7 +650,5 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     refresh,
     begin,
     execute,
-    undo: () => step('undo'),
-    redo: () => step('redo'),
   }
 }

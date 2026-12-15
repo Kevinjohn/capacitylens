@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanningCacheMetadata } from './planningCacheTypes'
-import { isPlanningHistoryReady, isPlanningReadyForChange } from './planningReadiness'
+import { isPlanningReadyForChange } from './planningReadiness'
 import { makePlanningAccess } from '@/test/planning/planningAccessFixtures'
 
 const ready: PlanningCacheMetadata = {
@@ -9,7 +9,6 @@ const ready: PlanningCacheMetadata = {
   revision: 4,
   today: '2026-06-03',
   phase: { kind: 'ready', lastWrite: null },
-  history: { canUndo: true, canRedo: false },
 }
 
 describe('planning readiness', () => {
@@ -48,20 +47,6 @@ describe('planning readiness', () => {
           readError: null,
         },
       })
-    ).toBe(false)
-  })
-
-  it('admits undo and redo only in the direction the server reported, when a change could start', () => {
-    expect(isPlanningHistoryReady(ready, 'undo')).toBe(true)
-    expect(isPlanningHistoryReady(ready, 'redo')).toBe(false)
-    expect(
-      isPlanningHistoryReady({ ...ready, history: { canUndo: false, canRedo: true } }, 'redo')
-    ).toBe(true)
-    expect(
-      isPlanningHistoryReady({ ...ready, access: makePlanningAccess({ canWrite: false }) }, 'undo')
-    ).toBe(false)
-    expect(
-      isPlanningHistoryReady({ ...ready, phase: { kind: 'loading', lastWrite: null } }, 'undo')
     ).toBe(false)
   })
 })

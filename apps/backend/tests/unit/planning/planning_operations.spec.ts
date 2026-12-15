@@ -423,56 +423,24 @@ test.group('planning operation contracts', () => {
         },
       },
     })
-    const undo = await validateMutation({
+    const remove = await validateMutation({
       mutationId: 'f0b7fcba-0566-4170-b018-c300c10e3ea1',
       baseRevision: 11,
       intent: { operation: 'allocation.delete', id: otherUuid },
     })
-    const redo = await validateMutation({
-      mutationId: '97710863-4328-4a8f-b2b1-dae930003cdb',
-      baseRevision: 12,
-      intent: { operation: 'planning.restoreGroup', restorationGroupId: uuid },
-    })
-    const undoAgain = await validateMutation({
-      mutationId: 'afc8a820-43fd-4a84-b98c-d42a8a46eb41',
-      baseRevision: 13,
-      intent: { operation: 'allocation.delete', id: otherUuid },
-    })
 
-    assert.equal(
-      new Set([create.mutationId, undo.mutationId, redo.mutationId, undoAgain.mutationId]).size,
-      4
-    )
-    assert.deepEqual(
-      [create.baseRevision, undo.baseRevision, redo.baseRevision, undoAgain.baseRevision],
-      [10, 11, 12, 13]
-    )
+    assert.equal(new Set([create.mutationId, remove.mutationId]).size, 2)
+    assert.deepEqual([create.baseRevision, remove.baseRevision], [10, 11])
   })
 
-  test('types delete-created restore handles', ({ assert }) => {
-    const deletion: PlanningMutationSuccess = {
+  test('types committed mutation receipts', ({ assert }) => {
+    const committed: PlanningMutationSuccess = {
       status: 'committed',
       mutationId: uuid,
       revision: 18,
-      restoration: { consumedGroupId: null, replacementGroupId: otherUuid },
       changes: { upserts: [], removed: [] },
-      history: { canUndo: true, canRedo: false },
     }
-    const restoration: PlanningMutationSuccess = {
-      ...deletion,
-      mutationId: otherUuid,
-      revision: 19,
-      restoration: { consumedGroupId: otherUuid, replacementGroupId: null },
-    }
-
-    assert.deepEqual(deletion.restoration, {
-      consumedGroupId: null,
-      replacementGroupId: otherUuid,
-    })
-    assert.deepEqual(restoration.restoration, {
-      consumedGroupId: otherUuid,
-      replacementGroupId: null,
-    })
+    assert.equal(committed.revision, 18)
   })
 
   test('a delete group holds at most one repeat series', async ({ assert }) => {

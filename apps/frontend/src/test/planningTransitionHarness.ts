@@ -11,7 +11,6 @@ import type {
   PlanningTransport,
 } from '@/data/planning/planningCacheTypes'
 import { makeReceipt } from '@/test/planning/makeReceipt'
-import { createServerHistoryModel } from '@/test/planning/serverHistoryModel'
 import { makePlanningAccess } from '@/test/planning/planningAccessFixtures'
 
 export { makeReceipt }
@@ -25,11 +24,7 @@ export const update: PlanningIntent = {
   changes: { startDate: '2026-10-21' },
 }
 
-export function snapshot(
-  revision: number,
-  clientName = 'Wayne Enterprises',
-  history = { canUndo: false, canRedo: false }
-): FullPlanningSnapshot {
+export function snapshot(revision: number, clientName = 'Wayne Enterprises'): FullPlanningSnapshot {
   return {
     revision,
     access: makePlanningAccess(),
@@ -38,62 +33,35 @@ export function snapshot(
       clients: [makeClient({ id: 'client-1', companyId: 'wayne', name: clientName })],
     }),
     today: '2026-06-03',
-    history,
   }
 }
 
-export type Options = Pick<PlanningCacheOptions, 'onAuthLoss' | 'confirmRestorationCleanup'>
+export type Options = Pick<PlanningCacheOptions, 'onAuthLoss'>
 
 export function setup(options: Options = {}) {
   const store = createStore<PlanningCacheState>(() => createPlanningCacheState())
-  const server = { revision: 1, history: createServerHistoryModel() }
-  const read = vi.fn<PlanningTransport['read']>(async (_context, _signal, request) =>
-    snapshot(server.revision, undefined, server.history.report(request?.historyId, server.revision))
-  )
+  const server = { revision: 1 }
+  const read = vi.fn<PlanningTransport['read']>(async () => snapshot(server.revision))
   const execute = vi.fn<PlanningTransport['execute']>(async (_context, execution) => {
-    server.revision = execution.baseRevision + 1
-    server.history.committed(execution.historyId, execution.baseRevision, server.revision)
+    server.revision = (execution.baseRevision ?? server.revision) + 1
     return makeReceipt(execution.mutationId, server.revision)
   })
-  const stepper = (kind: 'undo' | 'redo') =>
-    vi.fn<PlanningTransport['undo']>(async (_context, step) => {
-      if (step.baseRevision !== server.revision) {
-        throw Object.assign(new Error('The planning data changed.'), {
-          code: 'E_STALE_REVISION',
-          status: 409,
-        })
-      }
-      server.history.step(kind, step.historyId, server.revision, server.revision + 1)
-      server.revision += 1
-      return makeReceipt(step.mutationId, server.revision)
-    })
-  const undo = stepper('undo')
-  const redo = stepper('redo')
   let id = 0
   const cache = createPlanningCache({
     readMasqueradeToken: getMasqueradeToken,
     getState: store.getState,
     setState: store.setState,
-    transport: { read, execute, undo, redo },
+    transport: { read, execute },
     createMutationId: () => `mutation-${++id}`,
     ...options,
   })
   const state = () => store.getState()
-  return { store, state, server, read, execute, undo, redo, cache }
+  return { store, state, server, read, execute, cache }
 }
 
 export async function ready(options: Options = {}) {
   const h = setup(options)
   h.cache.setContext(context)
   await expect(h.cache.refresh()).resolves.toBe(true)
-  return h
-}
-
-/** Ready at revision 2 with one change the server reports as undoable. */
-export async function readyWithHistory(options: Options = {}) {
-  const h = await ready(options)
-  await h.cache.execute(h.cache.begin(), update)
-  expect(h.state().planning.history).toEqual({ canUndo: true, canRedo: false })
-  expect(h.state().planning.revision).toBe(2)
   return h
 }

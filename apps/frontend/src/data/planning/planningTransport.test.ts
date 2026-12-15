@@ -282,30 +282,6 @@ describe('generated planning transport', () => {
     expect(requests[0]?.headers.get('X-Masquerade-Context')).toBe('captured-context')
   })
 
-  it("names the page's history on a read and returns the availability the server reports", async () => {
-    const historyId = '4c0b5e0e-8f53-4d5b-9a4c-2f7f1e9d6a10'
-    const history = { canUndo: true, canRedo: false }
-    const { transport, requests } = harness({
-      companyId: 'wayne',
-      revision: 5,
-      access: {
-        actorId: 'bruce',
-        effectiveActorId: 'bruce',
-        role: 'owner',
-        canWrite: true,
-        canSeePrivateNames: true,
-        canSeeTimeOffNote: true,
-      },
-      data: createEmptyAppData(),
-      history,
-    })
-
-    const result = await transport.read(context, signal, { historyId })
-
-    expect(result.history).toEqual(history)
-    expect(new URL(requests[0]?.url ?? '').searchParams.get('historyId')).toBe(historyId)
-  })
-
   it('names the revision it holds and returns an unchanged read without rows', async () => {
     const { transport, requests } = harness({
       companyId: 'wayne',
@@ -351,31 +327,6 @@ describe('generated planning transport', () => {
 
     const result = await transport.read(context, signal, { ifRevision: 5 })
     expect(result.gettingStartedDismissed).toBeNull()
-  })
-
-  it.each(['undo', 'redo'] as const)(
-    "posts %s with only the step's identity, revision and history id",
-    async (kind) => {
-      const step = { mutationId, baseRevision: 5, historyId: id }
-      const receipt = { status: 'committed', mutationId, revision: 6, restoration: noRestoration }
-      const { transport, requests } = harness(receipt)
-
-      expect(await transport[kind](context, step, signal)).toEqual(receipt)
-
-      expect(requests).toHaveLength(1)
-      expect(requests[0]?.url).toBe(`http://planning.test/api/v1/companies/wayne/planning/${kind}`)
-      expect(requests[0]?.method).toBe('POST')
-      expect(requests[0]?.headers.get('X-Masquerade-Context')).toBe('captured-context')
-      expect(await requests[0]?.json()).toEqual(step)
-    }
-  )
-
-  it('surfaces a refused undo as a planning refusal', async () => {
-    const { transport } = harness({ errors: [{ message: 'There is nothing to undo.' }] }, 409)
-
-    await expect(
-      transport.undo(context, { mutationId, baseRevision: 5, historyId: id }, signal)
-    ).rejects.toMatchObject({ status: 409, message: 'There is nothing to undo.' })
   })
 
   it('surfaces a stale proof on a canonical read without replaying it', async () => {
@@ -459,36 +410,14 @@ describe('generated planning transport', () => {
       message: 'The allocation must start on a working day.',
     })
   })
-  it('narrows restoration metadata from generated HTTP errors', async () => {
-    const { transport } = harness(
-      {
-        errors: [
-          {
-            code: 'E_RESTORATION_CONFIRMATION_REQUIRED',
-            message: 'Confirm restoration',
-            restorableItemCount: 3,
-          },
-        ],
-      },
-      409
-    )
-    await expect(
-      transport.execute(context, execution({ operation: 'allocation.create', allocation }), signal)
-    ).rejects.toMatchObject({
-      status: 409,
-      code: 'E_RESTORATION_CONFIRMATION_REQUIRED',
-      restorableItemCount: 3,
-    })
-  })
   it('keeps unknown HTTP codes without granting them known product semantics', async () => {
     const { transport } = harness(
-      { errors: [{ code: 'FUTURE_CODE', message: 'New refusal', restorableItemCount: '3' }] },
+      { errors: [{ code: 'FUTURE_CODE', message: 'New refusal' }] },
       403
     )
     await expect(transport.read(context, signal)).rejects.toMatchObject({
       status: 403,
       code: 'FUTURE_CODE',
-      restorableItemCount: undefined,
     })
   })
 })

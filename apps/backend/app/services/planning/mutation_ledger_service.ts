@@ -13,7 +13,7 @@ export class MutationLedgerService {
     return Boolean(marker)
   }
 
-  /** Records a committed mutation, and the restoration group it created, under its identity. */
+  /** Records a committed mutation under its identity. */
   async recordCommittedMutation(
     trx: TransactionClientContract,
     marker: {
@@ -21,8 +21,6 @@ export class MutationLedgerService {
       mutationId: string
       actorId: string
       revision: number
-      restorationGroupId: string | null
-      originSessionId: number | null
     },
     now = new Date().toISOString()
   ) {

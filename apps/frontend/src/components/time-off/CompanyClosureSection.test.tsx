@@ -137,7 +137,7 @@ describe('CompanyClosureSection', () => {
     expect(screen.queryByTestId('company-closure-row')).not.toBeInTheDocument()
   })
 
-  it('confirms deletion and keeps the store mutation undoable', async () => {
+  it('confirms deletion and removes the closure', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const closure = await requireCreated(
       useStore.getState().addClosure({
@@ -150,14 +150,9 @@ describe('CompanyClosureSection', () => {
 
     await user.click(screen.getByRole('button', { name: /Delete Summer shutdown closure/ }))
     const dialog = screen.getByRole('alertdialog', { name: 'Delete closure?' })
-    queuePlanningPatch(() => ({ upserts: [], removed: [{ entity: 'closures', id: closure.id }] }), {
-      replacementGroupId: 'closure-restore-group',
-    })
+    queuePlanningPatch(() => ({ upserts: [], removed: [{ entity: 'closures', id: closure.id }] }))
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(useStore.getState().data.closures).toHaveLength(0)
-
-    await expect(useStore.getState().undoPlanning()).resolves.toBe(true)
-    expect(useStore.getState().data.closures).toHaveLength(1)
   })
 
   it('keeps closure mutation controls hidden for viewers', async () => {

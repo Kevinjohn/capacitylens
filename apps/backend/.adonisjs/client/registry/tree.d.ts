@@ -16,12 +16,6 @@ export interface ApiDefinition {
     planningMutations: {
       store: typeof routes['api.planning_mutations.store']
     }
-    planningUndo: {
-      store: typeof routes['api.planning_undo.store']
-    }
-    planningRedo: {
-      store: typeof routes['api.planning_redo.store']
-    }
     firstCompanySetup: {
       store: typeof routes['api.first_company_setup.store']
     }

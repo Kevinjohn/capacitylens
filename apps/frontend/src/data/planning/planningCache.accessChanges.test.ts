@@ -47,9 +47,9 @@ describe('planning cache', () => {
     })
   })
 
-  it('invalidates drafts and history when the canonical access projection changes', async () => {
+  it('invalidates drafts when the canonical access projection changes', async () => {
     const execute = vi.fn<PlanningTransport['execute']>((_context, execution) =>
-      Promise.resolve(makeReceipt(execution.mutationId, execution.baseRevision + 1))
+      Promise.resolve(makeReceipt(execution.mutationId, (execution.baseRevision ?? 0) + 1))
     )
     const h = createHarness({
       execute,
@@ -64,7 +64,6 @@ describe('planning cache', () => {
     })
     await h.cache.execute(h.cache.begin(), intent)
     const draft = h.cache.begin()
-    expect(h.state().planning.history.canUndo).toBe(true)
     await expect(
       h.readSnapshot({
         revision: 2,
@@ -73,7 +72,6 @@ describe('planning cache', () => {
         access: makePlanningAccess({ role: 'editor' }),
       })
     ).resolves.toBe(true)
-    expect(h.state().planning.history.canUndo).toBe(false)
     await expect(h.cache.execute(draft, intent)).rejects.toThrow()
     expect(execute).toHaveBeenCalledTimes(1)
   })
@@ -133,11 +131,11 @@ describe('planning cache', () => {
 })
 
 describe('canonical planning write permission', () => {
-  it('clears acknowledged history and invalidates drafts when the read becomes read-only', async () => {
+  it('invalidates drafts when the read becomes read-only', async () => {
     const execute = vi
       .fn<PlanningTransport['execute']>()
       .mockImplementation(async (_context, execution) =>
-        makeReceipt(execution.mutationId, execution.baseRevision + 1)
+        makeReceipt(execution.mutationId, (execution.baseRevision ?? 0) + 1)
       )
     const h = createHarness({
       execute,
@@ -151,7 +149,6 @@ describe('canonical planning write permission', () => {
       today: companyToday,
     })
     await h.cache.execute(h.cache.begin(), intent)
-    expect(h.state().planning.history.canUndo).toBe(true)
     const draft = h.cache.begin()
     await h.readSnapshot({
       revision: 1,
@@ -159,7 +156,6 @@ describe('canonical planning write permission', () => {
       data: makeCanonicalData(),
       today: companyToday,
     })
-    expect(h.state().planning.history.canUndo).toBe(false)
     expect(() => h.cache.begin()).toThrow(/read-only/)
     await expect(h.cache.execute(draft, intent)).rejects.toThrow()
     expect(execute).toHaveBeenCalledTimes(1)

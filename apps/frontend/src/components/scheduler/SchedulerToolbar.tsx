@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
 import { useCanEdit } from '@/auth/permissionContext'
-import { isPlanningHistoryReady } from '@/data/planning/planningReadiness'
-import { runHistoryStepWithNotice } from '@/store/planningHistoryNotice'
 import { hasActiveFilters, useStore } from '@/store/useStore'
 import { hasDisciplinesEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
@@ -9,16 +7,6 @@ import { SchedulerToolbarChrome, SchedulerToolbarFilters } from './SchedulerTool
 import { buildFilterOptions } from './toolbarFilterOptions'
 import { useToolbarSearch } from './useToolbarSearch'
 import { m } from '@/i18n'
-
-function useToolbarHistory() {
-  const undoPlanning = useStore((state) => state.undoPlanning)
-  const redoPlanning = useStore((state) => state.redoPlanning)
-  const canUndo = useStore((state) => isPlanningHistoryReady(state.planning, 'undo'))
-  const canRedo = useStore((state) => isPlanningHistoryReady(state.planning, 'redo'))
-  const undo = () => runHistoryStepWithNotice('undo', undoPlanning)
-  const redo = () => runHistoryStepWithNotice('redo', redoPlanning)
-  return { undo, redo, canUndo, canRedo }
-}
 
 /** Exposes date navigation, search, filters, and drawing controls. */
 export function SchedulerToolbar() {
@@ -29,7 +17,6 @@ export function SchedulerToolbar() {
   const goToToday = useStore((state) => state.goToToday)
   const drawMode = useStore((state) => state.ui.drawMode)
   const setDrawMode = useStore((state) => state.setDrawMode)
-  const history = useToolbarHistory()
   const filters = useStore((state) => state.ui.filters)
   const setFilters = useStore((state) => state.setFilters)
   const clearFilters = useStore((state) => state.clearFilters)
@@ -50,8 +37,6 @@ export function SchedulerToolbar() {
     setZoom,
     panDays,
     goToToday,
-    canEdit,
-    ...history,
     filtersOpen: search.filtersOpen,
     setFiltersOpen: search.setFiltersOpen,
     activeFilterLabel: activeFilterSummary.label,

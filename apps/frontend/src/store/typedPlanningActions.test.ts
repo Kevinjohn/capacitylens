@@ -75,7 +75,7 @@ describe('typed planning domain refusals', () => {
     expect(useStore.getState().data.companies[0]?.workingDays).toEqual(company.workingDays)
   })
 
-  it('restores the previous working week when the latest settings change is undone', async () => {
+  it('persists working week updates cleanly', async () => {
     const company = useStore.getState().data.companies[0]
     if (!company) throw new Error('Expected company fixture.')
     await useStore.getState().updateCompany(company.id, { workingDays: [1, 3, 5] })
@@ -83,10 +83,9 @@ describe('typed planning domain refusals', () => {
       useStore.getState().data.companies.find((row) => row.id === company.id)?.workingDays
     ).toEqual([1, 3, 5])
     await useStore.getState().updateCompany(company.id, { workingDays: [2, 4] })
-    await expect(useStore.getState().undoPlanning()).resolves.toBe(true)
     expect(
       useStore.getState().data.companies.find((row) => row.id === company.id)?.workingDays
-    ).toEqual([1, 3, 5])
+    ).toEqual([2, 4])
   })
 
   it('surfaces a server refusal for project attribution on an internal activity', async () => {
@@ -123,7 +122,7 @@ describe('typed planning domain refusals', () => {
       fields: { kind: 'placeholder', engagement: 'supplementary' },
     })
     const placeholder = await requireCreated(useStore.getState().addResource(draft))
-    const historyBefore = useStore.getState().planning.history
+    const revisionBefore = useStore.getState().planning.revision
     refuseNextPlanningMutation()
     await expect(
       useStore.getState().updateResource(placeholder.id, { engagement: 'supplementary' })
@@ -137,7 +136,7 @@ describe('typed planning domain refusals', () => {
     await expect(
       useStore.getState().updateResource(placeholder.id, { workingDays: [0, 6], halfDays: [6] })
     ).rejects.toMatchObject({ status: 422 })
-    expect(useStore.getState().planning.history).toEqual(historyBefore)
+    expect(useStore.getState().planning.revision).toEqual(revisionBefore)
     expect(
       useStore.getState().data.resources.find((row) => row.id === placeholder.id)
     ).toMatchObject({

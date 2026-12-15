@@ -87,8 +87,6 @@ test.group('account gate', (group) => {
       'GET,HEAD /api/v1/companies/:companyId/planning': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/planning/archive': 'admitted',
       'POST /api/v1/companies/:companyId/planning/mutations': 'admitted',
-      'POST /api/v1/companies/:companyId/planning/redo': 'admitted',
-      'POST /api/v1/companies/:companyId/planning/undo': 'admitted',
       'POST /api/v1/companies/:companyId/resources/:id/anonymisation': 'admitted',
       'GET,HEAD /api/v1/diagnostics': 'admitted',
       'POST /api/v1/installation/company': 'admitted',

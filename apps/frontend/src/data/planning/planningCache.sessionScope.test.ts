@@ -85,7 +85,6 @@ describe('planning cache', () => {
     await readPromise
     expect(h.state().data).toEqual(createEmptyAppData())
     expect(h.state().planning.revision).toBeNull()
-    expect(h.state().planning.history.canUndo).toBe(false)
   })
 
   it('ignores an old success after switching away and back to an otherwise identical context', async () => {
@@ -122,7 +121,6 @@ describe('planning cache', () => {
     await write
     expect(h.state().planning.revision).toBe(7)
     expect(h.state().planning.phase).toEqual({ kind: 'ready', lastWrite: null })
-    expect(h.state().planning.history.canUndo).toBe(false)
   })
 
   it('copies client context so caller mutation cannot rebind the active company', () => {
@@ -138,57 +136,50 @@ describe('planning cache', () => {
 })
 
 describe('planning receipt completion context', () => {
-  for (const action of ['execute', 'undo', 'redo'] as const) {
-    it.each(['sign-out', 'company switch', 'access change'] as const)(
-      `suppresses ${action} completion after %s during the acknowledged read`,
-      async (change) => {
-        const execute = vi.fn<PlanningTransport['execute']>((_context, execution) =>
-          Promise.resolve(makeReceipt(execution.mutationId, execution.baseRevision + 1))
-        )
-        const read = vi.fn<PlanningTransport['read']>()
-        const h = createHarness({ execute, read })
-        h.cache.setContext(context)
-        await h.readSnapshot({
-          revision: 1,
-          data: makeCanonicalData(),
-          today: companyToday,
-          access: makePlanningAccess(),
+  it.each(['sign-out', 'company switch', 'access change'] as const)(
+    'suppresses execute completion after %s during the acknowledged read',
+    async (change) => {
+      // Return a non-contiguous revision so the cache performs a canonical follow-up read.
+      const execute = vi.fn<PlanningTransport['execute']>((_context, execution) =>
+        Promise.resolve(makeReceipt(execution.mutationId, (execution.baseRevision ?? 0) + 2))
+      )
+      const read = vi.fn<PlanningTransport['read']>()
+      const h = createHarness({ execute, read })
+      h.cache.setContext(context)
+      await h.readSnapshot({
+        revision: 1,
+        data: makeCanonicalData(),
+        today: companyToday,
+        access: makePlanningAccess(),
+      })
+      const revision = 3
+      const delayed = createDeferred<PlanningSnapshot>()
+      read.mockImplementationOnce(() => delayed.promise)
+      const completion = h.cache.execute(h.cache.begin(), intent)
+      await vi.waitFor(() =>
+        expect(h.state().planning.phase).toMatchObject({
+          kind: 'writing',
+          write: { commitment: { revision } },
         })
-        await h.cache.execute(h.cache.begin(), intent)
-        if (action === 'redo') await h.cache.undo()
-        const baseRevision = h.state().planning.revision
-        if (baseRevision === null) throw new Error('Expected an initialized planning revision.')
-        const revision = baseRevision + 1
-        const delayed = createDeferred<PlanningSnapshot>()
-        read.mockImplementationOnce(() => delayed.promise)
-        const completion =
-          action === 'execute' ? h.cache.execute(h.cache.begin(), intent) : h.cache[action]()
-        await vi.waitFor(() =>
-          expect(h.state().planning.phase).toMatchObject({
-            kind: 'writing',
-            write: { commitment: { revision } },
-          })
-        )
-        if (change === 'sign-out') h.cache.setContext(null)
-        if (change === 'company switch') {
-          h.cache.setContext({ ...context, companyId: 'company-2' })
-        }
-        delayed.resolve({
-          revision,
-          access: makePlanningAccess({
-            role: change === 'access change' ? 'editor' : 'owner',
-          }),
-          data: makeCanonicalData(),
-          today: companyToday,
-        })
-        await expect(completion).resolves.toBe(action === 'execute' ? null : false)
-        expect(h.state().planning.phase).toEqual(
-          change === 'sign-out' ? { kind: 'idle' } : expect.objectContaining({ lastWrite: null })
-        )
-        expect(h.state().planning.history).toEqual({ canUndo: false, canRedo: false })
-        expect(readPlanningError(h.state().planning.phase)).toBeNull()
-        expect(execute).toHaveBeenCalledTimes(action === 'execute' ? 2 : 1)
+      )
+      if (change === 'sign-out') h.cache.setContext(null)
+      if (change === 'company switch') {
+        h.cache.setContext({ ...context, companyId: 'company-2' })
       }
-    )
-  }
+      delayed.resolve({
+        revision,
+        access: makePlanningAccess({
+          role: change === 'access change' ? 'editor' : 'owner',
+        }),
+        data: makeCanonicalData(),
+        today: companyToday,
+      })
+      await expect(completion).resolves.toBeNull()
+      expect(h.state().planning.phase).toEqual(
+        change === 'sign-out' ? { kind: 'idle' } : expect.objectContaining({ lastWrite: null })
+      )
+      expect(readPlanningError(h.state().planning.phase)).toBeNull()
+      expect(execute).toHaveBeenCalledTimes(1)
+    }
+  )
 })

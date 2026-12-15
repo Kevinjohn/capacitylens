@@ -10,8 +10,6 @@ import { StateRepositoryService } from '#services/state_repository_service'
 import { AuditService } from '#services/audit_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import { createServerRevision } from '#services/planning/server_timestamp'
-import { RestorationService } from '#services/planning/restoration_service'
-import { PlanningHistoryService } from '#services/planning/planning_history_service'
 
 /** Resource anonymisation in the caller's transaction. */
 @inject()
@@ -19,24 +17,18 @@ export class AnonymisationService {
   #stateRepository: StateRepositoryService
   #audit: AuditService
   #planningRevisions: PlanningRevisionService
-  #restoration: RestorationService
-  #history: PlanningHistoryService
 
   constructor(
     stateRepository: StateRepositoryService,
     audit: AuditService,
-    planningRevisions: PlanningRevisionService,
-    restoration: RestorationService,
-    history: PlanningHistoryService
+    planningRevisions: PlanningRevisionService
   ) {
     this.#stateRepository = stateRepository
     this.#audit = audit
     this.#planningRevisions = planningRevisions
-    this.#restoration = restoration
-    this.#history = history
   }
 
-  /** Scrubs planning identity and saved undo images in the caller's transaction. */
+  /** Scrubs planning identity in the caller's transaction. */
   async anonymiseResources(
     trx: TransactionClientContract,
     companyId: string,
@@ -72,10 +64,8 @@ export class AnonymisationService {
     }
     for (const Model of [Allocation, TimeOff]) {
       for (let start = 0; start < ids.length; start += 500) {
-        // Soft-deleted rows can be restored, so their notes are scrubbed too.
         const noted = await Model.query({ client: trx })
           .withScopes((scopes) => scopes.forCompany(companyId))
-          .withTrashed()
           .whereIn('resource_id', ids.slice(start, start + 500))
           .whereNotNull('note')
         for (const dependent of noted) {
@@ -84,8 +74,6 @@ export class AnonymisationService {
         }
       }
     }
-    await this.#restoration.discardRestorationGroups(trx, companyId)
-    await this.#history.discardHistory(trx, companyId)
     await this.#audit.writeAudit(trx, {
       companyId,
       actorId,

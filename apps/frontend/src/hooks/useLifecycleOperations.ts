@@ -56,23 +56,14 @@ export function useLifecycleOperations(onReloaded?: () => void): LifecycleOperat
         try {
           if (!activeCompanyId || useStore.getState().activeCompanyId !== activeCompanyId) return
           if (verb === 'archive' || verb === 'restore') {
-            // Archiving from a list is confirmed there and is not offered for undo. The exception is
-            // archiving an activity from the Activities list, which keeps planning history and is
-            // undoable (US-ACT-04).
             const intentRequest: PlanningIntentRequest =
               entity === 'resources'
                 ? verb === 'archive'
-                  ? { intent: { operation: 'resource.archive', id }, endsHistory: true }
-                  : { intent: { operation: 'resource.restore', id }, endsHistory: true }
+                  ? { intent: { operation: 'resource.archive', id } }
+                  : { intent: { operation: 'resource.restore', id } }
                 : verb === 'archive'
-                  ? {
-                      intent: { operation: 'catalogue.archive', entity: { entity, id } },
-                      endsHistory: true,
-                    }
-                  : {
-                      intent: { operation: 'catalogue.restore', entity: { entity, id } },
-                      endsHistory: true,
-                    }
+                  ? { intent: { operation: 'catalogue.archive', entity: { entity, id } } }
+                  : { intent: { operation: 'catalogue.restore', entity: { entity, id } } }
             const receipt = await useStore.getState().sendPlanningIntent(intentRequest)
             void invalidateInactiveReads(queryClient)
             if (entity !== 'resources' && verb === 'archive' && receipt?.archived) {

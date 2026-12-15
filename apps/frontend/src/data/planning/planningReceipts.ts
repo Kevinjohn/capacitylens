@@ -27,11 +27,7 @@ export function isValidSnapshot(snapshot: unknown): snapshot is PlanningSnapshot
     typeof snapshot.revision === 'number' &&
     snapshot.revision >= 0 &&
     isValidContent(snapshot) &&
-    isValidISODate(snapshot.today) &&
-    (snapshot.history === undefined ||
-      (isRecord(snapshot.history) &&
-        typeof snapshot.history.canUndo === 'boolean' &&
-        typeof snapshot.history.canRedo === 'boolean'))
+    isValidISODate(snapshot.today)
   )
 }
 
@@ -50,24 +46,14 @@ export function isValidReceipt(
   receipt: unknown,
   execution: Pick<PlanningExecution, 'mutationId' | 'baseRevision'>
 ): receipt is PlanningMutationSuccess {
-  if (!isRecord(receipt) || !isRecord(receipt.restoration)) return false
-  const restoration = receipt.restoration
-  const validRestoration =
-    (restoration.consumedGroupId === null || typeof restoration.consumedGroupId === 'string') &&
-    (restoration.replacementGroupId === null || typeof restoration.replacementGroupId === 'string')
-  const validHistory =
-    receipt.history === undefined ||
-    (isRecord(receipt.history) &&
-      typeof receipt.history.canUndo === 'boolean' &&
-      typeof receipt.history.canRedo === 'boolean')
+  if (!isRecord(receipt)) return false
+  const minRevision = execution.baseRevision === undefined ? 1 : execution.baseRevision + 1
   return (
     receipt.status === 'committed' &&
     receipt.mutationId === execution.mutationId &&
     Number.isSafeInteger(receipt.revision) &&
     typeof receipt.revision === 'number' &&
-    receipt.revision === execution.baseRevision + 1 &&
-    validRestoration &&
-    validHistory &&
+    receipt.revision >= minRevision &&
     isRecord(receipt.changes) &&
     Array.isArray(receipt.changes.upserts) &&
     Array.isArray(receipt.changes.removed)

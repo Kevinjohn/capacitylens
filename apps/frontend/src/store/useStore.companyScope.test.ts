@@ -174,8 +174,6 @@ describe('active-company permission publication', () => {
     await s().sendPlanningIntent({
       intent: { operation: 'catalogue.archive', entity: { entity: 'clients', id: 'cB' } },
     })
-    await expect(s().undoPlanning()).resolves.toBe(false)
-    await expect(s().redoPlanning()).resolves.toBe(false)
     expect(transport.calls).toEqual([])
     expect(s().data).toBe(dataBefore)
     expect(s().data.clients.some((client) => client.name === 'Must not land')).toBe(false)
@@ -204,17 +202,16 @@ describe('active-company permission publication', () => {
 })
 
 describe('ownership guard on update/delete', () => {
-  it('rejects a stale company update id and leaves data, undo and redo unchanged', async () => {
+  it('rejects a stale company update id and leaves data unchanged', async () => {
     await s().updateCompany(A, { name: 'Changed once' })
-    await s().undoPlanning()
     const dataBefore = s().data
-    const historyBefore = s().planning.history
+    const revisionBefore = s().planning.revision
 
     await expect(s().updateCompany('missing-company', { name: 'Gone' })).rejects.toThrow(
       /active company/i
     )
     expect(s().data).toBe(dataBefore)
-    expect(s().planning.history).toBe(historyBefore)
+    expect(s().planning.revision).toBe(revisionBefore)
   })
   it('treats a stale / non-existent id as a silent no-op (does not throw)', async () => {
     // A drag committed after an undo, or a double Delete keypress, can target an id

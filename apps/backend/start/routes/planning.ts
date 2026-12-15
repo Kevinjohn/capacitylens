@@ -14,8 +14,6 @@ router
         router.get('/', [controllers.Planning, 'show'])
         router.get('/archive', [controllers.PlanningArchive, 'show']).use(sensitive())
         router.post('/mutations', [controllers.PlanningMutations, 'store'])
-        router.post('/undo', [controllers.PlanningUndo, 'store'])
-        router.post('/redo', [controllers.PlanningRedo, 'store'])
       })
       .prefix('/companies/:companyId/planning')
       .use([

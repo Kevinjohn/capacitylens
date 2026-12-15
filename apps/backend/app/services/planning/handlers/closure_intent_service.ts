@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import { EntityWriteService } from '#services/planning/entity_write_service'
-import { RestorationService } from '#services/planning/restoration_service'
+import { PlanningWriterService } from '#services/planning/planning_writer_service'
 import type {
   IntentOf,
   PlanningIntentOptions,
@@ -11,11 +11,11 @@ import type {
 @inject()
 export class ClosureIntentService {
   #entityWrites: EntityWriteService
-  #restoration: RestorationService
+  #writer: PlanningWriterService
 
-  constructor(entityWrites: EntityWriteService, restoration: RestorationService) {
+  constructor(entityWrites: EntityWriteService, writer: PlanningWriterService) {
     this.#entityWrites = entityWrites
-    this.#restoration = restoration
+    this.#writer = writer
   }
 
   async save(
@@ -34,9 +34,9 @@ export class ClosureIntentService {
 
   async delete(
     intent: IntentOf<'closure.delete'>,
-    { changes }: PlanningIntentOptions
+    { changes, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
-    const groupId = await this.#restoration.deleteRows(changes, 'closures', [intent.id])
-    return { restoration: { consumedGroupId: null, replacementGroupId: groupId } }
+    await this.#writer.deleteRows(changes, 'closures', [intent.id], expectedUpdatedAt)
+    return {}
   }
 }

@@ -64,18 +64,6 @@ describe('applyPendingVisualOverlay', () => {
     }
   })
 
-  it('returns the confirmed array itself while an undo or redo is in flight', () => {
-    const phase: PlanningPhase = {
-      kind: 'writing',
-      write: {
-        kind: 'undo',
-        execution: { mutationId: 'mutation-1', baseRevision: 4, historyId: 'history-1' },
-      },
-      readError: null,
-    }
-    expect(applyPendingVisualOverlay(confirmed, phase, COMPANY)).toBe(confirmed)
-  })
-
   it('returns the confirmed array itself for a write that is not about one allocation', () => {
     const intents: PlanningIntent[] = [
       { operation: 'timeOff.delete', id: 'to-1' },

@@ -34,13 +34,14 @@ export class ResourceIntentService {
 
   async transition(
     intent: IntentOf<'resource.archive' | 'resource.restore'>,
-    { changes }: PlanningIntentOptions
+    { changes, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
     await this.#writer.transitionLifecycle(
       changes,
       'resources',
       intent.id,
-      intent.operation === 'resource.archive' ? 'archive' : 'restore'
+      intent.operation === 'resource.archive' ? 'archive' : 'restore',
+      expectedUpdatedAt
     )
     return {}
   }

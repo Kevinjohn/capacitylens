@@ -21,8 +21,6 @@ type PlanningSessionSlice = Pick<
   | 'clearPlanning'
   | 'suspendPlanningIntents'
   | 'planningReadyForReplacement'
-  | 'undoPlanning'
-  | 'redoPlanning'
 >
 
 /** The shortest gap between two freshness checks of a ready planning view. */
@@ -92,7 +90,6 @@ export function createPlanningSessionSlice(
         ),
       transport,
       onAuthLoss: () => clearPrivatePlanning(true),
-      confirmRestorationCleanup: (count, signal) => get().requestRestorationCleanup(count, signal),
       readMasqueradeToken: getMasqueradeToken,
     })
     let tokenEpoch = 0
@@ -148,8 +145,7 @@ export function createPlanningSessionSlice(
       const receipt = await cache.execute(
         cache.begin(),
         intentRequest.intent,
-        intentRequest.expectedUpdatedAt,
-        intentRequest.endsHistory
+        intentRequest.expectedUpdatedAt
       )
       if (!receipt) throw new PlanningSaveCancelledError()
       return receipt
@@ -220,10 +216,6 @@ export function createPlanningSessionSlice(
         }
       },
       planningReadyForReplacement: () => isReplacementReady(),
-      undoPlanning: () =>
-        isBlockedByViewer() || checkIntentsSuspended() ? Promise.resolve(false) : cache.undo(),
-      redoPlanning: () =>
-        isBlockedByViewer() || checkIntentsSuspended() ? Promise.resolve(false) : cache.redo(),
     }
   }
 }

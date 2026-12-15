@@ -12,16 +12,22 @@ import type {
   ScopedEntityKey,
 } from '@capacitylens/shared/types/entities'
 import type { LucidModel, LucidRow } from '@adonisjs/lucid/types/model'
-import { productModels } from '#services/models/product_models'
+import { parseAffectedRows } from '#services/models/affected_rows'
+import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { createServerRevision } from '#services/planning/server_timestamp'
-import { requireExistingRow } from '#services/planning/writer'
+import { requireExistingRow, requireExistingRows } from '#services/planning/writer'
 import type { PlanningChangeSet } from '#services/planning/planning_change_set'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import PlanningConflictException from '#exceptions/planning_conflict_exception'
+import RecordChangedException from '#exceptions/record_changed_exception'
 import NoChangeException from '#exceptions/no_change_exception'
 
 type LifecycleTable = Extract<AppDataKey, 'clients' | 'projects' | 'resources' | 'activities'>
+export type DeletableTable = Extract<
+  ScopedEntityKey,
+  'allocations' | 'timeOff' | 'closures' | 'phases' | 'disciplines'
+>
 
 /** Planning row writes in the caller's transaction. */
 export class PlanningWriterService {
@@ -74,9 +80,13 @@ export class PlanningWriterService {
     changes: PlanningChangeSet,
     table: LifecycleTable,
     id: string,
-    action: 'archive' | 'restore'
+    action: 'archive' | 'restore',
+    expectedUpdatedAt?: string
   ) {
     const current = requireExistingRow(changes.data, table, id)
+    if (expectedUpdatedAt !== undefined && current.updatedAt !== expectedUpdatedAt) {
+      throw new RecordChangedException()
+    }
     // Checking the table does not narrow the row, but a clients row is a Client.
     if (table === 'clients' && (current as Client).builtin === true) {
       throw new PlanningConflictException(
@@ -105,5 +115,63 @@ export class PlanningWriterService {
     const Model = productModels[table]
     await this.snapshotRow(Model, current, changes.trx).merge(rowAttributes(Model, next)).save()
     changes.update(table, current, next)
+  }
+
+  /**
+   * Hard-deletes the named rows in the caller's transaction after detaching any surviving children
+   * that reference deleted phases or disciplines.
+   */
+  async deleteRows(
+    changes: PlanningChangeSet,
+    table: DeletableTable,
+    ids: string[],
+    expectedUpdatedAt?: string
+  ) {
+    const { trx, data, companyId } = changes
+    const rows = requireExistingRows(data, table, ids)
+    if (
+      ids.length === 1 &&
+      expectedUpdatedAt !== undefined &&
+      rows[0]?.updatedAt !== expectedUpdatedAt
+    ) {
+      throw new RecordChangedException()
+    }
+    if (table === 'phases' || table === 'disciplines') {
+      const childEntity = table === 'phases' ? 'activities' : 'resources'
+      const column = table === 'phases' ? 'phase_id' : 'discipline_id'
+      for (const row of rows) {
+        const children =
+          table === 'phases'
+            ? data.activities.filter((child) => child.phaseId === row.id)
+            : data.resources.filter((child) => child.disciplineId === row.id)
+        const childIds = children.map((child) => child.id)
+        for (let start = 0; start < childIds.length; start += 500) {
+          const selected = childIds.slice(start, start + 500)
+          const detached = await companyRows(childEntity, companyId, trx)
+            .where(column, row.id)
+            .whereIn('id', selected)
+            .update({ [column]: null })
+          if (parseAffectedRows(detached) !== selected.length) {
+            throw new PlanningConflictException('The related records changed before deletion.')
+          }
+        }
+        for (const child of children) {
+          const currentChild = requireExistingRow(data, childEntity, child.id)
+          changes.update(
+            childEntity,
+            currentChild,
+            'phaseId' in currentChild ? { phaseId: null } : { disciplineId: null }
+          )
+        }
+      }
+    }
+    for (let start = 0; start < ids.length; start += 500) {
+      const selected = ids.slice(start, start + 500)
+      const deleted = await companyRows(table, companyId, trx).whereIn('id', selected).delete()
+      if (parseAffectedRows(deleted) !== selected.length) {
+        throw new PlanningConflictException('The records changed before deletion.')
+      }
+    }
+    changes.remove(table, ids)
   }
 }

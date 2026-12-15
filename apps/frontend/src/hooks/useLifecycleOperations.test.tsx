@@ -45,14 +45,8 @@ describe('named lifecycle actions', () => {
       await result.current.restore('clients', 'c-1')
     })
     expect(send.mock.calls.map(([intentRequest]) => intentRequest)).toEqual([
-      {
-        intent: { operation: 'catalogue.archive', entity: { entity: 'clients', id: 'c-1' } },
-        endsHistory: true,
-      },
-      {
-        intent: { operation: 'catalogue.restore', entity: { entity: 'clients', id: 'c-1' } },
-        endsHistory: true,
-      },
+      { intent: { operation: 'catalogue.archive', entity: { entity: 'clients', id: 'c-1' } } },
+      { intent: { operation: 'catalogue.restore', entity: { entity: 'clients', id: 'c-1' } } },
     ])
     expect(fetch).not.toHaveBeenCalled()
   })

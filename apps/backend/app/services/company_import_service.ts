@@ -23,8 +23,6 @@ import { rowAttributes } from '#services/models/row_attributes'
 import { StateRepositoryService } from '#services/state_repository_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import { AuditService } from '#services/audit_service'
-import { RestorationService } from '#services/planning/restoration_service'
-import { PlanningHistoryService } from '#services/planning/planning_history_service'
 import { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 import EntityNotFoundException from '#exceptions/entity_not_found_exception'
@@ -63,23 +61,17 @@ export class CompanyImportService {
   #stateRepository: StateRepositoryService
   #audit: AuditService
   #planningRevisions: PlanningRevisionService
-  #restoration: RestorationService
-  #history: PlanningHistoryService
   #passwordConfirmationRules: PasswordConfirmationService
 
   constructor(
     stateRepository: StateRepositoryService,
     audit: AuditService,
     planningRevisions: PlanningRevisionService,
-    restoration: RestorationService,
-    history: PlanningHistoryService,
     passwordConfirmationRules: PasswordConfirmationService
   ) {
     this.#stateRepository = stateRepository
     this.#audit = audit
     this.#planningRevisions = planningRevisions
-    this.#restoration = restoration
-    this.#history = history
     this.#passwordConfirmationRules = passwordConfirmationRules
   }
 
@@ -270,10 +262,7 @@ export class CompanyImportService {
       return { imported: prepared.imported, changed: false, revision }
     }
 
-    await this.#restoration.discardRestorationGroups(trx, companyId)
-    await this.#history.discardHistory(trx, companyId)
     for (const key of [...SCOPED_WRITE_ORDER].reverse()) {
-      // A builder delete runs no fetch hooks, so soft-deleted rows go too.
       await companyRows(key, companyId, trx).delete()
     }
     const company = prepared.data.companies.at(0)

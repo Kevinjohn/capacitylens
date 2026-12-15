@@ -39,10 +39,9 @@ import { InitialCompanyAccessService } from '#services/initial_company_access_se
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
-import { buildProjectionChanges } from '#services/planning/mutation_changes'
+import { buildLifecycleProjectionChanges } from '#services/planning/mutation_changes'
 import { PlanningService } from '#services/planning_service'
 import { StateRepositoryService } from '#services/state_repository_service'
-import { projectStateForReader } from '#services/planning/state_projection'
 
 /** Time spent reading and copying the company rows a call works on, summed over the call. */
 interface Phases {
@@ -245,7 +244,6 @@ export default class BenchmarkPlanning extends OperatorCommand {
     signIn: RequestSignIn,
     phases: Phases
   ) {
-    const historyId = randomUUID()
     const companyId = company.companyId
     const call = async <T>(
       work: (actor: CurrentActor, trx: TransactionClientContract) => Promise<T>
@@ -281,7 +279,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     let bytes = 0
     const fullRead = await repeat(async () => {
       const { result, sample } = await call((actor, trx) =>
-        planning.readPlanning({ actor, trx }, companyId, { sessionId: actor.sessionId, historyId })
+        planning.readPlanning({ actor, trx }, companyId)
       )
       revision = result.revision
       bytes = JSON.stringify(result).length
@@ -290,8 +288,6 @@ export default class BenchmarkPlanning extends OperatorCommand {
     const unchangedRead = await repeat(async () => {
       const { sample } = await call((actor, trx) =>
         planning.readPlanning({ actor, trx }, companyId, {
-          sessionId: actor.sessionId,
-          historyId,
           ifRevision: revision,
         })
       )
@@ -311,7 +307,6 @@ export default class BenchmarkPlanning extends OperatorCommand {
           input: {
             mutationId: randomUUID(),
             baseRevision: revision,
-            historyId,
             intent: { operation: 'allocation.update', id, changes: { hoursPerDay } },
           },
         })
@@ -336,7 +331,6 @@ export default class BenchmarkPlanning extends OperatorCommand {
           input: {
             mutationId: randomUUID(),
             baseRevision: revision,
-            historyId,
             intent: {
               operation: 'allocation.create',
               allocation: {
@@ -453,10 +447,7 @@ export default class BenchmarkPlanning extends OperatorCommand {
     )
     const projection = await time(() => {
       const started = performance.now()
-      buildProjectionChanges(
-        projectStateForReader(buildActiveData(state), companyId, 'owner'),
-        projectStateForReader(buildActiveData(working), companyId, 'owner')
-      )
+      buildLifecycleProjectionChanges(buildActiveData(state), buildActiveData(working), 'owner')
       return performance.now() - started
     })
     this.logger.log(
