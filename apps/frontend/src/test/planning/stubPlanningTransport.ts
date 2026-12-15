@@ -277,7 +277,12 @@ export class StubPlanningTransport implements PlanningTransport {
     const update = (entity: AppDataKey, id: string, changes: object) => {
       const previous = this.#rows(entity).find((row) => row.id === id)
       if (!previous) throw new Error(`stub: load ${entity} row ${id} before updating it`)
-      const row = { ...previous, ...changes }
+      const priorMs =
+        typeof previous.updatedAt === 'string' ? Date.parse(previous.updatedAt) : Number.NaN
+      const nextUpdatedAt = new Date(
+        Number.isFinite(priorMs) ? Math.max(Date.now(), priorMs + 1) : Date.now()
+      ).toISOString()
+      const row = { ...previous, ...changes, updatedAt: nextUpdatedAt }
       this.#replaceRows(
         entity,
         this.#rows(entity).map((current) => (current.id === id ? row : current))

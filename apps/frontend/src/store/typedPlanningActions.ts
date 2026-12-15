@@ -148,10 +148,19 @@ export function createTypedPlanningActions(
       )
     )
   }
-  const deleteCatalogue = async (key: 'phases' | 'disciplines', id: string) => {
+  const deleteCatalogue = async (
+    key: 'phases' | 'disciplines',
+    id: string,
+    expectedUpdatedAt?: string
+  ) => {
     const companyId = requireCompany()
-    if (blocked() || !owned(key, id, companyId)) return
-    await send({ intent: { operation: 'catalogue.delete', entity: { entity: key, id } } })
+    if (blocked()) return
+    const original = owned(key, id, companyId)
+    if (!original) return
+    await send({
+      intent: { operation: 'catalogue.delete', entity: { entity: key, id } },
+      expectedUpdatedAt: expectedUpdatedAt ?? original.updatedAt,
+    })
   }
   const createTimeOff = async (input: Draft<TimeOff>): Promise<CreateResult<TimeOff>> => {
     const companyId = requireCreateAccount()
@@ -174,7 +183,8 @@ export function createTypedPlanningActions(
       createCatalogue<Discipline>('disciplines', input),
     updateDiscipline: (id: string, patch: Patch<Discipline>, expectedUpdatedAt?: string) =>
       updateCatalogue('disciplines', id, patch, expectedUpdatedAt),
-    deleteDiscipline: (id: string) => deleteCatalogue('disciplines', id),
+    deleteDiscipline: (id: string, expectedUpdatedAt?: string) =>
+      deleteCatalogue('disciplines', id, expectedUpdatedAt),
     addClient: (input: Draft<Client>) => createCatalogue<Client>('clients', input),
     updateClient: (id: string, patch: Patch<Client>, expectedUpdatedAt?: string) =>
       updateCatalogue('clients', id, patch, expectedUpdatedAt),
@@ -182,16 +192,21 @@ export function createTypedPlanningActions(
     updateProject: (id: string, patch: Patch<Project>, expectedUpdatedAt?: string) =>
       updateCatalogue('projects', id, patch, expectedUpdatedAt),
     addPhase: (input: Draft<Phase>) => createCatalogue<Phase>('phases', input),
-    updatePhase: (id: string, patch: Patch<Phase>) => updateCatalogue('phases', id, patch),
-    deletePhase: (id: string) => deleteCatalogue('phases', id),
+    updatePhase: (id: string, patch: Patch<Phase>, expectedUpdatedAt?: string) =>
+      updateCatalogue('phases', id, patch, expectedUpdatedAt),
+    deletePhase: (id: string, expectedUpdatedAt?: string) =>
+      deleteCatalogue('phases', id, expectedUpdatedAt),
     addActivity: (input: Draft<Activity>) => createCatalogue<Activity>('activities', input),
     updateActivity: (id: string, patch: Patch<Activity>, expectedUpdatedAt?: string) =>
       updateCatalogue('activities', id, patch, expectedUpdatedAt),
-    deleteActivity: async (id: string) => {
+    deleteActivity: async (id: string, expectedUpdatedAt?: string) => {
       const companyId = requireCompany()
-      if (blocked() || !owned('activities', id, companyId)) return undefined
+      if (blocked()) return undefined
+      const original = owned('activities', id, companyId)
+      if (!original) return undefined
       return send({
         intent: { operation: 'catalogue.archive', entity: { entity: 'activities', id } },
+        expectedUpdatedAt: expectedUpdatedAt ?? original.updatedAt,
       })
     },
     addResource: async (input: Draft<Resource>): Promise<CreateResult<Resource>> => {
@@ -278,10 +293,15 @@ export function createTypedPlanningActions(
         )
       )
     },
-    deleteTimeOff: async (id: string) => {
+    deleteTimeOff: async (id: string, expectedUpdatedAt?: string) => {
       const companyId = requireCompany()
-      if (blocked() || !owned('timeOff', id, companyId)) return
-      await send({ intent: { operation: 'timeOff.delete', id } })
+      if (blocked()) return
+      const original = owned('timeOff', id, companyId)
+      if (!original) return
+      await send({
+        intent: { operation: 'timeOff.delete', id },
+        expectedUpdatedAt: expectedUpdatedAt ?? original.updatedAt,
+      })
     },
     addClosure: async (input: Draft<Closure>): Promise<CreateResult<Closure>> => {
       const companyId = requireCreateAccount()
@@ -315,12 +335,17 @@ export function createTypedPlanningActions(
         )
       )
     },
-    deleteClosure: async (id: string) => {
+    deleteClosure: async (id: string, expectedUpdatedAt?: string) => {
       const companyId = requireCompany()
-      if (blocked() || !owned('closures', id, companyId)) return
-      await send({ intent: { operation: 'closure.delete', id } })
+      if (blocked()) return
+      const original = owned('closures', id, companyId)
+      if (!original) return
+      await send({
+        intent: { operation: 'closure.delete', id },
+        expectedUpdatedAt: expectedUpdatedAt ?? original.updatedAt,
+      })
     },
-    updateCompany: async (id: string, patch: Patch<Company>) => {
+    updateCompany: async (id: string, patch: Patch<Company>, expectedUpdatedAt?: string) => {
       const companyId = requireCompany()
       if (blocked()) return
       if (id !== companyId) {
@@ -346,7 +371,12 @@ export function createTypedPlanningActions(
                 original.weekStartsOn ?? 1
               ),
             }
-      await send(buildSettingsUpdate({ data: get().data, companyId: id, original, args: changes }))
+      await send(
+        applyExpectedUpdatedAt(
+          buildSettingsUpdate({ data: get().data, companyId: id, original, args: changes }),
+          expectedUpdatedAt
+        )
+      )
     },
   }
 }

@@ -24,9 +24,14 @@ function resolveSeriesFrom(data: AppData, id: string): string[] {
   if (!seriesId) {
     throw new ValidationRefusalException('This allocation is not part of a repeat series.')
   }
-  return data.allocations
-    .filter((row) => row.seriesId === seriesId && row.startDate >= startDate)
-    .map((row) => row.id)
+  return [
+    target.id,
+    ...data.allocations
+      .filter(
+        (row) => row.id !== target.id && row.seriesId === seriesId && row.startDate >= startDate
+      )
+      .map((row) => row.id),
+  ]
 }
 
 /** Allocation intents applied to the caller's change set. */

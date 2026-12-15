@@ -187,7 +187,7 @@ export interface StoreState extends StoreEntityActions {
   masquerade: MasqueradeRuntimeState
 
   /** Patch a company's settings. Throws a display-safe `Error` on invalid working days. */
-  updateCompany: (id: ID, patch: Patch<Company>) => Promise<void>
+  updateCompany: (id: ID, patch: Patch<Company>, expectedUpdatedAt?: string) => Promise<void>
   /** Enter a company, or clear the active company. An unknown id clears selection with a notice. */
   setActiveCompany: (id: ID | null) => void
   /** Start one server-directory read and return its monotonic identity. */

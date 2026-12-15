@@ -71,12 +71,12 @@ describe('subscribePlanningEvents', () => {
     source.emitRevision('not-json')
     expect(refreshSpy).not.toHaveBeenCalled()
 
-    // Newer revision triggers a quiet refresh.
+    // Newer revision triggers a quiet fresh refresh.
     source.emitRevision(JSON.stringify({ revision: currentRevision + 1 }))
     expect(refreshSpy).toHaveBeenCalledTimes(1)
-    expect(refreshSpy).toHaveBeenCalledWith({ quiet: true })
+    expect(refreshSpy).toHaveBeenCalledWith({ quiet: true, fresh: true })
 
-    // Events while a local write is in flight are ignored so optimistic drags are never interrupted.
+    // Events while a local write is in flight are deferred until planning returns to ready.
     useStore.setState((state) => ({
       planning: {
         ...state.planning,
@@ -96,6 +96,17 @@ describe('subscribePlanningEvents', () => {
     }))
     source.emitRevision(JSON.stringify({ revision: currentRevision + 5 }))
     expect(refreshSpy).toHaveBeenCalledTimes(1)
+
+    // Once the local write finishes behind the deferred revision, catch-up fires immediately.
+    useStore.setState((state) => ({
+      planning: {
+        ...state.planning,
+        revision: currentRevision + 1,
+        phase: { kind: 'ready', lastWrite: null },
+      },
+    }))
+    expect(refreshSpy).toHaveBeenCalledTimes(2)
+    expect(refreshSpy).toHaveBeenLastCalledWith({ quiet: true, fresh: true })
 
     unsubscribe()
     expect(source.closed).toBe(true)

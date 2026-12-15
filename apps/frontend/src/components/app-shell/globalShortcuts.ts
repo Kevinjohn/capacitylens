@@ -1,11 +1,10 @@
 import { useEffect } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { isShownByPlanningState } from '@/data/planning/planningNotices'
 import { m } from '@/i18n'
-import { resolveErrorMessage } from '@/lib/errorMessage'
 import { hasOpenDialog, isTextEntryShortcutOwner } from '@/lib/shortcutFilters'
 import { useStore } from '@/store/useStore'
 import type { StoreState } from '@/store/types'
+import { runScheduleHistoryStep } from './scheduleHistoryActions'
 
 interface GlobalShortcutsInput {
   redo: StoreState['redoSchedule']
@@ -30,21 +29,6 @@ function handlePaletteShortcut(event: KeyboardEvent, input: PaletteShortcutInput
   event.preventDefault()
   if (!event.repeat) input.setPaletteOpen((open) => !open)
   return true
-}
-
-function runScheduleHistoryStep(direction: 'undo' | 'redo', step: () => Promise<boolean>): void {
-  void step().then(
-    (applied) => {
-      if (!applied) return
-      useStore
-        .getState()
-        .setNotice(direction === 'undo' ? m.scheduler_undo_done() : m.scheduler_redo_done())
-    },
-    (error: unknown) => {
-      if (isShownByPlanningState(error)) return
-      useStore.getState().setNotice(resolveErrorMessage(error), 'error')
-    }
-  )
 }
 
 function handleHistoryShortcut(event: KeyboardEvent, input: HistoryShortcutInput) {

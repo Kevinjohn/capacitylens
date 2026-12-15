@@ -168,7 +168,7 @@ and the tests, not here.
   fields. The built-in Internal client is always public and active.
 - Theme and per-device view preferences are device-global and outside the export. The date format
   is the deliberate exception: a company reads one convention, so it is a company setting (Editor
-  and up), exported and undoable. It governs planning calendar dates. Server instants use the
+  and up) and exported. It governs planning calendar dates. Server instants use the
   viewer's locale and time zone; never derive a local date by slicing a UTC timestamp.
 - Capacity Overview access is a page-visibility preference, not a confidentiality control: every
   member already receives every allocation and resource in the planning read.
@@ -195,13 +195,15 @@ and the tests, not here.
   slice is a non-persisted cache replaced from server reads, or advanced by the rows a committed
   write's receipt returns; it is never authoritative. The browser builds capacity, utilisation and
   conflict figures from that slice and the server's today with the shared capacity rule, so panning
-  and zooming send no request. A visible, ready page checks its revision at most once every 30
-  seconds and takes any committed change or new today the read brings.
-  Server failures stay visible and retryable. There is no offline mode, write queue or fallback.
+  and zooming send no request. Open tabs subscribe to a lightweight SSE revision stream for live
+  updates and fall back to a periodic `ifRevision` freshness check (throttled to at most once every
+  30 seconds). Rapid consecutive schedule edits serialize through an in-memory sequential write
+  queue with an optimistic visual overlay while mutations are in flight. Server failures stay
+  visible and retryable; there is no offline mode or client-side persistence fallback.
 - Each server dataset has one home in the browser. TanStack Query owns server reads. The store
   owns the planning cache and the company directory, which store logic reads. No dataset is held
-  in both. Undo history is held by the server; the planning cache keeps only the page's history
-  id.
+  in both. Schedule undo/redo is a lightweight 10-step in-memory stack in the browser for recent
+  booking and time-off edits, cleared on reload, company switch, or remote revision advance.
 - Ordinary device preferences live in localStorage. The disposable demo uses the same server-owned
   planning data path as an installation.
 

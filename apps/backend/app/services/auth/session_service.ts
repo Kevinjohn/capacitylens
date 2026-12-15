@@ -19,6 +19,7 @@ import {
   type CurrentActor,
   type RequestSignIn,
 } from '#services/auth/current_actor_service'
+import { closePlanningEventStreamsForSession } from '#services/planning/planning_events_service'
 import { FirstCompanySetupService } from '#services/first_company_setup_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { MailDeliveryService } from '#services/mail_delivery_service'
@@ -131,6 +132,7 @@ export class SessionService {
    * request's session holds, which still names an idle-expired sign-in's registry row.
    */
   async signOut(signIn: RequestSignIn, storedUserId: unknown) {
+    const signedIn = await this.#currentActor.getSignedInSession(signIn)
     const request = signIn.session.forRequest()
     let current: CurrentAccountInput | undefined
     try {
@@ -144,5 +146,6 @@ export class SessionService {
       }
     }
     await accountKit.authentication.revokeCredential(request, undefined, current)
+    if (signedIn) closePlanningEventStreamsForSession(signedIn.sessionId)
   }
 }

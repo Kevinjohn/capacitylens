@@ -15,7 +15,7 @@ As an Editor, I want to remove a company closure so that its dates no longer red
 ## Acceptance criteria
 
 - **Delete {name} closure, {range}** opens **Delete closure?** (“Remove this company closure?”) with **Delete** and **Cancel**; Cancel keeps the closure.
-- An accepted Delete removes that closure’s band. Capacity still accounts for other closures, personal absences and working days. Overlapping unavailable dates can stay unavailable. Eligible **Undo** restores the removed closure.
+- An accepted Delete permanently removes that closure’s band. Capacity still accounts for other closures, personal absences and working days. Overlapping unavailable dates can stay unavailable.
 - While the request is pending, the dialog blocks another Delete, Cancel and Escape. A refused or uncertain Delete leaves the dialog open. Use **Delete** to retry when appropriate, or **Cancel** or Escape to dismiss.
 
 ## User flow
@@ -26,7 +26,6 @@ flowchart TD
   Confirm -->|Cancel| Closed["Dismiss and keep the saved row"]
   Confirm -->|Delete| Send["Wait for the response"]
   Send -->|accepted| Done["Closure band disappears; availability follows the remaining calendar"]
-  Done -->|eligible Undo| Restored["Restore the closure and its capacity effect"]
   Send -->|refused| Error["Read error; prompt stays open for retry"]
   Send -->|unconfirmed| Unknown["Check whether removal took effect before retrying"]
   Error -->|retry| Send
@@ -43,9 +42,8 @@ flowchart TD
   Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
   Prompt -->|confirm| Send["Confirm action awaits deleteClosure"]
   Send -->|row already missing locally or viewer guard| Close
-  Send -->|row still owned and write allowed| Commit["closure.delete checks live write access and revision; deleteRows retains one restoration group"]
+  Send -->|row still owned and write allowed| Commit["closure.delete checks live write access and expectedUpdatedAt; deleteRows hard-deletes the closure"]
   Commit -->|accepted receipt| Capacity["Close and recompute capacity for remaining closures, absences and working days"]
-  Capacity -->|eligible Undo| Restore["Apply the restoration group inverse"]
   Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
   Commit -->|lost or invalid reply| Uncertain["Canonical read can remove closure; request still reports error"]
   Uncertain --> Error
@@ -53,7 +51,7 @@ flowchart TD
   Error -->|Cancel or Escape| Close
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write authority and response recovery. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers the history control and recovery.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write authority and response recovery.
 
 **Code references:**
 

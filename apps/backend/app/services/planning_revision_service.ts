@@ -1,9 +1,7 @@
-// Every typed planning mutation carries the `baseRevision` it was drafted against.
-// `assertPlanningBaseRevision` refuses a mismatch with 409 `E_STALE_REVISION`.
+// Tracks and monotonically advances each company's planning revision counter inside transactions.
 
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import CompanyPlanningRevision from '#models/company_planning_revision'
-import StalePlanningRevisionException from '#exceptions/stale_planning_revision_exception'
 import { publishPlanningRevision } from '#services/planning/planning_events_service'
 
 const revisionsByTransaction = new WeakMap<
@@ -74,12 +72,5 @@ export class PlanningRevisionService {
     })()
     revisions.set(companyId, pending)
     return pending
-  }
-
-  /** Throw the conflict contract when the caller's captured revision is no longer current. */
-  assertPlanningBaseRevision(baseRevision: number, currentRevision: number): void {
-    if (baseRevision !== currentRevision) {
-      throw new StalePlanningRevisionException()
-    }
   }
 }

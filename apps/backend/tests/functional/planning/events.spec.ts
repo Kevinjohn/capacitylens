@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
+import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { readState } from '#tests/helpers/state_fixture'
 import {
@@ -14,6 +15,7 @@ import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { sessionCookieHeader } from '#tests/helpers/identities'
 import app from '@adonisjs/core/services/app'
 import { PlanningEventsService } from '#services/planning/planning_events_service'
+import { PlanningRevisionService } from '#services/planning_revision_service'
 import { firstError } from '#tests/helpers/http_errors'
 
 test.group('planning revision event stream', (group) => {
@@ -145,6 +147,100 @@ test.group('planning revision event stream', (group) => {
     while (planningEvents.subscriberCount(companyId) > 0 && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 20))
     }
+    assert.equal(planningEvents.subscriberCount(companyId), 0)
+  })
+
+  test('does not broadcast when a transaction rolls back after advancing revision, and closes streams on logout and masquerade', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const owner = await signIn(client)
+    const target = await loginAsMember('viewer')
+    const controller = new AbortController()
+    cleanup(() => controller.abort())
+
+    const response = await fetch(eventsUrl(companyId), {
+      headers: {
+        'cookie': sessionCookieHeader(owner.cookie),
+        'sec-fetch-site': 'same-origin',
+      },
+      signal: controller.signal,
+    })
+    assert.equal(response.status, 200)
+
+    const reader = response.body!.getReader()
+    const buffer = { text: '' }
+    const planningEvents = await app.container.make(PlanningEventsService)
+    const planningRevisions = await app.container.make(PlanningRevisionService)
+
+    assert.equal(await readNextEvent(reader, buffer), 'event: revision\ndata: {"revision":0}')
+    assert.equal(planningEvents.subscriberCount(companyId), 1)
+
+    // Roll back a transaction AFTER advancing the revision: nothing must be broadcast.
+    await assert.rejects(async () => {
+      await db.transaction(async (trx) => {
+        await planningRevisions.advancePlanningRevision(trx, companyId)
+        throw new Error('forced rollback')
+      })
+    }, /forced rollback/)
+
+    // A subsequent real commit still broadcasts revision 1 (not 2).
+    const allocation = newAllocation(await readState(companyId, true))
+    const committed = await withSessionCookie(
+      client.visit('api.planning_mutations.store', { companyId }),
+      owner.cookie
+    )
+      .json({
+        mutationId: randomUUID(),
+        intent: { operation: 'allocation.create', allocation },
+      })
+      .send()
+    committed.assertStatus(200)
+    assert.equal(await readNextEvent(reader, buffer), 'event: revision\ndata: {"revision":1}')
+
+    // Starting masquerade closes the actor's active SSE stream immediately.
+    const started = await withSessionCookie(
+      client.visit('api.masquerade.store', { companyId }),
+      owner.cookie
+    )
+      .json({ targetUserId: target.userId })
+      .send()
+    started.assertStatus(200)
+
+    const ended = await reader.read()
+    assert.isTrue(ended.done)
+    assert.equal(planningEvents.subscriberCount(companyId), 0)
+
+    // Re-open with a fresh editor session and verify logout closes the stream immediately.
+    const editor = await signIn(client, 'editor')
+    const editorController = new AbortController()
+    cleanup(() => editorController.abort())
+    const editorRes = await fetch(eventsUrl(companyId), {
+      headers: {
+        'cookie': sessionCookieHeader(editor.cookie),
+        'sec-fetch-site': 'same-origin',
+      },
+      signal: editorController.signal,
+    })
+    assert.equal(editorRes.status, 200)
+    const editorReader = editorRes.body!.getReader()
+    const editorBuffer = { text: '' }
+    assert.equal(
+      await readNextEvent(editorReader, editorBuffer),
+      'event: revision\ndata: {"revision":1}'
+    )
+    assert.equal(planningEvents.subscriberCount(companyId), 1)
+
+    const loggedOut = await withSessionCookie(
+      client.visit('api.session.destroy'),
+      editor.cookie
+    ).send()
+    loggedOut.assertStatus(200)
+
+    const editorEnded = await editorReader.read()
+    assert.isTrue(editorEnded.done)
     assert.equal(planningEvents.subscriberCount(companyId), 0)
   })
 })

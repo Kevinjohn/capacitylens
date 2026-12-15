@@ -1,5 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { guardCompany, scoped } from '#database/migration_helpers'
+import { guardCompany, retainDeletedRows, scoped } from '#database/migration_helpers'
 
 export default class extends BaseSchema {
   protected tableName = 'allocations'
@@ -46,6 +46,7 @@ export default class extends BaseSchema {
       ['activity_id', 'activities'],
       ['project_id', 'projects'],
     ])
+    retainDeletedRows(this.schema, this.tableName)
   }
 
   async down() {

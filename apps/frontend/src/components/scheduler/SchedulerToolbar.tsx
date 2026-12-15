@@ -1,8 +1,6 @@
 import { useMemo } from 'react'
 import { useCanEdit } from '@/auth/permissionContext'
-import { isPlanningReadyForChange } from '@/data/planning/planningReadiness'
-import { isShownByPlanningState } from '@/data/planning/planningNotices'
-import { resolveErrorMessage } from '@/lib/errorMessage'
+import { runScheduleHistoryStep } from '@/components/app-shell/scheduleHistoryActions'
 import { hasActiveFilters, useStore } from '@/store/useStore'
 import { hasDisciplinesEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
@@ -14,26 +12,12 @@ import { m } from '@/i18n'
 function useToolbarHistory() {
   const undoSchedule = useStore((state) => state.undoSchedule)
   const redoSchedule = useStore((state) => state.redoSchedule)
-  const ready = useStore((state) => isPlanningReadyForChange(state.planning))
+  const ready = useStore((state) => state.planning.phase.kind === 'ready')
   const canUndo = useStore((state) => state.scheduleHistory.canUndo) && ready
   const canRedo = useStore((state) => state.scheduleHistory.canRedo) && ready
-  const run = (direction: 'undo' | 'redo', step: () => Promise<boolean>) => {
-    void step().then(
-      (applied) => {
-        if (!applied) return
-        useStore
-          .getState()
-          .setNotice(direction === 'undo' ? m.scheduler_undo_done() : m.scheduler_redo_done())
-      },
-      (error: unknown) => {
-        if (isShownByPlanningState(error)) return
-        useStore.getState().setNotice(resolveErrorMessage(error), 'error')
-      }
-    )
-  }
   return {
-    undo: () => run('undo', undoSchedule),
-    redo: () => run('redo', redoSchedule),
+    undo: () => runScheduleHistoryStep('undo', undoSchedule),
+    redo: () => runScheduleHistoryStep('redo', redoSchedule),
     canUndo,
     canRedo,
   }

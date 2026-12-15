@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { MemberMutationService } from '#services/membership/member_mutation_service'
 import { MemberMutationRequestService } from '#services/membership/member_mutation_request_service'
+import { closePlanningEventStreamsForUser } from '#services/planning/planning_events_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { revokeMemberSessionsValidator } from '#validators/member'
 
@@ -34,6 +35,7 @@ export default class MemberSessionsController {
           userId,
         }),
     })
+    closePlanningEventStreamsForUser(userId)
     return serialize(result)
   }
 }

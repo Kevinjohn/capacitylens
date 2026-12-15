@@ -5,6 +5,9 @@ type TableBuilder = Parameters<SchemaBuilder['createTable']>[1] extends (value: 
   ? T
   : never
 
+/** The planning tables whose rows a typed delete moves to trash rather than removing. */
+export const retained = ['allocations', 'time_off', 'closures', 'phases', 'disciplines'] as const
+
 /** Adds the string id and the creation and update timestamps every product row carries. */
 export function metadata(table: TableBuilder) {
   table.string('id').primary()
@@ -39,4 +42,22 @@ export function guardCompany(
   schema.raw(
     `CREATE TRIGGER ${table}_company_immutable BEFORE UPDATE OF company_id ON ${table} WHEN NEW.company_id <> OLD.company_id BEGIN SELECT RAISE(ABORT, 'company_id is immutable'); END`
   )
+}
+
+/**
+ * Adds a retained table's trash marker and deletion group. The columns are added after the table
+ * exists, so its foreign-key cascade order is kept, and after `guardCompany`, so these triggers run
+ * before the company checks.
+ */
+export function retainDeletedRows(schema: SchemaBuilder, table: string) {
+  schema.raw(`ALTER TABLE ${table} ADD COLUMN deleted_at TIMESTAMP`)
+  schema.raw(
+    `ALTER TABLE ${table} ADD COLUMN deleted_batch_id VARCHAR REFERENCES deleted_batches(id) ON DELETE CASCADE`
+  )
+  schema.raw(`CREATE INDEX ${table}_deleted_batch_id_index ON ${table}(deleted_batch_id)`)
+  for (const operation of ['INSERT', 'UPDATE'] as const) {
+    schema.raw(
+      `CREATE TRIGGER ${table}_deleted_batch_${operation.toLowerCase()} BEFORE ${operation} ON ${table} WHEN NEW.deleted_batch_id IS NOT NULL AND (NEW.deleted_at IS NULL OR NOT EXISTS (SELECT 1 FROM deleted_batches WHERE id = NEW.deleted_batch_id AND company_id = NEW.company_id)) BEGIN SELECT RAISE(ABORT, 'invalid deletion group association'); END`
+    )
+  }
 }

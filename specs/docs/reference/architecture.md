@@ -236,11 +236,13 @@ planning intents; nothing else writes planning rows in the browser, and nothing 
   `GET /api/v1/companies/:companyId/planning/events` (SSE). Whenever `advancePlanningRevision`
   commits a new revision on the server, `PlanningEventsService` broadcasts `event: revision` with
   `{"revision": N}` after transaction commit; browsers in `ready` state trigger a quiet
-  `ifRevision` refresh immediately instead of waiting for the 30-second poll. View as member skips
-  SSE because `EventSource` cannot send custom headers, and falls back to `revalidatePlanning`.
-- `revalidatePlanning` in the session slice is the tab check: when the page becomes visible, and
-  each minute while it is, a `ready` cache reads quietly with `ifRevision`, at most once every 30
-  seconds; a `failed` cache, or a write whose read failed, retries its read.
+  `ifRevision` refresh immediately (or catch up as soon as an in-flight write settles) instead of
+  waiting for the fallback poll. View as member skips SSE because `EventSource` cannot send custom
+  headers, and falls back to `revalidatePlanning`.
+- `revalidatePlanning` in the session slice is the fallback freshness check: when the page becomes
+  visible, and every 5 minutes while it stays visible, a `ready` cache reads quietly with
+  `ifRevision`, throttled to at most once every 30 seconds; a `failed` cache, or a write whose read
+  failed, retries its read.
 - Runtime planning uses HTTP in `apps/frontend/src/data/planning/planningTransport.ts`. Unit tests
   use an explicit response stub without planning rules; shared domain, backend and browser tests
   cover scheduling and mutation rules against the server.
@@ -296,13 +298,12 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 | Planning read | `GET …/planning`; scheduler | `app/services/planning_service.ts` `readPlanning` | Read-only `withActor`; access, revision and rows on one handle, rows read without model instances (write path step 10); when `ifRevision` matches, no planning slice is read or sent. The company time zone is still read to calculate Today. Access, revision, Today and history are returned; the browser builds capacity from the rows | `resolvePlanningAccess`: view-as actor, live membership, `planning:read` ability | `projectStateForReader` by role | `E_ACCOUNT_MEMBERSHIP_LOST`, `E_AUTHORIZATION_DENIED`, 401, Kit codes | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/transactions.spec.ts`, `tests/functional/state/state_rows_read.spec.ts`, `tests/unit/planning/state_projection.spec.ts` |
 | Archive recovery read | `GET …/planning/archive`; archive screens | `app/services/planning_service.ts` `readArchiveRecovery` | Read-only `withActor` | `resolvePlanningAccess` plus `canWrite` (false under view-as) | `archiveRecovery` role-projected rows (identity-only for Editors; adds resource `detail` for Owner and Admin) | `E_AUTHORIZATION_DENIED`, `E_MASQUERADE_ACTION_BLOCKED`, `E_ACCOUNT_MEMBERSHIP_LOST` | `tests/functional/planning/archive_recovery.spec.ts` |
 | Allocation intents | `POST …/planning/mutations`, `allocation.*`; scheduler | `app/services/planning/handlers/allocation_intent_service.ts`, `app/services/planning/planning_writer_service.ts` | `withActor` in `mutatePlanning` | `resolvePlanningAccess`, `planning:write` ability, access grant re-check, privacy gate | `buildProjectionChanges` | Planning failure table | `tests/functional/planning/http_contract.spec.ts`, `tests/functional/planning/availability.spec.ts`, `tests/functional/planning/company_bulk.spec.ts` |
-| Catalogue intents | `POST …/planning/mutations`, `catalogue.*`; catalogue editors | `app/services/planning/handlers/catalogue_intent_service.ts`, `app/services/planning/entity_rules.ts` | `withActor` in `mutatePlanning` | As allocation, plus owner-only privacy fields and the built-in client | `buildProjectionChanges` | Failure table, restoration confirmation, `E_PLANNING_CONFLICT` | `tests/functional/planning/operations.spec.ts`, `tests/functional/planning/independent_operations.spec.ts` |
-| Resource intents | `POST …/planning/mutations`, `resource.*`; people screens | `app/services/planning/handlers/resource_intent_service.ts` | `withActor` in `mutatePlanning` | As allocation | `buildProjectionChanges` | 422, `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE` | `tests/functional/planning/operations.spec.ts`, `tests/unit/planning/planning_typed_operations.spec.ts` |
-| Time-off intents | `POST …/planning/mutations`, `timeOff.*`; time-off screen | `app/services/planning/handlers/time_off_intent_service.ts`, `app/services/planning/restoration_service.ts` | `withActor` in `mutatePlanning` | As allocation, plus note visibility | `buildProjectionChanges`; notes nulled by role | 422, `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE` | `tests/functional/planning/restoration_catalogue.spec.ts`, `tests/functional/planning/planning_operations.spec.ts` |
-| Closure intents | `POST …/planning/mutations`, `closure.*`; time-off screen | `app/services/planning/handlers/closure_intent_service.ts` | `withActor` in `mutatePlanning` | As allocation | `buildProjectionChanges` | 422, `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE` | `tests/functional/planning/planning_operations.spec.ts` |
-| Settings intent | `POST …/planning/mutations`, `settings.update`; settings | `app/services/planning/handlers/settings_intent_service.ts` `update` | `withActor` in `mutatePlanning` | As allocation; capacity overview access needs Owner or Admin | `buildProjectionChanges` | `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE`, `E_PLANNING_CONFLICT` for a frozen setting | `tests/functional/planning/settings_frozen.spec.ts`, `tests/functional/planning/planning_operations.spec.ts` |
-| Restore group | `POST …/planning/mutations`, `planning.restoreGroup`; no browser caller | `app/services/planning/restoration_service.ts` `restoreGroup` | `withActor`; group consumption and reinsertion share it | As allocation, plus same actor and session as the deleting one | `buildProjectionChanges` and the consumed handle | `E_AUTHORIZATION_DENIED`, `E_STALE_REVISION`, `E_PLANNING_CONFLICT` | `tests/functional/planning/restoration_allocations.spec.ts`, `tests/functional/planning/restoration_sessions.spec.ts`, `tests/functional/planning/retained_restoration.spec.ts` |
-| Undo and redo | `POST …/planning/undo`, `…/planning/redo`; scheduler Undo and Redo | `app/services/planning_service.ts` `stepPlanningHistory`, `app/services/planning/planning_history_service.ts`, `app/services/planning/inverse.ts` | `withActor`; the stored intent commits as an ordinary mutation; a refused step ends its history in a second `withActor` | As the stored intent, plus same actor, session, page history and revision as the last write | `canUndo` and `canRedo` only; stored intents never leave the server | `E_AUTHORIZATION_DENIED`, `E_STALE_REVISION`, `E_EMPTY_HISTORY`, `E_PLANNING_CONFLICT` | `tests/functional/planning/history.spec.ts`, `tests/functional/privacy/restricted_replies.spec.ts` |
+| Catalogue intents | `POST …/planning/mutations`, `catalogue.*`; catalogue editors | `app/services/planning/handlers/catalogue_intent_service.ts`, `app/services/planning/entity_rules.ts` | `withActor` in `mutatePlanning` | As allocation, plus owner-only privacy fields and the built-in client | `buildProjectionChanges` | Failure table, `E_RECORD_CHANGED`, `E_PLANNING_CONFLICT` | `tests/functional/planning/operations.spec.ts`, `tests/functional/planning/independent_operations.spec.ts` |
+| Resource intents | `POST …/planning/mutations`, `resource.*`; people screens | `app/services/planning/handlers/resource_intent_service.ts` | `withActor` in `mutatePlanning` | As allocation | `buildProjectionChanges` | 422, `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE`, `E_RECORD_CHANGED` | `tests/functional/planning/operations.spec.ts`, `tests/unit/planning/planning_typed_operations.spec.ts` |
+| Time-off intents | `POST …/planning/mutations`, `timeOff.*`; time-off screen | `app/services/planning/handlers/time_off_intent_service.ts`, `app/services/planning/planning_writer_service.ts` | `withActor` in `mutatePlanning` | As allocation, plus note visibility | `buildProjectionChanges`; notes nulled by role | 422, `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE`, `E_RECORD_CHANGED` | `tests/functional/planning/operations.spec.ts`, `tests/unit/planning/planning_operations.spec.ts` |
+| Closure intents | `POST …/planning/mutations`, `closure.*`; time-off screen | `app/services/planning/handlers/closure_intent_service.ts` | `withActor` in `mutatePlanning` | As allocation | `buildProjectionChanges` | 422, `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE`, `E_RECORD_CHANGED` | `tests/functional/planning/operations.spec.ts` |
+| Settings intent | `POST …/planning/mutations`, `settings.update`; settings | `app/services/planning/handlers/settings_intent_service.ts` `update` | `withActor` in `mutatePlanning` | As allocation; capacity overview access needs Owner or Admin | `buildProjectionChanges` | `E_AUTHORIZATION_DENIED`, `E_NO_CHANGE`, `E_PLANNING_CONFLICT` for a frozen setting | `tests/functional/planning/settings_frozen.spec.ts`, `tests/unit/planning/planning_operations.spec.ts` |
+| Planning events (SSE) | `GET …/planning/events`; scheduler live sync | `app/controllers/planning_events_controller.ts`, `app/services/planning/planning_events_service.ts` | Short `withActor` checks access, subscribes, and reads initial revision before streaming | `resolvePlanningAccess` (refuses View as member) | Revision integer only (`{ revision }`); no row data broadcast | 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 503 cap | `tests/functional/planning/events.spec.ts` |
 | Sign-in, session, revocation | `/api/v1/auth/*`; sign-in and reset screens | Account Kit; `app/services/auth/password_sign_in_service.ts`, `app/controllers/password_resets_controller.ts`, `app/controllers/password_controller.ts` | Kit `login`, `revokeCredential`, password change and reset transactions; tracking in `withActor` | Kit session, revision and registry check under the account lock on every request | `app/services/auth/user_projection.ts` | 401, 429, `E_SIGN_UP_CLOSED`, `E_CURRENT_PASSWORD_INCORRECT`, `E_INVALID_TOKEN` | `tests/functional/auth/password_sessions.spec.ts`, `tests/functional/auth/recovery.spec.ts` |
 | Boot read | `GET /api/v1/bootstrap`; cold page load and manual checks (refresh, retry, a sign-in change in another tab, the company setup conflict) read and store the company directory; background rechecks send `includeCompanies=0` and skip it | `app/services/auth/bootstrap_service.ts` | Masquerade status outside product transactions, then one limited `withActor` for the session gates and the company directory | The gates in that transaction (confirmed address, admission, no company setup, no membership required) before the directory is listed; nothing listed under view-as | `app/services/auth/user_projection.ts`, `CompanySummaryTransformer` | 422 for an `includeCompanies` value other than `0` or `1`; 429; a signed-out or revoked session answers 200 with the sign-in flags | `tests/functional/auth/bootstrap.spec.ts` |
 | Admission | `/api/v1/admission*`; limited screens and Waiting for approval | Account Admission `AccountAdmission`; `app/services/account_kit/admission_rule_service.ts`, `app/services/membership/admission_membership_service.ts` | Account Admission transaction. Explicit membership completion uses `withActor` | Applicant uses their raw verified session. Manager list (25 a page per status, email search) and decisions require admitted access and check live `invitations:manage` plus admission and decision target restrictions where applicable | `decision` in `/api/v1/auth/me` and `/api/v1/admission` | `E_ADMISSION_REQUIRED`, `E_COMPANY_SETUP_REQUIRED`, `E_MEMBERSHIP_SUSPENDED` | `tests/functional/auth/admission.spec.ts` |
@@ -344,16 +345,15 @@ Backend test paths are relative to `apps/backend/`.
   `tests/functional/transaction_faults.spec.ts` (the transaction primitive itself).
 - **Idempotency.** `tests/functional/planning/http_contract.spec.ts` (stale and duplicate
   identities never commit again),
-  `tests/functional/planning/restoration_sessions.spec.ts` (late duplicates never re-apply),
   `tests/functional/membership/member_administration.spec.ts` (command receipt replay).
 - **Projection and confidentiality.** `tests/unit/planning/state_projection.spec.ts`,
   `tests/functional/planning/archive_recovery.spec.ts`,
   `tests/functional/planning/operations.spec.ts` (confidential values preserved for Editors),
   `tests/functional/auth/masquerade.spec.ts` (target role for reads, real actor for audit).
-- **Recovery.** `tests/functional/planning/restoration_allocations.spec.ts`,
-  `tests/functional/planning/retained_restoration.spec.ts`, `tests/unit/backup_provider.spec.ts`,
-  `tests/unit/upgrade_command.spec.ts`, `tests/unit/app_reset_command.spec.ts`,
-  `tests/unit/owner_reset_command.spec.ts`, `tests/unit/company_initialize_command.spec.ts`.
+- **Recovery and upgrades.** `tests/functional/state/remove_server_undo_migration.spec.ts`,
+  `tests/unit/backup_provider.spec.ts`, `tests/unit/upgrade_command.spec.ts`,
+  `tests/unit/app_reset_command.spec.ts`, `tests/unit/owner_reset_command.spec.ts`,
+  `tests/unit/company_initialize_command.spec.ts`.
 - **Browser coordinator.** The frontend files listed under
   [Browser ownership](#browser-ownership), plus `e2e/scheduler-persistence.auth.spec.ts`, which
   drives real typed routes against SQLite.
@@ -370,50 +370,23 @@ every member operation answers only with inputs, counts or revisions the caller 
 A new operation whose response needs a narrower visibility check supplies `authorizeReplay`
 instead. Keep the policy with the operation that produces the receipt.
 
-## Lucid soft-delete integration
+## Planning row lifecycle and timestamps
 
-The backend pins `@kevinjohn/adonisjs-lucid-soft-delete` version `0.9.3` by the asset URL of its
-[tagged GitHub release](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/tag/v0.9.3).
-The backend consumes each `@kevinjohn/*` runtime dependency from its own release asset and
-the lockfile records its integrity. The conventions development tool is pinned to a Git commit.
-Change a runtime package URL and its lockfile together.
+Client, Project, Activity and Resource use an archive/restore lifecycle (`archivedAt`), while
+Allocation, TimeOff, Closure, Phase and Discipline are hard-deleted immediately (detaching surviving
+child references on phase or discipline deletion and bumping their `updatedAt` timestamps). Product
+`createdAt`, `updatedAt` and `archivedAt` columns are canonical UTC ISO strings declared with
+`isoTimestampColumn` from `@kevinjohn/adonisjs-lucid-checked-columns`, which checks the string on
+every read and write and passes it through unchanged. `database/schema_rules.ts` types those
+product columns, and `users.created_at` and `users.updated_at`, as `ISOTimestamp` strings, and
+leaves every other date-time column on Lucid's default `DateTime` type.
 
-The fresh baseline already declares `password_confirmations.account_session_id`, which
-Confirm Action with Password 0.8.0 requires. For earlier CapacityLens installations, use the
-[release-specific upgrade guidance](../self-hosting/upgrades.md). SQLite Backup 0.6.0 exposes
-`BackupArchive` and `OperatorDatabase` for programmatic use. The [operator backup commands](../self-hosting/backups-and-restore.md)
-still use `db:backup`. Masquerade 0.9.0 initializes its store when first resolved, after provider
-boot. CapacityLens can therefore use Lucid's database service in the Masquerade configuration.
-
-Allocation, TimeOff, Closure, Phase and Discipline use the package for restorable deletion; their
-Luxon `deletedAt` attribute is the package's own Lucid date-time column, stored in Lucid's
-format, and stays on the server. Client, Project, Activity and Resource have no
-deletion state: archive and restore are their only lifecycle. Product
-`createdAt`, `updatedAt`, `archivedAt` and `consumedAt` are canonical UTC ISO strings, declared
-with `isoTimestampColumn` from `@kevinjohn/adonisjs-lucid-checked-columns`, which checks the
-string on every read and write and passes it through unchanged. `database/schema_rules.ts` types
-those product columns, and `users.created_at` and `users.updated_at`, as `ISOTimestamp` strings,
-and leaves every other date-time column on Lucid's default `DateTime` type.
-
-A root `withTrashed()` does not change related queries; select the mode separately on every preload.
 The shared `buildActiveData` projection owns descendant hiding, using the complete parent state.
-The package hides a model's own tombstone and does not implement application ancestry rules.
-
-Archive transitions, planning revisions, audit rows and session-bound restoration groups already
-exist in AdonisJS. The package integration does not introduce a public soft-delete or purge action,
-a retention policy or deletion undo tokens for lifecycle models. Planning deletes for bookings,
-time off, closures, phases and disciplines use package lifecycle operations. Their rows stay in
-their own tables; the recovery ledger contains only expected row IDs and surviving-child links.
-These five types keep internal deletion fields out of serialisation and omit deleted rows even
-from inactive-inclusive state reads. A group foreign key and mandatory company-matching
-guards bind each retained row to its current deletion. Session and privacy cleanup cannot affect
-a replacement or a later deletion. Package lifecycle operations and database bookkeeping share the caller's
-transaction; after-hooks run before commit, so dispatch external effects only after that
-transaction resolves.
-
-[Issue #1640](https://github.com/Kevinjohn/capacitylens/issues/1640) records integration commands,
-results; [issue #1653](https://github.com/Kevinjohn/capacitylens/issues/1653) records planning
-recovery and cleanup acceptance.
+The fresh baseline already declares `password_confirmations.account_session_id`, which
+Confirm Action with Password 0.8.0 requires. SQLite Backup 0.6.0 exposes `BackupArchive` and
+`OperatorDatabase` for programmatic use, and the [operator backup commands](../self-hosting/backups-and-restore.md)
+use `db:backup`. Masquerade 0.9.0 initializes its store when first resolved, after provider boot,
+so CapacityLens uses Lucid's database service in the Masquerade configuration.
 
 ## Beta import contract (implementation) {#beta-import-implementation}
 
@@ -442,7 +415,6 @@ through `POST /api/v1/import/preview` and `POST /api/v1/import`. Apply requires 
 proof bound to the exact document, company and previewed revision. Inside the transaction it checks
 the current revision and member links again, refuses scheduling IDs held by another company, then
 replaces the company slice and supported settings atomically. It retains the destination company ID,
-member links and durable planning mutation identities. A changed replacement clears pending
-restoration groups, writes one audit row and advances the revision; an unchanged replacement does
-none of these. Keep restoration cleanup in the same transaction as replacement, and do not route
-prepared beta data through the legacy remapping writer.
+member links and durable planning mutation identities. A changed replacement writes one audit row
+and advances the revision; an unchanged replacement does neither. Do not route prepared beta data
+through the legacy remapping writer.

@@ -129,11 +129,7 @@ export class PlanningWriterService {
   ) {
     const { trx, data, companyId } = changes
     const rows = requireExistingRows(data, table, ids)
-    if (
-      ids.length === 1 &&
-      expectedUpdatedAt !== undefined &&
-      rows[0]?.updatedAt !== expectedUpdatedAt
-    ) {
+    if (expectedUpdatedAt !== undefined && rows[0]?.updatedAt !== expectedUpdatedAt) {
       throw new RecordChangedException()
     }
     if (table === 'phases' || table === 'disciplines') {
@@ -144,23 +140,22 @@ export class PlanningWriterService {
           table === 'phases'
             ? data.activities.filter((child) => child.phaseId === row.id)
             : data.resources.filter((child) => child.disciplineId === row.id)
-        const childIds = children.map((child) => child.id)
-        for (let start = 0; start < childIds.length; start += 500) {
-          const selected = childIds.slice(start, start + 500)
-          const detached = await companyRows(childEntity, companyId, trx)
-            .where(column, row.id)
-            .whereIn('id', selected)
-            .update({ [column]: null })
-          if (parseAffectedRows(detached) !== selected.length) {
-            throw new PlanningConflictException('The related records changed before deletion.')
-          }
-        }
         for (const child of children) {
           const currentChild = requireExistingRow(data, childEntity, child.id)
+          const updatedAt = createServerRevision(currentChild.updatedAt, Date.now())
+          const detached = await companyRows(childEntity, companyId, trx)
+            .where(column, row.id)
+            .where('id', currentChild.id)
+            .update({ [column]: null, updated_at: updatedAt })
+          if (parseAffectedRows(detached) !== 1) {
+            throw new PlanningConflictException('The related records changed before deletion.')
+          }
           changes.update(
             childEntity,
             currentChild,
-            'phaseId' in currentChild ? { phaseId: null } : { disciplineId: null }
+            'phaseId' in currentChild
+              ? { phaseId: null, updatedAt }
+              : { disciplineId: null, updatedAt }
           )
         }
       }

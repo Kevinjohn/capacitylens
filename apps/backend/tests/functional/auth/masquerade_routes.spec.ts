@@ -42,6 +42,7 @@ test.group('view-as route classification', () => {
   /** Member reads refused outright while a view-as mode is active. */
   const sensitiveReads = [
     'GET,HEAD /api/v1/companies/:companyId/planning/archive [BUSINESS READ] (sensitive)',
+    'GET,HEAD /api/v1/companies/:companyId/planning/events [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/companies [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/companies/:companyId/getting-started [BUSINESS READ] (sensitive)',
     'GET,HEAD /api/v1/companies/:companyId/members [BUSINESS READ] (sensitive)',

@@ -69,6 +69,44 @@ export function createPlanningCacheState(data: AppData = createEmptyAppData()): 
   return { data, planning: initialMetadata() }
 }
 
+function extractIntentTargetId(intent: PlanningIntent): string | null {
+  switch (intent.operation) {
+    case 'allocation.update':
+    case 'allocation.reassign':
+    case 'allocation.delete':
+    case 'resource.update':
+    case 'resource.archive':
+    case 'resource.restore':
+    case 'timeOff.update':
+    case 'timeOff.delete':
+    case 'closure.update':
+    case 'closure.delete':
+      return intent.id
+    case 'catalogue.update':
+    case 'catalogue.archive':
+    case 'catalogue.restore':
+    case 'catalogue.delete':
+      return intent.entity.id
+    case 'allocation.create':
+    case 'allocation.createGroup':
+    case 'allocation.deleteGroup':
+    case 'allocation.duplicate':
+    case 'catalogue.create':
+    case 'closure.create':
+    case 'resource.create':
+    case 'settings.update':
+    case 'timeOff.create':
+    case 'timeOff.deleteGroup':
+    case 'timeOff.repeat':
+      return null
+  }
+}
+
+function findRowUpdatedAt(data: AppData, entity: keyof AppData, id: string): string | undefined {
+  const rows = data[entity] as ReadonlyArray<{ id: string; updatedAt?: string }>
+  return rows.find((row) => row.id === id)?.updatedAt
+}
+
 function isSameContext(
   left: PlanningSessionScope | null,
   right: PlanningSessionScope | null
@@ -139,6 +177,49 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     if (writeQueue.length === 0) return
     const pending = writeQueue.splice(0, writeQueue.length)
     for (const entry of pending) entry.reject(error)
+    const { phase } = store.getState().planning
+    if (phase.kind === 'writing' && phase.queued && phase.queued.length > 0) {
+      store.setState((current) => ({
+        planning: {
+          ...current.planning,
+          phase:
+            current.planning.phase.kind === 'writing'
+              ? buildWritingPhase(
+                  current.planning.phase.write,
+                  current.planning.phase.readError,
+                  []
+                )
+              : current.planning.phase,
+        },
+      }))
+    }
+  }
+
+  const chainQueuedExpectedUpdatedAt = (
+    previousData: AppData,
+    receipt: PlanningMutationSuccess
+  ): void => {
+    if (writeQueue.length === 0) return
+    for (const upsert of receipt.changes.upserts) {
+      const priorUpdatedAt = findRowUpdatedAt(previousData, upsert.entity, upsert.row.id)
+      const nextUpdatedAt = upsert.row.updatedAt
+      if (!priorUpdatedAt || !nextUpdatedAt || priorUpdatedAt === nextUpdatedAt) continue
+      for (const entry of writeQueue) {
+        const exec = entry.owner.pending.execution
+        if (
+          exec.expectedUpdatedAt === priorUpdatedAt &&
+          extractIntentTargetId(exec.intent) === upsert.row.id
+        ) {
+          entry.owner.pending = {
+            ...entry.owner.pending,
+            execution: cloneImmutable({
+              ...exec,
+              expectedUpdatedAt: nextUpdatedAt,
+            }),
+          }
+        }
+      }
+    }
   }
 
   const isAttemptOwner = (owner: AttemptOwner) => {
@@ -276,9 +357,11 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         : null
     if (acknowledged) attempt = null
     const remoteRevisionAdvanced =
-      !acknowledged &&
       current.planning.revision !== null &&
-      snapshot.revision > current.planning.revision
+      ((acknowledged !== null &&
+        commitment !== undefined &&
+        snapshot.revision > commitment.revision) ||
+        (!acknowledged && snapshot.revision > current.planning.revision))
     todayReadAt = Date.now()
     const phaseAfterRead = (phase: PlanningPhase): PlanningPhase => {
       if (acknowledged) return { kind: 'ready', lastWrite: acknowledged }
@@ -317,6 +400,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       },
     }))
     if (remoteRevisionAdvanced) options.onRemoteRevisionAdvance?.()
+    if (acknowledged && attempt === null && writeQueue.length > 0) {
+      drainWriteQueue()
+    }
     return true
   }
 
@@ -389,6 +475,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           },
         }
       })
+      if (store.getState().planning.phase.kind === 'writing') {
+        rejectQueued(new PlanningCacheError('Planning is not ready for a new change.'))
+      }
       return false
     } finally {
       finishRequest(controller)
@@ -491,6 +580,10 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         true
       )
     }
+    const previousState = store.getState()
+    const previousRevision = previousState.planning.revision
+    const nonContiguousCommit = previousRevision !== null && receipt.revision > previousRevision + 1
+    chainQueuedExpectedUpdatedAt(previousState.data, receipt)
     // A contiguous receipt finalizes the write without an extra read, unless the server's `today`,
     // which only reads report, may have moved: company settings changed (their timezone) or the
     // company's date passed midnight since the last read. Abort any in-flight read so it cannot
@@ -498,9 +591,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     const updatesCompany = receipt.changes.upserts.some((upsert) => upsert.entity === 'companies')
     if (
       isCurrent(draft.generation, draft.context) &&
-      store.getState().planning.revision === receipt.revision - 1 &&
+      previousRevision === receipt.revision - 1 &&
       !updatesCompany &&
-      isTodayCurrent(store.getState())
+      isTodayCurrent(previousState)
     ) {
       readSequence += 1
       latestRead = null
@@ -570,6 +663,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         }
       })
     }
+    if (nonContiguousCommit) options.onRemoteRevisionAdvance?.()
     // Fall back to a read when the receipt landed on a non-contiguous revision or needs fresh `today`.
     await refresh()
     return isCurrent(draft.generation, draft.context) ? receipt : null
@@ -599,6 +693,14 @@ export function createPlanningCache(options: PlanningCacheOptions) {
    */
   async function settleUnconfirmed(owner: AttemptOwner): Promise<void> {
     attempt = null
+    rejectQueued(
+      new PlanningCacheError(
+        'A previous schedule change could not be confirmed.',
+        undefined,
+        undefined,
+        true
+      )
+    )
     store.setState((current) => ({
       planning: {
         ...current.planning,
@@ -624,15 +726,17 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       throw new PlanningCacheError(details.message, details.code, details.status, true)
     }
     if (isStaleRevisionRefusal(details)) {
-      if (isAttemptOwner(owner)) {
-        markRefused(owner, error, details.code ?? 'E_STALE_REVISION')
-        await refresh()
-      }
-      throw new PlanningCacheError(
+      const conflictError = new PlanningCacheError(
         details.message,
         details.code ?? 'E_STALE_REVISION',
         details.status
       )
+      if (isAttemptOwner(owner)) {
+        markRefused(owner, error, details.code ?? 'E_STALE_REVISION')
+        rejectQueued(conflictError)
+        await refresh()
+      }
+      throw conflictError
     }
     if (
       details.status !== 408 &&

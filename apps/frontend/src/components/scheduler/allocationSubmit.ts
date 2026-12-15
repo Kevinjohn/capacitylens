@@ -33,6 +33,7 @@ type IntentContext = AllocationDraftContext &
     fail: FieldError['fail']
     canEdit: boolean
     isCurrentDraft: () => boolean
+    openedUpdatedAt?: string | undefined
     onClose: () => void
     setConfirmDelete: (value: boolean) => void
     /** True while this dialog's typed write is in flight; a second submit is ignored. */
@@ -166,11 +167,15 @@ async function saveDraft(
 ): Promise<AllocationSaveAdvisory | null> {
   if (context.editing) {
     const { hoursPerDay, ...fields } = draft
-    const saved = await context.updateAllocation(context.editing.id, {
+    const patch = {
       ...fields,
       projectId: draft.projectId,
       ...(!context.isBlocks || schedule.isExternal ? { hoursPerDay } : {}),
-    })
+    }
+    const saved =
+      context.openedUpdatedAt !== undefined
+        ? await context.updateAllocation(context.editing.id, patch, context.openedUpdatedAt)
+        : await context.updateAllocation(context.editing.id, patch)
     return saved || {}
   }
   if (schedule.repeat === 'none') {
@@ -258,8 +263,17 @@ export function createAllocationIntents(input: IntentInput) {
     if (!context.editing || !context.canEdit) return
     context.setConfirmDelete(false)
     try {
-      if (scope === 'future') await context.deleteAllocationSeriesFrom(context.editing.id)
-      else await context.deleteAllocation(context.editing.id)
+      if (scope === 'future') {
+        if (context.openedUpdatedAt !== undefined) {
+          await context.deleteAllocationSeriesFrom(context.editing.id, context.openedUpdatedAt)
+        } else {
+          await context.deleteAllocationSeriesFrom(context.editing.id)
+        }
+      } else if (context.openedUpdatedAt !== undefined) {
+        await context.deleteAllocation(context.editing.id, context.openedUpdatedAt)
+      } else {
+        await context.deleteAllocation(context.editing.id)
+      }
     } catch (e) {
       reportFailure(input, e, m.form_allocation_err_delete_failed())
     }

@@ -56,14 +56,28 @@ export function useLifecycleOperations(onReloaded?: () => void): LifecycleOperat
         try {
           if (!activeCompanyId || useStore.getState().activeCompanyId !== activeCompanyId) return
           if (verb === 'archive' || verb === 'restore') {
+            const currentRow = useStore.getState().data[entity].find((row) => row.id === id)
+            const expectedUpdatedAt = currentRow?.updatedAt
             const intentRequest: PlanningIntentRequest =
               entity === 'resources'
                 ? verb === 'archive'
-                  ? { intent: { operation: 'resource.archive', id } }
-                  : { intent: { operation: 'resource.restore', id } }
+                  ? {
+                      intent: { operation: 'resource.archive', id },
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+                    }
+                  : {
+                      intent: { operation: 'resource.restore', id },
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+                    }
                 : verb === 'archive'
-                  ? { intent: { operation: 'catalogue.archive', entity: { entity, id } } }
-                  : { intent: { operation: 'catalogue.restore', entity: { entity, id } } }
+                  ? {
+                      intent: { operation: 'catalogue.archive', entity: { entity, id } },
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+                    }
+                  : {
+                      intent: { operation: 'catalogue.restore', entity: { entity, id } },
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+                    }
             const receipt = await useStore.getState().sendPlanningIntent(intentRequest)
             void invalidateInactiveReads(queryClient)
             if (entity !== 'resources' && verb === 'archive' && receipt?.archived) {

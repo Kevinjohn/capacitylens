@@ -10,6 +10,7 @@ import {
   buildAllocationUpdate,
 } from '@/data/planning/planningIntents'
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
+import type { PlanningPhase } from '@/data/planning/planningCacheTypes'
 import type { AllocationSaveAdvisory } from '@/store/StoreEntityActions'
 import type { StoreRules } from '@/store/storeRules'
 import type { Draft, StoreState } from '@/store/types'
@@ -49,6 +50,26 @@ function requireCreatedRows(
   const rows = ids.map((id) => get().data.allocations.find((allocation) => allocation.id === id))
   if (rows.some((row) => !row)) throw new Error('Allocation creation produced no row.')
   return rows as Allocation[]
+}
+
+function projectPendingAllocation(existing: Allocation, phase: PlanningPhase): Allocation {
+  if (phase.kind !== 'writing') return existing
+  const pending = phase.queued ? [phase.write, ...phase.queued] : [phase.write]
+  let current = existing
+  for (const write of pending) {
+    const { intent } = write.execution
+    if (intent.operation === 'allocation.update' && intent.id === existing.id) {
+      current = { ...current, ...intent.changes } as Allocation
+    } else if (intent.operation === 'allocation.reassign' && intent.id === existing.id) {
+      current = {
+        ...current,
+        resourceId: intent.resourceId,
+        startDate: intent.startDate,
+        endDate: intent.endDate,
+      }
+    }
+  }
+  return current
 }
 
 function readSaveAdvisory(receipt: PlanningMutationSuccess | undefined): AllocationSaveAdvisory {
@@ -135,44 +156,62 @@ export function createAllocationSlice(
         if (!created) throw new Error('Allocation creation produced no row.')
         return { kind: 'created', value: created, ...readSaveAdvisory(receipt) }
       },
-      updateAllocation: async (id, patch) => {
-        const data = get().data
+      updateAllocation: async (id, patch, expectedUpdatedAt) => {
+        const state = get()
+        const data = state.data
         const existing = resolveOwnedRow(data, 'allocations', id)
         if (!existing || isBlockedByViewer()) return false
-        const effective = applyPatch(existing, patch)
+        const projected = projectPendingAllocation(existing, state.planning.phase)
+        const effective = applyPatch(projected, patch)
         assertSuppliedHours(effective.hoursPerDay)
         assertDateRange(effective.startDate, effective.endDate)
         const intentRequest = buildAllocationUpdate({
           data,
           companyId: existing.companyId,
-          original: existing,
+          original: projected,
           args: { id, changes: patch },
         })
         if (!intentRequest) return false
-        return readSaveAdvisory(await send(intentRequest))
+        return readSaveAdvisory(
+          await send({
+            ...intentRequest,
+            expectedUpdatedAt: expectedUpdatedAt ?? existing.updatedAt,
+          })
+        )
       },
-      reassignAllocation: async (id, placement) => {
+      reassignAllocation: async (id, placement, expectedUpdatedAt) => {
         const data = get().data
         const existing = resolveOwnedRow(data, 'allocations', id)
         if (!existing || isBlockedByViewer()) return false
         // The server decides the target's hours and refuses a placement the target cannot take.
         assertDateRange(placement.startDate, placement.endDate)
         return readSaveAdvisory(
-          await send({ intent: { operation: 'allocation.reassign', id, ...placement } })
+          await send({
+            intent: { operation: 'allocation.reassign', id, ...placement },
+            expectedUpdatedAt: expectedUpdatedAt ?? existing.updatedAt,
+          })
         )
       },
-      deleteAllocation: async (id) => {
-        if (isBlockedByViewer() || !resolveOwnedRow(get().data, 'allocations', id)) return
-        await send({ intent: { operation: 'allocation.delete', id } })
+      deleteAllocation: async (id, expectedUpdatedAt) => {
+        if (isBlockedByViewer()) return
+        const existing = resolveOwnedRow(get().data, 'allocations', id)
+        if (!existing) return
+        await send({
+          intent: { operation: 'allocation.delete', id },
+          expectedUpdatedAt: expectedUpdatedAt ?? existing.updatedAt,
+        })
       },
-      deleteAllocationSeriesFrom: async (id) => {
+      deleteAllocationSeriesFrom: async (id, expectedUpdatedAt) => {
         if (isBlockedByViewer()) return
         const target = resolveOwnedRow(get().data, 'allocations', id)
         if (!target) return
         if (!target.seriesId) throw new Error('This allocation is not part of a repeat series.')
         // The server resolves the tail from its own rows, so a stale cache cannot pick the set; one
         // typed write deletes it, so a single Undo restores it.
-        await send({ intent: { operation: 'allocation.delete', id, scope: 'future' } })
+        await send({
+          intent: { operation: 'allocation.delete', id, scope: 'future' },
+          expectedUpdatedAt: expectedUpdatedAt ?? target.updatedAt,
+        })
       },
     }
   }

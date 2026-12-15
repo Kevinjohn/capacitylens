@@ -7,15 +7,15 @@ import type { ApplicationService } from '@adonisjs/core/types'
 import logger from '@adonisjs/core/services/logger'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { StorageMaintenanceService } from '#services/storage_maintenance_service'
-import { PlanningEventsService } from '#services/planning/planning_events_service'
+import { closeAllPlanningEventStreams } from '#services/planning/planning_events_service'
 
 const PRUNE_INTERVAL_MS = 60 * 60_000
 
 /**
  * Expired sign-ins fail at once; pruning removes them at start and hourly, and with them the
- * session-bound proofs and restoration rows that cascade from each one. The same pass removes
- * completed request receipts, planning-mutation markers older than 30 days, audit entries older
- * than 365 days and expired view-as modes and events.
+ * session-bound proofs that cascade from each one. The same pass removes completed request
+ * receipts, planning-mutation markers older than 30 days, audit entries older than 365 days and
+ * expired view-as modes and events.
  */
 export default class MaintenanceProvider {
   #pruneTimer?: NodeJS.Timeout
@@ -48,7 +48,6 @@ export default class MaintenanceProvider {
 
   async shutdown() {
     if (this.#pruneTimer) clearInterval(this.#pruneTimer)
-    const planningEvents = await this.app.container.make(PlanningEventsService)
-    planningEvents.closeAll()
+    closeAllPlanningEventStreams()
   }
 }

@@ -16,8 +16,12 @@ export default class extends BaseSchema {
       table.integer('revision').notNullable()
       table.primary(['company_id', 'mutation_id'])
       table.check('revision >= 0')
+      table.string('restoration_group_id').nullable()
+      // The sign-in that may restore; no foreign key, so the marker outlives that sign-in.
+      table.integer('origin_session_id').nullable()
       table.timestamp('created_at').notNullable()
       table.index(['created_at'])
+      table.index(['company_id', 'actor_id', 'origin_session_id', 'restoration_group_id'])
     })
   }
 

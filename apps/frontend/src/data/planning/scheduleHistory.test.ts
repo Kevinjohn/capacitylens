@@ -51,7 +51,7 @@ describe('scheduleHistory helpers', () => {
       },
     }
 
-    const updateEntry = buildScheduleHistoryEntry(
+    const updateBuilt = buildScheduleHistoryEntry(
       {
         operation: 'allocation.update',
         id: 'alloc-1',
@@ -61,19 +61,24 @@ describe('scheduleHistory helpers', () => {
       afterUpdateData,
       receipt
     )
-    expect(updateEntry).toEqual({
+    expect(updateBuilt?.entry).toEqual({
       undo: [
         {
-          operation: 'allocation.update',
-          id: 'alloc-1',
-          changes: { startDate: '2026-06-01', endDate: '2026-06-05' },
+          intent: {
+            operation: 'allocation.update',
+            id: 'alloc-1',
+            changes: { startDate: '2026-06-01', endDate: '2026-06-05' },
+          },
+          expectedUpdatedAt: updatedAlloc.updatedAt,
         },
       ],
       redo: [
         {
-          operation: 'allocation.update',
-          id: 'alloc-1',
-          changes: { startDate: '2026-06-08', endDate: '2026-06-12' },
+          intent: {
+            operation: 'allocation.update',
+            id: 'alloc-1',
+            changes: { startDate: '2026-06-08', endDate: '2026-06-12' },
+          },
         },
       ],
     })
@@ -85,18 +90,25 @@ describe('scheduleHistory helpers', () => {
         removed: [{ entity: 'timeOff', id: 'to-1' }],
       },
     }
-    const deleteEntry = buildScheduleHistoryEntry(
+    const deleteBuilt = buildScheduleHistoryEntry(
       { operation: 'timeOff.delete', id: 'to-1' },
       beforeData,
       { ...makeCanonicalData(), allocations: [alloc], timeOff: [] },
       deleteReceipt
     )
     // Legacy non-UUID IDs receive a fresh UUID shared across undo (create) and redo (delete).
-    expect(deleteEntry?.undo[0]?.operation).toBe('timeOff.create')
-    const restoredId =
-      deleteEntry?.undo[0]?.operation === 'timeOff.create' ? deleteEntry.undo[0].timeOff.id : ''
+    const firstUndo = deleteBuilt?.entry.undo[0]?.intent
+    expect(firstUndo?.operation).toBe('timeOff.create')
+    const restoredId = firstUndo?.operation === 'timeOff.create' ? firstUndo.timeOff.id : ''
     expect(restoredId).toMatch(/^[0-9a-f-]{36}$/i)
-    expect(deleteEntry?.redo).toEqual([{ operation: 'timeOff.delete', id: restoredId }])
+    // Empty time-off notes must be omitted (not sent as null) so Editors can undo time-off deletes.
+    if (firstUndo?.operation === 'timeOff.create') {
+      expect('note' in firstUndo.timeOff).toBe(false)
+    }
+    expect(deleteBuilt?.idRemaps).toEqual([['to-1', restoredId]])
+    expect(deleteBuilt?.entry.redo).toEqual([
+      { intent: { operation: 'timeOff.delete', id: restoredId } },
+    ])
 
     const settingsIntent: PlanningIntent = {
       operation: 'settings.update',
@@ -128,24 +140,24 @@ describe('scheduleHistory helpers', () => {
         removed: [],
       },
     }
-    const repeatEntry = buildScheduleHistoryEntry(
+    const repeatBuilt = buildScheduleHistoryEntry(
       repeatIntent,
       beforeData,
       beforeData,
       repeatReceipt
     )
-    expect(repeatEntry).toEqual({
-      undo: [{ operation: 'allocation.deleteGroup', ids: ['alloc-r1', 'alloc-r2'] }],
-      redo: [repeatIntent],
+    expect(repeatBuilt?.entry).toEqual({
+      undo: [{ intent: { operation: 'allocation.deleteGroup', ids: ['alloc-r1', 'alloc-r2'] } }],
+      redo: [{ intent: repeatIntent }],
     })
   })
 
-  it('caps the undo stack at MAX_SCHEDULE_HISTORY and clears redo on a new edit', () => {
+  it('caps the undo stack at MAX_SCHEDULE_HISTORY, remaps legacy IDs, and clears redo on a new edit', () => {
     const history = createScheduleHistory()
     for (let index = 1; index <= MAX_SCHEDULE_HISTORY + 3; index += 1) {
       history.record({
-        undo: [{ operation: 'allocation.delete', id: `alloc-${index}` }],
-        redo: [{ operation: 'allocation.delete', id: `alloc-${index}` }],
+        undo: [{ intent: { operation: 'allocation.delete', id: `alloc-${index}` } }],
+        redo: [{ intent: { operation: 'allocation.delete', id: `alloc-${index}` } }],
       })
     }
 
@@ -157,12 +169,40 @@ describe('scheduleHistory helpers', () => {
     expect(undone).toBe(MAX_SCHEDULE_HISTORY)
     expect(history.snapshot()).toEqual({ canUndo: false, canRedo: true })
 
-    // A fresh edit wipes the redo stack.
+    // A fresh edit wipes the redo stack and remaps any earlier entries referencing a legacy ID.
     history.record({
-      undo: [{ operation: 'allocation.delete', id: 'alloc-fresh' }],
-      redo: [{ operation: 'allocation.delete', id: 'alloc-fresh' }],
+      undo: [
+        {
+          intent: {
+            operation: 'allocation.update',
+            id: 'legacy-1',
+            changes: { startDate: '2026-06-01' },
+          },
+        },
+      ],
+      redo: [
+        {
+          intent: {
+            operation: 'allocation.update',
+            id: 'legacy-1',
+            changes: { startDate: '2026-06-02' },
+          },
+        },
+      ],
     })
-    expect(history.snapshot()).toEqual({ canUndo: true, canRedo: false })
+    history.record(
+      {
+        undo: [{ intent: { operation: 'allocation.delete', id: 'uuid-replacement' } }],
+        redo: [{ intent: { operation: 'allocation.delete', id: 'uuid-replacement' } }],
+      },
+      [['legacy-1', 'uuid-replacement']]
+    )
+    history.commitStep('undo')
+    const earlier = history.peek('undo')
+    expect(earlier?.undo[0]?.intent).toMatchObject({
+      operation: 'allocation.update',
+      id: 'uuid-replacement',
+    })
 
     expect(history.clear()).toEqual({ canUndo: false, canRedo: false })
   })

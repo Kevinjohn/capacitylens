@@ -13,6 +13,7 @@ import {
   buildScheduleHistoryEntry,
   createScheduleHistory,
   EMPTY_SCHEDULE_HISTORY,
+  refreshHistoryEntryAfterStep,
 } from '@/data/planning/scheduleHistory'
 import type { StoreRules } from '@/store/storeRules'
 import type { StoreState } from '@/store/types'
@@ -104,6 +105,7 @@ export function createPlanningSessionSlice(
       readMasqueradeToken: getMasqueradeToken,
     })
     const history = createScheduleHistory()
+    let steppingHistory = false
     let tokenEpoch = 0
     let contextCompanyId: string | null = null
     const intentLocks = new Set<symbol>()
@@ -170,40 +172,70 @@ export function createPlanningSessionSlice(
       )
       if (!receipt) throw new PlanningSaveCancelledError()
       if (epochBefore === tokenEpoch) {
-        const entry = buildScheduleHistoryEntry(
+        const built = buildScheduleHistoryEntry(
           intentRequest.intent,
           beforeData,
           get().data,
           receipt
         )
-        if (entry) set({ scheduleHistory: history.record(entry) })
+        if (built) set({ scheduleHistory: history.record(built.entry, built.idRemaps) })
       }
       return receipt
     }
 
     const stepScheduleHistory = async (direction: 'undo' | 'redo'): Promise<boolean> => {
-      if (isBlockedByViewer() || checkIntentsSuspended()) return false
+      if (
+        steppingHistory ||
+        isBlockedByViewer() ||
+        checkIntentsSuspended() ||
+        get().planning.phase.kind !== 'ready'
+      ) {
+        return false
+      }
       const entry = history.peek(direction)
       if (!entry) return false
-      const intents = direction === 'undo' ? entry.undo : entry.redo
+      steppingHistory = true
+      const steps = direction === 'undo' ? entry.undo : entry.redo
       const epochBefore = tokenEpoch
-      let updatedEntry: typeof entry | undefined
-      for (const intent of intents) {
-        let beforeData = get().data
-        const receipt = await cache.execute(cache.begin(), intent, undefined, () => {
-          beforeData = get().data
-        })
-        if (!receipt || epochBefore !== tokenEpoch) return false
-        if (
-          direction === 'redo' &&
-          (intent.operation === 'allocation.createGroup' || intent.operation === 'timeOff.repeat')
-        ) {
-          updatedEntry = buildScheduleHistoryEntry(intent, beforeData, get().data, receipt) ?? entry
+      let updatedEntry = entry
+      const receipts: PlanningMutationSuccess[] = []
+      try {
+        for (const step of steps) {
+          let beforeData = get().data
+          const receipt = await cache.execute(
+            cache.begin(),
+            step.intent,
+            step.expectedUpdatedAt,
+            () => {
+              beforeData = get().data
+            }
+          )
+          if (!receipt || epochBefore !== tokenEpoch) return false
+          receipts.push(receipt)
+          if (
+            direction === 'redo' &&
+            (step.intent.operation === 'allocation.createGroup' ||
+              step.intent.operation === 'timeOff.repeat')
+          ) {
+            updatedEntry =
+              buildScheduleHistoryEntry(step.intent, beforeData, get().data, receipt)?.entry ??
+              updatedEntry
+          }
         }
+        if (epochBefore !== tokenEpoch) return false
+        updatedEntry = refreshHistoryEntryAfterStep(updatedEntry, direction, receipts)
+        set({ scheduleHistory: history.commitStep(direction, updatedEntry) })
+        return true
+      } catch (error) {
+        // If a multi-step undo/redo fails partway through (or conflicts), clear the stack so a
+        // retry never wedges on partially recreated rows.
+        if (epochBefore === tokenEpoch && (receipts.length > 0 || steps.length > 1)) {
+          set({ scheduleHistory: history.clear() })
+        }
+        throw error
+      } finally {
+        steppingHistory = false
       }
-      if (epochBefore !== tokenEpoch) return false
-      set({ scheduleHistory: history.commitStep(direction, updatedEntry) })
-      return true
     }
 
     const refreshPlanning: StoreState['refreshPlanning'] = (options) => {
