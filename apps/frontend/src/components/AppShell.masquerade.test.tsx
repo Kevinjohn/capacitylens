@@ -29,7 +29,6 @@ const activeState = {
 it('shows the active masquerade banner with target name and End now control', () => {
   useStore.getState().setMasquerade({
     kind: 'active',
-    generation: 1,
     state: activeState,
   })
 
@@ -44,7 +43,6 @@ it('shows the active masquerade banner with target name and End now control', ()
 it('renders the active masquerade banner alongside the viewed member route content', () => {
   useStore.getState().setMasquerade({
     kind: 'active',
-    generation: 1,
     state: activeState,
   })
 
@@ -66,7 +64,6 @@ it('keeps the banner reachable even when no company is selected yet', () => {
   useStore.getState().clearPlanning()
   useStore.getState().setMasquerade({
     kind: 'active',
-    generation: 1,
     state: activeState,
   })
   renderAppShell()

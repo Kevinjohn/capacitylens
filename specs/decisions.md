@@ -418,7 +418,7 @@ removed entry retires its number.
     factory needs a model. This covers `db.table(...).insert` and `multiInsert` under
     `apps/backend/tests` into any table without a model in `app/models`: today the Account Kit
     tables (`account_*` other than `account_member_resources`, and `password_reset_tokens`),
-    `adonis_schema`, `deleted_rows` and `request_receipts` (#2572).
+    `adonis_schema` and `request_receipts` (#2572).
 17. Tests that write a stored row on purpose insert it raw, not through a model factory (#2572):
     - schema CHECK constraints and encoded rows read back: `tests/functional/state/database_contract.spec.ts`;
     - database triggers fed invalid cross-company references: `tests/helpers/state/database_contract_cases.ts`;
@@ -426,9 +426,7 @@ removed entry retires its number.
       `tests/helpers/operator_command_helpers.ts`, `tests/helpers/unit/operator_databases.ts` and
       `tests/unit/owner_reset_command.spec.ts` and `tests/unit/app_reset_command.spec.ts`;
     - the seeder's survival check, which writes an `audit_entries` row into the operator command's
-      own SQLite file for `db:seed` to find: `tests/unit/main_seeder.spec.ts`;
-    - rows in the schema a migration starts from, which today's models no longer describe:
-      `tests/functional/state/remove_server_undo_migration.spec.ts`.
+      own SQLite file for `db:seed` to find: `tests/unit/main_seeder.spec.ts`.
 18. `tests/helpers/unit/mail_config.ts`, used by `tests/unit/mail_config.spec.ts`, replaces
     `transports.smtp` with `mock.method` and restores it in `finally`. The test checks the options
     `config/mail.ts` passes when the file is imported, a call that neither the container `swap`

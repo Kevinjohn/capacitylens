@@ -9,7 +9,7 @@ import { describeTeamReadFailure, memberListQueryOptions } from './useTeamDirect
 
 /**
  * One member list: its page and search, held here so a new scope (the caller is keyed by user,
- * company and view-as generation) starts on the first page with no search, and its own read.
+ * company and view-as token) starts on the first page with no search, and its own read.
  */
 export function useMemberList(
   status: MembershipStatus,
