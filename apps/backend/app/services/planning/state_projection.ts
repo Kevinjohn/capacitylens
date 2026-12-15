@@ -1,7 +1,38 @@
-import type { AppData, ScopedEntityKey } from '@capacitylens/shared/types/entities'
+import type {
+  AppData,
+  AppDataKey,
+  Client,
+  Project,
+  ScopedEntityKey,
+} from '@capacitylens/shared/types/entities'
 import type { Role } from '@capacitylens/shared/account/types'
 import { canSeePrivateNames, canSeeTimeOffNote } from '@capacitylens/shared/domain/access'
 import { resolveDisplayName, projectForReader } from '#services/planning/restricted_fields'
+
+/** Projects one row's restricted fields and display name for `role`. */
+export function projectRowForReader<K extends AppDataKey>(
+  table: K,
+  row: AppData[K][number],
+  role: Role
+): AppData[K][number] {
+  if (table === 'companies') return row
+  const visibilityFlags = {
+    canSeePrivateNames: canSeePrivateNames(role),
+    canSeeTimeOffNote: canSeeTimeOffNote(role),
+  }
+  const projected = projectForReader(
+    table,
+    visibilityFlags,
+    row as AppData[ScopedEntityKey][number]
+  )
+  if (table === 'clients' || table === 'projects') {
+    return {
+      ...projected,
+      displayName: resolveDisplayName(projected as Client | Project),
+    } as AppData[K][number]
+  }
+  return projected as AppData[K][number]
+}
 
 /**
  * The company state a reader with `role` receives: rows of `companyId` only, when one is named,

@@ -42,7 +42,7 @@ export interface StoreEntityActions {
   /** Patch a discipline in the active company. */
   updateDiscipline: (id: ID, patch: Patch<Discipline>, expectedUpdatedAt?: string) => Promise<void>
   /** Delete a discipline from the active company; dependent rows follow the shared cascade rules. */
-  deleteDiscipline: (id: ID) => Promise<void>
+  deleteDiscipline: (id: ID, expectedUpdatedAt?: string) => Promise<void>
 
   /** Create a resource in the active company. */
   addResource: (input: Draft<Resource>) => Promise<CreateResult<Resource>>
@@ -62,9 +62,9 @@ export interface StoreEntityActions {
   /** Create a phase in the active company. */
   addPhase: (input: Draft<Phase>) => Promise<CreateResult<Phase>>
   /** Patch a phase in the active company. */
-  updatePhase: (id: ID, patch: Patch<Phase>) => Promise<void>
+  updatePhase: (id: ID, patch: Patch<Phase>, expectedUpdatedAt?: string) => Promise<void>
   /** Delete a phase from the active company; dependent rows follow the shared cascade rules. */
-  deletePhase: (id: ID) => Promise<void>
+  deletePhase: (id: ID, expectedUpdatedAt?: string) => Promise<void>
 
   /** Create an activity in the active company. */
   addActivity: (input: Draft<Activity>) => Promise<CreateResult<Activity>>
@@ -72,7 +72,10 @@ export interface StoreEntityActions {
   updateActivity: (id: ID, patch: Patch<Activity>, expectedUpdatedAt?: string) => Promise<void>
   /** Archive an activity in the active company and resolve with the server reply, or with nothing
    * when the write is blocked; dependent rows follow the shared cascade rules. */
-  deleteActivity: (id: ID) => Promise<PlanningMutationSuccess | undefined>
+  deleteActivity: (
+    id: ID,
+    expectedUpdatedAt?: string
+  ) => Promise<PlanningMutationSuccess | undefined>
 
   /** Create one allocation as one typed planning write; it resolves once the server acknowledges it. */
   addAllocation: (input: Draft<Allocation>) => Promise<AllocationCreateResult<Allocation>>
@@ -89,17 +92,22 @@ export interface StoreEntityActions {
   ) => Promise<AllocationCreateResult<Allocation>>
   /** Apply an allocation patch and resolve with the save reply's capacity advisory. False means an
    * access refusal, a missing target or no change; validation, company scoping and server refusals reject. */
-  updateAllocation: (id: ID, patch: Patch<Allocation>) => Promise<false | AllocationSaveAdvisory>
+  updateAllocation: (
+    id: ID,
+    patch: Patch<Allocation>,
+    expectedUpdatedAt?: string
+  ) => Promise<false | AllocationSaveAdvisory>
   /** Move an allocation onto another resource and dates. The server decides the hours it carries
    * there; false means an access refusal or a missing allocation. */
   reassignAllocation: (
     id: ID,
-    placement: Pick<Allocation, 'resourceId' | 'startDate' | 'endDate'>
+    placement: Pick<Allocation, 'resourceId' | 'startDate' | 'endDate'>,
+    expectedUpdatedAt?: string
   ) => Promise<false | AllocationSaveAdvisory>
   /** Delete an allocation from the active company. */
-  deleteAllocation: (id: ID) => Promise<void>
+  deleteAllocation: (id: ID, expectedUpdatedAt?: string) => Promise<void>
   /** Atomically delete one linked occurrence and every same-series occurrence starting on/after it. */
-  deleteAllocationSeriesFrom: (id: ID) => Promise<void>
+  deleteAllocationSeriesFrom: (id: ID, expectedUpdatedAt?: string) => Promise<void>
 
   /** Create a time-off entry in the active company. */
   addTimeOff: (input: Draft<TimeOff>) => Promise<CreateResult<TimeOff>>
@@ -112,12 +120,12 @@ export interface StoreEntityActions {
   /** Patch a time-off entry in the active company. */
   updateTimeOff: (id: ID, patch: Patch<TimeOff>, expectedUpdatedAt?: string) => Promise<void>
   /** Delete a time-off entry from the active company. */
-  deleteTimeOff: (id: ID) => Promise<void>
+  deleteTimeOff: (id: ID, expectedUpdatedAt?: string) => Promise<void>
 
   /** Create a company closure in the active company. */
   addClosure: (input: Draft<Closure>) => Promise<CreateResult<Closure>>
   /** Patch a company closure in the active company. */
   updateClosure: (id: ID, patch: Patch<Closure>, expectedUpdatedAt?: string) => Promise<void>
   /** Delete a company closure from the active company. */
-  deleteClosure: (id: ID) => Promise<void>
+  deleteClosure: (id: ID, expectedUpdatedAt?: string) => Promise<void>
 }

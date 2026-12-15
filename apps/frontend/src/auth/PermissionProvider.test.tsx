@@ -119,7 +119,6 @@ describe('PermissionProvider authenticated lookup posture', () => {
       activeCompanyId: 'a-studio',
       masquerade: {
         kind: 'active',
-        projection: 'warm',
         generation: 4,
         state: {
           companyId: 'a-studio',

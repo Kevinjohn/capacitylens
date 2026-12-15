@@ -52,7 +52,7 @@ const mutationWrite = (companyId: string, operation: string, entity?: string): P
   entity,
 })
 
-test('authenticated client creation and settings Undo/Redo persist as typed writes', async ({
+test('authenticated client creation and settings updates persist as typed writes', async ({
   page,
   request,
 }) => {
@@ -103,24 +103,25 @@ test('authenticated client creation and settings Undo/Redo persist as typed writ
     .poll(async () => (await state()).companies.find((row) => row.id === companyId)?.dateStyle)
     .toBe('month-day')
 
-  await page.getByRole('link', { name: 'Schedule' }).click()
-  await page.getByTestId('undo-button').click()
+  await page.reload()
+  await expect(monthDay).toHaveAttribute('aria-checked', 'true')
+  await dayMonth.click()
+  await expect(dayMonth).toHaveAttribute('aria-checked', 'true')
   await expect
     .poll(async () => (await state()).companies.find((row) => row.id === companyId)?.dateStyle)
-    .toBeNull()
-  await page.getByTestId('redo-button').click()
+    .toBe('day-month')
+  await monthDay.click()
+  await expect(monthDay).toHaveAttribute('aria-checked', 'true')
   await expect
     .poll(async () => (await state()).companies.find((row) => row.id === companyId)?.dateStyle)
     .toBe('month-day')
-  await page.getByRole('link', { name: 'Settings' }).click()
-  await expect(monthDay).toHaveAttribute('aria-checked', 'true')
   expect((await state()).clients.some((row) => row.name === 'Wayne Foundation')).toBe(true)
   expect(writes).toContainEqual(mutationWrite(companyId, 'catalogue.create', 'clients'))
   expect(writes).toContainEqual(mutationWrite(companyId, 'settings.update'))
   expect(writes.some((write) => write.path === '/api/v1/batch')).toBe(false)
 })
 
-test('authenticated discipline and time-off deletion restore the same rows', async ({
+test('authenticated discipline CRUD persists and time-off deletion can be undone', async ({
   page,
   request,
 }) => {
@@ -196,11 +197,9 @@ test('authenticated discipline and time-off deletion restore the same rows', asy
     .getByRole('button', { name: 'Delete' })
     .click()
   await expect(updatedDiscipline).toHaveCount(0)
-  await page.getByRole('link', { name: 'Schedule' }).click()
-  await page.getByTestId('undo-button').click()
   await expect
     .poll(async () => (await state()).disciplines.some((row) => row.id === disciplineId))
-    .toBe(true)
+    .toBe(false)
 
   await page.getByRole('link', { name: 'Time off' }).click()
   await page.getByRole('button', { name: 'Add time off' }).click()

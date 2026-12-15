@@ -257,38 +257,25 @@ first company assigns Owner after the admission and installation checks.
    [complete company-directory read](../apps/frontend/src/auth/useCompanySummaries.ts#L163)
    can separately drop the active company if access is gone. A duplicate commitment ID, invalid
    receipt, timeout, network or server failure can leave the result unknown. The cache starts a
-   read with a new history ID and asks the person to check the change. The two attempts in
-   [restoration consent](#restoration-consent) start with a known refusal and require explicit
-   consent.
+   read and asks the person to check the change.
 
-See [the architecture state table](../docs-src/reference/architecture.md#browser-ownership) for
+See [the architecture state table](../docs/reference/architecture.md#browser-ownership) for
 the phase names. [`readPlanningProblem`](../apps/frontend/src/data/planning/planningNotices.ts#L30)
 maps read errors, permission refusals and unconfirmed writes to the shell. A read with HTTP 403
-currently takes the refusal message. The ready cache can revalidate quietly after a successful
-session check, limited to one planning read every 30 seconds. Changing the visible span or panning
-uses the current browser data.
+currently takes the refusal message. The ready cache receives live revision events over SSE and can
+also revalidate quietly after a successful session check, limited to one planning read every 30
+seconds. Changing the visible span or panning uses the current browser data.
 
 ### Undo and Redo
 
 The [toolbar buttons](toolbar/US-TBR-06-undo-redo-buttons.md) and
-[keyboard shortcuts](toolbar/US-TBR-07-undo-redo-keyboard.md) use the same server history.
-[`PlanningHistoryService`](../apps/backend/app/services/planning/planning_history_service.ts)
-requires the current company revision, page, sign-in and actor. It silently omits entries at least
-two hours old, entries without a valid commit time, and any entries beneath an unusable step.
-A new change does not extend older entries. An accepted Undo creates a newly timed Redo entry;
-an accepted Redo likewise creates a newly timed Undo entry. A reload, another writer or a write
-with an unknown outcome can end this page's history. The browser displays the availability from
-server reads and receipts; it has no local expiry countdown or history-list page.
-
-### Restoration consent
-
-A qualifying change to an existing client/project's privacy or code name, or to an activity kind,
-checks the number of restorable items in the same transaction. When consent is needed, the first
-attempt rolls back and the [cache opens the prompt](../apps/frontend/src/data/planning/planningCache.ts#L419).
-**Cancel** keeps the draft and recovery data. **Save change** resends the same mutation ID with the
-confirmed count. [The server](../apps/backend/app/services/planning_service.ts#L323) checks the
-current grant, revision and count. A stale count refuses. An accepted change clears the recovery
-groups and ends previous history in the commit.
+[keyboard shortcuts](toolbar/US-TBR-07-undo-redo-keyboard.md) share an in-memory client-side
+schedule undo stack (`MAX_SCHEDULE_HISTORY = 10`) in
+[`scheduleHistory.ts`](../apps/frontend/src/data/planning/scheduleHistory.ts). It covers reversible
+allocation and time-off changes and sends ordinary typed `POST /planning/mutations` intents to step
+back or forward. Reloading the page, switching companies, signing out, or observing a remote
+revision advance clears the session stack. Non-schedule catalogue, resource, discipline, phase and
+closure deletes are permanent and are not placed on the undo stack.
 
 ### Management lists
 

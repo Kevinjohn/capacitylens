@@ -190,8 +190,7 @@ db.exec('COMMIT')`,
     assert.equal(full.body.content, 'full')
     assert.sameMembers(full.tables, entityTables)
 
-    const historyId = randomUUID()
-    const unchanged = await read({ ifRevision: 0, historyId })
+    const unchanged = await read({ ifRevision: 0 })
     assert.equal(unchanged.body.content, 'unchanged')
     assert.deepEqual(unchanged.tables, [])
     assert.notProperty(unchanged.body, 'data')
@@ -199,7 +198,6 @@ db.exec('COMMIT')`,
     assert.equal(unchanged.body.revision, 0)
     assert.equal(unchanged.body.access.role, 'owner')
     assert.equal(unchanged.body.today, full.body.today)
-    assert.deepEqual(unchanged.body.history, { canUndo: false, canRedo: false })
     // The company date needs only the company's time zone.
     assert.isTrue(
       queries.some((sql) => /select [`"]timezone[`"] from [`"]companies[`"]/.test(sql)),
@@ -241,7 +239,7 @@ db.exec('COMMIT')`,
     await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
   })
 
-  test('competing drafts at one revision permit one commit and never rebase the other', async ({
+  test('concurrent non-conflicting creates commit independently while competing updates to the same row conflict', async ({
     client,
     assert,
     cleanup,
@@ -262,24 +260,47 @@ db.exec('COMMIT')`,
           .send()
       )
     )
-    assert.deepEqual(replies.map((reply) => reply.status()).sort(), [200, 409])
-    assert.equal(
-      firstError(replies.find((reply) => reply.status() === 409)!).code,
-      'E_STALE_REVISION'
-    )
-    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
+    assert.deepEqual(replies.map((reply) => reply.status()).sort(), [200, 200])
+    await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 2)
     assert.lengthOf(
       await db.from('allocations').whereIn(
         'id',
         allocations.map((row) => row.id)
       ),
-      1
+      2
     )
     const current = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
     ).send()
-    assert.equal(current.body().data.revision, 1)
+    const currentBody = current.body().data
+    assert.equal(currentBody.revision, 2)
+    assert.equal(currentBody.content, 'full')
+    if (currentBody.content !== 'full') return
+
+    const target = currentBody.data.allocations.find(
+      (row: { id: string; updatedAt: string }) => row.id === allocations[0]!.id
+    ) as { id: string; updatedAt: string }
+    const competingUpdates = await Promise.all(
+      [4, 6].map((hoursPerDay) =>
+        signedInAs(client.visit('api.planning_mutations.store', { companyId }), cookie)
+          .json({
+            mutationId: randomUUID(),
+            expectedUpdatedAt: target.updatedAt,
+            intent: {
+              operation: 'allocation.update',
+              id: target.id,
+              changes: { hoursPerDay },
+            },
+          })
+          .send()
+      )
+    )
+    assert.deepEqual(competingUpdates.map((reply) => reply.status()).sort(), [200, 409])
+    assert.equal(
+      firstError(competingUpdates.find((reply) => reply.status() === 409)!).code,
+      'E_STALE_REVISION'
+    )
   })
 
   test('unknown is compatible with a later commit and simultaneous duplicate requests commit once', async ({

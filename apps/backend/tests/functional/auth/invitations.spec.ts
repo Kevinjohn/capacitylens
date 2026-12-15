@@ -26,17 +26,18 @@ import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
 import { errorBody, firstError } from '#tests/helpers/http_errors'
 
-/** The 503 an invitation send or resend answers while mail is not configured. */
-const invitationMailUnavailable = errorBody(
-  'E_MAIL_UNAVAILABLE',
-  'Invitations need email delivery. Ask your administrator to configure mail.'
-)
-
 test.group('company invitations', (group) => {
   const companyId = 'a-studio'
   const owner = 'bruce.wayne@wayne.example'
   const invitee = 'clark.kent@wayne.example'
   const password = 'Q7v!m2Za'
+
+  const extractInvitationToken = (inviteUrl: string): string => {
+    const hash = new URL(inviteUrl).hash
+    const match = /^#token=(.+)$/.exec(hash)
+    if (!match?.[1]) throw new Error('Expected #token= fragment in invitation link')
+    return decodeURIComponent(match[1])
+  }
 
   async function company() {
     const ownerId = await createIdentity(owner, { name: 'Bruce Wayne' })
@@ -101,6 +102,7 @@ test.group('company invitations', (group) => {
     const sent = await invite(client, ownerUser, 'Clark.Kent@Wayne.example')
     sent.assertStatus(201)
     assert.include(sent.body().data, { role: 'editor', preauthEmail: invitee, emailed: true })
+    assert.notProperty(sent.body().data, 'inviteUrl')
     const listed = await signedInAs(
       client.visit('api.invitations.index', { companyId }),
       ownerUser
@@ -290,7 +292,7 @@ test.group('company invitations', (group) => {
     })
   })
 
-  test('only Owners and Admins invite, never as Owner, and never without mail', async ({
+  test('only Owners and Admins invite, never as Owner, and unconfigured mail returns a one-time copyable link', async ({
     client,
     assert,
     db: dbAssert,
@@ -298,9 +300,71 @@ test.group('company invitations', (group) => {
     const ownerUser = await User.findOrFail(await company())
     const adminUser = await User.findOrFail(await member('diana.prince@wayne.example', 'admin'))
     const editorUser = await User.findOrFail(await member('barry.allen@wayne.example', 'editor'))
-    const unavailable = await invite(client, ownerUser, invitee)
-    unavailable.assertStatus(503)
-    assert.deepEqual(unavailable.body(), invitationMailUnavailable)
+    const createdWithoutMail = await invite(client, ownerUser, invitee)
+    createdWithoutMail.assertStatus(201)
+    assert.equal(createdWithoutMail.header('cache-control'), 'no-store')
+    assert.equal(createdWithoutMail.header('referrer-policy'), 'no-referrer')
+    const linkData = createdWithoutMail.body().data as {
+      id: number
+      role: string
+      preauthEmail: string
+      emailed: boolean
+      inviteUrl?: string
+    }
+    assert.include(linkData, { role: 'editor', preauthEmail: invitee, emailed: false })
+    assert.isString(linkData.inviteUrl)
+    const firstToken = extractInvitationToken(linkData.inviteUrl!)
+    const preview = await readPreview(client, firstToken)
+    preview.assertStatus(200)
+    assert.deepEqual(preview.body().data, {
+      companyId,
+      companyName: 'Wayne Enterprises',
+      role: 'editor',
+      email: invitee,
+    })
+
+    // Regenerating without mail rotates the link and returns the fresh one-time URL.
+    const rotated = await signedInAs(
+      client.visit('api.invitation_deliveries.store', { companyId, id: linkData.id }),
+      ownerUser
+    ).send()
+    rotated.assertStatus(200)
+    assert.equal(rotated.header('cache-control'), 'no-store')
+    assert.equal(rotated.header('referrer-policy'), 'no-referrer')
+    const rotatedData = rotated.body().data as { emailed: boolean; inviteUrl?: string }
+    assert.isFalse(rotatedData.emailed)
+    assert.isString(rotatedData.inviteUrl)
+    const rotatedToken = extractInvitationToken(rotatedData.inviteUrl!)
+    assert.notEqual(rotatedToken, firstToken)
+    await expectStatus(readPreview(client, firstToken), 404)
+    await expectStatus(readPreview(client, rotatedToken), 200)
+
+    // Listing open invitations never exposes the acceptance URL or bearer token.
+    const listed = await signedInAs(
+      client.visit('api.invitations.index', { companyId }),
+      ownerUser
+    ).send()
+    listed.assertStatus(200)
+    const listedBody = JSON.stringify(listed.body())
+    assert.notInclude(listedBody, rotatedToken)
+    assert.notInclude(listedBody, 'inviteUrl')
+
+    // Accepting the rotated copyable link creates the member account and refuses reuse.
+    const accepted = await accept(client, rotatedToken)
+    accepted.assertStatus(201)
+    await expectStatus(accept(client, rotatedToken), 400)
+    const spent = await readPreview(client, rotatedToken)
+    spent.assertStatus(404)
+    assert.deepEqual(spent.body(), errorBody('E_INVALID_TOKEN', 'This link is invalid or expired.'))
+
+    // Clean up accepted test user so the remaining SMTP-configured assertions below start cleanly.
+    const acceptedUser = await User.findByOrFail('email', invitee)
+    await db.from('memberships').where('user_id', acceptedUser.id).delete()
+    await db.from('account_admissions').where('user_id', acceptedUser.id).delete()
+    await db.from('account_sessions').where('user_id', acceptedUser.id).delete()
+    await db.from('account_invitations').where('email', invitee).delete()
+    await acceptedUser.delete()
+
     using mail = captureMail()
     await expectStatus(invite(client, ownerUser, invitee, 'owner'), 422)
     await expectStatus(invite(client, editorUser, invitee), 403)
@@ -421,20 +485,24 @@ test.group('company invitations', (group) => {
     assert.notEqual(second, first)
     await expectStatus(readPreview(client, first), 404)
     env.set('CAPACITYLENS_MAIL_HOST', '')
-    const unavailable = await signedInAs(
+    const rotatedWithoutMail = await signedInAs(
       client.visit('api.invitation_deliveries.store', { companyId, id }),
       ownerUser
     ).send()
-    unavailable.assertStatus(503)
-    assert.deepEqual(unavailable.body(), invitationMailUnavailable)
+    rotatedWithoutMail.assertStatus(200)
+    const third = extractInvitationToken(
+      (rotatedWithoutMail.body().data as { inviteUrl?: string }).inviteUrl!
+    )
+    assert.notEqual(third, second)
+    await expectStatus(readPreview(client, second), 404)
     env.set('CAPACITYLENS_MAIL_HOST', 'mail.wayne.example')
-    await expectStatus(readPreview(client, second), 200)
+    await expectStatus(readPreview(client, third), 200)
     const revoked = await signedInAs(
       client.visit('api.invitations.destroy', { companyId, id }),
       ownerUser
     ).send()
     revoked.assertStatus(204)
-    await expectStatus(accept(client, second), 400)
+    await expectStatus(accept(client, third), 400)
     await dbAssert.assertMissing('users', { email: invitee })
   })
 

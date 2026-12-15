@@ -28,17 +28,12 @@ describe('store CRUD covers every entity', () => {
     await s().updateCompany(company.id, { name: 'Renamed company' })
     expect(s().data.companies[0]?.name).toBe('Renamed company')
   })
-  it('companies: stores working days and keeps the update undoable', async () => {
+  it('companies: stores working days updates', async () => {
     const company = requireValue(s().data.companies[0], 'company')
     await s().updateCompany(company.id, { workingDays: [1, 3, 5] })
     expect(s().data.companies[0]?.workingDays).toEqual([1, 3, 5])
 
     await s().updateCompany(company.id, { workingDays: [2, 4] })
-    await s().undoPlanning()
-    expect(
-      s().data.companies.find((candidate) => candidate.id === company.id)?.workingDays
-    ).toEqual([1, 3, 5])
-    await s().redoPlanning()
     expect(
       s().data.companies.find((candidate) => candidate.id === company.id)?.workingDays
     ).toEqual([2, 4])
@@ -90,8 +85,7 @@ describe('store CRUD covers every entity', () => {
     getStubPlanningTransport().respondNext((execution) => ({
       status: 'committed',
       mutationId: execution.mutationId,
-      revision: execution.baseRevision + 1,
-      restoration: { consumedGroupId: null, replacementGroupId: null },
+      revision: (execution.baseRevision ?? 0) + 1,
       changes: { upserts: [], removed: [] },
       archived,
     }))
@@ -152,14 +146,11 @@ describe('store CRUD covers every entity', () => {
     )
     expect(placeholder.engagement).toBe('studio')
   })
-  it('resources: favourite updates are company data and undoable', async () => {
+  it('resources: favourite updates are stored as company data', async () => {
     const resource = await requireCreated(s().addResource({ ...unflaggedDraft }))
 
     await s().updateResource(resource.id, { isFavourite: true })
     expect(s().data.resources[0]?.isFavourite).toBe(true)
-
-    await s().undoPlanning()
-    expect(requireValue(s().data.resources[0], 'resource')).toHaveProperty('isFavourite', null)
   })
   it('resources: a viewer cannot change a company favourite', async () => {
     const resource = await requireCreated(s().addResource({ ...unflaggedDraft }))
@@ -232,7 +223,7 @@ describe('store CRUD covers every entity', () => {
   })
 })
 
-describe('store UI + history extras', () => {
+describe('store UI extras', () => {
   it('selectAllocation, setOriginDate and goToToday', () => {
     s().selectAllocation('abc')
     expect(s().ui.selectedAllocationId).toBe('abc')
@@ -240,44 +231,6 @@ describe('store UI + history extras', () => {
     expect(s().ui.originDate).toBe('2026-01-01')
     s().goToToday()
     expect(s().ui.originDate).not.toBe('2026-01-01')
-  })
-
-  it('undo/redo are no-ops on empty history', async () => {
-    await expect(s().undoPlanning()).resolves.toBe(false)
-    await expect(s().redoPlanning()).resolves.toBe(false)
-    expect(s().data.clients).toHaveLength(0)
-  })
-
-  it('a new mutation clears the redo stack', async () => {
-    await s().addClient({ name: 'A', color: '#1' })
-    await s().undoPlanning()
-    expect(s().planning.history.canRedo).toBe(true)
-    await s().addClient({ name: 'B', color: '#2' })
-    expect(s().planning.history.canRedo).toBe(false)
-  })
-
-  it('informs a viewer when undo and redo are refused', async () => {
-    await s().addClient({ name: 'A', color: '#1' })
-    await s().undoPlanning()
-    const afterUndo = s().data
-    const historyAfterUndo = s().planning.history
-
-    setPlanningAccess({ role: 'viewer', canWrite: false })
-    expect(await s().redoPlanning()).toBe(false)
-    expect(s().data).toBe(afterUndo)
-    expect(s().planning.history).toBe(historyAfterUndo)
-    expect(s().notice).toMatchObject({ tone: 'error' })
-
-    setPlanningAccess({ role: 'editor' })
-    await s().redoPlanning()
-    const afterRedo = s().data
-    const historyAfterRedo = s().planning.history
-    s().setNotice(null)
-    setPlanningAccess({ role: 'viewer', canWrite: false })
-    expect(await s().undoPlanning()).toBe(false)
-    expect(s().data).toBe(afterRedo)
-    expect(s().planning.history).toBe(historyAfterRedo)
-    expect(s().notice).toMatchObject({ tone: 'error' })
   })
 })
 

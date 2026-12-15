@@ -26,6 +26,8 @@ const allocationCreate = vine
     note: entityField('allocations', 'note').optional(),
     task: entityField('allocations', 'task').optional(),
     ignoreWorkingDays: entityField('allocations', 'ignoreWorkingDays').optional(),
+    // Undo recreates a deleted occurrence in the repeat series it belonged to.
+    seriesId: entityId().nullable().optional(),
   })
   .use(dateRange())
 

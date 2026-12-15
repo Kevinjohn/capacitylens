@@ -71,7 +71,6 @@ export default {
     account_member_resources: { columns: productInstants('created_at', 'updated_at') },
     clients: { columns: productInstants('archived_at', 'created_at', 'updated_at') },
     closures: { columns: productInstants('created_at', 'updated_at') },
-    deleted_batches: { columns: productInstants('consumed_at', 'created_at') },
     disciplines: { columns: productInstants('created_at', 'updated_at') },
     memberships: { columns: productInstants('created_at', 'updated_at') },
     phases: { columns: productInstants('created_at', 'updated_at') },

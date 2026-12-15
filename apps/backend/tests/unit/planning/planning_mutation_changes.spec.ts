@@ -1,36 +1,8 @@
 import { test } from '@japa/runner'
 import { seed } from '@capacitylens/shared/data/seed'
-import {
-  changesNothing,
-  isRestorationInvalidated,
-  listAuditedEntities,
-} from '#services/planning/mutation_changes'
+import { changesNothing, listAuditedEntities } from '#services/planning/mutation_changes'
 import type { WrittenRow } from '#services/planning/writer'
-import { catalogueUpdate, writtenRows } from '#tests/helpers/unit/planning_operations'
-
-test.group('planning privacy trigger fields', () => {
-  test('restoration ends only when a trigger field actually changes', ({ assert }) => {
-    const intent = catalogueUpdate('activities', { kind: 'internal' })
-    assert.isTrue(
-      isRestorationInvalidated(
-        intent,
-        writtenRows('activities', { kind: 'project' }, { kind: 'internal' })
-      )
-    )
-    assert.isFalse(
-      isRestorationInvalidated(
-        intent,
-        writtenRows('activities', { kind: 'internal' }, { kind: 'internal' })
-      )
-    )
-    assert.isFalse(
-      isRestorationInvalidated(
-        catalogueUpdate('clients', { name: 'Wayne' }),
-        writtenRows('clients', { name: 'Gotham' }, { name: 'Wayne' })
-      )
-    )
-  })
-})
+import { writtenRows } from '#tests/helpers/unit/planning_operations'
 
 test.group('planning no-change detection', () => {
   const stored = { name: 'Gotham', workingDays: [1, 2], updatedAt: '2026-01-01T00:00:00.000Z' }

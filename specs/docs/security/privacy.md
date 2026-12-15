@@ -32,7 +32,9 @@ clears its confirmation until the member signs in again. Older backups may still
 
 **Invitations.** An unused invitation expires after seven days. An Owner or Admin can revoke a visible, unexpired link
 from **Invitations**.
-Invitation links are stored only as digests and never shown in the app.
+Invitation tokens are stored only as digests. When email delivery is configured, links are emailed
+and never shown in the app; when email delivery is not configured, a newly created or resent
+invitation link is shown once to the issuing Owner or Admin and cannot be read back later.
 
 **Audit log.** Transactional audit rows record who changed which record and which fields, not the
 values. They remain in SQLite with the company data; database backups can contain them. Sign-in

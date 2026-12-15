@@ -68,8 +68,6 @@ const companyTables = [
   'audit_entries',
   'company_planning_revisions',
   'planning_mutations',
-  'deleted_batches',
-  'deleted_rows',
   'account_member_resources',
   'company_settings',
   'company_getting_started_dismissals',

@@ -14,9 +14,7 @@ test.group('stored row serialisation', () => {
     @column(booleanColumn('bookings', 'is_open')) declare isOpen: boolean | null
   }
 
-  test('produces a stored row in its wire shape and key order, without deletion metadata', ({
-    assert,
-  }) => {
+  test('produces a stored row in its wire shape and key order', ({ assert }) => {
     const stored = TimeOff.$createFromAdapterResult({
       company_id: FIXTURE_TIME_OFF.companyId,
       created_at: FIXTURE_TIME_OFF.createdAt,
@@ -27,8 +25,6 @@ test.group('stored row serialisation', () => {
       start_date: FIXTURE_TIME_OFF.startDate,
       type: FIXTURE_TIME_OFF.type,
       updated_at: FIXTURE_TIME_OFF.updatedAt,
-      deleted_at: null,
-      deleted_batch_id: 'group-1',
     })
     if (!stored) throw new Error('The stored row did not load')
     const row = stored.serialize()
@@ -121,8 +117,6 @@ test.group('stored row serialisation', () => {
       start_date: FIXTURE_TIME_OFF.startDate,
       type: FIXTURE_TIME_OFF.type,
       updated_at: FIXTURE_TIME_OFF.updatedAt,
-      deleted_at: null,
-      deleted_batch_id: null,
     }
     const [row] = serializeStoredRows(TimeOff, [stored])
     const model = TimeOff.$createFromAdapterResult(stored)

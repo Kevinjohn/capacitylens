@@ -184,7 +184,7 @@ test('edits an activity name', async ({ page }) => {
 })
 
 test(
-  'archives an activity and hides its allocation bars, and Undo restores it',
+  'archives an activity and hides its allocation bars, and restoring brings them back',
   { tag: '@engine' },
   async ({ page }) => {
     await openApp(page)
@@ -211,9 +211,20 @@ test(
       0
     )
 
-    await page.keyboard.press('Meta+z')
-    await expect(page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' })).toBeVisible()
+    // Restoring the archived activity brings both the activity row and its scheduled bars back.
     await page.getByRole('link', { name: 'Activities' }).click()
+    await page.getByRole('tab', { name: 'Archived', exact: true }).click()
+    const archivedSection = page.getByTestId('archived-activities-section')
+    await archivedSection
+      .getByTestId('archived-row')
+      .filter({ hasText: 'Wireframes' })
+      .getByRole('button', { name: 'Restore Wireframes' })
+      .click()
     await expect(page.getByTestId('activity-row').filter({ hasText: 'Wireframes' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Schedule' }).click()
+    await setZoom(page, 4)
+    await resetSchedulerScroll(page)
+    await expect(page.getByTestId('allocation-bar').filter({ hasText: 'Wireframes' })).toBeVisible()
   }
 )

@@ -47,13 +47,13 @@ flowchart TD
   Check -->|missing or viewer| Noop["No request"]
   Check -->|writable current row| Send["Send allocation.delete for one ID"]
   Send --> Pending["applyPendingVisualOverlay marks the selected bars pending until confirmed rows change"]
-  Send --> Commit["commit authorizes and checks revision; executePlanningIntent soft-deletes a restoration group"]
+  Send --> Commit["commit authorizes and checks expectedUpdatedAt; AllocationIntentService hard-deletes the row"]
   Commit -->|committed receipt| Gone["Reconcile removals; useAllocationDialogInputs closes when row disappears"]
-  Commit -->|refused| Err["Underlying edit dialog reports failure; stale revision refreshes"]
+  Commit -->|refused| Err["Underlying edit dialog reports failure; stale row refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical refetch can already omit the row; no replay"]
 ```
 
-The transaction records the selected allocation in a restorable deletion group. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers eligible recovery. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers confirmed removals, refresh failures and uncertain responses.
+[Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers in-session client-side recovery. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers confirmed removals, refresh failures and uncertain responses.
 
 **Code references:**
 
@@ -64,4 +64,4 @@ The transaction records the selected allocation in a restorable deletion group. 
 - [allocationSlice.ts](../../../apps/frontend/src/store/slices/allocationSlice.ts#L164)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L157)
 - [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L127)
-- [restoration_allocations.spec.ts](../../../apps/backend/tests/functional/planning/restoration_allocations.spec.ts#L78)
+- [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

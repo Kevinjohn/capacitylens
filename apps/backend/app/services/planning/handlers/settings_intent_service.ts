@@ -15,6 +15,7 @@ import type {
   PlanningIntentOutcome,
 } from '#services/planning/handlers/planning_intent_handler'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
+import RecordChangedException from '#exceptions/record_changed_exception'
 
 /** Company settings intents applied to the caller's change set. */
 @inject()
@@ -33,13 +34,16 @@ export class SettingsIntentService {
    */
   async update(
     intent: IntentOf<'settings.update'>,
-    { changes, accessGrant }: PlanningIntentOptions
+    { changes, accessGrant, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
     const fields: Record<string, unknown> = intent.changes
     if (Object.hasOwn(fields, 'capacityOverviewAccess') && !isOwnerOrAdmin(accessGrant.role)) {
       throw new PlanningAuthorizationException('This setting requires an Owner or Admin.')
     }
     const existing = requireExistingRow(changes.data, 'companies', changes.companyId)
+    if (expectedUpdatedAt !== undefined && existing.updatedAt !== expectedUpdatedAt) {
+      throw new RecordChangedException()
+    }
     const candidate = { ...existing, ...fields }
     assertFrozenCompanyFields(fields, candidate, existing)
     const now = createServerRevision(existing.updatedAt, Date.now())

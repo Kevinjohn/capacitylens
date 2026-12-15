@@ -21,7 +21,6 @@ import { queuePlanningPatch } from '@/test/planning/queuePlanningPatch'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 
 const state = () => useStore.getState()
-const typedHistory = () => state().planning.history
 
 beforeEach(() => resetStoreWithCompany())
 
@@ -53,7 +52,7 @@ const twoWeeklyDates = [
 const threeWeeklyDates = [...twoWeeklyDates, ['2026-06-15', '2026-06-17']] as const
 
 describe('atomic allocation creation', () => {
-  it('shares the single/repeat path, mints unique rows, preserves valid hours and records one typed history step', async () => {
+  it('shares the single/repeat path, mints unique rows and preserves valid hours', async () => {
     const { draft } = await allocationSetup()
     queueAllocationGroupResponse(twoWeeklyDates)
     const created = requireCreated(
@@ -74,13 +73,11 @@ describe('atomic allocation creation', () => {
     expect(created.every((allocation) => allocation.companyId === DEFAULT_COMPANY_ID)).toBe(true)
     expect(requireValue(created[0], 'first allocation').hoursPerDay).toBe(24)
     expect(state().data.allocations).toEqual(created)
-    expect(typedHistory().canUndo).toBe(true)
 
     const single = requireCreated(
       await state().addAllocation(draft({ startDate: '2026-06-15', endDate: '2026-06-15' }))
     )
     expect(state().data.allocations.at(-1)).toEqual(single)
-    expect(typedHistory().canUndo).toBe(true)
   })
   it('applies the monthly end dates returned for a three-day working week', async () => {
     const { resource, draft } = await allocationSetup()
@@ -107,9 +104,9 @@ describe('atomic allocation creation', () => {
     )
   })
 
-  it('rejects an invalid first occurrence before any state/history publication', async () => {
+  it('rejects an invalid first occurrence before any state publication', async () => {
     const { draft } = await allocationSetup()
-    const historyBefore = typedHistory()
+    const revisionBefore = state().planning.revision
     let publications = 0
     const unsubscribe = useStore.subscribe(() => {
       publications += 1
@@ -123,21 +120,7 @@ describe('atomic allocation creation', () => {
     unsubscribe()
     expect(publications).toBe(0)
     expect(state().data.allocations).toHaveLength(0)
-    expect(typedHistory()).toEqual(historyBefore)
-  })
-  it('creates one typed Undo/Redo unit for the complete batch', async () => {
-    const { draft } = await allocationSetup()
-    queueAllocationGroupResponse(threeWeeklyDates)
-    const created = requireCreated(
-      await state().addRepeatedAllocation(draft(), weekly('2026-06-15'))
-    )
-    expect(state().data.allocations).toEqual(created)
-    expect(await state().undoPlanning()).toBe(true)
-    expect(getStubPlanningTransport().historySteps).toEqual(['undo'])
-    expect(state().data.allocations).toHaveLength(0)
-    expect(await state().redoPlanning()).toBe(true)
-    expect(getStubPlanningTransport().historySteps).toEqual(['undo', 'redo'])
-    expect(state().data.allocations.map(({ id }) => id)).toEqual(created.map(({ id }) => id))
+    expect(state().planning.revision).toBe(revisionBefore)
   })
 
   it('links a repeated set under one series and isolates a single-occurrence edit', async () => {
@@ -162,12 +145,12 @@ describe('atomic allocation creation', () => {
 
   it('applies the Viewer guard to the whole batch', async () => {
     const { draft } = await allocationSetup()
-    const historyBefore = typedHistory()
+    const revisionBefore = state().planning.revision
     setPlanningAccess({ role: 'viewer', canWrite: false })
     const returned = await state().addRepeatedAllocation(draft(), weekly('2026-06-08'))
     expect(returned).toEqual({ kind: 'blocked' })
     expect(state().data.allocations).toHaveLength(0)
-    expect(typedHistory()).toEqual(historyBefore)
+    expect(state().planning.revision).toBe(revisionBefore)
     expect(state().notice).toMatchObject({ tone: 'error' })
   })
 })
@@ -241,7 +224,7 @@ describe('server-owned allocation rules', () => {
 
   it('sends a create the server refuses and publishes nothing', async () => {
     const { draft } = await allocationSetup()
-    const historyBefore = typedHistory()
+    const revisionBefore = state().planning.revision
     refuseNext()
 
     await expect(
@@ -252,7 +235,7 @@ describe('server-owned allocation rules', () => {
       allocation: { resourceId: 'other-resource' },
     })
     expect(state().data.allocations).toHaveLength(0)
-    expect(typedHistory()).toEqual(historyBefore)
+    expect(state().planning.revision).toBe(revisionBefore)
   })
 
   it('sends an update the server refuses and keeps the stored row', async () => {
@@ -272,7 +255,7 @@ describe('server-owned allocation rules', () => {
 })
 
 describe('repeat-series allocation mutations', () => {
-  it('deletes the selected and future occurrences as one typed Undo step', async () => {
+  it('deletes the selected and future occurrences in one server intent', async () => {
     const { draft } = await allocationSetup()
     queueAllocationGroupResponse(threeWeeklyDates, 'server-series')
     const [earlier, selected, later] = requireCreated(
@@ -283,7 +266,7 @@ describe('repeat-series allocation mutations', () => {
     )
     if (!earlier || !selected || !later) throw new Error('Expected three repeated allocations')
 
-    queueAllocationDeleteGroupResponse([selected.id, later.id], 'group-delete-series')
+    queueAllocationDeleteGroupResponse([selected.id, later.id])
     await state().deleteAllocationSeriesFrom(selected.id)
 
     expect(getStubPlanningTransport().calls.at(-1)).toEqual({
@@ -292,12 +275,6 @@ describe('repeat-series allocation mutations', () => {
       scope: 'future',
     })
     expect(state().data.allocations.map(({ id }) => id)).toEqual([earlier.id, unrelated.id])
-    expect(typedHistory().canUndo).toBe(true)
-    expect(await state().undoPlanning()).toBe(true)
-    expect(state().data.allocations).toHaveLength(4)
-    expect(await state().redoPlanning()).toBe(true)
-    expect(state().data.allocations.map(({ id }) => id)).not.toContain(selected.id)
-    expect(state().data.allocations.map(({ id }) => id)).not.toContain(later.id)
   })
 
   it('keeps series membership system-owned while editing linked and one-off allocations', async () => {
@@ -326,16 +303,16 @@ describe('repeat-series allocation mutations', () => {
     expect(updatedOneOff).toHaveProperty('seriesId', null)
   })
 
-  it('rejects a series-tail operation for an unlinked allocation without publishing history', async () => {
+  it('rejects a series-tail operation for an unlinked allocation without advancing revision', async () => {
     const { draft } = await allocationSetup()
     const oneOff = requireCreated(await state().addAllocation(draft()))
-    const pastBefore = typedHistory()
+    const revisionBefore = state().planning.revision
 
     await expect(state().deleteAllocationSeriesFrom(oneOff.id)).rejects.toThrow(
       /not part of a repeat series/i
     )
     expect(state().data.allocations).toContainEqual(oneOff)
-    expect(typedHistory()).toEqual(pastBefore)
+    expect(state().planning.revision).toBe(revisionBefore)
   })
 })
 

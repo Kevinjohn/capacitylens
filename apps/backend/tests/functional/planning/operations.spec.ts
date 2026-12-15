@@ -15,14 +15,20 @@ import {
   signIn,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import {
-  listCreatedAllocationIds,
-  listCreatedTimeOffIds,
-} from '#tests/helpers/planning/restoration_helpers'
 import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('authenticated planning operations', (group) => {
+  function listCreatedIds(data: unknown, entity: 'allocations' | 'timeOff'): string[] {
+    const upserts = (
+      data as { changes: { upserts: Array<{ entity: string; row: { id: string } }> } }
+    ).changes.upserts
+    return upserts.filter((entry) => entry.entity === entity).map((entry) => entry.row.id)
+  }
+
+  const listCreatedAllocationIds = (data: unknown) => listCreatedIds(data, 'allocations')
+  const listCreatedTimeOffIds = (data: unknown) => listCreatedIds(data, 'timeOff')
+
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetPlanningFixture()
@@ -626,26 +632,15 @@ test.group('authenticated planning operations', (group) => {
     assert.isNotEmpty(saved[0]!.seriesId)
     assert.isTrue(saved.every((row) => row?.seriesId === saved[0]!.seriesId))
 
-    // Undo deletes the minted ids as one group; redo restores that group.
-    const undone = await withSessionCookie<ApiRequest>(
+    // Deleting the minted ids removes the entire repeated group.
+    const removed = await withSessionCookie<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
       .json(mutationInput(1, { operation: 'allocation.deleteGroup', ids }))
       .send()
-    undone.assertStatus(200)
+    removed.assertStatus(200)
     assert.deepEqual(await rows(), [undefined, undefined, undefined, undefined])
-    const restorationGroupId = (
-      (undone.body() as { data: unknown }).data as { restoration: { replacementGroupId: string } }
-    ).restoration.replacementGroupId
-    const redone = await withSessionCookie<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput(2, { operation: 'planning.restoreGroup', restorationGroupId }))
-      .send()
-    redone.assertStatus(200)
-    assert.deepEqual(await rows(), saved)
   })
 
   test('a series-tail delete resolves the selected and later occurrences on the server', async ({
@@ -692,15 +687,9 @@ test.group('authenticated planning operations', (group) => {
     const tail = await mutate(2, { operation: 'allocation.delete', id: ids[1], scope: 'future' })
     tail.assertStatus(200)
     assert.deepEqual(await present(), [true, false, false, false, true])
-    const restorationGroupId = (
-      (tail.body() as { data: unknown }).data as { restoration: { replacementGroupId: string } }
-    ).restoration.replacementGroupId
-    const restored = await mutate(3, { operation: 'planning.restoreGroup', restorationGroupId })
-    restored.assertStatus(200)
-    assert.deepEqual(await present(), [true, true, true, true, true])
   })
 
-  test('a repeated time off commits its pattern and deletes and restores as a group', async ({
+  test('a repeated time off commits its pattern and deletes as a group', async ({
     client,
     assert,
     cleanup,
@@ -758,26 +747,15 @@ test.group('authenticated planning operations', (group) => {
     )
     assert.isTrue(saved.every((row) => row?.resourceId === resourceId && row.type === 'holiday'))
 
-    // Undo deletes the minted ids as one group; redo restores that group.
-    const undone = await withSessionCookie<ApiRequest>(
+    // Deleting the minted ids removes the entire repeated group.
+    const removed = await withSessionCookie<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
       .json(mutationInput(1, { operation: 'timeOff.deleteGroup', ids }))
       .send()
-    undone.assertStatus(200)
+    removed.assertStatus(200)
     assert.deepEqual(await rows(), [undefined, undefined, undefined])
-    const restorationGroupId = (
-      (undone.body() as { data: unknown }).data as { restoration: { replacementGroupId: string } }
-    ).restoration.replacementGroupId
-    const redone = await withSessionCookie<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput(2, { operation: 'planning.restoreGroup', restorationGroupId }))
-      .send()
-    redone.assertStatus(200)
-    assert.deepEqual(await rows(), saved)
   })
 
   test('allocation save replies carry the capacity advisory of the rows they wrote', async ({

@@ -15,8 +15,6 @@ import {
   assertAllocationStartIsAvailable,
   assertAllocationStartsOnWorkingDay,
 } from '#services/planning/entity_validation/domain'
-import { isRetainedTable } from '#services/planning/retained_rows'
-import { RestorationService } from '#services/planning/restoration_service'
 import type { PlanningChangeSet } from '#services/planning/planning_change_set'
 import { asRecord } from '#services/planning/writer'
 import { PlanningWriterService } from '#services/planning/planning_writer_service'
@@ -52,7 +50,7 @@ interface WriteRepeatOptions<K extends RepeatedTable> extends Omit<
 
 type RepeatedTable = Extract<ScopedEntityKey, 'allocations' | 'timeOff'>
 
-/** One past the company's highest discipline sort order, counting archived and deleted rows. */
+/** One past the company's highest discipline sort order. */
 function resolveNextDisciplineSortOrder(data: AppData, companyId: string): number {
   return data.disciplines
     .filter((row) => row.companyId === companyId)
@@ -62,16 +60,10 @@ function resolveNextDisciplineSortOrder(data: AppData, companyId: string): numbe
 /** Validated planning row writes in the caller's transaction. */
 @inject()
 export class EntityWriteService {
-  #restoration: RestorationService
   #writer: PlanningWriterService
   #rowValidation: RowValidationService
 
-  constructor(
-    restoration: RestorationService,
-    writer: PlanningWriterService,
-    rowValidation: RowValidationService
-  ) {
-    this.#restoration = restoration
+  constructor(writer: PlanningWriterService, rowValidation: RowValidationService) {
     this.#writer = writer
     this.#rowValidation = rowValidation
   }
@@ -106,12 +98,11 @@ export class EntityWriteService {
   }
 
   /**
-   * Validates and writes one row in the caller's transaction, then mutates its unprojected company state.
-   * Later compound entries validate against those changes. The caller owns rollback and atomic
-   * revision, audit and commitment recording. Only later occurrences of a repeated create may use
-   * permissiveRepeatStart; creates, duplicates and the first occurrence retain the working-day check.
-   * Reusing a retained id requires the deleting actor's original native session; otherwise the
-   * existing id-conflict refusal leaves the pending deletion intact. Identity is server-verified.
+   * Validates and writes one row in the caller's transaction, then updates its unprojected company
+   * state. Later compound entries validate against those changes. The caller owns rollback and
+   * atomic revision, audit and commitment recording. Only later occurrences of a repeated create
+   * may use `permissiveRepeatStart`; creates, duplicates and the first occurrence retain the
+   * working-day check.
    */
   async writeEntity<K extends ScopedEntityKey>({
     changes,
@@ -132,7 +123,6 @@ export class EntityWriteService {
     }
     if (
       mode === 'create' &&
-      !isRetainedTable(table) &&
       (await trx.from(productModels[table].table).select('id').where('id', id).first())
     ) {
       throw new ValidationRefusalException('The record already exists.')
@@ -179,9 +169,6 @@ export class EntityWriteService {
         companyId
       )
     }
-    if (mode === 'create' && isRetainedTable(table)) {
-      await this.#restoration.reclaimRetainedId(changes, table, id)
-    }
     return this.#writer.writeRow({ changes, table, row: clean, existing })
   }
 
@@ -199,7 +186,6 @@ export class EntityWriteService {
     await this.writeEntity({ ...options, id: first.id, fields: first, mode: 'create' })
     const dates = occurrences().slice(1)
     const ids = occurrenceIds ? [...occurrenceIds] : dates.map(() => crypto.randomUUID())
-    // A repeat names one id per later occurrence; a different count means a replayed repeat differs.
     if (ids.length !== dates.length) {
       throw new ValidationRefusalException('The occurrence identities do not match the repeat.')
     }

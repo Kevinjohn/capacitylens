@@ -590,7 +590,7 @@ describe('AllocationBar keyboard focus and popover interactions', () => {
     expect(after.data.allocations.find((candidate) => candidate.id === allocation.id)).toBe(
       storedBefore
     )
-    expect(after.planning.history).toBe(before.planning.history)
+    expect(after.planning.revision).toBe(before.planning.revision)
     expect(after.srAnnouncement).toBeNull()
   })
 })

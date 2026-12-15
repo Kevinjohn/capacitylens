@@ -2,9 +2,10 @@ import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import { replaceWithSeed } from '#tests/helpers/state_fixture'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 
-const planningRevisions = new PlanningRevisionService()
+const planningRevisions = new PlanningRevisionService(new PlanningEventsService())
 
 test.group('company planning revision storage', (group) => {
   group.setup(() => freshDatabase())

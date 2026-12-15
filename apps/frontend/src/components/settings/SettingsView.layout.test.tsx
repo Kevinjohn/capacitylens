@@ -187,13 +187,21 @@ describe('SettingsView — grouped information architecture', () => {
     act(() => useStore.getState().setMinimiseWeekends(before))
   })
 
-  it('retains the existing permission exceptions during a masquerade transition', async () => {
+  it('retains the existing permission exceptions during an active masquerade', async () => {
     const user = userEvent.setup()
     useStore.getState().setMasquerade({
-      kind: 'starting',
-      pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
+      kind: 'active',
       generation: 1,
-      projection: 'warm',
+      state: {
+        companyId: DEFAULT_COMPANY_ID,
+        targetUserId: 'u-viewer',
+        targetName: 'Selina Kyle',
+        effectiveRole: 'owner',
+        ...masqueradeGrantFor('owner'),
+        startedAt: '2026-09-01T10:00:00.000Z',
+        expiresAt: '2999-09-01T10:15:00.000Z',
+        token: 'token-1',
+      },
     })
     try {
       render(

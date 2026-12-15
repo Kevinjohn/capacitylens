@@ -23,6 +23,7 @@ import {
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
 import PlanningOperationException from '#exceptions/planning_operation_exception'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import {
   PLANNING_MUTATION_RETENTION_MS,
@@ -31,7 +32,7 @@ import {
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { firstError } from '#tests/helpers/http_errors'
 
-const planningRevisions = new PlanningRevisionService()
+const planningRevisions = new PlanningRevisionService(new PlanningEventsService())
 const settings = await app.container.make(SettingsIntentService)
 
 test.group('authenticated typed planning transactions', (group) => {
@@ -266,7 +267,7 @@ test.group('authenticated typed planning transactions', (group) => {
     )
 
     const now = new Date().toISOString()
-    await db.from('allocations').where('id', ids[0]!).update({ deleted_at: now })
+    await db.from('allocations').where('id', ids[0]!).delete()
     await db.from('activities').where('id', archivedActivity!.id).update({ archived_at: now })
     const after = await readWindow()
     assert.deepEqual(
@@ -354,8 +355,6 @@ test.group('authenticated typed planning transactions', (group) => {
       status: 'committed',
       mutationId,
       revision: 1,
-      restoration: { consumedGroupId: null, replacementGroupId: null },
-      history: { canUndo: false, canRedo: false },
       advisory: { overDays: 0, timeOffDays: 0 },
     })
     assert.deepEqual(
@@ -401,7 +400,8 @@ test.group('authenticated typed planning transactions', (group) => {
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 0,
+        baseRevision: 1,
+        expectedUpdatedAt: '2020-01-01T00:00:00.000Z',
         intent: {
           operation: 'allocation.update',
           id: allocation.id,
@@ -431,7 +431,7 @@ test.group('authenticated typed planning transactions', (group) => {
     await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 2)
   })
 
-  test('the one mutation route commits each of the 38 planning operations', async ({
+  test('the one mutation route commits each of the 37 planning operations', async ({
     client,
     assert,
     cleanup,
@@ -462,7 +462,6 @@ test.group('authenticated typed planning transactions', (group) => {
       endDate: '2026-11-16',
       type: 'holiday',
     }
-    let restorationGroupId = ''
     const operations: Array<() => Record<string, unknown>> = [
       ...(['clients', 'projects', 'phases', 'activities', 'disciplines'] as const).flatMap(
         (entity) => {
@@ -552,8 +551,7 @@ test.group('authenticated typed planning transactions', (group) => {
         repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-30' },
       }),
       () => ({ operation: 'allocation.delete', id: ids.duplicate }),
-      () => ({ operation: 'planning.restoreGroup', restorationGroupId }),
-      () => ({ operation: 'allocation.deleteGroup', ids: [ids.duplicate] }),
+      () => ({ operation: 'allocation.deleteGroup', ids: [ids.group] }),
       () => ({ operation: 'timeOff.create', timeOff: { ...timeOff, id: ids.timeOff } }),
       () => ({ operation: 'timeOff.update', id: ids.timeOff, changes: { type: 'sick' } }),
       () => ({
@@ -577,7 +575,7 @@ test.group('authenticated typed planning transactions', (group) => {
       () => ({ operation: 'closure.delete', id: ids.closure }),
       () => ({ operation: 'settings.update', changes: { dateStyle: 'month-day' } }),
     ]
-    assert.lengthOf(operations, 38)
+    assert.lengthOf(operations, 37)
     for (const [revision, build] of operations.entries()) {
       const intent = build()
       const reply = await withSessionCookie(
@@ -588,7 +586,6 @@ test.group('authenticated typed planning transactions', (group) => {
         .send()
       assert.equal(reply.status(), 200, `${String(intent.operation)}: ${reply.text()}`)
       assert.equal(reply.body().data.status, 'committed')
-      restorationGroupId = reply.body().data.restoration?.replacementGroupId ?? restorationGroupId
     }
   })
 
@@ -608,7 +605,6 @@ test.group('authenticated typed planning transactions', (group) => {
                 trx,
                 data: structuredClone(before),
                 companyId,
-                identity: { actorId: 'u-bruce', sessionId: 1, mutationId: randomUUID() },
               }),
               accessGrant: {
                 role: 'owner',

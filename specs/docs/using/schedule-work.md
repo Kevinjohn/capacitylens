@@ -46,7 +46,7 @@ An in-place reassignment can be refused if the new assignee does not work that d
 
 Drag the left or right edge of the bar. The dragged edge clamps at the other edge. If the new placement schedules work outside the assignee’s availability dates, the app refuses the resize.
 
-After release, an eligible change is shown as a faded bar where it is visible in the grid. It can stay faded after the server accepts the change while the app checks the confirmed rows. A refusal restores the confirmed placement. If another edit changed the schedule first, reconciliation can happen without a separate warning. See [Recover from a planning error](/using/read-the-schedule#recover-from-a-planning-error).
+After release, an eligible change moves immediately to its dropped placement and is shown as a faded bar while it saves. You can drag or resize another booking straight away without waiting for the previous save to finish; queued changes save in order and stay in place without snapping back. A refusal restores the confirmed placement. If another edit changed the schedule first, live sync updates the grid automatically. See [Recover from a planning error](/using/read-the-schedule#recover-from-a-planning-error).
 
 ### Edit, duplicate or delete a booking
 
@@ -61,7 +61,7 @@ If another session changes the schedule while the form is open, Save is refused:
 changed while you were editing. Close and reopen the form, then re-apply your changes.** This keeps
 your edits from overwriting the newer schedule.
 
-Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. Each change can be undone for up to two hours after it is saved; each entry expires on its own. Undo creates a new Redo entry with a fresh two-hour lifetime. A message confirms each Undo or Redo; if the entry has expired, a warning says nothing was changed.
+Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. The browser keeps up to 10 recent schedule and time-off changes for the current session; switching companies or reloading the page clears the undo stack. Press **Ctrl+Shift+Z** (**⌘⇧Z** on macOS) or select **Redo** to re-apply an undone change. A message confirms each Undo or Redo.
 
 ### If a project is archived
 

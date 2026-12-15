@@ -5,7 +5,6 @@ import { createServerRevision } from '#services/planning/server_timestamp'
 import { requireExistingRow } from '#services/planning/writer'
 import { EntityWriteService } from '#services/planning/entity_write_service'
 import { PlanningWriterService } from '#services/planning/planning_writer_service'
-import { RestorationService } from '#services/planning/restoration_service'
 import type {
   IntentOf,
   PlanningIntentOptions,
@@ -17,16 +16,10 @@ import type {
 export class CatalogueIntentService {
   #entityWrites: EntityWriteService
   #writer: PlanningWriterService
-  #restoration: RestorationService
 
-  constructor(
-    entityWrites: EntityWriteService,
-    writer: PlanningWriterService,
-    restoration: RestorationService
-  ) {
+  constructor(entityWrites: EntityWriteService, writer: PlanningWriterService) {
     this.#entityWrites = entityWrites
     this.#writer = writer
-    this.#restoration = restoration
   }
 
   /**
@@ -49,7 +42,7 @@ export class CatalogueIntentService {
     const { changes } = options
     const activity = requireExistingRow(changes.data, 'activities', entity.id)
     if (isAllocationAttributionAllowed(activity.kind)) return {}
-    for (const allocation of changes.data.allocations) {
+    for (const allocation of [...changes.data.allocations]) {
       if (allocation.activityId !== entity.id || allocation.projectId === null) continue
       const updatedAt = createServerRevision(allocation.updatedAt, Date.now())
       // A builder update skips column prepare, so updatedAt goes in as its stored ISO string.
@@ -64,24 +57,28 @@ export class CatalogueIntentService {
 
   async transition(
     intent: IntentOf<'catalogue.archive' | 'catalogue.restore'>,
-    { changes }: PlanningIntentOptions
+    { changes, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
     await this.#writer.transitionLifecycle(
       changes,
       intent.entity.entity,
       intent.entity.id,
-      intent.operation === 'catalogue.archive' ? 'archive' : 'restore'
+      intent.operation === 'catalogue.archive' ? 'archive' : 'restore',
+      expectedUpdatedAt
     )
     return {}
   }
 
   async delete(
     intent: IntentOf<'catalogue.delete'>,
-    { changes }: PlanningIntentOptions
+    { changes, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
-    const groupId = await this.#restoration.deleteRows(changes, intent.entity.entity, [
-      intent.entity.id,
-    ])
-    return { restoration: { consumedGroupId: null, replacementGroupId: groupId } }
+    await this.#writer.deleteRows(
+      changes,
+      intent.entity.entity,
+      [intent.entity.id],
+      expectedUpdatedAt
+    )
+    return {}
   }
 }

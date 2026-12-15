@@ -162,14 +162,12 @@ function isPlanningRead(companyId: string, method: string, url: string) {
   return method === 'GET' && new URL(url).pathname === `/api/v1/companies/${companyId}/planning`
 }
 
-// Typed allocation writes and the server's undo and redo steps; the canonical GET is excluded.
+// Typed allocation writes (including client-side schedule undo/redo); the canonical GET is excluded.
 function isTypedAllocationWrite(companyId: string, { method, path, operation }: RecordedRequest) {
   return (
     method !== 'GET' &&
-    ((path === `/api/v1/companies/${companyId}/planning/mutations` &&
-      operation?.startsWith('allocation.') === true) ||
-      path === `/api/v1/companies/${companyId}/planning/undo` ||
-      path === `/api/v1/companies/${companyId}/planning/redo`)
+    path === `/api/v1/companies/${companyId}/planning/mutations` &&
+    operation?.startsWith('allocation.') === true
   )
 }
 
@@ -411,7 +409,7 @@ test('same-revision background refresh preserves Undo for a keyboard resize', as
     .toMatchObject({ startDate: '2026-06-01', endDate: '2026-06-01' })
 })
 
-test('a remote allocation deletion invalidates keyboard history after refresh', async ({
+test('a remote allocation deletion syncs via SSE and invalidates local schedule history', async ({
   page,
   request,
 }) => {
@@ -454,6 +452,9 @@ test('a remote allocation deletion invalidates keyboard history after refresh', 
   })
   expect(planning.status()).toBe(200)
   const { revision } = ((await planning.json()) as { data: { revision: number } }).data
+  const refresh = page.waitForResponse((response) =>
+    isPlanningRead(companyId, response.request().method(), response.url())
+  )
   const deletion = await request.post(
     `${AUTH_API}/api/v1/companies/${companyId}/planning/mutations`,
     {
@@ -471,14 +472,10 @@ test('a remote allocation deletion invalidates keyboard history after refresh', 
   expect(deletion.status()).toBe(200)
   expect(await allocationFrom(request, owner.cookie, companyId, allocationId)).toBeUndefined()
 
-  await page.clock.setFixedTime(new Date('2026-06-03T12:00:31'))
-  const refresh = page.waitForResponse((response) =>
-    isPlanningRead(companyId, response.request().method(), response.url())
-  )
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  // SSE broadcasts the committed revision immediately, triggering a quiet `ifRevision` refresh
+  // without waiting for focus or the 30-second revalidation interval.
   const refreshed = await refresh
   expect(refreshed.status()).toBe(200)
-  // The page names the revision it holds; the other session's change makes it stale.
   expect(new URL(refreshed.url()).searchParams.has('ifRevision')).toBe(true)
   expect(((await refreshed.json()) as { data: { content: string } }).data.content).toBe('full')
   await refreshed.finished()
@@ -737,7 +734,7 @@ test('a weekly repeat persists all 14 occurrences as one series through one type
   expect(await expectRepeatPersisted()).toEqual(repeated)
 })
 
-test('a stale-revision scheduler write shows server state without a toast or history entry', async ({
+test('a remote allocation update syncs live via SSE without a toast and clears stale local history', async ({
   page,
   request,
 }) => {
@@ -753,7 +750,8 @@ test('a stale-revision scheduler write shows server state without a toast or his
     .toBe('2026-06-01')
   await expect(page.getByTestId('undo-button')).toBeEnabled()
 
-  // Another writer advances the server revision without this page refetching.
+  // Another session moves the booking; SSE broadcasts the new revision so this open tab refreshes
+  // immediately without waiting for periodic revalidation or a failed drag.
   const planning = await request.get(`${AUTH_API}/api/v1/companies/${companyId}/planning`, {
     headers: { cookie: owner.cookie },
   })
@@ -779,12 +777,6 @@ test('a stale-revision scheduler write shows server state without a toast or his
   )
   expect(external.status()).toBe(200)
 
-  const conflict = page.waitForResponse((response) =>
-    isTypedAllocationWrite(companyId, recorded(response.request()))
-  )
-  await dragByOneDay(page, bar, await dayWidth(page))
-  expect((await conflict).status()).toBe(409)
-
   await expect(bar).toHaveAttribute('aria-label', /4 Jun to 4 Jun/)
   await expect(page.locator('[data-slot="toast"]:visible')).toHaveCount(0)
   await expect(page.getByTestId('undo-button')).toBeDisabled()
@@ -793,6 +785,89 @@ test('a stale-revision scheduler write shows server state without a toast or his
     startDate: '2026-06-04',
     endDate: '2026-06-04',
   })
+})
+
+test('rapid consecutive scheduler drags queue sequentially with zero snap-back and persist in order', async ({
+  page,
+  request,
+}) => {
+  const { owner, companyId, ownerEmail, resourceId, activityId } = await createScenario(request)
+  const firstId = crypto.randomUUID()
+  const secondId = crypto.randomUUID()
+  for (const [id, date] of [
+    [firstId, '2026-06-01'],
+    [secondId, '2026-06-08'],
+  ] as const) {
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'allocation.create',
+      allocation: {
+        id,
+        resourceId,
+        activityId,
+        projectId: null,
+        startDate: date,
+        endDate: date,
+        hoursPerDay: 8,
+        status: 'confirmed',
+      },
+    })
+  }
+
+  await signIn(page, ownerEmail)
+  const firstBar = page.locator(`[data-testid="allocation-bar"][data-alloc-id="${firstId}"]`)
+  const secondBar = page.locator(`[data-testid="allocation-bar"][data-alloc-id="${secondId}"]`)
+  await expectEditableBar(firstBar)
+  await expectEditableBar(secondBar)
+
+  // Hold the first mutation reply until the second drag has also been dropped so the sequential
+  // write queue and multi-bar optimistic overlay are exercised against real SQLite.
+  let releaseFirst!: () => void
+  const firstGate = new Promise<void>((resolve) => {
+    releaseFirst = resolve
+  })
+  let firstDispatched!: () => void
+  const firstInFlight = new Promise<void>((resolve) => {
+    firstDispatched = resolve
+  })
+  const dispatchedIds: string[] = []
+  await page.route(`**/api/v1/companies/${companyId}/planning/mutations`, async (route) => {
+    const body = route.request().postDataJSON() as {
+      intent?: { operation?: string; id?: string }
+    } | null
+    if (body?.intent?.operation === 'allocation.update' && body.intent.id) {
+      dispatchedIds.push(body.intent.id)
+      if (body.intent.id === firstId) {
+        firstDispatched()
+        await firstGate
+      }
+    }
+    await route.continue()
+  })
+
+  const width = await dayWidth(page)
+  await dragByOneDay(page, firstBar, width)
+  await firstInFlight
+  await expect(firstBar).toHaveAttribute('aria-label', /2 Jun to 2 Jun/)
+
+  // Drag the second bar while the first request is still held in flight.
+  await dragByOneDay(page, secondBar, width)
+  await expect(firstBar).toHaveAttribute('aria-label', /2 Jun to 2 Jun/)
+  await expect(secondBar).toHaveAttribute('aria-label', /9 Jun to 9 Jun/)
+  // Sequential FIFO queue: the second request has not been sent yet.
+  expect(dispatchedIds).toEqual([firstId])
+
+  releaseFirst()
+  await expect
+    .poll(async () => (await allocationFrom(request, owner.cookie, companyId, firstId))?.startDate)
+    .toBe('2026-06-02')
+  await expect
+    .poll(async () => (await allocationFrom(request, owner.cookie, companyId, secondId))?.startDate)
+    .toBe('2026-06-09')
+  expect(dispatchedIds).toEqual([firstId, secondId])
+
+  await reloadScheduler(page)
+  await expect(firstBar).toHaveAttribute('aria-label', /2 Jun to 2 Jun/)
+  await expect(secondBar).toHaveAttribute('aria-label', /9 Jun to 9 Jun/)
 })
 
 test('an ended session (401) clears the scheduler cache and history', async ({ page, request }) => {

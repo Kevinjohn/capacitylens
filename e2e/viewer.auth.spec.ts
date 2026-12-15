@@ -203,12 +203,9 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   await reloadedCompanyName.fill(`Viewer Studio ${STAMP} Revised`)
   await page.getByRole('button', { name: 'Save name' }).click()
   await expect(page.getByRole('button', { name: 'Save name' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Schedule' }).click()
-  await page.getByTestId('undo-button').click()
-  await page.getByRole('link', { name: 'Settings' }).click()
-  await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
+  await page.reload()
   await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
-    `Viewer Studio ${STAMP} Editors`
+    `Viewer Studio ${STAMP} Revised`
   )
   await page.getByRole('link', { name: 'Schedule' }).click()
 

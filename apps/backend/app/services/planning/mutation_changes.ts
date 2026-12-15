@@ -1,7 +1,9 @@
 import { isDeepStrictEqual } from 'node:util'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
+import type { Role } from '@capacitylens/shared/account/types'
 import { APP_DATA_KEYS, type AppData, type AppDataKey } from '@capacitylens/shared/types/entities'
-import type { PlanningMutationInput, ProjectedPlanningRow } from '#validators/planning/contracts'
+import type { ProjectedPlanningRow } from '#validators/planning/contracts'
+import { projectRowForReader } from '#services/planning/state_projection'
 import { asRecord, type WrittenRow } from '#services/planning/writer'
 
 /** Whether every written row is the same before and after, ignoring its revision timestamp. */
@@ -16,19 +18,91 @@ export function changesNothing(written: WrittenRow[]): boolean {
   })
 }
 
-/** Rows a mutation inserted, changed or removed between two projections. */
-export function buildProjectionChanges(before: AppData, after: AppData) {
+/**
+ * Projects only the rows written by a non-lifecycle mutation into receipt `upserts` and `removed`,
+ * avoiding full-company state cloning and double projection.
+ */
+export function buildWrittenProjectionChanges(
+  written: WrittenRow[],
+  beforeActive: AppData,
+  afterActive: AppData,
+  role: Role
+) {
+  const upserts: ProjectedPlanningRow[] = []
+  const removed: Array<{ entity: AppDataKey; id: string }> = []
+  const seen = new Set<string>()
+  const beforeMaps = new Map<AppDataKey, Map<string, AppData[AppDataKey][number]>>()
+  const afterMaps = new Map<AppDataKey, Map<string, AppData[AppDataKey][number]>>()
+  const getBefore = (entity: AppDataKey) => {
+    let map = beforeMaps.get(entity)
+    if (!map) {
+      map = new Map(beforeActive[entity].map((row) => [row.id, row]))
+      beforeMaps.set(entity, map)
+    }
+    return map
+  }
+  const getAfter = (entity: AppDataKey) => {
+    let map = afterMaps.get(entity)
+    if (!map) {
+      map = new Map(afterActive[entity].map((row) => [row.id, row]))
+      afterMaps.set(entity, map)
+    }
+    return map
+  }
+  for (const { entity, id } of written) {
+    const key = `${entity}\u0000${id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const prev = getBefore(entity).get(id)
+    const next = getAfter(entity).get(id)
+    if (next) {
+      const projectedNext = projectRowForReader(entity, next, role)
+      if (!prev) {
+        upserts.push({ entity, row: projectedNext } as ProjectedPlanningRow)
+      } else {
+        const projectedPrev = projectRowForReader(entity, prev, role)
+        if (!isDeepStrictEqual(projectedPrev, projectedNext)) {
+          upserts.push({ entity, row: projectedNext } as ProjectedPlanningRow)
+        }
+      }
+    } else if (prev) {
+      removed.push({ entity, id })
+    }
+  }
+  return { upserts, removed }
+}
+
+/**
+ * Diffs active visibility for lifecycle archive/restore operations where archiving or restoring a
+ * parent hides or reveals descendant rows, projecting only rows whose active membership or content
+ * changed.
+ */
+export function buildLifecycleProjectionChanges(
+  beforeActive: AppData,
+  afterActive: AppData,
+  role: Role
+) {
   const upserts: ProjectedPlanningRow[] = []
   const removed: Array<{ entity: AppDataKey; id: string }> = []
   for (const entity of APP_DATA_KEYS) {
-    const previous = new Map(before[entity].map((row) => [row.id, row]))
-    const currentIds = new Set(after[entity].map((row) => row.id))
-    for (const row of after[entity]) {
-      if (JSON.stringify(previous.get(row.id)) !== JSON.stringify(row)) {
-        upserts.push({ entity, row } as ProjectedPlanningRow)
+    const previous = new Map(beforeActive[entity].map((row) => [row.id, row]))
+    const currentIds = new Set(afterActive[entity].map((row) => row.id))
+    for (const row of afterActive[entity]) {
+      const prev = previous.get(row.id)
+      if (!prev) {
+        upserts.push({
+          entity,
+          row: projectRowForReader(entity, row, role),
+        } as ProjectedPlanningRow)
+      } else if (prev !== row) {
+        const projectedPrev = projectRowForReader(entity, prev, role)
+        const projectedNext = projectRowForReader(entity, row, role)
+        if (!isDeepStrictEqual(projectedPrev, projectedNext)) {
+          upserts.push({ entity, row: projectedNext } as ProjectedPlanningRow)
+        }
       }
     }
-    for (const row of before[entity]) {
+    for (const row of beforeActive[entity]) {
       if (!currentIds.has(row.id)) removed.push({ entity, id: row.id })
     }
   }
@@ -62,33 +136,4 @@ function indexVisibleIds(state: AppData) {
     }
     return ids.has(id)
   }
-}
-
-/**
- * Fields whose change alters what a saved before-image may reveal: private names, and the activity
- * kind that decides which fields an activity carries.
- */
-export const PRIVACY_TRIGGER_FIELDS: Partial<Record<AppDataKey, readonly string[]>> = {
-  clients: ['isPrivate', 'codeName'],
-  projects: ['isPrivate', 'codeName'],
-  activities: ['kind'],
-}
-
-function triggerFields(entity: AppDataKey) {
-  return PRIVACY_TRIGGER_FIELDS[entity] ?? []
-}
-
-/** A catalogue update that actually changes a privacy trigger field ends pending restoration. */
-export function isRestorationInvalidated(
-  intent: PlanningMutationInput['intent'],
-  written: WrittenRow[]
-) {
-  if (intent.operation !== 'catalogue.update') return false
-  const { entity, id, changes } = intent.entity
-  const fields = triggerFields(entity)
-  if (fields.length === 0) return false
-  const row = written.find((item) => item.entity === entity && item.id === id)
-  const stored = row?.before ? asRecord(row.before) : undefined
-  const saved = row?.after ? asRecord(row.after) : undefined
-  return fields.some((field) => Object.hasOwn(changes, field) && stored?.[field] !== saved?.[field])
 }

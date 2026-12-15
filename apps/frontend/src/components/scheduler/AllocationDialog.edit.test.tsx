@@ -301,7 +301,7 @@ describe('AllocationDialog edit', () => {
         within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' })
       )
 
-      expect(deleteAllocation).toHaveBeenCalledWith(allocation.id)
+      expect(deleteAllocation).toHaveBeenCalledWith(allocation.id, allocation.updatedAt)
       expect(onClose).not.toHaveBeenCalled()
       expect(screen.getByRole('dialog', { name: 'Edit allocation' })).toBeInTheDocument()
       expect(screen.getByRole('alert')).toHaveTextContent(

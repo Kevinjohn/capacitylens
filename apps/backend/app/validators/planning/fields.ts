@@ -239,10 +239,8 @@ export const hasEntity = (value: unknown, entity: string): boolean =>
 
 export const meta = () => ({
   mutationId: uuid(),
-  baseRevision: revision(),
-  confirmedRestorationCount: revision().optional(),
-  /** The sending page's undo history; a page mints one when it loads and never stores it. */
-  historyId: uuid().optional(),
+  /** Optional revision observed by the caller; concurrency is enforced per row via `expectedUpdatedAt`. */
+  baseRevision: revision().optional(),
   /**
    * The edited row's `updatedAt` when its form opened; an update refuses a row that has moved on.
    * Only the canonical `toISOString()` form passes, because the server compares it as a string.

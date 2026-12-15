@@ -1,12 +1,8 @@
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
-import { MembershipFactory } from '#database/factories/membership_factory'
-import { DeletedBatchFactory } from '#database/factories/deleted_batch_factory'
 import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
 import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
-import { createIdentity, fixtureSession } from '#tests/helpers/identities'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import User from '#models/user'
 import {
   withSessionCookie,
   signedInAs,
@@ -19,15 +15,15 @@ import { randomUUID } from 'node:crypto'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
-import { errorBody, firstError } from '#tests/helpers/http_errors'
+import { errorBody } from '#tests/helpers/http_errors'
 
-const planningRevisions = new PlanningRevisionService()
+const planningRevisions = new PlanningRevisionService(new PlanningEventsService())
 
 const companyId = 'a-studio'
-const password = 'fixture-password-2026'
 
 test.group('company anonymisation', (group) => {
   async function proof(client: ApiClient, cookie: string) {
@@ -51,55 +47,22 @@ test.group('company anonymisation', (group) => {
       .json({
         mutationId,
         baseRevision,
-        // Naming a history makes the delete undoable, so the company holds a history to clear.
-        historyId: randomUUID(),
         intent: { operation: 'allocation.delete', id: allocation.id },
       })
       .send()
     removed.assertStatus(200)
-    const groupId = (removed.body().data as { restoration: { replacementGroupId: string } })
-      .restoration.replacementGroupId
-    return { allocation, groupId, mutationId }
+    return { allocation, mutationId }
   }
 
-  async function restoreAllocation(client: ApiClient, cookie: string, groupId: string) {
-    const baseRevision = await readPlanningRevision(companyId)
-    return withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie)
-      .json({
-        mutationId: randomUUID(),
-        baseRevision,
-        intent: { operation: 'planning.restoreGroup', restorationGroupId: groupId },
-      })
-      .send()
-  }
-
-  async function insertOtherCompanyRestoration(actorId: string) {
-    const groupId = randomUUID()
+  async function insertOtherCompanyMutation(actorId: string) {
     const mutationId = randomUUID()
-    const sessionId = await fixtureSession(actorId)
     const createdAt = new Date().toISOString()
     const revision = (await readPlanningRevision('a-loft')) + 1
-    await DeletedBatchFactory.merge({
-      id: groupId,
-      companyId: 'a-loft',
-      actorId,
-      accountSessionId: sessionId,
-      mutationId,
-      createdAt,
-    }).create()
-    await db.table('deleted_rows').insert({
-      deleted_batch_id: groupId,
-      entity: 'allocations',
-      row_id: 'fixture-other-company-allocation',
-      row_json: JSON.stringify({ kind: 'row' }),
-    })
     await PlanningMutationFactory.merge({
       companyId: 'a-loft',
       mutationId,
       actorId,
       revision,
-      restorationGroupId: groupId,
-      originSessionId: sessionId,
       createdAt,
     }).create()
     await db.from('company_planning_revisions').where('company_id', 'a-loft').update({ revision })
@@ -113,7 +76,7 @@ test.group('company anonymisation', (group) => {
       createdAt,
       updatedAt: createdAt,
     }).create()
-    return { groupId, mutationId, revision }
+    return { mutationId, revision }
   }
 
   group.setup(() => freshDatabase())
@@ -157,8 +120,6 @@ test.group('company anonymisation', (group) => {
       signedInAs(client.visit('api.planning_mutations.store', { companyId }), user),
       other.id
     )
-    const savedRows = await db.from('deleted_rows').where('deleted_batch_id', deleted.groupId)
-    assert.isAbove(savedRows.length, 0)
     const before = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, companyId)
     )
@@ -191,52 +152,12 @@ test.group('company anonymisation', (group) => {
         .whereNotNull('note'),
       0
     )
-    await dbAssert.assertMissing('deleted_batches', { id: deleted.groupId })
-    await dbAssert.assertMissing('planning_histories', { company_id: companyId })
-    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: deleted.groupId })
     await dbAssert.assertMissing('allocations', { id: deleted.allocation.id })
     await dbAssert.assertHas('audit_entries', { company_id: companyId, operation: 'anonymise' }, 1)
     assert.equal(
       await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, companyId)),
       before + 1
     )
-  })
-
-  test('resource anonymisation also scrubs the notes of soft-deleted rows outside any group', async ({
-    client,
-    db: dbAssert,
-  }) => {
-    const user = await seedDataOwner(true)
-    // A soft-delete marker as the package stores it, in Lucid's date-time format.
-    const deletedAt = '2026-11-24 10:11:12'
-    const noted = { note: 'Arkham visit', deleted_at: deletedAt }
-    const allocation = await db.from('allocations').where('company_id', companyId).first()
-    await db.from('allocations').where('id', allocation.id).update(noted)
-    const timeOff = await db
-      .from('time_off')
-      .where({ company_id: companyId, resource_id: allocation.resource_id })
-      .first()
-    await dbAssert.assertHas('time_off', {
-      company_id: companyId,
-      resource_id: allocation.resource_id,
-    })
-    await db.from('time_off').where('id', timeOff.id).update(noted)
-    const changed = await signedInAs(
-      client.visit('api.resource_anonymisations.store', {
-        companyId,
-        id: allocation.resource_id,
-      }),
-      user
-    )
-      .json({})
-      .send()
-    changed.assertStatus(204)
-    for (const [table, id] of [
-      ['allocations', allocation.id],
-      ['time_off', timeOff.id],
-    ]) {
-      await dbAssert.assertHas(table, { id, deleted_at: deletedAt, note: null })
-    }
   })
 
   test('an Editor cannot anonymise an individual resource', async ({
@@ -274,7 +195,7 @@ test.group('company anonymisation', (group) => {
     db: dbAssert,
   }) => {
     const { cookie, userId } = await resetAuthenticatedData(client, true)
-    const foreignDelete = await insertOtherCompanyRestoration(userId)
+    await insertOtherCompanyMutation(userId)
     const foreignProductBefore = await readState('a-loft', true)
     const resource = await db.from('resources').where('company_id', companyId).first()
     await MemberResourceFactory.merge({
@@ -335,14 +256,6 @@ test.group('company anonymisation', (group) => {
       .select('*')
     await dbAssert.assertHas('request_receipts', { scope_id: companyId }, 1)
     const auditBefore = await db.from('audit_entries').where('company_id', companyId).select('*')
-    const foreignGroupBefore = await db
-      .from('deleted_batches')
-      .where('id', foreignDelete.groupId)
-      .first()
-    const foreignPayloadBefore = await db
-      .from('deleted_rows')
-      .where('deleted_batch_id', foreignDelete.groupId)
-      .select('*')
     const foreignCommitmentsBefore = await db
       .from('planning_mutations')
       .where('company_id', 'a-loft')
@@ -387,23 +300,11 @@ test.group('company anonymisation', (group) => {
       assert.equal(savedResource.job_title, 'Removed resource')
       assert.isNull(savedResource.avatar_url)
     }
-    await dbAssert.assertMissing('deleted_batches', { company_id: companyId })
-    await dbAssert.assertMissing('planning_histories', { company_id: companyId })
-    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: selectedDelete.groupId })
     await dbAssert.assertMissing('allocations', { id: selectedDelete.allocation.id })
     await dbAssert.assertHas('planning_mutations', {
       company_id: companyId,
       mutation_id: selectedDelete.mutationId,
     })
-    await dbAssert.assertHas('deleted_batches', { id: foreignDelete.groupId })
-    assert.deepEqual(
-      await db.from('deleted_batches').where('id', foreignDelete.groupId).first(),
-      foreignGroupBefore
-    )
-    assert.deepEqual(
-      await db.from('deleted_rows').where('deleted_batch_id', foreignDelete.groupId).select('*'),
-      foreignPayloadBefore
-    )
     assert.deepEqual(
       await db.from('planning_mutations').where('company_id', 'a-loft').select('*'),
       foreignCommitmentsBefore
@@ -459,7 +360,7 @@ test.group('company anonymisation', (group) => {
     )
   })
 
-  test('a failed audit write restores saved rows, leaves proof usable and permits restoration', async ({
+  test('a failed audit write rolls back scrubbed rows and leaves proof usable', async ({
     client,
     assert,
     db: dbAssert,
@@ -472,26 +373,6 @@ test.group('company anonymisation', (group) => {
       .first()
     await dbAssert.assertHas('allocations', { company_id: companyId, resource_id: resource.id })
     await db.from('allocations').where({ id: allocation!.id }).update({ note: 'Private note' })
-    const deleted = await deleteAllocation(
-      withSessionCookie(client.visit('api.planning_mutations.store', { companyId }), cookie),
-      resource.id
-    )
-    const groupId = deleted.groupId
-    const groupBefore = await db.from('deleted_batches').where('id', groupId).first()
-    const payloadBefore = await db
-      .from('deleted_rows')
-      .where('deleted_batch_id', groupId)
-      .select('*')
-    const commitmentBefore = await db
-      .from('planning_mutations')
-      .where({ company_id: companyId, mutation_id: deleted.mutationId })
-      .first()
-    await dbAssert.assertHas('deleted_batches', { id: groupId })
-    assert.isAbove(payloadBefore.length, 0)
-    await dbAssert.assertHas('planning_mutations', {
-      company_id: companyId,
-      mutation_id: deleted.mutationId,
-    })
     const before = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, companyId)
     )
@@ -510,31 +391,11 @@ test.group('company anonymisation', (group) => {
       await db.rawQuery('DROP TRIGGER fail_anonymise_audit')
     }
     await dbAssert.assertHas('resources', { id: resource.id, name: resource.name })
-    assert.deepEqual(await db.from('deleted_batches').where('id', groupId).first(), groupBefore)
-    assert.deepEqual(
-      await db.from('deleted_rows').where('deleted_batch_id', groupId).select('*'),
-      payloadBefore
-    )
-    assert.deepEqual(
-      await db
-        .from('planning_mutations')
-        .where({ company_id: companyId, mutation_id: deleted.mutationId })
-        .first(),
-      commitmentBefore
-    )
+    await dbAssert.assertHas('allocations', { id: allocation!.id, note: 'Private note' })
     await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null }, 1)
     assert.equal(
       await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, companyId)),
       before
-    )
-    const restored = await restoreAllocation(client, cookie, groupId)
-    restored.assertStatus(200)
-    await dbAssert.assertHas('allocations', { id: allocation!.id, note: 'Private note' })
-    const consumedGroup = await db.from('deleted_batches').where('id', groupId).first()
-    assert.isDefined(consumedGroup?.consumed_at)
-    assert.deepEqual(
-      await db.from('deleted_rows').where('deleted_batch_id', groupId).select('*'),
-      payloadBefore
     )
     const applied = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
@@ -598,116 +459,5 @@ test.group('company anonymisation', (group) => {
     denied.assertStatus(403)
     await dbAssert.assertHas('resources', { id: resource.id, name: resource.name })
     await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null }, 1)
-  })
-
-  test('a scrubbed deleted allocation refuses restoration with 409 and removes its saved note', async ({
-    client,
-    assert,
-    db: dbAssert,
-  }) => {
-    const { cookie } = await resetAuthenticatedData(client, true)
-    const allocation = await db.from('allocations').where('company_id', companyId).first()
-    await db.from('allocations').where('id', allocation.id).update({ note: 'Private note' })
-    const removed = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json({
-        mutationId: randomUUID(),
-        baseRevision: 0,
-        intent: { operation: 'allocation.delete', id: allocation.id },
-      })
-      .send()
-    removed.assertStatus(200)
-    const groupId = (removed.body().data as { restoration: { replacementGroupId: string } })
-      .restoration.replacementGroupId
-    const confirmationId = await proof(client, cookie)
-    const scrubbed = await withSessionCookie(
-      client.visit('api.company_anonymisations.store', { companyId }),
-      cookie
-    )
-      .json({ confirmationId })
-      .send()
-    scrubbed.assertStatus(204)
-    await dbAssert.assertMissing('deleted_batches', { id: groupId })
-    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: groupId })
-    const commitment = await db
-      .from('planning_mutations')
-      .where({ company_id: companyId, restoration_group_id: groupId })
-      .first()
-    assert.isNumber(commitment.origin_session_id)
-    const revision = await db.transaction((trx) =>
-      planningRevisions.getPlanningRevision(trx, companyId)
-    )
-    const restored = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json({
-        mutationId: randomUUID(),
-        baseRevision: revision,
-        intent: { operation: 'planning.restoreGroup', restorationGroupId: groupId },
-      })
-      .send()
-    restored.assertStatus(409)
-    await dbAssert.assertMissing('allocations', { id: allocation.id })
-    const unknown = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json({
-        mutationId: randomUUID(),
-        baseRevision: revision,
-        intent: { operation: 'planning.restoreGroup', restorationGroupId: randomUUID() },
-      })
-      .send()
-    unknown.assertStatus(403)
-    const sameOwner = await User.findByOrFail('email', 'bruce.wayne@wayne.example')
-    const foreignSession = await signedInAs(
-      client.visit('api.planning_mutations.store', { companyId }),
-      sameOwner
-    )
-      .json({
-        mutationId: randomUUID(),
-        baseRevision: revision,
-        intent: { operation: 'planning.restoreGroup', restorationGroupId: groupId },
-      })
-      .send()
-    foreignSession.assertStatus(403)
-
-    const wrongCompany = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId: 'a-loft' }),
-      cookie
-    )
-      .json({
-        mutationId: randomUUID(),
-        baseRevision: await db.transaction((trx) =>
-          planningRevisions.getPlanningRevision(trx, 'a-loft')
-        ),
-        intent: { operation: 'planning.restoreGroup', restorationGroupId: groupId },
-      })
-      .send()
-    wrongCompany.assertStatus(403)
-    assert.equal(firstError(wrongCompany).code, 'E_AUTHORIZATION_DENIED')
-
-    const otherActorId = await createIdentity('diana.prince@wayne.example', {
-      password,
-      name: 'Diana Prince',
-    })
-    await MembershipFactory.merge({ scopeId: companyId, userId: otherActorId }).create()
-    const otherActor = await signedInAs(
-      client.visit('api.planning_mutations.store', { companyId }),
-      await User.findOrFail(otherActorId)
-    )
-      .json({
-        mutationId: randomUUID(),
-        baseRevision: await db.transaction((trx) =>
-          planningRevisions.getPlanningRevision(trx, companyId)
-        ),
-        intent: { operation: 'planning.restoreGroup', restorationGroupId: groupId },
-      })
-      .send()
-    otherActor.assertStatus(403)
-    assert.equal(firstError(otherActor).code, 'E_AUTHORIZATION_DENIED')
   })
 })

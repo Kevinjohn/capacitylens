@@ -14,7 +14,6 @@ export interface ApiFailure {
   message: string | undefined
   committed?: boolean
   decision?: object
-  restorableItemCount?: number
   /** The decoded body as sent, for the fields an entry's code documents. */
   body: unknown
 }

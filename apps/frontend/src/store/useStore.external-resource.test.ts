@@ -31,14 +31,14 @@ describe('updateResource keeps a resource kind fixed after creation', () => {
       status: 'confirmed',
     })
     const callsBefore = getStubPlanningTransport().calls.length
-    const before = s().planning.history
+    const before = s().planning.revision
 
     await s().updateResource(r.id, { kind: 'external' })
     await s().updateResource(r.id, { kind: 'placeholder' })
 
     expect(getStubPlanningTransport().calls).toHaveLength(callsBefore)
     expect(s().data.resources[0]?.kind).toBe('person')
-    expect(s().planning.history).toEqual(before)
+    expect(s().planning.revision).toBe(before)
   })
   it('editing an external resource’s OTHER fields (name) with no dependents still SUCCEEDS', async () => {
     const ext = await requireCreated(
@@ -77,7 +77,7 @@ describe('parent edits cannot invalidate existing placeholder allocations', () =
       status: 'confirmed',
     })
 
-    const historyBefore = s().planning.history
+    const revisionBefore = s().planning.revision
     refuseNextPlanningMutation()
     await expect(s().updateResource(ph.id, { projectId: p2.id })).rejects.toMatchObject({
       status: 422,
@@ -88,7 +88,7 @@ describe('parent edits cannot invalidate existing placeholder allocations', () =
       changes: { projectId: p2.id },
     })
     expect(s().data.resources.find((resource) => resource.id === ph.id)?.projectId).toBe(p1.id)
-    expect(s().planning.history).toEqual(historyBefore)
+    expect(s().planning.revision).toBe(revisionBefore)
   })
 
   it('rejects an activity project change atomically', async () => {
@@ -114,7 +114,7 @@ describe('parent edits cannot invalidate existing placeholder allocations', () =
       status: 'confirmed',
     })
 
-    const historyBefore = s().planning.history
+    const revisionBefore = s().planning.revision
     refuseNextPlanningMutation()
     await expect(s().updateActivity(t.id, { projectId: p2.id })).rejects.toMatchObject({
       status: 422,
@@ -126,6 +126,6 @@ describe('parent edits cannot invalidate existing placeholder allocations', () =
     expect(s().data.activities.find((activityRow) => activityRow.id === t.id)?.projectId).toBe(
       p1.id
     )
-    expect(s().planning.history).toEqual(historyBefore)
+    expect(s().planning.revision).toBe(revisionBefore)
   })
 })

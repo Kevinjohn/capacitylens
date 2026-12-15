@@ -56,22 +56,27 @@ export function useLifecycleOperations(onReloaded?: () => void): LifecycleOperat
         try {
           if (!activeCompanyId || useStore.getState().activeCompanyId !== activeCompanyId) return
           if (verb === 'archive' || verb === 'restore') {
-            // Archiving from a list is confirmed there and is not offered for undo. The exception is
-            // archiving an activity from the Activities list, which keeps planning history and is
-            // undoable (US-ACT-04).
+            const currentRow = useStore.getState().data[entity].find((row) => row.id === id)
+            const expectedUpdatedAt = currentRow?.updatedAt
             const intentRequest: PlanningIntentRequest =
               entity === 'resources'
                 ? verb === 'archive'
-                  ? { intent: { operation: 'resource.archive', id }, endsHistory: true }
-                  : { intent: { operation: 'resource.restore', id }, endsHistory: true }
+                  ? {
+                      intent: { operation: 'resource.archive', id },
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+                    }
+                  : {
+                      intent: { operation: 'resource.restore', id },
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+                    }
                 : verb === 'archive'
                   ? {
                       intent: { operation: 'catalogue.archive', entity: { entity, id } },
-                      endsHistory: true,
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
                     }
                   : {
                       intent: { operation: 'catalogue.restore', entity: { entity, id } },
-                      endsHistory: true,
+                      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
                     }
             const receipt = await useStore.getState().sendPlanningIntent(intentRequest)
             void invalidateInactiveReads(queryClient)

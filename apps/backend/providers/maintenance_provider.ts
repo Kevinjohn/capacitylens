@@ -12,9 +12,9 @@ const PRUNE_INTERVAL_MS = 60 * 60_000
 
 /**
  * Expired sign-ins fail at once; pruning removes them at start and hourly, and with them the
- * session-bound proofs and restoration rows that cascade from each one. The same pass removes
- * completed request receipts, planning-mutation markers older than 30 days, audit entries older
- * than 365 days and expired view-as modes and events.
+ * session-bound proofs that cascade from each one. The same pass removes completed request
+ * receipts, planning-mutation markers older than 30 days, audit entries older than 365 days and
+ * expired view-as modes and events.
  */
 export default class MaintenanceProvider {
   #pruneTimer?: NodeJS.Timeout

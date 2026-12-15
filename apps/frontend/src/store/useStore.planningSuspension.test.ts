@@ -44,15 +44,16 @@ describe('planning intent suspension', () => {
     await expect(
       useStore.getState().updateAllocation(allocation.id, { endDate: '2026-06-03' })
     ).rejects.toThrow(/suspended/)
-    await expect(useStore.getState().undoPlanning()).resolves.toBe(false)
-    await expect(useStore.getState().redoPlanning()).resolves.toBe(false)
     expect(
       useStore.getState().data.allocations.find((row) => row.id === allocation.id)?.endDate
     ).toBe('2026-06-02')
 
     release()
     release()
-    await expect(useStore.getState().undoPlanning()).resolves.toBe(true)
+    await useStore.getState().updateAllocation(allocation.id, { endDate: '2026-06-03' })
+    expect(
+      useStore.getState().data.allocations.find((row) => row.id === allocation.id)?.endDate
+    ).toBe('2026-06-03')
   })
 
   it('does not let an old company release unlock a later context incarnation', async () => {

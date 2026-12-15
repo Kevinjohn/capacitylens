@@ -37,14 +37,14 @@ test.group('beta import apply', (group) => {
     return readPlanningRevision(companyId)
   }
 
-  async function deleteForRestoration(
+  async function deleteFirstAllocation(
     client: ApiClient,
     cookie: string,
     targetCompanyId = companyId
   ) {
     const state = await readState(targetCompanyId, true)
     const allocation = state.allocations[0]
-    if (!allocation) throw new Error('The restoration fixture has no allocation.')
+    if (!allocation) throw new Error('The fixture has no allocation.')
     const baseRevision = await readPlanningRevision(targetCompanyId)
     const mutationId = randomUUID()
     const response = await withSessionCookie(
@@ -54,16 +54,11 @@ test.group('beta import apply', (group) => {
       .json({
         mutationId,
         baseRevision,
-        // Naming a history makes the delete undoable, so the company holds a history to clear.
-        historyId: randomUUID(),
         intent: { operation: 'allocation.delete', id: allocation.id },
       })
       .send()
     response.assertStatus(200)
-    const body = response.body().data as {
-      restoration: { replacementGroupId: string }
-    }
-    return { groupId: body.restoration.replacementGroupId, mutationId, allocationId: allocation.id }
+    return { mutationId, allocationId: allocation.id }
   }
 
   async function proof(client: ApiClient, cookie: string, intent: unknown, action = 'import') {
@@ -383,7 +378,7 @@ test.group('beta import apply', (group) => {
     assert.equal(await revision(), baseRevision + 1)
   })
 
-  test('invalidates only this company restoration while preserving other company and access records', async ({
+  test('replaces only this company planning data while preserving other company and access records', async ({
     client,
     assert,
     db: dbAssert,
@@ -391,8 +386,8 @@ test.group('beta import apply', (group) => {
     const { cookie, userId } = await resetAuthenticatedData(client)
     const selected = await document()
     selected.data.companies[0]!.name += ' restored'
-    const selectedDelete = await deleteForRestoration(client, cookie)
-    const foreignDelete = await deleteForRestoration(client, cookie, 'a-loft')
+    const selectedDelete = await deleteFirstAllocation(client, cookie)
+    await deleteFirstAllocation(client, cookie, 'a-loft')
     const now = new Date().toISOString()
     await db.table('account_invitations').insert({
       email: 'diana.prince@wayne.example',
@@ -418,11 +413,6 @@ test.group('beta import apply', (group) => {
     const result = await apply(client, cookie, selected, baseRevision, confirmationId)
     result.assertStatus(200)
     assert.deepInclude(result.body().data, { changed: true, revision: baseRevision + 1 })
-    await dbAssert.assertMissing('deleted_batches', { id: selectedDelete.groupId })
-    await dbAssert.assertMissing('deleted_rows', { deleted_batch_id: selectedDelete.groupId })
-    await dbAssert.assertMissing('planning_histories', { company_id: companyId })
-    await dbAssert.assertHas('planning_histories', { company_id: 'a-loft' }, 1)
-    await dbAssert.assertHas('deleted_batches', { id: foreignDelete.groupId })
     assert.deepEqual(await readState('a-loft', true), foreignBefore)
     for (const [index, table] of preservedTables.entries())
       assert.deepEqual(await db.from(table).select('*'), before[index])
@@ -431,17 +421,6 @@ test.group('beta import apply', (group) => {
       mutation_id: selectedDelete.mutationId,
       actor_id: userId,
     })
-    const restore = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json({
-        mutationId: randomUUID(),
-        baseRevision: baseRevision + 1,
-        intent: { operation: 'planning.restoreGroup', restorationGroupId: selectedDelete.groupId },
-      })
-      .send()
-    restore.assertStatus(409)
     const selectedAfter = await readState(companyId, true)
     assert.deepEqual(
       selectedAfter.allocations.find((row) => row.id === selectedDelete.allocationId),
@@ -449,8 +428,6 @@ test.group('beta import apply', (group) => {
     )
     await dbAssert.assertHas('allocations', {
       id: selectedDelete.allocationId,
-      deleted_at: null,
-      deleted_batch_id: null,
     })
   })
 
@@ -600,19 +577,16 @@ test.group('beta import apply', (group) => {
     )
   })
 
-  test('a post-cleanup audit failure rolls back rows, restoration, marker and proof', async ({
+  test('an audit failure rolls back rows, marker and proof', async ({
     client,
     assert,
     db: dbAssert,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
-    const deletion = await deleteForRestoration(client, cookie)
+    const deletion = await deleteFirstAllocation(client, cookie)
     const full = await document()
     full.data.companies[0]!.name += ' changed'
     const before = await readState(companyId, true)
-    const groupBefore = await db.from('deleted_batches').where('id', deletion.groupId).first()
-    const rowsBefore = await db.from('deleted_rows').where('deleted_batch_id', deletion.groupId)
-    const retainedBefore = await db.from('allocations').where('id', deletion.allocationId).first()
     const markerBefore = await db
       .from('planning_mutations')
       .where({
@@ -621,11 +595,7 @@ test.group('beta import apply', (group) => {
       })
       .first()
     const baseRevision = await revision()
-    assert.isNotNull(retainedBefore.deleted_at)
-    await dbAssert.assertHas('allocations', {
-      id: deletion.allocationId,
-      deleted_batch_id: deletion.groupId,
-    })
+    await dbAssert.assertMissing('allocations', { id: deletion.allocationId })
     const confirmationId = await proof(client, cookie, {
       baseRevision,
       document: full,
@@ -637,18 +607,7 @@ test.group('beta import apply', (group) => {
       const failed = await apply(client, cookie, full, baseRevision, confirmationId)
       assert.isAtLeast(failed.status(), 500)
       assert.deepEqual(await readState(companyId, true), before)
-      assert.deepEqual(
-        await db.from('deleted_batches').where('id', deletion.groupId).first(),
-        groupBefore
-      )
-      assert.deepEqual(
-        await db.from('deleted_rows').where('deleted_batch_id', deletion.groupId),
-        rowsBefore
-      )
-      assert.deepEqual(
-        await db.from('allocations').where('id', deletion.allocationId).first(),
-        retainedBefore
-      )
+      await dbAssert.assertMissing('allocations', { id: deletion.allocationId })
       assert.deepEqual(
         await db
           .from('planning_mutations')

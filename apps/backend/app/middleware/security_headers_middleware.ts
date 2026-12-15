@@ -21,7 +21,11 @@ export default class SecurityHeadersMiddleware {
     if (publicOrigin.secure) response.header('Strict-Transport-Security', strictTransportSecurity)
     await next()
     const body = response.getBody()
+    const contentType = response.getHeader('content-type')
+    const isEventStream =
+      typeof contentType === 'string' && contentType.startsWith('text/event-stream')
     if (
+      !isEventStream &&
       request.url().startsWith('/api/') &&
       typeof body === 'object' &&
       body !== null &&

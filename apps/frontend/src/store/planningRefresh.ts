@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { subscribePlanningEvents } from '@/data/planning/planningEvents'
 import { useStore } from './useStore'
 
 /** Entering a company opens its planning context and loads its canonical planning snapshot. Moving
@@ -14,6 +15,13 @@ export function subscribePlanningRefresh(): () => void {
 
 /** Mounted once at the application root, before anything can change the active company. */
 export function PlanningRefreshLifecycle() {
-  useEffect(() => subscribePlanningRefresh(), [])
+  useEffect(() => {
+    const unsubscribeRefresh = subscribePlanningRefresh()
+    const unsubscribeEvents = subscribePlanningEvents()
+    return () => {
+      unsubscribeEvents()
+      unsubscribeRefresh()
+    }
+  }, [])
   return null
 }

@@ -1,4 +1,3 @@
-import { RestorationCleanupDialog } from './components/common/RestorationCleanupDialog'
 import { StrictMode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
@@ -42,7 +41,6 @@ reactRoot.render(
               flushSync(callback)
             }}
           />
-          <RestorationCleanupDialog />
         </AuthProvider>
       </ErrorBoundary>
     </QueryClientProvider>

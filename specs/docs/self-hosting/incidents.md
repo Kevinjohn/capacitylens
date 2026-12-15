@@ -54,10 +54,12 @@ resuming normal operation.
 
 ## Emailed links do not arrive
 
-Invitations, address confirmation and password resets need the `CAPACITYLENS_MAIL_*` settings.
-Check them and the mail server's own logs. An Owner or Admin can resend an invitation from
-**Team & access** once delivery works. Emailed links point at `CAPACITYLENS_PUBLIC_URL`, which must
-be the browser-visible HTTPS address.
+Emailed invitations, address confirmation and password resets need the `CAPACITYLENS_MAIL_*`
+settings. Without mail settings, invitations fall back to a one-time copyable link in **Team &
+access** instead of email. When mail is configured, check the settings and the mail server's own
+logs; an Owner or Admin can resend an invitation from **Team & access** once delivery works.
+Invitation and reset links point at `CAPACITYLENS_PUBLIC_URL`, which must be the browser-visible
+HTTPS address.
 
 ## Preserve incident evidence
 

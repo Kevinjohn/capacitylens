@@ -142,18 +142,13 @@ test.describe('database-backed resilience', () => {
       )
       .toBe('First Editor Co')
 
-    const conflict = secondPage.waitForResponse(
-      (response) =>
-        isPlanningMutation(response.request(), 'catalogue.update', 'clients') &&
-        (response.request().postDataJSON() as { intent: { entity: { id: string } } }).intent.entity
-          .id === 'c-acme'
-    )
+    // With SSE active, the second tab refreshes in the background and its open edit dialog catches
+    // the stale row before submission, revealing server truth once dismissed.
     await secondPage.getByRole('button', { name: 'Save' }).click()
-    expect((await conflict).status()).toBe(409)
     await expect(
       secondPage
         .getByRole('dialog', { name: 'Edit client' })
-        .getByText(/planning revision changed/i)
+        .getByText(/changed (while you were editing|since it was opened)/i)
     ).toBeVisible()
     await secondPage
       .getByRole('dialog', { name: 'Edit client' })
@@ -166,10 +161,68 @@ test.describe('database-backed resilience', () => {
       secondPage.getByTestId('client-row').filter({ hasText: 'Stale Second Editor Co' })
     ).toHaveCount(0)
 
+    // Without SSE (or when a write races ahead of SSE), the server's per-row `expectedUpdatedAt`
+    // check refuses the stale write with 409 E_RECORD_CHANGED and the client refreshes server truth.
+    const thirdPage = await secondContext.newPage()
+    await thirdPage.route('**/api/v1/companies/*/planning/events', (route) => route.abort())
+    await openApp(thirdPage, '/clients')
+    await page
+      .getByTestId('client-row')
+      .filter({ hasText: 'First Editor Co' })
+      .getByRole('button', { name: /^Edit / })
+      .click()
+    await thirdPage
+      .getByTestId('client-row')
+      .filter({ hasText: 'First Editor Co' })
+      .getByRole('button', { name: /^Edit / })
+      .click()
+
+    await page
+      .getByRole('dialog')
+      .getByRole('textbox', { name: 'Name', exact: true })
+      .fill('Server Truth Co')
+    await thirdPage
+      .getByRole('dialog')
+      .getByRole('textbox', { name: 'Name', exact: true })
+      .fill('Raced Stale Co')
+
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect
+      .poll(
+        async () =>
+          requireStateRows(await serverState(request), 'clients').find(({ id }) => id === 'c-acme')
+            ?.name
+      )
+      .toBe('Server Truth Co')
+
+    const conflictResponse = thirdPage.waitForResponse(
+      (res) =>
+        res.request().method() === 'POST' &&
+        res.url().includes('/planning/mutations') &&
+        res.status() === 409
+    )
+    await thirdPage.getByRole('button', { name: 'Save' }).click()
+    await conflictResponse
+    await expect(
+      thirdPage
+        .getByRole('dialog', { name: 'Edit client' })
+        .getByText('The record changed since it was opened.')
+    ).toBeVisible()
+    await thirdPage
+      .getByRole('dialog', { name: 'Edit client' })
+      .getByRole('button', { name: 'Cancel' })
+      .click()
+    await expect(
+      thirdPage.getByTestId('client-row').filter({ hasText: 'Server Truth Co' })
+    ).toBeVisible()
+    await expect(
+      thirdPage.getByTestId('client-row').filter({ hasText: 'Raced Stale Co' })
+    ).toHaveCount(0)
+
     expect(
       requireStateRows(await serverState(request), 'clients').find(({ id }) => id === 'c-acme')
         ?.name
-    ).toBe('First Editor Co')
+    ).toBe('Server Truth Co')
     await secondContext.close()
   })
 })

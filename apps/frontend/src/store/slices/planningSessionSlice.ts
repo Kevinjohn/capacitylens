@@ -9,20 +9,27 @@ import type { PlanningCacheState, PlanningTransport } from '@/data/planning/plan
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
 import { isPlanningReadyForChange } from '@/data/planning/planningReadiness'
+import {
+  buildScheduleHistoryEntry,
+  createScheduleHistory,
+  EMPTY_SCHEDULE_HISTORY,
+  refreshHistoryEntryAfterStep,
+} from '@/data/planning/scheduleHistory'
 import type { StoreRules } from '@/store/storeRules'
 import type { StoreState } from '@/store/types'
 
 type PlanningSessionSlice = Pick<
   StoreState,
   | 'planning'
+  | 'scheduleHistory'
   | 'sendPlanningIntent'
   | 'refreshPlanning'
   | 'revalidatePlanning'
   | 'clearPlanning'
   | 'suspendPlanningIntents'
   | 'planningReadyForReplacement'
-  | 'undoPlanning'
-  | 'redoPlanning'
+  | 'undoSchedule'
+  | 'redoSchedule'
 >
 
 /** The shortest gap between two freshness checks of a ready planning view. */
@@ -92,9 +99,13 @@ export function createPlanningSessionSlice(
         ),
       transport,
       onAuthLoss: () => clearPrivatePlanning(true),
-      confirmRestorationCleanup: (count, signal) => get().requestRestorationCleanup(count, signal),
+      onRemoteRevisionAdvance: () => {
+        set({ scheduleHistory: history.clear() })
+      },
       readMasqueradeToken: getMasqueradeToken,
     })
+    const history = createScheduleHistory()
+    let steppingHistory = false
     let tokenEpoch = 0
     let contextCompanyId: string | null = null
     const intentLocks = new Set<symbol>()
@@ -109,12 +120,15 @@ export function createPlanningSessionSlice(
       intentLocks.clear()
       activeRead = null
       lastRevalidation = null
+      const cleared = history.clear()
       cache.setContext(companyId === null ? null : { identity: PAGE_IDENTITY, companyId })
+      set({ scheduleHistory: cleared })
     }
     const clearPrivatePlanning = (authLost = false) => {
       syncContext(null)
       set((state) => ({
         data: createEmptyAppData(),
+        scheduleHistory: history.clear(),
         activeCompanyId: null,
         companySummaries: [],
         companySummariesComplete: false,
@@ -135,6 +149,7 @@ export function createPlanningSessionSlice(
         companyId !== null &&
         intentLocks.size === 0 &&
         planning.context?.companyId === companyId &&
+        planning.phase.kind === 'ready' &&
         isPlanningReadyForChange(planning)
       )
     }
@@ -145,14 +160,82 @@ export function createPlanningSessionSlice(
       if (checkIntentsSuspended()) {
         throw new Error('Planning intents are suspended while company data changes.')
       }
+      let beforeData = get().data
+      const epochBefore = tokenEpoch
       const receipt = await cache.execute(
         cache.begin(),
         intentRequest.intent,
         intentRequest.expectedUpdatedAt,
-        intentRequest.endsHistory
+        () => {
+          beforeData = get().data
+        }
       )
       if (!receipt) throw new PlanningSaveCancelledError()
+      if (epochBefore === tokenEpoch) {
+        const built = buildScheduleHistoryEntry(
+          intentRequest.intent,
+          beforeData,
+          get().data,
+          receipt
+        )
+        if (built) set({ scheduleHistory: history.record(built.entry, built.idRemaps) })
+      }
       return receipt
+    }
+
+    const stepScheduleHistory = async (direction: 'undo' | 'redo'): Promise<boolean> => {
+      if (
+        steppingHistory ||
+        isBlockedByViewer() ||
+        checkIntentsSuspended() ||
+        get().planning.phase.kind !== 'ready'
+      ) {
+        return false
+      }
+      const entry = history.peek(direction)
+      if (!entry) return false
+      steppingHistory = true
+      const steps = direction === 'undo' ? entry.undo : entry.redo
+      const epochBefore = tokenEpoch
+      let updatedEntry = entry
+      const receipts: PlanningMutationSuccess[] = []
+      try {
+        for (const step of steps) {
+          let beforeData = get().data
+          const receipt = await cache.execute(
+            cache.begin(),
+            step.intent,
+            step.expectedUpdatedAt,
+            () => {
+              beforeData = get().data
+            }
+          )
+          if (!receipt || epochBefore !== tokenEpoch) return false
+          receipts.push(receipt)
+          if (
+            direction === 'redo' &&
+            (step.intent.operation === 'allocation.createGroup' ||
+              step.intent.operation === 'timeOff.repeat')
+          ) {
+            updatedEntry =
+              buildScheduleHistoryEntry(step.intent, beforeData, get().data, receipt)?.entry ??
+              updatedEntry
+          }
+        }
+        if (epochBefore !== tokenEpoch) return false
+        updatedEntry = refreshHistoryEntryAfterStep(updatedEntry, direction, receipts)
+        set({ scheduleHistory: history.commitStep(direction, updatedEntry) })
+        return true
+      } catch (error) {
+        // If a multi-step undo/redo fails partway through (or conflicts), clear the stack so a
+        // retry never wedges on partially recreated rows.
+        if (epochBefore === tokenEpoch && (receipts.length > 0 || steps.length > 1)) {
+          set({ scheduleHistory: history.clear() })
+        }
+        throw error
+      } finally {
+        steppingHistory = false
+      }
     }
 
     const refreshPlanning: StoreState['refreshPlanning'] = (options) => {
@@ -178,6 +261,7 @@ export function createPlanningSessionSlice(
 
     return {
       planning: createPlanningCacheState().planning,
+      scheduleHistory: EMPTY_SCHEDULE_HISTORY,
       sendPlanningIntent: send,
       refreshPlanning,
       // A ready view only checks its revision, quietly and not more often than the interval; the
@@ -220,10 +304,8 @@ export function createPlanningSessionSlice(
         }
       },
       planningReadyForReplacement: () => isReplacementReady(),
-      undoPlanning: () =>
-        isBlockedByViewer() || checkIntentsSuspended() ? Promise.resolve(false) : cache.undo(),
-      redoPlanning: () =>
-        isBlockedByViewer() || checkIntentsSuspended() ? Promise.resolve(false) : cache.redo(),
+      undoSchedule: () => stepScheduleHistory('undo'),
+      redoSchedule: () => stepScheduleHistory('redo'),
     }
   }
 }

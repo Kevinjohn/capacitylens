@@ -57,17 +57,10 @@ flowchart TD
   Diff -->|changes| Send["Send catalogue.update with opening updatedAt"]
   Send --> Commit["CatalogueIntentService.save validates scoped fields and writes in planning transaction"]
   Commit -->|refused or unconfirmed| Reply["useEditSubmit keeps the draft with error"]
-  Commit -->|actual change to existing privacy or code name| Consent["PlanningService checks restoration consent before committing"]
-  Commit -->|ordinary accepted update| Done["Close after accepted receipt; show projected update"]
-  Consent -->|No items or matching confirmed count| Done
-  Consent -->|Confirmation required| Prompt["Roll back. Cache opens the restoration confirmation"]
-  Prompt -->|Cancel| Keep["Keep the draft open"]
-  Prompt -->|Save change| SendConfirmed["Cache resends with the confirmed count and opening tokens"]
-  SendConfirmed -->|Acknowledge| Done
-  SendConfirmed -->|Refused or unconfirmed| Reply
+  Commit -->|accepted update| Done["Close after accepted receipt; show projected update"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. Server restrictions preserve protected stored values during an ordinary allowed edit. The disabled quoted Name can fail `parseName` before that server check. [Restoration consent](../REFERENCE.md#restoration-consent) covers actual updates to the privacy fields.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. Server restrictions preserve protected stored values during an ordinary allowed edit. The disabled quoted Name can fail `parseName` before that server check.
 
 **Code references:**
 

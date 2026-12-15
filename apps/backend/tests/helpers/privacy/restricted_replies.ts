@@ -112,43 +112,6 @@ async function archiveAsOwner(fixture: Fixture, intent: object) {
   archived.assertStatus(200)
 }
 
-/** Recolours the marked client under a history, a change every writer may make and undo. */
-async function recolourClient(fixture: Fixture, historyId: string) {
-  return withSessionCookie(
-    fixture.client.visit('api.planning_mutations.store', { companyId }),
-    fixture.cookie
-  )
-    .json({
-      mutationId: randomUUID(),
-      baseRevision: await readPlanningRevision(companyId),
-      historyId,
-      intent: {
-        operation: 'catalogue.update',
-        entity: {
-          entity: 'clients',
-          id: fixture.clientId,
-          changes: { color: await pickOtherColor('clients', fixture.clientId) },
-        },
-      },
-    })
-    .send()
-}
-
-async function stepHistory(fixture: Fixture, step: 'undo' | 'redo', historyId: string) {
-  return withSessionCookie(
-    fixture.client.visit(step === 'undo' ? 'api.planning_undo.store' : 'api.planning_redo.store', {
-      companyId,
-    }),
-    fixture.cookie
-  )
-    .json({
-      mutationId: randomUUID(),
-      baseRevision: await readPlanningRevision(companyId),
-      historyId,
-    })
-    .send()
-}
-
 type Exposure =
   | {
       call: (fixture: Fixture, testUser: TestUser) => Promise<ApiResponse>
@@ -308,53 +271,6 @@ export const replies: Record<string, Exposure> = {
       )
     },
   },
-  'api.planning_mutations.store#planning.restoreGroup': {
-    write: true,
-    carries: [MARKER_NOTE],
-    call: async (fixture) => {
-      const deleted = await send(
-        fixture.client.visit('api.planning_mutations.store', { companyId }),
-        fixture.cookie,
-        {
-          operation: 'timeOff.delete',
-          id: fixture.timeOffId,
-        }
-      )
-      const groupId =
-        deleted.status() === 200
-          ? // A committed delete reply always carries its replacement restoration group.
-            (deleted.body() as { data: { restoration: { replacementGroupId: string } } }).data
-              .restoration.replacementGroupId
-          : randomUUID()
-      return send(
-        fixture.client.visit('api.planning_mutations.store', { companyId }),
-        fixture.cookie,
-        {
-          operation: 'planning.restoreGroup',
-          restorationGroupId: groupId,
-        }
-      )
-    },
-  },
-  'api.planning_undo.store': {
-    write: true,
-    carries: [MARKER_CLIENT],
-    call: async (fixture) => {
-      const historyId = randomUUID()
-      await recolourClient(fixture, historyId)
-      return stepHistory(fixture, 'undo', historyId)
-    },
-  },
-  'api.planning_redo.store': {
-    write: true,
-    carries: [MARKER_CLIENT],
-    call: async (fixture) => {
-      const historyId = randomUUID()
-      await recolourClient(fixture, historyId)
-      await stepHistory(fixture, 'undo', historyId)
-      return stepHistory(fixture, 'redo', historyId)
-    },
-  },
   'api.company_anonymisations.store': { none: COUNTS },
   'api.companies.index': { none: IDENTITY },
   'api.admission_decisions.store': { none: IDENTITY },
@@ -406,6 +322,7 @@ export const replies: Record<string, Exposure> = {
   'api.not_found': { none: IDENTITY },
   'api.ownership_transfers.store': { none: IDENTITY },
   'api.resource_anonymisations.store': { none: COUNTS },
+  'api.planning_events.show': { none: COUNTS },
   'api.imports.store': { none: COUNTS },
   'api.import_previews.store': { none: PREVIEW },
 }

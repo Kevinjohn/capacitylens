@@ -45,17 +45,11 @@ export function queueAllocationGroupResponse(
 }
 
 /** Queue a deletion receipt for a test-owned set of rows. */
-export function queueAllocationDeleteGroupResponse(
-  ids: readonly ID[],
-  restorationGroupId: ID
-): void {
-  queuePlanningPatch(
-    () => ({
-      upserts: [],
-      removed: ids.map((id) => ({ entity: 'allocations', id })),
-    }),
-    { replacementGroupId: restorationGroupId }
-  )
+export function queueAllocationDeleteGroupResponse(ids: readonly ID[]): void {
+  queuePlanningPatch(() => ({
+    upserts: [],
+    removed: ids.map((id) => ({ entity: 'allocations', id })),
+  }))
 }
 
 /** Queue the repeat as the canonical set of independent time-off rows the server would write. */

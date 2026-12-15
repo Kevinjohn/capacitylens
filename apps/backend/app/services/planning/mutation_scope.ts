@@ -64,8 +64,8 @@ export function resolveMutationScope(intent: PlanningIntent): MutationScope | nu
     case 'closure.update':
     case 'closure.delete':
       return scope({})
-    // Catalogue and resource rules check dependents across the graph, settings change what every
-    // row means, and a restore re-checks its rows against the whole company.
+    // Catalogue and resource rules check dependents across the graph, and settings change what
+    // every row means.
     case 'catalogue.create':
     case 'catalogue.update':
     case 'catalogue.archive':
@@ -76,7 +76,6 @@ export function resolveMutationScope(intent: PlanningIntent): MutationScope | nu
     case 'resource.archive':
     case 'resource.restore':
     case 'settings.update':
-    case 'planning.restoreGroup':
       return null
   }
 }

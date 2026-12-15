@@ -59,14 +59,18 @@ test.group('identity-only archive recovery', (suite) => {
     cookie: User,
     entity: ArchiveRecoveryRow['entity'],
     id: string,
-    baseRevision: number
+    baseRevision: number,
+    expectedUpdatedAt?: string
   ) {
     const operation = restoreOperation(entity, id)
     return signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(baseRevision, operation.intent))
+      .json({
+        ...mutationInput(baseRevision, operation.intent),
+        ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
+      })
       .send()
   }
 
@@ -590,7 +594,14 @@ test.group('identity-only archive recovery', (suite) => {
       .send()
     advance.assertStatus(200)
 
-    const stale = await restore(client, editor.cookie, 'clients', clientId, 0)
+    const stale = await restore(
+      client,
+      editor.cookie,
+      'clients',
+      clientId,
+      1,
+      '2020-01-01T00:00:00.000Z'
+    )
     stale.assertStatus(409)
     assert.equal(firstError(stale).code, 'E_STALE_REVISION')
 

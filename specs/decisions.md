@@ -112,28 +112,21 @@ and the tests, not here.
 - A planning read returns the current access grant, one integer company revision, the company's
   today and the complete, confidentially projected company slice, from one transaction. When the
   reader names the revision it already holds and that revision is current, the server reads and
-  sends no slice. Every typed mutation carries the
-  company revision it was drafted against; a mismatch returns 409 and the client refetches. An edit
-  form's update also carries the row's `updatedAt` from when the form opened, and a mismatch
-  returns the same 409. No automatic rebase or replay. A revision advances once per transaction
-  that changes planning data, planning projection or membership access; session activity, mail
-  and configuration edits that change neither do not advance it.
+  sends no slice. Concurrency is enforced per row via `expectedUpdatedAt` on single-row updates,
+  deletes and lifecycle transitions (a mismatch returns 409 `E_STALE_REVISION` and the client
+  refetches), so concurrent edits to different rows commit independently without whole-company
+  locking. A revision advances once per transaction that changes planning data, planning projection
+  or membership access; session activity, mail and configuration edits that change neither do not
+  advance it.
 - A planning mutation is identified by a client-minted UUID recorded with the audit row in the
   same transaction; reusing a committed identity returns 409. The identity's commitment marker is
-  pruned 30 days after the commit, never while the restoration group it created can still be
-  restored; a reused identity is refused at least that long. When a write's reply is lost, the
-  browser refetches, shows the server's state, clears undo history and asks the person to check
-  that their change is there. It never replays the write.
-- Undo and redo are held on the server, per company, for its last writer. Stored inverses never
-  leave the server, undo and redo write audit rows, and there is no cross-device undo. Each
-  history entry expires two hours after its change is committed; a redo entry starts its lifetime
-  when the undo creates it. Reads silently omit expired or timestamp-free entries.
-- Deleted planning rows stay restorable through package-managed soft deletion. Restore is one
-  atomic operation under current authorisation; internal deletion fields and hidden values never
-  leave the server. A change to a client or project privacy or code-name field, or to an activity
-  kind, clears that company's restorable rows in the same transaction, after one confirmation that
-  states how many; anonymisation and import clear them too. Relaxing this needs a way to prove
-  old hidden recovery data is still safe to restore.
+  pruned 30 days after the commit; a reused identity is refused at least that long. When a write's
+  reply is lost, the browser refetches, shows the server's state and asks the person to check that
+  their change is there. It never replays the write.
+- Deleted planning rows (`allocations`, `time_off`, `closures`, `phases`, `disciplines`) are
+  hard-deleted in the commit transaction, with surviving children detached (`activities.phase_id`,
+  `resources.discipline_id`). Server-side undo/redo and restoration-group tables were removed in
+  favour of direct per-row mutations (and lightweight client-side schedule undo in Step 10).
 - Ordinary writes reject invalid supplied input; nothing is repaired on the way in. Blind writers
   cannot echo hidden names or notes, so an unrelated edit preserves protected stored values.
   Unknown request fields are stripped by the validator. Identity, membership and import routes
@@ -175,7 +168,7 @@ and the tests, not here.
   fields. The built-in Internal client is always public and active.
 - Theme and per-device view preferences are device-global and outside the export. The date format
   is the deliberate exception: a company reads one convention, so it is a company setting (Editor
-  and up), exported and undoable. It governs planning calendar dates. Server instants use the
+  and up) and exported. It governs planning calendar dates. Server instants use the
   viewer's locale and time zone; never derive a local date by slicing a UTC timestamp.
 - Capacity Overview access is a page-visibility preference, not a confidentiality control: every
   member already receives every allocation and resource in the planning read.
@@ -202,13 +195,15 @@ and the tests, not here.
   slice is a non-persisted cache replaced from server reads, or advanced by the rows a committed
   write's receipt returns; it is never authoritative. The browser builds capacity, utilisation and
   conflict figures from that slice and the server's today with the shared capacity rule, so panning
-  and zooming send no request. A visible, ready page checks its revision at most once every 30
-  seconds and takes any committed change or new today the read brings.
-  Server failures stay visible and retryable. There is no offline mode, write queue or fallback.
+  and zooming send no request. Open tabs subscribe to a lightweight SSE revision stream for live
+  updates and fall back to a periodic `ifRevision` freshness check (throttled to at most once every
+  30 seconds). Rapid consecutive schedule edits serialize through an in-memory sequential write
+  queue with an optimistic visual overlay while mutations are in flight. Server failures stay
+  visible and retryable; there is no offline mode or client-side persistence fallback.
 - Each server dataset has one home in the browser. TanStack Query owns server reads. The store
   owns the planning cache and the company directory, which store logic reads. No dataset is held
-  in both. Undo history is held by the server; the planning cache keeps only the page's history
-  id.
+  in both. Schedule undo/redo is a lightweight 10-step in-memory stack in the browser for recent
+  booking and time-off edits, cleared on reload, company switch, or remote revision advance.
 - Ordinary device preferences live in localStorage. The disposable demo uses the same server-owned
   planning data path as an installation.
 
@@ -246,17 +241,22 @@ and the tests, not here.
   fails, the person's next session check makes it. An admitted person still without a membership
   (operator-granted evidence, an operator approval, or an approver deleted before the retry) joins
   explicitly, with the invited role or Viewer, never Owner. A suspended member cannot rejoin this way, and approval never restores them; only an Owner or Admin restores them. A new identity always needs a fresh approval.
-- Product invitations are emailed, with a seven-day lifetime. The product keeps the acceptance
-  link out of the interface. The operator's first-identity bootstrap prints its setup link on
-  the server. Accepting creates a new identity and refuses an
-  already-registered address; identities are never merged by email. When an existing limited
-  account needs approval and no Owner or Admin can give it, the operator approves it. An invitation never proposes or creates
-  a Resource; link the member to a Resource after they join.
+- Product invitations have a seven-day lifetime. When SMTP is configured, CapacityLens emails the
+  acceptance link and keeps it out of the interface. When SMTP is not configured, creating or
+  resending an invitation returns the single-use acceptance link once in the interface so an Owner
+  or Admin can copy and share it privately; the server still stores only the token digest and never
+  returns the link on subsequent reads. Manual delivery relies on the Owner or Admin delivering the
+  link to the intended recipient rather than proving mailbox ownership. The operator's
+  first-identity bootstrap prints its setup link on the server. Accepting creates a new identity and
+  refuses an already-registered address; identities are never merged by email. When an existing
+  limited account needs approval and no Owner or Admin can give it, the operator approves it. An
+  invitation never proposes or creates a Resource; link the member to a Resource after they join.
 - A company invitation carries its company id. It creates the invited membership with its audit
   entry and planning revision in one transaction, and deleting an account removes its memberships. An invitation without a company,
   such as the operator's, creates no membership.
-- Invitations, address confirmation and password resets need configured mail delivery. Without
-  it they are refused with an explanation rather than falling back to a copyable link.
+- Address confirmation and password resets need configured mail delivery and are refused without it.
+  Invitations use configured SMTP when available and fall back to a one-time copyable link in the
+  interface when SMTP is unconfigured.
 - Sessions end after 14 days without use, and 90 days after sign-in however active they are.
   The 90-day cap keeps sign-in rare for agency staff who schedule every week while still forcing
   re-authentication, even on a device that stays in continuous use.
@@ -330,17 +330,22 @@ These are the product's own data choices. They are not views on the framework, a
 does not inherit them.
 
 - Ordinary planning edits go through one mutation route whose validated intent names the
-  operation, plus undo and redo, because each edit carries the company revision and writes one
-  audit row and one history step. Import, anonymisation and example data have their own routes.
-  There are no per-entity resource routes for planning edits.
+  operation, writing one audit row and advancing the company revision once. Per-row optimistic
+  concurrency uses `expectedUpdatedAt` on edit forms rather than whole-company revision locks
+  (#2909). Schedule undo and redo live purely in the browser as an in-memory 10-step stack of
+  standard planning intents, alongside a sequential browser write queue with multi-write
+  optimistic overlays and a lightweight SSE revision stream
+  (`GET /api/v1/companies/:companyId/planning/events`) for immediate multi-user sync (#2910).
+  Import, anonymisation and example data have their own routes. There are no per-entity resource
+  routes for planning edits.
 - API routes are HTTP verbs on noun paths (RTE-6, RTE-7): sign-in and sign-out are
   `POST` and `DELETE /api/v1/auth/session`, sign-up and account deletion are `POST` and
   `DELETE /api/v1/auth/account`. The verb-path URLs were removed before the first beta, with no
   redirects or aliases (#2644 K2). An Owner or Admin's admission decision is one route,
   `POST /api/v1/admission/requests/:userId/decisions`, whose body names `approve` or `reject`:
   the two share one service call and one refusal set, and a person's record takes
-  more than one decision over time. Undo, redo and preview keep their paths: each names the
-  thing the request creates.
+  more than one decision over time. Preview routes keep their paths: each names the thing the
+  request creates.
 - Planning entities, companies and users have string primary keys; the browser mints the id of
   a row a person creates. Bookkeeping and package-owned tables keep their own keys.
 
@@ -422,8 +427,8 @@ removed entry retires its number.
       `tests/unit/owner_reset_command.spec.ts` and `tests/unit/app_reset_command.spec.ts`;
     - the seeder's survival check, which writes an `audit_entries` row into the operator command's
       own SQLite file for `db:seed` to find: `tests/unit/main_seeder.spec.ts`;
-    - 32,767 allocation rows written in bulk, where one model insert per row would dominate the
-      suite: `tests/functional/planning/restoration_allocations.spec.ts`.
+    - rows in the schema a migration starts from, which today's models no longer describe:
+      `tests/functional/state/remove_server_undo_migration.spec.ts`.
 18. `tests/helpers/unit/mail_config.ts`, used by `tests/unit/mail_config.spec.ts`, replaces
     `transports.smtp` with `mock.method` and restores it in `finally`. The test checks the options
     `config/mail.ts` passes when the file is imported, a call that neither the container `swap`
@@ -454,9 +459,7 @@ removed entry retires its number.
     fault (TST-9). `tests/helpers/data/log_capture.ts` is the one place that replaces logger
     methods; each helper restores them, through the test's `cleanup()` or in `finally`. The fault
     injections replace `Company.query` in `tests/functional/logging.spec.ts`, the pool's
-    `validate` in `tests/functional/transaction_faults.spec.ts` and
-    `Allocation.prototype.serialize` in
-    `tests/functional/planning/restoration_allocations.spec.ts`. Each restores the original in
+    `validate` in `tests/functional/transaction_faults.spec.ts`. Each restores the original in
     `finally`.
 25. `useAuthStatus` in `apps/frontend/src/auth/AuthProvider.tsx` reads the session with its own
     `useQuery` options, not `api.<route>.queryOptions(...)` (API-4). The query function runs the

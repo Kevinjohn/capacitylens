@@ -313,43 +313,31 @@ describe('Getting started', () => {
     expect(errorLog).not.toHaveBeenCalled()
   })
 
-  it.each(['starting', 'active', 'ending'] as const)(
-    'omits privileged getting-started requests while masquerade is %s',
-    async (kind) => {
-      const fetchMock = vi
-        .fn<typeof fetch>()
-        .mockImplementation(async () => new Response(readReply(false)))
-      vi.stubGlobal('fetch', fetchMock)
-      const state = {
-        companyId: 'a-studio',
-        targetUserId: 'u-editor',
-        targetName: 'Clark Kent',
-        effectiveRole: 'editor' as const,
-        ...masqueradeGrantFor('editor'),
-        startedAt: '2026-10-19T10:00:00.000Z',
-        expiresAt: '2999-10-19T10:15:00.000Z',
-        token: 'test-projection',
-      }
-      useStore.getState().setMasquerade(
-        kind === 'starting'
-          ? {
-              kind,
-              pending: { companyId: state.companyId, targetUserId: state.targetUserId },
-              generation: 1,
-              projection: 'warm',
-            }
-          : { kind, state, generation: 1, projection: 'warm' }
-      )
-
-      renderChecklist('editor', '/resources')
-      // The client reaches fetch asynchronously; give a request time to arrive.
-      await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
-
-      expect(fetchMock).not.toHaveBeenCalled()
-      expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
-      expect(useStore.getState().notice).toBeNull()
+  it('omits privileged getting-started requests while masquerade is active', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => new Response(readReply(false)))
+    vi.stubGlobal('fetch', fetchMock)
+    const state = {
+      companyId: 'a-studio',
+      targetUserId: 'u-editor',
+      targetName: 'Clark Kent',
+      effectiveRole: 'editor' as const,
+      ...masqueradeGrantFor('editor'),
+      startedAt: '2026-10-19T10:00:00.000Z',
+      expiresAt: '2999-10-19T10:15:00.000Z',
+      token: 'test-projection',
     }
-  )
+    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+
+    renderChecklist('editor', '/resources')
+    // The client reaches fetch asynchronously; give a request time to arrive.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('getting-started-progress')).not.toBeInTheDocument()
+    expect(useStore.getState().notice).toBeNull()
+  })
 
   it('aborts pre-projection guidance and reloads normal Editor getting-started guidance after view-as ends', async () => {
     let rejectRead!: (error: Error) => void
@@ -368,10 +356,18 @@ describe('Getting started', () => {
 
     act(() =>
       useStore.getState().setMasquerade({
-        kind: 'starting',
-        pending: { companyId: 'a-studio', targetUserId: 'u-editor' },
+        kind: 'active',
         generation: 1,
-        projection: 'warm',
+        state: {
+          companyId: 'a-studio',
+          targetUserId: 'u-editor',
+          targetName: 'Clark Kent',
+          effectiveRole: 'editor',
+          ...masqueradeGrantFor('editor'),
+          startedAt: '2026-10-19T10:00:00.000Z',
+          expiresAt: '2999-10-19T10:15:00.000Z',
+          token: 'test-projection',
+        },
       })
     )
     await act(async () => rejectRead(new Error('projection forbids the earlier read')))

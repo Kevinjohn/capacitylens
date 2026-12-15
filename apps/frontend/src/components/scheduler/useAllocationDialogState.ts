@@ -8,7 +8,6 @@ import type { Dispatch } from 'react'
 import { resolveDefaultRepeatUntilDate } from '@capacitylens/shared/lib/repeatingDates'
 import type { AllocationStatus, ISODate, Resource } from '@capacitylens/shared/types/entities'
 import { useCanEdit } from '@/auth/permissionContext'
-import { isSoleAcknowledgedAdvance } from '@/data/planning/planningReadiness'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
 import { useFieldError, useFieldErrorFocus } from '@/hooks/useFieldError'
 import { formatWeekdayScheduleDate } from '@/lib/dateDisplay'
@@ -79,31 +78,23 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const writing = useRef(false)
   const [pending, setPending] = useState(false)
-  const draftBasis = useRef({
-    context: useStore.getState().planning.context,
-    revision: useStore.getState().planning.revision,
-  })
-  const isCurrentDraft = () => {
-    const planning = useStore.getState().planning
-    return (
-      planning.context === draftBasis.current.context &&
-      planning.revision === draftBasis.current.revision
-    )
-  }
   const data = useActiveScopedData()
   const actions = useAllocationStoreActions()
-  const addActivity: typeof actions.addActivity = async (draft) => {
-    const basis = draftBasis.current
-    const canAdvance = isCurrentDraft()
-    const result = await actions.addActivity(draft)
-    const after = useStore.getState().planning
-    // Only this editor's sole acknowledged addition may advance its draft. A later read or
-    // another mutation must leave the original revision stale, even if creation succeeded.
-    if (canAdvance && result.kind === 'created' && isSoleAcknowledgedAdvance(basis, after)) {
-      draftBasis.current = { context: after.context, revision: after.revision }
-    }
-    return result
+  const editId = props.kind === 'edit' ? props.allocationId : undefined
+  const create = props.kind === 'create' ? props.create : undefined
+  const editing = editId
+    ? data.allocations.find((allocation) => allocation.id === editId)
+    : undefined
+  const draftContext = useRef(useStore.getState().planning.context)
+  const [openedUpdatedAt] = useState(() => editing?.updatedAt)
+  const isCurrentDraft = () => {
+    const state = useStore.getState()
+    if (state.planning.context !== draftContext.current) return false
+    if (!editId) return true
+    const latest = state.data.allocations.find((allocation) => allocation.id === editId)
+    return latest !== undefined && latest.updatedAt === openedUpdatedAt
   }
+  const addActivity: typeof actions.addActivity = async (draft) => actions.addActivity(draft)
   const { mode, dateStyle, companyWorkingDays } = useSchedulingContext()
   // Read the active company row directly because the scoped entity projection omits companies.
   const placeholdersEnabled = useStore((state) =>
@@ -121,12 +112,6 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
   const today = useCompanyToday()
   const isDays = mode === 'days'
   const isBlocks = !hasHourlyLoad(mode)
-
-  const editId = props.kind === 'edit' ? props.allocationId : undefined
-  const create = props.kind === 'create' ? props.create : undefined
-  const editing = editId
-    ? data.allocations.find((allocation) => allocation.id === editId)
-    : undefined
 
   const resourcesById = useMemo(
     () => new Map(data.resources.map((resource) => [resource.id, resource])),
@@ -160,6 +145,7 @@ function useAllocationDialogInputs(props: AllocationDialogProps) {
     pending,
     setPending,
     isCurrentDraft,
+    openedUpdatedAt,
     data,
     ...actions,
     addActivity,
@@ -356,6 +342,7 @@ function buildDialogState(
       writing: context.writing,
       setPending: context.setPending,
       isCurrentDraft: context.isCurrentDraft,
+      openedUpdatedAt: context.openedUpdatedAt,
       addAllocation: context.addAllocation,
       addRepeatedAllocation: context.addRepeatedAllocation,
       duplicateAllocation: context.duplicateAllocation,
