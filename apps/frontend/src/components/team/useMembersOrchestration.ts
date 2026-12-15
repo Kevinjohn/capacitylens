@@ -199,11 +199,7 @@ interface MemberMutationStateInput {
   directoryState: ReturnType<typeof useMemberDirectoryState>
   memberWrites: Pick<
     MemberMutationDependencies,
-    | 'revokeMemberSessions'
-    | 'setMemberSignInTracking'
-    | 'changeMemberRole'
-    | 'changeMemberStatus'
-    | 'decideAdmission'
+    'revokeMemberSessions' | 'changeMemberRole' | 'changeMemberStatus' | 'decideAdmission'
   >
 }
 
@@ -290,7 +286,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       (resourceOrder.get(right.resourceId) ?? Number.POSITIVE_INFINITY)
   )
   const sessionRevocation = useMutation(api.api.memberSessions.destroy.mutationOptions())
-  const signInTrackingChange = useMutation(api.api.memberSignInTracking.update.mutationOptions())
   const roleChange = useMutation(api.api.members.update.mutationOptions())
   const statusChange = useMutation(api.api.memberStatus.update.mutationOptions())
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
@@ -303,7 +298,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     directoryState,
     memberWrites: {
       revokeMemberSessions: sessionRevocation.mutateAsync,
-      setMemberSignInTracking: signInTrackingChange.mutateAsync,
       changeMemberRole: roleChange.mutateAsync,
       changeMemberStatus: statusChange.mutateAsync,
       decideAdmission: admissionDecision.mutateAsync,
@@ -327,7 +321,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     memberLists,
     resourceCandidates,
     ...buildMemberDirectoryPresentation(permissions, directoryState.viewerRole),
-    changeSignInTracking: mutationState.actions.changeSignInTracking,
     busy: directoryState.busy,
     ...inviteState,
     ...mutationState.inviteActions,

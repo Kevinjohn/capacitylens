@@ -170,11 +170,6 @@ The matrix keeps every historical story discoverable by status.
 
 ## Source capabilities without an ordinary UI
 
-- **Member sign-in tracking:** the server route and mutation support recording sign-ins, but
-  [MembersSection](../apps/frontend/src/components/team/MembersSection.tsx) renders neither its
-  toggle nor its column; the [existing visibility test](../apps/frontend/src/components/team/MembersSection.lifecycle.test.tsx#L316)
-  explicitly expects them to be hidden. The retained team story is Hidden, not a claim of a
-  current menu action.
 - **Admission reversal:** the [approval panel](../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
   describe those rendered actions. **Members** offers **Approve access** for a member whose approval is

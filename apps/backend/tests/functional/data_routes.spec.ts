@@ -36,26 +36,38 @@ test.group('data routes', (group) => {
       role: 'owner',
       status: 'active',
     })
-    const candidate = await db.from('resources').where('company_id', 'a-studio').first()
+    const candidateId = seed().resources.find((row) => row.companyId === 'a-studio')!.id
     await db
       .from('resources')
-      .where('id', candidate.id)
+      .where('id', candidateId)
       .update({ archived_at: new Date().toISOString() })
     for (const role of ['viewer', 'editor', 'admin', 'owner']) {
       await db
         .from('memberships')
         .where({ user_id: dataOwner.id, scope_id: 'a-studio' })
         .update({ role })
-      const explicit = await signedInAs(client.visit('api.company_state.show'), dataOwner)
-        .qs({ companyId: 'a-studio', includeInactive: '1' })
-        .send()
-      explicit.assertStatus(['viewer', 'editor'].includes(role) ? 403 : 200)
-      const active = await signedInAs(client.visit('api.company_state.show'), dataOwner)
-        .qs({ companyId: 'a-studio' })
-        .send()
+      const exported = await signedInAs(
+        client.visit('api.company_export.show', { companyId: 'a-studio' }),
+        dataOwner
+      ).send()
+      exported.assertStatus(200)
+      const exportedData = (JSON.parse(exported.text()) as { data: ReturnType<typeof seed> }).data
+      const exportedIds = exportedData.resources.map((row) => row.id)
+      assert.equal(
+        exportedIds.includes(candidateId),
+        !['viewer', 'editor'].includes(role),
+        `export inactive visibility for ${role}`
+      )
+      const active = await signedInAs(
+        client.visit('api.planning.show', { companyId: 'a-studio' }),
+        dataOwner
+      ).send()
       active.assertStatus(200)
-      const ids = active.body().data.resources.map((row: { id: string }) => row.id)
-      assert.isFalse(ids.includes(candidate.id), role)
+      const activePayload = active.body().data
+      assert.equal(activePayload.content, 'full')
+      if (activePayload.content !== 'full') continue
+      const ids = activePayload.data.resources.map((row: { id: string }) => row.id)
+      assert.isFalse(ids.includes(candidateId), role)
     }
   })
 
@@ -96,11 +108,12 @@ test.group('data routes', (group) => {
         candidates.map((row) => row.id)
       )
       .update({ archived_at: '2026-10-13T00:00:00.000Z' })
-    const inactive = await signedInAs(client.visit('api.company_state.show'), dataOwner)
-      .qs({ companyId: 'a-studio', includeInactive: '1' })
-      .send()
+    const inactive = await signedInAs(
+      client.visit('api.company_export.show', { companyId: 'a-studio' }),
+      dataOwner
+    ).send()
     inactive.assertStatus(200)
-    const body = inactive.body().data as ReturnType<typeof seed>
+    const body = (JSON.parse(inactive.text()) as { data: ReturnType<typeof seed> }).data
     assert.isTrue(body.resources.every((row) => row.companyId === 'a-studio'))
     assert.isTrue(body.companies.every((row) => row.id === 'a-studio'))
     assert.includeMembers(
@@ -112,7 +125,10 @@ test.group('data routes', (group) => {
     assert.notProperty(body, 'companyJoinIntents')
   })
 
-  test('default export excludes inactive rows', async ({ client, assert }) => {
+  test('planning read excludes inactive rows while owner export includes them', async ({
+    client,
+    assert,
+  }) => {
     const dataOwner = await seedDataOwner(true)
     const candidate = await db
       .from('resources')
@@ -123,14 +139,19 @@ test.group('data routes', (group) => {
       .from('resources')
       .where('id', candidate.id)
       .update({ archived_at: '2026-10-13T00:00:00.000Z' })
-    const fullResponse = await signedInAs(client.visit('api.company_state.show'), dataOwner)
-      .qs({ companyId: 'a-studio', includeInactive: '1' })
-      .send()
-    const activeResponse = await signedInAs(client.visit('api.company_state.show'), dataOwner)
-      .qs({ companyId: 'a-studio' })
-      .send()
-    const full = fullResponse.body().data as ReturnType<typeof seed>
-    const active = activeResponse.body().data as ReturnType<typeof seed>
+    const fullResponse = await signedInAs(
+      client.visit('api.company_export.show', { companyId: 'a-studio' }),
+      dataOwner
+    ).send()
+    const activeResponse = await signedInAs(
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
+      dataOwner
+    ).send()
+    const full = (JSON.parse(fullResponse.text()) as { data: ReturnType<typeof seed> }).data
+    const activePayload = activeResponse.body().data
+    assert.equal(activePayload.content, 'full')
+    if (activePayload.content !== 'full') return
+    const active = activePayload.data as ReturnType<typeof seed>
     assert.isAtMost(active.resources.length, full.resources.length)
     assert.include(
       full.resources.map((row) => row.id),
@@ -179,12 +200,14 @@ test.group('data routes', (group) => {
       last_seen_at: stamp,
       expires_at: expiresAt,
     })
-    const result = await signedInAs(client.visit('api.company_state.show'), dataOwner)
-      .qs({ companyId: 'a-studio', includeInactive: '1' })
-      .send()
+    const result = await signedInAs(
+      client.visit('api.company_export.show', { companyId: 'a-studio' }),
+      dataOwner
+    ).send()
     result.assertStatus(200)
-    assert.isAbove((result.body().data as ReturnType<typeof seed>).resources.length, 0)
-    const serialized = JSON.stringify(result.body().data)
+    const exportedData = (JSON.parse(result.text()) as { data: ReturnType<typeof seed> }).data
+    assert.isAbove(exportedData.resources.length, 0)
+    const serialized = JSON.stringify(exportedData)
     for (const secret of [
       'secret.person@wayne.com',
       'secret-invite-token-hash',

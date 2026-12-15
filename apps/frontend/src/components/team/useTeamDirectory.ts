@@ -26,7 +26,7 @@ interface TeamDirectoryOptions {
 
 type DirectorySnapshot = Pick<
   TeamSnapshot,
-  'viewerRole' | 'linkedResourceIds' | 'signInTrackingEnabled' | 'resourceCandidates'
+  'viewerRole' | 'linkedResourceIds' | 'resourceCandidates'
 >
 
 type DirectoryState =
@@ -140,7 +140,6 @@ function toSnapshot(team: TeamSnapshot): DirectorySnapshot {
   return {
     viewerRole: team.viewerRole,
     linkedResourceIds: team.linkedResourceIds,
-    signInTrackingEnabled: team.signInTrackingEnabled,
     resourceCandidates: team.resourceCandidates,
   }
 }

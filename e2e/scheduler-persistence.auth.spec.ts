@@ -126,12 +126,16 @@ async function dragByOneDay(page: Page, target: Locator, xOffset: number) {
 }
 
 async function persistedAllocations(request: APIRequestContext, cookie: string, companyId: string) {
-  const response = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-    headers: { cookie },
-    maxRetries: 1,
-  })
+  const response = await request.get(
+    `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+    {
+      headers: { cookie },
+      maxRetries: 1,
+    }
+  )
   expect(response.status()).toBe(200)
-  return ((await response.json()) as { data: { allocations: Allocation[] } }).data.allocations
+  return ((await response.json()) as { data: { data: { allocations: Allocation[] } } }).data.data
+    .allocations
 }
 
 async function createAllocation(page: Page, projectId: string, activityId: string) {

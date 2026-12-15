@@ -56,7 +56,6 @@ describe('MembersSection — self-gate', () => {
                 isSelf: true,
               }),
             ],
-            signInTrackingEnabled: false,
             resourceCandidates: [],
           }),
         })
@@ -89,7 +88,6 @@ describe('MembersSection — self-gate', () => {
                 isSelf: true,
               }),
             ],
-            signInTrackingEnabled: false,
             resourceCandidates: [],
           }),
         })
@@ -141,7 +139,6 @@ describe('MembersSection — self-gate', () => {
           return teamReads === 1
             ? jsonResponse({
                 data: {
-                  signInTrackingEnabled: false,
                   members: [makeRawMember({ userId: 'me', role: 'owner', isSelf: true })],
                   ...makeTeamPageFields([
                     makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
@@ -235,7 +232,6 @@ describe('MembersSection — directory error retention', () => {
           if (memberReads > 1) return new Promise<Response>(() => {})
           return jsonResponse({
             data: {
-              signInTrackingEnabled: false,
               members: members.map((member) => makeRawMember(member)),
               ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
               resourceCandidates: [],
@@ -284,7 +280,6 @@ describe('MembersSection — directory error retention', () => {
           return memberReads === 1
             ? jsonResponse({
                 data: {
-                  signInTrackingEnabled: false,
                   members: members.map((member) => makeRawMember(member)),
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],
@@ -336,7 +331,6 @@ describe('MembersSection — transient directory state', () => {
           return memberReads === 1
             ? jsonResponse({
                 data: {
-                  signInTrackingEnabled: false,
                   members: members.map((member) => makeRawMember(member)),
                   ...makeTeamPageFields(members.map((member) => makeRawMember(member))),
                   resourceCandidates: [],

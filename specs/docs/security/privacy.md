@@ -24,12 +24,6 @@ Session records include a browser user-agent label of up to 200 characters, crea
 last-seen time and expiry. The product has no screen for viewing or revoking another member's
 sessions.
 
-**Sign-in confirmation.** The server retains an optional sign-in tracking flag, off by default. The
-browser has no toggle or confirmation column. Where the flag has been enabled, CapacityLens records
-whether each active member has signed in during that tracking period. The confirmation contains no
-activity history. Disabling tracking clears the live confirmations. A membership access change
-clears its confirmation until the member signs in again. Older backups may still contain earlier values.
-
 **Invitations.** An unused invitation expires after seven days. An Owner or Admin can revoke a visible, unexpired link
 from **Invitations**.
 Invitation tokens are stored only as digests. When email delivery is configured, links are emailed

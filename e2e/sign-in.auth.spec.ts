@@ -46,7 +46,7 @@ test.describe('sign-in screen (password sign-in)', () => {
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Choose a company' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Schedule' })).toHaveCount(0)
-    expect((await request.get(`${API}/api/v1/state`)).status()).toBe(401)
+    expect((await request.get(`${API}/api/v1/companies/a-studio/planning`)).status()).toBe(401)
 
     await createUser()
     await page.getByLabel('Email').fill(EMAIL)
@@ -78,13 +78,6 @@ test.describe('sign-in screen (password sign-in)', () => {
       const { email, cookie } = await signUpUser(`sign-in-${Date.now()}@capacitylens.dev`)
       await bootstrapOrg(request, cookie, ORG_NAME)
 
-      const unscopedStateReads: string[] = []
-      page.on('request', (request) => {
-        const url = new URL(request.url())
-        if (url.pathname === '/api/v1/state' && !url.searchParams.has('companyId'))
-          unscopedStateReads.push(url.href)
-      })
-
       await page.goto('/')
       await page.getByLabel('Email').fill(email)
       await page.getByLabel('Password').fill(PASSWORD)
@@ -100,7 +93,6 @@ test.describe('sign-in screen (password sign-in)', () => {
       // showing a company picker.
       await expect(page.getByRole('heading', { name: 'Choose a company' })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'How CapacityLens works' })).toBeVisible()
-      expect(unscopedStateReads).toEqual([])
       await page.getByRole('button', { name: 'Got it' }).click()
       await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
 

@@ -10,9 +10,10 @@ type Availability = {
 }
 
 async function persistedAvailability(request: APIRequestContext): Promise<Availability> {
-  const response = await request.get(`${API}/api/v1/state?companyId=a-studio&includeInactive=1`)
+  const response = await request.get(`${API}/api/v1/companies/a-studio/planning`)
   expect(response.status()).toBe(200)
-  const state = ((await response.json()) as { data: { resources: Availability[] } }).data
+  const state = ((await response.json()) as { data: { data: { resources: Availability[] } } }).data
+    .data
   const resource = state.resources.find(({ id }) => id === 'r-tyler')
   if (!resource) throw new Error('The seeded person must survive availability edits')
   expect(resource).toHaveProperty('firstAvailableDate')

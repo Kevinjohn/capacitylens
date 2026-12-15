@@ -181,7 +181,6 @@ export default defineConfig([
       'apps/frontend/vite.config.ts',
       'playwright.config.ts',
       'scripts/dev/dev-fullstack.mjs',
-      'scripts/e2e/serve-dist.mjs',
       'specs/docs/.vitepress/config.mts',
       'e2e/authTestKit.ts',
       'apps/backend/scripts/e2e_server.mjs',

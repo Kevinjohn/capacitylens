@@ -45,7 +45,6 @@ function statefulApi(member: RawMember) {
     if (request.method === 'GET' && path.endsWith('/team')) {
       return jsonResponse({
         data: withTeamPageFields({
-          signInTrackingEnabled: false,
           members: [
             makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
             makeRawMember(current),

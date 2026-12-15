@@ -299,9 +299,12 @@ async function manageOwnerMembers(
     })
     .toBe('suspended')
   // Suspension signs the member out of every session, so the old cookie is no longer signed in.
-  const suspendedRead = await request.get(`${API}/api/v1/state?companyId=${companyId}`, {
-    headers: { cookie: editor.cookie },
-  })
+  const suspendedRead = await request.get(
+    `${API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+    {
+      headers: { cookie: editor.cookie },
+    }
+  )
   expect(suspendedRead.status()).toBe(401)
   await suspendedTarget.getByTestId('member-menu').click()
   await expect(ownerPage.getByTestId('member-suspend')).toHaveCount(0)

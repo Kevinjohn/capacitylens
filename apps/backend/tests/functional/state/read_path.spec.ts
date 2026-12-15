@@ -7,12 +7,12 @@ test.group('read path', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(() => replaceWithSeed())
 
-  test('refuses anonymous state, then reports a real signed-in identity', async ({
+  test('refuses anonymous planning reads, then reports a real signed-in identity', async ({
     client,
     assert,
   }) => {
-    const state = await client.visit('api.company_state.show')
-    state.assertStatus(401)
+    const planning = await client.visit('api.planning.show', { companyId: 'a-studio' })
+    planning.assertStatus(401)
     const owner = await seedDataOwner(true)
     const identity = await signedInAs(client.visit('api.session.show'), owner)
     identity.assertStatus(200)

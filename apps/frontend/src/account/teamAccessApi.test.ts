@@ -49,7 +49,6 @@ const TEAM_FIELDS = {
   viewerRole: 'owner',
   linkedResourceIds: [],
   ownershipCandidates: [],
-  signInTrackingEnabled: false,
   resourceCandidates: [],
 }
 

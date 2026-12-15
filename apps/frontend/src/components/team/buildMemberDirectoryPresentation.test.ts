@@ -6,7 +6,6 @@ describe('member directory presentation', () => {
     const result = buildMemberDirectoryPresentation(['invitations:manage'], 'admin')
     expect(result.myRole).toBe('admin')
     expect(result.mayManageInvites).toBe(true)
-    expect(result.mayManageSignInTracking).toBe(false)
     expect(result.roleOptions.map(({ value }) => value)).not.toContain('owner')
   })
 })

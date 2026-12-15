@@ -75,7 +75,6 @@ test.group('account gate', (group) => {
       'GET,HEAD /api/v1/companies/:companyId/invitations': 'admitted',
       'DELETE /api/v1/companies/:companyId/invitations/:id': 'admitted',
       'POST /api/v1/companies/:companyId/invitations/:id/deliveries': 'admitted',
-      'PUT /api/v1/companies/:companyId/member-sign-in-tracking': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/members': 'admitted',
       'PUT,PATCH /api/v1/companies/:companyId/members/:userId': 'admitted',
       'DELETE /api/v1/companies/:companyId/members/:userId/resource-link': 'admitted',
@@ -92,7 +91,6 @@ test.group('account gate', (group) => {
       'GET,HEAD /api/v1/diagnostics': 'admitted',
       'POST /api/v1/installation/company': 'admitted',
       'POST /api/v1/invitations': 'admitted',
-      'GET,HEAD /api/v1/state': 'admitted',
       'POST /api/v1/import': 'admitted',
       'POST /api/v1/import/preview': 'admitted',
     })
@@ -172,7 +170,7 @@ test.group('account gate', (group) => {
     for (const request of [
       client.visit('api.planning.show', { companyId }),
       client.visit('api.companies.index'),
-      client.visit('api.company_state.show'),
+      client.visit('api.company_export.show', { companyId }),
       client.visit('api.admission_requests.index'),
     ]) {
       const refused = await get(request)

@@ -32,7 +32,6 @@ function makeMember(
     createdAt: '2026-01-01T00:00:00.000Z',
     name,
     email: `${userId}@x.io`,
-    signInConfirmed: null,
     isSelf: userId === 'me',
     ownershipCandidate: false,
     needsApproval: false,
@@ -55,7 +54,6 @@ const TEAM: TeamSnapshot = {
   viewerRole: 'owner',
   linkedResourceIds: [],
   ownershipCandidates: [],
-  signInTrackingEnabled: false,
   resourceCandidates: [
     { resourceId: 'r-bruce', label: 'Bruce Wayne' },
     { resourceId: 'r-diana', label: 'Diana Prince' },

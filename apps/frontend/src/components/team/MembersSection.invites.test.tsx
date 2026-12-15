@@ -214,7 +214,6 @@ describe('MembersSection — invite mint', () => {
                   })
                 : makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
             ],
-            signInTrackingEnabled: false,
             resourceCandidates: [],
           }),
         })
@@ -421,7 +420,6 @@ describe('MembersSection — invite mint', () => {
             return jsonResponse({
               data: withTeamPageFields({
                 members,
-                signInTrackingEnabled: false,
                 resourceCandidates: [],
               }),
             })

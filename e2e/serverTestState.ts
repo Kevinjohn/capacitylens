@@ -205,14 +205,23 @@ export async function serverState(
     }>
   >
 > {
-  const response = await request.get(
-    `${target.api}/api/v1/state?companyId=a-studio&includeInactive=1`,
-    {
-      maxRetries: 1,
-    }
-  )
+  const response = await request.get(`${target.api}/api/v1/companies/a-studio/planning`, {
+    maxRetries: 1,
+  })
   expect(response.ok()).toBeTruthy()
-  return (await response.json()).data
+  return (await response.json()).data.data
+}
+
+/** Read the real worker's archived rows for archive-persistence assertions. */
+export async function serverArchiveRows(
+  request: APIRequestContext,
+  target: ServerTarget = currentTarget()
+): Promise<Array<{ id: string; entity: string; label: string; archived: boolean }>> {
+  const response = await request.get(`${target.api}/api/v1/companies/a-studio/planning/archive`, {
+    maxRetries: 1,
+  })
+  expect(response.ok()).toBeTruthy()
+  return (await response.json()).data.rows
 }
 /** Returns the named table’s rows without changing the server state.
  * @throws Error when the response omits the table; callers must not treat an omitted table as empty.

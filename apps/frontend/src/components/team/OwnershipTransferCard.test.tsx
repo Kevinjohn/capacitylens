@@ -55,7 +55,6 @@ function member({
     createdAt: '2026-09-01T00:00:00.000Z',
     name,
     email: `${userId}@wayne.test`,
-    signInConfirmed: null,
     isSelf: userId === 'bruce',
     ownershipCandidate,
     needsApproval: false,
@@ -128,7 +127,6 @@ beforeEach(async () => {
     value: {
       members: [OWNER, ADMIN, INACTIVE_ADMIN],
       ...makeTeamPageFields([OWNER, ADMIN, INACTIVE_ADMIN]),
-      signInTrackingEnabled: false,
       resourceCandidates: [],
     },
   })
@@ -262,7 +260,6 @@ describe('OwnershipTransferCard', () => {
       value: {
         members: [OWNER, ADMIN, REVOKED_ADMIN],
         ...makeTeamPageFields([OWNER, ADMIN, REVOKED_ADMIN]),
-        signInTrackingEnabled: false,
         resourceCandidates: [],
       },
     })
@@ -281,7 +278,6 @@ describe('OwnershipTransferCard', () => {
       value: {
         members: [OWNER, INACTIVE_ADMIN, REVOKED_ADMIN],
         ...makeTeamPageFields([OWNER, INACTIVE_ADMIN, REVOKED_ADMIN]),
-        signInTrackingEnabled: false,
         resourceCandidates: [],
       },
     })

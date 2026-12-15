@@ -19,7 +19,6 @@ const LOWEST_ROLE: Record<PermissionKey, Role> = {
   'planning:write': 'editor',
   'members:list': 'admin',
   'members:manage': 'admin',
-  'members:signInTracking': 'owner',
   'invitations:manage': 'admin',
   'masquerade:use': 'admin',
   'resources:anonymise': 'admin',

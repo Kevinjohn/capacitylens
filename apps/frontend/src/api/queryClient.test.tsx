@@ -162,17 +162,17 @@ describe('requestApi', () => {
       params: { companyId: 'wayne', userId: 'bruce' },
       body: { role: 'admin' },
     })
-    await requestApi('api.company_state.show', {
-      query: { companyId: 'wayne', includeInactive: '1' },
+    await requestApi('api.bootstrap.show', {
+      query: { companyId: 'wayne', includeCompanies: '0' },
     })
-    const [update, state] = requests
+    const [update, bootstrap] = requests
     expect(update?.request.method).toBe('PUT')
     expect(new URL(update?.request.url ?? '').pathname).toBe(
       '/api/v1/companies/wayne/members/bruce'
     )
     expect(update?.request.headers.get('content-type')).toBe('application/json')
     expect(JSON.parse(update?.body ?? '')).toEqual({ role: 'admin' })
-    expect(new URL(state?.request.url ?? '').search).toBe('?companyId=wayne&includeInactive=1')
+    expect(new URL(bootstrap?.request.url ?? '').search).toBe('?companyId=wayne&includeCompanies=0')
   })
 
   it('sends session and company-list reads with credentials and the caller signal', async () => {

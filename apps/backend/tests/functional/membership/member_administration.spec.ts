@@ -269,26 +269,6 @@ test.group('company member administration', (group) => {
             .json({ status: 'suspended', extra: true } as never)
             .send(),
       },
-      {
-        name: 'invalid tracking value',
-        send: () =>
-          signedInAs(
-            client.visit('api.member_sign_in_tracking.update', { companyId: 'a-studio' }),
-            ownerUser
-          )
-            .json({ enabled: 'true' })
-            .send(),
-      },
-      {
-        name: 'unknown tracking field',
-        send: () =>
-          signedInAs(
-            client.visit('api.member_sign_in_tracking.update', { companyId: 'a-studio' }),
-            ownerUser
-          )
-            .json({ enabled: true, extra: true } as never)
-            .send(),
-      },
     ]
 
     const receipts = await db.from('request_receipts').where('scope_id', 'a-studio').orderBy('id')
@@ -304,10 +284,6 @@ test.group('company member administration', (group) => {
       .first()
     assert.include(member, { role: 'editor', status: 'active' })
     await dbAssert.assertHas('company_planning_revisions', { company_id: 'a-studio', revision: 1 })
-    await dbAssert.assertMissing('company_settings', {
-      company_id: 'a-studio',
-      key: 'member-sign-in-tracking',
-    })
     await dbAssert.assertMissing('audit_entries', { company_id: 'a-studio' })
     assert.deepEqual(
       await db.from('request_receipts').where('scope_id', 'a-studio').orderBy('id'),

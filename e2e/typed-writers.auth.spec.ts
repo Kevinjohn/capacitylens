@@ -76,18 +76,23 @@ test('authenticated client creation and settings updates persist as typed writes
   await expect(page.getByTestId('client-row').filter({ hasText: 'Wayne Foundation' })).toBeVisible()
 
   const state = async () => {
-    const response = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-      headers: { cookie: owner.cookie },
-    })
+    const response = await request.get(
+      `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+      {
+        headers: { cookie: owner.cookie },
+      }
+    )
     expect(response.status()).toBe(200)
     return (
       (await response.json()) as {
         data: {
-          clients: Array<{ name: string }>
-          companies: Array<{ id: string; dateStyle: string | null }>
+          data: {
+            clients: Array<{ name: string }>
+            companies: Array<{ id: string; dateStyle: string | null }>
+          }
         }
       }
-    ).data
+    ).data.data
   }
   await expect
     .poll(async () => (await state()).clients.some((row) => row.name === 'Wayne Foundation'))
@@ -151,18 +156,23 @@ test('authenticated discipline CRUD persists and time-off deletion can be undone
   const writes = recordPlanningWrites(page)
 
   const state = async () => {
-    const response = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-      headers: { cookie: owner.cookie },
-    })
+    const response = await request.get(
+      `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+      {
+        headers: { cookie: owner.cookie },
+      }
+    )
     expect(response.status()).toBe(200)
     return (
       (await response.json()) as {
         data: {
-          disciplines: Array<{ id: string; name: string }>
-          timeOff: Array<{ id: string; note: string }>
+          data: {
+            disciplines: Array<{ id: string; name: string }>
+            timeOff: Array<{ id: string; note: string }>
+          }
         }
       }
-    ).data
+    ).data.data
   }
 
   await page.getByRole('link', { name: 'Disciplines' }).click()
@@ -297,15 +307,18 @@ for (const repeat of [false, true]) {
       .filter({ hasText: 'Barbara Gordon' })
       .getByTestId('timeoff-row')
     await expect(row).toHaveCount(repeat ? 2 : 1)
-    const stored = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-      headers: { cookie: owner.cookie },
-    })
+    const stored = await request.get(
+      `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+      {
+        headers: { cookie: owner.cookie },
+      }
+    )
     expect(stored.status()).toBe(200)
     const state = (
       (await stored.json()) as {
-        data: { timeOff: Array<{ resourceId: string; note: string | null }> }
+        data: { data: { timeOff: Array<{ resourceId: string; note: string | null }> } }
       }
-    ).data
+    ).data.data
     expect(state.timeOff.filter((entry) => entry.resourceId === resourceId)).toHaveLength(
       repeat ? 2 : 1
     )

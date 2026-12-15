@@ -19,7 +19,6 @@ function makeTeam(resourceLink: { resourceId: string; revision: string } | null)
     viewerRole: 'owner',
     linkedResourceIds: resourceLink ? [resourceLink.resourceId] : [],
     ownershipCandidates: [],
-    signInTrackingEnabled: false,
     resourceCandidates: [{ resourceId: 'r-bruce', label: 'Bruce Wayne' }],
   }
 }

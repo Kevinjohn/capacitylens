@@ -13,7 +13,6 @@ import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
-import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
 import {
   type MemberResourceFields,
   type MemberResourceLinkProjection,
@@ -44,7 +43,6 @@ export interface MemberDirectoryEntry {
   createdAt: string
   name: string | null
   email: string | null
-  signInConfirmed: boolean | null
   isSelf: boolean
   /** Whether ownership may pass to this member: an active Admin whose admission stands. */
   ownershipCandidate: boolean
@@ -96,11 +94,8 @@ export interface MemberDirectory {
   linkedResourceIds: string[]
   /** Every member ownership may pass to, regardless of page or search. */
   ownershipCandidates: MemberDirectoryEntry[]
-  signInTrackingEnabled: boolean
   resourceCandidates: MemberResourceCandidate[]
 }
-
-type SignInTracking = Awaited<ReturnType<MemberSignInTrackingService['readTracking']>>
 
 const ROLE_ORDER_SQL = `CASE member.role ${ROLES.map(() => 'WHEN ? THEN ?').join(' ')} ELSE ? END`
 const ROLE_ORDER_BINDINGS = [...ROLES.flatMap((role, index) => [role, index]), ROLES.length]
@@ -116,16 +111,13 @@ function buildContainsPattern(search: string): string {
 export class MemberDirectoryService {
   #authorization: AuthorizationService
   #memberResources: MemberResourceDirectoryService
-  #signInTracking: MemberSignInTrackingService
 
   constructor(
     authorization: AuthorizationService,
-    memberResources: MemberResourceDirectoryService,
-    signInTracking: MemberSignInTrackingService
+    memberResources: MemberResourceDirectoryService
   ) {
     this.#authorization = authorization
     this.#memberResources = memberResources
-    this.#signInTracking = signInTracking
   }
 
   /** One page of members, for a caller who holds member management in the company now. */
@@ -177,9 +169,8 @@ export class MemberDirectoryService {
         .baseUrl(links.baseUrl)
         .queryString({ status: query.status, ...(search === '' ? {} : { search }) })
     }
-    const tracking = await this.#signInTracking.readTracking(companyId, trx)
     return {
-      entries: await this.#buildEntries(trx, { companyId, actor, tracking }, paginator.all()),
+      entries: await this.#buildEntries(trx, { companyId, actor }, paginator.all()),
       meta: paginator.getMeta(),
     }
   }
@@ -194,30 +185,28 @@ export class MemberDirectoryService {
     trx: TransactionClientContract,
     { companyId, actor }: MemberDirectoryReadInput
   ): Promise<MemberDirectory> {
-    const [candidateRows, tracking, resourceCandidates, linkedResourceIds] = await Promise.all([
+    const [candidateRows, resourceCandidates, linkedResourceIds] = await Promise.all([
       this.#selectMembers(trx, companyId)
         .where('member.role', 'admin')
         .where('member.status', 'active'),
-      this.#signInTracking.readTracking(companyId, trx),
       this.#memberResources.readCandidates(trx, companyId),
       this.#memberResources.listLinkedResourceIds(trx, companyId),
     ])
-    const candidates = await this.#buildEntries(trx, { companyId, actor, tracking }, candidateRows)
+    const candidates = await this.#buildEntries(trx, { companyId, actor }, candidateRows)
     return {
       viewerRole: actor.role,
       linkedResourceIds,
       ownershipCandidates: candidates.filter((entry) => entry.ownershipCandidate),
-      signInTrackingEnabled: tracking.enabled,
       resourceCandidates,
     }
   }
 
   async #buildEntries(
     trx: TransactionClientContract,
-    context: MemberDirectoryReadInput & { tracking: SignInTracking },
+    context: MemberDirectoryReadInput,
     rows: MembershipDirectoryRow[]
   ): Promise<MemberDirectoryEntry[]> {
-    const { companyId, actor, tracking } = context
+    const { companyId, actor } = context
     const resourceFields = await this.#memberResources.readMemberFields(
       trx,
       companyId,
@@ -227,7 +216,7 @@ export class MemberDirectoryService {
     for (const row of rows) {
       // The lookup producer seeds every requested member ID before applying any links.
       const fields = resourceFields.get(row.user_id) as MemberResourceFields
-      entries.push(await this.#buildEntry(trx, { row, actor, fields, tracking }))
+      entries.push(await this.#buildEntry(trx, { row, actor, fields }))
     }
     return entries
   }
@@ -259,10 +248,9 @@ export class MemberDirectoryService {
       row: MembershipDirectoryRow
       actor: { actorId: string; role: Role }
       fields: MemberResourceFields
-      tracking: SignInTracking
     }
   ): Promise<MemberDirectoryEntry> {
-    const { row, actor, fields, tracking } = input
+    const { row, actor, fields } = input
     const userId = row.user_id
     if (!isRole(row.role)) throw new Error('Membership has an invalid role.')
     if (!isMembershipStatus(row.status)) throw new Error('Membership has an invalid status.')
@@ -283,7 +271,6 @@ export class MemberDirectoryService {
       createdAt: row.created_at,
       name: row.display_name ?? null,
       email: row.email ?? null,
-      signInConfirmed: tracking.enabled ? tracking.confirmations.has(userId) : null,
       isSelf: actor.actorId === userId,
       ownershipCandidate:
         canReceiveOwnership(row.role, row.status) && (await admission.isAdmitted(userId, trx)),

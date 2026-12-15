@@ -9,11 +9,3 @@ export async function userIdByEmail(email: string) {
   if (!user) throw new Error(`Missing test user: ${email}`)
   return String(user.id)
 }
-
-/** The sign-in observation a company holds for one member, if tracking recorded one. */
-export async function signInObservation(companyId: string, targetUserId: string) {
-  return db
-    .from('company_settings')
-    .where({ company_id: companyId, key: `member-sign-in:${targetUserId}` })
-    .first()
-}

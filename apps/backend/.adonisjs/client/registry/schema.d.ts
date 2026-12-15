@@ -138,19 +138,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/imports_controller').default['store']>>>
     }
   }
-  'api.company_state.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/api/v1/state'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/export').exportQueryValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/company_state_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/company_state_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/company_state_controller').default['show']>>>
-    }
-  }
   'api.company_export.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/companies/:companyId/export'
@@ -474,19 +461,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/members_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/members_controller').default['update']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/members_controller').default['update']>>>
-    }
-  }
-  'api.member_sign_in_tracking.update': {
-    methods: ["PUT"]
-    pattern: '/api/v1/companies/:companyId/member-sign-in-tracking'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/member').updateMemberTrackingValidator)>>
-      paramsTuple: [ParamValue]
-      params: { companyId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/member').updateMemberTrackingValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/member_sign_in_tracking_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/member_sign_in_tracking_controller').default['update']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/member_sign_in_tracking_controller').default['update']>>>
     }
   }
   'api.member_status.update': {

@@ -105,12 +105,12 @@ test.group('authenticated first company setup', (group) => {
       actor_id: userId,
       operation: 'company.initialized',
     })
-    const state = await signedInAs(
-      client.visit('api.company_state.show').qs({ companyId }),
-      user
-    ).send()
-    state.assertStatus(200)
-    assert.deepEqual(state.body().data.companies[0].workingDays, [1, 2, 3, 4, 5])
+    const planning = await signedInAs(client.visit('api.planning.show', { companyId }), user).send()
+    planning.assertStatus(200)
+    const planningPayload = planning.body().data
+    assert.equal(planningPayload.content, 'full')
+    if (planningPayload.content !== 'full') return
+    assert.deepEqual(planningPayload.data.companies[0].workingDays, [1, 2, 3, 4, 5])
     const after = await signedInAs(client.visit('api.session.show'), user).send()
     assert.isFalse(after.body().data.companySetupRequired)
     const duplicate = await setUp(client, cookie, 'Stark Industries')
@@ -127,12 +127,15 @@ test.group('authenticated first company setup', (group) => {
       .json({ name: 'Wayne Enterprises', weekStartsOn: 0 })
       .send()
     setup.assertStatus(201)
-    const state = await signedInAs(
-      client.visit('api.company_state.show').qs({ companyId: setup.body().data.companyId }),
+    const planning = await signedInAs(
+      client.visit('api.planning.show', { companyId: setup.body().data.companyId }),
       user
     ).send()
-    state.assertStatus(200)
-    assert.deepEqual(state.body().data.companies[0].workingDays, [0, 1, 2, 3, 4])
+    planning.assertStatus(200)
+    const planningPayload = planning.body().data
+    assert.equal(planningPayload.content, 'full')
+    if (planningPayload.content !== 'full') return
+    assert.deepEqual(planningPayload.data.companies[0].workingDays, [0, 1, 2, 3, 4])
   })
 
   for (const choice of [
