@@ -3,9 +3,9 @@
 One word per concept, and one concept per word, in code, comments, tests, commit messages, documentation and
 the UI. Decided in #2334.
 
-The [glossary](docs-src/reference/glossary.md) is authoritative for the words users read. This page adds the
+The [glossary](specs/docs/reference/glossary.md) is authoritative for the words users read. This page adds the
 words developers read and keeps the two aligned. Where they differ on purpose, the table says so. The
-[AdonisJS conventions](docs-src/reference/adonisjs-conventions.md#vocabulary) page defines the framework
+[AdonisJS conventions](specs/docs/reference/adonisjs-conventions.md#vocabulary) page defines the framework
 terms this page reserves.
 
 ## Rules
@@ -31,7 +31,7 @@ terms this page reserves.
 ## Enforcement
 
 `pnpm run policy:terminology` reads the table below and fails on a rejected synonym in a file
-name, in source, tests and scripts, in prose under `docs-src/`, `user-stories/` and root Markdown, and in
+name, in source, tests and scripts, in prose under `specs/docs/`, `specs/user-stories/` and root Markdown, and in
 `apps/frontend/messages/`. `pnpm run check:changed` runs it on the changed files and the gate on the whole
 tree. The check itself is the shared one from the
 [code conventions](https://github.com/Kevinjohn/oss-adonisjs-code-conventions/blob/main/adonisjs/terminology.md),
@@ -144,7 +144,7 @@ Shared with the `@kevinjohn/adonisjs-*` packages. Nothing in this section is spe
 
 ## Product words
 
-The words CapacityLens defines, aligned with the [glossary](docs-src/reference/glossary.md).
+The words CapacityLens defines, aligned with the [glossary](specs/docs/reference/glossary.md).
 
 ### Architecture words
 

@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const reviewPath = resolve(repositoryRoot, 'docs-src/screenshots/publication-review.json');
+const reviewPath = resolve(repositoryRoot, 'specs/docs/screenshots/publication-review.json');
 
 /**
  * Checks screenshot publication entries against the reviewed repository files.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { generateDocumentationComponentId } from '../../docs-src/.vitepress/generateDocumentationComponentId.mts'
+import { generateDocumentationComponentId } from '../../specs/docs/.vitepress/generateDocumentationComponentId.mts'
 
 const identityHash = (value: string) => value
 
@@ -9,7 +9,7 @@ describe('documentation Vue component IDs', () => {
       default: {
         vue?: { features?: { componentIdGenerator?: typeof generateDocumentationComponentId } }
       }
-    }>('../../docs-src/.vitepress/config.mts')
+    }>('../../specs/docs/.vitepress/config.mts')
 
     expect(documentationConfig.vue?.features?.componentIdGenerator).toBe(
       generateDocumentationComponentId

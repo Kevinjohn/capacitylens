@@ -1,7 +1,7 @@
 # Contributing to CapacityLens
 
 Thank you for helping. Small, focused pull requests with tests are easiest to review and merge.
-For feature proposals, first check the deliberate scope in [DECISIONS.md](DECISIONS.md): budgets,
+For feature proposals, first check the deliberate scope in [specs/decisions.md](specs/decisions.md): budgets,
 timesheets, hour-by-hour workflows and mobile scheduling are not planned.
 
 - **Making your first change?** Follow [Your first change](#your-first-change).
@@ -9,12 +9,12 @@ timesheets, hour-by-hour workflows and mobile scheduling are not planned.
 
 ## Your first change
 
-1. Check [DECISIONS.md](DECISIONS.md) and the open issues; for anything beyond a small fix, open an
+1. Check [specs/decisions.md](specs/decisions.md) and the open issues; for anything beyond a small fix, open an
    issue and agree the approach before writing code.
 2. Fork the repository, clone it and create a branch from `main`.
 3. Follow [Set up](#set-up), then run `pnpm run dev:demo` to see the app with demo data.
 4. Find what to edit with the README's [Where do I edit?](README.md#where-do-i-edit) map; the
-   [architecture reference](docs-src/reference/architecture.md) shows where each capability lives
+   [architecture reference](specs/docs/reference/architecture.md) shows where each capability lives
    and which tests pin it.
 5. Make one focused change. Keep unrelated formatting and refactors out.
 6. Code changes: add a test that fails without the change. To show it, commit, revert or alter the
@@ -109,13 +109,13 @@ build drops out once its assets exist.
 request, also run the submission gate in [Before opening a pull request](#before-opening-a-pull-request)
 unless your change is prose-only.
 
-| Change                                | Focused check while you work                                                 | Also needed                                                                                            |
-| ------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Documentation (`docs-src/`, Markdown) | `pnpm run format`                                                            | `pnpm run docs:build` (its `docs/` output is not committed); no gate                                   |
-| Frontend (`apps/frontend/`)           | `pnpm run check:changed` (format, lint, type-check, related tests)           | The gate; the [cross-browser suites](#before-opening-a-pull-request) for interaction or layout changes |
-| Backend (`apps/backend/`)             | `pnpm run check:changed` (runs the specs that import the changed files)      | The gate; focused authorization and failure-path tests for authentication and account changes          |
-| Shared (`packages/shared/`)           | `pnpm run check:changed` (runs the whole backend suite for shared contracts) | The gate                                                                                               |
-| Dependencies or runtime               | `pnpm run check:changed`                                                     | See [Runtime and dependency upgrades](#runtime-and-dependency-upgrades)                                |
+| Change                                  | Focused check while you work                                                 | Also needed                                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Documentation (`specs/docs/`, Markdown) | `pnpm run format`                                                            | `pnpm run docs:build` (its `docs/` output is not committed); no gate                                   |
+| Frontend (`apps/frontend/`)             | `pnpm run check:changed` (format, lint, type-check, related tests)           | The gate; the [cross-browser suites](#before-opening-a-pull-request) for interaction or layout changes |
+| Backend (`apps/backend/`)               | `pnpm run check:changed` (runs the specs that import the changed files)      | The gate; focused authorization and failure-path tests for authentication and account changes          |
+| Shared (`packages/shared/`)             | `pnpm run check:changed` (runs the whole backend suite for shared contracts) | The gate                                                                                               |
+| Dependencies or runtime                 | `pnpm run check:changed`                                                     | See [Runtime and dependency upgrades](#runtime-and-dependency-upgrades)                                |
 
 ## Before opening a pull request
 
@@ -136,7 +136,7 @@ so the automatic cleanup leaves them in place.
 
 A prose-only change needs formatting and a content and link review instead; rebuild the
 documentation when its sources change. Run the focused checks for changed behaviour and preserve
-the security, data-integrity and migration invariants in [DECISIONS.md](DECISIONS.md).
+the security, data-integrity and migration invariants in [specs/decisions.md](specs/decisions.md).
 
 Authentication and account changes require focused backend tests for the affected authorization and
 failure paths. Use controlled responses for external-service behaviour; any live-service check needs
@@ -176,7 +176,7 @@ request. CI runs:
 
 Dispatch [Validation](.github/workflows/validation.yml) for any required pre-merge evidence.
 
-User-visible changes should update `user-stories/REFERENCE.md`, the matching story and its E2E
+User-visible changes should update `specs/user-stories/REFERENCE.md`, the matching story and its E2E
 spec. A new domain field is added to the field table
 (`packages/shared/src/types/entityFields.ts`), the entity interface, the migration and the model;
 the compile-time checks then name every validator and list that must follow.
@@ -225,10 +225,10 @@ genuinely reads better, and say why in the patch.
 
 ## Engineering standard
 
-The [code standards](docs-src/reference/code-standards.md) page sets how code is formatted, named,
+The [code standards](specs/docs/reference/code-standards.md) page sets how code is formatted, named,
 documented and reviewed, including the comment and TSDoc rules.
 
-When changing a data path, preserve the product and security invariants in [DECISIONS.md](DECISIONS.md).
+When changing a data path, preserve the product and security invariants in [specs/decisions.md](specs/decisions.md).
 In brief:
 
 - Surface errors; never silently swallow them.
@@ -244,7 +244,7 @@ failure paths, including missing or invalid configuration.
 
 ## Documentation and GitHub Pages
 
-Edit Markdown in `docs-src/`; `docs/` is generated site output and is not committed. Run
+Edit Markdown in `specs/docs/`; `docs/` is generated site output and is not committed. Run
 `pnpm run docs:build` after changing documentation to check links and navigation; `docs/` then
 holds a copy that opens from disk with no server. GitHub Pages publishes only when an authorised
 maintainer runs `gh workflow run pages.yml --ref main`, which builds the site from `main` in that
@@ -258,7 +258,7 @@ engine declaration and backend startup guard also accept Node 26.9.0 or later wi
 path remains experimental and best-effort: [`.nvmrc`](.nvmrc) selects Node 24 for development and
 standard CI setup, while [`check:node26`](scripts/ci/check-node26.mjs) covers selected compatibility
 paths rather than the complete gate. Keep the documented production host boundary in the
-[self-hosting installation guide](docs-src/self-hosting/install.md): Linux. The runtime floors are
+[self-hosting installation guide](specs/docs/self-hosting/install.md): Linux. The runtime floors are
 declared in [package.json](package.json) and enforced before the backend starts in
 [node_version.ts](apps/backend/bin/node_version.ts).
 
@@ -294,22 +294,22 @@ Choose checks for the changed boundary. Run focused tests first; framework or Tu
 need generated route types and the relevant backend/client type checks. Dependency and code changes
 use the applicable [repository gate](.github/workflows/gate.yml) and
 [browser suite](.github/workflows/e2e.yml). A prose-only change needs
-formatting and content/link review; changes under `docs-src/` also need `pnpm run docs:build`.
+formatting and content/link review; changes under `specs/docs/` also need `pnpm run docs:build`.
 
 When a release changes the runtime floor or host, required configuration, database migration,
 package format or recovery action, update the release notes and the relevant operator instructions
-in `docs-src/self-hosting/`, especially [installation](docs-src/self-hosting/install-without-docker.md)
-and [upgrades](docs-src/self-hosting/upgrades.md). State the required sequence and recovery action
+in `specs/docs/self-hosting/`, especially [installation](specs/docs/self-hosting/install-without-docker.md)
+and [upgrades](specs/docs/self-hosting/upgrades.md). State the required sequence and recovery action
 operators can actually use. Do not copy historical compatibility investigations into the install
 steps or treat experimental checks as a new support commitment.
 
 ## Reference records
 
-- The [AdonisJS review record](docs-src/security/reviews.md#adonisjs-review-record)
+- The [AdonisJS review record](specs/docs/security/reviews.md#adonisjs-review-record)
   (26 October 2026) lists the framework-alignment review and its limits.
-- [Lucid soft-delete integration](docs-src/reference/architecture.md#lucid-soft-delete-integration)
+- [Lucid soft-delete integration](specs/docs/reference/architecture.md#lucid-soft-delete-integration)
   covers the pinned package, trashed reads and planning deletes.
-- The [beta import contract](docs-src/reference/architecture.md#beta-import-implementation)
+- The [beta import contract](specs/docs/reference/architecture.md#beta-import-implementation)
   defines the import/export document and its server-side apply.
 
 ## Releases

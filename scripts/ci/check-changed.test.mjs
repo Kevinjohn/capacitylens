@@ -384,7 +384,7 @@ test('a step that ignores SIGTERM after its time limit is killed and fails', asy
 })
 
 test('documentation sources build and check the site and end-to-end specs are reported as skipped', () => {
-  const steps = planChecks(['docs-src/index.md', 'e2e/smoke.spec.ts'], everything)
+  const steps = planChecks(['specs/docs/index.md', 'e2e/smoke.spec.ts'], everything)
   assert.deepEqual(step(steps, 'docs: build').args, ['run', 'docs:build'])
   assert.deepEqual(step(steps, 'docs: check').args, ['run', 'docs:test'])
   assert.equal(typeof step(steps, 'e2e').skip, 'string')
@@ -588,7 +588,7 @@ test('--push runs format, lint and the type-check and leaves tests and the docs 
     'apps/backend/app/a.ts',
     'apps/backend/tests/unit/b.spec.ts',
     'scripts/dev/lanes.mjs',
-    'docs-src/index.md',
+    'specs/docs/index.md',
   ]
   const full = planChecks(paths, everything, noImporters)
   const steps = planChecks(paths, everything, noImporters, pushOnly)
@@ -633,14 +633,14 @@ test('--push executes only the steps its plan selects', async (t) => {
 
 test('changed files run the terminology check on their own paths and nothing else', () => {
   const steps = planChecks(
-    ['user-stories/a/US-1.md', 'apps/frontend/messages/en.json', 'gone.ts'],
+    ['specs/user-stories/a/US-1.md', 'apps/frontend/messages/en.json', 'gone.ts'],
     (path) => path !== 'gone.ts',
     noImporters
   )
   const terminology = step(steps, 'terminology: 2 file(s)')
   assert.deepEqual(terminology.args, [
     'node_modules/@kevinjohn/adonisjs-code-conventions/scripts/check-terminology.mjs',
-    'user-stories/a/US-1.md',
+    'specs/user-stories/a/US-1.md',
     'apps/frontend/messages/en.json',
   ])
   assert.equal(terminology.owner, 'static')
@@ -666,7 +666,7 @@ test('--tests-only leaves format, lint, the type-check and the docs build to the
     'apps/frontend/src/App.tsx',
     'scripts/dev/lanes.mjs',
     'eslint.config.js',
-    'docs-src/index.md',
+    'specs/docs/index.md',
   ]
   const full = planChecks(paths, everything, noImporters)
   const steps = planChecks(paths, everything, noImporters, testsOnly)
@@ -693,7 +693,7 @@ test('a documentation-only change formats and needs no application build', () =>
   assert.equal(step(steps, 'prepare: build application'), undefined)
   assert.ok(step(steps, 'format').skip)
   assert.deepEqual(
-    staticScope(['README.md', 'docs-src/a.md', 'docs/a.html', 'user-stories/b.md']),
+    staticScope(['README.md', 'specs/docs/a.md', 'docs/a.html', 'specs/user-stories/b.md']),
     {
       scope: 'format',
       reason: '4 documentation-only path(s)',
@@ -808,7 +808,7 @@ test('every step that runs a command says why it was selected', () => {
       'apps/frontend/src/App.tsx',
       'apps/backend/app/services/planning/planning_execution_service.ts',
       'scripts/dev/lanes.mjs',
-      'docs-src/index.md',
+      'specs/docs/index.md',
     ],
     everything,
     noImporters,
@@ -830,7 +830,7 @@ test('main validation skips tooling checks only for application source, tests an
       'apps/frontend/messages/en.json',
       'packages/shared/src/a.ts',
     ],
-    ['README.md', 'user-stories/a.md', 'apps/backend/database/migrations/a.ts'],
+    ['README.md', 'specs/user-stories/a.md', 'apps/backend/database/migrations/a.ts'],
   ])
     assert.equal(toolingScope(paths).scope, 'skip', paths.join())
   for (const path of [
@@ -840,7 +840,7 @@ test('main validation skips tooling checks only for application source, tests an
     'package.json',
     'apps/frontend/vite.config.ts',
     'apps/backend/scripts/e2e_server.mjs',
-    'docs-src/screenshots/publication-review.json',
+    'specs/docs/screenshots/publication-review.json',
     'packaging/README.txt',
     '.gitleaks.toml',
     'e2e/fixtures.ts',

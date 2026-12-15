@@ -22,8 +22,8 @@ Self-hosted resource-scheduling and capacity-planning:
 - **Your own server, one SQLite file** — Linux + Node 24 + same-machine HTTPS proxy; Export JSON
   any time
 
-<a href="docs-src/screenshots/demo.mp4">
-  <img alt="A 60-second walkthrough of the CapacityLens demo: the schedule scrolls through 37 people in seven disciplines, an over-capacity day shows in red, a tentative booking is reassigned to a colleague, a free week is booked by dragging across three days, the schedule zooms out to four weeks, the Resources list moves to its second page and is searched, a client, a project and a person are added, the new person is booked onto the new project, and the Overview shows free days per person for the weeks ahead." src="docs-src/screenshots/demo.gif">
+<a href="specs/docs/screenshots/demo.mp4">
+  <img alt="A 60-second walkthrough of the CapacityLens demo: the schedule scrolls through 37 people in seven disciplines, an over-capacity day shows in red, a tentative booking is reassigned to a colleague, a free week is booked by dragging across three days, the schedule zooms out to four weeks, the Resources list moves to its second page and is searched, a client, a project and a person are added, the new person is booked onto the new project, and the Overview shows free days per person for the weeks ahead." src="specs/docs/screenshots/demo.gif">
 </a>
 
 _60-second walkthrough recorded with fictional data ([demo](#try-it-in-two-minutes) ·
@@ -137,27 +137,27 @@ shared TypeScript domain package for scheduling rules.
 
 ### Where do I edit?
 
-| To change…                                        | Edit                                                                          |
-| ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| A screen, form or the schedule grid               | [`apps/frontend/`](apps/frontend/) (React SPA)                                |
-| An API route, authorisation, a migration or a job | [`apps/backend/`](apps/backend/) (AdonisJS server)                            |
-| A scheduling or validation rule both sides share  | [`packages/shared/`](packages/shared/) (`src/domain/`, `src/lib/`)            |
-| A user guide                                      | [`docs-src/`](docs-src/) (`docs/` is build output from `pnpm run docs:build`) |
-| What a feature must do (acceptance criteria)      | [`user-stories/`](user-stories/README.md)                                     |
+| To change…                                        | Edit                                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A screen, form or the schedule grid               | [`apps/frontend/`](apps/frontend/) (React SPA)                                    |
+| An API route, authorisation, a migration or a job | [`apps/backend/`](apps/backend/) (AdonisJS server)                                |
+| A scheduling or validation rule both sides share  | [`packages/shared/`](packages/shared/) (`src/domain/`, `src/lib/`)                |
+| A user guide                                      | [`specs/docs/`](specs/docs/) (`docs/` is build output from `pnpm run docs:build`) |
+| What a feature must do (acceptance criteria)      | [`specs/user-stories/`](specs/user-stories/README.md)                             |
 
 ## Where to go next
 
 - **Docs**: [kevinjohn.github.io/capacitylens](https://kevinjohn.github.io/capacitylens/) ·
   [What is CapacityLens?](https://kevinjohn.github.io/capacitylens/getting-started/what-is-capacitylens.html) ·
-  [Architecture](docs-src/reference/architecture.md) ·
-  [How it is tested](docs-src/reference/how-it-is-tested.md)
-- **User stories**: [user-stories/README.md](user-stories/README.md) — mechanical acceptance
+  [Architecture](specs/docs/reference/architecture.md) ·
+  [How it is tested](specs/docs/reference/how-it-is-tested.md)
+- **User stories**: [specs/user-stories/README.md](specs/user-stories/README.md) — mechanical acceptance
   criteria and Mermaid diagrams.
 - **Contributors & coding agents**: [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) ·
-  [DECISIONS.md](DECISIONS.md) · [Terminology](code_convention_terminology.md)
+  [specs/decisions.md](specs/decisions.md) · [Terminology](code_convention_terminology.md)
 - **Security & governance**: [SECURITY.md](SECURITY.md) ·
-  [Reviews and compliance](docs-src/security/reviews.md) ·
-  [ASVS 5.0.0 ledger](docs-src/security/owasp-asvs-5.0.0.md) · [GOVERNANCE.md](GOVERNANCE.md) ·
+  [Reviews and compliance](specs/docs/security/reviews.md) ·
+  [ASVS 5.0.0 ledger](specs/docs/security/owasp-asvs-5.0.0.md) · [GOVERNANCE.md](GOVERNANCE.md) ·
   [SUPPORT.md](SUPPORT.md) · [TRADEMARKS.md](TRADEMARKS.md)
 
 ## Licence

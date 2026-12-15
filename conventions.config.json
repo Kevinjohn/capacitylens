@@ -1,10 +1,10 @@
 {
   "departures": {
-    "file": "DECISIONS.md",
+    "file": "specs/decisions.md",
     "heading": "AdonisJS framework departures",
     "entries": [
       {
-        "entry": 35,
+        "entry": 15,
         "item": "TST-15",
         "path": "apps/backend/.env.test"
       }

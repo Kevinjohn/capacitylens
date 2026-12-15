@@ -79,7 +79,7 @@ _code-review-2026-07-17-below-cap.md
 
 # VitePress (the docs/ build output is published by the Pages workflow, not committed)
 /docs/
-docs-src/.vitepress/cache
+specs/docs/.vitepress/cache
 
 # Transient single-flight locks for the fixed-port suites (see tooling/ports.mjs)
 server/*.lock

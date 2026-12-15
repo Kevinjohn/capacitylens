@@ -63,7 +63,7 @@ const uiPrimitiveInput =
 // Dependency and workspace changes can break any package without touching its sources.
 const workspaceInput = /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/
 // Paths that format:check covers but lint and the type-check do not.
-const documentationOnly = /^(?:docs-src\/|docs\/|user-stories\/)|\.md$/
+const documentationOnly = /^(?:specs\/|docs\/)|\.md$/
 // Backend inputs a spec import cannot map: permissions, company data access, middleware, schema and
 // migrations, configuration, test infrastructure and package files. Any change here runs the
 // whole suite.
@@ -75,7 +75,7 @@ const backendModule = /^apps\/backend\/app\/([^/]+)\/(.+)\.ts$/
 const backendTests = 'apps/backend/tests/'
 // Application source, tests and prose that no tooling-policy check reads.
 const applicationOnly =
-  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/(?:src|messages)\/|packages\/shared\/src\/|user-stories\/)|\.md$/
+  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/(?:src|messages)\/|packages\/shared\/src\/|specs\/user-stories\/)|\.md$/
 // A filter that matches nothing reports success; these markers turn it into a failure.
 // Specs run on their own; any other end-to-end input can affect every spec.
 const e2eSpec = /^e2e\/.+\.spec\.ts$/
@@ -519,7 +519,7 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
       skip: '--static; the full check runs them',
     })
 
-  if (paths.some((path) => path.startsWith('docs-src/') || path.startsWith('scripts/docs/')))
+  if (paths.some((path) => path.startsWith('specs/docs/') || path.startsWith('scripts/docs/')))
     steps.push(
       {
         label: 'docs: build the documentation site',

@@ -1,0 +1,286 @@
+[
+  {
+    "path": "specs/docs/screenshots/flows/using_account_1.png",
+    "sha256": "ef18a5cbdd20ac7064d1644ea8c171fd9886074ae2b3ab98e4f6e6738422cb5b"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/account.jpg",
+    "sha256": "42f4f6e15b086b6648605a14634eb468e86fc2f09a6d1d2106d203379add20cb"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_team_access_1.png",
+    "sha256": "0acaeadb51e0fea665b0570d09a7746697e88ce7d3deac2f586af44820cb07b8"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_add_people_2.png",
+    "sha256": "0435e44d4c8546997c59c39736a938e903b7e931eb49b0c4ed3805bd706bf88a"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/remove_resource_link.png",
+    "sha256": "42383139208a828868e11d8b7c5499ad512f7412c77b9d3fe928fd37ae700922"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_invite_teammates_1.png",
+    "sha256": "6bc2974eee271e7d1c71aad9438816fab45d271e52d7124d67d72178d28b7a6e"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_invite_teammates_2.png",
+    "sha256": "ff31291df4d9ea22fe8ac44abe2313971dd0771d7ad736e3207cb54cea648d1f"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_ongoing_administration_1.png",
+    "sha256": "23d1a5c1b035ffb68444f8db01cb0cf60d5b74d4e1e113d41ade24968b904354"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_transfer_ownership.png",
+    "sha256": "c393d43aae200754269f7b1c3f7e9fd35c6909179b0a826287cf2b89bea1de9b"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_appoint_an_admin_1.png",
+    "sha256": "50583433e14b20d24bbddbd934395fb950fed13bb655d1bba1722730b941b0e1"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_create_your_company_1.png",
+    "sha256": "9bcadc399059b97681fd435e7e6a584fc0936aa89bf1f4f3bd63db0fefae400d"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_create_your_company_2.png",
+    "sha256": "c17f6903977a042a1d863ad785c681f0780b22a39af5a8b2bbd34bd1e94c0bdd"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_responsibilities_1.png",
+    "sha256": "3130e6f93bae50d7f976f13bcda179b4ee0f7d1158bd80cf7f37b4821dd55304"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/getting_started_first_booking.png",
+    "sha256": "93384ccdeaa9d24e39506edabc68ab38c0c7e44995303c1b29341bc953d3bf62"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/account_identity_current.jpg",
+    "sha256": "3c869a310dae8d7bdec6c5aed30db8015d25c8b3e71a3f12df24411ee4cce491"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/account_change_password_form.jpg",
+    "sha256": "3daf136863bb83d349187528ddbd6de0b68ada2179f46923693e8de397e66c31"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_delete_company_confirmation.jpg",
+    "sha256": "9527ba0f43fa8bab8c72d81b4a75d41c27767d515639537db4a4ecc25e5f4547"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_members_current.jpg",
+    "sha256": "4874070c7ab17a771a47ef19c2c98018b667c5714aae05483b2711e787666cd5"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_transfer_nomination.jpg",
+    "sha256": "00470aa7fdcf72ce933b6d36cbdd73549f6486f61c9a7bb3aaa879eb49049dea"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_transfer_waiting.jpg",
+    "sha256": "5e76b60f806ef6519240278a1031acfa688c47927cbe7a087614f8e064e59ec7"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_transfer_response.jpg",
+    "sha256": "f1eb80fff848b0c7f6a57be24bca65a64c9157285625bdc5ac1ab8d70b5e8a4d"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_add_person_form.jpg",
+    "sha256": "d0ce45f1aa046a5e50c295c0705488b117c2891b4df749c9d5f6d4b640f29577"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_link_resource_choice.jpg",
+    "sha256": "c9cb94e0ee81bd025366052f6fc56812fabcf145c78b81f64c8a3cfd8c1923ec"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_resource_link_remove.jpg",
+    "sha256": "ab452679a483b8d58691785ed0ab86ff2058b093a14af31404264d7ff670096c"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_member_actions.jpg",
+    "sha256": "ae63f6a40cf85d8354a53c4c92688a4640ae0d4b2619260e911b6563b1437e3d"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_change_member_role.jpg",
+    "sha256": "332cd9499e69c5c52636ac5570f6125964748c9b37d5999c002b6508aea3b9ef"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_invite_editor_form.jpg",
+    "sha256": "508015ca29040dee3bce5b45f53b1a38215ee39f133ad65b181d366bdff2e920"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/invite_admin_role_form.jpg",
+    "sha256": "58bfa025ab09f1f56c2161dcd42c3b0b17724cf6f45bcf7dc020bb0f5b2f945f"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/join_invitation_preview.jpg",
+    "sha256": "28e731e97b9bfce49832f374fdad7ea05f2a81ec309a4b8b812198fcf5b51ce7"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_first_signin_setup.jpg",
+    "sha256": "4e84ac7bcb7c927c933d1f2bd3031d93e1b57cf12c7487b95f94d88d19beef3b"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/owner_first_company_setup.jpg",
+    "sha256": "559ba544c60a87cb9a4a7ea79cd309125a94ce8ad0d30da7868868ce315dd93a"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/owner_setup_sign_in_form.png",
+    "sha256": "a3b5787e0735fff00b907ef202b86cb25ec5540d43ee2ce70fc2b61dc67a1b54"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/owner_create_company_form.png",
+    "sha256": "a71ea069859bd7f1fe3aeabbc938afee3202da6f9252c22999ceaed9f17906f3"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/owner_invite_admin_dialog.png",
+    "sha256": "5683c9a5dbc109249024f063dbea222315d0b1255b72b539b450460786525de8"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/owner_members_admin_row.png",
+    "sha256": "260a7af030270c95a8fc66ad66271e9597113fd5c7dca2ebc39974f77eb6d62d"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/admin_add_resource_working_days.png",
+    "sha256": "66c6f5362ccc29ff07e922c3f765136ea248132a3ef98067acebf898bb60e590"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/admin_invite_editor_dialog.png",
+    "sha256": "e34fe4e9fea77deec2c62828faed999db9a6e28ca869fbf5d1bf9106c2cfad19"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/using_invitation_preview.png",
+    "sha256": "e9d9fa0aff25ec96dc60a09e1f06f42b6de094c8b0ccd23cbe11853fdaa21046"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/company_first_run_setup.jpg",
+    "sha256": "5040f29a27971f5afb934fef685fe64dbe4e2c2e0a9eb2cb6596a79aeff2b3c4"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/diagnostics.jpg",
+    "sha256": "30ccf25fd772d66467b19a2213c065ee2590ca8b2b2e7ffe58060bc0673e2dbd"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/editor_archive_restore.jpg",
+    "sha256": "c39989b3f90b2a5f199586d0f715a490db0d0df5bd5296a1ab38d68da71cb194"
+  },
+  {
+    "path": "specs/docs/screenshots/reviews/fresh_install_json_import_before.png",
+    "sha256": "e7a1e75d1d31d20f8c7c02b23c9915e972aa790a903f4d927b597bc584df1595"
+  },
+  {
+    "path": "specs/docs/screenshots/reviews/fresh_install_json_preview_after.png",
+    "sha256": "0cf884d08b670fde16d389a05d15728c7f401bd1f1e81aa56ebd5d729bcd7277"
+  },
+  {
+    "path": "specs/docs/screenshots/reviews/fresh_install_json_restored_after.png",
+    "sha256": "f14c59046945cdfea50721804245aabf2632ee2e17cabde6a92f74d0a954e99c"
+  },
+  {
+    "path": "specs/docs/screenshots/reviews/reassignment_working_day_before.jpg",
+    "sha256": "48b5de88a2d46761660538c9410464dbbfd11aa5c738bbbe3b0e22c8b5157a8f"
+  },
+  {
+    "path": "specs/docs/screenshots/reviews/reassignment_working_day_after.png",
+    "sha256": "ca5df6290605fd0a2bd82ba9abd3c1ca72e87b39aee8c19f5ece9bf6eeba71c2"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_settings_1.png",
+    "sha256": "dc4ac9571744f72b86cea178e3848d3feb5110cc64f3f27f8978d78a93c0ade3"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/schedule_filters_open.png",
+    "sha256": "a0c5429a55379807112d127d286fa21090557b8f550567fe8656561dd8222157"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/schedule_filter_unallocated.png",
+    "sha256": "298e2e0e69909cb9410d4aaa295fb69176578df749a790637be0f4df6a2ab1cb"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/tour_viewer.png",
+    "sha256": "f206ffa860c57a10d5611e32cd48f37e8f8fb75071d460bb4df03777cb034fce"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/schedule.jpg",
+    "sha256": "c97bc1454edcb96904f036cbc382dcba8caef8e4d9e3dcb7755c2990aae1a6a7"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/schedule_filter_project.png",
+    "sha256": "d23704cc5ef07dbeee6e7633825609fda3760a6c68e0ce3ec2b43d19899ea75b"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/settings_working_days_guard.png",
+    "sha256": "f409abde729fa7a1b470cf1e2820e87ee315929e75e296b7d83cf09f1d0534de"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/settings_account_disclosures.png",
+    "sha256": "57adcbfb474bfa4dc5037b9def96f84f4ba772db4f295fe070b1c7e82fc5a680"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/admin_company_settings_2.png",
+    "sha256": "24f5a9e9136501aad2c1297b4e1338949b7d8d0b9cfb475a226768f5635a68da"
+  },
+  {
+    "path": "specs/docs/screenshots/steps/owner_approve_admin.png",
+    "sha256": "54160f20bcc74de9a459188faa62d3e5b2322eb12831369af8be89d64ba4222c"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_resources_1.png",
+    "sha256": "87a42d5c31855798f928cc8a33c7e18e60c05fdb0b21d2b5c62d441a0a69a29a"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_activities_1.png",
+    "sha256": "281d4770eaecd7ac6701df4ef0755ac4c6dc212e789dc2aa9da44dc2d2694b15"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_clients_1.png",
+    "sha256": "32532e4bce20a2456a8c57d15af0d123601501be88369d0d4891c81bc3459ec6"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_projects_1.png",
+    "sha256": "b3dfa7552db207fbc22314f5b06810f9409ce6c8f9223dbd666217c01a21bfc3"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_time_off_1.png",
+    "sha256": "7454b2e68afb4c1f729e6953408ac97230fdcb15953e5ffec5cdc696ca2cdc0b"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_record_time_off_1.png",
+    "sha256": "6b1d9411e4327f3266101566388a3a4e27278b7724b1d890f90a43f381469ecc"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/resources_engagement_groups.jpg",
+    "sha256": "332a91a35eb14c4931501336665901fe344ab60be9e63915dfd47c53228cfb58"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/resources_external.jpg",
+    "sha256": "f2c9bd4ee7fe46b33e99d5dd4e88435011a44b7606fa071c950f548f36cdc54e"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/resources_archive.png",
+    "sha256": "0422157faaee9b0257376c71c80d50d0bb4f5cc11012d80984097cce60b4b69f"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_read_the_schedule_1.png",
+    "sha256": "25a1094389d7543006f0a70c665fe7b8c225d5cfc43215efd4cd09a6b50d6e43"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/help_owner.png",
+    "sha256": "aaaeab8f9e04033975f4fbaf2c497dada0d64d00a2f19d74cef4827f5ee67588"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_overview_1.png",
+    "sha256": "d2c32c1d04ae8e71055425485063a4b537c54f90639800767830173bfd65b809"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/capacity_overview.png",
+    "sha256": "9ef9b76f67c60cc99222148ee98d1d7e24af92856574c087a37224d0d5adc8ce"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/using_overview_2.png",
+    "sha256": "55fe258718442524513c6361dd06a64f70feb81bb169a3d7b43814c78267dd71"
+  },
+  {
+    "path": "specs/docs/screenshots/flows/personal_settings.png",
+    "sha256": "b22628b512eb754970a1673ee4c71cfa6a948c8551721116e4768cc84e39a704"
+  }
+]
