@@ -34,7 +34,7 @@ esac
 `,
       { mode: 0o755 }
     )
-    return spawnSync(script, ['ghcr.io/kevinjohn/capacitylens-api:1.2.3'], {
+    return spawnSync(script, ['ghcr.io/kevinjohn/capacitylens:1.2.3'], {
       encoding: 'utf8',
       env: {
         ...process.env,

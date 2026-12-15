@@ -95,22 +95,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build API image
-        run: docker build --target api --tag capacitylens-api:security .
-      - name: Build web image
-        run: docker build --target web --tag capacitylens-web:security .
-      - name: Scan API image
+      - name: Build CapacityLens image
+        run: docker build --tag capacitylens:security .
+      - name: Scan CapacityLens image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: capacitylens-api:security
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
-      - name: Scan web image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: capacitylens-web:security
+          image-ref: capacitylens:security
           format: table
           severity: HIGH,CRITICAL
           ignore-unfixed: true

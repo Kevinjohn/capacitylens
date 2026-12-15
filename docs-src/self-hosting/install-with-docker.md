@@ -1,17 +1,24 @@
 ---
 title: Install with Docker
-description: Run the published API and web images with Docker Compose, with optional HTTPS, and keep the database in persistent volumes.
+description: Run the single published CapacityLens image with Docker Compose, with optional HTTPS or disposable demo mode, and keep the database in persistent volumes.
 ---
 
 # Install with Docker
 
-Use these instructions with a release that publishes both the API and web images to GitHub
-Container Registry. The Compose file runs them as separate containers and sends API requests across
-the private Compose network. The API trusts forwarded client addresses from that network
-(`CAPACITYLENS_TRUST_PROXY_HEADERS=private`), so signed-out requests are limited by the originating
-client address; signed-in requests are limited by user across addresses. Docker is
-optional; the [repository install](/self-hosting/install-without-docker) remains the expected
-installation.
+Use these instructions with a release that publishes the single `ghcr.io/kevinjohn/capacitylens`
+image to GitHub Container Registry. That single container serves both the web app and the API on
+port `8787`, runs `app:upgrade` automatically on startup, and trusts forwarded client addresses from
+private-network peers (`CAPACITYLENS_TRUST_PROXY_HEADERS=private`), so signed-out requests are
+limited by the originating client address; signed-in requests are limited by user across addresses.
+
+To try CapacityLens locally in 15 seconds with disposable demo data (no repository clone required):
+
+```bash
+docker run --rm -p 8080:8787 -e CAPACITYLENS_DEMO=1 -e PORT=8787 ghcr.io/kevinjohn/capacitylens:vX.Y.Z
+```
+
+Open `http://localhost:8080` and sign in with the development credentials printed in the container
+output. Restarting the container resets the demo data.
 
 Use Docker Compose on a Linux host. You do not need the source code or a build. The published
 images are built for 64-bit x86 (`linux/amd64`); on another architecture,
@@ -39,7 +46,7 @@ Keep `.env` private and fill in:
 
 **Compose serves HTTPS.** Start the stack with the `caddy` profile. Caddy listens on ports 80 and
 443, obtains and renews a certificate for the host in `CAPACITYLENS_PUBLIC_URL`, and forwards to
-the web container. The host's DNS record must point at this machine and both ports must be
+the `capacitylens` container. The host's DNS record must point at this machine and both ports must be
 reachable from the internet. Certificates are kept in the `capacitylens-caddy-data` volume.
 
 ```bash
@@ -64,14 +71,14 @@ can choose the address its requests are limited by.
 
 ## First start
 
-Compose runs `app:upgrade` as a separate, one-shot service before starting the API. It creates a
-fresh database, or, when migrations are pending, backs up the existing database and runs them. Do not copy a database from the retired server into the current volume.
+The container entrypoint runs `app:upgrade` automatically before starting the server. It creates a
+fresh database, or, when migrations are pending, backs up the existing database and runs them.
 
 Print the one-time setup link for the first person, open it, choose a password and create your
 company:
 
 ```bash
-docker compose exec api node ace.js admission:bootstrap owner@example.com
+docker compose exec capacitylens node ace.js admission:bootstrap owner@example.com
 ```
 
 Check `/health/ready` through the public address before handing the service over.
@@ -89,7 +96,7 @@ Stop the running stack, download the new release's `docker-compose.yml`, set
 chose above. The one-shot upgrade must finish before the API opens the database. Keep an
 independent copy of the volumes and follow [Backups and restore](/self-hosting/backups-and-restore).
 
-Use `docker compose logs upgrade api` to inspect startup failures. Secret values and recovery
+Use `docker compose logs capacitylens` to inspect startup failures. Secret values and recovery
 links must stay private. [Incidents](/self-hosting/incidents) explains stopped-server recovery.
 
 ## Build the images yourself

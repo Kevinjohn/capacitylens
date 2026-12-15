@@ -55,7 +55,7 @@ jobs:
           grep -qi '^referrer-policy:' /tmp/headers
           head -c 7340032 /dev/zero > /tmp/oversized-body
           status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X POST \
-            -H 'Content-Type: application/json' --data-binary @/tmp/oversized-body http://127.0.0.1:8080/api/v1/auth/session)"
+            -H 'Content-Type: application/json' -H 'Sec-Fetch-Site: same-origin' --data-binary @/tmp/oversized-body http://127.0.0.1:8080/api/v1/auth/session)"
           test "$status" = 413
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -71,6 +71,15 @@ jobs:
           node -e "const r=JSON.parse(require('fs').readFileSync('/tmp/ready-https.json')); if(r.isHealthy!==true) throw Error('Not ready over HTTPS')"
           redirect="$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' http://localhost/)"
           test "$redirect" = https://localhost/
+      - name: Check disposable demo mode
+        run: |
+          set -euo pipefail
+          demo_id="$(docker run --rm --detach -p 127.0.0.1:8081:8787 -e CAPACITYLENS_DEMO=1 -e PORT=8787 "ghcr.io/kevinjohn/capacitylens:${CAPACITYLENS_VERSION}")"
+          trap 'docker stop "$demo_id" >/dev/null 2>&1 || true' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-all-errors \
+            http://127.0.0.1:8081/health/ready > /tmp/demo-ready.json
+          node -e "const r=JSON.parse(require('fs').readFileSync('/tmp/demo-ready.json')); if(r.isHealthy!==true) throw Error('Demo not ready')"
+          curl --fail --silent --show-error http://127.0.0.1:8081/ >/dev/null
       - name: Show failure diagnostics
         if: failure()
         run: docker compose --profile caddy logs --no-color
@@ -96,7 +105,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Detect an already published image pair
+      - name: Detect an already published image
         id: images
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -106,11 +115,8 @@ jobs:
           set -euo pipefail
           version="${RELEASE_TAG#v}"
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
-          state() { scripts/release/docker/published-image-state.sh "ghcr.io/kevinjohn/capacitylens-$1:$version"; }
-          api=$(state api)
-          web=$(state web)
-          # A partial pair still waits; `publish` then refuses it with its own instructions.
-          if [ "$api" = present ] && [ "$web" = present ]; then
+          image="$(scripts/release/docker/published-image-state.sh "ghcr.io/kevinjohn/capacitylens:$version")"
+          if [ "$image" = present ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -154,24 +160,18 @@ jobs:
           set -euo pipefail
           case "$RELEASE_TAG" in v[0-9]*) ;; *) echo "::error::$RELEASE_TAG is not a release tag."; exit 1;; esac
           version="${RELEASE_TAG#v}"
-          if ! grep -q 'ghcr.io/kevinjohn/capacitylens-api:' docker-compose.yml; then
-            echo "::error::$RELEASE_TAG predates the published images, so its Compose file cannot name them."
+          if ! grep -q 'ghcr.io/kevinjohn/capacitylens:' docker-compose.yml; then
+            echo "::error::$RELEASE_TAG predates the single published image, so its Compose file cannot name it."
             exit 1
           fi
           echo "CAPACITYLENS_VERSION=$version" >> "$GITHUB_ENV"
           echo "VITE_CAPACITYLENS_BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
-          # Published image tags are never rebuilt or replaced: a complete pair stops here, and a
-          # partial pair fails instead of pushing a second build under the same version.
+          # Published image tags are never rebuilt or replaced.
           # A registry error stops the job; only 'not found' or 'denied' counts as unpublished.
-          state() { scripts/release/docker/published-image-state.sh "ghcr.io/kevinjohn/capacitylens-$1:$version"; }
-          api=$(state api)
-          web=$(state web)
-          if [ "$api" = present ] && [ "$web" = present ]; then
+          image="$(scripts/release/docker/published-image-state.sh "ghcr.io/kevinjohn/capacitylens:$version")"
+          if [ "$image" = present ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
-          elif [ "$api" = present ] || [ "$web" = present ]; then
-            echo "::error::$version has only one of its two images. Delete that package version, then dispatch this workflow again."
-            exit 1
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
@@ -184,12 +184,11 @@ jobs:
       - name: Check first sign-in, company setup and persistence across API recreation
         if: steps.version.outputs.present != 'true'
         run: node scripts/release/docker/smoke-docker-compose.mjs
-      - name: Publish the images
+      - name: Publish the image
         if: steps.version.outputs.present != 'true'
         run: |
           set -euo pipefail
-          docker push "ghcr.io/kevinjohn/capacitylens-api:${CAPACITYLENS_VERSION}"
-          docker push "ghcr.io/kevinjohn/capacitylens-web:${CAPACITYLENS_VERSION}"
+          docker push "ghcr.io/kevinjohn/capacitylens:${CAPACITYLENS_VERSION}"
       - name: Run the published images without building
         run: |
           set -euo pipefail
