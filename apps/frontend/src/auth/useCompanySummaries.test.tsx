@@ -538,6 +538,21 @@ function createMembershipHookTest() {
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
+
+  it.each(['E_ADMISSION_REQUIRED', 'E_ACCOUNT_KIT_UNVERIFIED_EMAIL'])(
+    'signals auth revalidation when /api/v1/companies refuses access with 403 %s',
+    async (code) => {
+      const before = useStore.getState().planningAuthLossVersion
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          Response.json({ errors: [{ code, message: 'Access is required' }] }, { status: 403 })
+        )
+      )
+      expect(await fetchCompanySummaries()).toBeNull()
+      expect(useStore.getState().planningAuthLossVersion).toBe(before + 1)
+    }
+  )
 }
 
 describe('useCompanySummaries — a malformed 200 leaves the existing list alone', () => {

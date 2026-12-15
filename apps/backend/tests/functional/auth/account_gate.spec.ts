@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import router from '@adonisjs/core/services/router'
-import type { ApiRequest, ApiResponse } from '@japa/api-client'
+import type { ApiRequest } from '@japa/api-client'
 import type { ParsedNamedMiddleware } from '@adonisjs/core/types/http'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
@@ -59,12 +59,12 @@ test.group('account gate', (group) => {
       'GET,HEAD /health/ready': 'public',
       'GET,HEAD /api/v1/*': 'limited',
       'GET,HEAD /api/v1/admission': 'limited',
-      'POST /api/v1/admission/requests/:userId/decisions': 'limited',
       'POST /api/v1/admission/requests': 'limited',
-      'POST /api/v1/companies/:companyId/masquerade': 'limited',
       'DELETE /api/v1/masquerade': 'limited',
       'GET,HEAD /api/v1/admission/requests': 'admitted',
+      'POST /api/v1/admission/requests/:userId/decisions': 'admitted',
       'POST /api/v1/admission/membership': 'admitted',
+      'POST /api/v1/companies/:companyId/masquerade': 'admitted',
       'GET,HEAD /api/v1/companies': 'admitted',
       'POST /api/v1/companies/:companyId/anonymisation': 'admitted',
       'POST /api/v1/companies/:companyId/example-data': 'admitted',
@@ -205,28 +205,28 @@ test.group('account gate', (group) => {
     }
     const requested = await signedInAs(client.visit('api.admission_requests.store'), user).send()
     requested.assertStatus(200)
-    // The remaining limited routes pass the gate; their handlers then refuse a person with no
-    // access, in their own words.
+    // The remaining limited route passes the gate; its handler then answers for a person with no
+    // active view-as session. Admission decisions and starting view-as stay behind the admitted gate.
     const ownerRow = await db.from('users').where('email', owner).firstOrFail()
     const ownerId = String(ownerRow.id)
-    const limited: ApiResponse[] = []
-    for (const decision of ['approve', 'reject'] as const) {
-      limited.push(
-        await signedInAs(client.visit('api.admission_decisions.store', { userId: ownerId }), user)
-          .json({ decision })
-          .send()
-      )
+    for (const request of [
+      signedInAs(client.visit('api.admission_decisions.store', { userId: ownerId }), user).json({
+        decision: 'approve',
+      }),
+      signedInAs(client.visit('api.admission_decisions.store', { userId: ownerId }), user).json({
+        decision: 'reject',
+      }),
+      signedInAs(client.visit('api.masquerade.store', { companyId }), user).json({
+        userId: ownerId,
+      } as never),
+    ]) {
+      const refused = await request.send()
+      refused.assertStatus(403)
+      assert.equal(firstError(refused).code, 'E_ADMISSION_REQUIRED')
     }
-    limited.push(
-      await signedInAs(client.visit('api.masquerade.store', { companyId }), user)
-        .json({ userId: ownerId } as never)
-        .send(),
-      await signedInAs(client.visit('api.masquerade.destroy'), user).send()
-    )
-    for (const response of limited) {
-      assert.notEqual(response.status(), 401)
-      assert.notEqual(firstError(response).code, 'E_ADMISSION_REQUIRED')
-    }
+    const stopped = await signedInAs(client.visit('api.masquerade.destroy'), user).send()
+    assert.notEqual(stopped.status(), 401)
+    assert.notEqual(firstError(stopped).code, 'E_ADMISSION_REQUIRED')
   })
 
   test('a session that lost its registry handle is refused', async ({ client, assert }) => {

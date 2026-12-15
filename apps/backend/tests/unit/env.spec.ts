@@ -63,8 +63,16 @@ test.group('environment', () => {
     }
   })
 
-  test('typed switches and SMTP addresses reject unsupported supplied values', ({ assert }) => {
-    assert.throws(() => envSchema.CAPACITYLENS_LOG('CAPACITYLENS_LOG', 'verbose'))
+  test('typed switches and SMTP addresses accept documented values and reject unsupported ones', ({
+    assert,
+  }) => {
+    assert.isUndefined(envSchema.CAPACITYLENS_LOG('CAPACITYLENS_LOG', undefined))
+    assert.isUndefined(envSchema.CAPACITYLENS_LOG('CAPACITYLENS_LOG', ''))
+    assert.equal(envSchema.CAPACITYLENS_LOG('CAPACITYLENS_LOG', '0'), '0')
+    assert.equal(envSchema.CAPACITYLENS_LOG('CAPACITYLENS_LOG', '1'), '1')
+    for (const value of ['verbose', 'true', 'false', '2']) {
+      assert.throws(() => envSchema.CAPACITYLENS_LOG('CAPACITYLENS_LOG', value), /must be 0 or 1/)
+    }
     assert.throws(() => envSchema.CAPACITYLENS_MAIL_FROM('CAPACITYLENS_MAIL_FROM', 'invalid'))
     assert.throws(() =>
       envSchema.CAPACITYLENS_MAIL_HOST('CAPACITYLENS_MAIL_HOST', 'https://smtp.example.com')

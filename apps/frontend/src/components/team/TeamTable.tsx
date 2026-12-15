@@ -35,7 +35,7 @@ export function TeamTable({
         <tbody
           className={cn(
             'divide-y [&>tr]:bg-card [&>tr]:transition-colors [&>tr:focus-within]:bg-accent/30 [&>tr:hover]:bg-accent/30 md:[&_td]:px-3 md:[&_td]:py-2',
-            'max-md:[&>tr]:grid max-md:[&>tr]:grid-cols-[minmax(0,1fr)_auto] max-md:[&>tr]:gap-x-2 max-md:[&>tr]:gap-y-1 max-md:[&>tr]:py-3',
+            'max-md:[&>tr]:grid max-md:[&>tr]:grid-cols-[minmax(0,1fr)_auto] max-md:[&>tr]:gap-x-2 max-md:[&>tr]:gap-y-1 max-md:[&>tr]:px-3 max-md:[&>tr]:py-3',
             'max-md:[&_td]:wrap-anywhere max-md:[&_td:last-child]:col-span-full max-md:[&_td:empty]:hidden'
           )}
         >

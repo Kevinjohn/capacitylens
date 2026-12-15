@@ -63,7 +63,7 @@ function ProjectItems({
       )}
       renderLeadingActions={(project) => (
         <Button
-          size="icon"
+          size="icon-sm"
           variant="ghost"
           aria-label={m.list_project_schedule_aria({ name: project.name })}
           title={m.list_project_schedule_aria({ name: project.name })}
