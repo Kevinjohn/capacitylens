@@ -73,7 +73,7 @@ flowchart TD
 
 **Code references:**
 
-- [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L112)
+- [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L152)
 - [ProjectForm](../../apps/frontend/src/components/projects/ProjectForm.tsx#L46)
 - [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [FormButtons](../../apps/frontend/src/components/common/FormButtons.tsx#L17)

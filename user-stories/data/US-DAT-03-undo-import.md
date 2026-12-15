@@ -5,7 +5,7 @@ As an Owner, I want imports to stay outside undo history so that an accidental u
 **Status:** Current
 **Access:** Owner
 **Entry:** After import → Undo/Redo
-**Documentation:** [Settings](../../docs-src/using/settings.md#beta-import-contract-beta-import-contract)
+**Documentation:** [Settings](https://kevinjohn.github.io/capacitylens/using/settings.html#beta-import-contract)
 **Source:** [ImportExport.tsx](../../apps/frontend/src/components/ImportExport.tsx)
 
 ## Acceptance criteria
@@ -40,4 +40,4 @@ flowchart TD
 
 See [Preview and replace company data](US-DAT-02-import-json.md#code-flow) for the dispatch, refusal and recovery branches.
 
-**Code references:** [useServerImport.ts](../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L151) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L101) · [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L225) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L261) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L327)
+**Code references:** [useServerImport.ts](../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [imports_controller.ts](../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../apps/backend/app/services/company_import_service.ts#L151) · [suspendedReplacement.ts](../../apps/frontend/src/store/suspendedReplacement.ts#L101) · [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L225) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L263) · [import_apply.spec.ts](../../apps/backend/tests/functional/import_apply.spec.ts#L329)

@@ -52,7 +52,7 @@ The section renders the current role-projected planning data; it does not fetch 
 
 **Code references:**
 
-- [router.tsx](../../apps/frontend/src/router.tsx#L183)
+- [router.tsx](../../apps/frontend/src/router.tsx#L185)
 - [CompanyDateRoute](../../apps/frontend/src/router.tsx#L96)
 - [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L57)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L24)

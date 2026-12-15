@@ -46,11 +46,11 @@ Only the project row gets `archivedAt`. Its active projection hides dependent ph
 
 **Code references:**
 
-- [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L113)
+- [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx#L153)
 - [ConfirmRemoveDialog](../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L44)
 - [Catalogue lifecycle writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
 - [Archive projection](../../packages/shared/src/domain/lifecycle/projection.ts#L36)
-- [Confirmation copy](../../apps/frontend/messages/en.json#L766)
+- [Confirmation copy](../../apps/frontend/messages/en.json#L807)
 - [Impact notice](../../apps/frontend/src/lib/archiveImpactCopy.ts#L27)
 - [useLifecycleOperations](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Archived records](../REFERENCE.md#archived-records)

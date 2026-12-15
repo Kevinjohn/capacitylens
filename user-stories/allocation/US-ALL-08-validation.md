@@ -18,7 +18,7 @@ As an Editor, I want invalid allocation fields to be identified so that I can co
 | ------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Activity     | Select       | Required (“Choose (or add) an activity.”); for a bound placeholder, effective project must match its project                                                                                                                                                                                                         |
 | Start        | Date input   | Required; create and duplicate require an effective working day and availability. Changed assignee requires availability and a working day unless overridden. Same-assignee edits skip the first-working-day and time-off/closure start checks. Changing dates or override can still fail server availability bounds |
-| End          | Date input   | Hours mode and external resources: required; not before Start; span up to 36,500 calendar days. If Start moves past End, End moves to the same date                                                                                                                                                                  |
+| End          | Date input   | Hours mode and external resources: required; not before Start; span up to 36,500 calendar days. In these modes, if Start moves past End, End moves to the same date. Days and Blocks use Days over and derive the end date                                                                                           |
 | Hours / day  | Select       | Hours mode: supplied value must be more than 0 and at most 24. The picker offers presets, as in [US-ALL-01](US-ALL-01-create.md).                                                                                                                                                                                    |
 | Days of work | Number input | Days mode: greater than 0; at most 24 hours per day over Days over                                                                                                                                                                                                                                                   |
 | Days over    | Number input | Days and Blocks modes: positive whole number up to 36,500, which can decrease near the end of the supported date domain                                                                                                                                                                                              |
@@ -44,7 +44,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Save["createAllocationIntents: Save or Duplicate from editable form"] --> Action{"Operation?"}
+  Form["AllocationScheduleFields renders editable date controls"] -->|Hours or external: Start passes End| Sync["createDateRangeStartChange advances End to Start"]
+  Form -->|Days or Blocks| COUNTED["CountedSpanFields uses Days over and a derived End hint"]
+  Sync --> Form
+  COUNTED --> Form
+  Form -->|Save or Duplicate| Save["createAllocationIntents handles the requested operation"]
+  Save --> Action{"Operation?"}
   Action -->|Save| Permission{"canEdit?"}
   Permission -->|no| Blocked["Keep draft open without dispatch"]
   Permission -->|yes| Gate{"Opening edit draft stale?"}
@@ -76,6 +81,8 @@ First-placement errors for Start and a fixed Assignee can appear in the form ale
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [parseAllocationIntentDraft](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L92)
+- [DateRangeFields](../../apps/frontend/src/components/scheduler/AllocationDialogFieldLayout.tsx#L44)
+- [createDateRangeStartChange](../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts)
 - [allocationDraft.ts](../../apps/frontend/src/components/scheduler/allocationDraft.ts#L68)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
 - [planningIntents.ts](../../apps/frontend/src/data/planning/planningIntents.ts#L186)

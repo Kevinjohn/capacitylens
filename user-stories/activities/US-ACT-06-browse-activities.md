@@ -10,7 +10,7 @@ As a company member, I want to browse the activity catalogue by work kind and pr
 
 **Documentation:** [Activities](../../docs-src/using/activities.md#activities)
 
-**Source:** [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L259)
+**Source:** [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L281)
 
 **Coverage:** [Activity list grouping, order, paging, search and empty states](../../apps/frontend/src/components/activities/ActivityList.test.tsx)
 
@@ -58,4 +58,4 @@ flowchart TD
   SECTIONS --> ACCESS["ListPage and EntityRows expose management controls only when useCanEdit allows"]
 ```
 
-**Code references:** [ActivityRoute](../../apps/frontend/src/router.tsx#L136) · [ActivityRows](../../apps/frontend/src/components/activities/ActivityList.tsx#L38) · [ActivitySections](../../apps/frontend/src/components/activities/ActivityList.tsx#L221) · [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L259) · [ClientPagedListContent](../../apps/frontend/src/components/common/ClientPagedListContent.tsx) · [useClientPagedList](../../apps/frontend/src/components/common/useClientPagedList.ts) · [buildActivityListModel](../../apps/frontend/src/components/activities/activityListModel.ts#L85) · [List controls](../../apps/frontend/src/components/common/crudButtons.tsx)
+**Code references:** [ActivityRoute](../../apps/frontend/src/router.tsx#L136) · [ActivityRows](../../apps/frontend/src/components/activities/ActivityList.tsx#L41) · [ActivitySections](../../apps/frontend/src/components/activities/ActivityList.tsx#L233) · [ActivityList](../../apps/frontend/src/components/activities/ActivityList.tsx#L281) · [ClientPagedListContent](../../apps/frontend/src/components/common/ClientPagedListContent.tsx) · [useClientPagedList](../../apps/frontend/src/components/common/useClientPagedList.ts) · [buildActivityListModel](../../apps/frontend/src/components/activities/activityListModel.ts#L85) · [List controls](../../apps/frontend/src/components/common/crudButtons.tsx)

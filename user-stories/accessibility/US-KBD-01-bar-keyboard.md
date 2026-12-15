@@ -15,6 +15,7 @@ As a keyboard-only scheduler, I want to focus, move, resize, and open allocation
 ## Acceptance criteria
 
 - In Work mode, a mounted bar has a role-appropriate accessible name. Focus opens its popover for both writers and Viewers. Escape dismisses it when there is no active drag.
+- When native focus lands on a bar under the sticky date header, the bar scrolls into view before the focus handler opens its popover.
 - For writers, Enter or Space opens editing when the bar has an edit handler. Left and Right move the bar, Alt plus Left or Right resizes the start, and Shift plus Left or Right resizes the end. Ctrl or Meta with arrow keys, repeated keydown, unchanged results and invalid spans do not send a nudge. Moving entirely outside the timeline or resizing without effective days can show a warning.
 - Days-mode resize sends recalculated workload and can report a capacity cap. A successful current write can restore focus to the mounted bar, and settled planning data supplies the capacity announcement.
 
@@ -38,6 +39,7 @@ The keyboard gesture joins [Edit an allocation](../allocation/US-ALL-02-edit.md#
 ```mermaid
 flowchart TD
   lane["ResourceLane renders bars; the layer is inert in Time off mode"] --> key["Work mode: dispatchBarKeyboardAction ignores repeated keydown"]
+  lane -->|Native focus under the sticky header| visible["AllocationBar scrolls the focused bar into view, then opens its popover"]
   key -->|Escape with open popover and no drag| hide["closePopoverOnEscape hides the popover, including for Viewers"]
   key -->|Editing allowed, Enter or Space| open["activateBarFromKeyboard calls onEdit when supplied"]
   key -->|Editing allowed, Left or Right without Ctrl or Meta| calc["nudgeAllocation resolves move, Alt start resize or Shift end resize"]

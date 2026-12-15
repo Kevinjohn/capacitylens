@@ -30,6 +30,8 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 ```mermaid
 flowchart TD
   Row["Choose Edit on a personal time-off entry"] --> Form["Update the permitted fields"]
+  Form -->|Move Start past End| Align["Move the end to the new start"]
+  Align --> Form
   Form -->|Cancel| Closed["Discard the unsent draft"]
   Form -->|Save| Check["Check the fields and the opening entry"]
   Check -->|invalid| Field["Correct the marked field"]
@@ -45,6 +47,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   Row["TimeOffList date-specific Edit for planning writers"] --> Form["TimeOffForm captures opening row and prefills draft"]
+  Form -->|Edit start date| Align["TimeOffForm uses createDateRangeStartChange to advance only an earlier valid end"]
+  Align --> Form
   Form -->|Escape or outside| Dirty{"Draft dirty?"}
   Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
   Dirty -->|no| Close
@@ -64,13 +68,13 @@ flowchart TD
 
 An Editor patch omits the protected note. Owners and Admins can change or clear it. Repeat controls are absent on edit. The opening `updatedAt` is a version precondition. Start and End are stored as company calendar dates and display in company date style. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces shared write recovery.
 
-**Code references:**
+**Code references:** [Start-date change](../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts) ·
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L117)
-- [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L66)
-- [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L98)
+- [TimeOffList.tsx](../../apps/frontend/src/components/time-off/TimeOffList.tsx#L119)
+- [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L69)
+- [TimeOffForm.tsx](../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L101)
 - [timeOffFormSubmission.ts](../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L151)
 - [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [typedPlanningActions.ts](../../apps/frontend/src/store/typedPlanningActions.ts#L264)

@@ -31,6 +31,7 @@ flowchart TD
   row -->|More than 25 matching rows| pages["Move through this list's pages"]
   search -->|No matches| noMatches["See Nothing matches; Clear search restores focus and page 1"]
   row -->|Archived row| restore["Restore if offered"]
+  restore -->|Last archived row restored| active["Return to Active and focus the active view"]
   row -->|Hidden by archived parent| parent["Follow the parent link; its owning list selects Archived and opens the page containing that parent"]
   row -->|Authorised archived resource action| anonymise["Review individual anonymisation"]
 ```
@@ -49,6 +50,7 @@ flowchart TD
   browse -->|Parent fragment identifies a row| jump["Clear search and show the page holding the linked parent"]
   browse -->|Rows match| controls["ClientPagedListContent shows rows and a footer only when another page is needed"]
   controls -->|Row archived directly| restore["Offer Restore and hand off to useLifecycleOperations"]
+  restore -->|Committed removal empties archive| active["ArchiveRecoverySection switches to Active and focuses activeContent"]
   controls -->|Active row hidden by parent| parent["Show parent reason and link where rendered"]
   controls -->|Eligible archived resource and resources:anonymise| action["Open the individual resource anonymisation confirmation"]
 ```

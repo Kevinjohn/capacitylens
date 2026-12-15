@@ -1,11 +1,11 @@
-# US-SET-01 — Company details
+# US-SET-01 — Read company details and rename the company
 
 As a company member, I want to see the company name, week start and time zone so that I can understand the shared calendar context, and to rename the company when I have edit access.
 
 **Status:** Current
 **Access:** Editors and higher can rename; Viewers read company details.
 **Entry:** Settings → Data and support → Company details
-**Documentation:** [Settings](../../docs-src/using/settings.md#company-details-calendar)
+**Documentation:** [Settings](https://kevinjohn.github.io/capacitylens/using/settings.html#calendar)
 **Source:** [SettingsCompanySections.tsx](../../apps/frontend/src/components/settings/SettingsCompanySections.tsx)
 
 Editors and higher can rename the company. The company name follows the same validation and canonicalization rules as first-company setup. Viewers see the name read-only. Week start and time zone remain read-only after setup.
@@ -58,4 +58,4 @@ flowchart TD
   details --> read["Render Week starts on and Time zone as read-only rows"]
 ```
 
-**Code references:** [SettingsView.tsx:45](../../apps/frontend/src/components/settings/SettingsView.tsx#L45) · [SettingsView.tsx:65](../../apps/frontend/src/components/settings/SettingsView.tsx#L65) · [SettingsCompanySections.tsx:33](../../apps/frontend/src/components/settings/SettingsCompanySections.tsx#L33) · [useSettingsViewModel.ts:76](../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L76) · [typedPlanningActions.ts:323](../../apps/frontend/src/store/typedPlanningActions.ts#L323) · [strings.ts:72](../../packages/shared/src/lib/strings.ts#L72) · [settings_intent_service.ts:31](../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L31) · [DECISIONS.md](../../DECISIONS.md#data-and-company-separation) · [company_import_service.ts:163](../../apps/backend/app/services/company_import_service.ts#L163)
+**Code references:** [SettingsView.tsx:45](../../apps/frontend/src/components/settings/SettingsView.tsx#L45) · [SettingsView.tsx:86](../../apps/frontend/src/components/settings/SettingsView.tsx#L86) · [SettingsCompanySections.tsx:33](../../apps/frontend/src/components/settings/SettingsCompanySections.tsx#L33) · [useSettingsViewModel.ts:76](../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L76) · [typedPlanningActions.ts:323](../../apps/frontend/src/store/typedPlanningActions.ts#L323) · [strings.ts:72](../../packages/shared/src/lib/strings.ts#L72) · [settings_intent_service.ts:31](../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L31) · [DECISIONS.md](../../DECISIONS.md#data-and-company-separation) · [company_import_service.ts:163](../../apps/backend/app/services/company_import_service.ts#L163)

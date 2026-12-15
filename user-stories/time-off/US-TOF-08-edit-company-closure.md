@@ -31,6 +31,8 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 ```mermaid
 flowchart TD
   Entry["Open Edit closure in Time off → Company closures"] --> Form["Set a name and literal Start and End dates"]
+  Form -->|Move Start past End| Align["Move the end to the new start"]
+  Align --> Form
   Form -->|Footer Cancel| Closed["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Check["Check the fields"]
   Check -->|invalid| Error["Correct the marked fields"]
@@ -46,6 +48,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   Row["ClosureItems Edit for planning writers"] --> Form["ClosureForm prefills opening row"]
+  Form -->|Edit start date| Align["ClosureForm uses createDateRangeStartChange to advance only an earlier valid end"]
+  Align --> Form
   Form -->|Escape or outside| Dirty{"Draft dirty?"}
   Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
   Dirty -->|no| Close
@@ -64,11 +68,11 @@ flowchart TD
 
 **Save** is disabled while pending. Footer **Cancel** stays enabled and dismisses the form. A dispatched write can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open. `closure.update` stores literal Start and End calendar values. Display follows the company date style. The edit timestamp is a version precondition. The list only shows a closure whose end overlaps the current company week or later. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write acknowledgement and recovery.
 
-**Code references:**
+**Code references:** [Start-date change](../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts) ·
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L26)
+- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L28)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)

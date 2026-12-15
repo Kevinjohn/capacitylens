@@ -19,28 +19,36 @@ As a company member, I want to see my role and its permissions so that I underst
 
 ```mermaid
 flowchart TD
-    Open["Open Team & access"] --> Manage["Review members, invitations and access requests"]
-    Account["Open Account"] --> Role["See your role and access summary"]
-    Role --> Expand["Select See all permissions"]
-    Expand --> Review["Review what the role can do"]
-    Review --> Hide["Select Hide all permissions"]
-    Hide --> Role
-    Role -->|Member management available| You["See your role on your You row"]
-    Limited["Pre-app access gate"] --> Step["Read the next access step"]
-    Missing["App opens without an active company"] --> Recovery["Read the company-recovery message"]
+  account["Open Account"] --> role["Review Your access role and summary"]
+  role -->|Want details| expand["Select See all permissions"]
+  expand --> permissions["Review allowed and unavailable capabilities"]
+  permissions --> hide["Select Hide all permissions"]
+  hide --> role
+  role -->|Need a change| ask["Ask the company's Owner or Admin"]
+  team["Open Team & access"] -->|Member management available| tabs["Review Members, Invitations or Waiting for approval"]
+  tabs -->|Owner only| ownership["Open Transfer ownership"]
+  tabs -->|Owner or Admin member list| self["Find the You row and review its role"]
+  team -->|Management unavailable or View as member| restricted["Read who manages access; management controls remain closed"]
+  limited["Pre-app access gate"] --> step["Read the next access step"]
+  missing["App opens without an active company"] --> recovery["Read the company-recovery message"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-  route["Team & access renders the membership tabs"] --> members["Show company members and available management controls"]
-  account["Account renders Your access"] --> grant["Read resolved effective access grant and role"]
-  grant -->|Waiting| pending["Defer permission controls"]
-  grant -->|Resolved| accessSection["CurrentAccessSection renders effective role and summary"]
-  accessSection -->|View as member| projected["Use target role and read-only summary"]
-  accessSection -->|See all permissions| list["PermissionList maps the grant to status icons and accessible text"]
-  list -->|Hide all permissions| accessSection
+  account["AccountView mounts CurrentAccessSection"] --> context["PermissionProvider supplies permission status, effective role and grant"]
+  context -->|Checking or unavailable| pending["Show access summary state; defer permission list"]
+  context -->|Resolved| section["CurrentAccessSection renders effective role and summary"]
+  section -->|View as member| readonly["Use projected target role and read-only summary"]
+  section -->|See all permissions| list["PermissionList maps grant capabilities to status icons and accessible text"]
+  list -->|Hide all permissions| section
+  route["TeamAccessView checks effective management permissions"] -->|members:manage| management["Render Members and available management tabs"]
+  management -->|invitation-management permission| invitations["Offer Invitations tab"]
+  management -->|Owner/Admin outside View as member| approvals["Offer Waiting for approval"]
+  management -->|Owner with ownership:transfer| transfer["Offer Transfer ownership"]
+  management -->|Member directory| directory["MembersSection marks the caller's row as You and shows its role"]
+  route -->|No management permission| summary["Render who manages access; do not mount member-management reads"]
 ```
 
-**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L127) · [Owner-only tab check](../../apps/frontend/src/components/team/TeamAccessView.tsx#L150) · [AccountView.tsx](../../apps/frontend/src/components/account/AccountView.tsx#L93) · [CurrentAccessSection.tsx](../../apps/frontend/src/components/account/CurrentAccessSection.tsx#L53) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L65) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [masquerade_control_service.ts](../../apps/backend/app/services/auth/masquerade_control_service.ts#L102)
+**Code references:** [TeamAccessView.tsx](../../apps/frontend/src/components/team/TeamAccessView.tsx#L105) · [ManagementPanels](../../apps/frontend/src/components/team/TeamAccessView.tsx#L41) · [CurrentAccessSection.tsx](../../apps/frontend/src/components/account/CurrentAccessSection.tsx#L53) · [PermissionProvider.tsx](../../apps/frontend/src/auth/PermissionProvider.tsx#L33) · [MemberRow.tsx](../../apps/frontend/src/components/team/MemberRow.tsx#L64) · [AppEntryGate.tsx](../../apps/frontend/src/components/AppEntryGate.tsx#L24)

@@ -28,6 +28,8 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 ```mermaid
 flowchart TD
   Entry["Open Add closure in Time off → Company closures"] --> Form["Set a name and literal Start and End dates"]
+  Form -->|Move Start past End| Align["Move the end to the new start"]
+  Align --> Form
   Form -->|Cancel| Closed["Dismiss the form; a dispatched save may finish"]
   Form -->|Save| Check["Check the fields"]
   Check -->|invalid| Error["Correct the marked fields"]
@@ -42,6 +44,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   List["CompanyClosureSection Add closure with planning write access"] --> Form["ClosureForm seeds blank name and company Today dates"]
+  Form -->|Edit start date| Align["ClosureForm uses createDateRangeStartChange to advance only an earlier valid end"]
+  Align --> Form
   Form -->|Escape or outside| Dirty{"Draft dirty?"}
   Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
   Dirty -->|no| Close
@@ -60,11 +64,11 @@ flowchart TD
 
 `closure.create` stores literal Start and End calendar values. Display follows the company date style. The list only shows a closure whose end overlaps the current company week or later. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write acknowledgement and recovery.
 
-**Code references:**
+**Code references:** [Start-date change](../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts) ·
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L53)
+- [CompanyClosureSection.tsx](../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L56)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
@@ -72,4 +76,4 @@ flowchart TD
 - [closure_intent_service.ts](../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L21)
 - [timeOffView.ts](../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
 - [availability.ts](../../packages/shared/src/lib/capacity/availability.ts#L83)
-- [ClosureForm.test.tsx](../../apps/frontend/src/components/time-off/ClosureForm.test.tsx#L51)
+- [ClosureForm.test.tsx](../../apps/frontend/src/components/time-off/ClosureForm.test.tsx#L52)

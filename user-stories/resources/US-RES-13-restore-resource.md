@@ -12,6 +12,7 @@ As an Editor, I want to restore an archived resource so that it returns to activ
 
 - A directly archived resource has an accessible **Restore** control. The Owner/Admin list disables its Restore controls during the operation. The Editor list is hidden while planning is writing and returns when planning is ready and its archive read supplies rows. A successful restore clears the direct archive. The resource and its eligible work can appear when the resource kind and its dependencies are visible.
 - A row hidden only by an archived parent reads **Hidden because {type} {name} is archived.** and offers **View archived parent**, which opens the parent’s archived row; restoring the parent reveals descendants that remain active.
+- Archived resources appear in non-empty kind and engagement groups. When multiple groups exist, **All** and group tabs filter the view while preserving each group’s search and page. A group with more than 10 rows has a name search and pages 25 rows at a time; no matches show **Nothing matches** with **Clear search**.
 
 ## User flow
 
@@ -21,7 +22,10 @@ flowchart TD
   B -->|Viewer, view-as, unresolved or not ready| NO["No archive section or recovery read"]
   B -->|Editor, Admin or Owner and ready| READ["Load the shared ready-only archive recovery read"]
   READ -->|Query error, including denied or failed response| LOAD["See the inline error"]
-  READ -->|Rows returned| ROWS{"Archive state"}
+  READ -->|Rows returned| ROWS["Inspect non-empty archived resource groups; choose All or a group when multiple exist"]
+  ROWS -->|More than 10 rows in a group| SEARCH["Search archived names; move through pages of 25"]
+  SEARCH -->|No matches| NOMATCH["See Nothing matches; Clear search returns focus to the field"]
+  SEARCH -->|Matching direct archive| C
   ROWS -->|Direct archive| C["Select Restore"]
   ROWS -->|Hidden only by an archived parent| E["Select View archived parent and restore the parent there"]
   C -->|Acknowledged| D["Resource becomes active wherever its dependencies and kind are visible"]
@@ -36,13 +40,14 @@ flowchart TD
   ENTRY["ResourceList mounts ArchivedEntitySection"] --> ROLE{"Current company permissions"}
   ROLE -->|Owner, Admin or Editor| ARCHIVE["useArchiveRecovery reads role-projected rows with ready planning context for real identity and planning:write"]
   ROLE -->|Viewer or view-as-member| HIDDEN["No archive recovery controls"]
-  ARCHIVE --> ROW{"Eligible archived row in this read?"}
+  ARCHIVE --> GROUP{"ArchivedList groups non-empty resources and pages/searches rows per group"}
+  GROUP -->|Directly archived, Restore clicked| ROW["Eligible archived resource row"]
+  GROUP -->|Hidden only by ancestor| ANCESTOR["Show parent link where an archived parent can be opened"]
   ARCHIVE -->|Read error| INLINE["ArchiveRecoverySection renders inline alert"]
-  ROW -->|Directly archived, Restore clicked| QUEUE["useExclusiveOperation prevents a second restore; useLifecycleOperations.restore queues the change and rows hide when planning leaves ready"]
+  ROW --> QUEUE["useExclusiveOperation prevents a second restore; useLifecycleOperations.restore queues the change and rows hide when planning leaves ready"]
   QUEUE -->|Company unchanged| SEND["sendPlanningIntent sends resource.restore with endsHistory"]
   QUEUE -->|Company left| OUT["Skip dispatch"]
-  ROW -->|Available archived parent link clicked| PARENT["Open parent list at archived row hash"]
-  ROW -->|Hidden only by ancestor| ANCESTOR["No Restore on child. Parent link only where an archived parent can be opened"]
+  GROUP -->|Available archived parent link clicked| PARENT["Open parent list at archived row hash"]
   SEND --> SERVER{"mutatePlanning checks planning authorization and revision. transitionLifecycle requires a scoped archived row"}
   SERVER -->|Refused or unconfirmed| ERROR["Show notice"]
   SERVER -->|Valid| WRITE["Clear archivedAt and advance updatedAt on target row. Commit revision and audit with projected receipt"]
@@ -52,4 +57,4 @@ flowchart TD
 
 The single archive read requires real-identity `planning:write`, resolved permission, matching company and actor context, and planning phase `ready`; it is not split into Owner/Admin and Editor read paths. Query failures from any write role render the same inline alert. The server projects identity fields to write roles and adds each resource's job title (`detail`) for Owners and Admins (`members:manage`). An already active row is a server `E_NO_CHANGE`. `endsHistory` omits the history id. The list renders resource groups from the returned group field. A placeholder hidden by its archived project offers the available parent link. A directly archived placeholder can also be restored while still hidden by that project. The restored kind must still be enabled to appear in the active roster or Schedule. See [Archived records](../REFERENCE.md#archived-records) for the archive read and [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for write and refresh outcomes.
 
-**Code references:** [queryClient.ts:266](../../apps/frontend/src/api/queryClient.ts#L266) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L16) · [Archive section](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L311) · [Archive recovery read](../../apps/backend/app/services/planning_service.ts#L220) · [Archive recovery projection](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L31) · [Archive query](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L34) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53) · [planning_writer_service.ts](../../apps/backend/app/services/planning/planning_writer_service.ts#L73) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Archive route](../../apps/backend/start/routes/planning.ts#L15) · [Planning mutation route](../../apps/backend/start/routes/planning.ts#L16) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L480) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L470)
+**Code references:** [queryClient.ts:266](../../apps/frontend/src/api/queryClient.ts#L266) · [ResourceList.tsx](../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [Archive section](../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L311) · [Archive recovery read](../../apps/backend/app/services/planning_service.ts#L220) · [Archive recovery projection](../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L31) · [Archive query](../../apps/frontend/src/hooks/useArchiveRecovery.ts#L34) · [useLifecycleOperations.ts](../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53) · [planning_writer_service.ts](../../apps/backend/app/services/planning/planning_writer_service.ts#L73) · [projection.ts](../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [sendPlanningIntent](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [Planning transport](../../apps/frontend/src/data/planning/planningTransport.ts#L41) · [Archive route](../../apps/backend/start/routes/planning.ts#L15) · [Planning mutation route](../../apps/backend/start/routes/planning.ts#L16) · [Mutation controller](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../apps/backend/app/services/planning_service.ts#L233) · [Company write authority](../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../apps/frontend/src/data/planning/planningCache.ts#L480) · [archive_recovery.spec.ts](../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L470)

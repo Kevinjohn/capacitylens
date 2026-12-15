@@ -41,6 +41,9 @@ flowchart TD
   Table -->|change horizon or display controls| Result{"Any rows match the current view?"}
   Result -->|yes| Table
   Result -->|no| Empty["Show No people match this view."]
+  Table -->|No working hours in a week| NO_CAPACITY["Show No capacity rather than a misleading 0%"]
+  Table -->|Scroll vertically| STICKY["Keep week headings and enabled totals visible"]
+  Table -->|Focus the table and press Left or Right| HORIZONTAL["Scroll across weeks"]
   Table -->|select an eligible avatar| Drawer["Open the resource schedule"]
 ```
 
@@ -60,6 +63,8 @@ flowchart TD
   Table -->|Totals enabled| Totals["buildPeriodTotals aggregates filtered people, including collapsed groups"]
   Table -->|toggle group| Collapse["CapacityTable updates local collapsedGroups and CapacityTableBody hides or shows group rows"]
   Table -->|Left or Right in table region| Scroll["CapacityTable scrolls the focused region horizontally"]
+  Table -->|vertical table scroll| Sticky["Date headings stick at the top; enabled totals stick beneath them"]
+  Table -->|zero capacity| NoCapacity["CapacityOverviewCells and TotalsCell render No capacity"]
   Table -->|eligible avatar| Sheet["usePersonScheduleDrawer → US-SCH-20"]
   View --> Controls["OverviewToolbar stays mounted even in Blocks mode and handles local state changes"]
   Controls -->|Horizon, Tentative or Has availability| View
@@ -73,7 +78,7 @@ The horizon covers the remainder of the company week and subsequent full weeks. 
 - [CompanyDateRoute](../../apps/frontend/src/router.tsx#L96)
 - [Planning read notice](../../apps/frontend/src/data/planning/planningNotices.ts#L28)
 - [router.tsx](../../apps/frontend/src/router.tsx#L112)
-- [OverviewToolbar](../../apps/frontend/src/components/capacity-overview/OverviewToolbar.tsx#L23)
+- [OverviewToolbar](../../apps/frontend/src/components/capacity-overview/OverviewToolbar.tsx#L24)
 - [Overview access field](../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L36)
 - [Overview access write authority](../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L39)
 - [planningCapacity.ts](../../apps/frontend/src/store/planningCapacity.ts#L24)
@@ -82,7 +87,7 @@ The horizon covers the remainder of the company week and subsequent full weeks. 
 - [capacityOverviewModel.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts#L69)
 - [capacityOverviewModel.ts](../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts#L207)
 - [CapacityOverviewTable.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewTable.tsx#L47)
-- [CapacityTable](../../apps/frontend/src/components/capacity-overview/CapacityOverviewTableGrid.tsx#L236)
+- [CapacityTable](../../apps/frontend/src/components/capacity-overview/CapacityOverviewTableGrid.tsx#L239)
 - [buildPeriodTotals](../../apps/frontend/src/components/capacity-overview/capacityOverviewBar.ts#L103)
-- [CapacityOverviewCells.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewCells.tsx#L135)
+- [CapacityOverviewCells.tsx](../../apps/frontend/src/components/capacity-overview/CapacityOverviewCells.tsx#L143)
 - [capacityOverview.test.ts](../../apps/frontend/src/components/capacity-overview/capacityOverview.test.ts#L254)

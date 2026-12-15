@@ -56,8 +56,8 @@ Pressing Escape, cancelling the pointer, or changing the lane’s dates, geometr
 
 **Code references:** [schedulerRowModel.ts:129](../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L129) · [useResourceLaneInteraction.ts:79](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L79) · [SchedulerGridRow.tsx:95](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 
-- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L72)
-- [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L150)
+- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L78)
+- [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L189)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L50)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L166)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)

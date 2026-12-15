@@ -21,8 +21,8 @@ As a hosting operator, I want to replace a disposable installation with a fresh 
 ```mermaid
 flowchart TD
   stop["Stop disposable service"] --> run["Run app:reset with new unused path and both confirmation flags"]
-  run -->|Production or guard refusal| refuse["Read refusal; source remains active"]
-  run -->|Backup/archive/initialization fails| preserve["Keep source, verified backup and partial destination; do not overwrite"]
+  run -->|Production or guard refusal| refuse["Read the refusal and keep the original database"]
+  run -->|Backup/archive/initialization fails| preserve["Keep the source or archive, any completed backup and the partial destination"]
   run -->|Success| switch["Point CAPACITYLENS_DB at new path and start service"]
   switch --> setup["Complete normal Owner and company setup"]
 ```
@@ -36,8 +36,10 @@ flowchart TD
   guard --> source["OperatorDatabase checks operator confirmation, configured SQLite pool and on-disk source; validate distinct unused destination and sidecars"]
   source -->|Invalid| fail
   source --> serialize["OperatorDatabase.run takes exclusive SQLite lock and closes managed connections; assert current schema"]
+  serialize -->|Lock or schema refused| fail
+  serialize -->|Lock or schema refused| fail
   serialize --> reserve["Reserve destination; create verified bundle and archive original database/sidecars"]
-  reserve -->|Failure| retain["Report paths; preserve original or archive, verified bundle and partial destination"]
+  reserve -->|Failure| retain["Preserve reported paths, including any verified bundle and partial destination"]
   reserve -->|Archived| migrate["Spawn app:upgrade against new database with backup scheduling disabled"]
   migrate -->|Failure| retain
   migrate -->|Success| result["Return new database and recovery paths; operator switches service configuration"]

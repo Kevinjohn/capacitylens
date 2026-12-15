@@ -10,15 +10,16 @@ As a company member, I want the schedule to align to week boundaries so that wee
 
 ## Acceptance criteria
 
-- After horizontal scrolling settles, the schedule aligns its left edge to the start of the company week.
+- After an eligible free horizontal scroll is idle for 120 ms, the schedule aligns its left edge to the start of the company week. Allocation dragging skips the automatic snap; releasing a drag can leave the view midweek until another eligible scroll. [Navigation snapping](../toolbar/US-TBR-08-week-start-snap.md) covers the related programmatic alignment and drag details.
 - This happens automatically; there is no Settings switch.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-A["Scroll the Schedule horizontally"] --> B["Stop scrolling"]
-B --> C["The visible range aligns to the company week start"]
+  A["Scroll the Schedule horizontally"] -->|Free scroll| B["Stop scrolling"]
+  B --> C["The visible range aligns to the company week start"]
+  A -->|Allocation drag| D["View can remain midweek until another eligible scroll"]
 ```
 
 ## Code flow
@@ -30,7 +31,7 @@ flowchart TD
   pref["readStoredWeekSnapOverride supplies the default-on test override"] --> scroll["useViewportScrolling observes scroll and publishes offsets"]
   scroll --> changed{"Horizontal movement without an allocation drag?"}
   changed -->|no| leave["Leave week snap untouched"]
-  changed -->|yes| edge["Update left edge index"]
+  changed -->|yes, outside an allocation drag| edge["Update left edge index"]
   edge --> enabled{"Week snapping enabled?"}
   enabled -->|no| leave
   enabled -->|yes| idle["Reset WEEK_SNAP_IDLE_MS timer"]
@@ -39,4 +40,4 @@ flowchart TD
   target -->|no target| leave
 ```
 
-**Code references:** [displayPrefs.ts:212](../../apps/frontend/src/lib/displayPrefs.ts#L212) · [runtimeSlice.ts:78](../../apps/frontend/src/store/slices/runtimeSlice.ts#L78) · [useSchedulerViewport.ts:263](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L263) · [resolveWeekStartSnapTarget.ts:25](../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L25)
+**Code references:** [displayPrefs.ts:212](../../apps/frontend/src/lib/displayPrefs.ts#L212) · [runtimeSlice.ts:78](../../apps/frontend/src/store/slices/runtimeSlice.ts#L78) · [useSchedulerViewport.ts:275](../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L275) · [resolveWeekStartSnapTarget.ts:25](../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L25)

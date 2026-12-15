@@ -81,9 +81,9 @@ A failed cleanup can itself return a failure after the primary step rolled back.
 
 **Code references:** [planning_undo_controller.ts:15](../../apps/backend/app/controllers/planning_undo_controller.ts#L15) · [planning_redo_controller.ts:15](../../apps/backend/app/controllers/planning_redo_controller.ts#L15) · [planning_history_step_service.ts:23](../../apps/backend/app/services/planning/planning_history_step_service.ts#L23) · [planning_history_service.ts:62](../../apps/backend/app/services/planning/planning_history_service.ts#L62) · [planning_history_service.ts:107](../../apps/backend/app/services/planning/planning_history_service.ts#L107) · [planningCache.ts:622](../../apps/frontend/src/data/planning/planningCache.ts#L622)
 
-- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L12)
+- [SchedulerToolbar.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L13)
 - [planningHistoryNotice.ts](../../apps/frontend/src/store/planningHistoryNotice.ts#L10)
-- [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L54)
+- [SchedulerToolbarSections.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L58)
 - [planningReadiness.ts](../../apps/frontend/src/data/planning/planningReadiness.ts#L14)
 - [planningSessionSlice.ts](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L219)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L620)
@@ -94,4 +94,4 @@ A failed cleanup can itself return a failure after the primary step rolled back.
 - [planning_service.ts](../../apps/backend/app/services/planning_service.ts#L233)
 - [planningCache.ts](../../apps/frontend/src/data/planning/planningCache.ts#L526)
 - [history.spec.ts](../../apps/backend/tests/functional/planning/history.spec.ts#L204)
-- [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L456)
+- [SchedulerToolbar.test.tsx](../../apps/frontend/src/components/scheduler/SchedulerToolbar.test.tsx#L490)

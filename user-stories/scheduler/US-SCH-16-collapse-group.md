@@ -8,7 +8,7 @@ As an Editor, I want to collapse and expand Schedule groups so that I can focus 
 
 **Entry:** Schedule (`/`)
 
-**Documentation:** [Schedule](../../docs-src/using/read-the-schedule.md#find-a-persons-row)
+**Documentation:** [Schedule](https://kevinjohn.github.io/capacitylens/using/read-the-schedule.html#find-a-person-s-row)
 
 **Source:** [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)
 
@@ -45,6 +45,6 @@ The authorized [planning read](../REFERENCE.md#planning-reads-and-writes) suppli
 
 **Code references:**
 
-- [SchedulerGridGroupHeader.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L37)
+- [SchedulerGridGroupHeader.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L47)
 - [schedulerSlice.ts](../../apps/frontend/src/store/slices/schedulerSlice.ts#L170)
 - [useSchedulerGridVirtualization.ts](../../apps/frontend/src/components/scheduler/useSchedulerGridVirtualization.ts#L25)

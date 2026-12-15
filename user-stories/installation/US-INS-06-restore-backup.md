@@ -18,7 +18,7 @@ As a hosting operator, I want to stage a verified database bundle and adopt it a
 | `--directory <path>` | String flag                                 | Optional; omission uses the configured backup root.    |
 
 - Stop the service and keep it stopped during staging and validation. Choose a bundle with `db:backup list`, then run `db:backup restore-prepare --bundle <name> --target <new-path>`; `--directory <path>` is optional for list and restore preparation. The target must be new, outside the live database and backup root, and have no existing SQLite sidecars. Restore preparation verifies a staged copy and never replaces the live database.
-- Point `CAPACITYLENS_DB` at the staged path and run `app:upgrade` with a release compatible with the restored schema. It writes and verifies a pre-upgrade backup only if migrations are pending; an empty database or one with no migrations pending gets none. Earlier beta/alpha databases cannot be upgraded in place; do not use a newer beta against an older beta database. Use [fresh install and beta JSON restore](US-INS-03-restore-beta-planning.md) instead.
+- Point `CAPACITYLENS_DB` at the staged path and run `app:upgrade` with a release compatible with the restored schema. An empty database needs no pre-upgrade backup. For an existing database, the [upgrade checks](US-INS-04-upgrade-release.md#code-flow) skip backup only with a migration journal and a non-empty list containing no pending entries. Earlier beta/alpha databases cannot be upgraded in place; do not use a newer beta against an older beta database. Use [fresh install and beta JSON restore](US-INS-03-restore-beta-planning.md) instead.
 - Start the service only after the upgrade succeeds. Check `/health/ready`, verify the expected company and data, and retain the original database, selected bundle and prior environment until acceptance.
 - If staging or migration fails, keep the service stopped. If the check after startup fails, stop it again. Restore the previous environment setting, retain all recovery files and investigate. Do not edit database files or migration journals by hand.
 
@@ -47,12 +47,12 @@ flowchart TD
   stage -->|Invalid or target conflict| refused["Refuse without replacing live database"]
   stage -->|Verified staged copy| config["Operator changes CAPACITYLENS_DB to staged path"]
   config --> upgrade["AppUpgrade.run delegates to DbUpgrade.run"]
-  upgrade -->|Empty database with pending migrations| migrate
-  upgrade -->|Non-empty database with pending migrations| backup["Create and verify pre-upgrade backup before migrations"]
-  upgrade -->|No pending migrations| noPending["Skip pre-upgrade backup"]
+  upgrade -->|Empty database| migrate
+  upgrade -->|Existing database, pending or indeterminate migrations| backup["Create and verify pre-upgrade backup before migrations"]
+  upgrade -->|Journal present, non-empty list and none pending| noPending["Skip pre-upgrade backup"]
   noPending --> journal["Check the migration journal against shipped migrations"]
   backup -->|Failure| held["Keep service stopped and preserve source/recovery files"]
-  backup -->|Success| migrate["Lucid applies pending migrations"]
+  backup -->|Success| migrate["Lucid runs the migration check and applies outstanding changes"]
   migrate -->|Failure| held
   migrate -->|Success| journal
   journal -->|Mismatch| held

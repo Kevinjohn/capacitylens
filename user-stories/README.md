@@ -8,7 +8,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-209 stories across 19 areas. The retired demo company-switching story has been removed.
+214 stories across 19 areas. The retired demo company-switching story has been removed.
 
 Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
 with links to its implementation sources.
@@ -73,9 +73,9 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Capacity Overview
 
-| Story                                                                 | Action                                       | Status  |
-| --------------------------------------------------------------------- | -------------------------------------------- | ------- |
-| [US-CAP-01](capacity-overview/US-CAP-01-review-four-week-capacity.md) | Review four-, eight- or twelve-week capacity | Current |
+| Story                                                                 | Action                                             | Status  |
+| --------------------------------------------------------------------- | -------------------------------------------------- | ------- |
+| [US-CAP-01](capacity-overview/US-CAP-01-review-four-week-capacity.md) | Review capacity across four, eight or twelve weeks | Current |
 
 ## Clients
 
@@ -102,6 +102,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-DAT-07](data/US-DAT-07-private-name-portability.md) | Preserve private names safely in export and import | Current |
 | [US-DAT-08](data/US-DAT-08-preview-exact-import.md)     | Confirm the exact import operation                 | Current |
 | [US-DAT-09](data/US-DAT-09-demo-capture.md)             | Prepare a populated demo for list captures         | Demo    |
+| [US-DAT-10](data/US-DAT-10-demo-capacity.md)            | Find room for an extra day of work in the demo     | Demo    |
 
 ## Disciplines
 
@@ -130,28 +131,32 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Installation
 
-| Story                                                                | Action                                          | Status   |
-| -------------------------------------------------------------------- | ----------------------------------------------- | -------- |
-| [US-INS-01](installation/US-INS-01-install-one-agency.md)            | Install one agency instance                     | Operator |
-| [US-INS-02](installation/US-INS-02-monitor-service-and-backups.md)   | Monitor service and backup health               | Operator |
-| [US-INS-03](installation/US-INS-03-restore-beta-planning.md)         | Restore beta planning into a fresh installation | Operator |
-| [US-INS-04](installation/US-INS-04-upgrade-release.md)               | Upgrade a supported installation                | Operator |
-| [US-INS-05](installation/US-INS-05-create-backup.md)                 | Create and verify a recovery bundle             | Operator |
-| [US-INS-06](installation/US-INS-06-restore-backup.md)                | Stage and restore a verified database bundle    | Operator |
-| [US-INS-07](installation/US-INS-07-recover-owner-password.md)        | Recover a locked-out sole Owner password        | Operator |
-| [US-INS-08](installation/US-INS-08-recover-first-company.md)         | Recover first-company setup                     | Operator |
-| [US-INS-09](installation/US-INS-09-approve-admission.md)             | Approve an account from the operator command    | Operator |
-| [US-INS-10](installation/US-INS-10-reset-disposable-installation.md) | Replace a disposable installation               | Operator |
-| [US-INS-11](installation/US-INS-11-prune-backups.md)                 | Prune old backup bundles                        | Operator |
-| [US-INS-12](installation/US-INS-12-benchmark-planning.md)            | Benchmark planning on a scratch database        | Operator |
-| [US-INS-13](installation/US-INS-13-list-active-view-as-modes.md)     | List active View as member modes                | Operator |
-| [US-INS-14](installation/US-INS-14-stop-view-as-modes.md)            | End active View as member modes                 | Operator |
-| [US-INS-15](installation/US-INS-15-prune-view-as-modes.md)           | Prune expired View as member modes and events   | Operator |
-| [US-INS-16](installation/US-INS-16-prune-expired-account-records.md) | Prune expired account records                   | Operator |
-| [US-INS-17](installation/US-INS-17-check-account-configuration.md)   | Diagnose account and membership configuration   | Operator |
-| [US-INS-18](installation/US-INS-18-check-view-as-route-coverage.md)  | Check View as member route coverage             | Operator |
-| [US-INS-19](installation/US-INS-19-issue-operator-invitation.md)     | Issue an operator invitation                    | Operator |
-| [US-INS-20](installation/US-INS-20-configure-trusted-proxy.md)       | Configure trusted proxy networking              | Operator |
+| Story                                                                | Action                                                   | Status   |
+| -------------------------------------------------------------------- | -------------------------------------------------------- | -------- |
+| [US-INS-01](installation/US-INS-01-install-one-agency.md)            | Install one agency instance                              | Operator |
+| [US-INS-02](installation/US-INS-02-monitor-service-and-backups.md)   | Monitor service and backup health                        | Operator |
+| [US-INS-03](installation/US-INS-03-restore-beta-planning.md)         | Restore beta planning into a fresh installation          | Operator |
+| [US-INS-04](installation/US-INS-04-upgrade-release.md)               | Upgrade a supported installation                         | Operator |
+| [US-INS-05](installation/US-INS-05-create-backup.md)                 | Create and verify a recovery bundle                      | Operator |
+| [US-INS-06](installation/US-INS-06-restore-backup.md)                | Stage and restore a verified database bundle             | Operator |
+| [US-INS-07](installation/US-INS-07-recover-owner-password.md)        | Recover a locked-out sole Owner password                 | Operator |
+| [US-INS-08](installation/US-INS-08-recover-first-company.md)         | Recover first-company setup                              | Operator |
+| [US-INS-09](installation/US-INS-09-approve-admission.md)             | Approve an account from the operator command             | Operator |
+| [US-INS-10](installation/US-INS-10-reset-disposable-installation.md) | Replace a disposable installation                        | Operator |
+| [US-INS-11](installation/US-INS-11-prune-backups.md)                 | Prune old backup bundles                                 | Operator |
+| [US-INS-12](installation/US-INS-12-benchmark-planning.md)            | Benchmark planning on a scratch database                 | Operator |
+| [US-INS-13](installation/US-INS-13-list-active-view-as-modes.md)     | List active View as member modes                         | Operator |
+| [US-INS-14](installation/US-INS-14-stop-view-as-modes.md)            | End active View as member modes                          | Operator |
+| [US-INS-15](installation/US-INS-15-prune-view-as-modes.md)           | Prune expired View as member modes and events            | Operator |
+| [US-INS-16](installation/US-INS-16-prune-expired-account-records.md) | Prune expired account records                            | Operator |
+| [US-INS-17](installation/US-INS-17-check-account-configuration.md)   | Diagnose account and membership configuration            | Operator |
+| [US-INS-18](installation/US-INS-18-check-view-as-route-coverage.md)  | Check View as member route coverage                      | Operator |
+| [US-INS-19](installation/US-INS-19-issue-operator-invitation.md)     | Issue an operator invitation                             | Operator |
+| [US-INS-20](installation/US-INS-20-configure-trusted-proxy.md)       | Configure trusted proxy networking                       | Operator |
+| [US-INS-21](installation/US-INS-21-trace-request.md)                 | Trace a reported request in service logs                 | Operator |
+| [US-INS-22](installation/US-INS-22-api-budgets.md)                   | Configure API request limits and interpret refusals      | Operator |
+| [US-INS-23](installation/US-INS-23-roll-back-release.md)             | Roll back a supported release                            | Operator |
+| [US-INS-24](installation/US-INS-24-recover-bootstrap.md)             | Replace a lost setup link or cancel its waiting approval | Operator |
 
 ## Navigation
 

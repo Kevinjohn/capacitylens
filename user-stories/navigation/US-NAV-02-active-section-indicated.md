@@ -44,4 +44,4 @@ flowchart TD
   help --> semantics["Help NavLink targets /help, so Diagnostics has visual active state without Help aria-current"]
 ```
 
-**Code references:** [AppSidebar.tsx:36](../../apps/frontend/src/components/AppSidebar.tsx#L36) · [AppSidebar.tsx:156](../../apps/frontend/src/components/AppSidebar.tsx#L156) · [AppSidebar.tsx:189](../../apps/frontend/src/components/AppSidebar.tsx#L189) · [sidebar.tsx:521](../../apps/frontend/src/components/ui/sidebar.tsx#L521)
+**Code references:** [AppSidebar.tsx:36](../../apps/frontend/src/components/AppSidebar.tsx#L36) · [AppSidebar.tsx:156](../../apps/frontend/src/components/AppSidebar.tsx#L156) · [AppSidebar.tsx:188](../../apps/frontend/src/components/AppSidebar.tsx#L188) · [sidebar.tsx:521](../../apps/frontend/src/components/ui/sidebar.tsx#L521)

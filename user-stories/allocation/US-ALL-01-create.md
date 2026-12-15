@@ -27,7 +27,7 @@ As an Editor, I want to book an activity onto a resource for a date range so tha
 | Note                | Text input        | Optional, up to 1,000 characters. Starts blank.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Ignore working days | Checkbox          | Unchecked by default; hidden for external resources; never bypasses time off                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-- If you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**.
+- In Hours mode or for an external resource, if you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**. Days and Blocks use **Days over** with a derived end-date hint instead of an **End** field.
 - Save checks the fields and requires the start to be available and on an effective working day. A row + seed can fail this check. Some start or fixed-assignee errors appear in the form alert without marking a control. A successful single save creates the allocation and closes the form after an accepted receipt. A provisional bar can appear while the request is pending.
 - A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** in the form and keeps the editor open.
 
@@ -36,6 +36,11 @@ As an Editor, I want to book an activity onto a resource for a date range so tha
 ```mermaid
 flowchart TD
   Entry["Open New allocation from row + or an eligible lane gesture"] --> Form["Enter an activity, dates and booking details"]
+  Form -->|Hours or external: move Start past End| Align["End moves to the new Start date"]
+  Align --> Form
+  Form -->|Hours or external: move End| Form
+  Form -->|Days or Blocks| Counted["Set Days over; review the derived end-date hint"]
+  Counted --> Form
   Form -->|Cancel| Closed["Discard the unsent draft"]
   Form -->|Save| Valid{"Fields and first placement pass?"}
   Valid -->|no| Field["Read the form error, correct the draft and retry"]
@@ -53,9 +58,15 @@ flowchart TD
 flowchart TD
   Row["ResourceActions Work-mode row +"] --> Seed["SchedulerDialog seeds AllocationDialog"]
   Draw["openDrawDialog receives Work-mode lane gesture"] -->|accepted start| Seed
-  Draw -->|blocked| Closed["No dialog"]
-  Seed -->|Cancel before dispatch| Closed
-  Seed --> Check["createAllocationIntents parses draft and checks first placement"]
+  Seed --> Form["AllocationDialog shows the seeded draft"]
+  Form -->|Hours or external: edit Start past End| Align["DateRangeFields and createDateRangeStartChange advance End to Start"]
+  Align --> Form
+  Form -->|Hours or external: edit End| Form
+  Form -->|Days or Blocks: edit span| Counted["CountedSpanFields updates Days over and its derived end hint"]
+  Counted --> Form
+  Form -->|Cancel| Cancelled["Close without dispatch"]
+  Form -->|Save| Check["createAllocationIntents parses draft and checks first placement"]
+  Draw -->|blocked| NoDialog["No dialog"]
   Check -->|invalid| Field["Field or form-level error; keep draft"]
   Check -->|repeat selected| Repeat["addRepeatedAllocation follows the repeat write flow"]
   Check -->|single allocation| Prepare["addAllocation checks local read-only access"]
@@ -78,6 +89,8 @@ flowchart TD
 - [SchedulerGridRow.tsx](../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 - [SchedulerGrid.tsx](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L91)
+- [DateRangeFields and AllocationSpanRow](../../apps/frontend/src/components/scheduler/AllocationDialogFieldLayout.tsx#L21)
+- [createDateRangeStartChange](../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L124)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L161)
 - [allocationSubmit.ts](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L268)
