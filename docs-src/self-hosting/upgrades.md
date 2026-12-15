@@ -47,9 +47,7 @@ cd /opt/capacitylens
 sudo git fetch --tags
 sudo git checkout vX.Y.Z
 sudo pnpm install --frozen-lockfile
-sudo env NODE_ENV=production HOST=127.0.0.1 PORT=0 LOG_LEVEL=error \
-  APP_KEY=capacitylens-build-key-0123456789abcdef \
-  APP_URL=https://127.0.0.1 CAPACITYLENS_PUBLIC_URL=https://127.0.0.1 pnpm run build
+sudo pnpm run build
 ```
 
 Run the upgrade from the new build directory as the service user and with the service's

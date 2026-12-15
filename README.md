@@ -115,9 +115,7 @@ For a native Linux install (Node 24, pnpm, systemd and same-machine HTTPS proxy)
 sudo git clone --branch vX.Y.Z --depth 1 https://github.com/Kevinjohn/capacitylens.git /opt/capacitylens
 cd /opt/capacitylens
 sudo pnpm install --frozen-lockfile
-sudo env NODE_ENV=production HOST=127.0.0.1 PORT=0 LOG_LEVEL=error \
-  APP_KEY=capacitylens-build-key-0123456789abcdef \
-  APP_URL=https://127.0.0.1 CAPACITYLENS_PUBLIC_URL=https://127.0.0.1 pnpm run build
+sudo pnpm run build
 ```
 
 Then configure `.env`, run `node ace.js app:upgrade`, start the systemd service behind HTTPS, and

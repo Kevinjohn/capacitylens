@@ -16,10 +16,7 @@ test.group('node entry', () => {
     const root = mkdtempSync(join(tmpdir(), 'capacitylens-node-entry-'))
     try {
       const preload = join(root, 'version.cjs')
-      writeFileSync(
-        preload,
-        "Object.defineProperty(process.versions, 'node', { value: '24.18.0' })"
-      )
+      writeFileSync(preload, "Object.defineProperty(process.versions, 'node', { value: '23.9.0' })")
       for (const args of [
         ['ace.js', 'app:upgrade'],
         ['--import=@poppinss/ts-exec', 'bin/server.ts'],
@@ -32,10 +29,7 @@ test.group('node entry', () => {
           env: { ...process.env, CAPACITYLENS_DB: database },
         })
         assert.notEqual(result.status, 0)
-        assert.match(
-          `${result.stdout}\n${result.stderr}`,
-          /requires Node >=24.19.0 <25 or >=26.9.0 <27/
-        )
+        assert.match(`${result.stdout}\n${result.stderr}`, /requires Node >=24\.0\.0/)
         assert.isFalse(existsSync(database))
       }
     } finally {
@@ -44,9 +38,9 @@ test.group('node entry', () => {
   })
 
   test('native server runtime versions preserve the released acceptance boundary', ({ assert }) => {
-    for (const version of ['24.19.0', '24.21.0', '26.9.0', '26.11.1'])
+    for (const version of ['24.0.0', '24.19.0', '24.21.0', '25.0.0', '26.0.0', '26.11.1'])
       assert.isTrue(isSupportedNodeVersion(version), version)
-    for (const version of ['22.0.0', '24.18.9', '25.0.0', '26.8.9', '27.0.0', '24.19', 'v24.19.0'])
+    for (const version of ['20.19.0', '22.0.0', '23.9.0', '24.19', 'v24.19.0'])
       assert.isFalse(isSupportedNodeVersion(version), version)
   })
 

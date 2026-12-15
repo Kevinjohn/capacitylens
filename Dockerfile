@@ -25,8 +25,7 @@ ARG VITE_CAPACITYLENS_FEEDBACK_MAILTO=""
 ENV VITE_CAPACITYLENS_BUILD_SHA=${VITE_CAPACITYLENS_BUILD_SHA}
 ENV VITE_CAPACITYLENS_FEEDBACK_MAILTO=${VITE_CAPACITYLENS_FEEDBACK_MAILTO}
 # The build compiles the shared domain package, Vite SPA (synced into backend public/) and AdonisJS server.
-RUN NODE_ENV=production HOST=127.0.0.1 PORT=0 LOG_LEVEL=error APP_KEY=capacitylens-build-key-0123456789abcdef \
-    APP_URL=https://127.0.0.1 CAPACITYLENS_PUBLIC_URL=https://127.0.0.1 pnpm run build
+RUN NODE_ENV=production pnpm run build
 
 # Deployment runs in this disposable build stage, preserving the pinned release-asset packages.
 FROM build AS server-deploy

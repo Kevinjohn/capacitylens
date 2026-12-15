@@ -38,6 +38,10 @@ const IMPORTER = (filePath: string) => {
 const start = new Ignitor(APP_ROOT, { importer: IMPORTER })
   .tap((app) => {
     app.booting(async () => {
+      if (app.getMode() === 'warmup') {
+        const { enableWarmupMode } = await import('#start/warmup_mode')
+        enableWarmupMode()
+      }
       await import('#start/env')
     })
     app.listen('SIGTERM', () => app.terminate())
