@@ -57,6 +57,8 @@ function toAllocationCreate(row: Allocation, id = row.id): PlanningIntent {
       note: row.note,
       task: row.task,
       ignoreWorkingDays: row.ignoreWorkingDays,
+      // Keeps a restored occurrence in its repeat series.
+      ...(row.seriesId !== null ? { seriesId: row.seriesId } : {}),
     },
   }
 }

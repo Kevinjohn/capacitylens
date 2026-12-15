@@ -66,6 +66,30 @@ test.group('independent typed planning operations', (group) => {
     await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
   })
 
+  test('recreates a deleted occurrence in its repeat series', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const data = await readState(companyId, true)
+    const { cookie } = await loginAsMember()
+    const restored = { ...newAllocation(data), seriesId: 'series-restored' }
+    const committed = await signedInAs<ApiRequest>(
+      client.visit('api.planning_mutations.store', { companyId }),
+      cookie
+    )
+      .json(mutationInput(0, { operation: 'allocation.create', allocation: restored }))
+      .send()
+
+    committed.assertStatus(200)
+    const saved = await readState(companyId, true)
+    assert.equal(
+      saved.allocations.find((row) => row.id === restored.id)?.seriesId,
+      'series-restored'
+    )
+  })
+
   test('creates repeated time off from a pattern and mints the later occurrence ids on the server', async ({
     client,
     assert,

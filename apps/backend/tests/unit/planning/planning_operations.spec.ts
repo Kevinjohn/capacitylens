@@ -49,6 +49,8 @@ test.group('planning operation contracts', () => {
         endDate: '2026-10-23',
         hoursPerDay: 7.5,
         status: 'confirmed',
+        // Kept: undo recreates a deleted occurrence in its repeat series.
+        seriesId: uuid,
       },
     })
   })

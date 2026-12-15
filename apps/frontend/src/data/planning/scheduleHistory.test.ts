@@ -152,6 +152,25 @@ describe('scheduleHistory helpers', () => {
     })
   })
 
+  it('restores a deleted repeat occurrence into its series on undo', () => {
+    const occurrence = makeAllocation({
+      id: '0b9f3a52-6c1e-4a8e-9a43-0d6c2f1e7b10',
+      seriesId: 'series-1',
+    })
+    const built = buildScheduleHistoryEntry(
+      { operation: 'allocation.deleteGroup', ids: [occurrence.id] },
+      { ...makeCanonicalData(), allocations: [occurrence] },
+      makeCanonicalData(),
+      {
+        ...makeReceipt('m-series', 2),
+        changes: { upserts: [], removed: [{ entity: 'allocations', id: occurrence.id }] },
+      }
+    )
+    const undo = built?.entry.undo[0]?.intent
+    expect(undo?.operation).toBe('allocation.create')
+    if (undo?.operation === 'allocation.create') expect(undo.allocation.seriesId).toBe('series-1')
+  })
+
   it('caps the undo stack at MAX_SCHEDULE_HISTORY, remaps legacy IDs, and clears redo on a new edit', () => {
     const history = createScheduleHistory()
     for (let index = 1; index <= MAX_SCHEDULE_HISTORY + 3; index += 1) {
