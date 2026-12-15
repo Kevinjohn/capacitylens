@@ -11,6 +11,7 @@
 |
 */
 
+const { randomBytes } = await import('node:crypto')
 const { assertSupportedNodeVersion } = await import('#bin/node_version')
 assertSupportedNodeVersion()
 const { failUnsettledStart } = await import('#bin/unsettled_start')
@@ -38,6 +39,16 @@ const IMPORTER = (filePath: string) => {
 const start = new Ignitor(APP_ROOT, { importer: IMPORTER })
   .tap((app) => {
     app.booting(async () => {
+      // Codegen warms up the router to emit static route types and never starts the server.
+      if (app.getMode() === 'warmup') {
+        process.env.NODE_ENV ||= 'development'
+        process.env.HOST ||= '127.0.0.1'
+        process.env.PORT ||= '0'
+        process.env.LOG_LEVEL ||= 'silent'
+        process.env.APP_KEY ||= randomBytes(24).toString('base64url')
+        process.env.APP_URL ||=
+          process.env.NODE_ENV === 'production' ? 'https://127.0.0.1' : 'http://127.0.0.1'
+      }
       await import('#start/env')
     })
     app.listen('SIGTERM', () => app.terminate())

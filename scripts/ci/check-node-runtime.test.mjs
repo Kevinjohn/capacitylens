@@ -8,11 +8,11 @@ import {
 } from '../../apps/backend/bin/node_version.ts'
 
 test('runtime boundaries reject unsupported versions before application startup', () => {
-  for (const version of ['23.9.0', '24.18.9', '25.0.0', '26.8.9', '27.0.0', 'invalid']) {
+  for (const version of ['20.19.0', '22.14.0', '23.9.0', 'invalid']) {
     assert.equal(isSupportedNodeVersion(version), false, version)
     assert.throws(() => assertSupportedNodeVersion(version), /CapacityLens requires Node/)
   }
-  for (const version of ['24.19.0', '24.21.0', '26.9.0', '26.10.0']) {
+  for (const version of ['24.0.0', '24.19.0', '24.21.0', '25.0.0', '26.0.0', '26.10.0']) {
     assert.equal(isSupportedNodeVersion(version), true, version)
     assert.doesNotThrow(() => assertSupportedNodeVersion(version))
   }
@@ -62,4 +62,17 @@ test('the backend test entry refuses an unsupported runtime before booting the a
   assert.equal(result.status, 1)
   assert.match(result.stderr, /CapacityLens requires Node .*found Node 23\.9\.0/)
   assert.doesNotMatch(result.stdout + result.stderr, /booting application/)
+})
+
+test('codegen succeeds without runtime environment secrets', () => {
+  const result = spawnSync(process.execPath, ['ace.js', 'codegen'], {
+    cwd: fileURLToPath(new URL('../../apps/backend/', import.meta.url)),
+    env: {
+      PATH: process.env.PATH ?? '',
+      HOME: process.env.HOME ?? '',
+    },
+    encoding: 'utf8',
+    timeout: 120_000,
+  })
+  assert.equal(result.status, 0, result.stdout + result.stderr)
 })

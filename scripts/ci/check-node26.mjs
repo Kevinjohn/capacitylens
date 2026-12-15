@@ -49,7 +49,7 @@ function main() {
       throw new Error(`Expected pinned pnpm ${pinnedPnpm}; found ${pnpmVersion}.`)
     const version = process.versions.node
     if (!version.startsWith('26.') || !isSupportedNodeVersion(version)) {
-      throw new Error(`check:node26 requires selected Node >=26.9.0 <27; found ${process.version}.`)
+      throw new Error(`check:node26 requires selected Node >=26.0.0 <27; found ${process.version}.`)
     }
 
     run('browser storage regression', 'pnpm', [
@@ -73,12 +73,6 @@ function main() {
     run('production build', 'pnpm', ['run', 'build'], {
       ...process.env,
       NODE_ENV: 'production',
-      CAPACITYLENS_PUBLIC_URL: 'https://127.0.0.1',
-      HOST: '127.0.0.1',
-      PORT: '0',
-      LOG_LEVEL: 'error',
-      APP_KEY: 'capacitylens-build-key-0123456789abcdef',
-      APP_URL: 'http://127.0.0.1',
     })
     passed = true
   } finally {

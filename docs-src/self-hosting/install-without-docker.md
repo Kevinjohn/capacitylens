@@ -34,21 +34,17 @@ sudo useradd --system --home /var/lib/capacitylens --shell /usr/sbin/nologin cap
 sudo install -d -o capacitylens -g capacitylens -m 0700 /var/lib/capacitylens /var/lib/capacitylens/backups
 ```
 
-Install Node 24.19.0 or a later 24.x release on the host and verify it with `node --version`.
+Install Node 24 or later on the host and verify it with `node --version`.
 
 ### 2. Clone, install and build {#clone-install-and-build}
 
-Clone the repository at the release tag, install the locked dependencies and build. The build starts
-the production configuration, which needs an HTTPS origin and an application key; these values are
-used only while building and are not the runtime settings.
+Clone the repository at the release tag, install the locked dependencies and build:
 
 ```bash
 sudo git clone --branch vX.Y.Z --depth 1 https://github.com/Kevinjohn/capacitylens.git /opt/capacitylens
 cd /opt/capacitylens
 sudo pnpm install --frozen-lockfile
-sudo env NODE_ENV=production HOST=127.0.0.1 PORT=0 LOG_LEVEL=error \
-  APP_KEY=capacitylens-build-key-0123456789abcdef \
-  APP_URL=https://127.0.0.1 CAPACITYLENS_PUBLIC_URL=https://127.0.0.1 pnpm run build
+sudo pnpm run build
 ```
 
 The server runs from `/opt/capacitylens/apps/backend/build`, which serves the web app and the API.
