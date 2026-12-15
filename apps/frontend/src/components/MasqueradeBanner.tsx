@@ -1,45 +1,69 @@
-import { useEffect } from 'react'
-import type { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
 import type { buildMasqueradeBannerContent } from './masqueradeBannerContent'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
 import { m } from '@/i18n'
-import {
-  endMasquerade,
-  reconcileMasqueradeStatus,
-  retryMasqueradeProjection,
-} from '@/auth/companyTransition'
+import { endMasquerade, reconcileMasqueradeStatus } from '@/auth/companyTransition'
 
 const masqueradeButtonClassName =
   'border-white/70 bg-transparent text-white hover:bg-white/15 hover:text-white'
 
-/** Names the member being viewed, its expiry, and the controls to retry or end the view. */
+const EXPIRY_RETRY_BASE_MS = 5_000
+const EXPIRY_RETRY_MAX_MS = 30_000
+
+/** Names the member being viewed, its expiry, and the control to end the view. */
 export function MasqueradeBanner({
   banner,
-  navigate,
 }: {
   banner: Exclude<ReturnType<typeof buildMasqueradeBannerContent>, null>
-  navigate: ReturnType<typeof useNavigate>
 }) {
+  const [ending, setEnding] = useState(false)
+
   useEffect(() => {
     const deadline = banner.deadline
     if (!deadline) return
+    let cancelled = false
     let timer: number | undefined
+    let retryDelayMs = EXPIRY_RETRY_BASE_MS
+
+    const scheduleRetry = () => {
+      if (cancelled) return
+      const delay = retryDelayMs
+      retryDelayMs = Math.min(retryDelayMs * 2, EXPIRY_RETRY_MAX_MS)
+      timer = window.setTimeout(checkDeadline, delay)
+    }
+
     const checkDeadline = () => {
+      if (cancelled) return
       const remaining = Date.parse(deadline) - Date.now()
       if (remaining > 0) {
         timer = window.setTimeout(checkDeadline, Math.min(remaining, 2_147_483_647))
         return
       }
-      void reconcileMasqueradeStatus().catch((error) => {
-        console.warn('Masquerade expiry status could not be refreshed', error)
-      })
+      void reconcileMasqueradeStatus()
+        .then(() => {
+          // If the banner is still mounted with the same past deadline (for example when the
+          // browser clock is slightly ahead of the server), keep polling with bounded backoff.
+          scheduleRetry()
+        })
+        .catch((error) => {
+          console.warn('Masquerade expiry status could not be refreshed', error)
+          scheduleRetry()
+        })
     }
     checkDeadline()
     return () => {
+      cancelled = true
       if (timer !== undefined) window.clearTimeout(timer)
     }
   }, [banner.deadline])
+
+  const handleEnd = async () => {
+    if (ending) return
+    setEnding(true)
+    const ended = await endMasquerade('explicit')
+    if (!ended) setEnding(false)
+  }
 
   return (
     <Alert
@@ -60,28 +84,15 @@ export function MasqueradeBanner({
             </span>
           )}
         </span>
-        {banner.showControls && (
-          <span className="flex gap-2">
-            {banner.showRetryProjection && (
-              <Button
-                size="sm"
-                variant="outline"
-                className={masqueradeButtonClassName}
-                onClick={() => void retryMasqueradeProjection()}
-              >
-                {m.app_masquerade_retry()}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="outline"
-              className={masqueradeButtonClassName}
-              onClick={() => void endMasquerade('explicit', (to) => void navigate(to))}
-            >
-              {banner.endLabel}
-            </Button>
-          </span>
-        )}
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={ending}
+          className={masqueradeButtonClassName}
+          onClick={() => void handleEnd()}
+        >
+          {banner.endLabel}
+        </Button>
       </AlertDescription>
     </Alert>
   )

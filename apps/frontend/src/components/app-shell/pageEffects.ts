@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { matchPath } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
+import { isMasqueradeReloading } from '@/auth/masqueradeModelInstance'
 import { syncLocaleFromCompany } from '@/i18n'
 import { APP_ROUTES } from '@/lib/navLinks'
 import { useStore } from '@/store/useStore'
@@ -46,6 +47,7 @@ export function useDocumentTitle(input: DocumentTitleInput) {
 export function useBeforeUnloadWarning(dirtyForm: boolean) {
   useEffect(() => {
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (isMasqueradeReloading()) return
       if (!dirtyForm && useStore.getState().planning.phase.kind !== 'writing') return
       event.preventDefault()
       event.returnValue = ''

@@ -1,6 +1,6 @@
 import { requireCreated } from '@/test/requireCreated'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { startMasquerade } from '@/auth/companyTransition'
 import userEvent from '@testing-library/user-event'
 
@@ -129,13 +129,8 @@ describe('MembersSection — admin affordances', () => {
     await user.click(within(dialog).getByRole('button', { name: 'View as member' }))
     expect(companyTransitionMocks.startMasquerade).toHaveBeenCalledWith(
       DEFAULT_COMPANY_ID,
-      'theeditor',
-      expect.any(Function)
+      'theeditor'
     )
-    // The callback is the router's: starting from Team & access lands on the schedule.
-    const navigate = companyTransitionMocks.startMasquerade.mock.calls[0]?.[2]
-    act(() => navigate?.('/'))
-    expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/$/)
   })
   it('names the member and waits for confirmation before suspending', async () => {
     const user = userEvent.setup()
@@ -251,8 +246,9 @@ describe('MembersSection — owner affordances', () => {
     await openInviteDialog()
 
     fireEvent.keyDown(screen.getByTestId('invite-role'), { key: 'ArrowDown' })
+    expect(screen.getByRole('option', { name: 'Admin' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Owner' })).not.toBeInTheDocument()
-    await user.keyboard('{Escape}')
+    fireEvent.keyDown(screen.getByTestId('invite-role'), { key: 'Escape' })
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'Invite someone' })).getByRole('button', {
         name: 'Cancel',

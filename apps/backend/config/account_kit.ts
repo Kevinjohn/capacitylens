@@ -16,6 +16,7 @@ import {
 } from '@capacitylens/shared/domain/password'
 import { SESSION_ABSOLUTE_EXPIRY, SESSION_IDLE_EXPIRY } from '#config/session'
 import capacitylens from '#config/capacitylens'
+import logger from '@adonisjs/core/services/logger'
 
 // Each link carries its token as `#token=…`, which browsers never send to the server.
 const urls = createActionUrls({
@@ -43,12 +44,28 @@ function whenMailConfigured<Args extends unknown[]>(
   }
 }
 
+// Resolved when the callback runs, through the binding the callbacks provider registers.
+const invitationLinkCapture = () => app.container.make('capacitylens.invitation_link_capture')
+
 // Without a mail host every account email is skipped, so nothing is queued for `localhost:25`.
-// Each call checks again: tests set `CAPACITYLENS_MAIL_HOST` at runtime.
+// Each call checks again: tests set `CAPACITYLENS_MAIL_HOST` at runtime. Invitations hand the
+// one-time acceptance URL back to the active request capture slot when mail is unconfigured.
 const notify: NotificationCallbacks = {
   passwordResetProvision: whenMailConfigured(mailNotifications.passwordResetProvision),
   accountActivationProvision: whenMailConfigured(mailNotifications.accountActivationProvision),
-  invitationProvision: whenMailConfigured(mailNotifications.invitationProvision),
+  invitationProvision: async (invitation, url) => {
+    if (capacitylens.mailConfigured) {
+      await mailNotifications.invitationProvision(invitation, url)
+      return
+    }
+    const linkCapture = await invitationLinkCapture()
+    if (!linkCapture.record(url)) {
+      logger.warn(
+        { code: 'INVITATION_LINK_CAPTURE_MISSED' },
+        'Invitation link generated without an active request capture slot'
+      )
+    }
+  },
   emailChangeProvision: whenMailConfigured(mailNotifications.emailChangeProvision),
   emailChanged: whenMailConfigured(mailNotifications.emailChanged),
   passwordResetCompleted: whenMailConfigured(mailNotifications.passwordResetCompleted),

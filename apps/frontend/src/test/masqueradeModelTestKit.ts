@@ -1,12 +1,12 @@
 import { setMasqueradeToken } from '@/api/masqueradeToken'
 import { vi } from 'vitest'
-import type { MasqueradeState, MasqueradeStatus } from '@/auth/masqueradeApi'
 import { useStore } from '@/store/useStore'
+import type { MasqueradeState, MasqueradeStatus } from '@/auth/masqueradeApi'
 import { MasqueradeModel } from '@/auth/masqueradeModel'
 import type { MasqueradeModelDependencies } from '@/auth/masqueradeModel'
-import { masqueradeGrantFor } from '@/test/permissionGrants'
+import { masqueradeGrantFor } from './permissionGrants'
 
-export const state: MasqueradeState & { masqueradeToken: string } = {
+export const state: MasqueradeState = {
   companyId: 'a-studio',
   targetUserId: 'u-viewer',
   targetName: 'Selina Kyle',
@@ -14,26 +14,27 @@ export const state: MasqueradeState & { masqueradeToken: string } = {
   ...masqueradeGrantFor('viewer'),
   startedAt: '2026-09-01T10:00:00.000Z',
   expiresAt: '2026-09-01T10:15:00.000Z',
-  token: 'token-1',
-  masqueradeToken: 'token-1',
+  token: 'server-mode-token',
 }
-export const inactiveStatus = { active: false as const, masqueradeToken: 'idle-context' }
+
+export const inactiveStatus: MasqueradeStatus = {
+  active: false,
+  masqueradeToken: 'idle-context-token',
+}
 
 export function createHarness(overrides: Partial<MasqueradeModelDependencies> = {}) {
-  const resume = vi.fn()
   const dependencies: MasqueradeModelDependencies = {
-    suspend: vi.fn(() => resume),
-    reproject: vi.fn(async () => true),
     switchCompany: vi.fn(async () => ({ kind: 'reloaded' as const })),
     readBootstrapCompany: vi.fn(async () => 'Wayne Enterprises'),
     api: {
-      status: vi.fn(async (): Promise<MasqueradeStatus> => inactiveStatus),
+      status: vi.fn(async () => inactiveStatus),
       start: vi.fn(async () => state),
       end: vi.fn(async () => {}),
     },
     readState: () => useStore.getState(),
     setMasqueradeToken,
+    reloadTo: vi.fn(),
     ...overrides,
   }
-  return { model: new MasqueradeModel(dependencies), dependencies, resume }
+  return { model: new MasqueradeModel(dependencies), dependencies }
 }

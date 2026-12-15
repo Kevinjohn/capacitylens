@@ -58,10 +58,11 @@ SQL audit records remain active for every installation; no setting disables them
 
 Set all of `CAPACITYLENS_MAIL_HOST`, `CAPACITYLENS_MAIL_PORT`, `CAPACITYLENS_MAIL_USER`,
 `CAPACITYLENS_MAIL_PASSWORD` and `CAPACITYLENS_MAIL_FROM` to enable SMTP. Port 465 uses implicit
-TLS; other ports use STARTTLS with certificate verification. Mail is required for normal use:
-invitations, address confirmation and password resets are emailed. Without a host, sending an
-invitation and open sign-up are refused, and no account notice is sent, such as the one after a
-password change, password reset or account deletion.
+TLS; other ports use STARTTLS with certificate verification. Mail is recommended for normal use:
+invitations, address confirmation and password resets are emailed when configured. Without a host,
+open sign-up and password resets are refused and no account notice is sent (such as after a password
+change, password reset or account deletion), while creating or resending an invitation displays a
+single-use copyable link in **Team & access** so an Owner or Admin can share it privately.
 
 ## Backups
 

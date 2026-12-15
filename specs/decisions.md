@@ -241,17 +241,22 @@ and the tests, not here.
   fails, the person's next session check makes it. An admitted person still without a membership
   (operator-granted evidence, an operator approval, or an approver deleted before the retry) joins
   explicitly, with the invited role or Viewer, never Owner. A suspended member cannot rejoin this way, and approval never restores them; only an Owner or Admin restores them. A new identity always needs a fresh approval.
-- Product invitations are emailed, with a seven-day lifetime. The product keeps the acceptance
-  link out of the interface. The operator's first-identity bootstrap prints its setup link on
-  the server. Accepting creates a new identity and refuses an
-  already-registered address; identities are never merged by email. When an existing limited
-  account needs approval and no Owner or Admin can give it, the operator approves it. An invitation never proposes or creates
-  a Resource; link the member to a Resource after they join.
+- Product invitations have a seven-day lifetime. When SMTP is configured, CapacityLens emails the
+  acceptance link and keeps it out of the interface. When SMTP is not configured, creating or
+  resending an invitation returns the single-use acceptance link once in the interface so an Owner
+  or Admin can copy and share it privately; the server still stores only the token digest and never
+  returns the link on subsequent reads. Manual delivery relies on the Owner or Admin delivering the
+  link to the intended recipient rather than proving mailbox ownership. The operator's
+  first-identity bootstrap prints its setup link on the server. Accepting creates a new identity and
+  refuses an already-registered address; identities are never merged by email. When an existing
+  limited account needs approval and no Owner or Admin can give it, the operator approves it. An
+  invitation never proposes or creates a Resource; link the member to a Resource after they join.
 - A company invitation carries its company id. It creates the invited membership with its audit
   entry and planning revision in one transaction, and deleting an account removes its memberships. An invitation without a company,
   such as the operator's, creates no membership.
-- Invitations, address confirmation and password resets need configured mail delivery. Without
-  it they are refused with an explanation rather than falling back to a copyable link.
+- Address confirmation and password resets need configured mail delivery and are refused without it.
+  Invitations use configured SMTP when available and fall back to a one-time copyable link in the
+  interface when SMTP is unconfigured.
 - Sessions end after 14 days without use, and 90 days after sign-in however active they are.
   The 90-day cap keeps sign-in rare for agency staff who schedule every week while still forcing
   re-authentication, even on a device that stays in continuous use.
