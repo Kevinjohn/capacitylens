@@ -9,7 +9,7 @@ router
   .group(() => {
     router
       .group(() => {
-        router.post('/preview', [controllers.ImportPreviews, 'store'])
+        router.post('/preview', [controllers.Imports, 'preview']).as('import_previews.store')
         router.post('/', [controllers.Imports, 'store'])
       })
       .prefix('/import')

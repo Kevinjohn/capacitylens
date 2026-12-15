@@ -1,16 +1,18 @@
 import { test, expect } from './dbFixtures'
 import type { Page } from '@playwright/test'
 import { openApp } from './browserTestKit'
-import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
-import { seedForCurrentWeek } from '@capacitylens/shared/data/seed'
+import type { CompanyExport } from '@capacitylens/shared/data/companyExport'
 
 const COMPANY_ID = 'a-studio'
 
-function restoredDocument() {
-  const document = buildCompanyExport(seedForCurrentWeek(), {
-    companyId: COMPANY_ID,
-    completeness: 'full',
-  })
+async function fetchFullExport(page: Page): Promise<CompanyExport> {
+  const response = await page.request.get(`/api/v1/companies/${COMPANY_ID}/export`)
+  expect(response.status()).toBe(200)
+  return (await response.json()) as CompanyExport
+}
+
+async function restoredDocument(page: Page): Promise<CompanyExport> {
+  const document = await fetchFullExport(page)
   const person = document.data.resources.find((row) => row.name === 'Bruce Wayne')
   if (!person) throw new Error('The seeded person fixture is missing.')
   person.name = 'Terry McGinnis'
@@ -39,7 +41,7 @@ test.describe('Beta company transfer through the server', () => {
     { tag: '@engine' },
     async ({ page }) => {
       await openApp(page)
-      await importFile(page, serializeCompanyExport(restoredDocument()))
+      await importFile(page, JSON.stringify(await restoredDocument(page), null, 2))
       // One dialog shows the preview and what replacement means before any password is asked.
       const dialog = page.getByRole('dialog', { name: 'Import data?' })
       await expect(dialog.getByRole('button', { name: 'Replace data' })).toBeVisible()
@@ -58,7 +60,7 @@ test.describe('Beta company transfer through the server', () => {
     { tag: '@engine' },
     async ({ page }) => {
       await openApp(page)
-      await importFile(page, serializeCompanyExport(restoredDocument()))
+      await importFile(page, JSON.stringify(await restoredDocument(page), null, 2))
       await page.getByRole('button', { name: 'Replace data' }).click()
       await page.getByLabel('Password', { exact: true }).fill('auth-e2e-password-2026')
       await page.getByTestId('password-confirmation-submit').click()
@@ -74,32 +76,29 @@ test.describe('Beta company transfer through the server', () => {
     }
   )
 
-  const refusals: Array<[string, string, RegExp]> = [
-    ['invalid JSON', '{ "format":', /not valid CapacityLens JSON/i],
-    ['unrelated JSON', '{ "hello": "world" }', /beta-native CapacityLens export/i],
+  const refusals: Array<[string, (page: Page) => Promise<string>, RegExp]> = [
+    ['invalid JSON', async () => '{ "format":', /not valid CapacityLens JSON/i],
+    ['unrelated JSON', async () => '{ "hello": "world" }', /beta-native CapacityLens export/i],
     [
       'redacted document',
-      serializeCompanyExport(
-        buildCompanyExport(seedForCurrentWeek(), {
-          companyId: COMPANY_ID,
-          completeness: 'redacted',
-        })
-      ),
+      async (page) =>
+        JSON.stringify({ ...(await fetchFullExport(page)), completeness: 'redacted' }, null, 2),
       /full|redacted/i,
     ],
     [
       'unsupported schema',
-      JSON.stringify({ ...restoredDocument(), schemaVersion: 3 }),
+      async (page) =>
+        JSON.stringify({ ...(await restoredDocument(page)), schemaVersion: 3 }, null, 2),
       /unsupported/i,
     ],
   ]
-  for (const [name, body, message] of refusals) {
+  for (const [name, buildBody, message] of refusals) {
     test(
       `refuses ${name} and preserves the current company`,
       { tag: '@engine' },
       async ({ page }) => {
         await openApp(page)
-        await importFile(page, body)
+        await importFile(page, await buildBody(page))
         if (name !== 'invalid JSON') {
           const preview = page.getByRole('dialog', { name: 'Import data?' })
           await expect(preview.getByRole('alert')).toContainText(message)

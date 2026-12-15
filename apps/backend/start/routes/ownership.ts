@@ -9,10 +9,12 @@ router
   .group(() => {
     router
       .group(() => {
-        router.post('/companies/:companyId/ownership-transfer', [
-          controllers.OwnershipTransfers,
-          'store',
-        ])
+        router
+          .post('/companies/:companyId/ownership-transfer', [
+            controllers.Companies,
+            'transferOwnership',
+          ])
+          .as('ownership_transfers.store')
       })
       .use([
         middleware.auth({ guards: ['web_effective'], access: 'admitted' }),

@@ -12,9 +12,12 @@ router
     router
       .group(() => {
         router.get('/', [controllers.Planning, 'show'])
-        router.get('/archive', [controllers.PlanningArchive, 'show']).use(sensitive())
+        router
+          .get('/archive', [controllers.Planning, 'archive'])
+          .as('planning_archive.show')
+          .use(sensitive())
         router.get('/events', [controllers.PlanningEvents, 'show']).use(sensitive())
-        router.post('/mutations', [controllers.PlanningMutations, 'store'])
+        router.post('/mutations', [controllers.Planning, 'store']).as('planning_mutations.store')
       })
       .prefix('/companies/:companyId/planning')
       .use([

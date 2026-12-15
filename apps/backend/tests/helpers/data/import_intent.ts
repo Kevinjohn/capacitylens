@@ -1,5 +1,5 @@
 import app from '@adonisjs/core/services/app'
-import type { CompanyExport } from '@capacitylens/shared/data/companyExport'
+import type { CompanyExport } from '#services/export/company_export'
 import { CompanyImportService } from '#services/company_import_service'
 
 /** The intent a password confirmation binds to import this document over this revision. */

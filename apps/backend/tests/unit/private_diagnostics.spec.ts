@@ -15,7 +15,7 @@ import AccountDeletionCommittedException from '#exceptions/account_deletion_comm
 import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
 import DiagnosticsUnavailableException from '#exceptions/diagnostics_unavailable_exception'
 import VerificationCommittedException from '#exceptions/verification_committed_exception'
-import VerificationDeliveryFailedException from '#exceptions/verification_delivery_failed_exception'
+import MailUnavailableException from '#exceptions/mail_unavailable_exception'
 test.group('private diagnostics', () => {
   test('error reporting survives a failed diagnostic logger', async ({ assert }) => {
     const ctx = {
@@ -92,7 +92,7 @@ test.group('private diagnostics', () => {
       new CredentialUpdateCommittedException(),
       new DiagnosticsUnavailableException(),
       new VerificationCommittedException(),
-      new VerificationDeliveryFailedException(),
+      new MailUnavailableException(),
     ]) {
       const captured = diagnosticContext()
       await handler.handle(error, captured.context)

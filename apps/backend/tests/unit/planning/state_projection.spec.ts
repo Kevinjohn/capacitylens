@@ -12,7 +12,7 @@ import {
   FIXTURE_PROJECT,
   FIXTURE_RESOURCE,
   FIXTURE_TIME_OFF,
-} from '@capacitylens/shared/data/fixtures'
+} from '#tests/helpers/fixtures'
 
 const data = {
   companies: [FIXTURE_COMPANY],

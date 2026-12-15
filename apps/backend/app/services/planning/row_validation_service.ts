@@ -1,7 +1,7 @@
 import { errors } from '@vinejs/vine'
 import type { AppData, AppDataKey } from '@capacitylens/shared/types/entities'
 import { ENTITY_FIELDS, type FieldSpec } from '@capacitylens/shared/types/entityFields'
-import { findFieldProblem, type RowRuleContext } from '@capacitylens/shared/types/entityFieldRules'
+import { findFieldProblem, type RowRuleContext } from '#services/planning/rules/entity_field_rules'
 
 /** Validates complete stored rows against their table's field specs. */
 export class RowValidationService {

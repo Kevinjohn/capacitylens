@@ -11,7 +11,8 @@ router
       .use(throttle)
       .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
     router
-      .get('/companies/:companyId/export', [controllers.CompanyExport, 'show'])
+      .get('/companies/:companyId/export', [controllers.Companies, 'exportData'])
+      .as('company_export.show')
       .use(heavyThrottle)
       .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
       .use(middleware.companyScope({ planning: true }))

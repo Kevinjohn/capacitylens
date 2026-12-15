@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { seed } from '@capacitylens/shared/data/seed'
+import { seed } from '#services/seed/seed'
 import { changesNothing, listAuditedEntities } from '#services/planning/mutation_changes'
 import type { WrittenRow } from '#services/planning/writer'
 import { writtenRows } from '#tests/helpers/unit/planning_operations'

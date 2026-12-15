@@ -55,9 +55,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/planning').planningArchiveValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_archive_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_archive_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_archive_controller').default['show']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['archive']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['archive']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['archive']>>>
     }
   }
   'api.planning_events.show': {
@@ -81,9 +81,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/planning').planningMutationValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_mutations_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_mutations_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_mutations_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['store']>>>
     }
   }
   'api.first_company_setup.store': {
@@ -94,9 +94,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/first_company_setup').createFirstCompanyValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/first_company_setup_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/first_company_setup_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/first_company_setup_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['store']>>>
     }
   }
   'api.companies.index': {
@@ -120,9 +120,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/import').previewImportValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/import_previews_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/import_previews_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/import_previews_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/imports_controller').default['preview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/imports_controller').default['preview']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/imports_controller').default['preview']>>>
     }
   }
   'api.imports.store': {
@@ -159,9 +159,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/export').showCompanyExportValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/company_export_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/company_export_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/company_export_controller').default['show']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['exportData']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['exportData']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['exportData']>>>
     }
   }
   'api.company_anonymisations.store': {
@@ -172,9 +172,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/anonymisation').anonymiseCompanyValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/company_anonymisations_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/company_anonymisations_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/company_anonymisations_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/anonymisations_controller').default['storeCompany']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/anonymisations_controller').default['storeCompany']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/anonymisations_controller').default['storeCompany']>>>
     }
   }
   'api.resource_anonymisations.store': {
@@ -185,9 +185,9 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { companyId: ParamValue; id: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/anonymisation').anonymiseResourceValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/resource_anonymisations_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/resource_anonymisations_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/resource_anonymisations_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/anonymisations_controller').default['storeResource']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/anonymisations_controller').default['storeResource']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/anonymisations_controller').default['storeResource']>>>
     }
   }
   'api.example_data.store': {
@@ -198,9 +198,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/example_data').createExampleDataValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/example_data_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/example_data_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/example_data_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['seedExampleData']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['seedExampleData']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['seedExampleData']>>>
     }
   }
   'api.getting_started.show': {
@@ -237,9 +237,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/product_orientation').updateProductOrientationValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/product_orientation_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/product_orientation_controller').default['update']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/product_orientation_controller').default['update']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/getting_started_controller').default['updateOrientation']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/getting_started_controller').default['updateOrientation']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/getting_started_controller').default['updateOrientation']>>>
     }
   }
   'api.session.show': {
@@ -263,9 +263,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/new_account').signUpValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/new_account_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_controller').default['store']>>>
     }
   }
   'api.session.store': {
@@ -289,9 +289,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/password_reset_request').requestResetValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/password_reset_requests_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_reset_requests_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_reset_requests_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['store']>>>
     }
   }
   'api.password_resets.show': {
@@ -354,9 +354,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/password_confirmation').confirmPasswordValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/password_confirmations_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_confirmations_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_confirmations_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_controller').default['confirmPassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_controller').default['confirmPassword']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_controller').default['confirmPassword']>>>
     }
   }
   'api.password.update': {
@@ -367,9 +367,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/password').changePasswordValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/password_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_controller').default['update']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_controller').default['update']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_controller').default['updatePassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_controller').default['updatePassword']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_controller').default['updatePassword']>>>
     }
   }
   'api.account.update': {
@@ -406,9 +406,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_verification_requests_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_verification_requests_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_verification_requests_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['store']>>>
     }
   }
   'api.session.destroy': {
@@ -445,9 +445,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/team').showTeamValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/team_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/team_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/team_controller').default['show']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/members_controller').default['showTeam']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/members_controller').default['showTeam']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/members_controller').default['showTeam']>>>
     }
   }
   'api.members.index': {
@@ -497,9 +497,9 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { companyId: ParamValue; userId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/member').changeStatusValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/member_status_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/member_status_controller').default['update']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/member_status_controller').default['update']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/members_controller').default['updateStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/members_controller').default['updateStatus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/members_controller').default['updateStatus']>>>
     }
   }
   'api.member_sessions.destroy': {
@@ -510,9 +510,9 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { companyId: ParamValue; userId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/member').revokeMemberSessionsValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/member_sessions_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/member_sessions_controller').default['destroy']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/member_sessions_controller').default['destroy']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/members_controller').default['destroySessions']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/members_controller').default['destroySessions']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/members_controller').default['destroySessions']>>>
     }
   }
   'api.invitations.store': {
@@ -562,9 +562,9 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { companyId: ParamValue; id: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/invitation').resendInvitationValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitation_deliveries_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitation_deliveries_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitation_deliveries_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['deliver']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['deliver']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['deliver']>>>
     }
   }
   'api.invitation_links.show': {
@@ -575,9 +575,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/invitation').showInvitationLinkValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitation_links_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitation_links_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitation_links_controller').default['show']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['preview']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['preview']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['preview']>>>
     }
   }
   'api.invitation_acceptances.store': {
@@ -588,9 +588,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQuery<InferInput<(typeof import('#validators/invitation').acceptInvitationSignUpValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitation_acceptances_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitation_acceptances_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitation_acceptances_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['accept']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['accept']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['accept']>>>
     }
   }
   'api.admission.show': {
@@ -614,9 +614,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeRequest']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeRequest']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeRequest']>>>
     }
   }
   'api.admission_requests.index': {
@@ -627,9 +627,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: ExtractQueryForGet<InferInput<(typeof import('#validators/admission').admissionQueryValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_requests_controller').default['index']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['indexRequests']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['indexRequests']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['indexRequests']>>>
     }
   }
   'api.admission_decisions.store': {
@@ -640,9 +640,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { userId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/admission').decideAdmissionValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_decisions_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeDecision']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeDecision']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeDecision']>>>
     }
   }
   'api.memberships.store': {
@@ -653,9 +653,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/memberships_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/memberships_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/memberships_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeMembership']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeMembership']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admission_controller').default['storeMembership']>>>
     }
   }
   'api.member_resource_link.update': {
@@ -666,9 +666,9 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { companyId: ParamValue; userId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/member_resource').setLinkValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/member_resource_link_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/member_resource_link_controller').default['update']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/member_resource_link_controller').default['update']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/members_controller').default['updateResourceLink']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/members_controller').default['updateResourceLink']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/members_controller').default['updateResourceLink']>>>
     }
   }
   'api.member_resource_link.destroy': {
@@ -679,9 +679,9 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { companyId: ParamValue; userId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/member_resource').clearLinkValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/member_resource_link_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/member_resource_link_controller').default['destroy']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/member_resource_link_controller').default['destroy']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/members_controller').default['destroyResourceLink']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/members_controller').default['destroyResourceLink']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/members_controller').default['destroyResourceLink']>>>
     }
   }
   'api.masquerade.store': {
@@ -731,9 +731,9 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { companyId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/ownership').transferOwnershipValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/ownership_transfers_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/ownership_transfers_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/ownership_transfers_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['transferOwnership']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['transferOwnership']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['transferOwnership']>>>
     }
   }
   'api.diagnostics.show': {

@@ -1,6 +1,6 @@
 import vine from '@vinejs/vine'
-import { areHalfDaysWithinWorkingDays } from '@capacitylens/shared/domain/resourceWorkingPattern'
-import { getResourceKindRule, holdsFixedValue } from '@capacitylens/shared/domain/resourceKind'
+import { areHalfDaysWithinWorkingDays } from '#services/planning/rules/resource_working_pattern'
+import { getResourceKindRule, holdsFixedValue } from '#services/planning/rules/resource_kind'
 import { normalizeUserText } from '@capacitylens/shared/lib/strings'
 import {
   entityField,

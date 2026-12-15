@@ -7,8 +7,8 @@ import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
 import proofs from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
 import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
-import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
-import PasswordConfirmationsController from '#controllers/password_confirmations_controller'
+import { buildCompanyExport } from '#services/export/company_export'
+import AccountController from '#controllers/account_controller'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { readState } from '#tests/helpers/state_fixture'
 import {
@@ -87,18 +87,18 @@ test.group('package proof adoption boundaries', (group) => {
         }
       }
       const prove = proofs.confirmPassword
-      const controller = PasswordConfirmationsController.prototype.store
+      const controller = AccountController.prototype.confirmPassword
       let reached = 0
       proofs.confirmPassword = async () => {
         throw new Error('Preflight must refuse before package verification.')
       }
-      PasswordConfirmationsController.prototype.store = function (ctx) {
+      AccountController.prototype.confirmPassword = function (ctx) {
         reached++
         return controller.call(this, ctx)
       }
       cleanup(() => {
         proofs.confirmPassword = prove
-        PasswordConfirmationsController.prototype.store = controller
+        AccountController.prototype.confirmPassword = controller
       })
       const response = await issueProof(client, cookie)
       response.assertStatus(403)
@@ -250,9 +250,9 @@ test.group('package proof adoption boundaries', (group) => {
     cleanup,
   }) => {
     const { cookie } = await resetAuthenticatedData(client)
-    const original = PasswordConfirmationsController.prototype.store
+    const original = AccountController.prototype.confirmPassword
     let checked = 0
-    PasswordConfirmationsController.prototype.store = async function (ctx: HttpContext) {
+    AccountController.prototype.confirmPassword = async function (ctx: HttpContext) {
       const currentActor = await app.container.make(CurrentActorService)
       for (const interrupted of [false, true]) {
         let captured: Trx | undefined
@@ -274,7 +274,7 @@ test.group('package proof adoption boundaries', (group) => {
       return original.call(this, ctx)
     }
     cleanup(() => {
-      PasswordConfirmationsController.prototype.store = original
+      AccountController.prototype.confirmPassword = original
     })
     const response = await issueProof(client, cookie)
     response.assertStatus(200)

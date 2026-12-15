@@ -3,7 +3,7 @@ import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { isIsoTimestamp } from '@kevinjohn/adonisjs-lucid-checked-columns'
 import { isWeekdaySet } from '@capacitylens/shared/lib/workingWeek'
 import type { AppDataKey } from '@capacitylens/shared/types/entities'
-import { parseResourceAvatarUrl } from '@capacitylens/shared/domain/resourceAvatarUrl'
+import { parseResourceAvatarUrl } from '#services/planning/rules/resource_avatar_url'
 import {
   ENTITY_FIELDS,
   type FieldSpec,
@@ -16,7 +16,7 @@ import {
   isAcceptedColor,
   isBlankText,
   isSupportedTimeZone,
-} from '@capacitylens/shared/types/entityFieldRules'
+} from '#services/planning/rules/entity_field_rules'
 
 // Vine field builders and intent-matching helpers shared by every planning validator. A request
 // schema takes each entity field from `entityField`, which reads the field's kind and limits from

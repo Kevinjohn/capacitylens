@@ -7,14 +7,15 @@ import {
   type LifecycleAncestryRow,
 } from '@capacitylens/shared/domain/lifecycle'
 import {
-  assertActivityProjectAllowsDependents,
-  assertAllocationRefs,
   assertDateRange,
   assertResourceExists,
-  assertResourceProjectAllowsDependents,
-  assertScopedRefs,
   validateResourceAvailabilityPair,
 } from '@capacitylens/shared/domain/mutations'
+import { assertAllocationRefs, assertScopedRefs } from '#services/planning/assertions/refs'
+import {
+  assertActivityProjectAllowsDependents,
+  assertResourceProjectAllowsDependents,
+} from '#services/planning/assertions/dependents'
 import { assertAllocationPlacement } from '@capacitylens/shared/domain/placement'
 import type { AppData, ScopedEntityKey, Weekday } from '@capacitylens/shared/types/entities'
 import { asRecord } from '#services/planning/writer'

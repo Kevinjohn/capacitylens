@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { seed } from '@capacitylens/shared/data/seed'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import { PermissionContext } from '@/auth/permissionContext'
 import { useStore } from '@/store/useStore'
 import { loadPlanningData, resetStoreWithCompany } from '@/test/fixtures'
-import { companyExport } from '@/test/companyExport'
+import { companyExport, seedTestCompanies } from '@/test/companyExport'
 import { ImportExport } from './ImportExport'
 import { useServerImport } from './import-export/useServerImport'
 import { permissionValue } from '@/test/permissionGrants'
@@ -137,7 +136,7 @@ beforeEach(async () => {
   planningProbe.suspends = 0
   planningProbe.releases = 0
   await resetStoreWithCompany(companyId)
-  loadPlanningData(seed())
+  loadPlanningData(seedTestCompanies())
   sessionStorage.clear()
   window.history.replaceState(null, '', '/settings')
 })
