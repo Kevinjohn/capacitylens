@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
 import type { MasqueradePermissions } from '@kevinjohn/adonisjs-masquerade/types'
 import { managedGuard } from '#services/auth/managed_guard'
@@ -39,6 +40,7 @@ export class MasqueradeAuthorityService {
    * active member who does not rank above the actor.
    */
   async #sharesMasqueradeCompany(actorId: string, targetId: string, request?: HttpContext) {
+    if (!(await admission.isAdmitted(actorId))) return false
     const requested = requestedCompanyId(request)
     const companies = requested
       ? [requested]

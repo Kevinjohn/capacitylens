@@ -102,6 +102,16 @@ export async function fetchCompanySummaries(requestOptions?: {
     const signal = requestOptions?.signal
     const result = await requestApi('api.companies.index', signal ? { signal } : {})
     if (!result.ok) {
+      if (
+        result.failure.status === 403 &&
+        (result.failure.code === 'E_ADMISSION_REQUIRED' ||
+          result.failure.code === 'E_ACCOUNT_KIT_UNVERIFIED_EMAIL')
+      ) {
+        useStore.setState((state) => ({
+          planningAuthLossVersion: state.planningAuthLossVersion + 1,
+        }))
+        return null
+      }
       if (result.failure.status === 409 && isCurrent()) {
         useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
         useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')

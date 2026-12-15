@@ -55,7 +55,7 @@ Overview's columns, and leaves the table as it was.
 
 ![Overview with 12 weeks selected in Load curve mode and tentative work visible](../screenshots/flows/using_overview_2.png)
 
-Choose **8 weeks** or **12 weeks** to add more weeks, and scroll across to reach them. Weeks follow
+Choose **4 weeks** for a narrower view or **12 weeks** to add more weeks, and scroll across to reach them. Weeks follow
 the company's Monday or Sunday start, and each heading shows its dates. The headings stay visible as
 you scroll down through a long roster. The subtitle under the title names the range in use. The
 choice returns to **8 weeks** when you reopen or reload the page.

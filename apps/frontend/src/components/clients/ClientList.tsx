@@ -47,7 +47,7 @@ function ClientItems({ clients, onEdit, onArchive, onViewSchedule }: ClientItems
       )}
       renderLeadingActions={(client) => (
         <Button
-          size="icon"
+          size="icon-sm"
           variant="ghost"
           aria-label={m.list_client_schedule_aria({ name: client.name })}
           title={m.list_client_schedule_aria({ name: client.name })}

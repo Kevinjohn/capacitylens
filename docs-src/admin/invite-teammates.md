@@ -100,7 +100,7 @@ nobody can change the Owner or their own membership:
   [Link a person to a member](/using/resources#link-a-person-to-a-member)
 - **More actions** offers **Suspend**, or **Restore membership** for a suspended member.
 
-You cannot reset another member's password or end their sessions from CapacityLens. A member who
+You cannot reset another member's password from CapacityLens. A member who
 is locked out can select **Forgot password?** when it appears. If the control is unavailable,
 they should contact the installer.
 

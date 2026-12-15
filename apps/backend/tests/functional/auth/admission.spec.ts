@@ -672,15 +672,22 @@ test.group('admission and membership completion', (group) => {
     assert.deepEqual(await emails('cassandra\tcain'), [])
   })
 
-  test('the request list asks for the confirmed address the Team read asks for', async ({
+  test('the request list and decisions ask for the confirmed address the Team read asks for', async ({
     client: api,
   }) => {
     await company()
+    const requesterId = await createIdentity('selina.kyle@wayne.example', { admitted: false })
     const adminId = await createIdentity('diana.prince@wayne.example', { verified: false })
     await MembershipFactory.merge({ scopeId: companyId, userId: adminId, role: 'admin' }).create()
     const admin = await User.findOrFail(adminId)
     await expectStatus(as(admin).get(api.visit('api.team.show', { companyId })), 403)
     await expectStatus(as(admin).get(api.visit('api.admission_requests.index')), 403)
+    await expectStatus(
+      as(admin).post(api.visit('api.admission_decisions.store', { userId: requesterId }), {
+        decision: 'approve',
+      }),
+      403
+    )
   })
 
   test('a caller without admission authority cannot tell which account ids exist', async ({

@@ -32,7 +32,7 @@ Find **Change password**, **Sign out** and **Delete account** under **Security**
 
 The name must contain 1–100 Unicode code points. CapacityLens normalises Unicode and collapses repeated whitespace; it refuses empty names and unsupported characters rather than removing them. Ordinary punctuation and currency or math symbols are allowed.
 
-Your updated name appears in the left menu and across company member lists. When email delivery is
+Your updated name appears across company member lists and when you point at **Account** in the left menu. When email delivery is
 configured, CapacityLens sends a confirmation notice to your email address.
 
 ## Change your password
