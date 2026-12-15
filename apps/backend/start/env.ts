@@ -1,7 +1,9 @@
+import { randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 import { Env } from '@adonisjs/core/env'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import proxyAddr from 'proxy-addr'
+import { isWarmupMode } from '#start/warmup_mode'
 const optional = Env.schema.string.optional()
 const optionalBoolean = Env.schema.boolean.optional()
 // Keep the caller's string contract while rejecting malformed supplied operator values.
@@ -210,6 +212,23 @@ export function assertProductionPosture(options: ProductionPosture) {
   }
   if (options.allowReset) throw new Error('CAPACITYLENS_ALLOW_RESET is forbidden in production')
   if (options.fixedToday) throw new Error('CAPACITYLENS_FIXED_TODAY is forbidden in production')
+}
+
+// Codegen warms up the router to emit static route types and never starts the server.
+if (isWarmupMode()) {
+  const setWarmupDefault = (key: string, value: string) => {
+    const current = process.env[key]
+    if (current === undefined || current === '') process.env[key] = value
+  }
+  setWarmupDefault('NODE_ENV', 'development')
+  setWarmupDefault('HOST', '127.0.0.1')
+  setWarmupDefault('PORT', '0')
+  setWarmupDefault('LOG_LEVEL', 'silent')
+  setWarmupDefault('APP_KEY', randomBytes(24).toString('base64url'))
+  setWarmupDefault(
+    'APP_URL',
+    process.env.NODE_ENV === 'production' ? 'https://127.0.0.1' : 'http://127.0.0.1'
+  )
 }
 
 const env: CapacityLensEnvironment = await Env.create(new URL('../', import.meta.url), envSchema)
