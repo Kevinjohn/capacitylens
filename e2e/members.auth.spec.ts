@@ -90,38 +90,42 @@ async function setupMembersApi(request: APIRequestContext) {
 }
 
 /**
- * Without mail delivery the server refuses to invite, and the dialog says why instead of saving a
- * link. The E2E server has mail configured, so the refusal is the server's own 503 body, stubbed
- * here; the functional tests cover the server gate.
+ * Without mail delivery the server returns a one-time copyable acceptance link in the response so
+ * the manager can copy and share it manually; closing the dialog clears it from view.
+ * The E2E server has mail configured, so the fallback response shape is verified here while the
+ * functional suite exercises the live unconfigured-mail issuance, rotation and acceptance path.
  */
-async function refuseInviteWithoutMail(page: Page): Promise<void> {
+async function showCopyableInviteWithoutMail(page: Page): Promise<void> {
+  const manualEmail = `m-viewer-${STAMP}@capacitylens.dev`
+  const manualUrl = `${new URL(page.url()).origin}/invitation#token=manual-fallback-token`
   await page.route('**/api/v1/invitations', (route) =>
-    route.fulfill({
-      status: 503,
-      json: {
-        errors: [
-          {
-            code: 'E_MAIL_UNAVAILABLE',
-            message: 'Invitations need email delivery. Ask your administrator to configure mail.',
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 201,
+          json: {
+            data: {
+              id: 9999,
+              role: 'viewer',
+              preauthEmail: manualEmail,
+              expiresAt: '2026-10-08T00:00:00.000Z',
+              createdAt: '2026-10-01T00:00:00.000Z',
+              emailed: false,
+              inviteUrl: manualUrl,
+            },
           },
-        ],
-      },
-    })
+        })
+      : route.fallback()
   )
   await page.getByTestId('invite-open').click()
   const dialog = page.getByRole('dialog', { name: 'Invite someone' })
   await selectShadOption(dialog.getByTestId('invite-role'), 'viewer')
-  await dialog.getByTestId('invite-preauth').fill(`m-viewer-${STAMP}@capacitylens.dev`)
+  await dialog.getByTestId('invite-preauth').fill(manualEmail)
   await dialog.getByTestId('invite-submit').click()
-  await expect(dialog).toContainText('Invitations need email delivery')
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  const invitations = page.getByRole('tab', { name: 'Invitations', exact: true })
-  await invitations.click()
-  await expect(invitations).toHaveAttribute('aria-selected', 'true')
-  await expect(invitations).toBeFocused()
-  await expect(page.getByTestId('invites-section')).toBeVisible()
-  await expect(page.getByTestId('invite-row')).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Members', exact: true }).click()
+  const linkDialog = page.getByRole('dialog', { name: 'Copy invitation link' })
+  await expect(linkDialog).toBeVisible()
+  await expect(linkDialog.getByTestId('invite-link-input')).toHaveValue(manualUrl)
+  await linkDialog.getByTestId('invite-link-done').click()
+  await expect(linkDialog).toHaveCount(0)
   await page.unroute('**/api/v1/invitations')
 }
 
@@ -196,7 +200,7 @@ async function manageAdminMembers(
       return members.find((member) => member.userId === editor.userId)?.role
     })
     .toBe('viewer')
-  await refuseInviteWithoutMail(page)
+  await showCopyableInviteWithoutMail(page)
   await editorRow.getByTestId('member-edit').click()
   await selectShadOption(
     page.getByRole('dialog').getByTestId('member-role-select').getByRole('combobox'),

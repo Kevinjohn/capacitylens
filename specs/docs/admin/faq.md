@@ -20,8 +20,10 @@ Yes. Add them in Resources and don't invite them.
 
 ## Can I get an invitation link back?
 
-No. CapacityLens only emails it. If the invitation is still listed under **Invitations** in
-**Team & access**, select **Resend** to email a fresh link. See [check what the invitee sees](/admin/invite-teammates#check-what-the-invitee-sees).
+No. Once emailed or closed, a link cannot be read back. If the invitation is still listed under
+**Invitations** in **Team & access**, select **Resend** to issue a fresh link (emailed when mail
+delivery is configured, or shown once to copy when it is not). See
+[check what the invitee sees](/admin/invite-teammates#check-what-the-invitee-sees).
 
 ## Someone accepted, but they still can't see the schedule
 
@@ -45,5 +47,6 @@ language. **Date format** in Settings changes how dates appear.
 
 ## Do I set up email or sign-in?
 
-No. The installer sets up email delivery, which invitations need. Everyone signs in with a
-password. [Sign-in and access](/sign-in/)
+No. The installer sets up email delivery when you want CapacityLens to email invitations and
+password resets; without email delivery, invitations give you a single-use link to copy and share.
+Everyone signs in with a password. [Sign-in and access](/sign-in/)

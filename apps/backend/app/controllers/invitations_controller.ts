@@ -29,7 +29,18 @@ export default class InvitationsController {
     const body = await request.validateUsing(createInvitationValidator)
     const { email } = body
     const actorId = await this.#invitations.requireInvitationManager(signIn, body.companyId)
-    this.#companyInvitations.requireMailDelivery()
+    if (!this.#companyInvitations.isMailConfigured()) {
+      const view = await this.#invitations.issueWithoutMail(() =>
+        accountKit.invitations.send({ actorId, email, role: body.role, scope: body.companyId })
+      )
+      response.header('Cache-Control', 'no-store')
+      response.header('Referrer-Policy', 'no-referrer')
+      if (view) return response.created(await serialize(view))
+      logger.warn({ code: 'INVITATION_LINK_CAPTURE_FAILED' }, 'Invitation link unavailable')
+      return response.accepted(
+        await serialize({ committed: true, emailed: false, linkUnavailable: true })
+      )
+    }
     try {
       const invitation = await accountKit.invitations.send({
         actorId,

@@ -17,12 +17,22 @@ export default class InvitationDeliveriesController {
     this.#companyInvitations = companyInvitations
   }
 
-  async store({ signIn, request, response, serialize }: HttpContext) {
+  async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const { params } = await request.validateUsing(resendInvitationValidator)
     const { id } = params
     const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
-    // Resending replaces the link, so without mail it would only invalidate a printed one.
-    this.#companyInvitations.requireMailDelivery()
+    if (!this.#companyInvitations.isMailConfigured()) {
+      const view = await this.#invitations.issueWithoutMail(() =>
+        accountKit.invitations.resend({ actorId, invitationId: id })
+      )
+      response.header('Cache-Control', 'no-store')
+      response.header('Referrer-Policy', 'no-referrer')
+      if (view) return serialize(view)
+      logger.warn({ code: 'INVITATION_LINK_CAPTURE_FAILED' }, 'Invitation resend link unavailable')
+      return response.accepted(
+        await serialize({ committed: true, emailed: false, linkUnavailable: true })
+      )
+    }
     try {
       const invitation = await accountKit.invitations.resend({ actorId, invitationId: id })
       return serialize({ ...this.#invitations.buildInvitationView(invitation), emailed: true })

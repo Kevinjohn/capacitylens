@@ -2,7 +2,6 @@ import { inject } from '@adonisjs/core'
 import { SimplePaginator } from '@adonisjs/lucid/database'
 import { ROLES } from '@capacitylens/shared/account/types'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
-import MailUnavailableException from '#exceptions/mail_unavailable_exception'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
 import { MailDeliveryService } from '#services/mail_delivery_service'
 
@@ -48,13 +47,9 @@ export class InvitationService {
     this.#mailDelivery = mailDelivery
   }
 
-  /** Refuses with 503 unless mail is configured: an invitation is only ever delivered by email. */
-  requireMailDelivery() {
-    if (!this.#mailDelivery.isMailConfigured()) {
-      throw new MailUnavailableException(
-        'Invitations need email delivery. Ask your administrator to configure mail.'
-      )
-    }
+  /** Reports whether this installation delivers invitations by email rather than copyable links. */
+  isMailConfigured(): boolean {
+    return this.#mailDelivery.isMailConfigured()
   }
 
   /** Every open invitation of the company: the Kit pages at 100, and a small company's are read in full. */

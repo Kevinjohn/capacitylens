@@ -1,6 +1,6 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Plus } from 'lucide-react'
+import { Check, Copy, Plus } from 'lucide-react'
 import { m } from '@/i18n'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
@@ -15,6 +15,8 @@ import { ListSearchInput, ListSearchNoMatches } from '@/components/common/ListSe
 import { resolvePageRange } from '@/components/common/listPaginationModel'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import type { IssuedInviteLink } from './useMemberInvites'
 import type { InvitationListState } from './useInvitationList'
 import { useShownUntilSettled } from './useShownUntilSettled'
 import { TeamSection } from './TeamSection'
@@ -35,6 +37,8 @@ type InviteMemberPanelProps = {
   inviteDialogOpen: boolean
   closeInviteDialog(): void
   submitInvite(): Promise<void>
+  issuedInviteLink?: IssuedInviteLink | null | undefined
+  clearIssuedInviteLink?: (() => void) | undefined
   /** The open invitations: the page shown, its search and its controls. */
   invitations: InvitationListState
   renderedAt: number
@@ -43,7 +47,7 @@ type InviteMemberPanelProps = {
   roleOptions: { value: Role; label: string }[]
 }
 
-/** Emails an account invitation with a permitted role, and lists the pending ones. */
+/** Issues an account invitation with a permitted role (email or copyable link) and lists pending ones. */
 export function InviteMemberPanel(props: InviteMemberPanelProps) {
   const searchRef = useRef<HTMLInputElement>(null)
   const list = props.invitations
@@ -108,6 +112,13 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
         >
           <InviteForm {...props} />
         </FormDialog>
+      )}
+      {props.issuedInviteLink && props.clearIssuedInviteLink && (
+        <InviteLinkDialog
+          key={props.issuedInviteLink.id}
+          link={props.issuedInviteLink}
+          onClose={props.clearIssuedInviteLink}
+        />
       )}
       {props.feedback}
       <ListResultsStatus>{describeInvitationResults(list)}</ListResultsStatus>
@@ -190,6 +201,69 @@ function InviteForm(
         {errorField === 'invite' || errorField === 'invite-form' ? error : null}
       </FieldError>
     </FieldSet>
+  )
+}
+
+function InviteLinkDialog({ link, onClose }: { link: IssuedInviteLink; onClose(): void }) {
+  const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const copyLink = async () => {
+    setCopyFailed(false)
+    try {
+      await navigator.clipboard.writeText(link.url)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+      setCopyFailed(true)
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }
+  }
+
+  return (
+    <FormDialog
+      title={m.settings_invite_link_heading()}
+      description={m.settings_invite_link_intro({ email: link.email })}
+      onClose={onClose}
+      dirty={!copied}
+      warnOnDirty={!copied}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="invite-link-copy"
+            onClick={() => void copyLink()}
+          >
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            {copied ? m.settings_invite_link_copied() : m.settings_invite_link_copy()}
+          </Button>
+          <Button type="button" size="sm" data-testid="invite-link-done" onClick={onClose}>
+            {m.settings_invite_link_done()}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-2">
+        <label htmlFor="issued-invite-link" className="text-sm font-medium text-ink">
+          {m.settings_invite_link_label()}
+        </label>
+        <Input
+          ref={inputRef}
+          id="issued-invite-link"
+          type="text"
+          readOnly
+          value={link.url}
+          data-testid="invite-link-input"
+          onFocus={(event) => event.currentTarget.select()}
+          className="font-mono text-xs"
+        />
+        {copyFailed && <FieldError>{m.settings_invite_link_copy_failed()}</FieldError>}
+      </div>
+    </FormDialog>
   )
 }
 
