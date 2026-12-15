@@ -9,7 +9,6 @@ import { permissionValue } from '@/test/permissionGrants'
 import { DEFAULT_COMPANY_ID, jsonResponse, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
-import { teamAccessApi } from '@/account/teamAccessApi'
 import {
   chooseMemberAction,
   fakeApiFetch,
@@ -102,7 +101,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
       needsApproval: true,
     })
     vi.stubGlobal('fetch', fetchMock)
-    const getTeam = vi.spyOn(teamAccessApi, 'getTeam')
+    const teamReads = () => fetchMock.requests.filter((r) => r.path.endsWith('/team')).length
     renderWithRequestsPanel()
 
     const row = await waitForMemberRow(/clark@x\.io/)
@@ -110,7 +109,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     expect(within(row).getByTestId('member-status')).toHaveTextContent(
       m.settings_member_status_needs_approval()
     )
-    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(teamReads()).toBe(1))
     expect(
       await within(await screen.findByTestId('admission-list-revoked')).findByText('clark@x.io')
     ).toBeInTheDocument()
@@ -135,7 +134,7 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
     )
     expect(within(refreshed).queryByTestId('member-approve-access')).not.toBeInTheDocument()
     await waitFor(() => expect(screen.queryByTestId('admission-request')).not.toBeInTheDocument())
-    expect(getTeam).toHaveBeenCalledTimes(2)
+    expect(teamReads()).toBe(2)
   })
 
   it('re-reads the shared team query when approving an active Admin so ownershipCandidate stays server-projected', async () => {
@@ -147,17 +146,17 @@ describe('MembersSection — a member whose approval was withdrawn', () => {
       needsApproval: true,
     })
     vi.stubGlobal('fetch', fetchMock)
-    const getTeam = vi.spyOn(teamAccessApi, 'getTeam')
+    const teamReads = () => fetchMock.requests.filter((r) => r.path.endsWith('/team')).length
     renderWithRequestsPanel()
 
     const row = await waitForMemberRow(/barbara@x\.io/)
-    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(teamReads()).toBe(1))
 
     await user.click(
       within(row).getByRole('button', { name: /^Approve access for Barbara Gordon/ })
     )
 
-    await waitFor(() => expect(getTeam).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(teamReads()).toBe(2))
     const refreshed = await waitForMemberRow(/barbara@x\.io/)
     await waitFor(() =>
       expect(within(refreshed).queryByTestId('member-status')).not.toBeInTheDocument()

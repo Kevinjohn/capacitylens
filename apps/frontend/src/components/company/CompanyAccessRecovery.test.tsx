@@ -23,7 +23,7 @@ describe('Company access recovery', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('keeps loading while the company directory is unresolved', () => {
-    useStore.getState().beginCompanySummariesRequest()
+    useStore.setState({ companySummariesLoadState: 'loading' })
 
     render(<CompanyAccessRecovery />)
 

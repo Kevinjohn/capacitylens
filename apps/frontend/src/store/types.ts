@@ -1,19 +1,101 @@
-import type { Patch } from '@/lib/entityDrafts'
+import type { Draft, Patch } from '@/lib/entityDrafts'
 import type { FilterPatch, Filters } from './filters'
-import type { StoreEntityActions } from './StoreEntityActions'
+import type { RepeatPattern } from '@capacitylens/shared/lib/repeatingDates'
 export * from '@/lib/entityDrafts'
 export * from './filters'
-export * from './StoreEntityActions'
 import type { WeeksZoom } from '@/lib/schedulerConfig'
 import type { BarLabelPreferences, UtilisationPreferences } from '@/lib/displayPrefs'
 import type { ThemePreference } from '@/lib/theme'
 import type { AccessGrant, Role } from '@capacitylens/shared/domain/access'
 import type { MasqueradeState } from '@/auth/masqueradeApi'
-import type { Company, AppData, ID, ISODate } from '@capacitylens/shared/types/entities'
+import type {
+  Activity,
+  Allocation,
+  AppData,
+  Client,
+  Closure,
+  Company,
+  Discipline,
+  ID,
+  ISODate,
+  Phase,
+  Project,
+  Resource,
+  TimeOff,
+} from '@capacitylens/shared/types/entities'
 import type { PlanningCacheMetadata } from '@/data/planning/planningCacheTypes'
 import type { ScheduleHistoryState } from '@/data/planning/scheduleHistory'
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
+
+/** The pattern and inclusive last start of a repeated create; the server places each occurrence. */
+export interface RepeatRange {
+  pattern: RepeatPattern
+  until: ISODate
+}
+
+/** A create action can be blocked until a writable role is confirmed. */
+export type CreateResult<T> = { kind: 'created'; value: T } | { kind: 'blocked' }
+
+/** The capacity advisory the server computed for the allocation rows a save wrote. */
+export type AllocationSaveAdvisory = Pick<PlanningMutationSuccess, 'advisory' | 'repeatAdvisory'>
+
+/** An allocation create result that also carries the save reply's capacity advisory. */
+export type AllocationCreateResult<T> =
+  ({ kind: 'created'; value: T } & AllocationSaveAdvisory) | { kind: 'blocked' }
+
+/** Store actions writing active-company entities through the canonical planning transport. */
+export interface StoreEntityActions {
+  addDiscipline: (input: Omit<Draft<Discipline>, 'sortOrder'>) => Promise<CreateResult<Discipline>>
+  updateDiscipline: (id: ID, patch: Patch<Discipline>, expectedUpdatedAt?: string) => Promise<void>
+  deleteDiscipline: (id: ID, expectedUpdatedAt?: string) => Promise<void>
+  addResource: (input: Draft<Resource>) => Promise<CreateResult<Resource>>
+  updateResource: (id: ID, patch: Patch<Resource>, expectedUpdatedAt?: string) => Promise<void>
+  addClient: (input: Draft<Client>) => Promise<CreateResult<Client>>
+  updateClient: (id: ID, patch: Patch<Client>, expectedUpdatedAt?: string) => Promise<void>
+  addProject: (input: Draft<Project>) => Promise<CreateResult<Project>>
+  updateProject: (id: ID, patch: Patch<Project>, expectedUpdatedAt?: string) => Promise<void>
+  addPhase: (input: Draft<Phase>) => Promise<CreateResult<Phase>>
+  updatePhase: (id: ID, patch: Patch<Phase>, expectedUpdatedAt?: string) => Promise<void>
+  deletePhase: (id: ID, expectedUpdatedAt?: string) => Promise<void>
+  addActivity: (input: Draft<Activity>) => Promise<CreateResult<Activity>>
+  updateActivity: (id: ID, patch: Patch<Activity>, expectedUpdatedAt?: string) => Promise<void>
+  deleteActivity: (
+    id: ID,
+    expectedUpdatedAt?: string
+  ) => Promise<PlanningMutationSuccess | undefined>
+  addAllocation: (input: Draft<Allocation>) => Promise<AllocationCreateResult<Allocation>>
+  addRepeatedAllocation: (
+    input: Draft<Allocation>,
+    repeat: RepeatRange
+  ) => Promise<AllocationCreateResult<Allocation[]>>
+  duplicateAllocation: (
+    sourceId: ID,
+    input: Draft<Allocation>
+  ) => Promise<AllocationCreateResult<Allocation>>
+  updateAllocation: (
+    id: ID,
+    patch: Patch<Allocation>,
+    expectedUpdatedAt?: string
+  ) => Promise<false | AllocationSaveAdvisory>
+  reassignAllocation: (
+    id: ID,
+    placement: Pick<Allocation, 'resourceId' | 'startDate' | 'endDate'>,
+    expectedUpdatedAt?: string
+  ) => Promise<false | AllocationSaveAdvisory>
+  deleteAllocation: (id: ID, expectedUpdatedAt?: string) => Promise<void>
+  deleteAllocationSeriesFrom: (id: ID, expectedUpdatedAt?: string) => Promise<void>
+  addTimeOff: (input: Draft<TimeOff>) => Promise<CreateResult<TimeOff>>
+  addRepeatedTimeOff: (
+    input: Draft<TimeOff>,
+    repeat: RepeatRange
+  ) => Promise<CreateResult<TimeOff[]>>
+  updateTimeOff: (id: ID, patch: Patch<TimeOff>, expectedUpdatedAt?: string) => Promise<void>
+  deleteTimeOff: (id: ID, expectedUpdatedAt?: string) => Promise<void>
+  addClosure: (input: Draft<Closure>) => Promise<CreateResult<Closure>>
+  updateClosure: (id: ID, patch: Patch<Closure>, expectedUpdatedAt?: string) => Promise<void>
+  deleteClosure: (id: ID, expectedUpdatedAt?: string) => Promise<void>
+}
 
 /** Runtime state for the current masquerade session. */
 export type MasqueradeRuntimeState =
@@ -73,20 +155,8 @@ export type CompanySummariesLoadState = 'idle' | 'loading' | 'loaded' | 'failed'
 
 type SetCompanySummariesOptions = {
   list: CompanySummary[]
-  requestId?: number | undefined
   complete?: boolean | undefined
   ambiguous?: boolean | undefined
-  /** The signed-in user whose boot read returned this list; omitted for every other publication. */
-  bootstrapUserId?: string | undefined
-}
-
-/** Where the boot read's company directory came from, so the first directory and permission reads
- * can reuse it instead of asking again. Valid only while `requestId` is still the latest. */
-export interface CompanySummariesBootstrap {
-  userId: string
-  requestId: number
-  membershipRevision: number
-  publishedAt: number
 }
 type SetDirtyFormSourceOptions = { source: symbol; dirty: boolean }
 type SetUtilisationPrefOptions = { key: keyof UtilisationPreferences; value: boolean }
@@ -112,12 +182,6 @@ export interface StoreState extends StoreEntityActions {
   companySummariesComplete: boolean
   /** A server directory read found multiple installation companies. Kept until an authoritative refresh/reset. */
   companySummariesAmbiguous: boolean
-  /** Latest issued server-directory read. Direct list mutations advance this too, so an older
-   * response cannot overwrite a create/delete/join result. Transient and never persisted. */
-  companySummariesRequestId: number
-  /** Set when the boot read published the current directory; null after any other publication.
-   * Transient and never persisted. */
-  companySummariesBootstrap: CompanySummariesBootstrap | null
   /** Planning cache metadata. Page-local. */
   planning: PlanningCacheMetadata
   /** Client-side schedule undo/redo availability for recent allocation and time-off changes. */
@@ -179,13 +243,8 @@ export interface StoreState extends StoreEntityActions {
   updateCompany: (id: ID, patch: Patch<Company>, expectedUpdatedAt?: string) => Promise<void>
   /** Enter a company, or clear the active company. An unknown id clears selection with a notice. */
   setActiveCompany: (id: ID | null) => void
-  /** Start one server-directory read and return its monotonic identity. */
-  beginCompanySummariesRequest: () => number
-  /** Finish a current read that could not publish a directory, retaining its entries. */
-  finishCompanySummariesRequest: (requestId: number, outcome: 'idle' | 'failed') => void
-  /** Replace the company directory. A request-bound result applies only while it is still the latest;
-   * an unbound direct mutation invalidates every in-flight request. Returns whether it applied. */
-  setCompanySummaries: (options: SetCompanySummariesOptions) => boolean
+  /** Replace the company directory. */
+  setCompanySummaries: (options: SetCompanySummariesOptions) => void
 
   /** Record whether the initial load has finished. */
   setHydrated: (value: boolean) => void

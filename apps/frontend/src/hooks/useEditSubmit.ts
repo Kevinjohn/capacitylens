@@ -3,7 +3,7 @@ import type { Entity } from '@capacitylens/shared/types/entities'
 import { PlanningSaveCancelledError } from '@/data/planning/planningErrors'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import { isStaleEdit } from '@/lib/entityDrafts'
-import type { CreateResult } from '@/store/StoreEntityActions'
+import type { CreateResult } from '@/store/types'
 
 /** One validated write. A `blocked` create keeps the form open without an error. */
 export type EntitySave = () => Promise<CreateResult<unknown> | void>

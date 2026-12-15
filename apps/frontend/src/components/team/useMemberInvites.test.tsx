@@ -3,8 +3,7 @@ import type { ReactNode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamInvitation } from '@/account/teamAccessApi'
+import type { TeamInvitation } from '@/account/teamAccessTypes'
 import { useMemberInvites } from './useMemberInvites'
 
 function renderInvites(email: string) {
@@ -57,17 +56,29 @@ function renderInvites(email: string) {
   }
 }
 
+const INVITATION: TeamInvitation = {
+  id: 'inv-1',
+  preauthEmail: 'diana@example.com',
+  role: 'editor',
+  expiresAt: '2026-01-01T00:00:00.000Z',
+  createdAt: '2025-12-25T00:00:00.000Z',
+}
+
 describe('useMemberInvites', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
 
   it('refuses an invitation without an address', async () => {
-    const createInvitation = vi.spyOn(teamAccessApi, 'createInvitation')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
     const { fail, submit, dialogOpen } = renderInvites('  ')
 
     await act(async () => submit())
 
     expect(fail).toHaveBeenCalledWith('invite', "Enter the invitee's email address.")
-    expect(createInvitation).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
     expect(dialogOpen()).toBe(true)
   })
 
@@ -79,61 +90,57 @@ describe('useMemberInvites', () => {
       'warning',
     ],
   ])('says whether the invitation was emailed (%s)', async (emailed, notice, tone) => {
-    const invitation: TeamInvitation | null = emailed
-      ? {
-          id: 'inv-1',
-          preauthEmail: 'diana@example.com',
-          role: 'editor',
-          expiresAt: '2026-01-01T00:00:00.000Z',
-          createdAt: '2025-12-25T00:00:00.000Z',
-        }
-      : null
-    const createInvitation = vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValue({
-      kind: 'ok',
-      status: emailed ? 201 : 202,
-      value: { emailed, inviteUrl: null, linkUnavailable: false, invitation },
-    })
+    const bodies: unknown[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const raw =
+          typeof init?.body === 'string'
+            ? init.body
+            : input instanceof Request
+              ? await input.clone().text()
+              : '{}'
+        bodies.push(JSON.parse(raw))
+        return Response.json(
+          { data: emailed ? { ...INVITATION, emailed: true } : { emailed: false } },
+          { status: emailed ? 201 : 202 }
+        )
+      })
+    )
     const { setNotice, submit, dialogOpen } = renderInvites(' diana@example.com ')
 
     await act(async () => submit())
 
-    expect(createInvitation).toHaveBeenCalledWith(expect.any(Function), {
-      companyId: 'company-1',
-      role: 'editor',
-      email: 'diana@example.com',
-    })
+    expect(bodies).toEqual([{ companyId: 'company-1', role: 'editor', email: 'diana@example.com' }])
     expect(setNotice).toHaveBeenCalledWith(notice, ...(tone ? [tone] : []))
     expect(dialogOpen()).toBe(false)
   })
 
   it('stores the one-time copyable invite link when mail is unconfigured on create and resend', async () => {
-    const created: TeamInvitation = {
-      id: 'inv-1',
-      preauthEmail: 'diana@example.com',
-      role: 'editor',
-      expiresAt: '2026-01-01T00:00:00.000Z',
-      createdAt: '2025-12-25T00:00:00.000Z',
-    }
-    vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
-      kind: 'ok',
-      status: 201,
-      value: {
-        emailed: false,
-        inviteUrl: 'https://capacitylens.example/invitation#token=first',
-        linkUnavailable: false,
-        invitation: created,
-      },
-    })
-    vi.spyOn(teamAccessApi, 'resendInvitation').mockResolvedValueOnce({
-      kind: 'ok',
-      status: 200,
-      value: {
-        emailed: false,
-        inviteUrl: 'https://capacitylens.example/invitation#token=second',
-        linkUnavailable: false,
-        invitation: created,
-      },
-    })
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            data: {
+              ...INVITATION,
+              emailed: false,
+              inviteUrl: 'https://capacitylens.example/invitation#token=first',
+            },
+          },
+          { status: 201 }
+        )
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          data: {
+            ...INVITATION,
+            emailed: false,
+            inviteUrl: 'https://capacitylens.example/invitation#token=second',
+          },
+        })
+      )
+    vi.stubGlobal('fetch', fetchMock)
 
     const {
       queryClient,
@@ -165,7 +172,7 @@ describe('useMemberInvites', () => {
     act(() => clearIssuedInviteLink())
     expect(issuedInviteLink()).toBeNull()
 
-    await act(async () => resend(created))
+    await act(async () => resend(INVITATION))
     expect(issuedInviteLink()).toEqual({
       id: 2,
       email: 'diana@example.com',
@@ -194,23 +201,17 @@ describe('useMemberInvites', () => {
   })
 
   it('surfaces a dedicated warning when link capture fails and reconciles ambiguous resend errors', async () => {
-    const created: TeamInvitation = {
-      id: 'inv-1',
-      preauthEmail: 'diana@example.com',
-      role: 'editor',
-      expiresAt: '2026-01-01T00:00:00.000Z',
-      createdAt: '2025-12-25T00:00:00.000Z',
-    }
-    vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
-      kind: 'ok',
-      status: 202,
-      value: { emailed: false, inviteUrl: null, linkUnavailable: true, invitation: null },
-    })
-    vi.spyOn(teamAccessApi, 'resendInvitation').mockResolvedValueOnce({
-      kind: 'unknown',
-      status: 503,
-      message: null,
-    })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ data: { emailed: false, linkUnavailable: true } }, { status: 202 })
+        )
+        .mockResolvedValueOnce(
+          Response.json({ errors: [{ message: 'Unavailable' }] }, { status: 503 })
+        )
+    )
 
     const { setNotice, reloadInvites, reconcileUnknownMutation, submit, resend, issuedInviteLink } =
       renderInvites('diana@example.com')
@@ -221,51 +222,42 @@ describe('useMemberInvites', () => {
       'warning'
     )
 
-    await act(async () => resend(created))
+    await act(async () => resend(INVITATION))
     expect(reconcileUnknownMutation).toHaveBeenCalledOnce()
     expect(reloadInvites).toHaveBeenCalledTimes(2)
   })
 
   it('rereads every page of the list after a confirmed create, resend and revoke', async () => {
-    const created: TeamInvitation = {
-      id: 'inv-1',
-      preauthEmail: 'diana@example.com',
-      role: 'editor',
-      expiresAt: '2026-01-01T00:00:00.000Z',
-      createdAt: '2025-12-25T00:00:00.000Z',
-    }
-    vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
-      kind: 'ok',
-      status: 201,
-      value: { emailed: true, inviteUrl: null, linkUnavailable: false, invitation: created },
-    })
-    vi.spyOn(teamAccessApi, 'resendInvitation').mockResolvedValueOnce({
-      kind: 'ok',
-      status: 200,
-      value: { emailed: true, inviteUrl: null, linkUnavailable: false, invitation: created },
-    })
-    vi.spyOn(teamAccessApi, 'revokeInvitation').mockResolvedValueOnce({
-      kind: 'ok',
-      status: 204,
-      value: true,
-    })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ data: { ...INVITATION, emailed: true } }, { status: 201 })
+        )
+        .mockResolvedValueOnce(Response.json({ data: { ...INVITATION, emailed: true } }))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    )
 
     const { reloadInvites, submit, resend, revoke } = renderInvites('diana@example.com')
     await act(async () => submit())
     expect(reloadInvites).toHaveBeenCalledTimes(1)
-    await act(async () => resend(created))
+    await act(async () => resend(INVITATION))
     expect(reloadInvites).toHaveBeenCalledTimes(2)
-    await act(async () => revoke(created.id))
+    await act(async () => revoke(INVITATION.id))
     expect(reloadInvites).toHaveBeenCalledTimes(3)
   })
 
   it('rereads the list as well as the directory when a change has an unknown outcome', async () => {
-    vi.spyOn(teamAccessApi, 'createInvitation').mockRejectedValueOnce(new Error('offline'))
-    vi.spyOn(teamAccessApi, 'revokeInvitation').mockResolvedValueOnce({
-      kind: 'unknown',
-      status: 503,
-      message: null,
-    })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce(
+          Response.json({ errors: [{ message: 'Unavailable' }] }, { status: 503 })
+        )
+    )
     const { reloadInvites, reconcileUnknownMutation, submit, revoke } =
       renderInvites('diana@example.com')
     await act(async () => submit())
@@ -275,10 +267,15 @@ describe('useMemberInvites', () => {
   })
 
   it('says the address already has a pending invitation and reloads the list', async () => {
-    vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValue({
-      kind: 'alreadyInvited',
-      status: 409,
-    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          { errors: [{ code: 'E_ACCOUNT_KIT_INVITATION_PENDING', message: 'Pending' }] },
+          { status: 409 }
+        )
+      )
+    )
     const { fail, setNotice, reloadInvites, reconcileUnknownMutation, submit, dialogOpen } =
       renderInvites('diana@example.com')
 
@@ -295,39 +292,42 @@ describe('useMemberInvites', () => {
   })
 
   it('keeps the dialog open when the invitation is refused or its outcome is unknown', async () => {
-    const createInvitation = vi.spyOn(teamAccessApi, 'createInvitation')
-    createInvitation.mockResolvedValueOnce({ kind: 'rejected', status: 422, message: 'Refused.' })
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ errors: [{ message: 'Refused.' }] }, { status: 422 }))
+      .mockRejectedValueOnce(new Error('offline'))
+    vi.stubGlobal('fetch', fetchMock)
+
     const refused = renderInvites('diana@example.com')
     await act(async () => refused.submit())
     expect(refused.fail).toHaveBeenCalledWith('invite', 'Refused.')
     expect(refused.dialogOpen()).toBe(true)
 
-    createInvitation.mockRejectedValueOnce(new Error('offline'))
     const thrown = renderInvites('diana@example.com')
     await act(async () => thrown.submit())
     expect(thrown.reconcileUnknownMutation).toHaveBeenCalledOnce()
     expect(thrown.dialogOpen()).toBe(true)
   })
+
   it('rereads the list when a resend finds the invitation gone, and only then', async () => {
-    const invitation: TeamInvitation = {
-      id: '7',
-      preauthEmail: 'diana@example.com',
-      role: 'editor',
-      expiresAt: '2026-01-01T00:00:00.000Z',
-      createdAt: '2025-12-25T00:00:00.000Z',
-    }
-    const resendInvitation = vi.spyOn(teamAccessApi, 'resendInvitation')
-    resendInvitation.mockResolvedValueOnce({
-      kind: 'rejected',
-      status: 404,
-      message: 'Invitation not found.',
-    })
+    const invitation: TeamInvitation = { ...INVITATION, id: '7' }
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ errors: [{ message: 'Invitation not found.' }] }, { status: 404 })
+        )
+        .mockResolvedValueOnce(
+          Response.json({ errors: [{ message: 'Refused.' }] }, { status: 403 })
+        )
+    )
+
     const gone = renderInvites('')
     await act(async () => gone.resend(invitation))
     expect(gone.fail).toHaveBeenCalledWith(null, 'Invitation not found.')
     expect(gone.reloadInvites).toHaveBeenCalledOnce()
 
-    resendInvitation.mockResolvedValueOnce({ kind: 'rejected', status: 403, message: 'Refused.' })
     const refused = renderInvites('')
     await act(async () => refused.resend(invitation))
     expect(refused.fail).toHaveBeenCalledWith(null, 'Refused.')

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useCompanySummaries } from '@/auth/useCompanySummaries'
 import { useStore } from '@/store/useStore'
-import { useJoinedCompanyHandoff, useSingleCompanyReload } from './app-shell/companyEntry'
+import { useCompanyEntry } from './app-shell/companyEntry'
 import { useCompanyLocale, useBeforeUnloadWarning, useDocumentTitle } from './app-shell/pageEffects'
 import { useNoticeBridge } from './app-shell/shellNotices'
 import { useGlobalShortcuts } from './app-shell/globalShortcuts'
@@ -24,20 +24,15 @@ export function useAppShellViewModel() {
   const { pathname, search, hash } = useLocation()
   const navigate = useNavigate()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  useJoinedCompanyHandoff({
+  useCompanyEntry({
     companySummaries,
+    companySummariesComplete,
     activeCompanyId,
     hash,
     hydrated,
     navigate,
     pathname,
     search,
-  })
-  useSingleCompanyReload({
-    companySummaries,
-    companySummariesComplete,
-    activeCompanyId,
-    hydrated,
   })
   const { activeLanguage, activeLanguagePending } = useCompanyLocale(companies, activeCompanyId)
   useDocumentTitle({ activeLanguage, activeLanguagePending, pathname })

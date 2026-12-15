@@ -15,7 +15,7 @@ import type { TimeOffRepeatSelection } from '@/lib/repeatingTimeOff'
 import { parseText } from '@/lib/validation'
 import type { useStore } from '@/store/useStore'
 import type { Draft } from '@/store/useStore'
-import type { CreateResult, RepeatRange } from '@/store/StoreEntityActions'
+import type { CreateResult, RepeatRange } from '@/store/types'
 import type { TimeOffRepeatChoice } from './useTimeOffRepeat'
 
 type Fail = (field: string | null, message: string) => void

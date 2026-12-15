@@ -1,7 +1,7 @@
 import { m } from '@/i18n'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { MembershipStatus } from '@capacitylens/shared/account/types'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessTypes'
 
 /** Member administration actions that require a confirmation message. */
 export type MemberConfirmationAction = 'masquerade' | 'suspend' | 'restore' | 'revokeSessions'

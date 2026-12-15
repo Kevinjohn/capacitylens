@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
-import type { TeamInvitation } from '@/account/teamAccessApi'
+import type { TeamInvitation } from '@/account/teamAccessTypes'
 import { InviteMemberPanel } from './InviteMemberPanel'
 import type { InvitationListState } from './useInvitationList'
 

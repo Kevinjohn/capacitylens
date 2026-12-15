@@ -1,25 +1,22 @@
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { m } from '@/i18n'
 import { AuthContext } from '@/auth/authContext'
 import type { AuthContextValue } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessTypes'
 import { createDeferred } from '@/test/createDeferred'
 import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
-import { publishBootstrapCompanySummaries } from '@/auth/useCompanySummaries'
 import { OwnershipTransferCard } from './OwnershipTransferCard'
-import { grantFor, permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
+import { permissionValue, masqueradeGrantFor } from '@/test/permissionGrants'
 import { makeTeamPageFields } from '@/test/teamPageFields'
 
-const client = vi.hoisted(() => ({ getTeam: vi.fn(), transferOwnership: vi.fn() }))
 const reproject = vi.hoisted(() => vi.fn(async () => true))
 const confirmOwnership = vi.hoisted(() => vi.fn<() => Promise<string>>())
 
-vi.mock('@/account/teamAccessApi', () => ({ teamAccessApi: client }))
 vi.mock('@/auth/reprojectAccess', () => ({ reprojectAccess: reproject }))
 vi.mock('@/auth/PasswordConfirmationDialog', () => ({
   PasswordConfirmationDialog: ({
@@ -71,13 +68,57 @@ const INACTIVE_ADMIN = member({
   name: 'Alfred Pennyworth',
   status: 'suspended',
 })
-// An active Admin whose admission an Owner revoked: the server reports them ineligible.
 const REVOKED_ADMIN = member({
   userId: 'harvey',
   role: 'admin',
   name: 'Harvey Dent',
   ownershipCandidate: false,
 })
+
+function stubOwnershipServer(options?: {
+  members?: TeamMember[]
+  transferResponses?: Array<() => Response>
+}) {
+  const members = options?.members ?? [OWNER, ADMIN, INACTIVE_ADMIN]
+  const transferQueue = [...(options?.transferResponses ?? [])]
+  const teamCalls: string[] = []
+  const transferCalls: Array<{ path: string; body: unknown }> = []
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
+      const method = (
+        init?.method ?? (input instanceof Request ? input.method : 'GET')
+      ).toUpperCase()
+      if (method === 'GET' && url.pathname.endsWith('/team')) {
+        teamCalls.push(url.pathname)
+        return Response.json({
+          data: {
+            ...makeTeamPageFields(members),
+            signInTrackingEnabled: false,
+            resourceCandidates: [],
+          },
+        })
+      }
+      if (method === 'POST' && url.pathname.endsWith('/ownership-transfer')) {
+        const rawBody =
+          typeof init?.body === 'string'
+            ? init.body
+            : input instanceof Request
+              ? await input.clone().text()
+              : '{}'
+        transferCalls.push({ path: url.pathname, body: JSON.parse(rawBody) })
+        const next = transferQueue.shift()
+        return next
+          ? next()
+          : Response.json({ data: { fromUserId: OWNER.userId, toUserId: ADMIN.userId } })
+      }
+      return new Response(null, { status: 404 })
+    })
+  )
+  return { teamCalls, transferCalls }
+}
 
 function renderAs({
   role = 'owner',
@@ -118,27 +159,19 @@ async function selectNextOwner(): Promise<void> {
   await userEvent.click(await screen.findByRole('option', { name: ADMIN.name ?? '' }))
 }
 
+let server: ReturnType<typeof stubOwnershipServer>
+
 beforeEach(async () => {
   useStore.setState({ masquerade: { kind: 'inactive' } })
   vi.clearAllMocks()
   confirmOwnership.mockReset().mockResolvedValue('proof-1')
-  client.getTeam.mockResolvedValue({
-    kind: 'ok',
-    status: 200,
-    value: {
-      members: [OWNER, ADMIN, INACTIVE_ADMIN],
-      ...makeTeamPageFields([OWNER, ADMIN, INACTIVE_ADMIN]),
-      signInTrackingEnabled: false,
-      resourceCandidates: [],
-    },
-  })
-  client.transferOwnership.mockResolvedValue({
-    kind: 'ok',
-    status: 200,
-    value: { fromUserId: OWNER.userId, toUserId: ADMIN.userId },
-  })
+  server = stubOwnershipServer()
   reproject.mockResolvedValue(true)
   await resetStoreWithCompany(DEFAULT_COMPANY_ID)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('OwnershipTransferCard', () => {
@@ -157,46 +190,14 @@ describe('OwnershipTransferCard', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm action' }))
 
     await waitFor(() => {
-      expect(client.transferOwnership).toHaveBeenCalledWith(expect.any(Function), {
-        companyId: DEFAULT_COMPANY_ID,
-        targetUserId: ADMIN.userId,
-        confirmationId: 'proof-1',
-      })
+      expect(server.transferCalls).toEqual([
+        {
+          path: `/api/v1/companies/${DEFAULT_COMPANY_ID}/ownership-transfer`,
+          body: { toUserId: ADMIN.userId, confirmationId: 'proof-1' },
+        },
+      ])
     })
     await waitFor(() => expect(reproject).toHaveBeenCalledWith(DEFAULT_COMPANY_ID))
-    expect(refreshAuth).toHaveBeenCalledOnce()
-  })
-
-  it('skips re-reading company summaries when refreshAuth seeds a fresh bootstrap directory', async () => {
-    const refreshAuth = vi.fn(async () => {
-      publishBootstrapCompanySummaries(
-        {
-          ambiguous: false,
-          items: [
-            {
-              id: DEFAULT_COMPANY_ID,
-              name: 'Wayne Enterprises',
-              role: 'admin',
-              ...grantFor('admin'),
-            },
-          ],
-        },
-        OWNER.userId,
-        () => true
-      )
-    })
-    renderAs({ refreshAuth })
-    await openOwnershipDialog()
-    await selectNextOwner()
-
-    fireEvent.click(screen.getByTestId('ownership-transfer-complete'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm action' }))
-
-    await waitFor(() =>
-      expect(reproject).toHaveBeenCalledWith(DEFAULT_COMPANY_ID, {
-        includeCompanySummaries: false,
-      })
-    )
     expect(refreshAuth).toHaveBeenCalledOnce()
   })
 
@@ -214,7 +215,7 @@ describe('OwnershipTransferCard', () => {
       act(() => useStore.setState({ activeCompanyId: 'wayne-enterprises' }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Confirm action' })).not.toBeInTheDocument()
-      expect(client.transferOwnership).not.toHaveBeenCalled()
+      expect(server.transferCalls).toHaveLength(0)
 
       await openOwnershipDialog()
       expect(await screen.findByTestId('ownership-transfer-complete')).toBeDisabled()
@@ -241,7 +242,7 @@ describe('OwnershipTransferCard', () => {
 
       await act(async () => proof.resolve('proof-1'))
 
-      expect(client.transferOwnership).not.toHaveBeenCalled()
+      expect(server.transferCalls).toHaveLength(0)
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     }
   )
@@ -256,16 +257,7 @@ describe('OwnershipTransferCard', () => {
   })
 
   it('excludes an active Admin the server reports ineligible', async () => {
-    client.getTeam.mockResolvedValue({
-      kind: 'ok',
-      status: 200,
-      value: {
-        members: [OWNER, ADMIN, REVOKED_ADMIN],
-        ...makeTeamPageFields([OWNER, ADMIN, REVOKED_ADMIN]),
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-      },
-    })
+    server = stubOwnershipServer({ members: [OWNER, ADMIN, REVOKED_ADMIN] })
     renderAs()
     await openOwnershipDialog()
     fireEvent.click(screen.getByRole('combobox', { name: m.ownership_transfer_nominee_label() }))
@@ -275,16 +267,7 @@ describe('OwnershipTransferCard', () => {
   })
 
   it('shows a clear empty state when there are no eligible Admins', async () => {
-    client.getTeam.mockResolvedValue({
-      kind: 'ok',
-      status: 200,
-      value: {
-        members: [OWNER, INACTIVE_ADMIN, REVOKED_ADMIN],
-        ...makeTeamPageFields([OWNER, INACTIVE_ADMIN, REVOKED_ADMIN]),
-        signInTrackingEnabled: false,
-        resourceCandidates: [],
-      },
-    })
+    server = stubOwnershipServer({ members: [OWNER, INACTIVE_ADMIN, REVOKED_ADMIN] })
     renderAs()
     await openOwnershipDialog()
 
@@ -295,13 +278,12 @@ describe('OwnershipTransferCard', () => {
   })
 
   it('retains the same target after an uncertain response and refreshes access', async () => {
-    client.transferOwnership
-      .mockResolvedValueOnce({ kind: 'unknown', status: 503, message: null })
-      .mockResolvedValueOnce({
-        kind: 'ok',
-        status: 200,
-        value: { fromUserId: 'bruce', toUserId: 'selina' },
-      })
+    server = stubOwnershipServer({
+      transferResponses: [
+        () => Response.json({ errors: [{ message: 'Unavailable' }] }, { status: 503 }),
+        () => Response.json({ data: { fromUserId: 'bruce', toUserId: 'selina' } }),
+      ],
+    })
     renderAs()
     await openOwnershipDialog()
     await selectNextOwner()
@@ -313,24 +295,16 @@ describe('OwnershipTransferCard', () => {
 
     fireEvent.click(await screen.findByTestId('ownership-transfer-complete'))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm action' }))
-    await waitFor(() => expect(client.transferOwnership).toHaveBeenCalledTimes(2))
-    expect(client.transferOwnership.mock.calls).toEqual([
-      [
-        expect.any(Function),
-        {
-          companyId: DEFAULT_COMPANY_ID,
-          targetUserId: ADMIN.userId,
-          confirmationId: 'proof-1',
-        },
-      ],
-      [
-        expect.any(Function),
-        {
-          companyId: DEFAULT_COMPANY_ID,
-          targetUserId: ADMIN.userId,
-          confirmationId: 'proof-1',
-        },
-      ],
+    await waitFor(() => expect(server.transferCalls).toHaveLength(2))
+    expect(server.transferCalls).toEqual([
+      {
+        path: `/api/v1/companies/${DEFAULT_COMPANY_ID}/ownership-transfer`,
+        body: { toUserId: ADMIN.userId, confirmationId: 'proof-1' },
+      },
+      {
+        path: `/api/v1/companies/${DEFAULT_COMPANY_ID}/ownership-transfer`,
+        body: { toUserId: ADMIN.userId, confirmationId: 'proof-1' },
+      },
     ])
   })
 
@@ -349,7 +323,7 @@ describe('OwnershipTransferCard', () => {
   it('does not render transfer controls for a non-Owner or masqueraded view', () => {
     const nonOwner = renderAs({ role: 'admin' })
     expect(screen.queryByTestId('ownership-transfer-card')).toBeNull()
-    expect(client.getTeam).not.toHaveBeenCalled()
+    expect(server.teamCalls).toHaveLength(0)
     nonOwner.unmount()
 
     useStore.setState({
@@ -370,6 +344,6 @@ describe('OwnershipTransferCard', () => {
     })
     renderAs()
     expect(screen.queryByTestId('ownership-transfer-card')).toBeNull()
-    expect(client.getTeam).not.toHaveBeenCalled()
+    expect(server.teamCalls).toHaveLength(0)
   })
 })

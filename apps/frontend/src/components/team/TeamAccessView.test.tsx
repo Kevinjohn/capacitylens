@@ -6,8 +6,7 @@ import type { Role } from '@capacitylens/shared/domain/access'
 import { PermissionContext } from '@/auth/permissionContext'
 import { AuthContext } from '@/auth/authContext'
 import type { AuthContextValue } from '@/auth/authContext'
-import { teamAccessApi } from '@/account/teamAccessApi'
-import type { AdmissionRequest } from '@/account/teamAccessApi'
+import type { AdmissionRequest } from '@/account/teamAccessTypes'
 import { TeamAccessView } from './TeamAccessView'
 import { useStore } from '@/store/useStore'
 import { permissionValue } from '@/test/permissionGrants'
@@ -161,30 +160,71 @@ describe('TeamAccessView member management', () => {
         userId: 'u2',
         email: 'barbara.gordon@example.com',
       }
-      let finishDecision!: (
-        value: Awaited<ReturnType<typeof teamAccessApi.decideAdmission>>
-      ) => void
+      let finishDecision!: (value: Response) => void
       let failDecision!: (failure: Error) => void
-      const oldDecision = new Promise<Awaited<ReturnType<typeof teamAccessApi.decideAdmission>>>(
-        (resolve, reject) => {
-          finishDecision = resolve
-          failDecision = reject
-        }
-      )
+      const oldDecision = new Promise<Response>((resolve, reject) => {
+        finishDecision = resolve
+        failDecision = reject
+      })
       let shown = oldRequest
-      const list = vi
-        .spyOn(teamAccessApi, 'listAdmissionRequests')
-        .mockImplementation(async ({ status }) => ({
-          kind: 'ok',
-          status: 200,
-          value: { requests: status === 'pending' ? [shown] : [], nextCursor: null },
-        }))
-      const pendingReads = () =>
-        list.mock.calls.filter(([query]) => query.status === 'pending').length
-      const decide = vi
-        .spyOn(teamAccessApi, 'decideAdmission')
-        .mockReturnValueOnce(oldDecision)
-        .mockResolvedValue({ kind: 'rejected', status: 403, message: 'Approval is unavailable.' })
+      let pendingReadCount = 0
+      let decisionCount = 0
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+          const url = new URL(
+            input instanceof Request ? input.url : String(input),
+            'http://localhost'
+          )
+          const method = (
+            init?.method ?? (input instanceof Request ? input.method : 'GET')
+          ).toUpperCase()
+          if (url.pathname === '/api/v1/admission/requests') {
+            const status = url.searchParams.get('status')
+            if (status === 'pending') pendingReadCount += 1
+            return Promise.resolve(
+              Response.json({
+                data:
+                  status === 'pending'
+                    ? [
+                        {
+                          userId: shown.userId,
+                          email: shown.email,
+                          requestedAt: shown.requestedAt,
+                          invitation: { role: shown.invitedRole },
+                        },
+                      ]
+                    : [],
+                metadata: { nextCursor: null },
+              })
+            )
+          }
+          if (method === 'POST' && url.pathname.includes('/admission/requests/')) {
+            decisionCount += 1
+            if (decisionCount === 1) return oldDecision
+            return Promise.resolve(
+              Response.json({ errors: [{ message: 'Approval is unavailable.' }] }, { status: 403 })
+            )
+          }
+          if (url.pathname.endsWith('/team')) {
+            return Promise.resolve(
+              Response.json({
+                data: {
+                  viewerRole: 'admin',
+                  linkedResourceIds: [],
+                  ownershipCandidates: [],
+                  signInTrackingEnabled: false,
+                  resourceCandidates: [],
+                },
+              })
+            )
+          }
+          return Promise.resolve(
+            Response.json({ data: [], metadata: { currentPage: 1, perPage: 25, total: 0 } })
+          )
+        })
+      )
+      const pendingReads = () => pendingReadCount
 
       useStore.setState({ activeCompanyId: 'a-studio' })
       const view = renderView({ role: 'admin' })
@@ -215,7 +255,9 @@ describe('TeamAccessView member management', () => {
 
       await act(async () => {
         if (changedContext === 'user') {
-          finishDecision({ kind: 'rejected', status: 403, message: 'Old user refusal.' })
+          finishDecision(
+            Response.json({ errors: [{ message: 'Old user refusal.' }] }, { status: 403 })
+          )
         } else {
           failDecision(new Error('Old company decision failed.'))
         }
@@ -226,10 +268,10 @@ describe('TeamAccessView member management', () => {
       expect(warn).not.toHaveBeenCalled()
       expect(screen.getByText(successorRequest.email)).toBeInTheDocument()
 
-      const decisionCountBeforeCurrentAction = decide.mock.calls.length
+      const decisionCountBeforeCurrentAction = decisionCount
       fireEvent.click(screen.getByTestId('admission-approve'))
       expect(await screen.findByRole('alert')).toHaveTextContent('Approval is unavailable.')
-      expect(decide).toHaveBeenCalledTimes(decisionCountBeforeCurrentAction + 1)
+      expect(decisionCount).toBe(decisionCountBeforeCurrentAction + 1)
       await waitFor(() => expect(pendingReads()).toBe(successorListingCount + 1))
     }
   )

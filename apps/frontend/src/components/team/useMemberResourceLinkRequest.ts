@@ -1,77 +1,26 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '@/api/queryClient'
-import type { RouteMutation } from '@/api/queryClient'
+import { readApiFailure } from '@/api/productHttpError'
 import { m } from '@/i18n'
-import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessTypes'
+import { isUnknownTeamMutationError } from './useTeamDirectory'
 
 interface MemberResourceLinkRequestsInput {
   companyId: string | null
-  /** Requests a fresh directory read and returns its generation. */
-  reload(): number
-  /** Generation of the newest successful directory read. */
-  acceptedReadGeneration: number
+  reload(): Promise<boolean>
 }
 
-type ResolveResourceStatusOptions = {
-  expectedResourceId: string | null | undefined
-  reconciled: boolean
-}
-function resolveResourceStatus({
-  expectedResourceId,
-  reconciled,
-}: ResolveResourceStatusOptions): string {
-  if (!reconciled) return ''
-  return expectedResourceId === null
-    ? m.settings_member_resource_remove_done()
-    : m.settings_member_resource_update_done()
-}
-
-/** The generated link and unlink mutations, run through TanStack Query. */
-interface ResourceLinkWrites {
-  setMemberResourceLink: RouteMutation<'api.member_resource_link.update'>
-  clearMemberResourceLink: RouteMutation<'api.member_resource_link.destroy'>
-}
-
-function requestResourceLinkChange(
-  writes: ResourceLinkWrites,
-  member: TeamMember,
-  companyId: string,
-  resourceId: string
-) {
-  if (resourceId !== '') {
-    return teamAccessApi.setMemberResourceLink(writes.setMemberResourceLink, {
-      companyId,
-      userId: member.userId,
-      resourceId,
-      expectedRevision: member.resourceLink?.revision ?? null,
-    })
-  }
-  if (member.resourceLink) {
-    return teamAccessApi.clearMemberResourceLink(
-      writes.clearMemberResourceLink,
-      companyId,
-      member.userId,
-      member.resourceLink.revision
-    )
-  }
-  return Promise.resolve({ kind: 'ok', value: true, status: 204 } as const)
-}
-
-interface MemberResourceLinkRequestState {
-  sending: boolean
-  /** Generation of the directory read this member's last finished change requested. */
-  requiredReadGeneration: number
+interface MemberResourceLinkState {
+  pending: boolean
   error: string | null
-  expectedResourceId: string | null | undefined
+  statusMessage: string
 }
 
-const IDLE_REQUEST: MemberResourceLinkRequestState = {
-  sending: false,
-  requiredReadGeneration: 0,
+const IDLE_STATE: MemberResourceLinkState = {
+  pending: false,
   error: null,
-  expectedResourceId: undefined,
+  statusMessage: '',
 }
 
 /** One member's resource-link request as the row and dialog see it. */
@@ -84,114 +33,89 @@ export interface MemberResourceLinkRequest {
 }
 
 /**
- * Resource-link requests for every member of the section, keyed by member id so a request outlives
- * its row and dialog: closing the dialog, a page or search change or a failed directory read all
- * unmount them. A request owns effects only while it is that member's newest in the same company,
- * so late replies cannot overwrite a newer choice or cross companies. Every outcome stays pending
- * until a directory read requested after it is accepted. `statusMessage` announces success only once the
- * member shows the expected link.
+ * Manages per-member resource-link mutations through TanStack Query. State is keyed by member id
+ * so an in-flight update or error survives closing and reopening the dialog, and stays pending
+ * while the directory refetches.
  */
 export function useMemberResourceLinkRequests({
   companyId,
   reload,
-  acceptedReadGeneration,
 }: MemberResourceLinkRequestsInput): (member: TeamMember) => MemberResourceLinkRequest {
-  const [requestScope, setRequestScope] = useState<{
+  const [scope, setScope] = useState<{
     companyId: string | null
-    requests: ReadonlyMap<string, MemberResourceLinkRequestState>
-  }>(() => ({ companyId, requests: new Map() }))
-  if (requestScope.companyId !== companyId) {
-    setRequestScope({ companyId, requests: new Map() })
+    byMember: ReadonlyMap<string, MemberResourceLinkState>
+  }>(() => ({ companyId, byMember: new Map() }))
+  if (scope.companyId !== companyId) {
+    setScope({ companyId, byMember: new Map() })
   }
+
   const linkChange = useMutation(api.api.memberResourceLink.update.mutationOptions())
   const unlink = useMutation(api.api.memberResourceLink.destroy.mutationOptions())
-  const writes: ResourceLinkWrites = {
-    setMemberResourceLink: linkChange.mutateAsync,
-    clearMemberResourceLink: unlink.mutateAsync,
-  }
-  const latestRequestByMember = useRef(new Map<string, number>())
-  const requestCount = useRef(0)
-  const currentCompany = useRef(companyId)
-  useLayoutEffect(() => {
-    currentCompany.current = companyId
-    latestRequestByMember.current.clear()
-  }, [companyId])
-  const update = (userId: string, patch: Partial<MemberResourceLinkRequestState>) => {
-    setRequestScope((previous) => {
+
+  const update = (userId: string, patch: Partial<MemberResourceLinkState>) => {
+    setScope((previous) => {
       if (previous.companyId !== companyId) return previous
-      const request = previous.requests.get(userId) ?? IDLE_REQUEST
+      const current = previous.byMember.get(userId) ?? IDLE_STATE
       return {
         companyId,
-        requests: new Map(previous.requests).set(userId, { ...request, ...patch }),
+        byMember: new Map(previous.byMember).set(userId, { ...current, ...patch }),
       }
     })
   }
 
   const change = (member: TeamMember, resourceId: string) => {
     if (!companyId) return
-    const activeCompanyId = companyId
     const { userId } = member
-    const generation = ++requestCount.current
-    latestRequestByMember.current.set(userId, generation)
-    const isCurrent = () =>
-      latestRequestByMember.current.get(userId) === generation &&
-      currentCompany.current === activeCompanyId
-    update(userId, { sending: true, error: null, expectedResourceId: undefined })
-    void requestResourceLinkChange(writes, member, companyId, resourceId)
-      .then((result) => {
-        if (!isCurrent()) return
-        if (result.kind === 'unknown') {
-          update(userId, {
-            sending: false,
-            error: m.settings_member_resource_unknown(),
-            requiredReadGeneration: reload(),
+    update(userId, { pending: true, error: null, statusMessage: '' })
+
+    const send =
+      resourceId !== ''
+        ? linkChange.mutateAsync({
+            params: { companyId, userId },
+            body: { resourceId, expectedRevision: member.resourceLink?.revision ?? null },
           })
-          return
-        }
-        if (result.kind === 'rejected') {
-          update(userId, {
-            sending: false,
-            error: resolveRefusalMessage(result, m.settings_member_resource_error()),
-            requiredReadGeneration: reload(),
-          })
-          return
-        }
-        const expectedResourceId = resourceId === '' ? null : resourceId
+        : member.resourceLink
+          ? unlink.mutateAsync({
+              params: { companyId, userId },
+              body: { expectedRevision: member.resourceLink.revision },
+            })
+          : Promise.resolve()
+
+    void send
+      .then(async () => {
+        const reloaded = await reload()
         update(userId, {
-          sending: false,
-          expectedResourceId,
-          requiredReadGeneration: reload(),
+          pending: false,
+          statusMessage: reloaded
+            ? resourceId === ''
+              ? m.settings_member_resource_remove_done()
+              : m.settings_member_resource_update_done()
+            : '',
         })
       })
-      .catch((cause: unknown) => {
-        console.warn('Resource link request failed', cause)
-        if (isCurrent()) {
-          update(userId, {
-            sending: false,
-            error: m.settings_member_resource_unknown(),
-            requiredReadGeneration: reload(),
-          })
-        }
+      .catch(async (error: unknown) => {
+        const failure = readApiFailure(error)
+        const unknown = isUnknownTeamMutationError(error, { conflictUnknown: true })
+        if (!failure) console.warn('Resource link request failed', error)
+        await reload()
+        update(userId, {
+          pending: false,
+          error: unknown
+            ? m.settings_member_resource_unknown()
+            : (failure?.message ?? m.settings_member_resource_error()),
+        })
       })
   }
 
   return (member) => {
-    const request = requestScope.requests.get(member.userId) ?? IDLE_REQUEST
-    const pending = request.sending || acceptedReadGeneration < request.requiredReadGeneration
-    const reconciled =
-      !pending && (member.resourceLink?.resourceId ?? null) === request.expectedResourceId
+    const state = scope.byMember.get(member.userId) ?? IDLE_STATE
     return {
-      pending,
-      error: request.error,
-      statusMessage: resolveResourceStatus({
-        expectedResourceId: request.expectedResourceId,
-        reconciled,
-      }),
+      pending: state.pending,
+      error: state.error,
+      statusMessage: state.statusMessage,
       change: (resourceId) => change(member, resourceId),
-      // A finished success is announced once; errors and unknown outcomes stay until the next
-      // change. While the change is pending, keep it so a reopened dialog announces completion.
       clearStatus: () => {
-        if (!pending) update(member.userId, { expectedResourceId: undefined })
+        if (!state.pending) update(member.userId, { statusMessage: '' })
       },
     }
   }

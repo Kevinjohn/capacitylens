@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { m } from '@/i18n'
-import { teamAccessApi } from '@/account/teamAccessApi'
 import { createMemberMutations } from './createMemberMutations'
 import type { MemberMutationDependencies } from './createMemberMutations'
 
@@ -13,8 +12,9 @@ function setupMutations() {
   const setNotice = vi.fn()
   const reload = vi.fn()
   const reconcileUnknownMutation = vi.fn(async () => {})
-  const setMemberSignInTracking =
-    vi.fn() as unknown as MemberMutationDependencies['setMemberSignInTracking']
+  const setMemberSignInTracking = vi.fn(async ({ body }: { body: { enabled: boolean } }) => ({
+    data: { enabled: body.enabled },
+  })) as unknown as MemberMutationDependencies['setMemberSignInTracking']
   const mutations = createMemberMutations({
     withMemberAction: async (body) => body('company-1'),
     isActiveCompany: () => true,
@@ -38,14 +38,14 @@ describe('createMemberMutations — changeSignInTracking', () => {
     [false, m.settings_members_sign_in_tracking_disabled()],
     [true, m.settings_members_sign_in_tracking_enabled()],
   ])('announces tracking set to %s and reads the directory again', async (enabled, notice) => {
-    const spy = vi
-      .spyOn(teamAccessApi, 'setMemberSignInTracking')
-      .mockResolvedValueOnce({ kind: 'ok', status: 200, value: enabled })
     const { mutations, setNotice, reload, setMemberSignInTracking } = setupMutations()
 
     await mutations.changeSignInTracking(enabled)
 
-    expect(spy).toHaveBeenCalledWith(setMemberSignInTracking, { companyId: 'company-1', enabled })
+    expect(setMemberSignInTracking).toHaveBeenCalledWith({
+      params: { companyId: 'company-1' },
+      body: { enabled },
+    })
     expect(setNotice).toHaveBeenCalledWith(notice)
     expect(reload).toHaveBeenCalledOnce()
   })

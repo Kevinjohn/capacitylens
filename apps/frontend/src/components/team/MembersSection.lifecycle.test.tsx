@@ -11,7 +11,6 @@ import {
 } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
-import { teamAccessApi } from '@/account/teamAccessApi'
 import {
   chooseMemberAction,
   fakeApiFetch,
@@ -420,16 +419,17 @@ describe('MembersSection — member lifecycle', () => {
     await requireCreated(
       useStore.getState().addResource(makeResourceDraft({ name: 'Bruce Wayne' }))
     )
-    const fetchMock = mockApi([
-      { userId: 'me', role: 'owner', isSelf: true },
-      { userId: 'ed', role: 'editor', name: 'Clark Kent' },
-    ])
+    const fetchMock = mockApi(
+      [
+        { userId: 'me', role: 'owner', isSelf: true },
+        { userId: 'ed', role: 'editor', name: 'Clark Kent' },
+      ],
+      {
+        'PUT /members/ed/resource-link': () =>
+          jsonResponse({ errors: [{ message: 'The operation may have completed.' }] }, 409),
+      }
+    )
     vi.stubGlobal('fetch', fetchMock)
-    vi.spyOn(teamAccessApi, 'setMemberResourceLink').mockResolvedValue({
-      kind: 'unknown',
-      status: 409,
-      message: 'The operation may have completed.',
-    })
     renderSection()
     const row = await waitForMemberRow(/ed@x\.io/)
     await user.click(within(row).getByTestId('member-resource-menu'))

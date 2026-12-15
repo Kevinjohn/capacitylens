@@ -5,6 +5,7 @@ import { grantFor } from '@/test/permissionGrants'
 import {
   publishBootstrapCompanySummaries,
   readFreshBootstrapDirectory,
+  refreshCompanySummaries,
 } from './useCompanySummaries'
 
 const companies = {
@@ -24,21 +25,16 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('readFreshBootstrapDirectory', () => {
-  it('returns the published directory right after a bootstrap publish and records the handoff', () => {
+  it('returns the published directory right after a bootstrap publish', () => {
     publish()
 
     expect(readFreshBootstrapDirectory('u1')).toEqual([
       expect.objectContaining({ id: 'a-studio', role: 'owner' }),
     ])
-    expect(useStore.getState().companySummariesBootstrap).toEqual({
-      userId: 'u1',
-      requestId: useStore.getState().companySummariesRequestId,
-      membershipRevision: useStore.getState().membershipRevision,
-      publishedAt: Date.now(),
-    })
   })
 
   it('returns null for another user or no user', () => {
@@ -48,17 +44,20 @@ describe('readFreshBootstrapDirectory', () => {
     expect(readFreshBootstrapDirectory(null)).toBeNull()
   })
 
-  it('returns null after a later publication without a bootstrap user', () => {
+  it('returns null after a later publication replaces the directory', () => {
     publish()
     useStore.getState().setCompanySummaries({ list: [], complete: true })
 
-    expect(useStore.getState().companySummariesBootstrap).toBeNull()
     expect(readFreshBootstrapDirectory('u1')).toBeNull()
   })
 
-  it('returns null once a newer directory request has begun', () => {
+  it('returns null once a newer directory refresh starts', () => {
     publish()
-    useStore.getState().beginCompanySummariesRequest()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {}))
+    )
+    void refreshCompanySummaries()
 
     expect(readFreshBootstrapDirectory('u1')).toBeNull()
   })
@@ -79,11 +78,10 @@ describe('readFreshBootstrapDirectory', () => {
     expect(readFreshBootstrapDirectory('u1')).toBeNull()
   })
 
-  it('clears the bootstrap handoff metadata when planning is cleared', () => {
+  it('clears the bootstrap handoff when planning is cleared', () => {
     publish()
     useStore.getState().clearPlanning()
 
-    expect(useStore.getState().companySummariesBootstrap).toBeNull()
     expect(readFreshBootstrapDirectory('u1')).toBeNull()
   })
 })

@@ -4,14 +4,13 @@ import { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingSta
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import type { PlanningIntent, PlanningMutationSuccess } from '@/api/planningContracts'
 import type {
-  PlanningCacheState,
-  PlanningCacheStore,
-  PlanningSessionScope,
   PlanningCacheMetadata,
   PlanningCacheOptions,
+  PlanningCacheState,
   PlanningDraft,
   PlanningPendingMutation,
   PlanningPhase,
+  PlanningSessionScope,
   PlanningSnapshot,
   PlanningWriteResult,
 } from './planningCacheTypes'
@@ -32,13 +31,6 @@ function cloneImmutable<T>(value: T): T {
   return cloned
 }
 
-type AttemptRequest = {
-  kind: 'new'
-  intent: PlanningIntent
-  expectedUpdatedAt?: string
-}
-
-/** The last write a new or accepted read still reports: a refusal ends when the next read starts. */
 function keptLastWrite(phase: PlanningPhase): PlanningWriteResult | null {
   if (phase.kind === 'idle' || phase.kind === 'writing') return null
   return phase.lastWrite?.kind === 'refused' ? null : phase.lastWrite
@@ -55,14 +47,11 @@ const initialMetadata = (context: PlanningSessionScope | null = null): PlanningC
   phase: context ? { kind: 'loading', lastWrite: null } : { kind: 'idle' },
 })
 
-function hasUserContent(data: AppData): boolean {
-  return (
-    data.resources.length > 0 ||
-    data.clients.some((client) => client.builtin !== true) ||
-    data.projects.length > 0 ||
-    data.allocations.length > 0
-  )
-}
+const hasUserContent = (data: AppData): boolean =>
+  data.resources.length > 0 ||
+  data.clients.some((client) => client.builtin !== true) ||
+  data.projects.length > 0 ||
+  data.allocations.length > 0
 
 /** Creates the single non-persisted Zustand value used by the planning cache. */
 export function createPlanningCacheState(data: AppData = createEmptyAppData()): PlanningCacheState {
@@ -70,36 +59,9 @@ export function createPlanningCacheState(data: AppData = createEmptyAppData()): 
 }
 
 function extractIntentTargetId(intent: PlanningIntent): string | null {
-  switch (intent.operation) {
-    case 'allocation.update':
-    case 'allocation.reassign':
-    case 'allocation.delete':
-    case 'resource.update':
-    case 'resource.archive':
-    case 'resource.restore':
-    case 'timeOff.update':
-    case 'timeOff.delete':
-    case 'closure.update':
-    case 'closure.delete':
-      return intent.id
-    case 'catalogue.update':
-    case 'catalogue.archive':
-    case 'catalogue.restore':
-    case 'catalogue.delete':
-      return intent.entity.id
-    case 'allocation.create':
-    case 'allocation.createGroup':
-    case 'allocation.deleteGroup':
-    case 'allocation.duplicate':
-    case 'catalogue.create':
-    case 'closure.create':
-    case 'resource.create':
-    case 'settings.update':
-    case 'timeOff.create':
-    case 'timeOff.deleteGroup':
-    case 'timeOff.repeat':
-      return null
-  }
+  if ('id' in intent && typeof intent.id === 'string') return intent.id
+  if ('entity' in intent && 'id' in intent.entity) return intent.entity.id
+  return null
 }
 
 function findRowUpdatedAt(data: AppData, entity: keyof AppData, id: string): string | undefined {
@@ -121,42 +83,61 @@ function isSameContext(
   )
 }
 
-// Only an ended session loses scope. Every 403, membership loss included, is a refusal that
-// keeps the readable rows and history.
-function isScopeLoss(error: unknown): boolean {
-  const details = getErrorDetails(error)
-  return details.status === 401
+function applyReceiptToState(
+  state: PlanningCacheState,
+  receipt: PlanningMutationSuccess,
+  nextPhase?: PlanningPhase
+): Partial<PlanningCacheState> {
+  const nextData = applyReceiptChanges(state.data, receipt.changes)
+  return {
+    data: nextData,
+    planning: {
+      ...state.planning,
+      revision: receipt.revision,
+      ...(nextPhase ? { phase: nextPhase } : {}),
+      ...(state.planning.gettingStarted
+        ? {
+            gettingStarted: {
+              ...state.planning.gettingStarted,
+              steps: buildGettingStartedSteps(nextData),
+            },
+          }
+        : {}),
+      ...(state.planning.exampleDataAvailable === true && hasUserContent(nextData)
+        ? { exampleDataAvailable: false }
+        : {}),
+    },
+  }
 }
 
-/**
- * Owns one client's planning request ordering and canonical cache synchronization.
- */
+/** Owns planning read/write ordering, per-row concurrency chaining, and sequential write queueing. */
 export function createPlanningCache(options: PlanningCacheOptions) {
   const { transport } = options
-  const store: PlanningCacheStore = { getState: options.getState, setState: options.setState }
+  const store = { getState: options.getState, setState: options.setState }
   const createMutationId = options.createMutationId ?? (() => crypto.randomUUID())
   const withMasqueradeToken = (context: PlanningSessionScope): PlanningSessionScope =>
     context.masqueradeToken === undefined
       ? Object.freeze({ ...context, masqueradeToken: options.readMasqueradeToken() })
       : context
+
   let generation = 0
   let readSequence = 0
-  // The newest read: a read it supersedes is aborted and resolves with its outcome.
   let latestRead: Promise<boolean> | null = null
   let readController: AbortController | null = null
-  // When the held company `today` was read, so a write after the company's midnight reads it again.
   let todayReadAt: number | null = null
+  const controllers = new Set<AbortController>()
+
   type AttemptOwner = {
     pending: PlanningPendingMutation
     draft: PlanningDraft
     onStart?: () => void
   }
-  let attempt: AttemptOwner | null = null
   type QueuedWrite = {
     owner: AttemptOwner
     resolve: (receipt: PlanningMutationSuccess | null) => void
     reject: (error: unknown) => void
   }
+  let attempt: AttemptOwner | null = null
   const writeQueue: QueuedWrite[] = []
 
   const listQueuedPending = (): readonly PlanningPendingMutation[] =>
@@ -173,10 +154,33 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     readError,
   })
 
+  const isCurrent = (capturedGeneration: number, context: PlanningSessionScope) =>
+    generation === capturedGeneration && isSameContext(store.getState().planning.context, context)
+
+  const isAttemptOwner = (owner: AttemptOwner) => {
+    const { phase } = store.getState().planning
+    return (
+      attempt === owner &&
+      isCurrent(owner.draft.generation, owner.draft.context) &&
+      phase.kind === 'writing' &&
+      phase.write.execution.mutationId === owner.pending.execution.mutationId
+    )
+  }
+
+  const abortAll = () => {
+    for (const controller of controllers) controller.abort()
+    controllers.clear()
+  }
+
+  const requestController = () => {
+    const controller = new AbortController()
+    controllers.add(controller)
+    return controller
+  }
+
   const rejectQueued = (error: Error): void => {
     if (writeQueue.length === 0) return
-    const pending = writeQueue.splice(0, writeQueue.length)
-    for (const entry of pending) entry.reject(error)
+    for (const entry of writeQueue.splice(0, writeQueue.length)) entry.reject(error)
     const { phase } = store.getState().planning
     if (phase.kind === 'writing' && phase.queued && phase.queued.length > 0) {
       store.setState((current) => ({
@@ -212,44 +216,16 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         ) {
           entry.owner.pending = {
             ...entry.owner.pending,
-            execution: cloneImmutable({
-              ...exec,
-              expectedUpdatedAt: nextUpdatedAt,
-            }),
+            execution: cloneImmutable({ ...exec, expectedUpdatedAt: nextUpdatedAt }),
           }
         }
       }
     }
   }
 
-  const isAttemptOwner = (owner: AttemptOwner) => {
-    const { phase } = store.getState().planning
-    return (
-      attempt === owner &&
-      isCurrent(owner.draft.generation, owner.draft.context) &&
-      phase.kind === 'writing' &&
-      phase.write.execution.mutationId === owner.pending.execution.mutationId
-    )
-  }
-  const controllers = new Set<AbortController>()
-
-  const abortAll = () => {
-    for (const controller of controllers) controller.abort()
-    controllers.clear()
-  }
-  const requestController = () => {
-    const controller = new AbortController()
-    controllers.add(controller)
-    return controller
-  }
-  const finishRequest = (controller: AbortController) => controllers.delete(controller)
-  const isCurrent = (capturedGeneration: number, context: PlanningSessionScope) =>
-    generation === capturedGeneration && isSameContext(store.getState().planning.context, context)
-  /** Whether the company's calendar date is still the one it was when `today` was last read. */
   const isTodayCurrent = (state: PlanningCacheState): boolean => {
     if (todayReadAt === null) return false
     const company = state.data.companies.find((row) => row.id === state.planning.context?.companyId)
-    // The server reads a company without a stored zone in Etc/GMT (company_today.ts).
     const timeZone = company?.timezone ?? 'Etc/GMT'
     return resolveCalendarToday(timeZone, todayReadAt).date === resolveCalendarToday(timeZone).date
   }
@@ -283,8 +259,43 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     options.onAuthLoss?.()
   }
 
-  /** Accepts a read. Returns null for a reply without rows that the cache cannot stand on: its
-   * revision is not the one held, or the reader's access changed. */
+  function acceptAccessChangeRead(
+    context: PlanningSessionScope,
+    snapshot: PlanningSnapshot,
+    older: boolean
+  ): boolean {
+    generation += 1
+    readSequence += 1
+    attempt = null
+    rejectQueued(new PlanningCacheError('Planning access changed before the change could be sent.'))
+    abortAll()
+    options.onRemoteRevisionAdvance?.()
+    todayReadAt = older ? null : Date.now()
+    const full = !older && snapshot.content !== 'unchanged'
+    store.setState(() => ({
+      data: full ? snapshot.data : createEmptyAppData(),
+      planning: {
+        ...initialMetadata(context),
+        access: older ? null : snapshot.access,
+        revision: older ? null : snapshot.revision,
+        today: older ? null : snapshot.today,
+        gettingStarted: full ? (snapshot.gettingStarted ?? null) : null,
+        orientationDismissed: older ? null : (snapshot.orientationDismissed ?? null),
+        exampleDataAvailable: full ? (snapshot.exampleDataAvailable ?? null) : null,
+        phase: older
+          ? {
+              kind: 'failed',
+              error: new PlanningCacheError(
+                'The access projection changed but its read was stale.'
+              ),
+              lastWrite: null,
+            }
+          : { kind: 'ready', lastWrite: null },
+      },
+    }))
+    return !older
+  }
+
   function acceptRead(snapshot: PlanningSnapshot): boolean | null {
     const current = store.getState()
     const context = current.planning.context
@@ -306,47 +317,10 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     }
     const older =
       current.planning.revision !== null && snapshot.revision < current.planning.revision
-    if (accessChanged) {
-      generation += 1
-      readSequence += 1
-      attempt = null
-      rejectQueued(
-        new PlanningCacheError('Planning access changed before the change could be sent.')
-      )
-      abortAll()
-      options.onRemoteRevisionAdvance?.()
-      todayReadAt = older ? null : Date.now()
-      store.setState(() => ({
-        data: older || snapshot.content === 'unchanged' ? createEmptyAppData() : snapshot.data,
-        planning: {
-          ...initialMetadata(context),
-          access: older ? null : snapshot.access,
-          revision: older ? null : snapshot.revision,
-          today: older ? null : snapshot.today,
-          gettingStarted:
-            older || snapshot.content === 'unchanged' ? null : (snapshot.gettingStarted ?? null),
-          orientationDismissed: older ? null : (snapshot.orientationDismissed ?? null),
-          exampleDataAvailable:
-            older || snapshot.content === 'unchanged'
-              ? null
-              : (snapshot.exampleDataAvailable ?? null),
-          phase: older
-            ? {
-                kind: 'failed',
-                error: new PlanningCacheError(
-                  'The access projection changed but its read was stale.'
-                ),
-                lastWrite: null,
-              }
-            : { kind: 'ready', lastWrite: null },
-        },
-      }))
-      return !older
-    }
+    if (accessChanged) return acceptAccessChangeRead(context, snapshot, older)
     if (older) throw new PlanningCacheError('The canonical planning read was stale.')
 
     const commitment = attempt?.pending.commitment
-    // The read that reaches an acknowledged write's revision finalizes it.
     const acknowledged: PlanningWriteResult | null =
       attempt && commitment && snapshot.revision >= commitment.revision
         ? {
@@ -356,6 +330,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
           }
         : null
     if (acknowledged) attempt = null
+
     const remoteRevisionAdvanced =
       current.planning.revision !== null &&
       ((acknowledged !== null &&
@@ -363,22 +338,16 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         snapshot.revision > commitment.revision) ||
         (!acknowledged && snapshot.revision > current.planning.revision))
     todayReadAt = Date.now()
-    const phaseAfterRead = (phase: PlanningPhase): PlanningPhase => {
-      if (acknowledged) return { kind: 'ready', lastWrite: acknowledged }
-      // A write keeps waiting for its own read; this read's start already cleared any read error.
-      if (phase.kind === 'writing') return phase
-      return { kind: 'ready', lastWrite: keptLastWrite(phase) }
-    }
-    store.setState((state) => ({
-      // An unchanged read keeps the cached rows and their identities.
-      ...(snapshot.content === 'unchanged' ? {} : { data: snapshot.data }),
-      planning: {
-        ...state.planning,
-        access: snapshot.access,
-        revision: snapshot.revision,
-        today: snapshot.today,
-        phase: phaseAfterRead(state.planning.phase),
-        ...(snapshot.content !== 'unchanged' && snapshot.gettingStarted !== undefined
+
+    store.setState((state) => {
+      const { phase } = state.planning
+      const nextPhase: PlanningPhase = acknowledged
+        ? { kind: 'ready', lastWrite: acknowledged }
+        : phase.kind === 'writing'
+          ? phase
+          : { kind: 'ready', lastWrite: keptLastWrite(phase) }
+      const gettingStartedPatch =
+        snapshot.content !== 'unchanged' && snapshot.gettingStarted !== undefined
           ? { gettingStarted: snapshot.gettingStarted }
           : snapshot.content === 'unchanged' &&
               typeof snapshot.gettingStartedDismissed === 'boolean' &&
@@ -390,29 +359,30 @@ export function createPlanningCache(options: PlanningCacheOptions) {
                   dismissed: snapshot.gettingStartedDismissed,
                 },
               }
+            : {}
+      return {
+        ...(snapshot.content === 'unchanged' ? {} : { data: snapshot.data }),
+        planning: {
+          ...state.planning,
+          access: snapshot.access,
+          revision: snapshot.revision,
+          today: snapshot.today,
+          phase: nextPhase,
+          ...gettingStartedPatch,
+          ...(snapshot.orientationDismissed !== undefined
+            ? { orientationDismissed: snapshot.orientationDismissed }
             : {}),
-        ...(snapshot.orientationDismissed !== undefined
-          ? { orientationDismissed: snapshot.orientationDismissed }
-          : {}),
-        ...(snapshot.content !== 'unchanged' && snapshot.exampleDataAvailable !== undefined
-          ? { exampleDataAvailable: snapshot.exampleDataAvailable }
-          : {}),
-      },
-    }))
+          ...(snapshot.content !== 'unchanged' && snapshot.exampleDataAvailable !== undefined
+            ? { exampleDataAvailable: snapshot.exampleDataAvailable }
+            : {}),
+        },
+      }
+    })
     if (remoteRevisionAdvanced) options.onRemoteRevisionAdvance?.()
-    if (acknowledged && attempt === null && writeQueue.length > 0) {
-      drainWriteQueue()
-    }
+    if (acknowledged && attempt === null && writeQueue.length > 0) drainWriteQueue()
     return true
   }
 
-  /**
-   * Reads the canonical snapshot. A quiet read from a settled state, such as the freshness check
-   * when the tab becomes visible, leaves a ready phase alone so writes stay allowed meanwhile. Any
-   * other read shows as loading, except while a write is pending, when the phase stays writing.
-   * A newer read aborts this one, and this one then resolves with the newer read's outcome.
-   * A read names the revision the cache holds, unless `full` asks for the complete data.
-   */
   function refresh(readOptions: { quiet?: boolean; full?: boolean } = {}): Promise<boolean> {
     const read = readSnapshot(readOptions)
     latestRead = read
@@ -453,13 +423,12 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       })
       if (!isCurrent(capturedGeneration, context)) return false
       if (sequence !== readSequence) return await (latestRead ?? false)
-      // Rows the cache cannot stand on are never guessed at: read the complete data once.
       return acceptRead(snapshot) ?? (await refresh({ quiet, full: true }))
     } catch (error) {
       if (!isCurrent(capturedGeneration, context)) return false
       if (sequence !== readSequence) return await (latestRead ?? false)
       if (controller.signal.aborted) return false
-      if (isScopeLoss(error)) {
+      if (getErrorDetails(error).status === 401) {
         loseScope()
         return false
       }
@@ -480,16 +449,15 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       }
       return false
     } finally {
-      finishRequest(controller)
+      controllers.delete(controller)
       if (readController === controller) readController = null
     }
   }
 
   function begin(): PlanningDraft {
     const state = store.getState()
-    const context = state.planning.context
-    const baseRevision = state.planning.revision
-    if (!canWritePlanning(state.planning.access)) {
+    const { context, revision: baseRevision, access } = state.planning
+    if (!canWritePlanning(access)) {
       throw new PlanningCacheError(
         'This planning view is read-only.',
         'E_AUTHORIZATION_DENIED',
@@ -499,68 +467,15 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     if (!context || baseRevision === null || !isPlanningReadyForChange(state.planning)) {
       throw new PlanningCacheError('Planning is not ready for a new change.')
     }
-    const immutableContext = context
-    const requestContext = Object.freeze({
-      ...immutableContext,
-      masqueradeToken: options.readMasqueradeToken(),
-    })
     return Object.freeze({
       baseRevision,
-      context: immutableContext,
-      requestContext,
+      context,
+      requestContext: Object.freeze({
+        ...context,
+        masqueradeToken: options.readMasqueradeToken(),
+      }),
       generation,
     })
-  }
-
-  function acknowledge(owner: AttemptOwner, revision: number): void {
-    if (!isAttemptOwner(owner)) return
-    owner.pending = { ...owner.pending, commitment: { revision } }
-    store.setState((state) => ({
-      planning: {
-        ...state.planning,
-        phase: buildWritingPhase(owner.pending, null),
-      },
-    }))
-  }
-
-  function assertCanPerform(draft: PlanningDraft): void {
-    const state = store.getState()
-    if (!isCurrent(draft.generation, draft.context) || state.planning.revision === null) {
-      throw new PlanningCacheError('Planning context changed before the change could be sent.')
-    }
-    if (!isPlanningReadyForChange(state.planning)) {
-      throw new PlanningCacheError('Planning is not ready for a new change.')
-    }
-  }
-
-  function createAttemptOwner(
-    draft: PlanningDraft,
-    request: AttemptRequest,
-    onStart?: () => void
-  ): AttemptOwner {
-    const pending: PlanningPendingMutation = {
-      kind: 'new',
-      execution: cloneImmutable({
-        mutationId: createMutationId(),
-        baseRevision: draft.baseRevision,
-        intent: request.intent,
-        ...(request.expectedUpdatedAt === undefined
-          ? {}
-          : { expectedUpdatedAt: request.expectedUpdatedAt }),
-      }),
-    }
-    return onStart ? { pending, draft, onStart } : { pending, draft }
-  }
-
-  function beginAttempt(owner: AttemptOwner): void {
-    owner.onStart?.()
-    attempt = owner
-    store.setState((current) => ({
-      planning: {
-        ...current.planning,
-        phase: buildWritingPhase(owner.pending, null),
-      },
-    }))
   }
 
   async function acceptReceipt(
@@ -582,16 +497,14 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     }
     const previousState = store.getState()
     const previousRevision = previousState.planning.revision
+    const isContiguous = previousRevision === receipt.revision - 1
     const nonContiguousCommit = previousRevision !== null && receipt.revision > previousRevision + 1
     chainQueuedExpectedUpdatedAt(previousState.data, receipt)
-    // A contiguous receipt finalizes the write without an extra read, unless the server's `today`,
-    // which only reads report, may have moved: company settings changed (their timezone) or the
-    // company's date passed midnight since the last read. Abort any in-flight read so it cannot
-    // land after the revision advances.
+
     const updatesCompany = receipt.changes.upserts.some((upsert) => upsert.entity === 'companies')
     if (
       isCurrent(draft.generation, draft.context) &&
-      previousRevision === receipt.revision - 1 &&
+      isContiguous &&
       !updatesCompany &&
       isTodayCurrent(previousState)
     ) {
@@ -601,70 +514,29 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       readController = null
       attempt = null
       const nextQueued = writeQueue[0]
-      store.setState((state) => {
-        const nextData = applyReceiptChanges(state.data, receipt.changes)
-        return {
-          data: nextData,
-          planning: {
-            ...state.planning,
-            revision: receipt.revision,
-            phase: nextQueued
-              ? buildWritingPhase(nextQueued.owner.pending, null, listQueuedPending().slice(1))
-              : {
-                  kind: 'ready',
-                  lastWrite: {
-                    kind: 'acknowledged',
-                    mutationId: pending.execution.mutationId,
-                    revision: receipt.revision,
-                  },
-                },
-            ...(state.planning.gettingStarted
-              ? {
-                  gettingStarted: {
-                    ...state.planning.gettingStarted,
-                    steps: buildGettingStartedSteps(nextData),
-                  },
-                }
-              : {}),
-            ...(state.planning.exampleDataAvailable === true && hasUserContent(nextData)
-              ? { exampleDataAvailable: false }
-              : {}),
-          },
-        }
-      })
+      const nextPhase: PlanningPhase = nextQueued
+        ? buildWritingPhase(nextQueued.owner.pending, null, listQueuedPending().slice(1))
+        : {
+            kind: 'ready',
+            lastWrite: {
+              kind: 'acknowledged',
+              mutationId: pending.execution.mutationId,
+              revision: receipt.revision,
+            },
+          }
+      store.setState((state) => applyReceiptToState(state, receipt, nextPhase))
       return receipt
     }
-    acknowledge(owner, receipt.revision)
-    // The receipt's rows apply only on top of the revision it was written against; otherwise the
-    // read below differs in revision and returns the full data (picking up concurrent edits).
-    if (
-      isCurrent(draft.generation, draft.context) &&
-      store.getState().planning.revision === receipt.revision - 1
-    ) {
-      store.setState((state) => {
-        const nextData = applyReceiptChanges(state.data, receipt.changes)
-        return {
-          data: nextData,
-          planning: {
-            ...state.planning,
-            revision: receipt.revision,
-            ...(state.planning.gettingStarted
-              ? {
-                  gettingStarted: {
-                    ...state.planning.gettingStarted,
-                    steps: buildGettingStartedSteps(nextData),
-                  },
-                }
-              : {}),
-            ...(state.planning.exampleDataAvailable === true && hasUserContent(nextData)
-              ? { exampleDataAvailable: false }
-              : {}),
-          },
-        }
-      })
-    }
+
+    owner.pending = { ...owner.pending, commitment: { revision: receipt.revision } }
+    store.setState((state) => {
+      const writingPhase = buildWritingPhase(owner.pending, null)
+      return isCurrent(draft.generation, draft.context) &&
+        state.planning.revision === receipt.revision - 1
+        ? applyReceiptToState(state, receipt, writingPhase)
+        : { planning: { ...state.planning, phase: writingPhase } }
+    })
     if (nonContiguousCommit) options.onRemoteRevisionAdvance?.()
-    // Fall back to a read when the receipt landed on a non-contiguous revision or needs fresh `today`.
     await refresh()
     return isCurrent(draft.generation, draft.context) ? receipt : null
   }
@@ -687,10 +559,6 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     }))
   }
 
-  /**
-   * A write whose reply was lost may or may not have committed. Show the server's state and keep
-   * an `unconfirmed` last write so the person checks their change; never resend it.
-   */
   async function settleUnconfirmed(owner: AttemptOwner): Promise<void> {
     attempt = null
     rejectQueued(
@@ -713,11 +581,10 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     await refresh()
   }
 
-  /** Records a failed send in planning state and rethrows it as a cache error. */
   async function settleFailure(owner: AttemptOwner, error: unknown): Promise<never> {
     const details = getErrorDetails(error)
     if (error instanceof PlanningCacheError && error.uncertain) throw error
-    if (isScopeLoss(error)) {
+    if (details.status === 401) {
       if (isAttemptOwner(owner)) loseScope()
       throw new PlanningCacheError(details.message, details.code, details.status)
     }
@@ -744,9 +611,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         details.code === 'E_NO_CHANGE' ||
         (details.status !== undefined && details.status < 500))
     ) {
-      if (isAttemptOwner(owner)) {
-        markRefused(owner, error, details.code)
-      }
+      if (isAttemptOwner(owner)) markRefused(owner, error, details.code)
       throw new PlanningCacheError(details.message, details.code, details.status)
     }
     if (isAttemptOwner(owner)) await settleUnconfirmed(owner)
@@ -783,6 +648,14 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     void runAttempt(next.owner).then(next.resolve, next.reject)
   }
 
+  function beginAttempt(owner: AttemptOwner): void {
+    owner.onStart?.()
+    attempt = owner
+    store.setState((current) => ({
+      planning: { ...current.planning, phase: buildWritingPhase(owner.pending, null) },
+    }))
+  }
+
   async function runAttempt(owner: AttemptOwner): Promise<PlanningMutationSuccess | null> {
     beginAttempt(owner)
     const controller = requestController()
@@ -796,11 +669,10 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     } catch (error) {
       return await settleFailure(owner, error)
     } finally {
-      finishRequest(controller)
+      controllers.delete(controller)
       if (attempt === null) {
         drainWriteQueue()
       } else {
-        // The active write left an unresolved readError; fail queued writes so none hang.
         const { phase } = store.getState().planning
         if (phase.kind === 'writing' && phase.readError !== null) {
           rejectQueued(new PlanningCacheError('Planning is not ready for a new change.'))
@@ -809,50 +681,40 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     }
   }
 
-  async function perform(
-    draft: PlanningDraft,
-    request: AttemptRequest,
-    onStart?: () => void
-  ): Promise<PlanningMutationSuccess | null> {
-    assertCanPerform(draft)
-    const owner = createAttemptOwner(draft, request, onStart)
-    const activeAttempt = attempt
-    if (activeAttempt !== null) {
-      return new Promise<PlanningMutationSuccess | null>((resolve, reject) => {
-        writeQueue.push({ owner, resolve, reject })
-        store.setState((current) => ({
-          planning: {
-            ...current.planning,
-            phase: buildWritingPhase(activeAttempt.pending, null),
-          },
-        }))
-      })
-    }
-    return runAttempt(owner)
-  }
-
-  /** Returns no receipt after context invalidation. An edit form passes its row's opening `updatedAt`. */
   async function execute(
     draft: PlanningDraft,
     intent: PlanningIntent,
     expectedUpdatedAt?: string,
     onStart?: () => void
   ): Promise<PlanningMutationSuccess | null> {
-    return perform(
-      draft,
-      {
-        kind: 'new',
-        intent: cloneImmutable(intent),
+    const state = store.getState()
+    if (!isCurrent(draft.generation, draft.context) || state.planning.revision === null) {
+      throw new PlanningCacheError('Planning context changed before the change could be sent.')
+    }
+    if (!isPlanningReadyForChange(state.planning)) {
+      throw new PlanningCacheError('Planning is not ready for a new change.')
+    }
+    const pending: PlanningPendingMutation = {
+      kind: 'new',
+      execution: cloneImmutable({
+        mutationId: createMutationId(),
+        baseRevision: draft.baseRevision,
+        intent,
         ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
-      },
-      onStart
-    )
+      }),
+    }
+    const owner: AttemptOwner = onStart ? { pending, draft, onStart } : { pending, draft }
+    const activeAttempt = attempt
+    if (activeAttempt !== null) {
+      return new Promise<PlanningMutationSuccess | null>((resolve, reject) => {
+        writeQueue.push({ owner, resolve, reject })
+        store.setState((current) => ({
+          planning: { ...current.planning, phase: buildWritingPhase(activeAttempt.pending, null) },
+        }))
+      })
+    }
+    return runAttempt(owner)
   }
 
-  return {
-    setContext,
-    refresh,
-    begin,
-    execute,
-  }
+  return { setContext, refresh, begin, execute }
 }

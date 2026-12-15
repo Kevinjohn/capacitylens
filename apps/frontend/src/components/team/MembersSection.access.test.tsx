@@ -170,7 +170,7 @@ describe('MembersSection — self-gate', () => {
     await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
 
     act(() => {
-      result.current.reload()
+      void result.current.reload()
     })
 
     await waitFor(() => expect(fail).toHaveBeenCalledWith(null, 'Could not load members (503).'))
@@ -312,7 +312,7 @@ describe('MembersSection — directory error retention', () => {
     await waitFor(() => expect(result.current.directory.kind).toBe('ready'))
 
     act(() => {
-      result.current.reload()
+      void result.current.reload()
     })
 
     await waitFor(() => expect(result.current.directory.kind).toBe('error'))
@@ -368,7 +368,7 @@ describe('MembersSection — transient directory state', () => {
     }
 
     act(() => {
-      result.current.reload()
+      void result.current.reload()
     })
 
     await waitFor(() => expect(result.current.directory.kind).toBe('error'))

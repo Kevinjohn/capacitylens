@@ -5,13 +5,9 @@ import type { AdmissionQueueStatus } from '@capacitylens/shared/account/types'
 import { m } from '@/i18n'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
 import { createDeferred } from '@/test/createDeferred'
-import { teamAccessApi } from '@/account/teamAccessApi'
-import type { AdmissionListQuery, AdmissionRequest } from '@/account/teamAccessApi'
+import type { AdmissionListQuery, AdmissionRequest } from '@/account/teamAccessTypes'
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
 import { admissionListsQueryKey, memberListsQueryKey, teamQueryKey } from './useTeamDirectory'
-
-type ListResult = Awaited<ReturnType<typeof teamAccessApi.listAdmissionRequests>>
-type DecisionResult = Awaited<ReturnType<typeof teamAccessApi.decideAdmission>>
 
 const request = (
   userId: string,
@@ -21,65 +17,109 @@ const request = (
 
 const pendingRequest = request('u1', 'diana.prince@example.com')
 
-const page = (requests: AdmissionRequest[], nextCursor: string | null = null): ListResult => ({
-  kind: 'ok',
-  status: 200,
-  value: { requests, nextCursor },
-})
+const pageResponse = (requests: AdmissionRequest[], nextCursor: string | null = null) =>
+  Response.json({
+    data: requests.map((row) => ({
+      userId: row.userId,
+      email: row.email,
+      requestedAt: row.requestedAt,
+      invitation: row.invitedRole ? { role: row.invitedRole } : null,
+    })),
+    metadata: { nextCursor },
+  })
 
-const decided: DecisionResult = { kind: 'ok', status: 204, value: true }
-
-/** `count` pending requests, numbered from 01, in the order the server lists them. */
 const pendingRows = (count: number, name = 'kara') =>
   Array.from({ length: count }, (_, index) => {
     const label = String(index + 1).padStart(2, '0')
     return request(`${name}-${label}`, `${name}${label}@catco.example`)
   })
 
-/**
- * Serves `queue` as the admission request list does: one status, an email search without case and
- * 25 a page, the cursor being the offset of the next page. The queue is read on every request, so
- * a test can move requests between statuses as a decision would.
- */
-function serveQueue(queue: Partial<Record<AdmissionQueueStatus, AdmissionRequest[]>>) {
-  return vi
-    .spyOn(teamAccessApi, 'listAdmissionRequests')
-    .mockImplementation(async ({ status, search, cursor }: AdmissionListQuery) => {
-      const rows = (queue[status] ?? []).filter(
-        (row) => !search || row.email.toLowerCase().includes(search.toLowerCase())
-      )
-      const start = Number(cursor ?? 0)
-      const next = start + 25 < rows.length ? String(start + 25) : null
-      return page(
-        rows.slice(start, start + 25).map((row) => ({ ...row, approval: status })),
-        next
-      )
-    })
+interface ServeQueueOptions {
+  onDecision?: (userId: string, decision: 'approve' | 'reject') => Response | Promise<Response>
 }
 
-const readsOf = (list: ReturnType<typeof serveQueue>, status: AdmissionQueueStatus) =>
-  list.mock.calls.filter(([query]) => query.status === status).map(([query]) => query)
+function serveQueue(
+  queue: Partial<Record<AdmissionQueueStatus, AdmissionRequest[]>>,
+  options: ServeQueueOptions = {}
+) {
+  const listCalls: AdmissionListQuery[] = []
+  const decisionCalls: { userId: string; decision: string }[] = []
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
+    if (method === 'POST' && url.pathname.startsWith('/api/v1/admission/requests/')) {
+      const userId = url.pathname.split('/')[5] ?? ''
+      const rawBody =
+        typeof init?.body === 'string'
+          ? init.body
+          : input instanceof Request
+            ? await input.clone().text()
+            : '{}'
+      const parsed = JSON.parse(rawBody) as { decision: 'approve' | 'reject' }
+      decisionCalls.push({ userId, decision: parsed.decision })
+      return options.onDecision
+        ? options.onDecision(userId, parsed.decision)
+        : new Response(null, { status: 204 })
+    }
+    const status = (url.searchParams.get('status') ?? 'pending') as AdmissionQueueStatus
+    const search = url.searchParams.get('search') ?? undefined
+    const cursor = url.searchParams.get('cursor') ?? undefined
+    listCalls.push({
+      status,
+      ...(search !== undefined ? { search } : {}),
+      ...(cursor !== undefined ? { cursor } : {}),
+    })
+    const rows = (queue[status] ?? []).filter(
+      (row) => !search || row.email.toLowerCase().includes(search.toLowerCase())
+    )
+    const start = Number(cursor ?? 0)
+    const next = start + 25 < rows.length ? String(start + 25) : null
+    return pageResponse(
+      rows.slice(start, start + 25).map((row) => ({ ...row, approval: status })),
+      next
+    )
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return {
+    listCalls,
+    decisionCalls,
+    readsOf: (status: AdmissionQueueStatus) => listCalls.filter((query) => query.status === status),
+  }
+}
 
 const listOf = (status: AdmissionQueueStatus) => screen.getByTestId(`admission-list-${status}`)
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('AdmissionRequestsPanel read and refusal states', () => {
   it('shows loading until every list is read, then allows a failed read to be retried', async () => {
-    const firstRead = createDeferred<ListResult>()
-    const retryRead = createDeferred<ListResult>()
+    const firstRead = createDeferred<Response>()
+    const retryRead = createDeferred<Response>()
     const reads = [firstRead, retryRead]
-    const list = vi
-      .spyOn(teamAccessApi, 'listAdmissionRequests')
-      .mockImplementation(async ({ status }) =>
-        status === 'pending' ? (reads.shift() ?? retryRead).promise : page([])
-      )
+    const calls: AdmissionQueueStatus[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+          'http://localhost'
+        )
+        const status = (url.searchParams.get('status') ?? 'pending') as AdmissionQueueStatus
+        calls.push(status)
+        return status === 'pending'
+          ? (reads.shift() ?? retryRead).promise
+          : Promise.resolve(pageResponse([]))
+      })
+    )
 
     render(<AdmissionRequestsPanel companyId="acme" />)
     expect(screen.getByText(m.settings_admission_loading())).toBeInTheDocument()
     expect(screen.getByTestId('admission-requests')).toHaveAttribute('aria-busy', 'true')
 
-    firstRead.resolve({ kind: 'rejected', status: 503, message: 'Unavailable' })
+    firstRead.resolve(Response.json({ errors: [{ message: 'Unavailable' }] }, { status: 503 }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
@@ -87,11 +127,10 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByTestId('admission-requests')).toHaveAttribute('aria-busy', 'true')
 
-    retryRead.resolve(page([pendingRequest]))
+    retryRead.resolve(pageResponse([pendingRequest]))
     expect(await screen.findByTestId('admission-request')).toHaveTextContent(pendingRequest.email)
-    expect(readsOf(list, 'pending')).toHaveLength(2)
-    // Only the failed list is read again.
-    expect(readsOf(list, 'rejected')).toHaveLength(1)
+    expect(calls.filter((s) => s === 'pending')).toHaveLength(2)
+    expect(calls.filter((s) => s === 'rejected')).toHaveLength(1)
     expect(screen.getByTestId('admission-requests')).toHaveAttribute('aria-busy', 'false')
   })
 
@@ -138,15 +177,17 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
       expect(within(listOf(status)).getByTestId('admission-approve')).toBeInTheDocument()
       expect(within(listOf(status)).queryByTestId('admission-reject')).not.toBeInTheDocument()
     }
-    // Every list fits on one page, so none shows page controls.
     expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument()
   })
 
   it('shows a decision refusal, reads the lists again and keeps the request available', async () => {
-    const list = serveQueue({ pending: [pendingRequest] })
-    const decide = vi
-      .spyOn(teamAccessApi, 'decideAdmission')
-      .mockResolvedValue({ kind: 'rejected', status: 403, message: 'Approval is unavailable.' })
+    const server = serveQueue(
+      { pending: [pendingRequest] },
+      {
+        onDecision: () =>
+          Response.json({ errors: [{ message: 'Approval is unavailable.' }] }, { status: 403 }),
+      }
+    )
 
     render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
@@ -155,14 +196,13 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Approval is unavailable.')
     expect(screen.getByTestId('admission-request')).toHaveTextContent(pendingRequest.email)
     await waitFor(() => expect(screen.getByTestId('admission-approve')).toBeEnabled())
-    expect(decide).toHaveBeenCalledWith(expect.any(Function), 'u1', 'approve')
-    expect(readsOf(list, 'pending')).toHaveLength(2)
+    expect(server.decisionCalls).toEqual([{ userId: 'u1', decision: 'approve' }])
+    expect(server.readsOf('pending')).toHaveLength(2)
   })
 
   it('does not refresh after a pending decision settles after unmount', async () => {
-    const decision = createDeferred<DecisionResult>()
-    const list = serveQueue({ pending: [pendingRequest] })
-    vi.spyOn(teamAccessApi, 'decideAdmission').mockReturnValueOnce(decision.promise)
+    const decision = createDeferred<Response>()
+    const server = serveQueue({ pending: [pendingRequest] }, { onDecision: () => decision.promise })
 
     const view = render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
@@ -170,10 +210,12 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
     view.unmount()
 
     await act(async () => {
-      decision.resolve({ kind: 'rejected', status: 403, message: 'Approval is unavailable.' })
+      decision.resolve(
+        Response.json({ errors: [{ message: 'Approval is unavailable.' }] }, { status: 403 })
+      )
     })
 
-    expect(list).toHaveBeenCalledTimes(3)
+    expect(server.listCalls).toHaveLength(3)
   })
 
   it('aborts in-flight list refreshes on unmount without issuing a second request', async () => {
@@ -216,7 +258,7 @@ describe('AdmissionRequestsPanel read and refusal states', () => {
 
 describe('AdmissionRequestsPanel pages and search', () => {
   it('pages one list with Previous and Next, leaving the others on their first page', async () => {
-    const list = serveQueue({
+    const server = serveQueue({
       pending: pendingRows(27),
       rejected: [request('u2', 'jean.grey@example.com')],
     })
@@ -236,9 +278,9 @@ describe('AdmissionRequestsPanel pages and search', () => {
     expect(await within(listOf('pending')).findByText('kara27@catco.example')).toBeInTheDocument()
     expect(within(listOf('pending')).getAllByTestId('admission-request')).toHaveLength(2)
     expect(screen.getByText(m.pagination_showing_count({ count: 2 }))).toBeInTheDocument()
-    expect(readsOf(list, 'pending').at(-1)).toEqual({ status: 'pending', cursor: '25' })
+    expect(server.readsOf('pending').at(-1)).toEqual({ status: 'pending', cursor: '25' })
     expect(within(listOf('rejected')).getByText('jean.grey@example.com')).toBeInTheDocument()
-    expect(readsOf(list, 'rejected')).toHaveLength(1)
+    expect(server.readsOf('rejected')).toHaveLength(1)
 
     fireEvent.click(
       within(
@@ -250,7 +292,7 @@ describe('AdmissionRequestsPanel pages and search', () => {
   })
 
   it('searches every list from its first page, and offers Clear search when nothing matches', async () => {
-    const list = serveQueue({
+    const server = serveQueue({
       pending: [...pendingRows(26), request('u1', 'diana.prince@example.com')],
       rejected: [request('u2', 'kara.danvers@example.com')],
       revoked: [request('u3', 'jean.grey@example.com')],
@@ -272,7 +314,7 @@ describe('AdmissionRequestsPanel pages and search', () => {
     )
     await waitFor(() => expect(screen.queryByTestId('admission-list-revoked')).toBeNull())
     for (const status of ['pending', 'rejected', 'revoked'] as const) {
-      expect(readsOf(list, status).at(-1)).toEqual({ status, search: 'KARA' })
+      expect(server.readsOf(status).at(-1)).toEqual({ status, search: 'KARA' })
     }
     expect(within(listOf('pending')).getByText('kara01@catco.example')).toBeInTheDocument()
 
@@ -285,18 +327,18 @@ describe('AdmissionRequestsPanel pages and search', () => {
     expect(await screen.findByText('jean.grey@example.com')).toBeInTheDocument()
     expect(search).toHaveFocus()
     expect(search).toHaveValue('')
-    // Clearing returns to the unsearched queue on its first page, not the page shown before.
     expect(await within(listOf('pending')).findByText('kara01@catco.example')).toBeInTheDocument()
     expect(within(listOf('pending')).queryByText('diana.prince@example.com')).toBeNull()
-    expect(readsOf(list, 'pending').at(-1)).toEqual({ status: 'pending' })
+    expect(server.readsOf('pending').at(-1)).toEqual({ status: 'pending' })
   })
 
   it('steps back a page when the last request on it was decided', async () => {
     const queue = { pending: pendingRows(26), rejected: [] as AdmissionRequest[] }
-    serveQueue(queue)
-    vi.spyOn(teamAccessApi, 'decideAdmission').mockImplementation(async (_send, userId) => {
-      queue.pending = queue.pending.filter((row) => row.userId !== userId)
-      return decided
+    serveQueue(queue, {
+      onDecision: (userId) => {
+        queue.pending = queue.pending.filter((row) => row.userId !== userId)
+        return new Response(null, { status: 204 })
+      },
     })
 
     render(<AdmissionRequestsPanel companyId="acme" />)
@@ -314,7 +356,6 @@ describe('AdmissionRequestsPanel pages and search', () => {
       expect(within(listOf('pending')).getAllByTestId('admission-request')).toHaveLength(25)
     )
     expect(within(listOf('pending')).getByText('kara01@catco.example')).toBeInTheDocument()
-    // The first page now holds every request, so no page controls remain.
     await waitFor(() => expect(screen.queryByTestId('list-pagination')).not.toBeInTheDocument())
   })
 })
@@ -329,7 +370,6 @@ describe('AdmissionRequestsPanel decisions', () => {
   it('reads the admission lists, the team and the member lists again after an approval', async () => {
     const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
     serveQueue({ pending: [pendingRequest] })
-    vi.spyOn(teamAccessApi, 'decideAdmission').mockResolvedValue(decided)
 
     render(<AdmissionRequestsPanel companyId="acme" />)
     await screen.findByTestId('admission-request')
@@ -345,11 +385,12 @@ describe('AdmissionRequestsPanel decisions', () => {
 
   it('moves a declined request to the declined list on the next read', async () => {
     const queue = { pending: [pendingRequest], rejected: [] as AdmissionRequest[] }
-    serveQueue(queue)
-    vi.spyOn(teamAccessApi, 'decideAdmission').mockImplementation(async () => {
-      queue.rejected = queue.pending
-      queue.pending = []
-      return decided
+    serveQueue(queue, {
+      onDecision: () => {
+        queue.rejected = queue.pending
+        queue.pending = []
+        return new Response(null, { status: 204 })
+      },
     })
 
     render(<AdmissionRequestsPanel companyId="acme" />)

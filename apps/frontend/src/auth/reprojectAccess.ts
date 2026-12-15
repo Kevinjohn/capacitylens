@@ -9,31 +9,14 @@ export interface ReprojectAccessOptions {
   fresh?: boolean
 }
 
-/** Reload every actor-dependent read model while server writes remain suspended. */
+/** Reload every actor-dependent read model after an ownership or role change. */
 export async function reprojectAccess(
   companyId: string,
   options?: ReprojectAccessOptions
 ): Promise<boolean> {
   const includeCompanySummaries = options?.includeCompanySummaries ?? true
   const fresh = options?.fresh ?? true
-  const store = useStore.getState()
-  const priorBootstrap = !includeCompanySummaries ? store.companySummariesBootstrap : null
-  const priorRevision = store.membershipRevision
-  store.invalidateMemberships()
-  if (
-    priorBootstrap &&
-    priorBootstrap.membershipRevision === priorRevision &&
-    priorBootstrap.requestId === useStore.getState().companySummariesRequestId
-  ) {
-    // Carry forward a directory just seeded by /bootstrap so PermissionProvider reuses it
-    // after this membership invalidation without firing a duplicate /companies read.
-    useStore.setState({
-      companySummariesBootstrap: {
-        ...priorBootstrap,
-        membershipRevision: useStore.getState().membershipRevision,
-      },
-    })
-  }
+  useStore.getState().invalidateMemberships()
   if (includeCompanySummaries) {
     const summaries = await refreshCompanySummaries({
       preserveActiveCompanyIfMissing: true,

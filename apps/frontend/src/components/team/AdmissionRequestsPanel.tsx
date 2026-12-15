@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/queryClient'
+import { readApiFailure } from '@/api/productHttpError'
 import { useQueryScope } from '@/api/useQueryScope'
 import { isRole } from '@capacitylens/shared/account/types'
 import type { AdmissionQueueStatus } from '@capacitylens/shared/account/types'
 import { m } from '@/i18n'
-import { resolveRefusalMessage, teamAccessApi } from '@/account/teamAccessApi'
-import type { AdmissionRequest } from '@/account/teamAccessApi'
+import type { AdmissionRequest } from '@/account/teamAccessTypes'
 import { resolveRoleLabel } from '@/lib/accessCopy'
 import { CursorListPagination } from '@/components/common/ListPagination'
 import { ListResultsStatus } from '@/components/common/ListResultsStatus'
@@ -91,20 +91,22 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
     setBusy(true)
     setError(null)
     try {
-      const result = await teamAccessApi.decideAdmission(
-        admissionDecision.mutateAsync,
-        request.userId,
-        decision
-      )
+      await admissionDecision.mutateAsync({
+        params: { userId: request.userId },
+        body: { decision },
+      })
       if (!live.current) return
-      if (result.kind !== 'ok') {
-        setError(resolveRefusalMessage(result, m.settings_admission_failed()))
-      }
       await refresh()
     } catch (failure) {
       if (!live.current) return
-      console.warn('AdmissionRequestsPanel: decision failed', failure)
-      setError(m.settings_admission_failed())
+      const apiFailure = readApiFailure(failure)
+      if (apiFailure) {
+        setError(apiFailure.message ?? m.settings_admission_failed())
+        await refresh()
+      } else {
+        console.warn('AdmissionRequestsPanel: decision failed', failure)
+        setError(m.settings_admission_failed())
+      }
     } finally {
       if (live.current) setBusy(false)
     }

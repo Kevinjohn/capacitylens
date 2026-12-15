@@ -1,7 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessTypes'
 import { resolveRoleLabel } from '@/lib/accessCopy'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
