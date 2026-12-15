@@ -110,7 +110,7 @@ jobs:
           set -euo pipefail
           case "$RELEASE_TAG" in v[0-9]*) ;; *) echo "::error::$RELEASE_TAG is not a release tag."; exit 1;; esac
           cd release-artifacts
-          cat *.sha256 | sort > SHA256SUMS.txt
+          cat ./*.sha256 | sort > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           if ! gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --repo "${{ github.repository }}" --generate-notes --title "$RELEASE_TAG"
