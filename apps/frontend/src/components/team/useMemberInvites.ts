@@ -29,10 +29,17 @@ interface InviteWrites {
   resendInvitation: RouteMutation<'api.invitation_deliveries.store'>
 }
 
+/** One-time acceptance link returned when mail delivery is not configured. */
+export interface IssuedInviteLink {
+  email: string
+  url: string
+}
+
 interface InviteMutationDependencies extends MemberInviteDependencies, InviteWrites {
   invitationPreauthorizedEmail: string
   inviteRole: InvitationRole
   setInvitationPreauthorizedEmail: Dispatch<SetStateAction<string>>
+  setIssuedInviteLink: Dispatch<SetStateAction<IssuedInviteLink | null>>
   closeInviteDialog: () => void
 }
 
@@ -52,6 +59,7 @@ function createSubmitInvite({
   invitationPreauthorizedEmail,
   inviteRole,
   setInvitationPreauthorizedEmail,
+  setIssuedInviteLink,
   closeInviteDialog,
   createInvitation,
 }: InviteMutationDependencies) {
@@ -89,8 +97,14 @@ function createSubmitInvite({
           )
           return
         }
-        if (result.value.emailed) setNotice(m.settings_invite_emailed({ address: email }))
-        else setNotice(m.settings_invite_not_emailed(), 'warning')
+        if (result.value.emailed) {
+          setNotice(m.settings_invite_emailed({ address: email }))
+        } else if (result.value.inviteUrl) {
+          setIssuedInviteLink({ email, url: result.value.inviteUrl })
+          setNotice(m.settings_invite_link_created({ address: email }))
+        } else {
+          setNotice(m.settings_invite_not_emailed(), 'warning')
+        }
         setInvitationPreauthorizedEmail('')
         clear()
         // Close on success only, so the notice and the new outstanding invite are both in view.
@@ -119,6 +133,7 @@ type InviteActionDependencies = Pick<
   | 'reconcileUnknownMutation'
   | 'revokeInvitation'
   | 'resendInvitation'
+  | 'setIssuedInviteLink'
 >
 
 function createRevokeInvite({
@@ -173,6 +188,7 @@ function createResendInvite({
   setNotice,
   reloadInvites,
   resendInvitation,
+  setIssuedInviteLink,
 }: InviteActionDependencies) {
   return (invitation: TeamInvitation) =>
     withMemberAction(async (companyId) => {
@@ -191,6 +207,9 @@ function createResendInvite({
         }
         if (result.value.emailed) {
           setNotice(m.settings_invite_resent({ email: invitation.preauthEmail }))
+        } else if (result.value.inviteUrl) {
+          setIssuedInviteLink({ email: invitation.preauthEmail, url: result.value.inviteUrl })
+          setNotice(m.settings_invite_link_reissued({ email: invitation.preauthEmail }))
         } else setNotice(m.settings_invite_not_emailed(), 'warning')
         void reloadInvites()
       } catch (e) {
@@ -205,7 +224,12 @@ function createResendInvite({
 export function useMemberInvites(closeInviteDialog: () => void) {
   const [inviteRole, setInviteRole] = useState<InvitationRole>('editor')
   const [invitationPreauthorizedEmail, setInvitationPreauthorizedEmail] = useState('')
-  const resetInviteDraft = useCallback(() => setInvitationPreauthorizedEmail(''), [])
+  const [issuedInviteLink, setIssuedInviteLink] = useState<IssuedInviteLink | null>(null)
+  const clearIssuedInviteLink = useCallback(() => setIssuedInviteLink(null), [])
+  const resetInviteDraft = useCallback(() => {
+    setInvitationPreauthorizedEmail('')
+    setIssuedInviteLink(null)
+  }, [])
   const invitationCreation = useMutation(api.api.invitations.store.mutationOptions())
   const invitationRevocation = useMutation(api.api.invitations.destroy.mutationOptions())
   const invitationDelivery = useMutation(api.api.invitationDeliveries.store.mutationOptions())
@@ -222,16 +246,19 @@ export function useMemberInvites(closeInviteDialog: () => void) {
       invitationPreauthorizedEmail,
       inviteRole,
       setInvitationPreauthorizedEmail,
+      setIssuedInviteLink,
       closeInviteDialog,
     }),
-    revokeInvite: createRevokeInvite({ ...dependencies, ...writes }),
-    resendInvite: createResendInvite({ ...dependencies, ...writes }),
+    revokeInvite: createRevokeInvite({ ...dependencies, ...writes, setIssuedInviteLink }),
+    resendInvite: createResendInvite({ ...dependencies, ...writes, setIssuedInviteLink }),
   })
   return {
     inviteRole,
     setInviteRole,
     invitationPreauthorizedEmail,
     setInvitationPreauthorizedEmail,
+    issuedInviteLink,
+    clearIssuedInviteLink,
     resetInviteDraft,
     createActions,
   }

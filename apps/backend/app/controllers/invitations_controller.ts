@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
+import { captureInvitationLink } from '#services/admission/invitation_link_capture'
 import { InvitationService } from '#services/admission/invitation_service'
 import InvitationTransformer from '#transformers/invitation_transformer'
 import {
@@ -29,7 +30,27 @@ export default class InvitationsController {
     const body = await request.validateUsing(createInvitationValidator)
     const { email } = body
     const actorId = await this.#invitations.requireInvitationManager(signIn, body.companyId)
-    this.#companyInvitations.requireMailDelivery()
+    if (!this.#companyInvitations.isMailConfigured()) {
+      const { result: invitation, inviteUrl } = await captureInvitationLink(() =>
+        accountKit.invitations.send({
+          actorId,
+          email,
+          role: body.role,
+          scope: body.companyId,
+        })
+      )
+      response.header('Cache-Control', 'no-store')
+      response.header('Referrer-Policy', 'no-referrer')
+      const payload: ReturnType<InvitationAnswerService['buildInvitationView']> & {
+        emailed: boolean
+        inviteUrl?: string
+      } = {
+        ...this.#invitations.buildInvitationView(invitation),
+        emailed: false,
+        ...(inviteUrl ? { inviteUrl } : {}),
+      }
+      return response.created(await serialize(payload))
+    }
     try {
       const invitation = await accountKit.invitations.send({
         actorId,

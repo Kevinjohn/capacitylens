@@ -243,9 +243,10 @@ export const teamAccessApi = {
   },
 
   /**
-   * Emails a new invitation. `emailed: false` means it was stored but the email could not be
-   * sent; `alreadyInvited` means the address has a pending invitation and nothing was created or
-   * sent.
+   * Creates a new invitation. When email delivery is configured, `emailed: true`; when email
+   * delivery is unconfigured, `emailed: false` with a one-time `inviteUrl` to copy and share;
+   * `emailed: false` with `inviteUrl: null` means it was stored but email delivery failed;
+   * `alreadyInvited` means the address has a pending invitation and nothing was created or sent.
    */
   async createInvitation(
     send: RouteMutation<'api.invitations.store'>,
@@ -255,7 +256,11 @@ export const teamAccessApi = {
       email: string
     }
   ): Promise<
-    | TeamAccessResult<{ emailed: boolean; invitation: TeamInvitation | null }>
+    | TeamAccessResult<{
+        emailed: boolean
+        inviteUrl: string | null
+        invitation: TeamInvitation | null
+      }>
     | { kind: 'alreadyInvited'; status: 409 }
   > {
     const result = await requestMutation(send, { body: input })
@@ -268,21 +273,29 @@ export const teamAccessApi = {
     }
     return readOperationResult(result, ({ data }) => ({
       emailed: data.emailed,
+      inviteUrl: 'inviteUrl' in data && typeof data.inviteUrl === 'string' ? data.inviteUrl : null,
       invitation: 'id' in data ? (toInvitation(data)[0] ?? null) : null,
     }))
   },
 
-  /** Sends a fresh link for a pending invitation; the earlier link stops working. */
+  /** Issues a fresh link for a pending invitation (emailed or copyable); the earlier link stops working. */
   async resendInvitation(
     send: RouteMutation<'api.invitation_deliveries.store'>,
     companyId: string,
     invitationId: string
-  ): Promise<TeamAccessResult<{ emailed: boolean; invitation: TeamInvitation | null }>> {
+  ): Promise<
+    TeamAccessResult<{
+      emailed: boolean
+      inviteUrl: string | null
+      invitation: TeamInvitation | null
+    }>
+  > {
     const result = await requestMutation(send, {
       params: { companyId, id: invitationId },
     })
     return readResult(result, ({ data }) => ({
       emailed: data.emailed,
+      inviteUrl: 'inviteUrl' in data && typeof data.inviteUrl === 'string' ? data.inviteUrl : null,
       invitation: 'id' in data ? (toInvitation(data)[0] ?? null) : null,
     }))
   },

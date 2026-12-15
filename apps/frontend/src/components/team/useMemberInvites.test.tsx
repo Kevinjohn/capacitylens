@@ -40,6 +40,8 @@ function renderInvites(email: string) {
   const revoke = (id: string) => actions().revokeInvite(id)
   const resend = (invitation: TeamInvitation) => actions().resendInvite(invitation)
   const dialogOpen = () => result.current.inviteDialogOpen
+  const issuedInviteLink = () => result.current.issuedInviteLink
+  const clearIssuedInviteLink = () => result.current.clearIssuedInviteLink()
   return {
     fail,
     setNotice,
@@ -49,6 +51,8 @@ function renderInvites(email: string) {
     revoke,
     resend,
     dialogOpen,
+    issuedInviteLink,
+    clearIssuedInviteLink,
   }
 }
 
@@ -86,7 +90,7 @@ describe('useMemberInvites', () => {
     const createInvitation = vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValue({
       kind: 'ok',
       status: emailed ? 201 : 202,
-      value: { emailed, invitation },
+      value: { emailed, inviteUrl: null, invitation },
     })
     const { setNotice, submit, dialogOpen } = renderInvites(' diana@example.com ')
 
@@ -101,6 +105,55 @@ describe('useMemberInvites', () => {
     expect(dialogOpen()).toBe(false)
   })
 
+  it('stores the one-time copyable invite link when mail is unconfigured on create and resend', async () => {
+    const created: TeamInvitation = {
+      id: 'inv-1',
+      preauthEmail: 'diana@example.com',
+      role: 'editor',
+      expiresAt: '2026-01-01T00:00:00.000Z',
+      createdAt: '2025-12-25T00:00:00.000Z',
+    }
+    vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
+      kind: 'ok',
+      status: 201,
+      value: {
+        emailed: false,
+        inviteUrl: 'https://capacitylens.example/invitation#token=first',
+        invitation: created,
+      },
+    })
+    vi.spyOn(teamAccessApi, 'resendInvitation').mockResolvedValueOnce({
+      kind: 'ok',
+      status: 200,
+      value: {
+        emailed: false,
+        inviteUrl: 'https://capacitylens.example/invitation#token=second',
+        invitation: created,
+      },
+    })
+
+    const { setNotice, submit, resend, dialogOpen, issuedInviteLink, clearIssuedInviteLink } =
+      renderInvites('diana@example.com')
+
+    await act(async () => submit())
+    expect(dialogOpen()).toBe(false)
+    expect(issuedInviteLink()).toEqual({
+      email: 'diana@example.com',
+      url: 'https://capacitylens.example/invitation#token=first',
+    })
+    expect(setNotice).toHaveBeenCalledWith('Invitation link ready for diana@example.com.')
+
+    act(() => clearIssuedInviteLink())
+    expect(issuedInviteLink()).toBeNull()
+
+    await act(async () => resend(created))
+    expect(issuedInviteLink()).toEqual({
+      email: 'diana@example.com',
+      url: 'https://capacitylens.example/invitation#token=second',
+    })
+    expect(setNotice).toHaveBeenCalledWith('A new invitation link is ready for diana@example.com.')
+  })
+
   it('rereads every page of the list after a confirmed create, resend and revoke', async () => {
     const created: TeamInvitation = {
       id: 'inv-1',
@@ -112,12 +165,12 @@ describe('useMemberInvites', () => {
     vi.spyOn(teamAccessApi, 'createInvitation').mockResolvedValueOnce({
       kind: 'ok',
       status: 201,
-      value: { emailed: true, invitation: created },
+      value: { emailed: true, inviteUrl: null, invitation: created },
     })
     vi.spyOn(teamAccessApi, 'resendInvitation').mockResolvedValueOnce({
       kind: 'ok',
       status: 200,
-      value: { emailed: true, invitation: created },
+      value: { emailed: true, inviteUrl: null, invitation: created },
     })
     vi.spyOn(teamAccessApi, 'revokeInvitation').mockResolvedValueOnce({
       kind: 'ok',

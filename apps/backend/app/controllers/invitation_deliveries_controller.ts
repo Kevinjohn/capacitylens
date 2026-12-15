@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
 import { InvitationAnswerService } from '#services/admission/invitation_answer_service'
+import { captureInvitationLink } from '#services/admission/invitation_link_capture'
 import { InvitationService } from '#services/admission/invitation_service'
 import { resendInvitationValidator } from '#validators/invitation'
 
@@ -21,8 +22,22 @@ export default class InvitationDeliveriesController {
     const { params } = await request.validateUsing(resendInvitationValidator)
     const { id } = params
     const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
-    // Resending replaces the link, so without mail it would only invalidate a printed one.
-    this.#companyInvitations.requireMailDelivery()
+    if (!this.#companyInvitations.isMailConfigured()) {
+      const { result: invitation, inviteUrl } = await captureInvitationLink(() =>
+        accountKit.invitations.resend({ actorId, invitationId: id })
+      )
+      response.header('Cache-Control', 'no-store')
+      response.header('Referrer-Policy', 'no-referrer')
+      const payload: ReturnType<InvitationAnswerService['buildInvitationView']> & {
+        emailed: boolean
+        inviteUrl?: string
+      } = {
+        ...this.#invitations.buildInvitationView(invitation),
+        emailed: false,
+        ...(inviteUrl ? { inviteUrl } : {}),
+      }
+      return serialize(payload)
+    }
     try {
       const invitation = await accountKit.invitations.resend({ actorId, invitationId: id })
       return serialize({ ...this.#invitations.buildInvitationView(invitation), emailed: true })
