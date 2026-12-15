@@ -26,18 +26,18 @@ import { MembershipFactory } from '#database/factories/membership_factory'
 import type { ApiClient } from '@japa/api-client'
 import { errorBody, firstError } from '#tests/helpers/http_errors'
 
-const extractInvitationToken = (inviteUrl: string): string => {
-  const hash = new URL(inviteUrl).hash
-  const match = /^#token=(.+)$/.exec(hash)
-  if (!match?.[1]) throw new Error(`Expected #token= fragment in ${inviteUrl}`)
-  return decodeURIComponent(match[1])
-}
-
 test.group('company invitations', (group) => {
   const companyId = 'a-studio'
   const owner = 'bruce.wayne@wayne.example'
   const invitee = 'clark.kent@wayne.example'
   const password = 'Q7v!m2Za'
+
+  const extractInvitationToken = (inviteUrl: string): string => {
+    const hash = new URL(inviteUrl).hash
+    const match = /^#token=(.+)$/.exec(hash)
+    if (!match?.[1]) throw new Error(`Expected #token= fragment in ${inviteUrl}`)
+    return decodeURIComponent(match[1])
+  }
 
   async function company() {
     const ownerId = await createIdentity(owner, { name: 'Bruce Wayne' })
