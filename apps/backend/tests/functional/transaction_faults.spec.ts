@@ -22,9 +22,9 @@ test.group('SQLite transaction faults', (group) => {
 
     assert.equal(pool.max, 1)
     assert.equal(await pragma('journal_mode'), 'wal')
-    assert.equal(await pragma('synchronous'), 2)
+    assert.equal(await pragma('synchronous'), 1)
     assert.equal(await pragma('foreign_keys'), 1)
-    assert.equal(await pragma('busy_timeout'), 1000)
+    assert.equal(await pragma('busy_timeout'), 5000)
   })
 
   test('keeps outside queries queued until the owning transaction commits', async ({ assert }) => {
