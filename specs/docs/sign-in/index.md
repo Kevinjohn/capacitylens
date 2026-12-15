@@ -84,8 +84,9 @@ applies to an eligible sole Owner.
 Transferring ownership, importing company data and anonymising every person in the company ask for
 your password again for each action. Other administration needs only the right role.
 
-Invitations, address confirmation and password resets are emailed, so they need the server's email
-delivery. Without it, CapacityLens says so instead of sending.
+Address confirmation and password resets need the server's email delivery; without it, CapacityLens
+says so instead of sending. Invitations are emailed when mail is configured, or shown once to the
+Owner or Admin as a single-use link to copy and share privately when mail is not configured.
 
 ## When someone leaves
 

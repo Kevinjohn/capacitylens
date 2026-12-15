@@ -132,6 +132,8 @@ function CompanyMembersSection({
             inviteDialogOpen={orchestration.inviteDialogOpen}
             closeInviteDialog={orchestration.closeInviteDialog}
             submitInvite={orchestration.submitInvite}
+            issuedInviteLink={orchestration.issuedInviteLink}
+            clearIssuedInviteLink={orchestration.clearIssuedInviteLink}
             invitations={orchestration.invitationList}
             renderedAt={orchestration.renderedAt}
             revokeInvite={orchestration.revokeInvite}

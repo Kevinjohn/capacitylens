@@ -22,18 +22,22 @@ Admin can do this. An Editor or Viewer who opens **Team & access** sees a note p
 2. Choose the **Role**. The dialog summarises the selected role. To inspect your own permissions,
    use **See all permissions** under **Your access** in **Account**.
    [Roles and permissions](/getting-started/roles-and-permissions) compares the roles.
-3. Enter the teammate's email. Only that address can accept the invitation.
-4. Select **Create invite**. CapacityLens emails the link.
+3. Enter the teammate's email. The invitation is bound to that address; when email delivery is not
+   configured, share the link privately with that teammate because manual delivery does not verify
+   mailbox ownership.
+4. Select **Create invite**. CapacityLens emails the link when email delivery is configured, or
+   opens a dialog with a single-use link to copy and share privately when email delivery is not set
+   up.
 
-Invitations need the server's email delivery. Without it, the dialog says so and nothing is
-created; ask your installer to set up email. If the invitation was saved but the email failed, a
-warning says so: select **Resend** on its row to try again. If the address already has a pending
-invitation, nothing is created or sent and the dialog says so: use **Resend** on the existing row.
+If email delivery is configured and the invitation was saved but the email failed, a warning says
+so: select **Resend** on its row to try again. If the address already has a pending invitation,
+nothing is created or sent and the dialog says so: use **Resend** on the existing row.
 
-The link is never shown in CapacityLens. It works once and expires after seven days. **Resend**
-emails a fresh link and stops the old one working. An invitation never adds the person to the
-schedule: [link their membership to a Resource](#change-a-member-s-role-or-schedule-row) after they
-join.
+Each link works once and expires after seven days. When email delivery is configured, the link is
+never shown in CapacityLens; when email delivery is not configured, the link is shown once in the
+dialog and cannot be read back after closing it. **Resend** issues a fresh link (emailed or
+copyable) and stops the old one working. An invitation never adds the person to the schedule:
+[link their membership to a Resource](#change-a-member-s-role-or-schedule-row) after they join.
 
 <span id="what-the-invitee-sees"></span>
 
@@ -76,7 +80,8 @@ Select **Invitations** to see the list of open invitations, sorted by
 role and then email address.
 Its search finds invitations by email address whatever the case, and it shows 25 at a time; when
 there are more, use **Previous**, the page numbers and **Next** below the list. Select **Revoke**
-to cancel one or **Resend** to email a fresh link. A row that expires while the list is open shows as expired
+to cancel one or **Resend** to issue a fresh link (emailed when mail is configured, or shown once
+to copy when mail is not configured). A row that expires while the list is open shows as expired
 and offers neither action: create a new invitation for the unregistered address, which replaces
 the expired one. Acceptance removes the row. Someone who already
 accepted should sign in and [check their access](/sign-in/#when-you-see-a-limited-screen).

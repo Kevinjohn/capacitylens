@@ -279,6 +279,9 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
   const memberInvites = useMemberInvites(viewState.closeInviteDialog)
   const { resetInviteDraft, createActions: createInviteActions, ...inviteState } = memberInvites
   useEffect(() => {
+    resetInviteDraft()
+  }, [activeCompanyId, resetInviteDraft])
+  useEffect(() => {
     const unauthorized =
       directoryState.directory.kind === 'hidden' ||
       (directoryState.directory.kind === 'error' &&

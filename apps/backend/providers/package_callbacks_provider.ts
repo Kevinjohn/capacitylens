@@ -1,6 +1,7 @@
 import type { ApplicationService } from '@adonisjs/core/types'
 import { AccountKitCallbackConfiguration } from '@kevinjohn/adonisjs-account-kit'
 import { MasqueradeCallbackRegistration } from '@kevinjohn/adonisjs-masquerade'
+import { InvitationLinkCapture } from '#services/admission/invitation_link_capture'
 import type { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 import type { MasqueradeAuthorityService } from '#services/auth/masquerade_authority_service'
 import type { PasswordConfirmationService } from '#services/auth/password_confirmation_service'
@@ -8,6 +9,7 @@ import type { PasswordConfirmationService } from '#services/auth/password_confir
 declare module '@adonisjs/core/types' {
   interface ContainerBindings {
     'capacitylens.admission_rules': AdmissionRuleService
+    'capacitylens.invitation_link_capture': InvitationLinkCapture
     'capacitylens.masquerade_authority': MasqueradeAuthorityService
     'capacitylens.password_confirmation_rules': PasswordConfirmationService
   }
@@ -16,7 +18,7 @@ declare module '@adonisjs/core/types' {
 /**
  * Supplies the product callbacks that Account Kit calls, and the Masquerade native adapter. Runs in
  * `boot()`, before the Masquerade provider resolves its callbacks. `config/admission.ts`,
- * `config/masquerade.ts` and `config/password_confirmations.ts` reach the product's rules through
+ * `config/masquerade.ts`, `config/password_confirmations.ts` and `config/account_kit.ts` reach the product's rules through
  * the `capacitylens.*` bindings registered here, resolved only when a callback runs.
  *
  * The Kit runs the Account Kit factory while it is still building `AccountKit`. A service that
@@ -28,6 +30,9 @@ export default class PackageCallbacksProvider {
   constructor(protected app: ApplicationService) {}
 
   register() {
+    // One capture slot store, shared by the invitation requests and the Kit's invitation callback.
+    this.app.container.singleton(InvitationLinkCapture, () => new InvitationLinkCapture())
+    this.app.container.alias('capacitylens.invitation_link_capture', InvitationLinkCapture)
     this.app.container.bind('capacitylens.admission_rules', async (resolver) => {
       const { AdmissionRuleService } = await import('#services/account_kit/admission_rule_service')
       return resolver.make(AdmissionRuleService)

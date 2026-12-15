@@ -33,8 +33,8 @@ command printed; otherwise, whoever installed it sends it to you privately.
 3. ![Invite someone dialog with Role set to Admin, an email address and Create invite](../screenshots/steps/owner_invite_admin_dialog.png)
 
    **Invite an Admin.** Open **Team & access** and select **Invite someone**. Set **Role** to
-   **Admin**, enter their email and select **Create invite**. CapacityLens emails the invitation;
-   the server needs email delivery for this.
+   **Admin**, enter their email and select **Create invite**. CapacityLens emails the invitation
+   when email delivery is configured, or gives you a single-use link to copy and share.
 
 4. ![Members list showing the new Admin's row with the Admin role](../screenshots/steps/owner_members_admin_row.png)
 
