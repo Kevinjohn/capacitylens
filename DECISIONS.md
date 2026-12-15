@@ -513,14 +513,18 @@ removed entry retires its number.
 
 ## Installation
 
-- Installation is from the repository: clone it at a release tag, install, build and run. The
-  installed server runs with production defaults. There is no release archive and no install
-  script (#2436 removes them); the documented steps are the installation. The upgrade is the same
-  steps at a newer tag, then `app:upgrade`. Backup scheduling stays in the web provider. Company
-  naming then happens in the browser. The hosting operator owns upgrades, backups and service
-  maintenance; the company Owner is not expected to maintain hosting alone.
-- The repository and the tagged container images are the only distribution channels. Another
-  channel, packaging format or platform build needs an owner decision recorded here first.
+- Native Linux installation uses either the pre-built release tarballs attached to tagged GitHub
+  Releases (`capacitylens-vX.Y.Z-linux-x64.tar.gz` and `capacitylens-vX.Y.Z-linux-arm64.tar.gz`,
+  with `SHA256SUMS.txt`, containing only the compiled server, built SPA, production dependencies and
+  service templates) or a source build from a release tag (#2901 reverses #2436's removal of release
+  archives). There is still no install script; the documented steps are the installation. Upgrades
+  replace the runtime directory with the newer release and run `app:upgrade`. Backup scheduling
+  stays in the web provider. Company naming then happens in the browser. The hosting operator owns
+  upgrades, backups and service maintenance; the company Owner is not expected to maintain hosting
+  alone.
+- The repository, the tagged Linux release tarballs and the tagged container image are the
+  distribution channels. Another channel, packaging format or platform build needs an owner decision
+  recorded here first.
 - Native Node with a loopback TLS proxy on the same machine is the expected installation. The
   operator owns that proxy; the server's HSTS header and the supplied nginx site's both cover
   subdomains. Container images are optional

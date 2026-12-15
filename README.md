@@ -109,13 +109,14 @@ walks through checking who's booked on a project and finding spare capacity acro
 | **Team Member**              | [Accept your invitation and view your week](https://kevinjohn.github.io/capacitylens/using/index.html)                                                                                                                                                                                                                                                                                                |
 | **Doing all of it yourself** | [The whole setup on one page](https://kevinjohn.github.io/capacitylens/getting-started/quick-start.html)                                                                                                                                                                                                                                                                                              |
 
-For a native Linux install (Node 24, pnpm, systemd and same-machine HTTPS proxy):
+For a native Linux install (Node 24, systemd and same-machine HTTPS proxy), download the pre-built
+release tarball for your architecture (`x64` or `arm64`) from the GitHub Release — no source clone
+or build toolchain required:
 
 ```bash
-sudo git clone --branch vX.Y.Z --depth 1 https://github.com/Kevinjohn/capacitylens.git /opt/capacitylens
-cd /opt/capacitylens
-sudo pnpm install --frozen-lockfile
-sudo pnpm run build
+sudo mkdir -p /opt/capacitylens
+curl -fsSL "https://github.com/Kevinjohn/capacitylens/releases/download/vX.Y.Z/capacitylens-vX.Y.Z-linux-x64.tar.gz" \
+  | sudo tar -xz -C /opt/capacitylens
 ```
 
 Then configure `.env`, run `node ace.js app:upgrade`, start the systemd service behind HTTPS, and

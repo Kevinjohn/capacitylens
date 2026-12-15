@@ -1,0 +1,119 @@
+name: Release tarballs
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag whose Linux tarballs to build and upload. Leave empty to run only the archive smoke build.
+        required: false
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tarballs-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Linux ${{ matrix.arch }} tarball
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v0.0.0-smoke' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build application
+        env:
+          NODE_ENV: production
+          VITE_CAPACITYLENS_BUILD_SHA: ${{ github.sha }}
+        run: pnpm run build
+      - name: Assemble production runtime and release tarball
+        run: |
+          set -euo pipefail
+          pnpm --filter @capacitylens/backend deploy --prod --legacy --no-optional /tmp/capacitylens-deploy
+          node scripts/release/build-release-archive.mjs \
+            "$PWD" /tmp/capacitylens-deploy "$PWD/release-dist" "$RELEASE_TAG" "${{ matrix.arch }}"
+      - name: Smoke-test extracted tarball
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/capacitylens-smoke
+          archive="$(echo release-dist/capacitylens-*-linux-${{ matrix.arch }}.tar.gz)"
+          (cd release-dist && sha256sum --check "$(basename "$archive").sha256")
+          tar -xzf "$archive" -C /tmp/capacitylens-smoke
+          test -f /tmp/capacitylens-smoke/apps/backend/build/public/index.html
+          test -f /tmp/capacitylens-smoke/apps/backend/build/bin/server.js
+          test -f /tmp/capacitylens-smoke/packaging/release/capacitylens.service
+          (cd /tmp/capacitylens-smoke/apps/backend/build && node ace.js --help >/dev/null)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-tarball-${{ matrix.arch }}
+          path: release-dist/*
+          retention-days: 7
+
+  validated:
+    name: Require validation of the release tag
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Wait for successful validation of the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: node scripts/release/require-release-validation.mjs
+
+  publish:
+    name: Upload tarballs to GitHub Release
+    needs: [build, validated]
+    if: ${{ !cancelled() && needs.validated.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Combine SHA-256 checksums and attach assets to release
+        run: |
+          set -euo pipefail
+          case "$RELEASE_TAG" in v[0-9]*) ;; *) echo "::error::$RELEASE_TAG is not a release tag."; exit 1;; esac
+          cd release-artifacts
+          cat *.sha256 | sort > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          if ! gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "${{ github.repository }}" --generate-notes --title "$RELEASE_TAG"
+          fi
+          gh release upload "$RELEASE_TAG" --repo "${{ github.repository }}" --clobber \
+            capacitylens-*.tar.gz SHA256SUMS.txt
