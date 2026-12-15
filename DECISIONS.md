@@ -528,9 +528,12 @@ removed entry retires its number.
   tagged, never on pull requests or pushes to `main` (#2436 brings the workflows into line). A
   proxy on a separate machine or in a separate container is supported when the operator trusts
   its explicit addresses or private-network peers, firewalls the listener and connects them over a
-  private network, because the hop is plain HTTP (#2807). The Compose
-  stack's own nginx hop is supported: its API trusts forwarded headers from private-network peers,
-  so each client keeps its own request limits.
+  private network, because the hop is plain HTTP (#2807). The Compose stack runs a single
+  container (`capacitylens`) that serves both the built SPA and API natively, runs `app:upgrade`
+  before boot, and trusts forwarded headers from private-network peers (such as the optional
+  `caddy` profile or host bridge), so each client keeps its own request limits. Setting
+  `CAPACITYLENS_DEMO=1` starts a disposable seeded demo inside the container without persistent
+  storage.
 - Account Kit's empty tables for capabilities the product does not use stay: the kit visits them
   in its hourly prune, account deletion and every credential change, whichever capabilities are
   enabled.

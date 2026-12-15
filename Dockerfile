@@ -9,28 +9,32 @@ RUN corepack enable
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
-COPY . .
+# Copy workspace manifests first so dependency installation and native compilation cache across source edits.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/backend/package.json apps/backend/package.json
+COPY apps/frontend/package.json apps/frontend/package.json
+COPY packages/shared/package.json packages/shared/package.json
+COPY tooling/package.json tooling/package.json
 RUN pnpm install --frozen-lockfile
 
-FROM deps AS source
-
-FROM source AS web-build
+FROM deps AS build
 WORKDIR /app
+COPY . .
 ARG VITE_CAPACITYLENS_BUILD_SHA=""
 ARG VITE_CAPACITYLENS_FEEDBACK_MAILTO=""
 ENV VITE_CAPACITYLENS_BUILD_SHA=${VITE_CAPACITYLENS_BUILD_SHA}
 ENV VITE_CAPACITYLENS_FEEDBACK_MAILTO=${VITE_CAPACITYLENS_FEEDBACK_MAILTO}
-# The build boots the production configuration, which needs an HTTPS origin and an application key. These
-# build-only values never reach the runtime images.
+# The build compiles the shared domain package, Vite SPA (synced into backend public/) and AdonisJS server.
 RUN NODE_ENV=production HOST=127.0.0.1 PORT=0 LOG_LEVEL=error APP_KEY=capacitylens-build-key-0123456789abcdef \
     APP_URL=https://127.0.0.1 CAPACITYLENS_PUBLIC_URL=https://127.0.0.1 pnpm run build
 
 # Deployment runs in this disposable build stage, preserving the pinned release-asset packages.
-FROM web-build AS server-deploy
+FROM build AS server-deploy
 RUN pnpm --filter @capacitylens/backend deploy --prod --legacy --no-optional /runtime-deploy \
-    && node scripts/release/docker/prepare-container-runtime.mjs /app /runtime-deploy /prod/backend
+    && node scripts/release/docker/prepare-container-runtime.mjs /app /runtime-deploy /prod/backend \
+    && cp scripts/release/docker/container-entrypoint.mjs /prod/backend/container-entrypoint.mjs
 
-FROM docker.io/library/node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS api
+FROM docker.io/library/node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS app
 # Links the published image to this repository on GitHub Container Registry.
 LABEL org.opencontainers.image.source="https://github.com/kevinjohn/capacitylens"
 WORKDIR /app/backend
@@ -44,31 +48,10 @@ RUN apt-get update \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
       /opt/yarn-v1.22.22 /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
       /usr/local/bin/yarn /usr/local/bin/yarnpkg \
-    && mkdir -p /data /backups \
-    && chown node:node /data /backups
+    && mkdir -p /data /backups /app/backend/tmp \
+    && chown node:node /data /backups /app/backend/tmp
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health/ready',{signal:AbortSignal.timeout(4000)}).then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
-CMD ["node", "bin/server.js"]
-
-FROM ghcr.io/nginx/nginx-unprivileged:1.31.8-alpine@sha256:16de44aff58d6a3906f4eb1499d930378b7f0fa96fdebc7d10962d2b2a4e794b AS web-runtime
-LABEL org.opencontainers.image.source="https://github.com/kevinjohn/capacitylens"
-USER root
-# The base installs curl for its generic entrypoint, which this image deliberately does not use.
-# Remove curl/libcurl rather than retaining an unnecessary network client and its CVE surface.
-# Apply Alpine security updates before Compose runs this image with a read-only filesystem.
-RUN apk upgrade --no-cache && apk del --no-cache curl libcurl
-USER 101
-COPY nginx-security-headers.conf /etc/nginx/capacitylens-security-headers.conf
-COPY --from=web-build /app/dist /usr/share/nginx/html
-# The inherited entrypoint mutates nginx config for optional templating/IPv6 behavior. CapacityLens
-# ships a complete immutable config, so run nginx directly and keep the read-only root noise-free.
-ENTRYPOINT []
-CMD ["nginx", "-g", "daemon off;"]
-EXPOSE 8080
-
-# Keep the web image as the Dockerfile's final/default target. Direct API builds must select the
-# `api` target explicitly.
-FROM web-runtime AS web
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+CMD ["node", "container-entrypoint.mjs"]

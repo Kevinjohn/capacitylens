@@ -28,14 +28,14 @@ async function signIn() {
     headers: json,
     body: JSON.stringify(credentials),
   })
-  assert.equal(response.status, 200, 'Sign-in through the web container failed')
+  assert.equal(response.status, 200, 'Sign-in through the container failed')
   return cookiesOf(response)
 }
 
 const bootstrap = compose(
   'exec',
   '-T',
-  'api',
+  'capacitylens',
   'node',
   'ace.js',
   'admission:bootstrap',
@@ -76,7 +76,7 @@ const recreated = compose(
   '--wait',
   '--wait-timeout',
   '120',
-  'api'
+  'capacitylens'
 )
 assert.equal(recreated.status, 0, recreated.output)
 

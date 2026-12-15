@@ -26,20 +26,25 @@ const headerValues = (conf) =>
     ].map((match) => [match[1], match[2] ?? match[3] ?? match[4]])
   )
 
-test("the nginx site's headers stay in step with the web image", async () => {
+test("the native nginx site's security headers, caching and limits stay intact", async () => {
   const site = await read('packaging/release/capacitylens.nginx.conf')
-  const edge = await read('nginx.conf')
-  const expected = headerValues(await read('nginx-security-headers.conf'))
-  expected['Content-Security-Policy'] = expected['Content-Security-Policy'].replace(
-    '$capacitylens_connect_src',
-    "'self'"
-  )
-  expected['Cache-Control'] = '$capacitylens_cache_control'
-  // nginx serves the web app itself, so the TLS site sends the backend's HSTS value.
-  expected['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+  const expected = {
+    'Content-Security-Policy':
+      "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Cross-Origin-Embedder-Policy': 'require-corp',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Cache-Control': '$capacitylens_cache_control',
+    // nginx serves the web app itself, so the TLS site sends the backend's HSTS value.
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  }
   assert.deepEqual(headerValues(site), expected)
 
-  // Both nginx edges match backend config/static.ts on hashed assets, root boot files, and 404s.
+  // The nginx site matches backend config/static.ts on hashed assets, root boot files, and 404s.
   const siteMap = site.match(
     /map\s+"\$status:\$uri"\s+\$capacitylens_cache_control\s*\{([^}]+)\}/
   )?.[1]
@@ -71,21 +76,6 @@ test("the nginx site's headers stay in step with the web image", async () => {
   ]) {
     assert.equal(resolveSiteCache(status, uri), expectedHeader, `${status}:${uri}`)
   }
-  assert.match(
-    edge,
-    /location\s+\^~\s+\/assets\/\s*\{[^}]*add_header\s+Cache-Control\s+"public, max-age=31536000, immutable"/
-  )
-  const rootAssets = edge.match(/location\s+~\*\s+\^\/\(\?!api\/\)[^\n{]+\{([^}]+)\}/)?.[1]
-  assert.ok(rootAssets, 'The web image must configure root boot asset caching.')
-  assert.match(
-    rootAssets,
-    /add_header\s+Cache-Control\s+\$capacitylens_root_asset_cache_control always;/
-  )
-  assert.match(rootAssets, /include\s+\/etc\/nginx\/capacitylens-security-headers\.conf;/)
-  assert.match(
-    edge,
-    /map\s+\$status\s+\$capacitylens_root_asset_cache_control\s*\{[^}]*default\s+"no-store";[^}]*"200"\s+"no-cache";[^}]*"304"\s+"no-cache";/s
-  )
 
   // One HSTS header per response: the site sends it once and drops the backend's copy from every
   // proxied location, none of which may declare a proxy_hide_header that would stop inheritance.
@@ -96,18 +86,14 @@ test("the nginx site's headers stay in step with the web image", async () => {
   assert.match(serverLevel, /^\s*proxy_hide_header Strict-Transport-Security;$/m)
   for (const [, body] of tlsServer.matchAll(/location [^{]+\{([^}]*)\}/g))
     assert.doesNotMatch(body, /proxy_hide_header/)
-  // Both nginx edges declare UTF-8 for the text they serve.
-  for (const conf of [serverLevel, beforeLocations(edge)])
-    assert.match(conf, /^\s*charset utf-8;$/m)
+  assert.match(serverLevel, /^\s*charset utf-8;$/m)
   assert.match(site, /client_max_body_size 6m;/)
   // Only the import routes, which carry a whole company export, allow more.
-  for (const conf of [site, edge]) {
-    const larger = [...conf.matchAll(/location ([^{]+)\{[^}]*client_max_body_size 21m;/g)]
-    assert.deepEqual(
-      larger.map((match) => match[1].trim()),
-      ['= /api/v1/import', '= /api/v1/import/preview']
-    )
-  }
+  const larger = [...site.matchAll(/location ([^{]+)\{[^}]*client_max_body_size 21m;/g)]
+  assert.deepEqual(
+    larger.map((match) => match[1].trim()),
+    ['= /api/v1/import', '= /api/v1/import/preview']
+  )
   assert.match(site, /root \/opt\/capacitylens\/apps\/backend\/build\/public;/)
   const tls = site.slice(site.indexOf('listen 443 ssl;'))
   const health = tls.match(/location \^~ \/health\/ \{([^}]*)\}/)?.[1]
