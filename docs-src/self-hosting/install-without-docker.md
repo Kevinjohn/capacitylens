@@ -36,9 +36,24 @@ sudo install -d -o capacitylens -g capacitylens -m 0700 /var/lib/capacitylens /v
 
 Install Node 24 or later on the host and verify it with `node --version`.
 
-### 2. Clone, install and build {#clone-install-and-build}
+### 2. Install from a pre-built release tarball (recommended) {#clone-install-and-build}
 
-Clone the repository at the release tag, install the locked dependencies and build:
+Each tagged GitHub Release attaches pre-built Linux tarballs (`linux-x64` and `linux-arm64`) plus
+`SHA256SUMS.txt`. They contain only the compiled server, built web app, production dependencies and
+service templates — no repository clone, `pnpm` or build tools are needed on the server:
+
+```bash
+VERSION=vX.Y.Z
+ARCH=x64 # or arm64
+curl -fsSLO "https://github.com/Kevinjohn/capacitylens/releases/download/${VERSION}/capacitylens-${VERSION}-linux-${ARCH}.tar.gz"
+curl -fsSLO "https://github.com/Kevinjohn/capacitylens/releases/download/${VERSION}/SHA256SUMS.txt"
+grep "capacitylens-${VERSION}-linux-${ARCH}.tar.gz" SHA256SUMS.txt | sha256sum --check
+sudo mkdir -p /opt/capacitylens
+sudo tar -xzf "capacitylens-${VERSION}-linux-${ARCH}.tar.gz" -C /opt/capacitylens
+```
+
+If you prefer to build from source instead, clone the release tag, install the locked dependencies
+and run `pnpm run build`:
 
 ```bash
 sudo git clone --branch vX.Y.Z --depth 1 https://github.com/Kevinjohn/capacitylens.git /opt/capacitylens
