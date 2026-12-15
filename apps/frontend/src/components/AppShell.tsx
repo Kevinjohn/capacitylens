@@ -1,6 +1,6 @@
 import { Suspense, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { matchPath, Outlet, useLocation, useNavigate } from 'react-router'
+import { matchPath, Outlet, useLocation } from 'react-router'
 import { GettingStarted } from './GettingStarted'
 import { AppToaster } from './ui/toast'
 import { useStore } from '@/store/useStore'
@@ -50,7 +50,6 @@ type GatedAppProps = {
   paletteOpen: boolean
   closePalette: () => void
   masqueradeBanner: ReturnType<typeof buildMasqueradeBannerContent>
-  navigate: ReturnType<typeof useNavigate>
 }
 
 function GatedApp({
@@ -65,7 +64,6 @@ function GatedApp({
   paletteOpen,
   closePalette,
   masqueradeBanner,
-  navigate,
 }: GatedAppProps) {
   const { user } = useAuth()
   const orientation = useProductOrientation({
@@ -92,7 +90,6 @@ function GatedApp({
           <GatedMain
             hydrated={hydrated}
             masqueradeBanner={masqueradeBanner}
-            navigate={navigate}
             orientation={orientation}
           />
           {paletteOpen && !dirtyForm && <CommandPalette onClose={closePalette} />}
@@ -125,9 +122,8 @@ function GatedSidebar({ sidebarOpen }: Pick<GatedAppProps, 'sidebarOpen'>) {
 function GatedMain({
   hydrated,
   masqueradeBanner,
-  navigate,
   orientation,
-}: Pick<GatedAppProps, 'hydrated' | 'masqueradeBanner' | 'navigate'> & {
+}: Pick<GatedAppProps, 'hydrated' | 'masqueradeBanner'> & {
   orientation: ReturnType<typeof useProductOrientation>
 }) {
   const { pathname } = useLocation()
@@ -138,9 +134,6 @@ function GatedMain({
     if (mainRef.current) mainRef.current.scrollTop = 0
   }, [pathname])
   const loader = <AppShellLoader />
-  const projectionChanging = useStore(
-    (state) => state.masquerade.kind === 'starting' || state.masquerade.kind === 'ending'
-  )
   const planningProblem = useStore((state) => readPlanningProblem(state.planning))
   return (
     <main
@@ -153,7 +146,7 @@ function GatedMain({
       <div className="flex items-center justify-between border-b border-line bg-surface px-3 py-1 md:hidden">
         <MobileSidebarTrigger />
       </div>
-      {masqueradeBanner && <MasqueradeBanner banner={masqueradeBanner} navigate={navigate} />}
+      {masqueradeBanner && <MasqueradeBanner banner={masqueradeBanner} />}
       {planningProblem && (
         <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
           <AlertDescription>
@@ -173,7 +166,7 @@ function GatedMain({
         />
       )}
       <GettingStarted />
-      {hydrated && !projectionChanging ? (
+      {hydrated ? (
         <Suspense fallback={loader}>
           <Outlet context={{ showOrientation: orientation.show } satisfies AppOutletContext} />
         </Suspense>
@@ -186,7 +179,6 @@ function GatedMain({
 
 /** Coordinates application routes, navigation, company notices, and global dialogs. */
 export function AppShell() {
-  const navigate = useNavigate()
   const { paletteOpen, closePalette } = useAppShellViewModel()
   const hydrated = useStore((state) => state.hydrated)
   const masquerade = useStore((state) => state.masquerade)
@@ -213,9 +205,7 @@ export function AppShell() {
         hydrated={hydrated}
         hasActiveCompany={activeCompany !== undefined}
         ambiguousCompanyDirectory={companySummariesAmbiguous}
-        allowWithoutActiveCompany={
-          accountRoute || (masquerade.kind !== 'inactive' && masquerade.state !== undefined)
-        }
+        allowWithoutActiveCompany={accountRoute || masquerade.kind === 'active'}
         activeCompanyId={activeCompanyId}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
@@ -223,7 +213,6 @@ export function AppShell() {
         paletteOpen={paletteOpen}
         closePalette={closePalette}
         masqueradeBanner={masqueradeBanner}
-        navigate={navigate}
       />
     </>
   )

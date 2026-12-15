@@ -3,19 +3,14 @@ import { useStore } from '@/store/useStore'
 import { masqueradeApi } from './masqueradeApi'
 import { masqueradeModel } from './masqueradeModelInstance'
 
-/** The authenticated company-switch boundary. It ends any current read projection before the
- * persistence subscriber installs another company's set. */
+/** The authenticated company-switch boundary. */
 export async function transitionCompany(companyId: string | null): Promise<boolean> {
   return masqueradeModel.transitionCompany(companyId)
 }
 
-/** Start a server-backed read-only member projection through the transition owner. */
-export async function startMasquerade(
-  companyId: string,
-  targetUserId: string,
-  navigate?: (to: string) => void
-): Promise<boolean> {
-  return masqueradeModel.start(companyId, targetUserId, navigate)
+/** Start a server-backed read-only member view and reload cleanly into it. */
+export async function startMasquerade(companyId: string, targetUserId: string): Promise<boolean> {
+  return masqueradeModel.start(companyId, targetUserId)
 }
 
 /** Adopt current server status unless the refresh that read it is no longer current. */
@@ -40,15 +35,9 @@ export async function reconcileMasqueradeStatus(): Promise<void> {
   await adoptMasqueradeStatus(status, isCurrent)
 }
 
-/** Retry the active read projection through the transition owner. */
-export async function retryMasqueradeProjection(): Promise<boolean> {
-  return masqueradeModel.retryProjection()
-}
-
-/** End the active projection through the transition owner. */
+/** End the active View as member session and reload back into the real user's view. */
 export async function endMasquerade(
-  reason: ClientMasqueradeEndReason = 'explicit',
-  navigate?: (to: string) => void
+  reason: ClientMasqueradeEndReason = 'explicit'
 ): Promise<boolean> {
-  return masqueradeModel.end(reason, navigate)
+  return masqueradeModel.end(reason)
 }

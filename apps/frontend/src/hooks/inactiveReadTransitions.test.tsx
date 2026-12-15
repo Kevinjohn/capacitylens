@@ -116,10 +116,20 @@ describe('inactive reads across identity and access transitions', () => {
     act(() => {
       useStore.setState({
         masquerade: {
-          kind: 'starting',
-          projection: 'warm',
-          pending: { companyId: 'a-studio', targetUserId: 'diana' },
+          kind: 'active',
           generation: 1,
+          state: {
+            companyId: 'a-studio',
+            targetUserId: 'diana',
+            targetName: 'Diana Prince',
+            effectiveRole: 'viewer',
+            permissions: [],
+            canSeePrivateNames: false,
+            canSeeTimeOffNote: false,
+            startedAt: '2026-09-01T10:00:00.000Z',
+            expiresAt: '2999-09-01T10:15:00.000Z',
+            token: 'test-token',
+          },
         },
       })
       project('a-studio', 'diana')

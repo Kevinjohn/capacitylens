@@ -1,171 +1,137 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MasqueradeState, MasqueradeStatus } from './masqueradeApi'
-import { loadPlanningData, makeCompany, makeAppData, resetStoreWithCompany } from '@/test/fixtures'
+import { getMasqueradeToken, setMasqueradeToken } from '@/api/masqueradeToken'
 import { useStore } from '@/store/useStore'
-import { state, inactiveStatus, createHarness } from '@/test/masqueradeModelTestKit'
+import { createHarness, inactiveStatus, state } from '@/test/masqueradeModelTestKit'
 
-beforeEach(async () => {
-  await resetStoreWithCompany()
-  useStore.getState().setMasquerade({ kind: 'inactive' })
-  useStore.getState().setNotice(null)
+beforeEach(() => {
+  setMasqueradeToken(null)
+  useStore.setState({
+    activeCompanyId: 'a-studio',
+    companySummaries: [],
+    companySummariesComplete: false,
+    masquerade: { kind: 'inactive' },
+    notice: null,
+  })
 })
 
 describe('MasqueradeModel', () => {
-  it('does not dispatch a start while another replacement owns the planning lock', async () => {
-    const { model, dependencies } = createHarness({ suspend: vi.fn(() => null) })
-    await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(false)
-    expect(dependencies.api.start).not.toHaveBeenCalled()
-    expect(useStore.getState().masquerade.kind).toBe('inactive')
+  it('starts masquerade and performs a full page reload to /', async () => {
+    const { model, dependencies } = createHarness()
+
+    await expect(model.start('a-studio', 'u-viewer')).resolves.toBe(true)
+
+    expect(dependencies.api.start).toHaveBeenCalledWith('a-studio', 'u-viewer')
+    expect(getMasqueradeToken()).toBe(state.token)
+    expect(dependencies.reloadTo).toHaveBeenCalledExactlyOnceWith('/')
   })
 
-  it('acquires one suspension across start and end, then releases it once after the real reload', async () => {
-    const { model, dependencies, resume } = createHarness()
-    const navigate = vi.fn(() => {
-      expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
+  it('refuses starting a second masquerade while one is active', async () => {
+    const { model, dependencies } = createHarness()
+    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+
+    await expect(model.start('a-studio', 'u-other')).resolves.toBe(false)
+
+    expect(dependencies.api.start).not.toHaveBeenCalled()
+    expect(dependencies.reloadTo).not.toHaveBeenCalled()
+    expect(useStore.getState().notice).toEqual({
+      message: 'End the current View as member before starting another.',
+      tone: 'error',
+    })
+  })
+
+  it('reports start failures without reloading', async () => {
+    const { model, dependencies } = createHarness()
+    vi.mocked(dependencies.api.start).mockRejectedValueOnce(new Error('Target user is inactive.'))
+
+    await expect(model.start('a-studio', 'u-viewer')).resolves.toBe(false)
+
+    expect(dependencies.reloadTo).not.toHaveBeenCalled()
+    expect(useStore.getState().notice).toEqual({
+      message: 'Target user is inactive.',
+      tone: 'error',
+    })
+  })
+
+  it('ends masquerade, clears token and state, and reloads to /', async () => {
+    const { model, dependencies } = createHarness()
+    setMasqueradeToken(state.token)
+    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+
+    await expect(model.end('explicit')).resolves.toBe(true)
+
+    expect(dependencies.api.end).toHaveBeenCalledWith(state.token, 'explicit')
+    expect(getMasqueradeToken()).toBeNull()
+    expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
+    expect(dependencies.reloadTo).toHaveBeenCalledExactlyOnceWith('/')
+  })
+
+  it('keeps the active state and reports an error when end fails', async () => {
+    const { model, dependencies } = createHarness()
+    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    vi.mocked(dependencies.api.end).mockRejectedValueOnce(new Error('Network unavailable.'))
+
+    await expect(model.end('explicit')).resolves.toBe(false)
+
+    expect(dependencies.reloadTo).not.toHaveBeenCalled()
+    expect(useStore.getState().masquerade.kind).toBe('active')
+    expect(useStore.getState().notice).toEqual({
+      message: 'Network unavailable.',
+      tone: 'error',
+    })
+  })
+
+  it('deduplicates reloads when server-ended recovery fires repeatedly', () => {
+    const { model, dependencies } = createHarness()
+    setMasqueradeToken(state.token)
+    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+
+    model.restoreServerEndedProjection()
+    model.restoreServerEndedProjection()
+
+    expect(getMasqueradeToken()).toBeNull()
+    expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
+    expect(dependencies.reloadTo).toHaveBeenCalledExactlyOnceWith('/')
+  })
+
+  it('adopts a cold active bootstrap status and seeds company summaries from companyName', async () => {
+    useStore.setState({ activeCompanyId: null })
+    const { model, dependencies } = createHarness()
+
+    await model.adoptStatus({
+      ...state,
+      active: true,
+      companyName: 'Wayne Enterprises',
+      masqueradeToken: state.token,
     })
 
-    await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(true)
-    expect(useStore.getState().masquerade.kind).toBe('active')
-    expect(dependencies.suspend).toHaveBeenCalledTimes(1)
-
-    await expect(model.end('explicit', navigate)).resolves.toBe(true)
-    expect(dependencies.suspend).toHaveBeenCalledTimes(1)
-    expect(resume).toHaveBeenCalledOnce()
-    expect(resume).toHaveBeenCalledWith()
-    expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
-    expect(navigate).toHaveBeenCalledWith('/')
-  })
-
-  it('publishes the company name from the loaded company projection, not the member name', async () => {
-    loadPlanningData(
-      makeAppData({ companies: [makeCompany({ id: 'a-studio', name: 'Wayne Enterprises' })] })
-    )
-    useStore.getState().setActiveCompany('a-studio')
-    await useStore.getState().refreshPlanning()
-    const { model } = createHarness()
-
-    await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(true)
-
+    expect(dependencies.readBootstrapCompany).not.toHaveBeenCalled()
+    expect(dependencies.reloadTo).not.toHaveBeenCalled()
+    expect(getMasqueradeToken()).toBe(state.token)
+    expect(useStore.getState().activeCompanyId).toBe('a-studio')
     expect(useStore.getState().companySummaries).toEqual([
       { id: 'a-studio', name: 'Wayne Enterprises', role: 'viewer' },
     ])
+    expect(useStore.getState().masquerade.kind).toBe('active')
   })
 
-  it('does not publish a cached company or target name before the projection is loaded', async () => {
-    useStore.getState().setCompanySummaries({
-      list: [{ id: 'old-company', name: 'Stark Industries', role: 'owner' }],
-    })
-    const { model } = createHarness()
+  it('reloads when an active local masquerade observes an inactive server status', async () => {
+    const { model, dependencies } = createHarness()
+    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
 
-    await model.adoptStatus({ active: true, ...state })
+    await model.adoptStatus(inactiveStatus)
 
-    expect(useStore.getState().companySummaries).toEqual([])
-    expect(useStore.getState().companySummariesComplete).toBe(false)
-  })
-
-  it('aborts before suspension while planning is not ready for replacement', async () => {
-    const { model, dependencies } = createHarness({
-      readState: () => ({ ...useStore.getState(), planningReadyForReplacement: () => false }),
-    })
-    await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(false)
-    expect(dependencies.suspend).not.toHaveBeenCalled()
-    expect(dependencies.api.start).not.toHaveBeenCalled()
-  })
-
-  it('releases the suspension when the start request fails', async () => {
-    const { model, resume } = createHarness({
-      api: {
-        status: vi.fn(async (): Promise<MasqueradeStatus> => inactiveStatus),
-        start: vi.fn(async () => {
-          throw new Error('denied')
-        }),
-        end: vi.fn(async () => {}),
-      },
-    })
-    await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(false)
-    expect(resume).toHaveBeenCalledWith()
     expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
+    expect(dependencies.reloadTo).toHaveBeenCalledExactlyOnceWith('/')
   })
 
-  it('navigates to the schedule once the member projection is active', async () => {
-    const { model } = createHarness()
-    const navigate = vi.fn(() => {
-      expect(useStore.getState().masquerade.kind).toBe('active')
-    })
-    await expect(model.start(state.companyId, state.targetUserId, navigate)).resolves.toBe(true)
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('/')
-  })
+  it('switches companies only when masquerade is inactive', async () => {
+    const { model, dependencies } = createHarness()
 
-  it('does not navigate when the start is refused, fails or cannot load the projection', async () => {
-    const navigate = vi.fn()
-    const busy = createHarness({ suspend: vi.fn(() => null) })
-    await expect(busy.model.start(state.companyId, state.targetUserId, navigate)).resolves.toBe(
-      false
-    )
-    const refused = createHarness({
-      api: {
-        status: vi.fn(async (): Promise<MasqueradeStatus> => inactiveStatus),
-        start: vi.fn(async () => {
-          throw new Error('denied')
-        }),
-        end: vi.fn(async () => {}),
-      },
-    })
-    await expect(refused.model.start(state.companyId, state.targetUserId, navigate)).resolves.toBe(
-      false
-    )
-    const unprojected = createHarness({ reproject: vi.fn(async () => false) })
-    await expect(
-      unprojected.model.start(state.companyId, state.targetUserId, navigate)
-    ).resolves.toBe(false)
-    expect(navigate).not.toHaveBeenCalled()
-  })
+    await expect(model.transitionCompany('a-loft')).resolves.toBe(true)
+    expect(dependencies.switchCompany).toHaveBeenCalledWith('a-loft')
 
-  it('stays suspended and starting when projection fails after a successful start', async () => {
-    const { model, resume } = createHarness({ reproject: vi.fn(async () => false) })
-    await expect(model.start(state.companyId, state.targetUserId)).resolves.toBe(false)
-    expect(useStore.getState().masquerade).toMatchObject({ kind: 'starting', state })
-    expect(resume).not.toHaveBeenCalled()
-  })
-})
-
-describe('MasqueradeModel transitions', () => {
-  it('reports a company switch requested while the start request is still in flight', async () => {
-    let resolveStart!: (value: MasqueradeState) => void
-    const startResponse = new Promise<MasqueradeState>((resolve) => {
-      resolveStart = resolve
-    })
-    const { model, dependencies } = createHarness({
-      api: {
-        status: vi.fn(async (): Promise<MasqueradeStatus> => inactiveStatus),
-        start: vi.fn(() => startResponse),
-        end: vi.fn(async () => {}),
-      },
-    })
-
-    const starting = model.start(state.companyId, state.targetUserId)
-    await vi.waitFor(() => expect(useStore.getState().masquerade.kind).toBe('starting'))
-
-    await expect(model.transitionCompany('a-loft')).resolves.toBe(false)
-    expect(useStore.getState().notice).toMatchObject({
-      message: 'Wait for the current View as member change to finish.',
-      tone: 'error',
-    })
-    expect(dependencies.api.end).not.toHaveBeenCalled()
-    expect(dependencies.switchCompany).not.toHaveBeenCalled()
-
-    resolveStart(state)
-    await expect(starting).resolves.toBe(true)
-  })
-
-  it('keeps a failed projection retry contained and suspended', async () => {
-    const { model, resume } = createHarness({
-      reproject: vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('offline')),
-    })
-    await model.start(state.companyId, state.targetUserId)
-
-    await expect(model.retryProjection()).resolves.toBe(false)
-    expect(useStore.getState().masquerade.kind).toBe('starting')
-    expect(resume).not.toHaveBeenCalled()
+    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    await expect(model.transitionCompany('a-other')).resolves.toBe(false)
+    expect(dependencies.switchCompany).toHaveBeenCalledTimes(1)
   })
 })

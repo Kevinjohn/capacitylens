@@ -15,103 +15,61 @@ vi.mock('@/i18n', async (importOriginal) => ({
 
 setUpAppShellTests(i18nMocks.syncLocaleFromCompany)
 
-it('shows a fail-closed banner while a masquerade is starting', () => {
+const activeState = {
+  companyId: DEFAULT_COMPANY_ID,
+  targetUserId: 'u-viewer',
+  targetName: 'Selina Kyle',
+  effectiveRole: 'viewer' as const,
+  ...masqueradeGrantFor('viewer'),
+  startedAt: '2026-09-01T10:00:00.000Z',
+  expiresAt: '2999-09-01T10:15:00.000Z',
+  token: 'token-1',
+}
+
+it('shows the active masquerade banner with target name and End now control', () => {
   useStore.getState().setMasquerade({
-    kind: 'starting',
+    kind: 'active',
     generation: 1,
-    projection: 'warm',
-    pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
+    state: activeState,
   })
 
   renderAppShell({})
 
   const banner = screen.getByTestId('masquerade-banner')
-  expect(banner).toHaveTextContent('Starting View as member…')
-  expect(within(banner).queryByRole('button')).not.toBeInTheDocument()
-})
-
-it('offers projection recovery after the server has prepared a starting masquerade', () => {
-  useStore.getState().setMasquerade({
-    kind: 'starting',
-    generation: 1,
-    projection: 'warm',
-    pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
-    state: {
-      companyId: DEFAULT_COMPANY_ID,
-      targetUserId: 'u-viewer',
-      targetName: 'Selina Kyle',
-      effectiveRole: 'viewer',
-      ...masqueradeGrantFor('viewer'),
-      startedAt: '2026-09-01T10:00:00.000Z',
-      expiresAt: '2999-09-01T10:15:00.000Z',
-      token: 'token-1',
-    },
-  })
-
-  renderAppShell({})
-
-  const banner = screen.getByTestId('masquerade-banner')
-  expect(within(banner).getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  expect(banner).toHaveTextContent('Viewing as Selina Kyle')
   expect(within(banner).getByRole('button', { name: 'End now' })).toBeInTheDocument()
+  expect(within(banner).queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
 })
 
-it('hides old actor route data during a member-view projection while keeping recovery controls', () => {
+it('renders the active masquerade banner alongside the viewed member route content', () => {
   useStore.getState().setMasquerade({
-    kind: 'starting',
+    kind: 'active',
     generation: 1,
-    projection: 'warm',
-    pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
-    state: {
-      companyId: DEFAULT_COMPANY_ID,
-      targetUserId: 'u-viewer',
-      targetName: 'Selina Kyle',
-      effectiveRole: 'viewer',
-      ...masqueradeGrantFor('viewer'),
-      startedAt: '2026-09-01T10:00:00.000Z',
-      expiresAt: '2999-09-01T10:15:00.000Z',
-      token: 'token-1',
-    },
+    state: activeState,
   })
 
   renderAuthenticated(
     <MemoryRouter initialEntries={['/']}>
       <Routes>
         <Route element={<AppShell />}>
-          <Route path="/" element={<div>old actor private row</div>} />
+          <Route path="/" element={<div>member schedule view</div>} />
         </Route>
       </Routes>
     </MemoryRouter>
   )
 
-  expect(screen.getByTestId('masquerade-banner')).toHaveTextContent('Starting View as member…')
-  expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'End now' })).toBeInTheDocument()
-  expect(screen.queryByText('old actor private row')).not.toBeInTheDocument()
-  expect(
-    screen.getAllByRole('status').some((element) => element.textContent.includes('Loading'))
-  ).toBe(true)
+  expect(screen.getByTestId('masquerade-banner')).toHaveTextContent('Viewing as Selina Kyle')
+  expect(screen.getByText('member schedule view')).toBeInTheDocument()
 })
 
-it('offers Retry and End when an authenticated cold masquerade has no selected company', () => {
+it('keeps the banner reachable even when no company is selected yet', () => {
   useStore.getState().clearPlanning()
   useStore.getState().setMasquerade({
-    kind: 'starting',
+    kind: 'active',
     generation: 1,
-    projection: 'warm',
-    pending: { companyId: DEFAULT_COMPANY_ID, targetUserId: 'u-viewer' },
-    state: {
-      companyId: DEFAULT_COMPANY_ID,
-      targetUserId: 'u-viewer',
-      targetName: 'Selina Kyle',
-      effectiveRole: 'viewer',
-      ...masqueradeGrantFor('viewer'),
-      startedAt: '2026-09-01T10:00:00.000Z',
-      expiresAt: '2999-09-01T10:15:00.000Z',
-      token: 'token-1',
-    },
+    state: activeState,
   })
   renderAppShell()
   const banner = screen.getByTestId('masquerade-banner')
-  expect(within(banner).getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   expect(within(banner).getByRole('button', { name: 'End now' })).toBeInTheDocument()
 })

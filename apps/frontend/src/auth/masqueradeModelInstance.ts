@@ -4,12 +4,9 @@ import { useStore } from '@/store/useStore'
 import { masqueradeApi } from './masqueradeApi'
 import { getMasqueradeToken, setMasqueradeToken } from '@/api/masqueradeToken'
 import { MasqueradeModel } from './masqueradeModel'
-import { reprojectAccess } from './reprojectAccess'
 
-/** Coordinates company switching into and out of masquerade mode. */
+/** Coordinates company switching and masquerade reload transitions. */
 export const masqueradeModel = new MasqueradeModel({
-  suspend: () => useStore.getState().suspendPlanningIntents(),
-  reproject: reprojectAccess,
   switchCompany: async (companyId) => {
     useStore.getState().setActiveCompany(companyId)
     return companyId === null || (await useStore.getState().refreshPlanning())
@@ -32,7 +29,8 @@ export const masqueradeModel = new MasqueradeModel({
   api: masqueradeApi,
   readState: () => useStore.getState(),
   setMasqueradeToken,
+  reloadTo: (path) => window.location.assign(path),
 })
 
-// A server-ended projection is recovered here.
+// A server-ended or mismatched masquerade context reloads the app cleanly.
 setMasqueradeEndedHandler(() => masqueradeModel.restoreServerEndedProjection())

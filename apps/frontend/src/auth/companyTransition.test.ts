@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   adoptStatus: vi.fn(),
   captureStatusReconciliation: vi.fn(),
   status: vi.fn(),
-  retryProjection: vi.fn(),
   end: vi.fn(),
   activeCompanyId: 'a-studio' as string | null,
 }))
@@ -29,7 +28,6 @@ vi.mock('./masqueradeModelInstance', () => ({
     start: mocks.start,
     adoptStatus: mocks.adoptStatus,
     captureStatusReconciliation: mocks.captureStatusReconciliation,
-    retryProjection: mocks.retryProjection,
     end: mocks.end,
   },
 }))
@@ -42,7 +40,6 @@ describe('company transition boundary', () => {
     mocks.adoptStatus.mockReset()
     mocks.captureStatusReconciliation.mockReset()
     mocks.status.mockReset()
-    mocks.retryProjection.mockReset()
     mocks.end.mockReset()
     mocks.activeCompanyId = 'a-studio'
   })
@@ -78,9 +75,8 @@ describe('company transition boundary', () => {
     mocks.start.mockResolvedValue(true)
     const boundary = await import('./companyTransition')
 
-    const navigate = vi.fn()
-    await expect(boundary.startMasquerade('a-studio', 'u-viewer', navigate)).resolves.toBe(true)
-    expect(mocks.start).toHaveBeenCalledWith('a-studio', 'u-viewer', navigate)
+    await expect(boundary.startMasquerade('a-studio', 'u-viewer')).resolves.toBe(true)
+    expect(mocks.start).toHaveBeenCalledWith('a-studio', 'u-viewer')
   })
 
   it('adopts server status through the model boundary', async () => {
@@ -112,20 +108,11 @@ describe('company transition boundary', () => {
     expect(mocks.adoptStatus).not.toHaveBeenCalled()
   })
 
-  it('retries projection through the model boundary', async () => {
-    mocks.retryProjection.mockResolvedValue(true)
-    const boundary = await import('./companyTransition')
-
-    await expect(boundary.retryMasqueradeProjection()).resolves.toBe(true)
-    expect(mocks.retryProjection).toHaveBeenCalledOnce()
-  })
-
   it('ends masquerade through the model boundary', async () => {
     mocks.end.mockResolvedValue(true)
-    const navigate = vi.fn()
     const boundary = await import('./companyTransition')
 
-    await expect(boundary.endMasquerade('explicit', navigate)).resolves.toBe(true)
-    expect(mocks.end).toHaveBeenCalledWith('explicit', navigate)
+    await expect(boundary.endMasquerade('explicit')).resolves.toBe(true)
+    expect(mocks.end).toHaveBeenCalledWith('explicit')
   })
 })

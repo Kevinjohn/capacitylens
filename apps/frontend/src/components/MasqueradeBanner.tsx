@@ -1,25 +1,18 @@
 import { useEffect } from 'react'
-import type { useNavigate } from 'react-router'
 import type { buildMasqueradeBannerContent } from './masqueradeBannerContent'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
 import { m } from '@/i18n'
-import {
-  endMasquerade,
-  reconcileMasqueradeStatus,
-  retryMasqueradeProjection,
-} from '@/auth/companyTransition'
+import { endMasquerade, reconcileMasqueradeStatus } from '@/auth/companyTransition'
 
 const masqueradeButtonClassName =
   'border-white/70 bg-transparent text-white hover:bg-white/15 hover:text-white'
 
-/** Names the member being viewed, its expiry, and the controls to retry or end the view. */
+/** Names the member being viewed, its expiry, and the control to end the view. */
 export function MasqueradeBanner({
   banner,
-  navigate,
 }: {
   banner: Exclude<ReturnType<typeof buildMasqueradeBannerContent>, null>
-  navigate: ReturnType<typeof useNavigate>
 }) {
   useEffect(() => {
     const deadline = banner.deadline
@@ -60,28 +53,14 @@ export function MasqueradeBanner({
             </span>
           )}
         </span>
-        {banner.showControls && (
-          <span className="flex gap-2">
-            {banner.showRetryProjection && (
-              <Button
-                size="sm"
-                variant="outline"
-                className={masqueradeButtonClassName}
-                onClick={() => void retryMasqueradeProjection()}
-              >
-                {m.app_masquerade_retry()}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="outline"
-              className={masqueradeButtonClassName}
-              onClick={() => void endMasquerade('explicit', (to) => void navigate(to))}
-            >
-              {banner.endLabel}
-            </Button>
-          </span>
-        )}
+        <Button
+          size="sm"
+          variant="outline"
+          className={masqueradeButtonClassName}
+          onClick={() => void endMasquerade('explicit')}
+        >
+          {banner.endLabel}
+        </Button>
       </AlertDescription>
     </Alert>
   )

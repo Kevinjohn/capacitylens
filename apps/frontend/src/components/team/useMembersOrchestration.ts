@@ -2,7 +2,6 @@ import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { SetStateAction } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
 import { api } from '@/api/queryClient'
 import { m } from '@/i18n'
 import type { Role } from '@capacitylens/shared/domain/access'
@@ -100,8 +99,7 @@ function useMemberViewState(
 function createConfirmationActions(
   activeCompanyId: string | null,
   state: ReturnType<typeof useMemberViewState>,
-  actions: ReturnType<typeof createMemberMutations>,
-  navigate: (to: string) => void
+  actions: ReturnType<typeof createMemberMutations>
 ) {
   const chooseMemberAction = (action: MemberConfirmationAction, member: Member) => {
     state.setOpenMenuFor(null)
@@ -113,7 +111,7 @@ function createConfirmationActions(
     state.setMemberConfirmation(null)
     switch (pending.kind) {
       case 'masquerade':
-        if (activeCompanyId) void startMasquerade(activeCompanyId, pending.member.userId, navigate)
+        if (activeCompanyId) void startMasquerade(activeCompanyId, pending.member.userId)
         return
       case 'suspend':
       case 'restore':
@@ -207,7 +205,6 @@ interface MemberMutationStateInput {
     | 'changeMemberStatus'
     | 'decideAdmission'
   >
-  navigate: (to: string) => void
 }
 
 function createMemberMutationState(input: MemberMutationStateInput) {
@@ -230,19 +227,13 @@ function createMemberMutationState(input: MemberMutationStateInput) {
   return {
     actions,
     inviteActions,
-    confirmationActions: createConfirmationActions(
-      input.activeCompanyId,
-      input.viewState,
-      actions,
-      input.navigate
-    ),
+    confirmationActions: createConfirmationActions(input.activeCompanyId, input.viewState, actions),
   }
 }
 
 /** Coordinates member reads, invitations, and access mutations for the active company. */
 export function useMembersOrchestration(activeCompanyId: string | null) {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const setNotice = useStore((state) => state.setNotice)
   const { error, errorField, errorId, fail, clear } = useFieldError()
   const enabled = user !== null
@@ -314,7 +305,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
       changeMemberStatus: statusChange.mutateAsync,
       decideAdmission: admissionDecision.mutateAsync,
     },
-    navigate: (to) => void navigate(to),
   })
   const getResourceLinkRequest = useMemberResourceLinkRequests({
     companyId: activeCompanyId,

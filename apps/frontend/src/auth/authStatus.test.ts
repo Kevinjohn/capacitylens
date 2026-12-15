@@ -126,7 +126,6 @@ describe('fetchAuthStatus masquerade reconciliation', () => {
       activeCompanyId: 'a-studio',
       masquerade: {
         kind: 'active',
-        projection: 'warm',
         generation: 8,
         state: {
           companyId: 'a-studio',
