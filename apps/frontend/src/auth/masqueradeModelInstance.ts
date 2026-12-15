@@ -34,3 +34,8 @@ export const masqueradeModel = new MasqueradeModel({
 
 // A server-ended or mismatched masquerade context reloads the app cleanly.
 setMasqueradeEndedHandler(() => masqueradeModel.restoreServerEndedProjection())
+
+/** Whether a masquerade boundary transition is intentionally reloading the page. */
+export function isMasqueradeReloading(): boolean {
+  return masqueradeModel.isReloading()
+}
