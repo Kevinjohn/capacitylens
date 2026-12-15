@@ -23,6 +23,7 @@ import {
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
 import PlanningOperationException from '#exceptions/planning_operation_exception'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import {
   PLANNING_MUTATION_RETENTION_MS,
@@ -31,7 +32,7 @@ import {
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { firstError } from '#tests/helpers/http_errors'
 
-const planningRevisions = new PlanningRevisionService()
+const planningRevisions = new PlanningRevisionService(new PlanningEventsService())
 const settings = await app.container.make(SettingsIntentService)
 
 test.group('authenticated typed planning transactions', (group) => {

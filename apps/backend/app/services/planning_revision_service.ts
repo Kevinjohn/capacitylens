@@ -2,7 +2,8 @@
 
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import CompanyPlanningRevision from '#models/company_planning_revision'
-import { publishPlanningRevision } from '#services/planning/planning_events_service'
+import { inject } from '@adonisjs/core'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 
 const revisionsByTransaction = new WeakMap<
   TransactionClientContract,
@@ -13,7 +14,14 @@ const revisionsByTransaction = new WeakMap<
  * The company planning revision. The per-transaction advances stay module state, so every instance
  * advances a company once per transaction.
  */
+@inject()
 export class PlanningRevisionService {
+  #planningEvents: PlanningEventsService
+
+  constructor(planningEvents: PlanningEventsService) {
+    this.#planningEvents = planningEvents
+  }
+
   #ensureTransactionRevisions(trx: TransactionClientContract) {
     let revisions = revisionsByTransaction.get(trx)
     if (!revisions) {
@@ -63,11 +71,11 @@ export class PlanningRevisionService {
           .where('company_id', companyId)
           .increment('revision', 1)
         const nextRevision = revision + 1
-        trx.once('commit', () => publishPlanningRevision(companyId, nextRevision))
+        trx.once('commit', () => this.#planningEvents.publish(companyId, nextRevision))
         return nextRevision
       }
       await CompanyPlanningRevision.create({ companyId, revision: 1 }, { client: trx })
-      trx.once('commit', () => publishPlanningRevision(companyId, 1))
+      trx.once('commit', () => this.#planningEvents.publish(companyId, 1))
       return 1
     })()
     revisions.set(companyId, pending)

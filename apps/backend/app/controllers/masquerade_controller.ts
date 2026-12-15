@@ -7,7 +7,7 @@ import { AuthorizationService } from '#services/auth/authorization_service'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { E_ACCOUNT_KIT_INVALID_SESSION } from '@kevinjohn/adonisjs-account-kit/errors'
 import { CurrentActorService } from '#services/auth/current_actor_service'
-import { closePlanningEventStreamsForUser } from '#services/planning/planning_events_service'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import {
   endMasqueradeValidator,
   showMasqueradeValidator,
@@ -21,15 +21,18 @@ export default class MasqueradeController {
   #masqueradeControl: MasqueradeControlService
   #authorization: AuthorizationService
   #currentActor: CurrentActorService
+  #planningEvents: PlanningEventsService
 
   constructor(
     masqueradeControl: MasqueradeControlService,
     authorization: AuthorizationService,
-    currentActor: CurrentActorService
+    currentActor: CurrentActorService,
+    planningEvents: PlanningEventsService
   ) {
     this.#masqueradeControl = masqueradeControl
     this.#authorization = authorization
     this.#currentActor = currentActor
+    this.#planningEvents = planningEvents
   }
 
   async store({ request, serialize }: HttpContext) {
@@ -45,7 +48,7 @@ export default class MasqueradeController {
       companyId
     )
     if (currentMode.active) {
-      closePlanningEventStreamsForUser(currentMode.actor.id)
+      this.#planningEvents.closeForUser(currentMode.actor.id)
     }
     return serialize({
       ...currentMode,

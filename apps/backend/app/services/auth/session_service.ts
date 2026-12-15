@@ -19,7 +19,7 @@ import {
   type CurrentActor,
   type RequestSignIn,
 } from '#services/auth/current_actor_service'
-import { closePlanningEventStreamsForSession } from '#services/planning/planning_events_service'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { FirstCompanySetupService } from '#services/first_company_setup_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { MailDeliveryService } from '#services/mail_delivery_service'
@@ -34,6 +34,7 @@ export class SessionService {
   #firstCompanySetup: FirstCompanySetupService
   #installationCompany: InstallationCompanyService
   #mailDelivery: MailDeliveryService
+  #planningEvents: PlanningEventsService
 
   constructor(
     admissionMemberships: AdmissionMembershipService,
@@ -41,7 +42,8 @@ export class SessionService {
     currentActor: CurrentActorService,
     firstCompanySetup: FirstCompanySetupService,
     installationCompany: InstallationCompanyService,
-    mailDelivery: MailDeliveryService
+    mailDelivery: MailDeliveryService,
+    planningEvents: PlanningEventsService
   ) {
     this.#admissionMemberships = admissionMemberships
     this.#passwordSignIn = passwordSignIn
@@ -49,6 +51,7 @@ export class SessionService {
     this.#firstCompanySetup = firstCompanySetup
     this.#installationCompany = installationCompany
     this.#mailDelivery = mailDelivery
+    this.#planningEvents = planningEvents
   }
 
   /**
@@ -146,6 +149,6 @@ export class SessionService {
       }
     }
     await accountKit.authentication.revokeCredential(request, undefined, current)
-    if (signedIn) closePlanningEventStreamsForSession(signedIn.sessionId)
+    if (signedIn) this.#planningEvents.closeForSession(signedIn.sessionId)
   }
 }

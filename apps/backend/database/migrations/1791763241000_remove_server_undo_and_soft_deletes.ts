@@ -12,10 +12,13 @@ export default class extends BaseSchema {
   protected tableName = 'planning_mutations'
 
   async up() {
-    // Purge any rows still soft-deleted so dropping deleted_at never resurrects them.
-    for (const table of retained) {
-      this.schema.raw(`DELETE FROM ${table} WHERE deleted_at IS NOT NULL`)
-    }
+    // Purge any rows still soft-deleted so dropping deleted_at never resurrects them. Deferred
+    // calls run in order with the schema calls, so the purge finishes before the columns go.
+    this.defer(async (db) => {
+      for (const table of retained) {
+        await db.from(table).whereNotNull('deleted_at').delete()
+      }
+    })
 
     // Drop triggers referencing deleted_batches / deleted_batch_id before dropping columns.
     this.schema.raw('DROP TRIGGER IF EXISTS deleted_batches_active_row_abort')

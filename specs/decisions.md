@@ -422,8 +422,8 @@ removed entry retires its number.
       `tests/unit/owner_reset_command.spec.ts` and `tests/unit/app_reset_command.spec.ts`;
     - the seeder's survival check, which writes an `audit_entries` row into the operator command's
       own SQLite file for `db:seed` to find: `tests/unit/main_seeder.spec.ts`;
-    - 32,767 allocation rows written in bulk, where one model insert per row would dominate the
-      suite: `tests/functional/planning/restoration_allocations.spec.ts`.
+    - rows in the schema a migration starts from, which today's models no longer describe:
+      `tests/functional/state/remove_server_undo_migration.spec.ts`.
 18. `tests/helpers/unit/mail_config.ts`, used by `tests/unit/mail_config.spec.ts`, replaces
     `transports.smtp` with `mock.method` and restores it in `finally`. The test checks the options
     `config/mail.ts` passes when the file is imported, a call that neither the container `swap`
@@ -454,9 +454,7 @@ removed entry retires its number.
     fault (TST-9). `tests/helpers/data/log_capture.ts` is the one place that replaces logger
     methods; each helper restores them, through the test's `cleanup()` or in `finally`. The fault
     injections replace `Company.query` in `tests/functional/logging.spec.ts`, the pool's
-    `validate` in `tests/functional/transaction_faults.spec.ts` and
-    `Allocation.prototype.serialize` in
-    `tests/functional/planning/restoration_allocations.spec.ts`. Each restores the original in
+    `validate` in `tests/functional/transaction_faults.spec.ts`. Each restores the original in
     `finally`.
 25. `useAuthStatus` in `apps/frontend/src/auth/AuthProvider.tsx` reads the session with its own
     `useQuery` options, not `api.<route>.queryOptions(...)` (API-4). The query function runs the

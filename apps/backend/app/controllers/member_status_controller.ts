@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { MemberMutationService } from '#services/membership/member_mutation_service'
 import { MemberMutationRequestService } from '#services/membership/member_mutation_request_service'
-import { closePlanningEventStreamsForCompanyUser } from '#services/planning/planning_events_service'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { changeStatusValidator } from '#validators/member'
 
@@ -10,13 +10,16 @@ import { changeStatusValidator } from '#validators/member'
 export default class MemberStatusController {
   #memberMutations: MemberMutationService
   #memberMutationRequests: MemberMutationRequestService
+  #planningEvents: PlanningEventsService
 
   constructor(
     memberMutations: MemberMutationService,
-    memberMutationRequests: MemberMutationRequestService
+    memberMutationRequests: MemberMutationRequestService,
+    planningEvents: PlanningEventsService
   ) {
     this.#memberMutations = memberMutations
     this.#memberMutationRequests = memberMutationRequests
+    this.#planningEvents = planningEvents
   }
 
   async update({ signIn, request, serialize }: HttpContext) {
@@ -39,7 +42,7 @@ export default class MemberStatusController {
         }),
     })
     if (status === 'suspended') {
-      closePlanningEventStreamsForCompanyUser(companyId, userId)
+      this.#planningEvents.closeForCompanyUser(companyId, userId)
     }
     return serialize(result)
   }

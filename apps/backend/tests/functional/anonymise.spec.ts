@@ -15,12 +15,13 @@ import { randomUUID } from 'node:crypto'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { readState } from '#tests/helpers/state_fixture'
 import { seed } from '@capacitylens/shared/data/seed'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { errorBody } from '#tests/helpers/http_errors'
 
-const planningRevisions = new PlanningRevisionService()
+const planningRevisions = new PlanningRevisionService(new PlanningEventsService())
 
 const companyId = 'a-studio'
 

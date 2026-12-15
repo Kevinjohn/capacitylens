@@ -8,6 +8,7 @@ import { rowAttributes } from '#services/models/row_attributes'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import app from '@adonisjs/core/services/app'
 import { CompanyImportService } from '#services/company_import_service'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import { StateRepositoryService } from '#services/state_repository_service'
 import {
@@ -21,7 +22,7 @@ import {
 } from '#tests/helpers/state/model_round_trip'
 
 const companyImports = await app.container.make(CompanyImportService)
-const planningRevisions = new PlanningRevisionService()
+const planningRevisions = new PlanningRevisionService(new PlanningEventsService())
 const stateRepository = new StateRepositoryService()
 
 test.group('model round trip', (group) => {

@@ -7,7 +7,6 @@ import type { ApplicationService } from '@adonisjs/core/types'
 import logger from '@adonisjs/core/services/logger'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { StorageMaintenanceService } from '#services/storage_maintenance_service'
-import { closeAllPlanningEventStreams } from '#services/planning/planning_events_service'
 
 const PRUNE_INTERVAL_MS = 60 * 60_000
 
@@ -48,6 +47,5 @@ export default class MaintenanceProvider {
 
   async shutdown() {
     if (this.#pruneTimer) clearInterval(this.#pruneTimer)
-    closeAllPlanningEventStreams()
   }
 }
