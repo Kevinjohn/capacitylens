@@ -72,7 +72,11 @@ function publishAuthCheck(
     return previous
   }
   if (next.kind === 'signIn' || (next.kind === 'pass' && next.accessGate !== undefined)) {
-    masqueradeModel.invalidate()
+    // A gated pass has just adopted the bootstrap's request proof; dropping it while view-as is
+    // already inactive would refuse the gate's own requests, such as Ask for access.
+    if (next.kind === 'signIn' || useStore.getState().masquerade.kind !== 'inactive') {
+      masqueradeModel.invalidate()
+    }
     clearScopedQueries()
     useStore.getState().clearPlanning()
   }

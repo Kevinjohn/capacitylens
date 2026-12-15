@@ -157,3 +157,49 @@ it('invalidates ending masquerade and clears private queries when /api/v1/compan
   await vi.waitFor(() => expect(useStore.getState().masquerade.kind).toBe('inactive'))
   expect(queryClient.getQueryData(['private-account'])).toBeUndefined()
 }, 20_000)
+
+it('keeps the bootstrap request proof when a cold boot lands on the admission gate', async () => {
+  vi.resetModules()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url.endsWith('/api/v1/bootstrap')) {
+        return Response.json({
+          data: {
+            masquerade: { active: false, masqueradeToken: 'idle' },
+            session: {
+              authenticated: true,
+              user: { id: 'u1', email: 'selina.kyle@example.test' },
+              emailVerified: true,
+              membershipRequired: false,
+              admission: { admitted: false, requirements: { approval: 'pending' } },
+            },
+            companies: null,
+          },
+        })
+      }
+      return Response.json(
+        { errors: [{ code: 'E_ADMISSION_REQUIRED', message: 'Admission is required' }] },
+        { status: 403 }
+      )
+    })
+  )
+  const { AuthProvider } = await import('./AuthProvider')
+  const { getMasqueradeToken } = await import('@/api/masqueradeToken')
+  const { AUTH_STATUS_QUERY_KEY, queryClient } = await import('@/api/queryClient')
+
+  render(
+    <AuthProvider>
+      <div>app-content</div>
+    </AuthProvider>
+  )
+  await vi.waitFor(() => {
+    const status = queryClient.getQueryData<{ kind: string; accessGate?: unknown }>(
+      AUTH_STATUS_QUERY_KEY
+    )
+    expect(status?.kind).toBe('pass')
+    expect(status?.accessGate).toBeDefined()
+  })
+  expect(getMasqueradeToken()).toBe('idle')
+}, 20_000)
