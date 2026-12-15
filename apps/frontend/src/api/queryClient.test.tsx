@@ -434,10 +434,20 @@ describe('QueryCacheLifecycle', () => {
     await act(async () =>
       useStore.setState({
         masquerade: {
-          kind: 'starting',
-          projection: 'warm',
-          pending: { companyId: 'wayne', targetUserId: 'target' },
+          kind: 'active',
           generation: 1,
+          state: {
+            companyId: 'wayne',
+            targetUserId: 'target',
+            targetName: 'Selina Kyle',
+            effectiveRole: 'viewer',
+            permissions: [],
+            canSeePrivateNames: false,
+            canSeeTimeOffNote: false,
+            startedAt: '2026-09-01T10:00:00.000Z',
+            expiresAt: '2999-09-01T10:15:00.000Z',
+            token: 'test-token',
+          },
         },
       })
     )

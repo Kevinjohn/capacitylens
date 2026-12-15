@@ -16,18 +16,7 @@ import type { PlanningMutationSuccess } from '@/api/planningContracts'
 
 /** Runtime state for the current masquerade session. */
 export type MasqueradeRuntimeState =
-  | { kind: 'inactive' }
-  | ({
-      kind: 'starting'
-      pending: { companyId: string; targetUserId: string }
-      generation: number
-      projection: 'cold' | 'warm'
-    } & (
-      | { state?: undefined; contextRefused?: true }
-      | { state: MasqueradeState; contextRefused?: never }
-    ))
-  | { kind: 'active'; state: MasqueradeState; generation: number; projection: 'warm' }
-  | { kind: 'ending'; state: MasqueradeState; generation: number; projection: 'cold' | 'warm' }
+  { kind: 'inactive' } | { kind: 'active'; state: MasqueradeState; generation: number }
 
 /** A user notice and severity. Info auto-dismisses; warnings and errors remain until
  * dismissed so consequential advisories and failures can be read. Warnings use the

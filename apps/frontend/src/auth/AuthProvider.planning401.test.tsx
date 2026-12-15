@@ -131,9 +131,8 @@ it('invalidates ending masquerade and clears private queries when /api/v1/compan
   queryClient.setQueryData(['private-account'], 'sensitive data')
   useStore.setState({
     masquerade: {
-      kind: 'ending',
+      kind: 'active',
       generation: 1,
-      projection: 'warm',
       state: {
         token: 'stale-token',
         companyId: 'a-studio',

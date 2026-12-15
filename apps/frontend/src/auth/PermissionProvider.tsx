@@ -141,7 +141,7 @@ export function PermissionProvider({ children }: { children: ReactNode }) {
       ? fetched
       : null
   const masqueradeState =
-    masquerade.kind !== 'inactive' && masquerade.state?.companyId === activeCompanyId
+    masquerade.kind !== 'inactive' && masquerade.state.companyId === activeCompanyId
       ? masquerade.state
       : null
   // Keyed on the state object so the grant, and the context value, keep their identity per state.
