@@ -10,7 +10,6 @@ export function makeReceipt(
     status: 'committed',
     mutationId,
     revision,
-    restoration: { consumedGroupId: null, replacementGroupId: null },
     changes: { upserts: [], removed: [] },
     ...overrides,
   }

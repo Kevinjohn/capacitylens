@@ -6,7 +6,6 @@ import AccountMemberResource from '#models/account_member_resource'
 import AuditEntry from '#models/audit_entry'
 import Client from '#models/client'
 import CompanySetting from '#models/company_setting'
-import DeletedBatch from '#models/deleted_batch'
 import Membership from '#models/membership'
 import PlanningMutation from '#models/planning_mutation'
 
@@ -42,11 +41,10 @@ test.group('product timestamp columns', () => {
     AccountMemberResource,
     AuditEntry,
     CompanySetting,
-    DeletedBatch,
     Membership,
     PlanningMutation,
   ]
-  const instants = ['createdAt', 'updatedAt', 'archivedAt', 'consumedAt']
+  const instants = ['createdAt', 'updatedAt', 'archivedAt']
   const canonical = [
     '2026-07-18T00:00:00.000Z',
     '1970-01-01T00:00:00.000Z',

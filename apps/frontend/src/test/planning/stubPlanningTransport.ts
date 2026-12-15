@@ -1,12 +1,10 @@
 import type {
   PlanningAccess,
   PlanningSessionScope,
-  PlanningHistoryStep,
   PlanningReadRequest,
   PlanningSnapshot,
   PlanningTransport,
 } from '@/data/planning/planningCacheTypes'
-import { PlanningCacheError } from '@/data/planning/planningErrors'
 import type {
   PlanningExecution,
   PlanningIntent,
@@ -35,7 +33,6 @@ import {
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import { makePlanningAccess } from './planningAccessFixtures'
 import { makeReceipt } from './makeReceipt'
-import { createServerHistoryModel } from './serverHistoryModel'
 
 type Row = { id: string; companyId?: string; [key: string]: unknown }
 /** Rows a queued write changes in the stub's canonical data, which the next read returns. */
@@ -55,15 +52,6 @@ type Queued =
       changed?: (execution: PlanningExecution) => PlanningPatch
     }
   | { kind: 'error'; error: unknown }
-
-/** One recorded change: the company's rows before and after it, so undo and redo swap them back. */
-type HistoryChange = { before: AppData; after: AppData }
-/** One company's history: the shared model decides who holds it; the stacks hold the rows to swap. */
-type CompanyHistory = {
-  model: ReturnType<typeof createServerHistoryModel>
-  past: HistoryChange[]
-  future: HistoryChange[]
-}
 
 /** The rows that differ between two reads of one company, in the receipt's shape. */
 function diffRows(before: AppData, after: AppData): PlanningMutationSuccess['changes'] {
@@ -86,8 +74,6 @@ function diffRows(before: AppData, after: AppData): PlanningMutationSuccess['cha
 /** A controlled response source for frontend tests; scheduling and validation belong to the server. */
 export class StubPlanningTransport implements PlanningTransport {
   readonly calls: PlanningIntent[] = []
-  /** Every undo and redo request, in order, including refused ones. */
-  readonly historySteps: Array<'undo' | 'redo'> = []
   #data = createEmptyAppData()
   #access = makePlanningAccess()
   #today: ISODate | null = null
@@ -96,7 +82,6 @@ export class StubPlanningTransport implements PlanningTransport {
   #revisions = new Map<string, number>()
   #queued: Queued[] = []
   #readLatch: Promise<void> | null = null
-  #histories = new Map<string, CompanyHistory>()
 
   /** Replace the test's loaded rows and discard earlier calls and responses. */
   reset(companyId: string, data: AppData): void {
@@ -107,10 +92,8 @@ export class StubPlanningTransport implements PlanningTransport {
     this.#revisions.clear()
     this.#revisions.set(companyId, 0)
     this.calls.length = 0
-    this.historySteps.length = 0
     this.#queued.length = 0
     this.#readLatch = null
-    this.#histories.clear()
   }
 
   /** Hold the next read, after it is recorded, until the returned release is called. */
@@ -171,7 +154,7 @@ export class StubPlanningTransport implements PlanningTransport {
   async read(
     context: PlanningSessionScope,
     signal: AbortSignal,
-    { historyId, ifRevision }: PlanningReadRequest = {}
+    { ifRevision }: PlanningReadRequest = {}
   ): Promise<PlanningSnapshot> {
     signal.throwIfAborted()
     this.reads.push({ ifRevision })
@@ -182,15 +165,10 @@ export class StubPlanningTransport implements PlanningTransport {
       signal.throwIfAborted()
     }
     const revision = this.#revision(context.companyId)
-    const history = this.#history(context.companyId).model.report(historyId, revision)
     const base = {
       revision,
       access: this.#access,
       today: this.todayFor(context.companyId),
-      history: {
-        canUndo: this.#access.canWrite && history.canUndo,
-        canRedo: this.#access.canWrite && history.canRedo,
-      },
     }
     const companyRows = this.#companyRows(context.companyId)
     const isMasquerading = this.#access.actorId !== this.#access.effectiveActorId
@@ -223,103 +201,17 @@ export class StubPlanningTransport implements PlanningTransport {
       if (queued.data) this.#data = structuredClone(queued.data)
       else if (queued.changed) this.#applyPatch(queued.changed(execution))
     } else {
-      const deletion = this.#applySingleRow(context.companyId, execution.intent)
-      receipt = makeReceipt(execution.mutationId, previousRevision + 1, {
-        restoration: {
-          consumedGroupId: null,
-          replacementGroupId: deletion ? crypto.randomUUID() : null,
-        },
-      })
+      this.#applySingleRow(context.companyId, execution.intent)
+      receipt = makeReceipt(execution.mutationId, previousRevision + 1)
     }
-    // Like the server, the receipt carries the rows the write changed and the updated history state.
+    // Like the server, the receipt carries the rows the write changed.
     const changes = diffRows(before, this.#companyRows(context.companyId))
     this.#revisions.set(context.companyId, receipt.revision)
-    this.#record(
-      context.companyId,
-      execution.historyId ?? undefined,
-      previousRevision,
-      receipt.revision,
-      {
-        before,
-        after: this.#companyRows(context.companyId),
-      }
-    )
-    const reportedHistory = this.#history(context.companyId).model.report(
-      execution.historyId ?? undefined,
-      receipt.revision
-    )
     receipt = {
       ...receipt,
       changes,
-      history: receipt.history ?? {
-        canUndo: this.#access.canWrite && reportedHistory.canUndo,
-        canRedo: this.#access.canWrite && reportedHistory.canRedo,
-      },
     }
     return structuredClone(receipt)
-  }
-
-  undo(
-    context: PlanningSessionScope,
-    step: PlanningHistoryStep,
-    signal: AbortSignal
-  ): Promise<PlanningMutationSuccess> {
-    return this.#step('undo', context, step, signal)
-  }
-
-  redo(
-    context: PlanningSessionScope,
-    step: PlanningHistoryStep,
-    signal: AbortSignal
-  ): Promise<PlanningMutationSuccess> {
-    return this.#step('redo', context, step, signal)
-  }
-
-  /**
-   * Swaps the company's rows back to the recorded before or after state.
-   * A stale basis is refused with E_STALE_REVISION, an empty
-   * direction with a bare 409, and a queued refusal ends the history.
-   */
-  async #step(
-    kind: 'undo' | 'redo',
-    context: PlanningSessionScope,
-    step: PlanningHistoryStep,
-    signal: AbortSignal
-  ): Promise<PlanningMutationSuccess> {
-    signal.throwIfAborted()
-    this.historySteps.push(kind)
-    const { companyId } = context
-    if (this.#queued[0]?.kind === 'error') {
-      const queued = this.#queued.shift() as Extract<Queued, { kind: 'error' }>
-      this.#histories.delete(companyId)
-      throw queued.error
-    }
-    const revision = this.#revision(companyId)
-    if (step.baseRevision !== revision) {
-      throw new PlanningCacheError('The planning data changed.', 'E_STALE_REVISION', 409)
-    }
-    const history = this.#history(companyId)
-    const available = history.model.report(step.historyId, revision)
-    if (!(kind === 'undo' ? available.canUndo : available.canRedo)) {
-      throw new PlanningCacheError(`There is nothing to ${kind}.`, undefined, 409)
-    }
-    history.model.step(kind, step.historyId, revision, revision + 1)
-    const [from, to] =
-      kind === 'undo' ? [history.past, history.future] : [history.future, history.past]
-    const change = from.pop()
-    if (!change) throw new Error(`stub: the ${kind} stack is out of step with the history model`)
-    const before = this.#companyRows(companyId)
-    this.#replaceCompanyRows(companyId, kind === 'undo' ? change.before : change.after, kind)
-    to.push(change)
-    this.#revisions.set(companyId, revision + 1)
-    const nextHistory = history.model.report(step.historyId, revision + 1)
-    return makeReceipt(step.mutationId, revision + 1, {
-      changes: diffRows(before, this.#companyRows(companyId)),
-      history: {
-        canUndo: this.#access.canWrite && nextHistory.canUndo,
-        canRedo: this.#access.canWrite && nextHistory.canRedo,
-      },
-    })
   }
 
   #advanceRevisions(): void {
@@ -332,31 +224,6 @@ export class StubPlanningTransport implements PlanningTransport {
     return this.#revisions.get(companyId) ?? 0
   }
 
-  /** The company's history, created empty on first use. */
-  #history(companyId: string): CompanyHistory {
-    let history = this.#histories.get(companyId)
-    if (!history) {
-      history = { model: createServerHistoryModel(), past: [], future: [] }
-      this.#histories.set(companyId, history)
-    }
-    return history
-  }
-
-  /** Records a committed change: it extends the writer's live history or starts a new one. */
-  #record(
-    companyId: string,
-    historyId: string | undefined,
-    previousRevision: number,
-    revision: number,
-    change: HistoryChange
-  ): void {
-    const history = this.#history(companyId)
-    const continues = history.model.isLive(historyId, previousRevision)
-    history.model.committed(historyId, previousRevision, revision)
-    history.past = historyId === undefined ? [] : [...(continues ? history.past : []), change]
-    history.future = []
-  }
-
   #companyRows(companyId: string): AppData {
     const data = createEmptyAppData()
     for (const entity of APP_DATA_KEYS) {
@@ -366,23 +233,6 @@ export class StubPlanningTransport implements PlanningTransport {
       Object.assign(data, { [entity]: structuredClone(rows) })
     }
     return data
-  }
-
-  #replaceCompanyRows(companyId: string, rows: AppData, kind: 'undo' | 'redo'): void {
-    for (const entity of APP_DATA_KEYS) {
-      const inCompany = (row: Row) =>
-        entity === 'companies' ? row.id === companyId : row.companyId === companyId
-      const others = this.#rows(entity).filter((row) => !inCompany(row))
-      const restored = structuredClone(rows[entity]) as unknown as Row[]
-      const restoredIds = new Set(restored.map((row) => row.id))
-      const archived =
-        kind === 'undo'
-          ? this.#rows(entity)
-              .filter((row) => inCompany(row) && !restoredIds.has(row.id) && 'archivedAt' in row)
-              .map((row) => ({ ...row, archivedAt: row.archivedAt ?? '2026-01-01T00:00:00.000Z' }))
-          : []
-      this.#replaceRows(entity, [...others, ...restored, ...archived])
-    }
   }
 
   #rows(entity: AppDataKey): Row[] {
@@ -427,7 +277,12 @@ export class StubPlanningTransport implements PlanningTransport {
     const update = (entity: AppDataKey, id: string, changes: object) => {
       const previous = this.#rows(entity).find((row) => row.id === id)
       if (!previous) throw new Error(`stub: load ${entity} row ${id} before updating it`)
-      const row = { ...previous, ...changes }
+      const priorMs =
+        typeof previous.updatedAt === 'string' ? Date.parse(previous.updatedAt) : Number.NaN
+      const nextUpdatedAt = new Date(
+        Number.isFinite(priorMs) ? Math.max(Date.now(), priorMs + 1) : Date.now()
+      ).toISOString()
+      const row = { ...previous, ...changes, updatedAt: nextUpdatedAt }
       this.#replaceRows(
         entity,
         this.#rows(entity).map((current) => (current.id === id ? row : current))

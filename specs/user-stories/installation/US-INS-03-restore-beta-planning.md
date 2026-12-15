@@ -57,7 +57,7 @@ flowchart TD
   apply -->|Refused or stale before change| rollback["Roll back and show refusal; stale requires a new preview"]
   apply -->|Unchanged| same["Commit proof spend; preserve revision, history and rows"]
   apply -->|Changed| replace["Rebind source company scope to destination ID and replace planning rows/settings; preserve destination identities, memberships, links and sessions"]
-  replace --> audit["Commit audit and planning revision; clear history and restoration groups"]
+  replace --> audit["Commit audit and advance planning revision (clients refresh and clear local schedule history)"]
   audit -->|Reply delivered and changed| reconcile["Reconcile destination planning state"]
   apply -->|No response, HTTP 408 or 5xx after dispatch| uncertain["runSuspendedReplacement refreshes; report remains unconfirmed even if refresh succeeds"]
   same -->|isChanged=false| unchanged["Skip refresh; preserve accepted state"]

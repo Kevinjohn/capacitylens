@@ -14,24 +14,13 @@ import type { Route } from '@capacitylens/backend/registry'
  */
 type PlanningMutationBody = Route.Body<'api.planning_mutations.store'>
 
-/** Execution metadata the browser only ever holds as server-issued integers. */
-type ServerIssuedIntegers = Pick<PlanningMutationBody, 'baseRevision' | 'confirmedRestorationCount'>
+/** The intents the browser sends. */
+export type PlanningIntent = PlanningMutationBody['intent']
 
-/**
- * The intents the browser sends. The server still accepts a restoration-group intent, but Undo
- * and Redo now go through their own routes and nothing in the browser builds one.
- */
-export type PlanningIntent = Exclude<
-  PlanningMutationBody['intent'],
-  { operation: 'planning.restoreGroup' }
->
-
-export type PlanningExecution = Omit<
-  PlanningMutationBody,
-  keyof ServerIssuedIntegers | 'intent'
-> & {
-  [Field in keyof ServerIssuedIntegers]: Extract<ServerIssuedIntegers[Field], number>
-} & { intent: PlanningIntent }
+export type PlanningExecution = Omit<PlanningMutationBody, 'baseRevision' | 'intent'> & {
+  baseRevision?: number
+  intent: PlanningIntent
+}
 
 /**
  * Refusals are sent through the response object, so the generated reply also admits `void`. A
@@ -41,12 +30,6 @@ export type PlanningMutationSuccess = Extract<
   Exclude<Route.Response<'api.planning_mutations.store'>, void>['data'],
   { status: 'committed' }
 >
-
-/** One undo or redo of the page's server-held history; the server holds the intent it applies. */
-type PlanningHistoryBody = Route.Body<'api.planning_undo.store'>
-export type PlanningHistoryStep = Omit<PlanningHistoryBody, 'baseRevision'> & {
-  baseRevision: Extract<PlanningHistoryBody['baseRevision'], number>
-}
 
 /** Who the last accepted planning read was for, and what that member may do and see. */
 export type PlanningAccess = Exclude<Route.Response<'api.planning.show'>, void>['data']['access']

@@ -35,7 +35,7 @@ function flow(initial: PlanningCacheState['data']) {
 }
 
 describe('typed planning flow', () => {
-  it('publishes settings and takes them back and forward through Undo and Redo', async () => {
+  it('publishes settings updates cleanly', async () => {
     const initial = makeAppData({
       companies: [makeCompany({ id: companyId, dateStyle: null, timezone: null })],
     })
@@ -57,20 +57,9 @@ describe('typed planning flow', () => {
       timezone: 'Europe/London',
     })
     expect(state().planning.revision).toBe(1)
-    expect(state().planning.history.canUndo).toBe(true)
-
-    await cache.undo()
-    expect(state().data.companies[0]).toMatchObject({ dateStyle: null, timezone: null })
-    expect(state().planning.revision).toBe(2)
-    await cache.redo()
-    expect(state().data.companies[0]).toMatchObject({
-      dateStyle: 'month-day',
-      timezone: 'Europe/London',
-    })
-    expect(state().planning.revision).toBe(3)
   })
 
-  it('asks the server to undo a deletion and shows the rows it restores', async () => {
+  it('applies a deletion receipt and clears detached phase references', async () => {
     const initial = makeAppData({
       companies: [makeCompany({ id: companyId })],
       projects: [
@@ -119,7 +108,7 @@ describe('typed planning flow', () => {
           },
         ],
       }),
-      { replacementGroupId: 'phase-delete-group' },
+      {},
       transport
     )
 
@@ -129,17 +118,10 @@ describe('typed planning flow', () => {
     })
     expect(state().data.phases).toHaveLength(0)
     expect(state().data.activities[0]?.phaseId).toBeNull()
-    expect(state().planning.history).toEqual({ canUndo: true, canRedo: false })
-
-    await expect(cache.undo()).resolves.toBe(true)
-
     expect(transport.calls).toHaveLength(1)
-    expect(transport.historySteps).toEqual(['undo'])
-    expect(state().data.phases).toMatchObject([{ id: 'phase-1' }])
-    expect(state().data.activities[0]?.phaseId).toBe('phase-1')
   })
 
-  it('undoes and redoes a resource creation without changing its id', async () => {
+  it('commits a resource creation with the requested id', async () => {
     const initial = makeAppData({ companies: [makeCompany({ id: companyId })] })
     const { cache, state, transport } = flow(initial)
     await cache.refresh()
@@ -164,15 +146,10 @@ describe('typed planning flow', () => {
     })
     if (!intentRequest) throw new Error('Expected resource intent.')
     await cache.execute(cache.begin(), intentRequest.intent)
-    await expect(cache.undo()).resolves.toBe(true)
-    expect(state().data.resources.filter((row) => !row.archivedAt)).toEqual([])
-    expect(state().planning.history).toEqual({ canUndo: false, canRedo: true })
-    await expect(cache.redo()).resolves.toBe(true)
     expect(state().data.resources).toHaveLength(1)
     expect(state().data.resources[0]?.id).toBe(id)
     expect(state().data.resources[0]?.archivedAt).toBeNull()
     expect(transport.calls.map(({ operation }) => operation)).toEqual(['resource.create'])
-    expect(transport.historySteps).toEqual(['undo', 'redo'])
   })
 
   it('keeps a failed draft out of canonical rows while recording its sent intent', async () => {

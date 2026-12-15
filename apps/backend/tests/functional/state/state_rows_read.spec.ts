@@ -17,42 +17,20 @@ import { insertProductRows } from '#tests/helpers/product_rows'
 const stateRepository = new StateRepositoryService()
 
 test.group('state rows read without models', (group) => {
-  const softDeleted = ['disciplines', 'phases', 'allocations', 'timeOff', 'closures'] as const
-  type SoftDeletedKey = (typeof softDeleted)[number]
-
-  /** The `deleted_at` value written to each soft-deleted fixture row. */
-  const DELETED_AT = '2026-11-25 10:11:12'
-
   /**
    * Stores the round-trip fixture, which writes every column with a value, for two companies,
-   * through the model factories, then soft-deletes one extra row of each soft-deletable table and
-   * passes `read` the id of each deleted row. Everything runs in one managed transaction; the
-   * group's global transaction removes it after the test.
+   * through the model factories. Everything runs in one managed transaction; the group's global
+   * transaction removes it after the test.
    */
-  function withStoredFixture(
-    read: (trx: TransactionClientContract, deleted: Record<SoftDeletedKey, string>) => Promise<void>
-  ) {
+  function withStoredFixture(read: (trx: TransactionClientContract) => Promise<void>) {
     const { data, updates } = buildFixture()
-    const deleted = {} as Record<SoftDeletedKey, string>
-    for (const key of softDeleted) {
-      const row = data[key].find((candidate) => candidate.companyId === 'a-studio')!
-      const id = `${String(row.id)}-deleted`
-      data[key].push({ ...row, id })
-      deleted[key] = id
-    }
     return db.transaction(async (trx) => {
       for (const key of KEYS) await insertProductRows(key, data[key], trx)
       for (const { key, row } of updates) {
         const stored: LucidRow = await findStored(key, row, trx)
         await stored.merge(rowAttributes(productModels[key], row)).save()
       }
-      for (const key of softDeleted) {
-        await trx
-          .from(productModels[key].table)
-          .where('id', deleted[key])
-          .update({ deleted_at: DELETED_AT })
-      }
-      await read(trx, deleted)
+      await read(trx)
     })
   }
 
@@ -103,8 +81,7 @@ test.group('state rows read without models', (group) => {
   test('a state read equals the same rows read through models, for each company and role', async ({
     assert,
   }) => {
-    await withStoredFixture(async (trx, deleted) => {
-      const deletedIds = new Set<string>(Object.values(deleted))
+    await withStoredFixture(async (trx) => {
       for (const companyId of ['a-studio', 'a-loft']) {
         const read = await stateRepository.readStateWithClient(trx, companyId, true)
         const modelled = await readThroughModels(trx, companyId)
@@ -114,7 +91,6 @@ test.group('state rows read without models', (group) => {
         for (const key of KEYS) {
           for (const row of read[key] as unknown as Row[]) {
             assert.equal(key === 'companies' ? row.id : row.companyId, companyId, key)
-            assert.isFalse(deletedIds.has(row.id as string), `${key} ${String(row.id)}`)
           }
         }
         assert.deepEqual(
@@ -133,11 +109,8 @@ test.group('state rows read without models', (group) => {
     })
   })
 
-  test('the fixture covers every column kind the read converts', async ({
-    assert,
-    db: dbAssert,
-  }) => {
-    await withStoredFixture(async (trx, deleted) => {
+  test('the fixture covers every column kind the read converts', async ({ assert }) => {
+    await withStoredFixture(async (trx) => {
       const read = await stateRepository.readStateWithClient(trx, 'a-studio', true)
       for (const key of KEYS) assert.isNotEmpty(read[key], key)
       const stored = await trx.from('companies').where('id', 'a-studio').firstOrFail()
@@ -157,13 +130,6 @@ test.group('state rows read without models', (group) => {
         read.allocations.find((row) => row.projectId === null),
         'a nullable column left empty'
       )
-      for (const key of softDeleted) {
-        await dbAssert.assertHas(
-          productModels[key].table,
-          { id: deleted[key], deleted_at: DELETED_AT },
-          1
-        )
-      }
       for (const Model of Object.values(productModels) as LucidModel[]) {
         assert.equal(Model.$computedDefinitions.size, 0, Model.name)
         assert.isFalse(Model.$hooks.has('after:fetch'), Model.name)

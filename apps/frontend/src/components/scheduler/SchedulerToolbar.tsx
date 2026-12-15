@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useCanEdit } from '@/auth/permissionContext'
-import { isPlanningHistoryReady } from '@/data/planning/planningReadiness'
-import { runHistoryStepWithNotice } from '@/store/planningHistoryNotice'
+import { runScheduleHistoryStep } from '@/components/app-shell/scheduleHistoryActions'
 import { hasActiveFilters, useStore } from '@/store/useStore'
 import { hasDisciplinesEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
@@ -11,13 +10,17 @@ import { useToolbarSearch } from './useToolbarSearch'
 import { m } from '@/i18n'
 
 function useToolbarHistory() {
-  const undoPlanning = useStore((state) => state.undoPlanning)
-  const redoPlanning = useStore((state) => state.redoPlanning)
-  const canUndo = useStore((state) => isPlanningHistoryReady(state.planning, 'undo'))
-  const canRedo = useStore((state) => isPlanningHistoryReady(state.planning, 'redo'))
-  const undo = () => runHistoryStepWithNotice('undo', undoPlanning)
-  const redo = () => runHistoryStepWithNotice('redo', redoPlanning)
-  return { undo, redo, canUndo, canRedo }
+  const undoSchedule = useStore((state) => state.undoSchedule)
+  const redoSchedule = useStore((state) => state.redoSchedule)
+  const ready = useStore((state) => state.planning.phase.kind === 'ready')
+  const canUndo = useStore((state) => state.scheduleHistory.canUndo) && ready
+  const canRedo = useStore((state) => state.scheduleHistory.canRedo) && ready
+  return {
+    undo: () => runScheduleHistoryStep('undo', undoSchedule),
+    redo: () => runScheduleHistoryStep('redo', redoSchedule),
+    canUndo,
+    canRedo,
+  }
 }
 
 /** Exposes date navigation, search, filters, and drawing controls. */

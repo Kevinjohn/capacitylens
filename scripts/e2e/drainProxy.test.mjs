@@ -22,6 +22,14 @@ async function withApi(run) {
       headers: incoming.headers,
       body: Buffer.concat(chunks).toString('utf8'),
     })
+    if (incoming.url === '/events') {
+      response.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' })
+      response.write('event: revision\ndata: {"revision":1}\n\n')
+      incoming.once('close', () => {
+        if (!response.writableEnded) response.end()
+      })
+      return
+    }
     if (incoming.url === '/partial') {
       response.writeHead(200, { 'content-type': 'text/plain' })
       response.write('first part')
@@ -154,5 +162,22 @@ test('after a reset, a request carrying an earlier test’s token is refused and
     assert.equal(seen.length, forwarded, 'the server never saw a refused request')
     assert.equal((await send('second-test')).status, 201)
     await proxy.waitForDrain(1_000)
+  })
+})
+
+test('a browser closing an SSE event stream tears down the upstream stream so drain succeeds', async () => {
+  await withApi(async ({ proxy }) => {
+    const client = request(`http://127.0.0.1:${proxy.port}/events`)
+    client.on('error', () => {})
+    const answer = new Promise((resolve) => client.once('response', resolve))
+    client.end()
+    const response = await answer
+    await new Promise((resolve) => response.once('data', resolve))
+    assert.equal(proxy.inFlight().length, 1)
+    const closed = new Promise((resolve) => client.once('close', resolve))
+    client.destroy()
+    await closed
+    await proxy.waitForDrain(1_000)
+    assert.deepEqual(proxy.inFlight(), [])
   })
 })

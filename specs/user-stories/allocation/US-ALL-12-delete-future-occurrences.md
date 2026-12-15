@@ -12,7 +12,7 @@ As an Editor, I want to delete a repeating booking from a chosen occurrence onwa
 
 **Source:** [AllocationFooter](../../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L11) · [RepeatedAllocationDeleteDialog](../../../apps/frontend/src/components/scheduler/RepeatedAllocationDeleteDialog.tsx#L16)
 
-**Coverage:** [Delete and restore a large series tail as one mutation](../../../apps/backend/tests/functional/planning/restoration_allocations.spec.ts#L260)
+**Coverage:** [scheduleHistory.test.ts](../../../apps/frontend/src/data/planning/scheduleHistory.test.ts) · [allocation.db.spec.ts](../../../e2e/allocation.db.spec.ts)
 
 ## Acceptance criteria
 
@@ -44,15 +44,15 @@ flowchart TD
   LOCAL -->|Current row no longer belongs to a series| LOCALERROR["Report local error in edit form"]
   LOCAL -->|Current editable series| SEND["Send allocation.delete with scope future and selected ID"]
   SEND --> PENDING["applyPendingVisualOverlay marks locally matching bars"]
-  SEND --> SERVER["Planning transaction checks live access and current revision"]
-  SERVER --> RESOLVE["AllocationIntentService.delete uses resolveSeriesFrom on server data, then deleteRows records one deletion group"]
+  SEND --> SERVER["Planning transaction checks live access and anchor expectedUpdatedAt"]
+  SERVER --> RESOLVE["AllocationIntentService.delete uses resolveSeriesFrom on server data and hard-deletes the series tail"]
   RESOLVE -->|Committed receipt| RECONCILE["acceptReceipt reconciles removals. useAllocationDialogInputs closes if the selected row disappeared"]
-  SERVER -->|Refused| ERROR["Report form error; a stale plan refetches"]
+  SERVER -->|Refused| ERROR["Report form error; a stale row refetches"]
   RESOLVE -->|Refused| ERROR
   SEND -->|Lost or invalid reply| UNKNOWN["Read canonical state without replay"]
-  RECONCILE -->|Undo selected and still eligible| UNDO["stepPlanningHistory restores the group in one transaction"]
+  RECONCILE -->|Undo selected in session| UNDO["stepScheduleHistory recreates the deleted series tail via allocation.createGroup"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces receipt reconciliation, including a failed follow-up read. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) owns recovery eligibility and failure outcomes.
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces receipt reconciliation, including a failed follow-up read. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) owns client-side schedule recovery and failure outcomes.
 
-**Code references:** [Delete confirmation](../../../apps/frontend/src/components/scheduler/RepeatedAllocationDeleteDialog.tsx#L16) · [Delete handler](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L257) · [Allocation store](../../../apps/frontend/src/store/slices/allocationSlice.ts#L168) · [Pending deletion](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts#L109) · [Server series selection](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L21) · [Server deletion](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L157) · [Deletion group](../../../apps/backend/app/services/planning/restoration_service.ts#L68)
+**Code references:** [Delete confirmation](../../../apps/frontend/src/components/scheduler/RepeatedAllocationDeleteDialog.tsx#L16) · [Delete handler](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L257) · [Allocation store](../../../apps/frontend/src/store/slices/allocationSlice.ts#L168) · [Pending deletion](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts#L109) · [Server series selection](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L21) · [Server deletion](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L157) · [Schedule history](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

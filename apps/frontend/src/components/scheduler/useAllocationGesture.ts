@@ -512,7 +512,6 @@ export function useAllocationGesture({
       setDropTarget(null)
     },
     onCommit: (mode, deltaDays, pointer) => {
-      setPreview(null)
       clearDraggingAllocation(allocationId)
       // The final hit test is authoritative. Refresh move-lane geometry even if a scroll/resize
       // observer callback has not run yet, then stop its queued preview refresh.
@@ -521,7 +520,10 @@ export function useAllocationGesture({
       const target =
         mode === 'move' ? resolveLaneAt(lanesRef.current, pointer.clientX, pointer.clientY) : null
       setDropTarget(null)
+      // Dispatch the optimistic write before clearing preview so the dropped position renders in
+      // the same React commit without a snap-back frame.
       commitPointerGesture({ subject, mode, deltaDays, target })
+      setPreview(null)
     },
   })
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {

@@ -1,6 +1,6 @@
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import type { PlanningChangeSet } from '#services/planning/planning_change_set'
-import type { PlanningIntent, PlanningMutationSuccess } from '#validators/planning/contracts'
+import type { PlanningIntent } from '#validators/planning/contracts'
 
 /** The named kind of one planning intent. */
 export type PlanningOperation = PlanningIntent['operation']
@@ -19,14 +19,12 @@ export interface PlanningIntentOptions {
   /** Receives every row the intent writes. */
   changes: PlanningChangeSet
   accessGrant: PlanningAccessGrant
-  /** The edited row's `updatedAt` when its form opened; only single-row updates check it. */
+  /** The edited row's `updatedAt` when its form opened; single-row updates/transitions/deletes check it. */
   expectedUpdatedAt?: string
 }
 
 /** What one handled intent reports beyond the rows it wrote. */
 export interface PlanningIntentOutcome {
-  /** The restoration group the intent consumed or created; neither when omitted. */
-  restoration?: PlanningMutationSuccess['restoration']
   /** The intent as committed, when it differs from the one sent: a repeat names its minted ids. */
   committed?: PlanningIntent
 }

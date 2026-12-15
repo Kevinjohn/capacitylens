@@ -11,6 +11,7 @@ import type { AccessGrant, Role } from '@capacitylens/shared/domain/access'
 import type { MasqueradeState } from '@/auth/masqueradeApi'
 import type { Company, AppData, ID, ISODate } from '@capacitylens/shared/types/entities'
 import type { PlanningCacheMetadata } from '@/data/planning/planningCacheTypes'
+import type { ScheduleHistoryState } from '@/data/planning/scheduleHistory'
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
 
@@ -117,8 +118,10 @@ export interface StoreState extends StoreEntityActions {
   /** Set when the boot read published the current directory; null after any other publication.
    * Transient and never persisted. */
   companySummariesBootstrap: CompanySummariesBootstrap | null
-  /** Planning cache metadata, including the server-reported Undo/Redo availability. Page-local. */
+  /** Planning cache metadata. Page-local. */
   planning: PlanningCacheMetadata
+  /** Client-side schedule undo/redo availability for recent allocation and time-off changes. */
+  scheduleHistory: ScheduleHistoryState
   /** Advances only when a current planning request confirms that sign-in access was lost. */
   planningAuthLossVersion: number
   /** Submit one typed planning intent and resolve with the server reply after authoritative
@@ -171,11 +174,9 @@ export interface StoreState extends StoreEntityActions {
   /** Session-backed read projection. Every non-inactive phase blocks local writes while the
    * masquerade model establishes or removes the authoritative server projection. */
   masquerade: MasqueradeRuntimeState
-  /** How many restorable items the pending Restore-cleanup decision clears; null when none is open. */
-  restorationCleanupCount: number | null
 
-  /** Patch a company's settings; undoable. Throws a display-safe `Error` on invalid working days. */
-  updateCompany: (id: ID, patch: Patch<Company>) => Promise<void>
+  /** Patch a company's settings. Throws a display-safe `Error` on invalid working days. */
+  updateCompany: (id: ID, patch: Patch<Company>, expectedUpdatedAt?: string) => Promise<void>
   /** Enter a company, or clear the active company. An unknown id clears selection with a notice. */
   setActiveCompany: (id: ID | null) => void
   /** Start one server-directory read and return its monotonic identity. */
@@ -213,13 +214,6 @@ export interface StoreState extends StoreEntityActions {
   invalidateMemberships: () => void
   /** Replace the view-as-member runtime state. */
   setMasquerade: (state: MasqueradeRuntimeState) => void
-  /** Open one Restore-cleanup decision. Resolves false at once while another is open, when no dialog
-   * host is mounted or the signal has aborted; an abort later cancels it without authorising a retry. */
-  requestRestorationCleanup: (count: number, signal: AbortSignal) => Promise<boolean>
-  /** Complete the open decision, if any, and release its abort listener. */
-  completeRestorationCleanup: (confirmed: boolean) => void
-  /** Register the dialog that shows the decision; the returned detach cancels an open decision. */
-  attachRestorationCleanupHost: () => () => void
   /** Load the active company's canonical planning snapshot, entering its planning context first. */
   refreshPlanning: (options?: { fresh?: boolean; quiet?: boolean }) => Promise<boolean>
   /** Check that a ready planning view is still current, at most once per
@@ -231,10 +225,10 @@ export interface StoreState extends StoreEntityActions {
   suspendPlanningIntents: () => (() => void) | null
   /** Whether the active canonical planning view is settled enough for a bulk replacement. */
   planningReadyForReplacement: () => boolean
-  /** Ask the server to undo this page's latest change, as one planning write. */
-  undoPlanning: () => Promise<boolean>
-  /** Ask the server to redo this page's latest undone change, as one planning write. */
-  redoPlanning: () => Promise<boolean>
+  /** Undo the most recent client-recorded schedule change by sending standard inverse intents. */
+  undoSchedule: () => Promise<boolean>
+  /** Redo the most recently undone schedule change by sending standard planning intents. */
+  redoSchedule: () => Promise<boolean>
 
   /** Set how many weeks the schedule shows. */
   setZoom: (zoom: WeeksZoom) => void

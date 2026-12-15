@@ -149,7 +149,7 @@ export class AdonisSessionSchema extends BaseModel {
 }
 
 export class AllocationSchema extends BaseModel {
-  static $columns = ['activityId', 'companyId', 'createdAt', 'deletedAt', 'deletedBatchId', 'endDate', 'hoursPerDay', 'id', 'ignoreWorkingDays', 'note', 'projectId', 'resourceId', 'seriesId', 'startDate', 'status', 'task', 'updatedAt'] as const
+  static $columns = ['activityId', 'companyId', 'createdAt', 'endDate', 'hoursPerDay', 'id', 'ignoreWorkingDays', 'note', 'projectId', 'resourceId', 'seriesId', 'startDate', 'status', 'task', 'updatedAt'] as const
   $columns = AllocationSchema.$columns
   @column()
   declare activityId: string
@@ -157,10 +157,6 @@ export class AllocationSchema extends BaseModel {
   declare companyId: string
   @column()
   declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
-  @column.dateTime()
-  declare deletedAt: DateTime | null
-  @column()
-  declare deletedBatchId: string | null
   @column()
   declare endDate: import('@capacitylens/shared/types/entities').ISODate
   @column()
@@ -236,16 +232,12 @@ export class ClientSchema extends BaseModel {
 }
 
 export class ClosureSchema extends BaseModel {
-  static $columns = ['companyId', 'createdAt', 'deletedAt', 'deletedBatchId', 'endDate', 'id', 'name', 'startDate', 'updatedAt'] as const
+  static $columns = ['companyId', 'createdAt', 'endDate', 'id', 'name', 'startDate', 'updatedAt'] as const
   $columns = ClosureSchema.$columns
   @column()
   declare companyId: string
   @column()
   declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
-  @column.dateTime()
-  declare deletedAt: DateTime | null
-  @column()
-  declare deletedBatchId: string | null
   @column()
   declare endDate: import('@capacitylens/shared/types/entities').ISODate
   @column({ isPrimary: true })
@@ -336,42 +328,8 @@ export class CompanySettingSchema extends BaseModel {
   declare value: unknown | null
 }
 
-export class DeletedBatchSchema extends BaseModel {
-  static $columns = ['accountSessionId', 'actorId', 'companyId', 'consumedAt', 'createdAt', 'id', 'mutationId'] as const
-  $columns = DeletedBatchSchema.$columns
-  @column()
-  declare accountSessionId: number
-  @column()
-  declare actorId: string
-  @column()
-  declare companyId: string
-  @column()
-  declare consumedAt: import('@capacitylens/shared/types/entities').ISOTimestamp | null
-  @column()
-  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare mutationId: string
-}
-
-export class DeletedRowSchema extends BaseModel {
-  static $columns = ['deletedBatchId', 'entity', 'id', 'rowId', 'rowJson'] as const
-  $columns = DeletedRowSchema.$columns
-  @column()
-  declare deletedBatchId: string
-  @column()
-  declare entity: string
-  @column({ isPrimary: true })
-  declare id: number
-  @column()
-  declare rowId: string
-  @column()
-  declare rowJson: string
-}
-
 export class DisciplineSchema extends BaseModel {
-  static $columns = ['color', 'companyId', 'createdAt', 'deletedAt', 'deletedBatchId', 'id', 'name', 'sortOrder', 'updatedAt'] as const
+  static $columns = ['color', 'companyId', 'createdAt', 'id', 'name', 'sortOrder', 'updatedAt'] as const
   $columns = DisciplineSchema.$columns
   @column()
   declare color: string | null
@@ -379,10 +337,6 @@ export class DisciplineSchema extends BaseModel {
   declare companyId: string
   @column()
   declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
-  @column.dateTime()
-  declare deletedAt: DateTime | null
-  @column()
-  declare deletedBatchId: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -569,16 +523,12 @@ export class PasswordResetTokenSchema extends BaseModel {
 }
 
 export class PhaseSchema extends BaseModel {
-  static $columns = ['companyId', 'createdAt', 'deletedAt', 'deletedBatchId', 'id', 'name', 'projectId', 'updatedAt'] as const
+  static $columns = ['companyId', 'createdAt', 'id', 'name', 'projectId', 'updatedAt'] as const
   $columns = PhaseSchema.$columns
   @column()
   declare companyId: string
   @column()
   declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
-  @column.dateTime()
-  declare deletedAt: DateTime | null
-  @column()
-  declare deletedBatchId: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -589,25 +539,8 @@ export class PhaseSchema extends BaseModel {
   declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
-export class PlanningHistorySchema extends BaseModel {
-  static $columns = ['accountSessionId', 'actorId', 'companyId', 'entriesJson', 'historyId', 'revision'] as const
-  $columns = PlanningHistorySchema.$columns
-  @column()
-  declare accountSessionId: number
-  @column()
-  declare actorId: string
-  @column({ isPrimary: true })
-  declare companyId: string
-  @column()
-  declare entriesJson: any
-  @column()
-  declare historyId: string
-  @column()
-  declare revision: number
-}
-
 export class PlanningMutationSchema extends BaseModel {
-  static $columns = ['actorId', 'companyId', 'createdAt', 'mutationId', 'originSessionId', 'restorationGroupId', 'revision'] as const
+  static $columns = ['actorId', 'companyId', 'createdAt', 'mutationId', 'revision'] as const
   $columns = PlanningMutationSchema.$columns
   @column()
   declare actorId: string
@@ -617,10 +550,6 @@ export class PlanningMutationSchema extends BaseModel {
   declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column()
   declare mutationId: string
-  @column()
-  declare originSessionId: number | null
-  @column()
-  declare restorationGroupId: string | null
   @column()
   declare revision: number
 }
@@ -859,16 +788,12 @@ export class SocialTransactionSchema extends BaseModel {
 }
 
 export class TimeOffSchema extends BaseModel {
-  static $columns = ['companyId', 'createdAt', 'deletedAt', 'deletedBatchId', 'endDate', 'id', 'note', 'resourceId', 'startDate', 'type', 'updatedAt'] as const
+  static $columns = ['companyId', 'createdAt', 'endDate', 'id', 'note', 'resourceId', 'startDate', 'type', 'updatedAt'] as const
   $columns = TimeOffSchema.$columns
   @column()
   declare companyId: string
   @column()
   declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
-  @column.dateTime()
-  declare deletedAt: DateTime | null
-  @column()
-  declare deletedBatchId: string | null
   @column()
   declare endDate: import('@capacitylens/shared/types/entities').ISODate
   @column({ isPrimary: true })

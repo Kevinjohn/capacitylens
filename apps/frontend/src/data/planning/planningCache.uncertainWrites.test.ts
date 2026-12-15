@@ -60,7 +60,6 @@ async function afterLostReply(lose: (execute: Execute) => void, nextReads: (read
     today: companyToday,
   })
   await h.cache.execute(h.cache.begin(), intent)
-  expect(h.state().planning.history.canUndo).toBe(true)
   lose(execute)
   nextReads(read)
   const readsBefore = read.mock.calls.length
@@ -83,7 +82,6 @@ describe('planning write whose reply was lost', () => {
       expect(h.state().planning).toMatchObject({
         phase: { kind: 'ready', lastWrite: { kind: 'unconfirmed', mutationId: 'mutation-2' } },
         revision: 3,
-        history: { canUndo: false, canRedo: false },
       })
       expect(readPlanningProblem(h.state().planning)).toBe('unconfirmed')
 
@@ -99,28 +97,6 @@ describe('planning write whose reply was lost', () => {
       expect(execute).toHaveBeenCalledTimes(3)
     }
   )
-
-  it('clears undo history even when the server has not yet committed the change', async () => {
-    const { h, execute } = await afterLostReply(
-      (execute) => execute.mockRejectedValueOnce({ status: 408 }),
-      (read) =>
-        read.mockResolvedValueOnce({
-          revision: 2,
-          access: makePlanningAccess(),
-          data: makeCanonicalData(),
-          today: companyToday,
-        })
-    )
-    expect(h.state().planning).toMatchObject({
-      phase: { kind: 'ready', lastWrite: { kind: 'unconfirmed', mutationId: 'mutation-2' } },
-      revision: 2,
-      history: { canUndo: false, canRedo: false },
-    })
-    // The lost write named the page's history; the read after it names a new, empty one.
-    const lostHistoryId = execute.mock.calls[1]?.[1].historyId
-    expect(lostHistoryId).toEqual(expect.any(String))
-    expect(h.read.mock.calls.at(-1)?.[2]?.historyId).not.toBe(lostHistoryId)
-  })
 
   it('shows the read failure first, then the unconfirmed change once a read succeeds', async () => {
     const { h, execute } = await afterLostReply(

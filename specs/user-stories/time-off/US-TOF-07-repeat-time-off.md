@@ -79,5 +79,5 @@ The client mints the first ID and the server mints the later occurrence IDs from
 - [prepareTimeOffSave](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L150)
 - [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L238)
 - [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L51)
-- [inverse.ts](../../../apps/backend/app/services/planning/inverse.ts#L103)
+- [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)
 - [TimeOffForm.repeat.test.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.repeat.test.tsx#L167)

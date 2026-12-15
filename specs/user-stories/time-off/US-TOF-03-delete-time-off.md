@@ -42,7 +42,7 @@ flowchart TD
   Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
   Prompt -->|confirm| Send["Confirm action awaits deleteTimeOff"]
   Send -->|row already missing locally or viewer guard| Close
-  Send -->|row still owned and write allowed| Commit["timeOff.delete checks live write access and revision; deleteRows retains one restoration group"]
+  Send -->|row still owned and write allowed| Commit["timeOff.delete checks live write access and expectedUpdatedAt; deletes the row"]
   Commit -->|accepted receipt| Close
   Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
   Commit -->|lost or invalid reply| Uncertain["Canonical read can remove row; request still reports error"]

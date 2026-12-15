@@ -12,7 +12,6 @@ import type {
 import { getMasqueradeToken } from '@/api/masqueradeToken'
 import { makeCompany } from '@/test/fixtures'
 import { makeReceipt } from '@/test/planning/makeReceipt'
-import { createServerHistoryModel } from '@/test/planning/serverHistoryModel'
 import { makePlanningAccess } from '@/test/planning/planningAccessFixtures'
 
 export { makeReceipt }
@@ -33,13 +32,9 @@ export const makeCanonicalData = (companyOverrides: Partial<Company> = {}): AppD
 
 /**
  * A cache over `transport`. Reads come from queued snapshots, then the transport, then the
- * latest known server state; each carries the history the server model reports for the reading page
- * unless the snapshot names its own. Undo and Redo default to that model when the transport has none.
+ * latest known server state.
  */
-export function createHarness(
-  transport: Pick<PlanningTransport, 'read' | 'execute'> &
-    Partial<Pick<PlanningTransport, 'undo' | 'redo'>>
-) {
+export function createHarness(transport: PlanningTransport) {
   const store = createStore<PlanningCacheState>(() => makeState())
   const snapshots: PlanningSnapshot[] = []
   let serverSnapshot: PlanningSnapshot = {
@@ -48,33 +43,18 @@ export function createHarness(
     data: makeCanonicalData(),
     today: companyToday,
   }
-  const history = createServerHistoryModel()
-  const applyHistory = (snapshot: PlanningSnapshot, historyId: string | undefined) =>
-    snapshot.history || typeof snapshot.revision !== 'number'
-      ? snapshot
-      : { ...snapshot, history: history.report(historyId, snapshot.revision) }
   const read = vi.fn<PlanningTransport['read']>(async (clientContext, signal, request) => {
     const snapshot = snapshots.shift()
     if (snapshot) {
       serverSnapshot = snapshot
-      return applyHistory(snapshot, request?.historyId)
+      return snapshot
     }
     const result: unknown = await transport.read(clientContext, signal, request)
     if (typeof result === 'object' && result !== null) {
-      return applyHistory(result as PlanningSnapshot, request?.historyId)
+      return result as PlanningSnapshot
     }
-    return applyHistory(serverSnapshot, request?.historyId)
+    return serverSnapshot
   })
-  const step =
-    (kind: 'undo' | 'redo'): PlanningTransport['undo'] =>
-    async (clientContext, historyStep, signal) => {
-      const own = transport[kind]
-      if (own) return own(clientContext, historyStep, signal)
-      const revision = historyStep.baseRevision + 1
-      history.step(kind, historyStep.historyId, historyStep.baseRevision, revision)
-      serverSnapshot = { ...serverSnapshot, revision }
-      return makeReceipt(historyStep.mutationId, revision)
-    }
   let id = 0
   const cache = createPlanningCache({
     readMasqueradeToken: getMasqueradeToken,
@@ -89,12 +69,9 @@ export function createHarness(
         const revision = (receipt as PlanningMutationSuccess | null)?.revision
         if (revision !== undefined) {
           serverSnapshot = { ...serverSnapshot, revision }
-          history.committed(args[1].historyId, args[1].baseRevision, revision)
         }
         return receipt
       },
-      undo: step('undo'),
-      redo: step('redo'),
     },
     createMutationId: vi.fn(() => `mutation-${++id}`),
   })

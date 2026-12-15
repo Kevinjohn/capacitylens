@@ -2,14 +2,14 @@ import { useEffect } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { m } from '@/i18n'
 import { hasOpenDialog, isTextEntryShortcutOwner } from '@/lib/shortcutFilters'
-import { runHistoryStepWithNotice } from '@/store/planningHistoryNotice'
 import { useStore } from '@/store/useStore'
 import type { StoreState } from '@/store/types'
+import { runScheduleHistoryStep } from './scheduleHistoryActions'
 
 interface GlobalShortcutsInput {
-  redo: StoreState['redoPlanning']
+  redo: StoreState['redoSchedule']
   setPaletteOpen: Dispatch<SetStateAction<boolean>>
-  undo: StoreState['undoPlanning']
+  undo: StoreState['undoSchedule']
 }
 
 type PaletteShortcutInput = Pick<GlobalShortcutsInput, 'setPaletteOpen'>
@@ -36,11 +36,11 @@ function handleHistoryShortcut(event: KeyboardEvent, input: HistoryShortcutInput
   if (event.isComposing || isTextEntryShortcutOwner(event.target) || hasOpenDialog()) return
   if (useStore.getState().dirtyForm) return
   event.preventDefault()
-  if (event.shiftKey) runHistoryStepWithNotice('redo', input.redo)
-  else runHistoryStepWithNotice('undo', input.undo)
+  if (event.shiftKey) runScheduleHistoryStep('redo', input.redo)
+  else runScheduleHistoryStep('undo', input.undo)
 }
 
-/** Binds the command-palette and undo/redo keyboard shortcuts. */
+/** Binds the command-palette and schedule undo/redo keyboard shortcuts. */
 export function useGlobalShortcuts(input: GlobalShortcutsInput) {
   const { redo, setPaletteOpen, undo } = input
   useEffect(() => {

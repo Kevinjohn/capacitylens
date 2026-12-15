@@ -16,13 +16,11 @@ export default class PlanningController {
   }
 
   async show({ signIn, request, serialize }: HttpContext) {
-    const { historyId, ifRevision, params } = await request.validateUsing(planningReadValidator)
+    const { ifRevision, params } = await request.validateUsing(planningReadValidator)
     const { companyId } = params
     return serialize(
       await this.#currentActor.withActor(signIn, ({ actor, trx }) =>
         this.#planning.readPlanning({ actor, trx }, companyId, {
-          sessionId: actor.sessionId,
-          historyId,
           ifRevision,
         })
       )

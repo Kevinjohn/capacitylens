@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { PlanningSnapshot } from './planningCacheTypes'
-import { context, snapshot, setup, ready, readyWithHistory } from '@/test/planningTransitionHarness'
+import { context, snapshot, setup, ready } from '@/test/planningTransitionHarness'
 import { createDeferred } from '@/test/createDeferred'
 
 // Pins the coordinator transitions that no other cache test asserts directly.
 
 describe('planning context transitions', () => {
-  it('keeps rows, history and an in-flight read when an equal context is installed again', async () => {
-    const h = await readyWithHistory()
+  it('keeps rows and an in-flight read when an equal context is installed again', async () => {
+    const h = await ready()
     const read = createDeferred<PlanningSnapshot>()
     h.read.mockImplementationOnce(() => read.promise)
     const refreshing = h.cache.refresh()
@@ -18,9 +18,6 @@ describe('planning context transitions', () => {
     read.resolve(snapshot(2))
     await expect(refreshing).resolves.toBe(true)
     expect(h.state().data.clients).toHaveLength(1)
-    // The page kept its history id, so the server still reports its change as undoable.
-    await expect(h.cache.refresh()).resolves.toBe(true)
-    expect(h.state().planning.history.canUndo).toBe(true)
   })
 
   it('aborts in-flight requests when the context is cleared', async () => {
@@ -44,7 +41,6 @@ describe('planning context transitions', () => {
   it('returns false without a read while no client context is installed', async () => {
     const h = setup()
     await expect(h.cache.refresh()).resolves.toBe(false)
-    await expect(h.cache.undo()).resolves.toBe(false)
     expect(h.read).not.toHaveBeenCalled()
     expect(h.state().planning.phase.kind).toBe('idle')
     expect(() => h.cache.begin()).toThrow(/read-only/)

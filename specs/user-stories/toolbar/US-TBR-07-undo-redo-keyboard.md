@@ -37,29 +37,23 @@ flowchart TD
   KEY --> GUARD{"Composition, native select, text entry, open modal dialog or dirty form?"}
   GUARD -->|Yes| YIELD["Return before preventDefault"]
   GUARD -->|No| DISPATCH["preventDefault; Shift selects redoPlanning, otherwise undoPlanning"]
-  DISPATCH --> STORE{"planningSessionSlice: Viewer or intents suspended?"}
+  DISPATCH --> STORE{"planningSessionSlice: Viewer, suspended, busy or empty stack?"}
   STORE -->|Yes| NO["Return false without a request"]
-  STORE -->|No| CACHE{"planningCache.step: context, revision and server history ready?"}
-  CACHE -->|No| NO
-  CACHE -->|Yes| CALL["Send api.planning_undo.store or api.planning_redo.store"]
-  CALL -->|Acknowledged| DONE["runHistoryStepWithNotice shows Change undone or redone"]
-  CALL -->|E_EMPTY_HISTORY| EXPIRED["runHistoryStepWithNotice shows the two-hour expiry warning"]
-  CALL -->|Stale revision, other 409 or 403| SUPPRESS["isShownByPlanningState suppresses caller toast"]
-  CALL -->|Other rejection| ERROR["runHistoryStepWithNotice sets a shell notice"]
+  STORE -->|No| CALL["stepScheduleHistory sends standard POST /planning/mutations intents"]
+  CALL -->|Acknowledged| DONE["runScheduleHistoryStep shows Change undone or redone"]
+  CALL -->|Refused or failed| ERROR["runScheduleHistoryStep surfaces notice unless already shown by planning state"]
 ```
 
-The shortcut guard recognizes open modal dialogs and alert dialogs across portals. Closed and explicitly nonmodal elements are excluded. The request hands off to the [history controllers and result paths](US-TBR-06-undo-redo-buttons.md#code-flow).
+The shortcut guard recognizes open modal dialogs and alert dialogs across portals. Closed and explicitly nonmodal elements are excluded. The request hands off to the [client schedule history runner](US-TBR-06-undo-redo-buttons.md#code-flow).
 
 **Code references:**
 
-- [useAppShellViewModel.ts](../../../apps/frontend/src/components/useAppShellViewModel.ts#L46)
-- [globalShortcuts.ts](../../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L34)
-- [planningHistoryNotice.ts](../../../apps/frontend/src/store/planningHistoryNotice.ts#L10)
-- [shortcutFilters.ts](../../../apps/frontend/src/lib/shortcutFilters.ts#L19)
-- [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx#L77)
-- [alert-dialog.tsx](../../../apps/frontend/src/components/ui/alert-dialog.tsx#L61)
-- [AppShell.keyboard.test.tsx](../../../apps/frontend/src/components/AppShell.keyboard.test.tsx#L100)
-- [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L219)
-- [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts#L620)
-- [planningTransport.ts](../../../apps/frontend/src/data/planning/planningTransport.ts#L126)
-- [planning_history_step_service.ts](../../../apps/backend/app/services/planning/planning_history_step_service.ts#L20)
+- [useAppShellViewModel.ts](../../../apps/frontend/src/components/useAppShellViewModel.ts)
+- [globalShortcuts.ts](../../../apps/frontend/src/components/app-shell/globalShortcuts.ts)
+- [scheduleHistoryActions.ts](../../../apps/frontend/src/components/app-shell/scheduleHistoryActions.ts)
+- [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)
+- [shortcutFilters.ts](../../../apps/frontend/src/lib/shortcutFilters.ts)
+- [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx)
+- [alert-dialog.tsx](../../../apps/frontend/src/components/ui/alert-dialog.tsx)
+- [AppShell.keyboard.test.tsx](../../../apps/frontend/src/components/AppShell.keyboard.test.tsx)
+- [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts)

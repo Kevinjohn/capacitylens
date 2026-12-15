@@ -26,8 +26,7 @@ function mapPlanningError(error: unknown): unknown {
     failure.message ?? 'The planning request was refused.',
     failure.code,
     failure.status,
-    false,
-    failure.restorableItemCount
+    false
   )
 }
 
@@ -53,13 +52,12 @@ async function sendOperation(
 export function createPlanningTransport(apiClient?: PlanningClient): PlanningTransport {
   const api = () => apiClient ?? client
   return {
-    async read(context, signal, { historyId, ifRevision } = {}) {
+    async read(context, signal, { ifRevision } = {}) {
       try {
         const snapshot = requireReply(
           await api().request('api.planning.show', {
             params: { companyId: context.companyId },
             query: {
-              ...(historyId === undefined ? {} : { historyId }),
               ...(ifRevision === undefined ? {} : { ifRevision }),
             },
             headers: masqueradeHeaders(context),
@@ -81,7 +79,6 @@ export function createPlanningTransport(apiClient?: PlanningClient): PlanningTra
             canSeeTimeOffNote: access.canSeeTimeOffNote,
           },
           today: snapshot.today,
-          history: snapshot.history,
           ...(snapshot.gettingStartedDismissed === null ||
           typeof snapshot.gettingStartedDismissed === 'boolean'
             ? { gettingStartedDismissed: snapshot.gettingStartedDismissed }
@@ -106,34 +103,6 @@ export function createPlanningTransport(apiClient?: PlanningClient): PlanningTra
     async execute(context, execution, signal) {
       try {
         return await sendOperation(api(), context, execution, signal)
-      } catch (error) {
-        throw mapPlanningError(error)
-      }
-    },
-    async undo(context, step, signal) {
-      try {
-        return requireReply(
-          await api().request('api.planning_undo.store', {
-            params: { companyId: context.companyId },
-            body: step,
-            headers: masqueradeHeaders(context),
-            signal,
-          })
-        ).data
-      } catch (error) {
-        throw mapPlanningError(error)
-      }
-    },
-    async redo(context, step, signal) {
-      try {
-        return requireReply(
-          await api().request('api.planning_redo.store', {
-            params: { companyId: context.companyId },
-            body: step,
-            headers: masqueradeHeaders(context),
-            signal,
-          })
-        ).data
       } catch (error) {
         throw mapPlanningError(error)
       }

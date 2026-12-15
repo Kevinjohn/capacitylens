@@ -31,8 +31,6 @@ import PlanningConflictException from '#exceptions/planning_conflict_exception'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
 import AccountDeletionCommittedException from '#exceptions/account_deletion_committed_exception'
 import CredentialUpdateCommittedException from '#exceptions/credential_update_committed_exception'
-import RestorationConfirmationRequiredException from '#exceptions/restoration_confirmation_required_exception'
-import RestorationConfirmationStaleException from '#exceptions/restoration_confirmation_stale_exception'
 import InvalidImportException from '#exceptions/invalid_import_exception'
 import MailUnavailableException from '#exceptions/mail_unavailable_exception'
 import UnknownInvitationLinkException from '#exceptions/unknown_invitation_link_exception'
@@ -703,25 +701,6 @@ test.group('product error adapters', () => {
     const stale = await answerOnPlanning(new RecordChangedException('Reload first.'))
     assert.equal(stale.status, 409)
     assert.deepEqual(stale.body, errorBody('E_STALE_REVISION', 'Reload first.'))
-  })
-  test('planning restoration failures retain both typed count-bearing variants', async ({
-    assert,
-  }) => {
-    for (const stale of [false, true]) {
-      const error = stale
-        ? new RestorationConfirmationStaleException(3)
-        : new RestorationConfirmationRequiredException(3)
-      const result = await answerOnPlanning(error)
-      assert.equal(result.status, 409)
-      assert.deepEqual(
-        result.body,
-        errorBody(
-          stale ? 'E_RESTORATION_CONFIRMATION_STALE' : 'E_RESTORATION_CONFIRMATION_REQUIRED',
-          error.message,
-          { restorableItemCount: 3 }
-        )
-      )
-    }
   })
   test('each fixed refusal sentence is sent with one status and code', async ({ assert }) => {
     for (const [name, produce, status, body] of refusals) {

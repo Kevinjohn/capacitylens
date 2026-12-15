@@ -17,7 +17,7 @@ import { makePlanningAccess } from '@/test/planning/planningAccessFixtures'
 afterEach(() => setMasqueradeToken(null))
 
 describe('planning cache', () => {
-  it('accepts a matching commitment after a read reaches the pending write revision, then clears history on a later external revision', async () => {
+  it('accepts a matching commitment after a read reaches the pending write revision', async () => {
     let release!: (receipt: PlanningMutationSuccess) => void
     const execute = vi.fn<PlanningTransport['execute']>(
       () =>
@@ -44,17 +44,13 @@ describe('planning cache', () => {
       data: makeCanonicalData(),
       today: companyToday,
     })
-    expect(h.state().planning.history.canUndo).toBe(false)
     release(makeReceipt('mutation-1', 2))
     await write
-    expect(h.state().planning.history.canUndo).toBe(true)
-    await h.readSnapshot({
-      revision: 3,
-      access: makePlanningAccess(),
-      data: makeCanonicalData(),
-      today: companyToday,
+    expect(h.state().planning.revision).toBe(2)
+    expect(h.state().planning.phase).toMatchObject({
+      kind: 'ready',
+      lastWrite: { kind: 'acknowledged', mutationId: 'mutation-1', revision: 2 },
     })
-    expect(h.state().planning.history.canUndo).toBe(false)
   })
 
   it.each([
@@ -96,7 +92,6 @@ describe('planning cache', () => {
     expect(readPlanningError(h.state().planning.phase)).toBeInstanceOf(Error)
     expect(h.state().data).toEqual(createEmptyAppData())
     expect(h.state().planning.access).toBeNull()
-    expect(h.state().planning.history.canUndo).toBe(false)
     expect(() => h.cache.begin()).toThrow(/read-only/)
   })
 })

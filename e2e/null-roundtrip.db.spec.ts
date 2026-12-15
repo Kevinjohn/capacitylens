@@ -58,26 +58,7 @@ test(
         return [row.firstAvailableDate, row.lastAvailableDate]
       })
       .toEqual(['2026-06-05', '2026-06-25'])
-
-    // Resource availability is a typed planning write and can be undone without losing nulls.
-    await page.getByRole('link', { name: 'Schedule', exact: true }).click()
-    await page.getByRole('button', { name: 'Undo', exact: true }).click()
-    await expect
-      .poll(async () => {
-        const row = await persistedAvailability(request)
-        return [row.firstAvailableDate, row.lastAvailableDate]
-      })
-      .toEqual([null, null])
-    await page.getByRole('button', { name: 'Redo', exact: true }).click()
-    await expect
-      .poll(async () => {
-        const row = await persistedAvailability(request)
-        return [row.firstAvailableDate, row.lastAvailableDate]
-      })
-      .toEqual(['2026-06-05', '2026-06-25'])
-    // The server holds the redone value before the page has read it back; a save sent in that gap is refused.
-    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled()
-    await page.getByRole('link', { name: 'Resources', exact: true }).click()
+    await openApp(page, '/resources')
     await saveAvailability(page, '', '')
     await expect
       .poll(async () => {

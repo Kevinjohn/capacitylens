@@ -11,13 +11,11 @@ import {
 import userEvent from '@testing-library/user-event'
 import { PermissionContext } from '@/auth/permissionContext'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
-import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { SchedulerToolbar } from './SchedulerToolbar'
 import { buildEmptyFilters, useStore } from '@/store/useStore'
 import {
   DEFAULT_COMPANY_ID,
   makeClient,
-  makeResourceDraft,
   resetStoreWithCompany,
   resetStoreWithData,
 } from '@/test/fixtures'
@@ -439,140 +437,6 @@ describe('SchedulerToolbar project option presentation', () => {
       'Design',
       'Workshop',
     ])
-  })
-})
-
-describe('SchedulerToolbar history errors', () => {
-  it.each([
-    ['Undo', 'undoPlanning'],
-    ['Redo', 'redoPlanning'],
-  ] as const)(
-    'surfaces a rejected %s action as a persistent error notice',
-    async (buttonName, action) => {
-      const user = userEvent.setup()
-      const resource = await requireCreated(useStore.getState().addResource(makeResourceDraft()))
-      const activity = await requireCreated(
-        useStore.getState().addActivity({ name: 'Operations', kind: 'internal' })
-      )
-      // A real typed write gives the toolbar acknowledged planning history to act on.
-      requireCreated(
-        await useStore.getState().addAllocation({
-          resourceId: resource.id,
-          activityId: activity.id,
-          startDate: '2026-06-01',
-          endDate: '2026-06-01',
-          hoursPerDay: 8,
-          status: 'confirmed',
-        })
-      )
-      if (action === 'redoPlanning') await useStore.getState().undoPlanning()
-      const original = useStore.getState()[action]
-      useStore.setState({ [action]: () => Promise.reject(new Error('History is corrupt')) })
-
-      try {
-        render(<SchedulerToolbar />)
-        await user.click(screen.getByRole('button', { name: buttonName }))
-
-        await waitFor(() =>
-          expect(useStore.getState().notice).toEqual({
-            message: 'History is corrupt',
-            tone: 'error',
-          })
-        )
-      } finally {
-        useStore.setState({ [action]: original })
-      }
-    }
-  )
-
-  it('does not toast a stale-revision Undo because the refetched schedule already shows it', async () => {
-    const user = userEvent.setup()
-    const resource = await requireCreated(useStore.getState().addResource(makeResourceDraft()))
-    const activity = await requireCreated(
-      useStore.getState().addActivity({ name: 'Operations', kind: 'internal' })
-    )
-    requireCreated(
-      await useStore.getState().addAllocation({
-        resourceId: resource.id,
-        activityId: activity.id,
-        startDate: '2026-06-01',
-        endDate: '2026-06-01',
-        hoursPerDay: 8,
-        status: 'confirmed',
-      })
-    )
-    const undo = vi.fn(() =>
-      Promise.reject(new PlanningCacheError('The schedule changed.', 'E_STALE_REVISION', 409))
-    )
-    const original = useStore.getState().undoPlanning
-    useStore.setState({ undoPlanning: undo })
-    try {
-      render(<SchedulerToolbar />)
-      await user.click(screen.getByRole('button', { name: 'Undo' }))
-      await waitFor(() => expect(undo).toHaveBeenCalledOnce())
-      await new Promise((resolve) => setTimeout(resolve, 0))
-      expect(useStore.getState().notice).toBeNull()
-    } finally {
-      useStore.setState({ undoPlanning: original })
-    }
-  })
-})
-
-describe('SchedulerToolbar history notices', () => {
-  async function seedHistory() {
-    const resource = await requireCreated(useStore.getState().addResource(makeResourceDraft()))
-    const activity = await requireCreated(
-      useStore.getState().addActivity({ name: 'Operations', kind: 'internal' })
-    )
-    requireCreated(
-      await useStore.getState().addAllocation({
-        resourceId: resource.id,
-        activityId: activity.id,
-        startDate: '2026-06-01',
-        endDate: '2026-06-01',
-        hoursPerDay: 8,
-        status: 'confirmed',
-      })
-    )
-  }
-
-  it('announces a completed Undo and Redo', async () => {
-    const user = userEvent.setup()
-    await seedHistory()
-    render(<SchedulerToolbar />)
-
-    await user.click(screen.getByRole('button', { name: 'Undo' }))
-    await waitFor(() =>
-      expect(useStore.getState().notice).toEqual({ message: 'Change undone.', tone: 'info' })
-    )
-    await user.click(screen.getByRole('button', { name: 'Redo' }))
-    await waitFor(() =>
-      expect(useStore.getState().notice).toEqual({ message: 'Change redone.', tone: 'info' })
-    )
-  })
-
-  it.each([
-    ['Undo', 'undoPlanning', 'Nothing was undone.'],
-    ['Redo', 'redoPlanning', 'Nothing was redone.'],
-  ] as const)('warns that an expired %s step was not taken', async (buttonName, action, prefix) => {
-    const user = userEvent.setup()
-    await seedHistory()
-    if (action === 'redoPlanning') await useStore.getState().undoPlanning()
-    const original = useStore.getState()[action]
-    useStore.setState({
-      [action]: () =>
-        Promise.reject(new PlanningCacheError('There is nothing to undo.', 'E_EMPTY_HISTORY', 409)),
-    })
-    try {
-      render(<SchedulerToolbar />)
-      await user.click(screen.getByRole('button', { name: buttonName }))
-      await waitFor(() => expect(useStore.getState().notice?.tone).toBe('warning'))
-      expect(useStore.getState().notice?.message).toMatch(
-        new RegExp(`^${prefix} .* up to two hours`)
-      )
-    } finally {
-      useStore.setState({ [action]: original })
-    }
   })
 })
 

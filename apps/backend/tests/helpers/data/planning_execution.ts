@@ -1,5 +1,4 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { randomUUID } from 'node:crypto'
 import app from '@adonisjs/core/services/app'
 import { PlanningExecutionService } from '#services/planning/planning_execution_service'
 import type { PlanningIntent } from '#validators/planning/contracts'
@@ -31,6 +30,5 @@ export async function executePlanningIntent(
     intent,
     accessGrant,
     data,
-    identity: { actorId: 'u-bruce', sessionId: 1, mutationId: randomUUID() },
   })
 }

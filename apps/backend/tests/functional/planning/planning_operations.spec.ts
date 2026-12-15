@@ -9,7 +9,6 @@ import PlanningOperationException from '#exceptions/planning_operation_exception
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import { AllocationFactory } from '#database/factories/allocation_factory'
 import type Allocation from '#models/allocation'
-import { DateTime } from 'luxon'
 
 import { executePlanningIntent, owner } from '#tests/helpers/data/planning_execution'
 
@@ -235,7 +234,7 @@ test.group('typed planning writers', (group) => {
     const template = await db.from('allocations').where('company_id', 'a-studio').firstOrFail()
     const project = await db.from('projects').where('company_id', 'a-studio').firstOrFail()
     const stamp: string = template.updated_at
-    const copy = (overrides: Partial<Pick<Allocation, 'projectId' | 'deletedAt'>>) =>
+    const copy = (overrides: Partial<Pick<Allocation, 'projectId'>>) =>
       AllocationFactory.merge({
         companyId: 'a-studio',
         resourceId: template.resource_id,
@@ -245,10 +244,9 @@ test.group('typed planning writers', (group) => {
         updatedAt: stamp,
         ...overrides,
       }).create()
-    // Two attributed rows, one already unattributed and one soft-deleted attributed row.
+    // Two attributed rows and one already unattributed row.
     const live = [await copy({}), await copy({})]
     await copy({ projectId: null })
-    await copy({ deletedAt: DateTime.fromISO('2026-01-02T03:04:05.006Z') })
     const before = await db.from('allocations').orderBy('id')
 
     const execution = await db.transaction((trx) =>

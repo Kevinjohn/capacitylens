@@ -212,18 +212,42 @@ test.describe('Allocation editor', () => {
       await expect(survivingOccurrence).toHaveAttribute('aria-label', /series through 12 Jun/i)
       await expect(julyOccurrence).toHaveCount(0)
 
-      const tailRestoreCommitted = page.waitForResponse(
-        (response) =>
-          response.request().method() === 'POST' &&
-          /\/api\/v1\/companies\/[^/]+\/planning\/undo$/.test(new URL(response.url()).pathname)
+      // Deleting the tail of a weekday-anchored weekly repeat restores every deleted occurrence on one Undo.
+      await page.getByRole('button', { name: 'Add allocation for Clark Kent' }).click()
+      dialog = page.getByRole('dialog', { name: 'New allocation' })
+      await selectShadOption(dialog.getByLabel('Project', { exact: true }), 'p-acme')
+      await selectShadOption(
+        dialog.getByRole('combobox', { name: 'Activity', exact: true }),
+        't-wires'
+      )
+      await dialog.getByLabel('Start').fill('2026-06-15')
+      await dialog.getByLabel(/^End/).fill('2026-06-15')
+      await selectShadOption(dialog.getByRole('combobox', { name: 'Repeat' }), 'weekly')
+      await dialog.getByLabel('Repeat until').fill('2026-06-30')
+      await dialog.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByTestId('allocation-bar')).toHaveCount(10)
+
+      const secondWeekly = page.locator(
+        '[data-testid="allocation-bar"][aria-label*="22 Jun to 22 Jun"]'
+      )
+      await secondWeekly.click()
+      editor = page.getByRole('dialog', { name: 'Edit allocation' })
+      await editor.getByRole('button', { name: 'Delete' }).click()
+      await page
+        .getByRole('alertdialog', { name: 'Delete repeated allocation?' })
+        .getByRole('button', { name: 'Delete this and future occurrences' })
+        .click()
+      await expect(page.getByTestId('allocation-bar')).toHaveCount(8)
+      await expect(secondWeekly).toHaveCount(0)
+
+      const tailRestoreCommitted = page.waitForResponse((response) =>
+        isPlanningMutation(response.request(), 'allocation.create')
       )
       await page.keyboard.press('ControlOrMeta+z')
       const tailRestoreResponse = await tailRestoreCommitted
       expect(tailRestoreResponse.status()).toBe(200)
-      const tailRestoreReceipt = (await tailRestoreResponse.json()).data
-      expect(tailRestoreReceipt.status).toBe('committed')
       await expect(page.getByTestId('allocation-bar')).toHaveCount(10)
-      await expect(julyOccurrence).toBeVisible()
+      await expect(secondWeekly).toBeVisible()
 
       await page.getByRole('button', { name: 'Add allocation for Clark Kent' }).click()
       dialog = page.getByRole('dialog', { name: 'New allocation' })
@@ -313,7 +337,7 @@ test.describe('Allocation editor', () => {
       await expect(page.getByTestId('undo-button')).toBeEnabled()
       await page.keyboard.press('ControlOrMeta+z')
       await expect(page.getByTestId('allocation-bar')).toHaveCount(before)
-      const restored = page.locator(`[data-alloc-id="${allocationId}"]`)
+      const restored = page.getByTestId('allocation-bar').filter({ hasText: 'Brand System' })
       await expect(restored).toHaveAttribute('data-status', originalStatus!)
       await expect(restored).toHaveAttribute('aria-label', originalLabel!)
       await expect(restored.locator('xpath=ancestor::*[@data-resource-id][1]')).toHaveAttribute(

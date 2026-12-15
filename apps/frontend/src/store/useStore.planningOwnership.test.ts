@@ -86,7 +86,7 @@ afterEach(() => {
 })
 
 describe('planning access publication', () => {
-  it('clears the cache and typed planning history together when authentication is lost', async () => {
+  it('clears the cache when authentication is lost', async () => {
     const client = await requireCreated(
       useStore.getState().addClient({ name: 'Wayne Enterprises', color: '#111111' })
     )
@@ -95,10 +95,6 @@ describe('planning access publication', () => {
     )
     await useStore.getState().refreshPlanning()
     await createTypedAllocation()
-    expect(useStore.getState().planning.history.canUndo).toBe(true)
-    await useStore.getState().undoPlanning()
-    expect(useStore.getState().planning.history.canUndo).toBe(true)
-    expect(useStore.getState().planning.history.canRedo).toBe(true)
 
     failure.read = new PlanningCacheError('Sign in again.', undefined, 401)
     const beforeAuthLoss = useStore.getState().planningAuthLossVersion
@@ -108,17 +104,14 @@ describe('planning access publication', () => {
     expect(state.data.allocations).toEqual([])
     expect(state.data.clients).toEqual([])
     expect(state.data.resources).toEqual([])
-    expect(state.planning.history.canUndo).toBe(false)
-    expect(state.planning.history.canRedo).toBe(false)
     expect(state.planning.context).toBeNull()
     expect(state.activeCompanyId).toBeNull()
     expect(state.planningAuthLossVersion).toBe(beforeAuthLoss + 1)
   })
 
-  it('keeps rows and history and shows a refusal when a change loses company membership', async () => {
+  it('keeps rows and shows a refusal when a change loses company membership', async () => {
     const allocation = await createTypedAllocation()
     const data = useStore.getState().data
-    const history = useStore.getState().planning.history
     const authLossVersion = useStore.getState().planningAuthLossVersion
     failure.execute = new PlanningCacheError(
       'You no longer belong to this company.',
@@ -132,7 +125,6 @@ describe('planning access publication', () => {
 
     const state = useStore.getState()
     expect(state.data).toBe(data)
-    expect(state.planning.history).toBe(history)
     expect(state.planning.context).not.toBeNull()
     expect(state.activeCompanyId).not.toBeNull()
     expect(state.planningAuthLossVersion).toBe(authLossVersion)
@@ -203,20 +195,5 @@ describe('planning ownership of allocations', () => {
     // The superseded read resolves with the newer read's outcome and never applies its own rows.
     expect(await beforeChange).toBe(true)
     expect(useStore.getState().data.clients.find((row) => row.id === oldClient.id)).toBeUndefined()
-  })
-
-  it('undoes the latest typed allocation edit without removing a preceding catalogue change', async () => {
-    const allocation = await createTypedAllocation()
-    const client = await requireCreated(
-      useStore.getState().addClient({ name: 'Wayne Enterprises', color: '#111111' })
-    )
-    await useStore.getState().updateAllocation(allocation.id, { endDate: '2026-06-05' })
-
-    await useStore.getState().undoPlanning()
-
-    expect(useStore.getState().data.clients.find((row) => row.id === client.id)).toEqual(client)
-    expect(
-      useStore.getState().data.allocations.find((row) => row.id === allocation.id)?.endDate
-    ).toBe(allocation.endDate)
   })
 })

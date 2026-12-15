@@ -50,7 +50,7 @@ test.describe('Company details', () => {
     }
   )
 
-  test('renames the company, keeps the saved name after reload, and undoes a later rename', async ({
+  test('renames the company and keeps the saved name after reload without adding to schedule undo', async ({
     page,
   }) => {
     await openApp(page, '/settings#data-and-support')
@@ -68,13 +68,10 @@ test.describe('Company details', () => {
     await reloadedName.fill('Wayne Global')
     await page.getByRole('button', { name: 'Save name' }).click()
     await expect(page.getByRole('button', { name: 'Save name' })).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue('Wayne Global')
     await page.getByRole('link', { name: 'Schedule' }).click()
-    await page.getByTestId('undo-button').click()
-    await page.getByRole('link', { name: 'Settings' }).click()
-    await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
-    await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue(
-      'Wayne Enterprises International'
-    )
+    await expect(page.getByTestId('undo-button')).toBeDisabled()
   })
 
   test('keeps calendar conventions fixed and shows the company name field', async ({ page }) => {

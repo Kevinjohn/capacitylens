@@ -60,6 +60,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_archive_controller').default['show']>>>
     }
   }
+  'api.planning_events.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/companies/:companyId/planning/events'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { companyId: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/planning').planningEventsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_events_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_events_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_events_controller').default['show']>>>
+    }
+  }
   'api.planning_mutations.store': {
     methods: ["POST"]
     pattern: '/api/v1/companies/:companyId/planning/mutations'
@@ -71,32 +84,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_mutations_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_mutations_controller').default['store']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_mutations_controller').default['store']>>>
-    }
-  }
-  'api.planning_undo.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/companies/:companyId/planning/undo'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/planning').planningHistoryStepValidator)>>
-      paramsTuple: [ParamValue]
-      params: { companyId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/planning').planningHistoryStepValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_undo_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_undo_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_undo_controller').default['store']>>>
-    }
-  }
-  'api.planning_redo.store': {
-    methods: ["POST"]
-    pattern: '/api/v1/companies/:companyId/planning/redo'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/planning').planningHistoryStepValidator)>>
-      paramsTuple: [ParamValue]
-      params: { companyId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/planning').planningHistoryStepValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_redo_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_redo_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_redo_controller').default['store']>>>
     }
   }
   'api.first_company_setup.store': {

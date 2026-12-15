@@ -9,10 +9,9 @@ import {
   newAllocation,
   resetPlanningFixture,
   loginAsMember,
-  signIn,
 } from '#tests/helpers/planning/functional_helpers'
 import { mutationInput, otherCompanyId } from '#tests/helpers/planning/mutations'
-import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('typed bulk writer company isolation', (group) => {
   group.setup(() => freshDatabase())
@@ -88,45 +87,4 @@ test.group('typed bulk writer company isolation', (group) => {
       assert.deepEqual(await readState(otherCompanyId, true), beforeOther)
     })
   }
-
-  test("planning restore-group changes only the caller's company", async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
-    configureAuth(cleanup)
-    const { cookie } = await signIn(client)
-    const initial = await readState(companyId, true)
-    const id = initial.allocations[0]!.id
-    const removed = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput(0, { operation: 'allocation.deleteGroup', ids: [id] }) as never)
-      .send()
-    removed.assertStatus(200)
-    const groupId = (removed.body().data as { restoration: { replacementGroupId: string } })
-      .restoration.replacementGroupId
-    const intent = { operation: 'planning.restoreGroup', restorationGroupId: groupId }
-    const beforeOwn = await readState(companyId, true)
-    const beforeOther = await readState(otherCompanyId, true)
-    const restored = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput(1, intent) as never)
-      .send()
-    restored.assertStatus(200)
-    assert.notDeepEqual(await readState(companyId, true), beforeOwn)
-    assert.deepEqual(await readState(otherCompanyId, true), beforeOther)
-
-    const foreign = await withSessionCookie(
-      client.visit('api.planning_mutations.store', { companyId: otherCompanyId }),
-      cookie
-    )
-      .json(mutationInput(0, intent) as never)
-      .send()
-    foreign.assertStatus(403)
-    assert.deepEqual(await readState(otherCompanyId, true), beforeOther)
-  })
 })

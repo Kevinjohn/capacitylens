@@ -8,9 +8,8 @@ export type ScannedRoutes = {
     'health.ready': { paramsTuple?: []; params?: {} }
     'api.planning.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.planning_archive.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.planning_events.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.planning_mutations.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
-    'api.planning_undo.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
-    'api.planning_redo.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.first_company_setup.store': { paramsTuple?: []; params?: {} }
     'api.companies.index': { paramsTuple?: []; params?: {} }
     'api.import_previews.store': { paramsTuple?: []; params?: {} }
@@ -70,6 +69,7 @@ export type ScannedRoutes = {
     'health.ready': { paramsTuple?: []; params?: {} }
     'api.planning.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.planning_archive.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.planning_events.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.companies.index': { paramsTuple?: []; params?: {} }
     'api.company_state.show': { paramsTuple?: []; params?: {} }
     'api.company_export.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
@@ -91,6 +91,7 @@ export type ScannedRoutes = {
     'health.ready': { paramsTuple?: []; params?: {} }
     'api.planning.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.planning_archive.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.planning_events.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.companies.index': { paramsTuple?: []; params?: {} }
     'api.company_state.show': { paramsTuple?: []; params?: {} }
     'api.company_export.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
@@ -109,8 +110,6 @@ export type ScannedRoutes = {
   }
   POST: {
     'api.planning_mutations.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
-    'api.planning_undo.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
-    'api.planning_redo.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.first_company_setup.store': { paramsTuple?: []; params?: {} }
     'api.import_previews.store': { paramsTuple?: []; params?: {} }
     'api.imports.store': { paramsTuple?: []; params?: {} }

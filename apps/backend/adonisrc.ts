@@ -72,9 +72,9 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-masquerade/masquerade_provider'),
     () => import('@kevinjohn/adonisjs-masquerade/account-kit/provider'),
     () => import('@kevinjohn/adonisjs-access-control/access_control_provider'),
-    () => import('@kevinjohn/adonisjs-lucid-soft-delete/lucid_soft_delete_provider'),
     { file: () => import('#providers/maintenance_provider'), environment: ['web'] },
     () => import('#providers/api_provider'),
+    () => import('#providers/planning_events_provider'),
     () => import('@kevinjohn/adonisjs-sqlite-backup/sqlite_backup_provider'),
     () => import('#providers/backup_provider'),
     () =>
