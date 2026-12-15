@@ -1,5 +1,3 @@
-/** Shared authentication API/Vite memory reserved before worker admission. */
-export const AUTH_SERVER_MEMORY_BYTES: number
 /** Measured full-stack memory per browser worker, in bytes. */
 export const WORKER_MEMORY_BYTES: number
 /** Usable memory, in bytes, from macOS `vm_stat` output. */

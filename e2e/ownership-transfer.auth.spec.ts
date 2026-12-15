@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import type { APIRequestContext, Page } from './fixtures'
+import { test, expect } from './dbFixtures'
+import type { APIRequestContext, Page } from './dbFixtures'
 import type { BrowserContext } from '@playwright/test'
 import {
   AUTH_API as API,
@@ -11,7 +11,7 @@ import {
 } from './authTestKit'
 import { waitForAppLanding } from './browserTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 const STAMP = Date.now()
 const OWNER = `ot-owner-${STAMP}@capacitylens.dev`

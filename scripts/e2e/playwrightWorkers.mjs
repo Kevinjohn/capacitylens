@@ -2,15 +2,11 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { freemem } from 'node:os'
 import { testShare } from '../../tooling/ports.mjs'
-import { resolvePlaywrightRunMode } from './playwrightRunMode.mjs'
 
-// Baseline RSS in KiB: API tree, warmed Vite tree and largest representative browser worker/tree
-// (WebKit). The auth project still runs one API and one Vite server; a database worker runs only an
-// API, which serves the built SPA.
+// Baseline RSS in KiB: API tree and largest representative browser worker/tree (WebKit).
+// Each worker runs only an API, which serves the built SPA.
 const API_TREE_KIB = 671568
-const VITE_TREE_KIB = 890832
 const BROWSER_TREE_KIB = 1537376
-export const AUTH_SERVER_MEMORY_BYTES = (API_TREE_KIB + VITE_TREE_KIB) * 1024
 export const WORKER_MEMORY_BYTES = (API_TREE_KIB + BROWSER_TREE_KIB) * 1024
 
 /**
@@ -40,13 +36,7 @@ export function availableMemoryBytes() {
 /** Bound isolated full-stack browser workers by the run's CPU share and measured RAM. */
 export function browserWorkerCount(
   environment = process.env,
-  {
-    freeBytes = availableMemoryBytes(),
-    workerBytes = WORKER_MEMORY_BYTES,
-    reservedBytes = resolvePlaywrightRunMode(environment).serverProfile === 'standard'
-      ? AUTH_SERVER_MEMORY_BYTES
-      : 0,
-  } = {}
+  { freeBytes = availableMemoryBytes(), workerBytes = WORKER_MEMORY_BYTES, reservedBytes = 0 } = {}
 ) {
   if (
     !Number.isFinite(freeBytes) ||

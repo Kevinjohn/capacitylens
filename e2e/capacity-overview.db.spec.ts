@@ -1,5 +1,12 @@
 import { expect, test } from './dbFixtures'
-import { openApp } from './browserTestKit'
+import {
+  AUTH_PASSWORD,
+  bootstrapOrg,
+  createTestMember,
+  sendPlanningIntent,
+  signUpUser,
+} from './authTestKit'
+import { openApp, waitForAppLanding } from './browserTestKit'
 import { openFirstCompanySetup, finishFirstCompanySetup } from './firstCompanyTestKit'
 
 test('reviews the eight-week capacity ledger and filters available rows', async ({ page }) => {
@@ -187,4 +194,49 @@ test('keeps week headings and optional totals visible during vertical scrolling'
         ratio: 0.98,
       })
   }
+})
+
+test.describe('Overview role access', () => {
+  test.use({ authenticated: false })
+
+  test('the company access setting gates viewer navigation and direct routes', async ({
+    page,
+    request,
+  }) => {
+    const stamp = Date.now()
+    const owner = await signUpUser(`overview-owner-${stamp}@capacitylens.dev`)
+    const viewer = await signUpUser(`overview-viewer-${stamp}@capacitylens.dev`)
+    const companyId = await bootstrapOrg(request, owner.cookie, `Overview Studio ${stamp}`)
+    createTestMember(companyId, viewer.email, 'viewer')
+
+    await page.goto('/')
+    await page.getByLabel('Email').fill(viewer.email)
+    await page.getByLabel('Password').fill(AUTH_PASSWORD)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('heading', { name: 'Choose a company' })).toHaveCount(0)
+    await waitForAppLanding(page, page.getByRole('heading', { name: 'Schedule' }))
+
+    await expect(page.getByRole('link', { name: 'Overview' })).toHaveCount(0)
+    await page.keyboard.press('ControlOrMeta+k')
+    const palette = page.getByTestId('command-palette')
+    await expect(palette).toBeVisible()
+    await expect(palette.getByText('Overview', { exact: true })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/overview')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
+
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'settings.update',
+      changes: { capacityOverviewAccess: 'everyone' },
+    })
+    await page.reload()
+    const capacityOverviewLink = page.getByRole('link', { name: 'Overview' })
+    await expect(capacityOverviewLink).toBeVisible()
+    await capacityOverviewLink.click()
+    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  })
 })

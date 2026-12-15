@@ -78,29 +78,6 @@ export async function focusByKeyboard(page: Page, target: Locator): Promise<numb
   throw error
 }
 
-/** Select every connected segment and prove the active separator edges are cleared. */
-export async function expectConnectedSelectionEdges(
-  group: Locator,
-  afterSelect?: (selected: Locator, index: number) => Promise<void>
-): Promise<void> {
-  const items = group.getByRole('radio')
-  const count = await items.count()
-  for (let selectedIndex = 0; selectedIndex < count; selectedIndex += 1) {
-    const selected = items.nth(selectedIndex)
-    await expect(selected).toBeEnabled()
-    await selected.click()
-    await expect(selected).toHaveAttribute('aria-checked', 'true')
-    await selected.evaluate((element) => (element as HTMLElement).blur())
-
-    const shadows = await items.evaluateAll((elements) =>
-      elements.map((element) => getComputedStyle(element).boxShadow)
-    )
-    expect(shadows[selectedIndex]).not.toContain('inset 1px 0px')
-    if (selectedIndex + 1 < count) expect(shadows[selectedIndex + 1]).not.toContain('inset 1px 0px')
-    await afterSelect?.(selected, selectedIndex)
-  }
-}
-
 /** Freeze only the browser's Date constructor and Date.now, leaving every timer API native. */
 export async function freezeBrowserDate(page: Page): Promise<void> {
   await page.addInitScript((fixedNow) => {

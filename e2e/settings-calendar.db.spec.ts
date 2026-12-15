@@ -97,7 +97,7 @@ test.describe('Company details', () => {
     await expect(dialog).toContainText(/set which day starts the week/i)
   })
 
-  test('Settings page passes axe accessibility check', { tag: '@engine' }, async ({ page }) => {
+  test('Settings page passes axe accessibility check', async ({ page }) => {
     await openApp(page, '/settings')
     // The page shell lands before the membership role resolves; until then every editable control
     // renders disabled. A scan that overlaps that change samples dimmed labels beside enabled
