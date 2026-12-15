@@ -19,7 +19,7 @@ with the maintainer while the community is small.
 Every implementation, design or investigation plan is documented as a GitHub issue rather than a
 standalone planning or ideation Markdown file in the repository. A proposal should explain the user
 problem, why it fits the deliberate scope, migration and security impact, and the smallest viable
-implementation. Accepted architectural constraints are recorded in `DECISIONS.md`.
+implementation. Accepted architectural constraints are recorded in `specs/decisions.md`.
 
 Opening a pull request proposes a change; it does not authorise the change to be merged. A request or
 agreement to create a pull request is likewise not permission to merge it. Every pull request remains

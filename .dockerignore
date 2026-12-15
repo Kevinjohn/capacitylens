@@ -41,8 +41,7 @@ test-results
 **/coverage
 **/capacitylens-audit*.jsonl
 docs
-docs-src
-user-stories
+specs
 e2e
 **/*.test.*
 !packages/shared/tsconfig.test.json

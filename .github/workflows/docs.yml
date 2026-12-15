@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - 'docs-src/**'
+      - 'specs/docs/**'
       - 'scripts/docs/**'
       - 'tooling/ports.mjs'
       - 'package.json'
@@ -17,7 +17,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs-src/**'
+      - 'specs/docs/**'
       - 'scripts/docs/**'
       - 'tooling/ports.mjs'
       - 'package.json'

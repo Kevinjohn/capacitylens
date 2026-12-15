@@ -1,3 +1,10 @@
 * text=auto
 # pnpm patches preserve whitespace from removed upstream source lines.
 patches/react-remove-scroll-bar@2.3.8.patch whitespace=-blank-at-eol
+
+# Keep source archives focused on the application rather than maintainer specs, E2E suites or CI.
+specs/ export-ignore
+e2e/ export-ignore
+.github/ export-ignore
+scripts/ export-ignore
+tooling/ export-ignore

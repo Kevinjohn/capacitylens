@@ -13,9 +13,9 @@ Setup, development and checks are in [CONTRIBUTING.md](../../CONTRIBUTING.md#set
 ## Conventions
 
 How this backend follows AdonisJS is in the
-[AdonisJS conventions](../../docs-src/reference/adonisjs-conventions.md).
+[AdonisJS conventions](../../specs/docs/reference/adonisjs-conventions.md).
 
 ## Departures
 
 Deliberate differences from the framework are listed under "AdonisJS framework departures" in
-[DECISIONS.md](../../DECISIONS.md#adonisjs-framework-departures).
+[DECISIONS.md](../../specs/decisions.md#adonisjs-framework-departures).

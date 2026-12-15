@@ -1,4 +1,4 @@
-// Turn the VitePress build in docs/ (built from the docs-src/ sources) into
+// Turn the VitePress build in docs/ (built from the specs/docs/ sources) into
 // standalone pages that open straight from disk (file://), with no web server
 // and no JavaScript apart from small inline enhancements tagged with
 // data-cl-keep.
@@ -18,14 +18,14 @@
 import { readdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join, relative, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE } from '../../docs-src/.vitepress/base.mjs';
+import { BASE } from '../../specs/docs/.vitepress/base.mjs';
 
 const repoDir = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const siteDir = join(repoDir, 'docs');
 
 if (!existsSync(join(siteDir, 'index.html'))) {
   console.error(
-    `docs-standalone: no build found at ${siteDir} — run \`vitepress build docs-src\` first.`,
+    `docs-standalone: no build found at ${siteDir} — run \`vitepress build specs/docs\` first.`,
   );
   process.exit(1);
 }

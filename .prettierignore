@@ -1,6 +1,6 @@
 # Generated docs and hand-maintained documentation sources are excluded.
 docs
-docs-src
+specs/docs
 
 # Generated output
 dist
