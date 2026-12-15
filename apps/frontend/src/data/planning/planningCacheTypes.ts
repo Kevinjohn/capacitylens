@@ -104,7 +104,12 @@ export type PlanningPhase =
   | { kind: 'loading'; lastWrite: PlanningWriteResult | null }
   | { kind: 'ready'; lastWrite: PlanningWriteResult | null }
   | { kind: 'failed'; error: unknown; lastWrite: PlanningWriteResult | null }
-  | { kind: 'writing'; write: PlanningPendingMutation; readError: unknown | null }
+  | {
+      kind: 'writing'
+      write: PlanningPendingMutation
+      queued?: readonly PlanningPendingMutation[]
+      readError: unknown | null
+    }
 
 export interface PlanningCacheMetadata {
   context: PlanningSessionScope | null

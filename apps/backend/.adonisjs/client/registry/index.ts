@@ -32,6 +32,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"planning"],[0,"archive"]],
     types: placeholder as Registry['api.planning_archive.show']['types'],
   },
+  'api.planning_events.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/companies/:companyId/planning/events',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"planning"],[0,"events"]],
+    types: placeholder as Registry['api.planning_events.show']['types'],
+  },
   'api.planning_mutations.store': {
     methods: ["POST"],
     pattern: '/api/v1/companies/:companyId/planning/mutations',

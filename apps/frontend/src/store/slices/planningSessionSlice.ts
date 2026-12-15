@@ -9,18 +9,26 @@ import type { PlanningCacheState, PlanningTransport } from '@/data/planning/plan
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
 import { isPlanningReadyForChange } from '@/data/planning/planningReadiness'
+import {
+  buildScheduleHistoryEntry,
+  createScheduleHistory,
+  EMPTY_SCHEDULE_HISTORY,
+} from '@/data/planning/scheduleHistory'
 import type { StoreRules } from '@/store/storeRules'
 import type { StoreState } from '@/store/types'
 
 type PlanningSessionSlice = Pick<
   StoreState,
   | 'planning'
+  | 'scheduleHistory'
   | 'sendPlanningIntent'
   | 'refreshPlanning'
   | 'revalidatePlanning'
   | 'clearPlanning'
   | 'suspendPlanningIntents'
   | 'planningReadyForReplacement'
+  | 'undoSchedule'
+  | 'redoSchedule'
 >
 
 /** The shortest gap between two freshness checks of a ready planning view. */
@@ -92,6 +100,7 @@ export function createPlanningSessionSlice(
       onAuthLoss: () => clearPrivatePlanning(true),
       readMasqueradeToken: getMasqueradeToken,
     })
+    const history = createScheduleHistory()
     let tokenEpoch = 0
     let contextCompanyId: string | null = null
     const intentLocks = new Set<symbol>()
@@ -106,12 +115,15 @@ export function createPlanningSessionSlice(
       intentLocks.clear()
       activeRead = null
       lastRevalidation = null
+      const cleared = history.clear()
       cache.setContext(companyId === null ? null : { identity: PAGE_IDENTITY, companyId })
+      set({ scheduleHistory: cleared })
     }
     const clearPrivatePlanning = (authLost = false) => {
       syncContext(null)
       set((state) => ({
         data: createEmptyAppData(),
+        scheduleHistory: history.clear(),
         activeCompanyId: null,
         companySummaries: [],
         companySummariesComplete: false,
@@ -132,6 +144,7 @@ export function createPlanningSessionSlice(
         companyId !== null &&
         intentLocks.size === 0 &&
         planning.context?.companyId === companyId &&
+        planning.phase.kind === 'ready' &&
         isPlanningReadyForChange(planning)
       )
     }
@@ -142,13 +155,42 @@ export function createPlanningSessionSlice(
       if (checkIntentsSuspended()) {
         throw new Error('Planning intents are suspended while company data changes.')
       }
+      let beforeData = get().data
+      const epochBefore = tokenEpoch
       const receipt = await cache.execute(
         cache.begin(),
         intentRequest.intent,
-        intentRequest.expectedUpdatedAt
+        intentRequest.expectedUpdatedAt,
+        () => {
+          beforeData = get().data
+        }
       )
       if (!receipt) throw new PlanningSaveCancelledError()
+      if (epochBefore === tokenEpoch) {
+        const entry = buildScheduleHistoryEntry(
+          intentRequest.intent,
+          beforeData,
+          get().data,
+          receipt
+        )
+        if (entry) set({ scheduleHistory: history.record(entry) })
+      }
       return receipt
+    }
+
+    const stepScheduleHistory = async (direction: 'undo' | 'redo'): Promise<boolean> => {
+      if (isBlockedByViewer() || checkIntentsSuspended()) return false
+      const entry = history.peek(direction)
+      if (!entry) return false
+      const intents = direction === 'undo' ? entry.undo : entry.redo
+      const epochBefore = tokenEpoch
+      for (const intent of intents) {
+        const receipt = await cache.execute(cache.begin(), intent)
+        if (!receipt || epochBefore !== tokenEpoch) return false
+      }
+      if (epochBefore !== tokenEpoch) return false
+      set({ scheduleHistory: history.commitStep(direction) })
+      return true
     }
 
     const refreshPlanning: StoreState['refreshPlanning'] = (options) => {
@@ -174,6 +216,7 @@ export function createPlanningSessionSlice(
 
     return {
       planning: createPlanningCacheState().planning,
+      scheduleHistory: EMPTY_SCHEDULE_HISTORY,
       sendPlanningIntent: send,
       refreshPlanning,
       // A ready view only checks its revision, quietly and not more often than the interval; the
@@ -216,6 +259,8 @@ export function createPlanningSessionSlice(
         }
       },
       planningReadyForReplacement: () => isReplacementReady(),
+      undoSchedule: () => stepScheduleHistory('undo'),
+      redoSchedule: () => stepScheduleHistory('redo'),
     }
   }
 }

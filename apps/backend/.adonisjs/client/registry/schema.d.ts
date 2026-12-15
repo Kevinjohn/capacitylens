@@ -60,6 +60,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_archive_controller').default['show']>>>
     }
   }
+  'api.planning_events.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/companies/:companyId/planning/events'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { companyId: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/planning').planningEventsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_events_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_events_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/planning_events_controller').default['show']>>>
+    }
+  }
   'api.planning_mutations.store': {
     methods: ["POST"]
     pattern: '/api/v1/companies/:companyId/planning/mutations'

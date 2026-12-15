@@ -29,6 +29,11 @@ export const planningArchiveValidator = vine.create({
   params: vine.object({ companyId: companyIdParam() }),
 })
 
+/** The planning revision event stream names only its company, in the route. */
+export const planningEventsValidator = vine.create({
+  params: vine.object({ companyId: companyIdParam() }),
+})
+
 /**
  * Validate a planning intent. Company scope and authorization come from the authenticated server
  * context; IDs and supplied fields never confer permission. Allocation updates represent move,

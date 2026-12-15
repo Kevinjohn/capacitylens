@@ -11,6 +11,7 @@ import type { AccessGrant, Role } from '@capacitylens/shared/domain/access'
 import type { MasqueradeState } from '@/auth/masqueradeApi'
 import type { Company, AppData, ID, ISODate } from '@capacitylens/shared/types/entities'
 import type { PlanningCacheMetadata } from '@/data/planning/planningCacheTypes'
+import type { ScheduleHistoryState } from '@/data/planning/scheduleHistory'
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type { PlanningMutationSuccess } from '@/api/planningContracts'
 
@@ -128,8 +129,10 @@ export interface StoreState extends StoreEntityActions {
   /** Set when the boot read published the current directory; null after any other publication.
    * Transient and never persisted. */
   companySummariesBootstrap: CompanySummariesBootstrap | null
-  /** Planning cache metadata, including the server-reported Undo/Redo availability. Page-local. */
+  /** Planning cache metadata. Page-local. */
   planning: PlanningCacheMetadata
+  /** Client-side schedule undo/redo availability for recent allocation and time-off changes. */
+  scheduleHistory: ScheduleHistoryState
   /** Advances only when a current planning request confirms that sign-in access was lost. */
   planningAuthLossVersion: number
   /** Submit one typed planning intent and resolve with the server reply after authoritative
@@ -233,6 +236,10 @@ export interface StoreState extends StoreEntityActions {
   suspendPlanningIntents: () => (() => void) | null
   /** Whether the active canonical planning view is settled enough for a bulk replacement. */
   planningReadyForReplacement: () => boolean
+  /** Undo the most recent client-recorded schedule change by sending standard inverse intents. */
+  undoSchedule: () => Promise<boolean>
+  /** Redo the most recently undone schedule change by sending standard planning intents. */
+  redoSchedule: () => Promise<boolean>
 
   /** Set how many weeks the schedule shows. */
   setZoom: (zoom: WeeksZoom) => void

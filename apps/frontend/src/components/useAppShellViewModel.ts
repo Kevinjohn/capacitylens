@@ -14,6 +14,8 @@ export function useAppShellViewModel() {
   const notice = useStore((state) => state.notice)
   const setNotice = useStore((state) => state.setNotice)
   const dirtyForm = useStore((state) => state.dirtyForm)
+  const undo = useStore((state) => state.undoSchedule)
+  const redo = useStore((state) => state.redoSchedule)
   const companies = useStore((state) => state.data.companies)
   const companySummaries = useStore((state) => state.companySummaries)
   const companySummariesComplete = useStore((state) => state.companySummariesComplete)
@@ -41,7 +43,7 @@ export function useAppShellViewModel() {
   useDocumentTitle({ activeLanguage, activeLanguagePending, pathname })
   useBeforeUnloadWarning(dirtyForm)
   useNoticeBridge(notice, setNotice)
-  useGlobalShortcuts({ setPaletteOpen })
+  useGlobalShortcuts({ redo, setPaletteOpen, undo })
 
   return {
     paletteOpen,

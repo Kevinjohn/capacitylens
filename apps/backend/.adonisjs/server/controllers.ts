@@ -42,6 +42,7 @@ export const controllers = {
   PasswordResets: () => import('#controllers/password_resets_controller'),
   PlanningArchive: () => import('#controllers/planning_archive_controller'),
   Planning: () => import('#controllers/planning_controller'),
+  PlanningEvents: () => import('#controllers/planning_events_controller'),
   PlanningMutations: () => import('#controllers/planning_mutations_controller'),
   ProductOrientation: () => import('#controllers/product_orientation_controller'),
   ResourceAnonymisations: () => import('#controllers/resource_anonymisations_controller'),

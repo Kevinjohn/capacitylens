@@ -116,18 +116,27 @@ function buildDeleted(
     : markPendingWhere(allocations, (row) => deleted.has(row.id))
 }
 
+function applyIntentOverlay(
+  allocations: ScheduledAllocation[],
+  intent: PlanningIntent,
+  companyId: ID
+): ScheduledAllocation[] {
+  // Every other operation leaves the allocation bars as confirmed.
+  if (intent.operation === 'allocation.update') return buildUpdated(allocations, intent)
+  if (intent.operation === 'allocation.reassign') return buildReassigned(allocations, intent)
+  if (intent.operation === 'allocation.create') return buildCreated(allocations, intent, companyId)
+  if (intent.operation === 'allocation.delete') return buildDeleted(allocations, intent)
+  return allocations
+}
+
 /**
- * Draws the single planning write in flight over the confirmed allocations, so a drag, resize or
- * reassignment shows where it lands before the server answers. Pure: the confirmed rows are never
- * changed, and the projection is for drawing only; capacity, utilisation and conflicts stay
- * computed from the confirmed rows.
+ * Draws the in-flight planning write and any queued follow-up writes over the confirmed
+ * allocations, so rapid drags, resizes or reassignments stay where they land before the server
+ * answers. Pure: the confirmed rows are never changed, and the projection is for drawing only;
+ * capacity, utilisation and conflicts stay computed from the confirmed rows.
  *
- * Returns `allocations` itself, unchanged, unless the phase is `writing` a new allocation create,
- * update, reassignment or delete. Then an update or reassignment moves the named bar to the dates,
- * resource and, for an update, hours it sends; a create adds a bar for the new row, or marks the
- * row when the receipt has already added it; a delete keeps the bars it removes, marked. Every bar
- * the write changes carries `isPending: true`. A refusal, an unconfirmed outcome or the canonical
- * read after a commit leaves `writing`, so the overlay ends with the write.
+ * Returns `allocations` itself, unchanged, unless the phase is `writing` an allocation create,
+ * update, reassignment or delete. Every bar a pending write changes carries `isPending: true`.
  */
 export function applyPendingVisualOverlay(
   allocations: Allocation[],
@@ -135,11 +144,10 @@ export function applyPendingVisualOverlay(
   companyId: ID
 ): ScheduledAllocation[] {
   if (phase.kind !== 'writing') return allocations
-  const { intent } = phase.write.execution
-  // Every other operation leaves the allocation bars as confirmed.
-  if (intent.operation === 'allocation.update') return buildUpdated(allocations, intent)
-  if (intent.operation === 'allocation.reassign') return buildReassigned(allocations, intent)
-  if (intent.operation === 'allocation.create') return buildCreated(allocations, intent, companyId)
-  if (intent.operation === 'allocation.delete') return buildDeleted(allocations, intent)
-  return allocations
+  const pending = phase.queued ? [phase.write, ...phase.queued] : [phase.write]
+  let current: ScheduledAllocation[] = allocations
+  for (const write of pending) {
+    current = applyIntentOverlay(current, write.execution.intent, companyId)
+  }
+  return current
 }

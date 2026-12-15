@@ -13,6 +13,9 @@ export interface ApiDefinition {
     planningArchive: {
       show: typeof routes['api.planning_archive.show']
     }
+    planningEvents: {
+      show: typeof routes['api.planning_events.show']
+    }
     planningMutations: {
       store: typeof routes['api.planning_mutations.store']
     }

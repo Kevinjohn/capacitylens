@@ -322,6 +322,7 @@ export const replies: Record<string, Exposure> = {
   'api.not_found': { none: IDENTITY },
   'api.ownership_transfers.store': { none: IDENTITY },
   'api.resource_anonymisations.store': { none: COUNTS },
+  'api.planning_events.show': { none: COUNTS },
   'api.imports.store': { none: COUNTS },
   'api.import_previews.store': { none: PREVIEW },
 }

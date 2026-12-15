@@ -12,7 +12,7 @@ const ready: PlanningCacheMetadata = {
 }
 
 describe('planning readiness', () => {
-  it('admits a new change only for a writable, loaded context with no unresolved write', () => {
+  it('admits a new change for a writable, loaded context unless a read is failing', () => {
     expect(isPlanningReadyForChange(ready)).toBe(true)
     expect(
       isPlanningReadyForChange({
@@ -45,6 +45,23 @@ describe('planning readiness', () => {
             kind: 'new',
           },
           readError: null,
+        },
+      })
+    ).toBe(true)
+    expect(
+      isPlanningReadyForChange({
+        ...ready,
+        phase: {
+          kind: 'writing',
+          write: {
+            execution: {
+              mutationId: 'm1',
+              baseRevision: 4,
+              intent: { operation: 'allocation.delete', id: 'a1' },
+            },
+            kind: 'new',
+          },
+          readError: new Error('Offline'),
         },
       })
     ).toBe(false)

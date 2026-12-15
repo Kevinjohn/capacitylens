@@ -71,7 +71,7 @@ editor sends a request of this shape:
 
 ```http
 POST /api/v1/companies/:companyId/planning/mutations
-{ "mutationId": "<uuid>", "baseRevision": 41, "historyId": "<page-history-uuid>",
+{ "mutationId": "<uuid>", "baseRevision": 41,
   "intent": { "operation": "allocation.update", "id": "<id>", "changes": { "hoursPerDay": 8 } } }
 ```
 
@@ -216,22 +216,28 @@ product writer advances the revision, and export, import and anonymisation read 
 ## Browser ownership
 
 One `createPlanningCache` in
-`apps/frontend/src/data/planning/planningCache.ts` owns the confirmed planning cache,
-the page's in-memory history id and the single pending write. The server holds the Undo/Redo history
-for that id; each read reports only whether Undo and Redo are available. The store
-wires it in `apps/frontend/src/store/slices/planningSessionSlice.ts`; nothing else writes planning rows
-in the browser, and nothing is persisted.
+`apps/frontend/src/data/planning/planningCache.ts` owns the confirmed planning cache and
+a sequential client-side write queue. The store wires it in
+`apps/frontend/src/store/slices/planningSessionSlice.ts`, alongside an in-memory 10-step schedule
+undo/redo stack (`apps/frontend/src/data/planning/scheduleHistory.ts`) expressed purely as standard
+planning intents; nothing else writes planning rows in the browser, and nothing is persisted.
 
 - `apps/frontend/src/data/planning/planningIntents.ts` builds the intent for a
   gesture. A build with no difference returns `null` and nothing is sent.
 - `apps/frontend/src/store/planningCapacity.ts` builds the grid window's and the Capacity Overview's
   figures from the confirmed rows and the server's today with the shared `buildCapacitySection`;
   panning and zooming send no request.
-- `apps/frontend/src/components/scheduler/pendingVisualOverlay.ts` draws the one write in flight
-  over the confirmed rows: while the phase is `writing` a new allocation create, update,
-  reassignment or delete, the grid draws a faded bar outside pointer reach. Moves and resizes
-  use the proposed placement, and deletion marks the existing bar pending. This overlay only
-  affects display. Capacity uses the confirmed rows, and leaving `writing` ends the overlay.
+- `apps/frontend/src/components/scheduler/pendingVisualOverlay.ts` folds the active write and every
+  queued write in order over the confirmed rows: while the phase is `writing`, rapid consecutive
+  drags, resizes, reassignments, creates and deletes all stay at their proposed placements without
+  snapping back while the queue drains. This overlay only affects display. Capacity uses the
+  confirmed rows, and leaving `writing` ends the overlay.
+- `apps/frontend/src/data/planning/planningEvents.ts` subscribes to
+  `GET /api/v1/companies/:companyId/planning/events` (SSE). Whenever `advancePlanningRevision`
+  commits a new revision on the server, `PlanningEventsService` broadcasts `event: revision` with
+  `{"revision": N}` after transaction commit; browsers in `ready` state trigger a quiet
+  `ifRevision` refresh immediately instead of waiting for the 30-second poll. View as member skips
+  SSE because `EventSource` cannot send custom headers, and falls back to `revalidatePlanning`.
 - `revalidatePlanning` in the session slice is the tab check: when the page becomes visible, and
   each minute while it is, a `ready` cache reads quietly with `ifRevision`, at most once every 30
   seconds; a `failed` cache, or a write whose read failed, retries its read.
@@ -247,16 +253,17 @@ An acknowledged, refused or unconfirmed result is recorded as the last write.
 
 | From | Event | To |
 | --- | --- | --- |
-| any | New company, identity or view-as context | `loading`, or `idle` with no context |
+| any | New company, identity or view-as context | `loading`, or `idle` with no context (queued writes reject) |
 | ready | Quiet revision check starts | `ready` while reading |
 | ready, failed | Ordinary read starts | `loading` |
-| loading, ready | Read succeeds | `ready` with reported Undo and Redo availability. An unchanged response refreshes metadata without replacing rows |
+| loading, ready | Read succeeds | `ready`. An unchanged response refreshes metadata without replacing rows |
 | loading, ready | Read fails without ending scope | `failed`, keeping the last confirmed rows |
-| any | Planning returns 401 | `idle`. Clear rows and page history and recheck sign-in |
+| any | Planning returns 401 | `idle`. Clear rows, queue and session schedule history and recheck sign-in |
 | any | A complete company-directory read proves the active company is unavailable | Clear the active company and discard its planning scope |
-| ready | Write, Undo or Redo sent | `writing` with a fresh mutation ID |
-| writing | Valid receipt | Record the acknowledgement and apply rows if the base still matches. Read again for history. If the read fails, keep the commitment and the read error while waiting for reconciliation |
-| writing | Receipt read succeeds | `ready`, with the history availability reported by the read |
+| ready | Write sent | `writing` with a fresh mutation ID |
+| writing (`readError === null`) | Additional write sent | `writing` with the new write appended to `queued`; drains sequentially after the active write settles |
+| writing | Contiguous receipt | Apply rows directly; stay in `writing` for the next queued write (zero snap-back) or transition to `ready` |
+| writing | Non-contiguous receipt | Record the acknowledgement and refresh. If the read fails, keep the commitment and read error and reject queued writes |
 | writing | Stale revision or another ordinary 409 | Record refusal and refetch. Reconciliation can clear the recorded refusal before a notice is visible |
 | writing | Known refusal such as no change, 422 or a 403 that keeps scope | `ready` with refused last write. A refused history step also initiates a read |
 | writing | Restoration confirmation required | Show the count. Resend the same execution once with consent or keep the draft on cancel |

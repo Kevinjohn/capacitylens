@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
 import { useCanEdit } from '@/auth/permissionContext'
+import { isPlanningReadyForChange } from '@/data/planning/planningReadiness'
+import { isShownByPlanningState } from '@/data/planning/planningNotices'
+import { resolveErrorMessage } from '@/lib/errorMessage'
 import { hasActiveFilters, useStore } from '@/store/useStore'
 import { hasDisciplinesEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
@@ -7,6 +10,34 @@ import { SchedulerToolbarChrome, SchedulerToolbarFilters } from './SchedulerTool
 import { buildFilterOptions } from './toolbarFilterOptions'
 import { useToolbarSearch } from './useToolbarSearch'
 import { m } from '@/i18n'
+
+function useToolbarHistory() {
+  const undoSchedule = useStore((state) => state.undoSchedule)
+  const redoSchedule = useStore((state) => state.redoSchedule)
+  const ready = useStore((state) => isPlanningReadyForChange(state.planning))
+  const canUndo = useStore((state) => state.scheduleHistory.canUndo) && ready
+  const canRedo = useStore((state) => state.scheduleHistory.canRedo) && ready
+  const run = (direction: 'undo' | 'redo', step: () => Promise<boolean>) => {
+    void step().then(
+      (applied) => {
+        if (!applied) return
+        useStore
+          .getState()
+          .setNotice(direction === 'undo' ? m.scheduler_undo_done() : m.scheduler_redo_done())
+      },
+      (error: unknown) => {
+        if (isShownByPlanningState(error)) return
+        useStore.getState().setNotice(resolveErrorMessage(error), 'error')
+      }
+    )
+  }
+  return {
+    undo: () => run('undo', undoSchedule),
+    redo: () => run('redo', redoSchedule),
+    canUndo,
+    canRedo,
+  }
+}
 
 /** Exposes date navigation, search, filters, and drawing controls. */
 export function SchedulerToolbar() {
@@ -17,6 +48,7 @@ export function SchedulerToolbar() {
   const goToToday = useStore((state) => state.goToToday)
   const drawMode = useStore((state) => state.ui.drawMode)
   const setDrawMode = useStore((state) => state.setDrawMode)
+  const history = useToolbarHistory()
   const filters = useStore((state) => state.ui.filters)
   const setFilters = useStore((state) => state.setFilters)
   const clearFilters = useStore((state) => state.clearFilters)
@@ -37,6 +69,8 @@ export function SchedulerToolbar() {
     setZoom,
     panDays,
     goToToday,
+    canEdit,
+    ...history,
     filtersOpen: search.filtersOpen,
     setFiltersOpen: search.setFiltersOpen,
     activeFilterLabel: activeFilterSummary.label,

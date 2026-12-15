@@ -4,6 +4,7 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import CompanyPlanningRevision from '#models/company_planning_revision'
 import StalePlanningRevisionException from '#exceptions/stale_planning_revision_exception'
+import { publishPlanningRevision } from '#services/planning/planning_events_service'
 
 const revisionsByTransaction = new WeakMap<
   TransactionClientContract,
@@ -63,9 +64,12 @@ export class PlanningRevisionService {
           .from('company_planning_revisions')
           .where('company_id', companyId)
           .increment('revision', 1)
-        return revision + 1
+        const nextRevision = revision + 1
+        trx.once('commit', () => publishPlanningRevision(companyId, nextRevision))
+        return nextRevision
       }
       await CompanyPlanningRevision.create({ companyId, revision: 1 }, { client: trx })
+      trx.once('commit', () => publishPlanningRevision(companyId, 1))
       return 1
     })()
     revisions.set(companyId, pending)

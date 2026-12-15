@@ -323,17 +323,22 @@ These are the product's own data choices. They are not views on the framework, a
 does not inherit them.
 
 - Ordinary planning edits go through one mutation route whose validated intent names the
-  operation, plus undo and redo, because each edit carries the company revision and writes one
-  audit row and one history step. Import, anonymisation and example data have their own routes.
-  There are no per-entity resource routes for planning edits.
+  operation, writing one audit row and advancing the company revision once. Per-row optimistic
+  concurrency uses `expectedUpdatedAt` on edit forms rather than whole-company revision locks
+  (#2909). Schedule undo and redo live purely in the browser as an in-memory 10-step stack of
+  standard planning intents, alongside a sequential browser write queue with multi-write
+  optimistic overlays and a lightweight SSE revision stream
+  (`GET /api/v1/companies/:companyId/planning/events`) for immediate multi-user sync (#2910).
+  Import, anonymisation and example data have their own routes. There are no per-entity resource
+  routes for planning edits.
 - API routes are HTTP verbs on noun paths (RTE-6, RTE-7): sign-in and sign-out are
   `POST` and `DELETE /api/v1/auth/session`, sign-up and account deletion are `POST` and
   `DELETE /api/v1/auth/account`. The verb-path URLs were removed before the first beta, with no
   redirects or aliases (#2644 K2). An Owner or Admin's admission decision is one route,
   `POST /api/v1/admission/requests/:userId/decisions`, whose body names `approve` or `reject`:
   the two share one service call and one refusal set, and a person's record takes
-  more than one decision over time. Undo, redo and preview keep their paths: each names the
-  thing the request creates.
+  more than one decision over time. Preview routes keep their paths: each names the thing the
+  request creates.
 - Planning entities, companies and users have string primary keys; the browser mints the id of
   a row a person creates. Bookkeeping and package-owned tables keep their own keys.
 
