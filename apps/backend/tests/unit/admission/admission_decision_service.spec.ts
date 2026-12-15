@@ -4,6 +4,8 @@ import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { E_ACCOUNT_KIT_UNVERIFIED_EMAIL } from '@kevinjohn/adonisjs-account-kit/errors'
 import { AdmissionDecisionService } from '#services/admission/admission_decision_service'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
@@ -80,6 +82,20 @@ test.group('admission decision service', () => {
       assert.isFunction(input.current)
     }
     assert.lengthOf(inputs, 2)
+
+    // The live recheck also refuses an account whose address is no longer confirmed.
+    let active = true
+    Object.defineProperty(accountKit, 'authentication', {
+      configurable: true,
+      value: { currentInTransaction: async () => ({ id: 1, active }) },
+    })
+    cleanup(() => {
+      Reflect.deleteProperty(accountKit, 'authentication')
+    })
+    const live = inputs[0].current as (context: { trx: unknown }) => Promise<unknown>
+    assert.equal(await live({ trx: {} }), 1)
+    active = false
+    await assert.rejects(() => live({ trx: {} }), E_ACCOUNT_KIT_UNVERIFIED_EMAIL)
   })
 
   test('without a search, one Account Admission page of 25 answers as it is', async ({
