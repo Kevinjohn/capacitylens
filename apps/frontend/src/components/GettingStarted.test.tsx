@@ -8,8 +8,9 @@ import { useStore } from '@/store/useStore'
 import { PermissionContext } from '@/auth/permissionContext'
 import type { Role } from '@capacitylens/shared/domain/access'
 import { permissionValue } from '@/test/permissionGrants'
+import type { GettingStartedSteps } from '@/account/gettingStartedApi'
 
-const NO_STEPS = {
+const NO_STEPS: GettingStartedSteps = {
   person: false,
   client: false,
   project: false,
@@ -17,8 +18,16 @@ const NO_STEPS = {
   scheduled: false,
 }
 
-function readReply(dismissed: boolean, steps: Partial<typeof NO_STEPS> = {}) {
-  return JSON.stringify({ data: { dismissed, steps: { ...NO_STEPS, ...steps } } })
+function setPlanningGettingStarted(
+  dismissed: boolean,
+  steps: Partial<GettingStartedSteps> = {}
+): void {
+  useStore.setState((state) => ({
+    planning: {
+      ...state.planning,
+      gettingStarted: { dismissed, steps: { ...NO_STEPS, ...steps } },
+    },
+  }))
 }
 
 const tourMock = vi.hoisted(() => ({ startTour: vi.fn<() => Promise<void>>() }))
@@ -26,10 +35,11 @@ vi.mock('@/lib/tour', () => ({ startTour: tourMock.startTour }))
 
 beforeEach(async () => {
   await resetStoreWithCompany()
+  setPlanningGettingStarted(false)
   useStore.getState().setMasquerade({ kind: 'inactive' })
   vi.stubGlobal(
     'fetch',
-    vi.fn<typeof fetch>().mockImplementation(async () => new Response(readReply(false)))
+    vi.fn<typeof fetch>().mockImplementation(async () => new Response(null, { status: 204 }))
   )
   tourMock.startTour.mockReset().mockResolvedValue(undefined)
 })

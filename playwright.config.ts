@@ -3,9 +3,7 @@ import type { ReporterDescription } from '@playwright/test'
 import { parseReportPhaseName } from './scripts/e2e/playwrightServerScope'
 import { resolvePlaywrightRunMode } from './scripts/e2e/playwrightRunMode.mjs'
 import { configurationWorkerCount } from './scripts/e2e/playwrightWorkers.mjs'
-import { ports } from './tooling/ports.mjs'
 
-const portLanePorts = ports()
 const runMode = resolvePlaywrightRunMode(process.env)
 const projectEnabled = (name: (typeof runMode.projects)[number]) => runMode.projects.includes(name)
 const reportPhase = parseReportPhaseName(process.env.CAPACITYLENS_E2E_PHASE)
@@ -17,27 +15,11 @@ const reporters: ReporterDescription[] = process.env.CI
     ]
   : [['list']]
 const specExtension = String.raw`(?:ts|tsx|mts|cts)`
-const dbSpec = new RegExp(String.raw`\.db\.spec\.${specExtension}$`, 'i')
-const authSpec = new RegExp(String.raw`\.auth\.spec\.${specExtension}$`, 'i')
+const anySpec = new RegExp(String.raw`\.spec\.${specExtension}$`, 'i')
 // WebKit and Firefox run only the tests whose result can differ between engines; Chromium runs all.
 const engineSensitive = /@engine/
 
-const authApiServer = {
-  command: 'pnpm run start:auth-e2e',
-  cwd: './apps/backend',
-  url: `http://127.0.0.1:${portLanePorts.authApi}/health/ready`,
-  reuseExistingServer: false,
-  timeout: 120_000,
-}
-const authWebServer = {
-  command: 'pnpm run dev:auth',
-  url: `http://127.0.0.1:${portLanePorts.authWeb}/health/ready`,
-  reuseExistingServer: false,
-  timeout: 120_000,
-  env: { CAPACITYLENS_DEV_API_PORT: String(portLanePorts.authApi) },
-}
-
-/** Each `*.db.spec.ts` project owns one real SQLite-backed worker server. */
+/** Every Playwright worker owns one real SQLite-backed server serving the built SPA. */
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/globalSetup.ts',
@@ -55,21 +37,8 @@ export default defineConfig({
       ? [
           {
             name: 'chromium',
-            testMatch: dbSpec,
+            testMatch: anySpec,
             use: { ...devices['Desktop Chrome'] },
-          },
-        ]
-      : []),
-    ...(projectEnabled('auth-backed')
-      ? [
-          {
-            name: 'auth-backed',
-            testMatch: authSpec,
-            workers: 1,
-            use: {
-              ...devices['Desktop Chrome'],
-              baseURL: `http://localhost:${portLanePorts.authWeb}`,
-            },
           },
         ]
       : []),
@@ -77,7 +46,7 @@ export default defineConfig({
       ? [
           {
             name: 'webkit',
-            testMatch: dbSpec,
+            testMatch: anySpec,
             grep: engineSensitive,
             use: { ...devices['Desktop Safari'] },
           },
@@ -87,14 +56,11 @@ export default defineConfig({
       ? [
           {
             name: 'firefox',
-            testMatch: dbSpec,
+            testMatch: anySpec,
             grep: engineSensitive,
             use: { ...devices['Desktop Firefox'] },
           },
         ]
       : []),
   ],
-  ...(runMode.serverProfile === 'standard' && projectEnabled('auth-backed')
-    ? { webServer: [authApiServer, authWebServer] }
-    : {}),
 })

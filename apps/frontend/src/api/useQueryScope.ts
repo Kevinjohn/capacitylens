@@ -6,8 +6,8 @@ import type { ApiQueryScope } from './queryClient'
 export function useQueryScope(): ApiQueryScope {
   const { user } = useAuth()
   const companyId = useStore((state) => state.activeCompanyId)
-  const masqueradeGeneration = useStore((state) =>
-    state.masquerade.kind === 'inactive' ? 0 : state.masquerade.generation
+  const masqueradeToken = useStore((state) =>
+    state.masquerade.kind === 'active' ? state.masquerade.state.token : null
   )
-  return { userId: user?.id ?? null, companyId, masqueradeGeneration }
+  return { userId: user?.id ?? null, companyId, masqueradeToken }
 }

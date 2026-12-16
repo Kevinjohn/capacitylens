@@ -464,8 +464,8 @@ test('deleted frontend implementation selects full tests without missing file ar
 })
 
 test('changed end-to-end specs are selected on their own, alongside application changes', () => {
-  assert.deepEqual(selectE2eSpecs(['e2e/typed-writers.auth.spec.ts'], everything).specs, [
-    'e2e/typed-writers.auth.spec.ts',
+  assert.deepEqual(selectE2eSpecs(['e2e/sign-in.auth.spec.ts'], everything).specs, [
+    'e2e/sign-in.auth.spec.ts',
   ])
   assert.deepEqual(
     selectE2eSpecs(

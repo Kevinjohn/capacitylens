@@ -15,6 +15,7 @@ export interface ServerTarget {
 }
 
 let configuredTarget: ServerTarget | undefined
+let activeTestToken: string | undefined
 /** Current worker API origin; imports observe configuration before a test starts. */
 export let API = ''
 
@@ -24,9 +25,24 @@ export function configureServerTarget(target: ServerTarget) {
   API = target.api
 }
 
-function currentTarget(): ServerTarget {
+/** Record the active test's drain-proxy token so ad-hoc request contexts can forward it. */
+export function configureTestToken(token: string) {
+  activeTestToken = token
+}
+
+/** Return the active test's drain-proxy token, if configured. */
+export function currentTestToken(): string | undefined {
+  return activeTestToken
+}
+
+/** Return the active worker's server target. */
+export function currentServerTarget(): ServerTarget {
   if (!configuredTarget) throw new Error('This worker has not started its database server.')
   return configuredTarget
+}
+
+function currentTarget(): ServerTarget {
+  return currentServerTarget()
 }
 
 function assertDisposableDatabase(target: ServerTarget) {
@@ -139,10 +155,35 @@ export function prepareServerTemplate(target: ServerTarget): void {
 type ResetServerOptions = {
   withSeed?: boolean
   target?: ServerTarget
+  preserveUsers?: boolean
+}
+
+const transientAuthTables = [
+  'masquerade_events',
+  'masquerade_modes',
+  'account_invitations',
+  'password_reset_tokens',
+  'email_verification_tokens',
+  'login_link_tokens',
+] as const
+
+function pruneFixtureUsers(db: DatabaseSync) {
+  const administrator = db
+    .prepare('SELECT id FROM users WHERE email = ?')
+    .get('admin@admin.admin') as { id: string } | undefined
+  if (!administrator) throw new Error('The disposable administrator is unavailable.')
+  for (const table of transientAuthTables) db.exec(`DELETE FROM "${table}"`)
+  db.prepare('DELETE FROM account_admissions WHERE user_id <> ?').run(administrator.id)
+  db.prepare('DELETE FROM account_sessions WHERE user_id <> ?').run(administrator.id)
+  db.prepare('DELETE FROM adonis_sessions WHERE user_id IS NOT NULL AND user_id <> ?').run(
+    administrator.id
+  )
+  db.prepare('DELETE FROM users WHERE id <> ?').run(administrator.id)
 }
 
 /**
- * Restore only company-owned tables through SQLite; users, sessions and Account Kit records survive.
+ * Restore company-owned tables through SQLite and remove non-admin fixture identities from earlier
+ * tests unless `preserveUsers` is set; the bootstrap administrator and its sessions survive.
  *
  * The caller owns request quiescence: no page or request context may still be talking to the
  * worker's API. The per-test fixture in `dbFixtures.ts` holds that before every test; a spec that
@@ -151,6 +192,7 @@ type ResetServerOptions = {
 export function resetServer({
   withSeed = true,
   target = currentTarget(),
+  preserveUsers = false,
 }: ResetServerOptions): void {
   ensureDbTestAdmin(target)
   if (
@@ -167,6 +209,7 @@ export function resetServer({
       db.exec('BEGIN IMMEDIATE')
       try {
         for (const table of tables.toReversed()) db.exec(`DELETE FROM "${table}"`)
+        if (!preserveUsers) pruneFixtureUsers(db)
         if (withSeed) {
           for (const table of tables) {
             if (table === 'memberships') bindFixtureOwner(db)

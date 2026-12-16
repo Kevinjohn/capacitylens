@@ -1,7 +1,7 @@
 /**
  * Names a supported Playwright project.
  */
-export type PlaywrightProjectName = 'chromium' | 'auth-backed' | 'webkit' | 'firefox'
+export type PlaywrightProjectName = 'chromium' | 'webkit' | 'firefox'
 
 /**
  * Defines the environment flags and projects for a preset E2E run.
@@ -26,5 +26,5 @@ export function resolvePlaywrightRunMode(
   environment: Readonly<Record<string, string | undefined>>
 ): {
   projects: readonly PlaywrightProjectName[]
-  serverProfile: 'workers' | 'standard'
+  serverProfile: 'workers'
 }

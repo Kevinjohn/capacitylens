@@ -349,10 +349,9 @@ Backend test paths are relative to `apps/backend/`.
   `tests/functional/planning/archive_recovery.spec.ts`,
   `tests/functional/planning/operations.spec.ts` (confidential values preserved for Editors),
   `tests/functional/auth/masquerade.spec.ts` (target role for reads, real actor for audit).
-- **Recovery and upgrades.** `tests/functional/state/remove_server_undo_migration.spec.ts`,
-  `tests/unit/backup_provider.spec.ts`, `tests/unit/upgrade_command.spec.ts`,
-  `tests/unit/app_reset_command.spec.ts`, `tests/unit/owner_reset_command.spec.ts`,
-  `tests/unit/company_initialize_command.spec.ts`.
+- **Recovery and upgrades.** `tests/unit/backup_provider.spec.ts`,
+  `tests/unit/upgrade_command.spec.ts`, `tests/unit/app_reset_command.spec.ts`,
+  `tests/unit/owner_reset_command.spec.ts`, `tests/unit/company_initialize_command.spec.ts`.
 - **Browser coordinator.** The frontend files listed under
   [Browser ownership](#browser-ownership), plus `e2e/scheduler-persistence.auth.spec.ts`, which
   drives real typed routes against SQLite.

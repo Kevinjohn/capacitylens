@@ -46,7 +46,7 @@ test('insufficient memory fails before a zero worker configuration can start', (
   )
 })
 
-test('shared authentication servers consume memory before worker admission', () => {
+test('reserved memory is deducted before worker admission', () => {
   assert.equal(
     browserWorkerCount(share(8), { freeBytes: 4_000, workerBytes: 1_000, reservedBytes: 1_001 }),
     2

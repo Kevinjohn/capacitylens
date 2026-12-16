@@ -82,20 +82,6 @@ export function setUpAppShellTests(syncLocaleFromCompany: Mock) {
             ),
           })
         }
-        if (url.pathname.includes('/getting-started')) {
-          return Response.json({
-            data: {
-              dismissed: true,
-              steps: {
-                person: false,
-                client: false,
-                project: false,
-                activity: false,
-                scheduled: false,
-              },
-            },
-          })
-        }
         return Response.json({ data: { active: false, masqueradeToken: 'idle' } })
       })
     )
