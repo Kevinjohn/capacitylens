@@ -42,7 +42,7 @@ flowchart TD
   controller --> check["Require live members:manage; MemberMutationService checks target, self and Owner"]
   check -->|Refused| error["Show refusal"]
   check -->|Allowed| access["Access Control sets membership active in transaction"]
-  access -->|Status changed| side["Clear sign-in observation, advance planning revision and write audit; sessions are not created"]
+  access -->|Status changed| side["Advance planning revision and write audit; sessions are not created"]
   access -->|Already in requested status| same["Return current status without effects"]
   same --> done
   side --> done["Show success notice and reload member directory"]
