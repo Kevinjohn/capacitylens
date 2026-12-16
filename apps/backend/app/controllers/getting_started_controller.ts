@@ -8,10 +8,8 @@ import {
   showGettingStartedValidator,
   updateGettingStartedValidator,
 } from '#validators/getting_started'
-import { updateProductOrientationValidator } from '#validators/product_orientation'
 import { GettingStartedService } from '#services/getting_started_service'
 
-/** Getting-started checklist and per-member product orientation dismissal. */
 @inject()
 export default class GettingStartedController {
   #currentActor: CurrentActorService
@@ -59,21 +57,6 @@ export default class GettingStartedController {
         throw new IdentityAuthorizationException()
       }
       await this.#gettingStarted.dismissGettingStarted(trx, companyId, now)
-    })
-    return serialize({ dismissed: true })
-  }
-
-  /** Persists a member's dismissal of the product orientation banner for one company. */
-  async updateOrientation({ signIn, request, serialize }: HttpContext) {
-    const { params } = await request.validateUsing(updateProductOrientationValidator)
-    const { companyId } = params
-    const now = new Date().toISOString()
-    await this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
-      await this.#authorization.assertCompanyPermission(companyId, 'planning:read', {
-        actor,
-        trx,
-      })
-      await this.#gettingStarted.dismissOrientation(trx, companyId, actor.userId, now)
     })
     return serialize({ dismissed: true })
   }

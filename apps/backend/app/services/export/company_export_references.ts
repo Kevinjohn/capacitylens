@@ -12,7 +12,7 @@ import { assert } from '#services/export/company_export_errors'
 /**
  * Checks references and cross-row invariants without active-only write restrictions.
  *
- * @throws CompanyExportError naming the first broken reference.
+ * @throws InvalidImportException naming the first broken reference.
  */
 export function assertCompanyReferences(data: AppData): void {
   const disciplines = new Set(data.disciplines.map((row) => row.id))

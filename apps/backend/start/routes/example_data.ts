@@ -8,9 +8,7 @@ router
   .group(() => {
     router
       .group(() => {
-        router
-          .post('/companies/:companyId/example-data', [controllers.Companies, 'seedExampleData'])
-          .as('example_data.store')
+        router.post('/companies/:companyId/example-data', [controllers.ExampleData, 'store'])
       })
       .use([
         middleware.auth({ guards: ['web_effective'], access: 'admitted' }),

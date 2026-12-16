@@ -1,0 +1,19 @@
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
+import { TeamService } from '#services/membership/team_service'
+import { showTeamValidator } from '#validators/team'
+
+/** Returns the company-wide member directory metadata for the Team & access view. */
+@inject()
+export default class TeamController {
+  #team: TeamService
+
+  constructor(team: TeamService) {
+    this.#team = team
+  }
+
+  async show({ signIn, request, serialize }: HttpContext) {
+    const { params } = await request.validateUsing(showTeamValidator)
+    return serialize(await this.#team.read(signIn, params.companyId))
+  }
+}

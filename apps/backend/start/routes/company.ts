@@ -9,9 +9,7 @@ router
   .group(() => {
     router
       .group(() => {
-        router
-          .post('/installation/company', [controllers.Companies, 'store'])
-          .as('first_company_setup.store')
+        router.post('/installation/company', [controllers.FirstCompanySetup, 'store'])
         router.get('/companies', [controllers.Companies, 'index']).use(sensitive())
       })
       .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))

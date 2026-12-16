@@ -15,9 +15,7 @@ router
             router.put('/', [controllers.GettingStarted, 'update'])
           })
           .prefix('/getting-started')
-        router
-          .put('/orientation', [controllers.GettingStarted, 'updateOrientation'])
-          .as('product_orientation.update')
+        router.put('/orientation', [controllers.ProductOrientation, 'update'])
       })
       .prefix('/companies/:companyId')
       .use([

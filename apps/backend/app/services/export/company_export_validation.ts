@@ -119,7 +119,7 @@ const rowRules: Partial<Record<AppDataKey, (row: Row, path: string) => void>> = 
  * Checks every field of one row against the entity field table, then the rules that join its
  * fields, without coercing or mutating the row.
  *
- * @throws CompanyExportError naming the first invalid field.
+ * @throws InvalidImportException naming the first invalid field.
  */
 export function assertRow(
   key: AppDataKey,

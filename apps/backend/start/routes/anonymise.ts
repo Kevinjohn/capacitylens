@@ -8,12 +8,8 @@ router
   .group(() => {
     router
       .group(() => {
-        router
-          .post('/anonymisation', [controllers.Anonymisations, 'storeCompany'])
-          .as('company_anonymisations.store')
-        router
-          .post('/resources/:id/anonymisation', [controllers.Anonymisations, 'storeResource'])
-          .as('resource_anonymisations.store')
+        router.post('/anonymisation', [controllers.CompanyAnonymisations, 'store'])
+        router.post('/resources/:id/anonymisation', [controllers.ResourceAnonymisations, 'store'])
       })
       .prefix('/companies/:companyId')
       .use([
