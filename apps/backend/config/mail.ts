@@ -23,7 +23,6 @@ if (
   )
 }
 
-// The Postmark transport is unsupported because it is incompatible with Nodemailer 10.
 const mailConfig = defineConfig({
   default: 'smtp',
   from: from ?? 'noreply@capacitylens.local',
