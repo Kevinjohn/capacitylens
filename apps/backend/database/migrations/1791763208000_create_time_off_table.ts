@@ -1,5 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { guardCompany, retainDeletedRows, scoped } from '#database/migration_helpers'
+import { guardCompany, scoped } from '#database/migration_helpers'
 
 export default class extends BaseSchema {
   protected tableName = 'time_off'
@@ -22,7 +22,6 @@ export default class extends BaseSchema {
       table.check('start_date <= end_date')
     })
     guardCompany(this.schema, this.tableName, [['resource_id', 'resources']])
-    retainDeletedRows(this.schema, this.tableName)
   }
 
   async down() {

@@ -169,24 +169,23 @@ function deriveDirectory(
 
 function useDirectoryQuery(options: TeamDirectoryOptions, scope: ApiQueryScope) {
   const { enabled, activeCompanyId } = options
-  const { userId, masqueradeGeneration } = scope
+  const { userId, masqueradeToken } = scope
   // Stable key, so the reload and replace callbacks keep their identity between renders.
   const teamKey = useMemo(
-    () =>
-      teamQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }, activeCompanyId),
-    [userId, activeCompanyId, masqueradeGeneration]
+    () => teamQueryKey({ userId, companyId: activeCompanyId, masqueradeToken }, activeCompanyId),
+    [userId, activeCompanyId, masqueradeToken]
   )
   const listsKey = useMemo(
-    () => memberListsQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }),
-    [userId, activeCompanyId, masqueradeGeneration]
+    () => memberListsQueryKey({ userId, companyId: activeCompanyId, masqueradeToken }),
+    [userId, activeCompanyId, masqueradeToken]
   )
   const admissionKey = useMemo(
-    () => admissionListsQueryKey({ userId, companyId: activeCompanyId, masqueradeGeneration }),
-    [userId, activeCompanyId, masqueradeGeneration]
+    () => admissionListsQueryKey({ userId, companyId: activeCompanyId, masqueradeToken }),
+    [userId, activeCompanyId, masqueradeToken]
   )
   const teamQuery = useQuery<TeamSnapshot>(
     teamQueryOptions(
-      { userId, companyId: activeCompanyId, masqueradeGeneration },
+      { userId, companyId: activeCompanyId, masqueradeToken },
       activeCompanyId,
       enabled && !!activeCompanyId
     )
@@ -241,7 +240,7 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
   const queryClient = useQueryClient()
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
-  // The key takes the company from the caller; the scope supplies the user and view-as generation.
+  // The key takes the company from the caller; the scope supplies the user and view-as token.
   const { teamKey, listsKey, admissionKey, teamQuery } = useDirectoryQuery(
     { ...options, enabled: options.enabled && !masqueradeActive },
     scope

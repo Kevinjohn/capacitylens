@@ -124,7 +124,7 @@ describe('useTeamDirectory read generations', () => {
       requested = result.current.reload()
     })
     const replaced = makeTeam({ resourceId: 'r-bruce', revision: 'rev-2' })
-    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeToken: null }
     act(() => {
       queryClient.setQueryData(teamQueryKey(scope, DEFAULT_COMPANY_ID), replaced)
     })
@@ -184,7 +184,7 @@ describe('useTeamDirectory read generations', () => {
 
     // External sibling recovery (for example AdmissionRequestsPanel Retry) invalidates the same
     // shared team query without going through reload().
-    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeToken: null }
     act(() => {
       void queryClient.invalidateQueries({
         queryKey: teamQueryKey(scope, DEFAULT_COMPANY_ID),

@@ -259,7 +259,7 @@ describe('requestApi', () => {
 })
 
 describe('generated route queries', () => {
-  const scope = { userId: 'bruce', companyId: 'wayne', masqueradeGeneration: 3 }
+  const scope = { userId: 'bruce', companyId: 'wayne', masqueradeToken: 'token-3' }
   const archiveRead = () =>
     scopedQueryOptions(
       api.api.planningArchive.show.queryOptions(
@@ -348,9 +348,9 @@ describe('generated route queries', () => {
 })
 
 describe('account query cache scope', () => {
-  it('partitions route keys by user, company, and masquerade generation', () => {
+  it('partitions route keys by user, company, and masquerade token', () => {
     expect(
-      buildScopeQueryKey({ userId: 'bruce', companyId: 'wayne', masqueradeGeneration: 2 }, [
+      buildScopeQueryKey({ userId: 'bruce', companyId: 'wayne', masqueradeToken: 'token-2' }, [
         'api.members.index',
         { params: { companyId: 'wayne' } },
       ] as const)
@@ -358,7 +358,7 @@ describe('account query cache scope', () => {
       'capacitylens',
       'bruce',
       'wayne',
-      2,
+      'token-2',
       'api.members.index',
       { params: { companyId: 'wayne' } },
     ])
@@ -367,18 +367,18 @@ describe('account query cache scope', () => {
   it.each([
     [
       'user',
-      { userId: 'bruce', companyId: 'wayne', masqueradeGeneration: 0 },
-      { userId: 'alfred', companyId: 'wayne', masqueradeGeneration: 0 },
+      { userId: 'bruce', companyId: 'wayne', masqueradeToken: null },
+      { userId: 'alfred', companyId: 'wayne', masqueradeToken: null },
     ],
     [
       'company',
-      { userId: 'bruce', companyId: 'wayne', masqueradeGeneration: 0 },
-      { userId: 'bruce', companyId: 'stark', masqueradeGeneration: 0 },
+      { userId: 'bruce', companyId: 'wayne', masqueradeToken: null },
+      { userId: 'bruce', companyId: 'stark', masqueradeToken: null },
     ],
     [
-      'masquerade generation',
-      { userId: 'bruce', companyId: 'wayne', masqueradeGeneration: 1 },
-      { userId: 'bruce', companyId: 'wayne', masqueradeGeneration: 2 },
+      'masquerade token',
+      { userId: 'bruce', companyId: 'wayne', masqueradeToken: null },
+      { userId: 'bruce', companyId: 'wayne', masqueradeToken: 'token-1' },
     ],
   ])('clears data when the %s changes', (_label, previous, next) => {
     const queryClient = new QueryClient()
@@ -390,7 +390,7 @@ describe('account query cache scope', () => {
 
   it('keeps cached data when the entire identity scope is unchanged', () => {
     const queryClient = new QueryClient()
-    const scope = { userId: 'bruce', companyId: 'wayne', masqueradeGeneration: 1 } as const
+    const scope = { userId: 'bruce', companyId: 'wayne', masqueradeToken: 'token-1' } as const
     queryClient.setQueryData(['private'], { name: 'Wayne Enterprises' })
 
     expect(clearQueryCacheForScopeChange(queryClient, scope, scope)).toBe(false)
@@ -435,7 +435,6 @@ describe('QueryCacheLifecycle', () => {
       useStore.setState({
         masquerade: {
           kind: 'active',
-          generation: 1,
           state: {
             companyId: 'wayne',
             targetUserId: 'target',

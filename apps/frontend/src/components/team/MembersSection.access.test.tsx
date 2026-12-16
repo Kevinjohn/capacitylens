@@ -183,7 +183,6 @@ describe('MembersSection — directory error retention', () => {
     useStore.setState({
       masquerade: {
         kind: 'active',
-        generation: 2,
         state: {
           companyId: DEFAULT_COMPANY_ID,
           targetUserId: 'target-user',

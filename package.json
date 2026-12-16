@@ -61,7 +61,6 @@
     "docs:preview": "node scripts/dev/with-lane.mjs vitepress preview specs/docs",
     "test": "node scripts/dev/with-lane.mjs turbo test",
     "dev:api": "CAPACITYLENS_VITE_SERVICE=dbWeb pnpm --dir apps/frontend dev",
-    "dev:auth": "CAPACITYLENS_VITE_SERVICE=authWeb pnpm --dir apps/frontend dev",
     "e2e": "node scripts/dev/with-lane.mjs playwright test",
     "e2e:journey": "node scripts/dev/with-lane.mjs playwright test --grep @journey",
     "e2e:webkit": "node scripts/dev/with-lane.mjs node scripts/e2e/run-preset.mjs webkit",

@@ -1,10 +1,21 @@
 import { test, expect } from './dbFixtures'
 import {
+  AUTH_API,
+  AUTH_PASSWORD,
+  bootstrapOrg,
+  createTestMember,
+  createTestPerson,
+  signUpUser,
+} from './authTestKit'
+import {
+  freezeBrowserDate,
   goToSeedWeek,
+  isPlanningMutation,
   openApp,
   resetSchedulerScroll,
   selectShadOption,
   setZoom,
+  waitForAppLanding,
 } from './browserTestKit'
 
 test.describe('Time off', { tag: '@engine' }, () => {
@@ -242,4 +253,78 @@ test.describe('Time off', { tag: '@engine' }, () => {
     await page.getByRole('link', { name: 'Time off' }).click()
     await expect(bruceRows).toHaveCount(13)
   })
+})
+
+test.describe('Time off role permissions', () => {
+  test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
+
+  for (const repeat of [false, true]) {
+    test(`an Editor creates ${repeat ? 'repeated' : 'single'} time off without a restricted note`, async ({
+      page,
+      request,
+    }) => {
+      const suffix = `${Date.now()}-${repeat ? 'repeat' : 'single'}`
+      const owner = await signUpUser(`time-off-owner-${suffix}@capacitylens.dev`)
+      const editor = await signUpUser(`time-off-editor-${suffix}@capacitylens.dev`)
+      const companyId = await bootstrapOrg(request, owner.cookie, `Wayne Time Off ${suffix}`)
+      const resourceId = crypto.randomUUID()
+      await createTestPerson(request, owner.cookie, companyId, {
+        id: resourceId,
+        name: 'Barbara Gordon',
+        jobTitle: 'Designer',
+      })
+      createTestMember(companyId, editor.email, 'editor')
+
+      await freezeBrowserDate(page)
+      await page.goto('/')
+      await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+      await page.getByLabel('Email').fill(editor.email)
+      await page.getByLabel('Password').fill(AUTH_PASSWORD)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await waitForAppLanding(page, page.getByRole('heading', { name: 'Schedule' }))
+
+      await page.getByRole('link', { name: 'Time off' }).click()
+      await page.getByRole('button', { name: 'Add time off' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Add time off' })
+      await expect(dialog.getByLabel('Note')).toHaveCount(0)
+      await selectShadOption(dialog.getByLabel('Resource'), { label: 'Barbara Gordon' })
+      await dialog.getByLabel('Start').fill('2026-11-02')
+      await dialog.getByLabel('End').fill('2026-11-03')
+      if (repeat) {
+        await selectShadOption(dialog.getByTestId('timeoff-repeat'), { label: 'Weekly' })
+        await dialog.getByTestId('timeoff-repeat-until').fill('2026-11-09')
+        await expect(dialog.getByTestId('timeoff-repeat-preview')).toContainText(
+          'Creates 2 entries'
+        )
+      }
+      const responsePromise = page.waitForResponse((response) =>
+        isPlanningMutation(response.request(), repeat ? 'timeOff.repeat' : 'timeOff.create')
+      )
+      await dialog.getByRole('button', { name: 'Save' }).click()
+      expect((await responsePromise).status()).toBe(200)
+      const row = page
+        .getByTestId('timeoff-group')
+        .filter({ hasText: 'Barbara Gordon' })
+        .getByTestId('timeoff-row')
+      await expect(row).toHaveCount(repeat ? 2 : 1)
+      const stored = await request.get(
+        `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+        { headers: { cookie: owner.cookie } }
+      )
+      expect(stored.status()).toBe(200)
+      const state = (
+        (await stored.json()) as {
+          data: { data: { timeOff: Array<{ resourceId: string; note: string | null }> } }
+        }
+      ).data.data
+      expect(state.timeOff.filter((entry) => entry.resourceId === resourceId)).toHaveLength(
+        repeat ? 2 : 1
+      )
+      expect(
+        state.timeOff
+          .filter((entry) => entry.resourceId === resourceId)
+          .every((entry) => entry.note === null)
+      ).toBe(true)
+    })
+  }
 })

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import type { APIRequestContext, Page } from './fixtures'
+import { test, expect } from './dbFixtures'
+import type { APIRequestContext, Page } from './dbFixtures'
 import type { BrowserContext } from '@playwright/test'
 import {
   AUTH_API as API,
@@ -13,7 +13,7 @@ import {
 } from './authTestKit'
 import { waitForAppLanding, selectShadOption } from './browserTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 // This spec exercises owner and admin member management against the password-mode auth server. Owner A
 // creates the first company and seeds admin B plus editor C in the disposable database. As B, it changes C's

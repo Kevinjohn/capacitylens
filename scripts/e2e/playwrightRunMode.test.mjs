@@ -6,11 +6,8 @@ import { parseReportPhaseName } from './playwrightServerScope.ts'
 for (const [name, preset] of Object.entries(E2E_RUN_PRESETS)) {
   test(`the ${name} preset keeps its projects and server profile aligned`, () => {
     const mode = resolvePlaywrightRunMode(preset.environment)
-    assert.deepEqual(
-      mode.projects,
-      preset.projects.length > 0 ? preset.projects : ['chromium', 'auth-backed']
-    )
-    assert.equal(mode.serverProfile, preset === E2E_RUN_PRESETS.standard ? 'standard' : 'workers')
+    assert.deepEqual(mode.projects, preset.projects)
+    assert.equal(mode.serverProfile, 'workers')
   })
 }
 

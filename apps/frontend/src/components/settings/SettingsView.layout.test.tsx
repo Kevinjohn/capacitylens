@@ -191,7 +191,6 @@ describe('SettingsView — grouped information architecture', () => {
     const user = userEvent.setup()
     useStore.getState().setMasquerade({
       kind: 'active',
-      generation: 1,
       state: {
         companyId: DEFAULT_COMPANY_ID,
         targetUserId: 'u-viewer',

@@ -1,9 +1,18 @@
 import { expect, test } from './dbFixtures'
 import {
+  AUTH_PASSWORD,
+  bootstrapOrg,
+  createTestMember,
+  createTestPerson,
+  sendPlanningIntent,
+  signUpUser,
+} from './authTestKit'
+import {
   boundingBoxOrThrow,
   disableWeekSnap,
   dismissLandscapeHint,
   focusByKeyboard,
+  freezeBrowserDate,
   goToSeedWeek,
   nudgeScheduler,
   openApp,
@@ -12,6 +21,7 @@ import {
   setTheme,
   setZoom,
   showScheduleFilters,
+  waitForAppLanding,
 } from './browserTestKit'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
@@ -233,5 +243,131 @@ test.describe('Individual schedule drawer', { tag: '@engine' }, () => {
     expect(narrowBox!.x + narrowBox!.width).toBeLessThanOrEqual(520)
     await page.keyboard.press('Escape')
     await expect(narrowSheet).toHaveCount(0)
+  })
+})
+
+test.describe('Individual schedule drawer privacy', () => {
+  test.use({ authenticated: false })
+
+  test('viewer cannot read personal time-off notes or private names, while the owner can', async ({
+    page,
+    request,
+    context,
+  }) => {
+    const stamp = Date.now()
+    const resourceId = crypto.randomUUID()
+    const clientId = crypto.randomUUID()
+    const projectId = crypto.randomUUID()
+    const activityId = crypto.randomUUID()
+    const privateNote = 'Owner-only medical appointment'
+    const realClient = 'Kane Industries Acquisition'
+    const realProject = 'Gotham Renewal'
+
+    const owner = await signUpUser(`clark-kent-${stamp}@capacitylens.dev`)
+    const viewer = await signUpUser(`kara-zor-el-${stamp}@capacitylens.dev`)
+    const companyId = await bootstrapOrg(request, owner.cookie, `Wayne Privacy Studio ${stamp}`)
+    await createTestPerson(request, owner.cookie, companyId, {
+      id: resourceId,
+      name: 'Victor Stone',
+      jobTitle: 'Developer',
+    })
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'timeOff.create',
+      timeOff: {
+        id: crypto.randomUUID(),
+        resourceId,
+        startDate: '2026-06-10',
+        endDate: '2026-06-11',
+        type: 'sick',
+        note: privateNote,
+      },
+    })
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'clients',
+        id: clientId,
+        fields: { name: realClient, color: '#76a5e7', isPrivate: true, codeName: 'Nightwing' },
+      },
+    })
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'projects',
+        id: projectId,
+        fields: {
+          clientId,
+          name: realProject,
+          color: '#e776b8',
+          isPrivate: true,
+          codeName: 'Aurora',
+        },
+      },
+    })
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'activities',
+        id: activityId,
+        fields: { name: 'Private project delivery', kind: 'project', projectId, phaseId: null },
+      },
+    })
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'allocation.create',
+      allocation: {
+        id: crypto.randomUUID(),
+        resourceId,
+        activityId,
+        projectId: null,
+        startDate: '2026-06-01',
+        endDate: '2026-06-05',
+        hoursPerDay: 8,
+        status: 'confirmed',
+      },
+    })
+    createTestMember(companyId, viewer.email, 'viewer')
+
+    const signInAndOpenDrawer = async (email: string) => {
+      await freezeBrowserDate(page)
+      await page.goto('/')
+      await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+      await page.getByLabel('Email').fill(email)
+      await page.getByLabel('Password').fill(AUTH_PASSWORD)
+      await page.getByRole('button', { name: 'Sign in' }).click()
+      await expect(page.getByRole('heading', { name: 'Choose a company' })).toHaveCount(0)
+      await waitForAppLanding(page, page.getByRole('heading', { name: 'Schedule' }))
+      await setZoom(page, 1)
+      await goToSeedWeek(page)
+      const row = page.getByTestId('scheduler-row').filter({ hasText: 'Victor Stone' })
+      await expect(row).toBeVisible()
+      await row.getByRole('button', { name: "View Victor Stone's schedule VS" }).click()
+      return page.getByRole('dialog', { name: "Victor Stone's schedule" })
+    }
+
+    const viewerSheet = await signInAndOpenDrawer(viewer.email)
+    await expect(viewerSheet).toBeVisible()
+    await expect(viewerSheet).toContainText('Sick')
+    await expect(viewerSheet).toContainText('10 – 11 Jun')
+    await expect(viewerSheet).not.toContainText('2026')
+    await expect(viewerSheet).not.toContainText(privateNote)
+    await expect(page.locator(`[title*="${privateNote}"]`)).toHaveCount(0)
+    await expect(viewerSheet).not.toContainText(realClient)
+    await expect(viewerSheet).not.toContainText(realProject)
+    await expect(viewerSheet).toContainText('"Nightwing"')
+    await expect(viewerSheet).toContainText('"Aurora"')
+    await expect(
+      page.locator(
+        `[aria-label*="${realClient}"], [title*="${realClient}"], [aria-label*="${realProject}"], [title*="${realProject}"]`
+      )
+    ).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(viewerSheet).toHaveCount(0)
+
+    await context.clearCookies()
+    const ownerSheet = await signInAndOpenDrawer(owner.email)
+    await expect(ownerSheet).toBeVisible()
+    await expect(ownerSheet).toContainText(privateNote)
+    await expect(ownerSheet).toContainText(realClient)
+    await expect(ownerSheet).toContainText(realProject)
   })
 })
