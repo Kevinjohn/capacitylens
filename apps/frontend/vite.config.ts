@@ -87,7 +87,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    // `vite preview` and scripts/e2e/serve-dist.mjs both default to 4173, so this needs a port lane too.
+    // `vite preview` defaults to 4173, so it needs a port lane too.
     preview: {
       host: '127.0.0.1',
       port: portLanePorts.preview,

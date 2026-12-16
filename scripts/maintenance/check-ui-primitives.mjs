@@ -51,10 +51,6 @@ const sourceOwnedPrimitives = {
     'dc1a6b130ef56d7bf7b593fab9dcdc2e5228366155874c0b3600a0485eb18412',
   'apps/frontend/src/components/ui/sidebar.tsx':
     '209d340e7510189c2f02c73eaf0005241af28ff7892acf23cef876f9075c45c5',
-  'apps/frontend/src/components/ui/toggle.tsx':
-    'f7a9aa9bc252a21d3c152fb30ff8db146acc238d9287e97009adc3c26070a727',
-  'apps/frontend/src/components/ui/toggle-group.tsx':
-    'b87b4018deb5060b7edfde814c243317847c2218bb157f8be6db37ea6b116daf',
   'apps/frontend/src/components/ui/tooltip.tsx':
     '6a448f6cbd7594844f21339ab37687c78a8347f192386c58c7a029805978b55d',
 }

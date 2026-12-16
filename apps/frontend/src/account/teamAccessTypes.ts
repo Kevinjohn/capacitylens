@@ -80,11 +80,7 @@ export interface AdmissionRequestList {
 /** The company-wide Team & access read: everything on the screen except the paged lists. */
 export type TeamSnapshot = Pick<
   TeamReadResponse,
-  | 'viewerRole'
-  | 'linkedResourceIds'
-  | 'ownershipCandidates'
-  | 'signInTrackingEnabled'
-  | 'resourceCandidates'
+  'viewerRole' | 'linkedResourceIds' | 'ownershipCandidates' | 'resourceCandidates'
 >
 
 type InvitationRow = Route.Response<'api.invitations.index'>['data'][number]

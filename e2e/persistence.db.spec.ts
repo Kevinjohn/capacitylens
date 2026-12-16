@@ -1,13 +1,13 @@
 import { test, expect } from './dbFixtures'
 import { isPlanningMutation, openApp, selectShadOption } from './browserTestKit'
-import { serverState, requireStateRows } from './serverTestState'
+import { serverArchiveRows, serverState, requireStateRows } from './serverTestState'
 
 test.describe('database-backed persistence', () => {
   // The built app sends typed writes to its worker's isolated SQLite-backed server.
   // A record surviving a planning-read reload proves the full UI-to-database round trip.
   test('hydrates the seeded dataset from the server on load', async ({ page }) => {
     await openApp(page)
-    // "Bruce Wayne" is part of the server seed; seeing it proves GET /api/v1/state → UI.
+    // "Bruce Wayne" is part of the server seed; seeing it proves GET /api/v1/companies/:companyId/planning → UI.
     await expect(page.getByText('Bruce Wayne')).toBeVisible()
   })
   test('create + reload: a new client round-trips through the DB', async ({ page, request }) => {
@@ -200,14 +200,14 @@ test.describe('database-backed persistence', () => {
     await expect
       .poll(
         async () =>
-          requireStateRows(await serverState(request), 'clients').find(
-            (c) => c.name === 'Doomed Co'
-          )?.archivedAt ?? null,
+          (await serverArchiveRows(request)).some(
+            (c) => c.entity === 'clients' && c.label === 'Doomed Co' && c.archived
+          ),
         {
           timeout: 10_000,
         }
       )
-      .toBeTruthy()
+      .toBe(true)
 
     await openApp(page)
     await page.getByRole('link', { name: 'Clients' }).click()

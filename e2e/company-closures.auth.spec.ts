@@ -99,12 +99,17 @@ async function createClosure(
   let closureId = ''
   await expect
     .poll(async () => {
-      const response = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-        headers: { cookie: editorCookie },
-      })
+      const response = await request.get(
+        `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+        {
+          headers: { cookie: editorCookie },
+        }
+      )
       const state = (
-        (await response.json()) as { data: { closures: Array<{ id: string; name: string }> } }
-      ).data
+        (await response.json()) as {
+          data: { data: { closures: Array<{ id: string; name: string }> } }
+        }
+      ).data.data
       closureId = state.closures.find((closure) => closure.name === 'Long weekend')?.id ?? ''
       return closureId
     })
@@ -197,10 +202,15 @@ async function assertEditedAndDeletedClosure(
   await expect(page.getByTestId('company-closure-row')).toHaveCount(0)
   await expect
     .poll(async () => {
-      const response = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-        headers: { cookie: editorCookie },
-      })
-      const state = ((await response.json()) as { data: { closures: Array<{ id: string }> } }).data
+      const response = await request.get(
+        `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+        {
+          headers: { cookie: editorCookie },
+        }
+      )
+      const state = (
+        (await response.json()) as { data: { data: { closures: Array<{ id: string }> } } }
+      ).data.data
       return state.closures.some((closure) => closure.id === closureId)
     })
     .toBe(false)

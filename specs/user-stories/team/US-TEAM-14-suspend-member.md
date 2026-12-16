@@ -42,7 +42,7 @@ flowchart TD
   access -->|Status changed| revoke["Account Kit revokes all target sessions"]
   access -->|Already in requested status| same["Return current status without effects"]
   same --> done
-  revoke --> side["Clear sign-in observation, advance planning revision and write audit"]
+  revoke --> side["Advance planning revision and write audit"]
   side --> done["Show success notice and reload member directory"]
   api -->|Unknown outcome| recover["Warn and reconcile authoritative access before retry"]
 ```

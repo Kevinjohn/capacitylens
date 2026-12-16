@@ -25,7 +25,6 @@ describe('i18n scaffolding (Paraglide)', () => {
   it('injects the product name into every branded catalogue message', () => {
     const app = 'Renamed Product'
     expect(m.settings_revoke_sessions_message({ member: 'Avery', app })).toContain(app)
-    expect(m.settings_revoke_self_sessions_message({ app })).toContain(app)
   })
 
   it('renders a typed message in a component', () => {

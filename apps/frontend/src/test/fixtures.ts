@@ -241,18 +241,6 @@ export function resetStoreWithData(
 }
 
 /** Exercise lifecycle presentation from a canonical typed-planning response. */
-export function archiveForTest(
-  entity: LifecycleEntity,
-  id: ID
-): Promise<PlanningMutationSuccess | undefined> {
-  const intent =
-    entity === 'resources'
-      ? { operation: 'resource.archive' as const, id }
-      : { operation: 'catalogue.archive' as const, entity: { entity, id } }
-  return useStore.getState().sendPlanningIntent({ intent })
-}
-
-/** Exercise lifecycle presentation from a canonical typed-planning response. */
 export function restoreForTest(
   entity: LifecycleEntity,
   id: ID

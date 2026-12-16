@@ -18,7 +18,6 @@ export interface MemberMutationDependencies {
   reconcileUnknownMutation: (message: string, errorField?: string | null) => Promise<void>
   reload: () => void
   revokeMemberSessions: RouteMutation<'api.member_sessions.destroy'>
-  setMemberSignInTracking: RouteMutation<'api.member_sign_in_tracking.update'>
   changeMemberRole: RouteMutation<'api.members.update'>
   changeMemberStatus: RouteMutation<'api.member_status.update'>
   decideAdmission: RouteMutation<'api.admission_decisions.store'>
@@ -51,37 +50,9 @@ async function handleMemberMutationError(
   dependencies.fail(null, failure.message ?? messages.fallback(failure.status))
 }
 
-/** Builds role, status, session revocation, sign-in tracking, and approval actions for members. */
+/** Builds role, status, session revocation, and approval actions for members. */
 export function createMemberMutations(dependencies: MemberMutationDependencies) {
   return {
-    changeSignInTracking: (next: boolean) =>
-      dependencies.withMemberAction(async (companyId) => {
-        try {
-          const { data } = await dependencies.setMemberSignInTracking({
-            params: { companyId },
-            body: { enabled: next },
-          })
-          if (!dependencies.isActiveCompany(companyId)) return
-          dependencies.setNotice(
-            data.enabled
-              ? m.settings_members_sign_in_tracking_enabled()
-              : m.settings_members_sign_in_tracking_disabled()
-          )
-          dependencies.reload()
-        } catch (error) {
-          if (!dependencies.isActiveCompany(companyId)) return
-          const failure = readApiFailure(error)
-          dependencies.fail(
-            null,
-            failure
-              ? (failure.message ??
-                  m.settings_members_err_sign_in_tracking({ status: failure.status }))
-              : m.settings_err_server({ error: resolveErrorMessage(unwrapTeamError(error)) })
-          )
-          dependencies.reload()
-        }
-      }),
-
     changeRole: async (member: Member, nextRole: Role) => {
       if (nextRole === member.role) return
       await dependencies.withMemberAction(async (companyId) => {

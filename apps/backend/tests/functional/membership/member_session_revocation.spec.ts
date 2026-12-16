@@ -157,7 +157,7 @@ test.group('member session revocation', (group) => {
     for (const { cookie } of [first, second]) {
       await assertSession(client, cookie, 401)
       const planning = await asCookie(
-        client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+        client.visit('api.planning.show', { companyId: 'a-studio' }),
         cookie
       ).send()
       planning.assertStatus(401)
@@ -304,7 +304,7 @@ test.group('member session revocation', (group) => {
     restored.assertStatus(200)
     await assertSession(client, whileSuspended.cookie, 200)
     const planning = await asCookie(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
       whileSuspended.cookie
     ).send()
     planning.assertStatus(200)

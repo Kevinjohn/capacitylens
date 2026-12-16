@@ -16,7 +16,6 @@ router
           .only(['index', 'update'])
           .params({ members: 'userId' })
           .use('index', sensitive())
-        router.put('/member-sign-in-tracking', [controllers.MemberSignInTracking, 'update'])
         router.patch('/members/:userId/status', [controllers.MemberStatus, 'update'])
         router.delete('/members/:userId/sessions', [controllers.MemberSessions, 'destroy'])
       })

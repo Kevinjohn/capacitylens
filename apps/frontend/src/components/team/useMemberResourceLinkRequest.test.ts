@@ -14,7 +14,6 @@ const member: TeamMember = {
   createdAt: '2026-01-01T00:00:00.000Z',
   name: 'Clark Kent',
   email: 'ed@x.io',
-  signInConfirmed: null,
   isSelf: false,
   ownershipCandidate: false,
   needsApproval: false,

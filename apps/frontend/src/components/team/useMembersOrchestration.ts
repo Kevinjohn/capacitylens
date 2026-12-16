@@ -221,7 +221,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
   }
 
   const sessionRevocation = useMutation(api.api.memberSessions.destroy.mutationOptions())
-  const signInTrackingChange = useMutation(api.api.memberSignInTracking.update.mutationOptions())
   const roleChange = useMutation(api.api.members.update.mutationOptions())
   const statusChange = useMutation(api.api.memberStatus.update.mutationOptions())
   const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
@@ -234,7 +233,6 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     reconcileUnknownMutation,
     reload: () => void directoryState.reload(),
     revokeMemberSessions: sessionRevocation.mutateAsync,
-    setMemberSignInTracking: signInTrackingChange.mutateAsync,
     changeMemberRole: roleChange.mutateAsync,
     changeMemberStatus: statusChange.mutateAsync,
     decideAdmission: admissionDecision.mutateAsync,
@@ -291,9 +289,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     resourceCandidates,
     myRole: viewerRole,
     mayManageInvites: permissions.includes('invitations:manage'),
-    mayManageSignInTracking: permissions.includes('members:signInTracking'),
     roleOptions: ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) })),
-    changeSignInTracking: actions.changeSignInTracking,
     busy: memberOperation.busy,
     ...inviteState,
     ...inviteActions,

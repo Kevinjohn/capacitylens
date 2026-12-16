@@ -23,7 +23,7 @@ interface TeamDirectoryOptions {
 
 type DirectorySnapshot = Pick<
   TeamSnapshot,
-  'viewerRole' | 'linkedResourceIds' | 'signInTrackingEnabled' | 'resourceCandidates'
+  'viewerRole' | 'linkedResourceIds' | 'resourceCandidates'
 >
 
 type DirectoryState =
@@ -101,7 +101,6 @@ export function teamQueryOptions(scope: ApiQueryScope, companyId: string | null,
         viewerRole: data.viewerRole,
         linkedResourceIds: data.linkedResourceIds,
         ownershipCandidates: data.ownershipCandidates,
-        signInTrackingEnabled: data.signInTrackingEnabled,
         resourceCandidates: data.resourceCandidates,
       }
     },
@@ -171,7 +170,6 @@ function deriveDirectory(
     ? {
         viewerRole: team.data.viewerRole,
         linkedResourceIds: team.data.linkedResourceIds,
-        signInTrackingEnabled: team.data.signInTrackingEnabled,
         resourceCandidates: team.data.resourceCandidates,
       }
     : null
