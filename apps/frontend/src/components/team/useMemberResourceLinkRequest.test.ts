@@ -1,10 +1,10 @@
 import { createElement } from 'react'
 import type { ReactNode } from 'react'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { teamAccessApi } from '@/account/teamAccessApi'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessTypes'
+import { createDeferred } from '@/test/createDeferred'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
 
 const member: TeamMember = {
@@ -22,76 +22,82 @@ const member: TeamMember = {
   resourceLink: null,
 }
 
-const queryClient = new QueryClient()
-const wrapper = ({ children }: { children: ReactNode }) =>
-  createElement(QueryClientProvider, { client: queryClient }, children)
+function makeWrapper() {
+  const queryClient = new QueryClient()
+  return ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children)
+}
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('useMemberResourceLinkRequest', () => {
-  it('ignores a response that arrives after the company changed', async () => {
-    let settle: (
-      value: Awaited<ReturnType<typeof teamAccessApi.setMemberResourceLink>>
-    ) => void = () => {}
-    vi.spyOn(teamAccessApi, 'setMemberResourceLink').mockReturnValue(
-      new Promise((resolve) => {
-        settle = resolve
-      })
+  it('stays pending until both the mutation and directory reload settle, then announces success', async () => {
+    const reloadDeferred = createDeferred<boolean>()
+    const reload = vi.fn(() => reloadDeferred.promise)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: { resourceId: 'r-bruce', revision: 'rev-2' } }))
     )
-    const reload = vi.fn(() => 1)
-    const { result, rerender } = renderHook(
-      ({ companyId }) =>
-        useMemberResourceLinkRequests({
-          companyId,
-          reload,
-          acceptedReadGeneration: 0,
-        })(member),
-      { initialProps: { companyId: 'a-studio' as string | null }, wrapper }
+
+    const { result } = renderHook(
+      () => useMemberResourceLinkRequests({ companyId: 'a-studio', reload })(member),
+      { wrapper: makeWrapper() }
     )
 
     act(() => result.current.change('r-bruce'))
     expect(result.current.pending).toBe(true)
-    rerender({ companyId: 'a-loft' })
-    expect(result.current.pending).toBe(false)
-    await act(async () => {
-      settle({ kind: 'unknown', status: 409, message: 'The operation may have completed.' })
-      await Promise.resolve()
-    })
+    await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+    expect(result.current.pending).toBe(true)
 
+    await act(async () => reloadDeferred.resolve(true))
+    await waitFor(() => expect(result.current.pending).toBe(false))
+    expect(result.current.statusMessage).toBe('Resource link updated.')
     expect(result.current.error).toBeNull()
-    expect(reload).not.toHaveBeenCalled()
   })
 
-  it('reports an uncertain outcome and stays pending until its requested read is accepted', async () => {
-    vi.spyOn(teamAccessApi, 'setMemberResourceLink').mockResolvedValue({
-      kind: 'unknown',
-      status: 409,
-      message: 'The operation may have completed.',
-    })
-    const reload = vi.fn(() => 3)
-    const { result, rerender } = renderHook(
-      ({ acceptedReadGeneration }) =>
-        useMemberResourceLinkRequests({
-          companyId: 'a-studio',
-          reload,
-          acceptedReadGeneration,
-        })(member),
-      { initialProps: { acceptedReadGeneration: 1 }, wrapper }
+  it('reports an uncertain outcome on 409 conflict and reloads the directory', async () => {
+    const reload = vi.fn(async () => true)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          { errors: [{ code: 'E_CONFLICT', message: 'Link changed concurrently.' }] },
+          { status: 409 }
+        )
+      )
     )
 
-    await act(async () => {
-      result.current.change('r-bruce')
-      await Promise.resolve()
-    })
+    const { result } = renderHook(
+      () => useMemberResourceLinkRequests({ companyId: 'a-studio', reload })(member),
+      { wrapper: makeWrapper() }
+    )
 
-    expect(result.current.error).not.toBeNull()
+    act(() => result.current.change('r-bruce'))
+    await waitFor(() => expect(result.current.pending).toBe(false))
     expect(reload).toHaveBeenCalledOnce()
+    expect(result.current.error).not.toBeNull()
+  })
+
+  it('resets per-member state when the company changes', () => {
+    const reload = vi.fn(async () => true)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {}))
+    )
+
+    const { result, rerender } = renderHook(
+      ({ companyId }) => useMemberResourceLinkRequests({ companyId, reload })(member),
+      { initialProps: { companyId: 'a-studio' as string | null }, wrapper: makeWrapper() }
+    )
+
+    act(() => result.current.change('r-bruce'))
     expect(result.current.pending).toBe(true)
-    rerender({ acceptedReadGeneration: 2 })
-    expect(result.current.pending).toBe(true)
-    rerender({ acceptedReadGeneration: 3 })
+
+    rerender({ companyId: 'a-loft' })
     expect(result.current.pending).toBe(false)
+    expect(result.current.error).toBeNull()
   })
 })

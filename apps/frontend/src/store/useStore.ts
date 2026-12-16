@@ -1,12 +1,10 @@
 import { create } from 'zustand'
 import { createCompanySlice } from './slices/companySlice'
-import { createAllocationSlice } from './slices/allocationSlice'
 import { createPlanningSessionSlice } from './slices/planningSessionSlice'
 import { createRuntimeSlice } from './slices/runtimeSlice'
 import { createSchedulerSlice } from './slices/schedulerSlice'
-import { createStoreRules } from './storeRules'
 import { createPlanningTransport } from '@/data/planning/planningTransport'
-import { createTypedPlanningActions } from './typedPlanningActions'
+import { createPlanningActions, isPlanningWriteBlocked } from './planningActions'
 import { buildEmptyFilters } from './types'
 import type { StoreState } from './types'
 
@@ -32,22 +30,17 @@ export {
 } from './types'
 
 /**
- * The app store: one active company projection, UI state and server-backed planning history.
- * CRUD actions throw on a company scoping or integrity violation and silently ignore a stale id; ids are
- * assigned here, never by callers, and timestamps are assigned by the server.
+ * The app store: active company projection, ephemeral UI/viewport state, and server-backed
+ * planning actions.
  */
-export const useStore = create<StoreState>()((set, get, store) => {
-  const rules = createStoreRules(get)
-  return {
-    ...createCompanySlice()(set, get, store),
-    ...createRuntimeSlice(set, get, store),
-    ...createSchedulerSlice(buildEmptyFilters)(set, get, store),
-    ...createPlanningSessionSlice(rules.isBlockedByViewer, createPlanningTransport())(
-      set,
-      get,
-      store
-    ),
-    ...createAllocationSlice(rules)(set, get, store),
-    ...createTypedPlanningActions(get, rules),
-  }
-})
+export const useStore = create<StoreState>()((set, get, store) => ({
+  ...createCompanySlice()(set, get, store),
+  ...createRuntimeSlice(set, get, store),
+  ...createSchedulerSlice(buildEmptyFilters)(set, get, store),
+  ...createPlanningSessionSlice(() => isPlanningWriteBlocked(get()), createPlanningTransport())(
+    set,
+    get,
+    store
+  ),
+  ...createPlanningActions(get),
+}))

@@ -18,8 +18,7 @@ import { MemberRow } from './MemberRow'
 import { TeamSection } from './TeamSection'
 import { TeamTable } from './TeamTable'
 import { useMembersOrchestration } from './useMembersOrchestration'
-import { useShownUntilSettled } from './useShownUntilSettled'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessTypes'
 import type { MemberListState } from './useMemberList'
 
 // Member controls require an authoritative Owner/Admin directory read, while server authorization remains independent. Fresh invitation secrets are displayed once and never read back.
@@ -346,13 +345,16 @@ function MembersDirectorySection({
   const searchRef = useRef<HTMLInputElement>(null)
   const previousStatus = useRef<MembershipStatus>('active')
   // Keep the switch available when a search narrows the suspended list or a failed read needs retry.
-  const showSuspended = useShownUntilSettled(
+  const hasSuspended =
     (suspended.data?.page.total ?? 0) > 0 ||
-      suspended.query.search !== '' ||
-      suspended.searchInput !== '' ||
-      suspended.error !== null,
-    suspended.showingPreviousPage
-  )
+    suspended.query.search !== '' ||
+    suspended.searchInput !== '' ||
+    suspended.error !== null
+  const [settledSuspended, setSettledSuspended] = useState(hasSuspended)
+  if (!suspended.showingPreviousPage && settledSuspended !== hasSuspended) {
+    setSettledSuspended(hasSuspended)
+  }
+  const showSuspended = hasSuspended || (suspended.showingPreviousPage && settledSuspended)
   // When the suspended list becomes unavailable, return the directory to Active.
   if (!showSuspended && selected === 'suspended') setSelected('active')
   const list = showSuspended ? members.memberLists[selected] : active

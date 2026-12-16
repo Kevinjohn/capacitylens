@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { AdmissionQueueStatus } from '@capacitylens/shared/account/types'
-import { api, scopedRouteQuery } from '@/api/queryClient'
+import { api, client, scopedRouteQuery } from '@/api/queryClient'
 import type { ApiQueryScope } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
-import { teamAccessApi } from '@/account/teamAccessApi'
-import type { AdmissionListQuery, AdmissionRequestList } from '@/account/teamAccessApi'
-import { admissionListsQueryKey, readOk } from './useTeamDirectory'
+import { toNextCursor } from '@/account/teamAccessTypes'
+import type {
+  AdmissionListQuery,
+  AdmissionRequest,
+  AdmissionRequestList,
+} from '@/account/teamAccessTypes'
+import { admissionListsQueryKey } from './useTeamDirectory'
 
-/**
- * Query options for one page of one admission request list. While another page or search loads,
- * the previous one stays on screen, but only within the same scope, so a different user, company
- * or view as never shows the previous scope's rows.
- */
+/** Query options for one page of one admission request list. */
 export function admissionListQueryOptions(
   scope: ApiQueryScope,
   query: AdmissionListQuery,
@@ -24,8 +24,22 @@ export function admissionListQueryOptions(
     ...scopedRouteQuery(
       api.api.admissionRequests.index.queryOptions({ query }),
       scope,
-      ({ signal }): Promise<AdmissionRequestList> =>
-        readOk(teamAccessApi.listAdmissionRequests(query, signal)),
+      async ({ signal }): Promise<AdmissionRequestList> => {
+        const { data, metadata } = await client.request('api.admission_requests.index', {
+          query,
+          signal,
+        })
+        return {
+          requests: data.map((item): AdmissionRequest => ({
+            userId: String(item.userId),
+            email: item.email,
+            requestedAt: item.requestedAt,
+            invitedRole: item.invitation?.role ?? null,
+            approval: query.status,
+          })),
+          nextCursor: toNextCursor(metadata),
+        }
+      },
       { enabled, refetchOnWindowFocus: false, retry: false }
     ),
     placeholderData: (
@@ -35,17 +49,13 @@ export function admissionListQueryOptions(
   }
 }
 
-/**
- * One admission request list: the cursors of the pages read after its first, held for the search
- * they belong to so a new search starts on the first page, and its own read.
- */
+/** One admission request list: cursor page history and its own scoped read. */
 export function useAdmissionList(status: AdmissionQueueStatus, search: string, enabled: boolean) {
   const scope = useQueryScope()
   const [pages, setPages] = useState<{ search: string; cursors: string[] }>({
     search,
     cursors: [],
   })
-  // A new search, including a return to an earlier one, starts again on the first page.
   if (pages.search !== search) setPages({ search, cursors: [] })
   const cursors = pages.search === search ? pages.cursors : []
   const cursor = cursors.at(-1)
@@ -60,7 +70,6 @@ export function useAdmissionList(status: AdmissionQueueStatus, search: string, e
       enabled
     )
   )
-  // A later page whose last requests were decided comes back empty; step back to the page before.
   const settled = read.isSuccess && !read.isPlaceholderData && !read.isFetching
   if (
     settled &&

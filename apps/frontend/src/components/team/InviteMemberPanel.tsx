@@ -5,7 +5,7 @@ import { m } from '@/i18n'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import type { InvitationRole } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
-import type { TeamInvitation } from '@/account/teamAccessApi'
+import type { TeamInvitation } from '@/account/teamAccessTypes'
 import { formatInviteExpiryDate } from '@/components/invitations/inviteExpiry'
 import { resolveRoleLabel, resolveRoleSummary } from '@/lib/accessCopy'
 import { FormDialog, SelectField, TextField } from '@/components/common/ui'
@@ -18,7 +18,6 @@ import { FieldError, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { IssuedInviteLink } from './useMemberInvites'
 import type { InvitationListState } from './useInvitationList'
-import { useShownUntilSettled } from './useShownUntilSettled'
 import { TeamSection } from './TeamSection'
 import { TeamTable } from './TeamTable'
 
@@ -53,13 +52,16 @@ export function InviteMemberPanel(props: InviteMemberPanelProps) {
   const list = props.invitations
   const loading = list.data === undefined && list.error === null
   // While a read is pending, the total shown still belongs to the previous query.
-  const showOutstanding = useShownUntilSettled(
+  const hasOutstanding =
     (list.data?.page.total ?? 0) > 0 ||
-      list.query.search !== '' ||
-      list.searchInput !== '' ||
-      list.error !== null,
-    list.showingPreviousPage
-  )
+    list.query.search !== '' ||
+    list.searchInput !== '' ||
+    list.error !== null
+  const [settledOutstanding, setSettledOutstanding] = useState(hasOutstanding)
+  if (!list.showingPreviousPage && settledOutstanding !== hasOutstanding) {
+    setSettledOutstanding(hasOutstanding)
+  }
+  const showOutstanding = hasOutstanding || (list.showingPreviousPage && settledOutstanding)
   return (
     <TeamSection
       title={m.settings_invites_heading()}

@@ -1,30 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { createTestPlanningTransport } from '@/test/createTestPlanningTransport'
 import { createCompanySlice } from './companySlice'
-import { createAllocationSlice } from './allocationSlice'
 import { createPlanningSessionSlice } from './planningSessionSlice'
 import { createRuntimeSlice } from './runtimeSlice'
 import { createSchedulerSlice } from './schedulerSlice'
-import { createStoreRules } from '@/store/storeRules'
+import { createPlanningActions, isPlanningWriteBlocked } from '@/store/planningActions'
 import { buildEmptyFilters, useStore } from '@/store/useStore'
-import { createTypedPlanningActions } from '@/store/typedPlanningActions'
 
 describe('store slice composition', () => {
   it('owns every store key exactly once', () => {
     const set = useStore.setState
     const get = useStore.getState
-    const rules = createStoreRules(get)
     const slices = [
       createCompanySlice()(set, get, useStore),
       createRuntimeSlice(set, get, useStore),
       createSchedulerSlice(buildEmptyFilters)(set, get, useStore),
-      createPlanningSessionSlice(rules.isBlockedByViewer, createTestPlanningTransport())(
-        set,
-        get,
-        useStore
-      ),
-      createAllocationSlice(rules)(set, get, useStore),
-      createTypedPlanningActions(get, rules),
+      createPlanningSessionSlice(
+        () => isPlanningWriteBlocked(get()),
+        createTestPlanningTransport()
+      )(set, get, useStore),
+      createPlanningActions(get),
     ]
 
     const keySets = slices.map((slice) => new Set(Object.keys(slice)))
@@ -47,7 +42,6 @@ describe('store slice composition', () => {
       expect.arrayContaining([
         'updateCompany',
         'setActiveCompany',
-        'beginCompanySummariesRequest',
         'setCompanySummaries',
         'setHydrated',
         'setNotice',

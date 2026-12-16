@@ -9,7 +9,7 @@ import { resolveEndDate, validateAllocationDraft } from './allocationDraft'
 import { resolveEffectiveWeekPlacementBlockReason } from './creationAvailability'
 import { listRenderableDateRanges } from '@/lib/renderableDateRanges'
 import { formatCapacityAdvisory } from '@/lib/capacity/advisoryCopy'
-import type { AllocationSaveAdvisory } from '@/store/StoreEntityActions'
+import type { AllocationSaveAdvisory } from '@/store/types'
 
 import type { FieldError } from '@/hooks/useFieldError'
 import { buildDraftValidationInput } from './allocationDialogDraft'

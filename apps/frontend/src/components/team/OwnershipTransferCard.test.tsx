@@ -1,19 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthContext } from '@/auth/authContext'
 import type { AuthContextValue } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
-import type { TeamMember } from '@/account/teamAccessApi'
+import type { TeamMember } from '@/account/teamAccessTypes'
 import { resetStoreWithCompany } from '@/test/fixtures'
 import { OwnershipTransferCard } from './OwnershipTransferCard'
 import { permissionValue } from '@/test/permissionGrants'
 import { makeTeamPageFields } from '@/test/teamPageFields'
 
-const client = vi.hoisted(() => ({ getTeam: vi.fn(), transferOwnership: vi.fn() }))
 const reproject = vi.hoisted(() => vi.fn(async () => true))
 
-vi.mock('@/account/teamAccessApi', () => ({ teamAccessApi: client }))
 vi.mock('@/auth/reprojectAccess', () => ({ reprojectAccess: reproject }))
 
 function member({
@@ -48,6 +46,25 @@ function member({
 const OWNER = member({ userId: 'bruce', role: 'owner', name: 'Bruce Wayne' })
 const ADMIN = member({ userId: 'selina', role: 'admin', name: 'Selina Kyle' })
 
+function stubTeamServer(members: TeamMember[]) {
+  const teamCalls: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
+      const method = (
+        init?.method ?? (input instanceof Request ? input.method : 'GET')
+      ).toUpperCase()
+      if (method === 'GET' && url.pathname.endsWith('/team')) {
+        teamCalls.push(url.pathname)
+        return Response.json({ data: { ...makeTeamPageFields(members), resourceCandidates: [] } })
+      }
+      return new Response(null, { status: 404 })
+    })
+  )
+  return { teamCalls }
+}
+
 function renderAs(role: 'owner' | 'admin' = 'owner') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const auth: AuthContextValue = {
@@ -68,28 +85,23 @@ function renderAs(role: 'owner' | 'admin' = 'owner') {
 
 beforeEach(async () => {
   await resetStoreWithCompany()
-  client.getTeam.mockReset()
-  client.transferOwnership.mockReset()
   reproject.mockClear()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('OwnershipTransferCard', () => {
   it('renders nothing for non-owners', () => {
+    const server = stubTeamServer([OWNER, ADMIN])
     const { container } = renderAs('admin')
     expect(container).toBeEmptyDOMElement()
-    expect(client.getTeam).not.toHaveBeenCalled()
+    expect(server.teamCalls).toHaveLength(0)
   })
 
   it('opens transfer dialog for the owner with eligible active admins', async () => {
-    client.getTeam.mockResolvedValue({
-      kind: 'ok',
-      status: 200,
-      value: {
-        members: [OWNER, ADMIN],
-        resourceCandidates: [],
-        ...makeTeamPageFields([OWNER, ADMIN]),
-      },
-    })
+    stubTeamServer([OWNER, ADMIN])
 
     renderAs('owner')
     fireEvent.click(await screen.findByTestId('ownership-transfer-open'))

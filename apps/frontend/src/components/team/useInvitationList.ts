@@ -1,25 +1,21 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, buildScopeQueryKey, scopedRouteQuery } from '@/api/queryClient'
+import { api, buildScopeQueryKey, client, scopedRouteQuery } from '@/api/queryClient'
 import type { ApiQueryScope } from '@/api/queryClient'
 import { useQueryScope } from '@/api/useQueryScope'
-import { teamAccessApi } from '@/account/teamAccessApi'
-import type { InvitationList, InvitationListQuery } from '@/account/teamAccessApi'
+import { toListPage, toTeamInvitation } from '@/account/teamAccessTypes'
+import type { InvitationList, InvitationListQuery } from '@/account/teamAccessTypes'
 import { useListSearch } from '@/components/common/useListSearch'
 import { m } from '@/i18n'
 import { useStore } from '@/store/useStore'
-import { describeTeamReadFailure, readOk } from './useTeamDirectory'
+import { describeTeamReadFailure } from './useTeamDirectory'
 
 /** The key every open invitations read of a scope starts with, for invalidation. */
 export function invitationListsQueryKey(scope: ApiQueryScope) {
   return buildScopeQueryKey(scope, api.api.invitations.index.pathKey())
 }
 
-/**
- * Query options for one page of the open invitations. While another page or search loads, the
- * previous one stays on screen, but only within the same scope and company, so a different user,
- * company or view as never shows the previous scope's rows.
- */
+/** Query options for one page of the open invitations. */
 export function invitationListQueryOptions(
   scope: ApiQueryScope,
   companyId: string | null,
@@ -32,8 +28,14 @@ export function invitationListQueryOptions(
     ...scopedRouteQuery(
       api.api.invitations.index.queryOptions({ params: { companyId: companyId ?? '' }, query }),
       scope,
-      ({ signal }): Promise<InvitationList> =>
-        readOk(teamAccessApi.listInvitations(companyId ?? '', query, signal)),
+      async ({ signal }): Promise<InvitationList> => {
+        const { data, metadata } = await client.request('api.invitations.index', {
+          params: { companyId: companyId ?? '' },
+          query: { page: query.page, ...(query.search === '' ? {} : { search: query.search }) },
+          signal,
+        })
+        return { invitations: data.flatMap(toTeamInvitation), page: toListPage(metadata) }
+      },
       { enabled, refetchOnWindowFocus: false, retry: false }
     ),
     placeholderData: (
@@ -43,10 +45,7 @@ export function invitationListQueryOptions(
   }
 }
 
-/**
- * The open invitations list: its page and search, held here so a new scope (the caller is keyed by
- * user, company and view-as token) starts on the first page with no search, and its own read.
- */
+/** The open invitations list: its page, search, rows and invalidation helper. */
 export function useInvitationList({
   companyId,
   enabled,
@@ -59,7 +58,6 @@ export function useInvitationList({
   const queryClient = useQueryClient()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   const [query, setQuery] = useState<InvitationListQuery>({ page: 1, search: '' })
-  // A new search always starts on the list's first page.
   const commitSearch = useCallback((search: string) => setQuery({ page: 1, search }), [])
   const search = useListSearch({ committed: query.search, commit: commitSearch })
   const setPage = useCallback(
@@ -75,8 +73,6 @@ export function useInvitationList({
       enabled && companyId !== null && !masqueradeActive
     )
   )
-  // The server answers a page past the end, such as after the last invitation on it was revoked,
-  // with the list's last page; follow it so Previous and Next start from the page shown.
   const servedPage =
     read.isSuccess && !read.isPlaceholderData && !read.isFetching
       ? read.data.page.currentPage
@@ -86,7 +82,6 @@ export function useInvitationList({
     () => invitationListsQueryKey({ userId, companyId: scope.companyId, masqueradeToken }),
     [userId, scope.companyId, masqueradeToken]
   )
-  /** Reads every page and search of the open invitations again, after a change to them. */
   const reload = useCallback(
     () => queryClient.invalidateQueries({ queryKey: listsKey }),
     [queryClient, listsKey]

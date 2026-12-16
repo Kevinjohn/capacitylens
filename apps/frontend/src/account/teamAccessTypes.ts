@@ -1,3 +1,4 @@
+import { isRole } from '@capacitylens/shared/account/types'
 import type {
   AdmissionQueueStatus,
   InvitationRole,
@@ -81,3 +82,36 @@ export type TeamSnapshot = Pick<
   TeamReadResponse,
   'viewerRole' | 'linkedResourceIds' | 'ownershipCandidates' | 'resourceCandidates'
 >
+
+type InvitationRow = Route.Response<'api.invitations.index'>['data'][number]
+
+/** Validates an invitation row from the server response, filtering out owner or undated entries. */
+export function toTeamInvitation({
+  id,
+  role,
+  preauthEmail,
+  expiresAt,
+  createdAt,
+}: InvitationRow): TeamInvitation[] {
+  if (!isRole(role) || role === 'owner' || expiresAt === null || createdAt === null) return []
+  return [{ id: String(id), role, preauthEmail, expiresAt, createdAt }]
+}
+
+type ListMetadata =
+  | Route.Response<'api.members.index'>['metadata']
+  | Route.Response<'api.invitations.index'>['metadata']
+
+/** Extracts offset pagination metadata from a member or invitation list response. */
+export function toListPage(metadata: ListMetadata): MemberPage {
+  if (!('currentPage' in metadata)) throw new Error('The list answered without a page.')
+  const { currentPage, perPage, total } = metadata
+  return { currentPage, perPage, total }
+}
+
+type AdmissionListMetadata = Route.Response<'api.admission_requests.index'>['metadata']
+
+/** Extracts cursor pagination metadata from an admission request list response. */
+export function toNextCursor(metadata: AdmissionListMetadata): string | null {
+  if (!('nextCursor' in metadata)) throw new Error('The admission list answered without a cursor.')
+  return metadata.nextCursor
+}

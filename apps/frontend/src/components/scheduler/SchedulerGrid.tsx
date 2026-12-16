@@ -17,10 +17,12 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { isCreationStartBlocked } from './creationAvailability'
 import { listRenderableDateRanges } from '@/lib/renderableDateRanges'
 import { SchedulerGridRows } from './SchedulerGridRows'
+import type { SchedulerGridItem } from './SchedulerGridRows'
+import type { GroupModel } from './schedulerModel'
 import type { DialogState } from './schedulerGridDialog'
 import { SchedulerGridActionsContext, SchedulerGridScrollContext } from './schedulerGridActions'
 import { useSchedulerGridPreferences, useSchedulerGridModel } from './useSchedulerGridModel'
-import { useSchedulerGridVirtualization } from './useSchedulerGridVirtualization'
+import type { Closure } from '@capacitylens/shared/types/entities'
 import { PersonScheduleSheet } from '@/components/person-schedule/PersonScheduleSheet'
 import { usePersonScheduleDrawer } from '@/components/person-schedule/usePersonScheduleDrawer'
 
@@ -191,7 +193,8 @@ function SchedulerDialogHost({
 function SchedulerGridFooter({
   visibleClosures,
   screenReaderAnnouncement,
-}: Pick<ReturnType<typeof useSchedulerGridVirtualization>, 'visibleClosures'> & {
+}: {
+  visibleClosures: readonly Closure[]
   screenReaderAnnouncement: ReturnType<typeof useSchedulerInteractions>['screenReaderAnnouncement']
 }) {
   return (
@@ -293,12 +296,41 @@ function SchedulerGridSurface({
   )
 }
 
+function flattenVisibleItems(
+  model: GroupModel[],
+  collapsedGroups: readonly string[]
+): SchedulerGridItem[] {
+  const collapsedKeys = new Set(collapsedGroups)
+  const items: SchedulerGridItem[] = []
+  for (const group of model) {
+    items.push({ kind: 'group', group })
+    if (!collapsedKeys.has(group.key)) {
+      for (const row of group.rows) items.push({ kind: 'row', group, row })
+    }
+  }
+  return items
+}
+
+function itemHeight(item: SchedulerGridItem): number {
+  return item.kind === 'group' ? LAYOUT.groupHeaderHeight : item.row.rowHeight
+}
+
+function resolveTrackedGridHeight(items: readonly SchedulerGridItem[]): number {
+  let height = 0
+  for (const item of items) {
+    if (item.kind === 'group' && item.group.external) break
+    height += itemHeight(item)
+  }
+  return height
+}
+
 /** Coordinates the visible week grid, resource lanes, and drawing interactions. */
 export function SchedulerGrid() {
   const navigate = useNavigate()
   const preferences = useSchedulerGridPreferences()
   const toggleGroup = useStore((state) => state.toggleGroup)
   const clearFilters = useStore((state) => state.clearFilters)
+  const consumeResourceJump = useStore((state) => state.consumeResourceJump)
   const { companyPrefs, ui, utilisationPrefs, minimiseWeekends } = preferences
   const interactions = useSchedulerInteractions(ui)
   const viewport = useSchedulerViewport({
@@ -309,12 +341,35 @@ export function SchedulerGrid() {
   const gridModel = useSchedulerGridModel(preferences, viewport)
   const { model, today, todayX, visibleWeeksLabel, visibleSpanCompact } = gridModel
   const { scrollRef, headerRef, timelineWidth, days, geom, visibleStartDate } = viewport
-  const virtualization = useSchedulerGridVirtualization({
-    model,
-    ui,
-    data: preferences.data,
-    viewport,
-  })
+  const items = useMemo(
+    () => flattenVisibleItems(model, ui.collapsedGroups),
+    [model, ui.collapsedGroups]
+  )
+  const trackedGridHeight = useMemo(() => resolveTrackedGridHeight(items), [items])
+  const timelineStart = days[0]
+  const timelineEnd = days[days.length - 1]
+  const visibleClosures = useMemo(
+    () =>
+      timelineStart && timelineEnd
+        ? listRenderableDateRanges(preferences.data.closures).filter(
+            (closure) => closure.endDate >= timelineStart && closure.startDate <= timelineEnd
+          )
+        : [],
+    [preferences.data.closures, timelineEnd, timelineStart]
+  )
+  const scrollToResource = ui.scrollToResource
+  useEffect(() => {
+    if (!scrollToResource || scrollToResource.consumed || !scrollRef.current) return
+    let top = 0
+    for (const item of items) {
+      if (item.kind === 'row' && item.row.resource.id === scrollToResource.id) {
+        scrollRef.current.scrollTop = top
+        consumeResourceJump(scrollToResource.token)
+        return
+      }
+      top += itemHeight(item)
+    }
+  }, [scrollToResource, items, scrollRef, consumeResourceJump])
   const personScheduleDrawer = usePersonScheduleDrawer({
     data: preferences.data,
     fallbackRef: scrollRef,
@@ -340,10 +395,10 @@ export function SchedulerGrid() {
             viewport={viewport}
             personScheduleDrawer={personScheduleDrawer}
             drawMode={ui.drawMode}
-            rowCount={virtualization.items.length + 1 + (model.length === 0 ? 1 : 0)}
+            rowCount={items.length + 1 + (model.length === 0 ? 1 : 0)}
             footer={
               <SchedulerGridFooter
-                visibleClosures={virtualization.visibleClosures}
+                visibleClosures={visibleClosures}
                 screenReaderAnnouncement={interactions.screenReaderAnnouncement}
               />
             }
@@ -369,7 +424,11 @@ export function SchedulerGrid() {
               />
             )}
             <SchedulerGridRows
-              {...virtualization}
+              items={items}
+              timelineStart={timelineStart}
+              timelineEnd={timelineEnd}
+              visibleClosures={visibleClosures}
+              trackedGridHeight={trackedGridHeight}
               ui={ui}
               toggleGroup={toggleGroup}
               geom={geom}

@@ -15,7 +15,6 @@ import {
   EMPTY_SCHEDULE_HISTORY,
   refreshHistoryEntryAfterStep,
 } from '@/data/planning/scheduleHistory'
-import type { StoreRules } from '@/store/storeRules'
 import type { StoreState } from '@/store/types'
 
 type PlanningSessionSlice = Pick<
@@ -54,8 +53,6 @@ function publishPlanning(
       companySummaries: [],
       companySummariesComplete: false,
       companySummariesLoadState: 'idle',
-      companySummariesRequestId: state.companySummariesRequestId + 1,
-      companySummariesBootstrap: null,
     }
   }
   // A new context publishes nothing yet: its first canonical read replaces its scoped rows.
@@ -87,7 +84,7 @@ function publishPlanning(
  * suspension, replacement readiness, undo/redo and the one write path every entity uses.
  */
 export function createPlanningSessionSlice(
-  isBlockedByViewer: StoreRules['isBlockedByViewer'],
+  isBlockedByViewer: () => boolean,
   transport: PlanningTransport
 ): StateCreator<StoreState, [], [], PlanningSessionSlice> {
   return (set, get) => {
@@ -133,8 +130,6 @@ export function createPlanningSessionSlice(
         companySummaries: [],
         companySummariesComplete: false,
         companySummariesLoadState: 'idle',
-        companySummariesRequestId: state.companySummariesRequestId + 1,
-        companySummariesBootstrap: null,
         ...(authLost ? { planningAuthLossVersion: state.planningAuthLossVersion + 1 } : {}),
       }))
     }

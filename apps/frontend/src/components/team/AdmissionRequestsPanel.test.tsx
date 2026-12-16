@@ -1,12 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { AdmissionQueueStatus } from '@capacitylens/shared/account/types'
 import { renderWithQueryClient as render } from '@/test/renderWithQueryClient'
-import { teamAccessApi } from '@/account/teamAccessApi'
-import type { AdmissionRequest } from '@/account/teamAccessApi'
+import type { AdmissionRequest } from '@/account/teamAccessTypes'
 import { AdmissionRequestsPanel } from './AdmissionRequestsPanel'
-
-type ListResult = Awaited<ReturnType<typeof teamAccessApi.listAdmissionRequests>>
 
 const request = (
   userId: string,
@@ -14,17 +11,38 @@ const request = (
   approval: AdmissionQueueStatus = 'pending'
 ): AdmissionRequest => ({ userId, email, requestedAt: null, invitedRole: 'viewer', approval })
 
-const page = (requests: AdmissionRequest[], nextCursor: string | null = null): ListResult => ({
-  kind: 'ok',
-  status: 200,
-  value: { requests, nextCursor },
-})
+const pageResponse = (requests: AdmissionRequest[]) =>
+  Response.json({
+    data: requests.map((row) => ({
+      userId: row.userId,
+      email: row.email,
+      requestedAt: row.requestedAt,
+      invitation: row.invitedRole ? { role: row.invitedRole } : null,
+    })),
+    metadata: { nextCursor: null },
+  })
 
-afterEach(() => vi.restoreAllMocks())
+function requestTarget(input: RequestInfo | URL, init?: RequestInit) {
+  const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
+  return {
+    url,
+    method,
+    status: (url.searchParams.get('status') ?? 'pending') as AdmissionQueueStatus,
+  }
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('AdmissionRequestsPanel', () => {
   it('shows empty state when nobody is waiting for approval', async () => {
-    vi.spyOn(teamAccessApi, 'listAdmissionRequests').mockResolvedValue(page([]))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => pageResponse([]))
+    )
 
     render(<AdmissionRequestsPanel companyId="acme" />)
     expect(await screen.findByText('Nobody is waiting for approval.')).toBeInTheDocument()
@@ -32,15 +50,15 @@ describe('AdmissionRequestsPanel', () => {
 
   it('surfaces a read error and allows retry', async () => {
     let failedOnce = false
-    const spy = vi
-      .spyOn(teamAccessApi, 'listAdmissionRequests')
-      .mockImplementation(async ({ status }) => {
-        if (status === 'pending' && !failedOnce) {
-          failedOnce = true
-          return { kind: 'rejected', status: 503, message: 'Unavailable' }
-        }
-        return status === 'pending' ? page([request('u1', 'diana.prince@example.com')]) : page([])
-      })
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const { status } = requestTarget(input, init)
+      if (status === 'pending' && !failedOnce) {
+        failedOnce = true
+        return Response.json({ errors: [{ message: 'Unavailable' }] }, { status: 503 })
+      }
+      return pageResponse(status === 'pending' ? [request('u1', 'diana.prince@example.com')] : [])
+    })
+    vi.stubGlobal('fetch', fetchMock)
 
     render(<AdmissionRequestsPanel companyId="acme" />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load')
@@ -49,22 +67,38 @@ describe('AdmissionRequestsPanel', () => {
     expect(await screen.findByTestId('admission-request')).toHaveTextContent(
       'diana.prince@example.com'
     )
-    expect(spy).toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalled()
   })
 
   it('lists pending requests and approves a request', async () => {
     const pending = request('u1', 'diana.prince@example.com')
-    vi.spyOn(teamAccessApi, 'listAdmissionRequests').mockImplementation(async ({ status }) =>
-      status === 'pending' ? page([pending]) : page([])
+    const decisions: { path: string; body: unknown }[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { url, method, status } = requestTarget(input, init)
+        if (method === 'POST') {
+          const rawBody =
+            typeof init?.body === 'string'
+              ? init.body
+              : input instanceof Request
+                ? await input.clone().text()
+                : '{}'
+          decisions.push({ path: url.pathname, body: JSON.parse(rawBody) })
+          return new Response(null, { status: 204 })
+        }
+        return pageResponse(status === 'pending' ? [pending] : [])
+      })
     )
-    const decide = vi
-      .spyOn(teamAccessApi, 'decideAdmission')
-      .mockResolvedValue({ kind: 'ok', status: 204, value: true })
 
     render(<AdmissionRequestsPanel companyId="acme" />)
     expect(await screen.findByTestId('admission-request')).toHaveTextContent(pending.email)
     fireEvent.click(screen.getByTestId('admission-approve'))
 
-    expect(decide).toHaveBeenCalledWith(expect.any(Function), 'u1', 'approve')
+    await waitFor(() =>
+      expect(decisions).toEqual([
+        { path: '/api/v1/admission/requests/u1/decisions', body: { decision: 'approve' } },
+      ])
+    )
   })
 })

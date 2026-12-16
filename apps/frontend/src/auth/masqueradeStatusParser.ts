@@ -1,7 +1,6 @@
 import type { Route } from '@capacitylens/backend/registry'
-import { isRole } from '@capacitylens/shared/account/types'
+import { isIsoInstant, isRole } from '@capacitylens/shared/account/types'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
-import { isTimestamp } from '@/account/accessResult'
 import { extractApiErrorMessage } from '@/lib/readApiError'
 import { parseAccessGrant } from './accessGrant'
 
@@ -43,8 +42,8 @@ export function isMasqueradeState<T>(
     state.targetUserId.length > 0 &&
     typeof state.targetName === 'string' &&
     isRole(state.effectiveRole) &&
-    isTimestamp(state.startedAt) &&
-    isTimestamp(state.expiresAt) &&
+    isIsoInstant(state.startedAt) &&
+    isIsoInstant(state.expiresAt) &&
     typeof state.token === 'string' &&
     state.token.length > 0 &&
     parseAccessGrant(state) !== null

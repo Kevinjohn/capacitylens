@@ -9,11 +9,19 @@ import { hasDuplicateIdentity } from '@/lib/hasDuplicateIdentity'
 import { m } from '@/i18n'
 import { useAuth } from './authContext'
 
-// The company directory is loaded before a company is selected because the active company set
-// cannot enumerate other memberships.
+/** How long the boot read's company entry stands in for a `/api/v1/companies` read. */
+export const BOOTSTRAP_DIRECTORY_FRESH_MS = 5_000
 
-// Validate directory entries before publication. Unknown roles and malformed grants remain
-// selectable but fail closed without claiming an authoritative Viewer membership.
+interface BootstrapDirectoryHandoff {
+  userId: string
+  list: CompanySummary[]
+  membershipRevision: number
+  publishedAt: number
+}
+
+let latestRefreshId = 0
+let bootstrapHandoff: BootstrapDirectoryHandoff | null = null
+
 function parseCompanySummary(entry: unknown): CompanySummary | null {
   if (!isRecord(entry)) return null
   if (typeof entry.id !== 'string' || entry.id.length === 0) return null
@@ -28,11 +36,11 @@ function parseCompanySummary(entry: unknown): CompanySummary | null {
   return { id: entry.id, name: entry.name, role: entry.role, grant }
 }
 
-type CompanySummaryParseOutcome =
+type ParseOutcome =
   | { kind: 'accepted'; valid: CompanySummary[]; complete: boolean; droppedCount: number }
   | { kind: 'rejected'; droppedCount: number }
 
-function parseCompanySummaryList(body: unknown): CompanySummaryParseOutcome {
+function parseCompanySummaryList(body: unknown): ParseOutcome {
   if (!Array.isArray(body)) {
     console.warn(
       'fetchCompanySummaries: the company directory returned a non-array body; reporting null (callers keep their existing list)'
@@ -41,7 +49,7 @@ function parseCompanySummaryList(body: unknown): CompanySummaryParseOutcome {
   }
   const valid = body
     .map(parseCompanySummary)
-    .filter((state): state is CompanySummary => state !== null)
+    .filter((entry): entry is CompanySummary => entry !== null)
   const droppedCount = body.length - valid.length
   if (droppedCount > 0) {
     console.warn(
@@ -63,44 +71,18 @@ function parseCompanySummaryList(body: unknown): CompanySummaryParseOutcome {
   }
 }
 
-type ReportCompanySummaryCompletenessOptions = {
-  complete: boolean
-  onCompleteness: ((complete: boolean) => void) | undefined
-}
-
-function reportCompanySummaryCompleteness(options: ReportCompanySummaryCompletenessOptions): void {
-  const { complete, onCompleteness } = options
-  onCompleteness?.(complete)
-}
-
-function reportCompanySummaryParse(
-  outcome: CompanySummaryParseOutcome,
-  isCurrent: () => boolean
-): void {
-  if (outcome.droppedCount > 0 && isCurrent()) {
-    useStore.getState().setNotice(m.company_directory_incomplete(), 'warning')
-  }
-}
-
-function reportCompanySummaryFailure(error: unknown): null {
-  console.warn(
-    'fetchCompanySummaries: /api/v1/companies read failed; reporting null (callers keep their existing list)',
-    error
-  )
-  return null
-}
-
-/** Reads the validated company directory. Null means the read failed; only a genuine empty array means no companies. Mixed responses retain valid rows and log rejected entries. */
+/** Reads the validated company directory. Null means the read failed; only a genuine empty array means no companies. */
 export async function fetchCompanySummaries(requestOptions?: {
   signal?: AbortSignal
   isCurrent?: () => boolean
-  /** Reports whether the returned live list is complete enough to prove membership absence. */
   onCompleteness?: (complete: boolean) => void
 }): Promise<CompanySummary[] | null> {
   const isCurrent = requestOptions?.isCurrent ?? (() => true)
   try {
-    const signal = requestOptions?.signal
-    const result = await requestApi('api.companies.index', signal ? { signal } : {})
+    const result = await requestApi(
+      'api.companies.index',
+      requestOptions?.signal ? { signal: requestOptions.signal } : {}
+    )
     if (!result.ok) {
       if (
         result.failure.status === 403 &&
@@ -113,80 +95,77 @@ export async function fetchCompanySummaries(requestOptions?: {
         return null
       }
       if (result.failure.status === 409 && isCurrent()) {
+        bootstrapHandoff = null
         useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
         useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
       }
       return null
     }
     const parsed = parseCompanySummaryList(result.data.data)
-    reportCompanySummaryParse(parsed, isCurrent)
+    if (parsed.droppedCount > 0 && isCurrent()) {
+      useStore.getState().setNotice(m.company_directory_incomplete(), 'warning')
+    }
     if (parsed.kind === 'rejected') return null
-    reportCompanySummaryCompleteness({
-      complete: parsed.complete,
-      onCompleteness: requestOptions?.onCompleteness,
-    })
+    requestOptions?.onCompleteness?.(parsed.complete)
     return parsed.valid
-  } catch (e) {
-    // A failed directory read preserves existing data; warn for diagnosis and return null rather than presenting a false empty directory.
-    return reportCompanySummaryFailure(e)
+  } catch (error) {
+    console.warn(
+      'fetchCompanySummaries: /api/v1/companies read failed; reporting null (callers keep their existing list)',
+      error
+    )
+    return null
   }
 }
 
-/**
- * Fetch and publish the company directory through the store's shared request sequence. Every
- * caller uses this boundary: a newer read or membership mutation makes an older response ineligible
- * to replace the company directory. The fetched list is also returned to reconcile active-company
- * selection; only publication to the shared store is sequenced.
- */
+/** Refreshes the company directory from `/api/v1/companies` and updates the store. */
 export async function refreshCompanySummaries(requestOptions?: {
   signal?: AbortSignal
   isCurrent?: () => boolean
   preserveActiveCompanyIfMissing?: boolean
 }): Promise<CompanySummary[] | null> {
   const callerIsCurrent = requestOptions?.isCurrent ?? (() => true)
-  const requestId = useStore.getState().beginCompanySummariesRequest()
-  const requestIsCurrent = () =>
-    callerIsCurrent() && useStore.getState().companySummariesRequestId === requestId
+  const refreshId = ++latestRefreshId
+  bootstrapHandoff = null
+  const listBefore = useStore.getState().companySummaries
+  useStore.setState({ companySummariesLoadState: 'loading' })
+  const isCurrent = () =>
+    callerIsCurrent() &&
+    refreshId === latestRefreshId &&
+    useStore.getState().companySummaries === listBefore
+
   const completeness = { value: false }
   const list = await fetchCompanySummaries({
     ...requestOptions,
-    isCurrent: requestIsCurrent,
+    isCurrent,
     onCompleteness: (value) => {
       completeness.value = value
     },
   })
-  if (!callerIsCurrent()) {
-    useStore.getState().finishCompanySummariesRequest(requestId, 'idle')
+  if (!isCurrent()) {
+    if (refreshId === latestRefreshId && useStore.getState().companySummaries === listBefore) {
+      useStore.setState({ companySummariesLoadState: 'idle' })
+    }
     return list
   }
   if (list === null) {
-    useStore.getState().finishCompanySummariesRequest(requestId, 'failed')
+    useStore.setState({ companySummariesLoadState: 'failed', companySummariesComplete: false })
     return null
   }
-  const published = useStore
-    .getState()
-    .setCompanySummaries({ list, requestId, complete: completeness.value })
+  useStore.getState().setCompanySummaries({ list, complete: completeness.value })
   const activeCompanyId = useStore.getState().activeCompanyId
   if (
-    published &&
     completeness.value &&
     requestOptions?.preserveActiveCompanyIfMissing !== true &&
     activeCompanyId !== null &&
     !list.some((company) => company.id === activeCompanyId)
   ) {
-    // Internal membership repair: the authoritative directory proved this company is no longer
-    // accessible, so close it synchronously before publishing the explanatory notice.
     useStore.getState().setActiveCompany(null)
     useStore.getState().setNotice(m.notice_company_access_removed(), 'warning')
   }
   return list
 }
 
-/** How long the boot read's directory stands in for a directory read. The shell and the
- * permission projection mount well within it after a cold boot; any later mount reads again. */
-export const BOOTSTRAP_DIRECTORY_FRESH_MS = 5_000
-
-/** Publishes the company directory received from /api/v1/bootstrap into the shared store. */
+/** Publishes the company directory received from `/api/v1/bootstrap` into the shared store. */
 export function publishBootstrapCompanySummaries(
   companies: unknown,
   userId: string,
@@ -194,44 +173,39 @@ export function publishBootstrapCompanySummaries(
 ): void {
   if (!isCurrent() || !isRecord(companies)) return
   if (companies.ambiguous === true) {
-    useStore.getState().setCompanySummaries({
-      list: [],
-      complete: false,
-      ambiguous: true,
-      bootstrapUserId: userId,
-    })
+    bootstrapHandoff = null
+    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
     useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
     return
   }
   const parsed = parseCompanySummaryList(companies.items)
-  reportCompanySummaryParse(parsed, isCurrent)
+  if (parsed.droppedCount > 0 && isCurrent()) {
+    useStore.getState().setNotice(m.company_directory_incomplete(), 'warning')
+  }
   if (parsed.kind === 'rejected' || !isCurrent()) return
-  useStore.getState().setCompanySummaries({
-    list: parsed.valid,
-    complete: parsed.complete,
-    bootstrapUserId: userId,
-  })
+  useStore.getState().setCompanySummaries({ list: parsed.valid, complete: parsed.complete })
+  bootstrapHandoff = {
+    userId,
+    list: useStore.getState().companySummaries,
+    membershipRevision: useStore.getState().membershipRevision,
+    publishedAt: Date.now(),
+  }
 }
 
-/**
- * The directory the boot read published for `userId`, while nothing has replaced it, the
- * membership revision is unchanged and it is younger than {@link BOOTSTRAP_DIRECTORY_FRESH_MS};
- * otherwise null, and the caller reads `/api/v1/companies`.
- */
+/** Returns the directory from `/api/v1/bootstrap` while it is still fresh and unchanged; otherwise null. */
 export function readFreshBootstrapDirectory(userId: string | null): CompanySummary[] | null {
   const state = useStore.getState()
-  const handoff = state.companySummariesBootstrap
-  if (handoff === null || userId === null || handoff.userId !== userId) return null
-  if (handoff.requestId !== state.companySummariesRequestId) return null
-  if (handoff.membershipRevision !== state.membershipRevision) return null
-  if (Date.now() - handoff.publishedAt >= BOOTSTRAP_DIRECTORY_FRESH_MS) return null
+  if (bootstrapHandoff === null || userId === null || bootstrapHandoff.userId !== userId) {
+    return null
+  }
+  if (bootstrapHandoff.list !== state.companySummaries) return null
+  if (bootstrapHandoff.membershipRevision !== state.membershipRevision) return null
+  if (Date.now() - bootstrapHandoff.publishedAt >= BOOTSTRAP_DIRECTORY_FRESH_MS) return null
   return state.companySummaries
 }
 
-/** Keeps the company directory current in the store, its one home, through one directory query.
- * Active-company reads belong to PermissionProvider; failed reads preserve the previous list. */
+/** Keeps the single-company directory current in the store when no company is active yet. */
 export function useCompanySummaries(): void {
-  // Re-read on the active company so a sign-in or membership change re-pulls the list.
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   const membershipRevision = useStore((state) => state.membershipRevision)
@@ -240,10 +214,7 @@ export function useCompanySummaries(): void {
   )
   const { user } = useAuth()
   const userId = user?.id ?? null
-  // The query runs the read and publishes to the store; it caches only whether the list was read,
-  // never a second copy, because rules, the masquerade model and PermissionProvider read and write
-  // the store list synchronously. A changed key or unmount cancels the read; nothing else starts one.
-  // Right after a cold boot the list /api/v1/bootstrap published counts as this read.
+
   useQuery(
     scopedRouteQuery(
       api.api.companies.index.queryOptions(),

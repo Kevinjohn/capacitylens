@@ -1,44 +1,40 @@
 import { getMasqueradeToken } from '@/api/masqueradeToken'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SetStateAction } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '@/api/queryClient'
 import { m } from '@/i18n'
+import { ROLES } from '@capacitylens/shared/account/types'
 import type { Role } from '@capacitylens/shared/domain/access'
-import type { TeamInvitation, TeamMember as Member } from '@/account/teamAccessApi'
+import type { TeamInvitation, TeamMember as Member } from '@/account/teamAccessTypes'
 import { useAuth } from '@/auth/authContext'
 import { useAccessGrant } from '@/auth/permissionContext'
 import { useDeadlineClock } from '@/hooks/useDeadlineClock'
 import { useExclusiveOperation } from '@/hooks/useExclusiveOperation'
 import { useFieldError } from '@/hooks/useFieldError'
+import { resolveRoleLabel } from '@/lib/accessCopy'
+import { resolveErrorMessage } from '@/lib/errorMessage'
 import { useStore } from '@/store/useStore'
-import type { StoreState } from '@/store/types'
 import { useTeamDirectory } from './useTeamDirectory'
 import { useMemberInvites } from './useMemberInvites'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
-import { createMemberAccessReconciliation } from './createMemberAccessReconciliation'
 import { createMemberMutations } from './createMemberMutations'
-import type { MemberMutationDependencies } from './createMemberMutations'
 import { startMasquerade } from '@/auth/companyTransition'
 import { STATUS_FOR_ACTION } from './memberConfirmationCopy'
 import type { MemberConfirmation, MemberConfirmationAction } from './memberConfirmationCopy'
-import { buildMemberDirectoryPresentation } from './buildMemberDirectoryPresentation'
 import { useResourceListModel } from '@/components/resources/useResourceListModel'
 import { useMemberList } from './useMemberList'
 import { useInvitationList } from './useInvitationList'
 
 const NO_INVITES: readonly TeamInvitation[] = Object.freeze([])
+const ASSIGNABLE_ROLES: readonly Role[] = ROLES.filter((role) => role !== 'owner')
 
 function selectAuthorizedDirectory(directory: ReturnType<typeof useTeamDirectory>['directory']) {
-  switch (directory.kind) {
-    case 'ready':
-      return directory.snapshot
-    case 'error':
-      return directory.content.kind === 'authorized' ? directory.content.snapshot : null
-    case 'hidden':
-    case 'loading':
-      return null
+  if (directory.kind === 'ready') return directory.snapshot
+  if (directory.kind === 'error' && directory.content.kind === 'authorized') {
+    return directory.content.snapshot
   }
+  return null
 }
 
 function pickNextInviteDeadline(invites: readonly TeamInvitation[], clock: number): number | null {
@@ -96,19 +92,170 @@ function useMemberViewState(
   }
 }
 
-function createConfirmationActions(
-  activeCompanyId: string | null,
-  state: ReturnType<typeof useMemberViewState>,
-  actions: ReturnType<typeof createMemberMutations>
-) {
-  const chooseMemberAction = (action: MemberConfirmationAction, member: Member) => {
-    state.setOpenMenuFor(null)
-    state.setMemberConfirmation({ kind: action, member })
+function useIsMounted() {
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  return useCallback(() => mounted.current, [])
+}
+
+/** Coordinates member reads, invitations, and access mutations for the active company. */
+export function useMembersOrchestration(activeCompanyId: string | null) {
+  const { user } = useAuth()
+  const setNotice = useStore((state) => state.setNotice)
+  const { error, errorField, errorId, fail, clear } = useFieldError()
+  const enabled = user !== null
+  const actionContext = getMasqueradeToken()
+  const isMounted = useIsMounted()
+  const directoryState = useTeamDirectory({
+    enabled,
+    activeCompanyId,
+    fail,
+    clear,
+    error,
+  })
+  const memberOperation = useExclusiveOperation()
+  const authorizedDirectory = selectAuthorizedDirectory(directoryState.directory)
+  const viewerRole = authorizedDirectory?.viewerRole
+
+  const memberLists = {
+    active: useMemberList('active', { companyId: activeCompanyId, enabled }),
+    suspended: useMemberList('suspended', { companyId: activeCompanyId, enabled }),
   }
-  const confirmMemberAction = () => {
-    if (!state.memberConfirmation) return
-    const pending = state.memberConfirmation
-    state.setMemberConfirmation(null)
+  const { permissions } = useAccessGrant()
+  const invitationList = useInvitationList({
+    companyId: activeCompanyId,
+    enabled: enabled && permissions.includes('invitations:manage'),
+  })
+  const renderedAt = useDeadlineClock({
+    pickNextDeadline: (clock) =>
+      pickNextInviteDeadline(invitationList.data?.invitations ?? NO_INVITES, clock),
+    readNow: Date.now,
+  })
+
+  const viewState = useMemberViewState(directoryState.directory.kind)
+  const {
+    resetInviteDraft,
+    createActions: createInviteActions,
+    ...inviteState
+  } = useMemberInvites(viewState.closeInviteDialog)
+  useEffect(() => {
+    resetInviteDraft()
+  }, [activeCompanyId, resetInviteDraft])
+  useEffect(() => {
+    const unauthorized =
+      directoryState.directory.kind === 'hidden' ||
+      (directoryState.directory.kind === 'error' &&
+        directoryState.directory.content.kind === 'unavailable')
+    if (unauthorized) resetInviteDraft()
+  }, [directoryState.directory, resetInviteDraft])
+
+  const resourceListModel = useResourceListModel()
+  const resourceOrder = new Map(
+    resourceListModel.people.map((resource, index) => [resource.id, index])
+  )
+  const resourceCandidates = [...(authorizedDirectory?.resourceCandidates ?? [])].sort(
+    (left, right) =>
+      (resourceOrder.get(left.resourceId) ?? Number.POSITIVE_INFINITY) -
+      (resourceOrder.get(right.resourceId) ?? Number.POSITIVE_INFINITY)
+  )
+
+  const requestCompanyId = (): string => {
+    if (!activeCompanyId) throw new Error(m.settings_members_err_no_active_company())
+    return activeCompanyId
+  }
+  const isActiveCompany = useCallback(
+    (companyId: string): boolean =>
+      isMounted() &&
+      useStore.getState().activeCompanyId === companyId &&
+      getMasqueradeToken() === actionContext,
+    [actionContext, isMounted]
+  )
+  const withMemberAction = (body: (companyId: string) => Promise<void>): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      const companyId = requestCompanyId()
+      if (memberOperation.locked()) {
+        resolve()
+        return
+      }
+      memberOperation.run(async () => {
+        await body(companyId)
+        resolve()
+      }, reject)
+    })
+
+  const reconcileUnknownMutation = async (
+    message: string,
+    field: string | null = null
+  ): Promise<void> => {
+    const companyId = requestCompanyId()
+    if (!isActiveCompany(companyId)) return
+    try {
+      const read = await directoryState.reconcileDirectory()
+      if (!isActiveCompany(companyId)) return
+      if (!read) {
+        fail(
+          field,
+          m.settings_members_reconcile_reload_failed({
+            message,
+            error: m.settings_members_err_authoritative_reload(),
+          })
+        )
+        return
+      }
+      setNotice(m.settings_members_reconcile_directory({ message }), 'warning')
+    } catch (cause) {
+      if (!isActiveCompany(companyId)) return
+      fail(
+        field,
+        m.settings_members_reconcile_reload_failed({
+          message,
+          error: resolveErrorMessage(cause),
+        })
+      )
+    }
+  }
+
+  const sessionRevocation = useMutation(api.api.memberSessions.destroy.mutationOptions())
+  const roleChange = useMutation(api.api.members.update.mutationOptions())
+  const statusChange = useMutation(api.api.memberStatus.update.mutationOptions())
+  const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
+
+  const actions = createMemberMutations({
+    isActiveCompany,
+    withMemberAction,
+    fail,
+    setNotice,
+    reconcileUnknownMutation,
+    reload: () => void directoryState.reload(),
+    revokeMemberSessions: sessionRevocation.mutateAsync,
+    changeMemberRole: roleChange.mutateAsync,
+    changeMemberStatus: statusChange.mutateAsync,
+    decideAdmission: admissionDecision.mutateAsync,
+  })
+  const inviteActions = createInviteActions({
+    requestCompanyId,
+    isActiveCompany,
+    withMemberAction,
+    fail,
+    clear,
+    setNotice,
+    reloadInvites: invitationList.reload,
+    reconcileUnknownMutation,
+  })
+
+  const chooseMemberAction = (action: MemberConfirmationAction, member: Member) => {
+    viewState.setOpenMenuFor(null)
+    viewState.setMemberConfirmation({ kind: action, member })
+  }
+  const confirmedMemberAction = () => {
+    const pending = viewState.memberConfirmation
+    if (!pending) return
+    viewState.setMemberConfirmation(null)
     switch (pending.kind) {
       case 'masquerade':
         if (activeCompanyId) void startMasquerade(activeCompanyId, pending.member.userId)
@@ -122,192 +269,12 @@ function createConfirmationActions(
         return
     }
   }
-  return { chooseMemberAction, confirmMemberAction }
-}
 
-interface MemberDirectoryStateInput {
-  activeCompanyId: string | null
-  enabled: boolean
-  fail: ReturnType<typeof useFieldError>['fail']
-  clear: ReturnType<typeof useFieldError>['clear']
-  error: ReturnType<typeof useFieldError>['error']
-  setNotice: StoreState['setNotice']
-}
-
-function useMemberDirectoryState(input: MemberDirectoryStateInput) {
-  const mounted = useRef(true)
-  useLayoutEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  const actionContext = getMasqueradeToken()
-  const directoryState = useTeamDirectory({
-    enabled: input.enabled,
-    activeCompanyId: input.activeCompanyId,
-    fail: input.fail,
-    clear: input.clear,
-    error: input.error,
-  })
-  // One member or invitation action runs at a time; its busy flag drives the busy announcement.
-  const memberOperation = useExclusiveOperation()
-  const authorizedDirectory = selectAuthorizedDirectory(directoryState.directory)
-  const viewerRole = authorizedDirectory?.viewerRole
-  const resourceCandidates = authorizedDirectory?.resourceCandidates ?? []
-  const requestCompanyId = (): string => {
-    if (!input.activeCompanyId) throw new Error(m.settings_members_err_no_active_company())
-    return input.activeCompanyId
-  }
-  const isActiveCompany = (companyId: string): boolean =>
-    mounted.current &&
-    useStore.getState().activeCompanyId === companyId &&
-    getMasqueradeToken() === actionContext
-  const withMemberAction = (body: (companyId: string) => Promise<void>): Promise<void> =>
-    new Promise<void>((resolve, reject) => {
-      const companyId = requestCompanyId()
-      if (memberOperation.locked()) {
-        resolve()
-        return
-      }
-      memberOperation.run(async () => {
-        await body(companyId)
-        resolve()
-      }, reject)
-    })
-  return {
-    ...directoryState,
-    busy: memberOperation.busy,
-    viewerRole,
-    resourceCandidates,
-    actionDependencies: {
-      requestCompanyId,
-      isActiveCompany,
-      withMemberAction,
-      fail: input.fail,
-      setNotice: input.setNotice,
-    },
-  }
-}
-
-interface MemberMutationStateInput {
-  activeCompanyId: string | null
-  clear: ReturnType<typeof useFieldError>['clear']
-  viewState: ReturnType<typeof useMemberViewState>
-  createInviteActions: ReturnType<typeof useMemberInvites>['createActions']
-  reloadInvites: () => Promise<void>
-  directoryState: ReturnType<typeof useMemberDirectoryState>
-  memberWrites: Pick<
-    MemberMutationDependencies,
-    'revokeMemberSessions' | 'changeMemberRole' | 'changeMemberStatus' | 'decideAdmission'
-  >
-}
-
-function createMemberMutationState(input: MemberMutationStateInput) {
-  const reconciliation = createMemberAccessReconciliation({
-    ...input.directoryState.actionDependencies,
-    reconcileDirectory: input.directoryState.reconcileDirectory,
-  })
-  const actions = createMemberMutations({
-    ...input.directoryState.actionDependencies,
-    ...reconciliation,
-    reload: input.directoryState.reload,
-    ...input.memberWrites,
-  })
-  const inviteActions = input.createInviteActions({
-    clear: input.clear,
-    ...input.directoryState.actionDependencies,
-    reloadInvites: input.reloadInvites,
-    reconcileUnknownMutation: reconciliation.reconcileUnknownMutation,
-  })
-  return {
-    actions,
-    inviteActions,
-    confirmationActions: createConfirmationActions(input.activeCompanyId, input.viewState, actions),
-  }
-}
-
-/** Coordinates member reads, invitations, and access mutations for the active company. */
-export function useMembersOrchestration(activeCompanyId: string | null) {
-  const { user } = useAuth()
-  const setNotice = useStore((state) => state.setNotice)
-  const { error, errorField, errorId, fail, clear } = useFieldError()
-  const enabled = user !== null
-  const directoryState = useMemberDirectoryState({
-    activeCompanyId,
-    enabled,
-    fail,
-    clear,
-    error,
-    setNotice,
-  })
-  const memberLists = {
-    active: useMemberList('active', {
-      companyId: activeCompanyId,
-      enabled,
-    }),
-    suspended: useMemberList('suspended', {
-      companyId: activeCompanyId,
-      enabled,
-    }),
-  }
-  const { permissions } = useAccessGrant()
-  const invitationList = useInvitationList({
-    companyId: activeCompanyId,
-    enabled: enabled && permissions.includes('invitations:manage'),
-  })
-  // Expiry flips only the invitations shown now, so the clock follows that page.
-  const renderedAt = useDeadlineClock({
-    pickNextDeadline: (clock) =>
-      pickNextInviteDeadline(invitationList.data?.invitations ?? NO_INVITES, clock),
-    readNow: Date.now,
-  })
-  const viewState = useMemberViewState(directoryState.directory.kind)
-  const memberInvites = useMemberInvites(viewState.closeInviteDialog)
-  const { resetInviteDraft, createActions: createInviteActions, ...inviteState } = memberInvites
-  useEffect(() => {
-    resetInviteDraft()
-  }, [activeCompanyId, resetInviteDraft])
-  useEffect(() => {
-    const unauthorized =
-      directoryState.directory.kind === 'hidden' ||
-      (directoryState.directory.kind === 'error' &&
-        directoryState.directory.content.kind === 'unavailable')
-    if (unauthorized) resetInviteDraft()
-  }, [directoryState.directory, resetInviteDraft])
-  // Candidate eligibility comes from the server; local Resources state affects only presentation order. Never intersect the candidate set with a potentially stale local roster.
-  const resourceListModel = useResourceListModel()
-  const resourceOrder = new Map(
-    resourceListModel.people.map((resource, index) => [resource.id, index])
-  )
-  const resourceCandidates = [...directoryState.resourceCandidates].sort(
-    (left, right) =>
-      (resourceOrder.get(left.resourceId) ?? Number.POSITIVE_INFINITY) -
-      (resourceOrder.get(right.resourceId) ?? Number.POSITIVE_INFINITY)
-  )
-  const sessionRevocation = useMutation(api.api.memberSessions.destroy.mutationOptions())
-  const roleChange = useMutation(api.api.members.update.mutationOptions())
-  const statusChange = useMutation(api.api.memberStatus.update.mutationOptions())
-  const admissionDecision = useMutation(api.api.admissionDecisions.store.mutationOptions())
-  const mutationState = createMemberMutationState({
-    activeCompanyId,
-    clear,
-    viewState,
-    createInviteActions,
-    reloadInvites: invitationList.reload,
-    directoryState,
-    memberWrites: {
-      revokeMemberSessions: sessionRevocation.mutateAsync,
-      changeMemberRole: roleChange.mutateAsync,
-      changeMemberStatus: statusChange.mutateAsync,
-      decideAdmission: admissionDecision.mutateAsync,
-    },
-  })
   const getResourceLinkRequest = useMemberResourceLinkRequests({
     companyId: activeCompanyId,
     reload: directoryState.reload,
-    acceptedReadGeneration: directoryState.acceptedReadGeneration,
   })
+
   return {
     activeCompanyId,
     enabled,
@@ -316,20 +283,22 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     errorField,
     errorId,
     clear,
-    reload: directoryState.reload,
+    reload: () => void directoryState.reload(),
     getResourceLinkRequest,
     memberLists,
     resourceCandidates,
-    ...buildMemberDirectoryPresentation(permissions, directoryState.viewerRole),
-    busy: directoryState.busy,
+    myRole: viewerRole,
+    mayManageInvites: permissions.includes('invitations:manage'),
+    roleOptions: ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) })),
+    busy: memberOperation.busy,
     ...inviteState,
-    ...mutationState.inviteActions,
+    ...inviteActions,
     invitationList,
     renderedAt,
     ...viewState,
-    chooseMemberAction: mutationState.confirmationActions.chooseMemberAction,
-    confirmedMemberAction: mutationState.confirmationActions.confirmMemberAction,
-    changeRole: mutationState.actions.changeRole,
-    approveAccess: mutationState.actions.approveAccess,
+    chooseMemberAction,
+    confirmedMemberAction,
+    changeRole: actions.changeRole,
+    approveAccess: actions.approveAccess,
   }
 }
