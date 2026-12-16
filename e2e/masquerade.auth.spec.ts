@@ -1,9 +1,9 @@
-import { expect, test } from './fixtures'
+import { expect, test } from './dbFixtures'
 import type { Page, Request } from '@playwright/test'
 import { AUTH_API, AUTH_PASSWORD, bootstrapOrg, createTestMember, signUpUser } from './authTestKit'
 import { waitForAppLanding } from './browserTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 const STAMP = Date.now()
 const OWNER_EMAIL = `masq-owner-${STAMP}@capacitylens.dev`

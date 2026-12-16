@@ -82,7 +82,7 @@ describe('useTeamDirectory', () => {
     await waitFor(() => expect(result.current.team.directory.kind).toBe('error'))
     expect(result.current.slot.error).not.toBeNull()
 
-    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    const scope = { userId: 'me', companyId: DEFAULT_COMPANY_ID, masqueradeToken: null }
     act(() => {
       void queryClient.invalidateQueries({
         queryKey: teamQueryKey(scope, DEFAULT_COMPANY_ID),

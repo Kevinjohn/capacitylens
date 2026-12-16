@@ -209,8 +209,8 @@ export function useCompanySummaries(): void {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   const membershipRevision = useStore((state) => state.membershipRevision)
-  const masqueradeGeneration = useStore((state) =>
-    state.masquerade.kind === 'inactive' ? 0 : state.masquerade.generation
+  const masqueradeToken = useStore((state) =>
+    state.masquerade.kind === 'active' ? state.masquerade.state.token : null
   )
   const { user } = useAuth()
   const userId = user?.id ?? null
@@ -218,7 +218,7 @@ export function useCompanySummaries(): void {
   useQuery(
     scopedRouteQuery(
       api.api.companies.index.queryOptions(),
-      { userId, companyId: activeCompanyId, masqueradeGeneration },
+      { userId, companyId: activeCompanyId, masqueradeToken },
       async ({ signal }) =>
         readFreshBootstrapDirectory(userId) !== null ||
         (await refreshCompanySummaries({ signal, isCurrent: () => !signal.aborted })) !== null,

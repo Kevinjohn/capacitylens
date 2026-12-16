@@ -1,6 +1,8 @@
-import { expect, test } from './fixtures'
+import { expect, test } from './dbFixtures'
 import { AUTH_PASSWORD, bootstrapOrg, createTestMember, signUpUser } from './authTestKit'
 import { waitForAppLanding } from './browserTestKit'
+
+test.use({ authenticated: false })
 
 const STAMP = Date.now()
 const COMPANY = `Wayne Enterprises ${STAMP}`

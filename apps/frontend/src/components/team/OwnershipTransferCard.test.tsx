@@ -339,7 +339,6 @@ describe('OwnershipTransferCard', () => {
           expiresAt: '2999-09-01T00:15:00.000Z',
           token: 'masquerade-token',
         },
-        generation: 1,
       },
     })
     renderAs()

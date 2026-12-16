@@ -13,16 +13,16 @@ export function QueryCacheLifecycle() {
   const cache = useQueryClient()
   const { user } = useAuth()
   const companyId = useStore((state) => state.activeCompanyId)
-  const masqueradeGeneration = useStore((state) =>
-    state.masquerade.kind === 'inactive' ? 0 : state.masquerade.generation
+  const masqueradeToken = useStore((state) =>
+    state.masquerade.kind === 'active' ? state.masquerade.state.token : null
   )
   const userId = user?.id ?? null
   useEffect(() => {
-    const scope = { userId, companyId, masqueradeGeneration }
+    const scope = { userId, companyId, masqueradeToken }
     const previousScope = previousScopeByCache.get(cache)
     if (previousScope) clearQueryCacheForScopeChange(cache, previousScope, scope)
     previousScopeByCache.set(cache, scope)
-  }, [cache, userId, companyId, masqueradeGeneration])
+  }, [cache, userId, companyId, masqueradeToken])
 
   return null
 }

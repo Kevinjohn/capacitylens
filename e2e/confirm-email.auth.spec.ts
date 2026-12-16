@@ -1,7 +1,7 @@
-import { test, expect } from './fixtures'
+import { test, expect } from './dbFixtures'
 import { AUTH_API as API, readMailedConfirmationLink } from './authTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 // Sign-up chooses no password: the mailed confirmation link opens the page that sets it. The token
 // travels in the fragment, so the browser reads it and the server never sees it in a request line.

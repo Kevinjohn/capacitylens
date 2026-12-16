@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { TEST_TOKEN_HEADER } from './drainProxy'
 import { test as base, expect } from './fixtures'
-import { ensureDbTestAdmin, resetServer } from './serverTestState'
+import { configureTestToken, ensureDbTestAdmin, resetServer } from './serverTestState'
 import { startWorkerServer } from './workerServer'
 import type { WorkerServer } from './workerServer'
 
@@ -11,13 +11,16 @@ const admin = { email: 'admin@admin.admin', password: 'auth-e2e-password-2026' }
 
 type WorkerFixtures = { dbServer: WorkerServer }
 type TestFixtures = {
+  /** Whether the test starts signed in as the seeded company owner; set false for sign-in and multi-role specs. */
+  authenticated: boolean
   /** This test's token, which every request it sends to the worker's API carries. */
   dbReset: string
   dbAuthentication: void
 }
 
-/** Database-backed specs each receive an isolated real API serving the built SPA, and a SQLite file. */
+/** Every browser spec receives an isolated real API serving the built SPA and its own SQLite file. */
 export const test = base.extend<TestFixtures, WorkerFixtures>({
+  authenticated: [true, { option: true }],
   dbServer: [
     // This worker's server is independent of Playwright's browser and request fixtures.
     // eslint-disable-next-line no-empty-pattern
@@ -53,6 +56,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     async ({ browser, dbServer }, use) => {
       await Promise.all(browser.contexts().map((context) => context.close()))
       const token = randomUUID()
+      configureTestToken(token)
       dbServer.proxy.setTestToken(token)
       await dbServer.proxy.waitForDrain(drainTimeoutMs)
       resetServer({ target: dbServer.target })
@@ -68,21 +72,23 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use({ ...extraHTTPHeaders, [TEST_TOKEN_HEADER]: dbReset })
   },
   dbAuthentication: [
-    async ({ dbServer, request, context }, use) => {
-      ensureDbTestAdmin(dbServer.target)
-      const apiSignIn = await request.post(`${dbServer.target.api}/api/v1/auth/session`, {
-        data: admin,
-        headers: { 'sec-fetch-site': 'same-origin' },
-      })
-      expect(apiSignIn.status()).toBe(200)
-      const browserSignIn = await context.request.post(
-        `${dbServer.target.api}/api/v1/auth/session`,
-        {
+    async ({ dbServer, request, context, authenticated }, use) => {
+      if (authenticated) {
+        ensureDbTestAdmin(dbServer.target)
+        const apiSignIn = await request.post(`${dbServer.target.api}/api/v1/auth/session`, {
           data: admin,
           headers: { 'sec-fetch-site': 'same-origin' },
-        }
-      )
-      expect(browserSignIn.status()).toBe(200)
+        })
+        expect(apiSignIn.status()).toBe(200)
+        const browserSignIn = await context.request.post(
+          `${dbServer.target.api}/api/v1/auth/session`,
+          {
+            data: admin,
+            headers: { 'sec-fetch-site': 'same-origin' },
+          }
+        )
+        expect(browserSignIn.status()).toBe(200)
+      }
       await use()
     },
     { auto: true },

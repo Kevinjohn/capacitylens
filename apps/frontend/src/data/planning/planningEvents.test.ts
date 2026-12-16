@@ -123,7 +123,6 @@ describe('subscribePlanningEvents', () => {
     useStore.setState({
       masquerade: {
         kind: 'active',
-        generation: 1,
         state: {
           companyId: activeCompanyId,
           targetUserId: 'member-1',

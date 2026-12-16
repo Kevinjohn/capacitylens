@@ -35,10 +35,10 @@ export function MembersSection({
 }: MemberPanelVisibility) {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const { user } = useAuth()
-  const generation = useStore((state) =>
-    state.masquerade.kind === 'inactive' ? 0 : state.masquerade.generation
+  const masqueradeToken = useStore((state) =>
+    state.masquerade.kind === 'active' ? state.masquerade.state.token : null
   )
-  const scope = JSON.stringify([user?.id ?? null, activeCompanyId, generation])
+  const scope = JSON.stringify([user?.id ?? null, activeCompanyId, masqueradeToken])
   return (
     <CompanyMembersSection
       key={scope}

@@ -196,11 +196,11 @@ export function useTeamDirectory(options: TeamDirectoryOptions) {
   const queryClient = useQueryClient()
   const scope = useQueryScope()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
-  const { userId, masqueradeGeneration } = scope
+  const { userId, masqueradeToken } = scope
 
   const queryScope = useMemo(
-    () => ({ userId, companyId: activeCompanyId, masqueradeGeneration }),
-    [userId, activeCompanyId, masqueradeGeneration]
+    () => ({ userId, companyId: activeCompanyId, masqueradeToken }),
+    [userId, activeCompanyId, masqueradeToken]
   )
   const teamKey = useMemo(
     () => teamQueryKey(queryScope, activeCompanyId),

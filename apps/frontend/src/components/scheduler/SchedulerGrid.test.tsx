@@ -444,7 +444,7 @@ function installSchedulerSnapHooks() {
     delete (HTMLElement.prototype as unknown as { clientWidth?: number }).clientWidth
     delete (HTMLElement.prototype as unknown as { clientHeight?: number }).clientHeight
     // Restore the default so later tests start with week snap enabled.
-    useStore.setState({ weekSnapEnabled: true })
+    localStorage.removeItem('capacitylens/snapToWeekStart')
     useStore.getState().setMinimiseWeekends(true)
     useStore.setState({ draggingAllocationId: null })
   })
@@ -454,7 +454,6 @@ describe('SchedulerGrid week snap', () => {
   installSchedulerSnapHooks()
 
   it('snap on: a mid-week nudge floors back to the week start after the idle (and not before)', () => {
-    useStore.setState({ weekSnapEnabled: true })
     const view = renderGrid()
     const grid = screen.getByTestId('scheduler-grid')
     const { nudge, snapped } = fittedSchedulerGridOffsets()
@@ -476,7 +475,6 @@ describe('SchedulerGrid week snap', () => {
   })
 
   it('re-arms on each scroll: two quick scrolls fire only ONE snap, after the final idle', () => {
-    useStore.setState({ weekSnapEnabled: true })
     const view = renderGrid()
     const grid = screen.getByTestId('scheduler-grid')
     const { nudge, snapped, week } = fittedSchedulerGridOffsets()
@@ -503,7 +501,7 @@ describe('SchedulerGrid week snap', () => {
   })
 
   it('test override off: a nudge is left where it lands (no snap timer armed)', () => {
-    useStore.setState({ weekSnapEnabled: false })
+    localStorage.setItem('capacitylens/snapToWeekStart', 'off')
     const view = renderGrid()
     const grid = screen.getByTestId('scheduler-grid')
     const { nudge } = fittedSchedulerGridOffsets()
@@ -518,14 +516,15 @@ describe('SchedulerGrid week snap', () => {
   })
 
   it('does not arm a horizontal snap for a purely vertical scroll', () => {
-    useStore.setState({ weekSnapEnabled: false })
+    localStorage.setItem('capacitylens/snapToWeekStart', 'off')
     const view = renderGrid()
     const grid = screen.getByTestId('scheduler-grid')
     const { nudge } = fittedSchedulerGridOffsets()
 
     // A vertical-only scroll must not restart horizontal snapping at an existing mid-week offset.
     scrollSchedulerGridTo(nudge)
-    act(() => useStore.setState({ weekSnapEnabled: true }))
+    localStorage.removeItem('capacitylens/snapToWeekStart')
+    view.rerender(<SchedulerGrid />)
     act(() => {
       grid.scrollTop = 400
       grid.dispatchEvent(new Event('scroll'))
@@ -538,7 +537,6 @@ describe('SchedulerGrid week snap', () => {
   })
 
   it('drag-freeze: a snap armed before a drag bails when it fires mid-drag', () => {
-    useStore.setState({ weekSnapEnabled: true })
     const view = renderGrid()
     const grid = screen.getByTestId('scheduler-grid')
     const { nudge } = fittedSchedulerGridOffsets()
@@ -555,7 +553,6 @@ describe('SchedulerGrid week snap', () => {
   })
 
   it('convergence: a scroll that lands exactly on a week start writes nothing back', () => {
-    useStore.setState({ weekSnapEnabled: true })
     const view = renderGrid()
     const grid = screen.getByTestId('scheduler-grid')
     const { week } = fittedSchedulerGridOffsets()
@@ -569,7 +566,6 @@ describe('SchedulerGrid week snap', () => {
   })
 
   it('clears the pending snap timer on unmount (no late write to a detached node)', () => {
-    useStore.setState({ weekSnapEnabled: true })
     const view = renderGrid()
     const grid = screen.getByTestId('scheduler-grid')
     const { nudge } = fittedSchedulerGridOffsets()

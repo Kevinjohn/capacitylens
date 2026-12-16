@@ -99,7 +99,7 @@ export interface StoreEntityActions {
 
 /** Runtime state for the current masquerade session. */
 export type MasqueradeRuntimeState =
-  { kind: 'inactive' } | { kind: 'active'; state: MasqueradeState; generation: number }
+  { kind: 'inactive' } | { kind: 'active'; state: MasqueradeState }
 
 /** A user notice and severity. Info auto-dismisses; warnings and errors remain until
  * dismissed so consequential advisories and failures can be read. Warnings use the
@@ -226,11 +226,6 @@ export interface StoreState extends StoreEntityActions {
   /** Shrink the weekend (Sat/Sun) columns on the schedule to a sliver. Device-global like
    * `theme`, own localStorage key, not in AppData/export, and defaults on. */
   minimiseWeekends: boolean
-  /** After a free horizontal scroll settles, floor the grid's left edge to the current week's
-   * first day. Always true for users; read once from a test-only storage override (see
-   * `readStoredWeekSnapOverride`). The navigation snap (zoom / Prev-Next / date-picker) is
-   * independent of this flag. */
-  weekSnapEnabled: boolean
   /** Monotonic invalidation token for server-owned membership state. Member mutations bump it so
    * the current directory-request owner re-reads the caller's effective role/list without an
    * company switch or page reload. Transient: never persisted or included in undo history. */

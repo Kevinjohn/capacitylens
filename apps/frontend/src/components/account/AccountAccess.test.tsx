@@ -98,7 +98,6 @@ describe('Account access presentation', () => {
     useStore.setState({
       masquerade: {
         kind: 'active',
-        generation: 1,
         state: {
           companyId: 'a-studio',
           targetUserId: 'target-user',

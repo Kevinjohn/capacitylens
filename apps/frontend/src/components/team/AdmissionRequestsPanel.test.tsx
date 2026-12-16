@@ -361,7 +361,7 @@ describe('AdmissionRequestsPanel pages and search', () => {
 })
 
 describe('AdmissionRequestsPanel decisions', () => {
-  const scope = { userId: null, companyId: null, masqueradeGeneration: 0 }
+  const scope = { userId: null, companyId: null, masqueradeToken: null }
   const keys = (invalidate: { mock: { calls: unknown[][] } }) =>
     invalidate.mock.calls.map(([filters]) =>
       JSON.stringify((filters as { queryKey?: unknown }).queryKey)

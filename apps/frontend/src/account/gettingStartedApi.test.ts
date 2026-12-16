@@ -16,8 +16,6 @@ vi.mock('@/api/fetchApi', () => ({
 
 import { gettingStartedApi } from './gettingStartedApi'
 
-const steps = { person: true, client: true, project: false, activity: false, scheduled: false }
-
 describe('getting-started account api', () => {
   beforeEach(() => {
     fetchApi
@@ -26,25 +24,11 @@ describe('getting-started account api', () => {
     requests.clear()
   })
 
-  it('reads and dismisses the encoded company URL', async () => {
-    const controller = new AbortController()
-    fetchApi.mockResolvedValueOnce(Response.json({ data: { dismissed: false, steps } }))
-    await expect(gettingStartedApi.read('company / one', controller.signal)).resolves.toEqual({
-      dismissed: false,
-      steps,
-    })
+  it('dismisses getting started and product orientation at the encoded company URL', async () => {
     await gettingStartedApi.dismiss('company / one')
-    const [read, dismiss] = await requests.read()
+    await gettingStartedApi.dismissOrientation('company / one')
+    const [dismiss, dismissOrientation] = await requests.read()
     expect(fetchApi).toHaveBeenCalledTimes(2)
-    expect(read).toMatchObject({
-      path: '/api/v1/companies/company%20%2F%20one/getting-started',
-      method: 'GET',
-      credentials: 'include',
-      body: null,
-    })
-    expect(read?.signal.aborted).toBe(false)
-    controller.abort()
-    expect(read?.signal.aborted).toBe(true)
     expect(dismiss).toMatchObject({
       path: '/api/v1/companies/company%20%2F%20one/getting-started',
       method: 'PUT',
@@ -52,20 +36,19 @@ describe('getting-started account api', () => {
       body: JSON.stringify({ dismissed: true }),
     })
     expect(dismiss?.headers.get('content-type')).toBe('application/json')
+    expect(dismissOrientation).toMatchObject({
+      path: '/api/v1/companies/company%20%2F%20one/orientation',
+      method: 'PUT',
+      credentials: 'include',
+      body: JSON.stringify({ dismissed: true }),
+    })
+    expect(dismissOrientation?.headers.get('content-type')).toBe('application/json')
   })
 
-  it('throws for a refused read, an off-spec body or a refused dismissal', async () => {
-    fetchApi.mockResolvedValueOnce(new Response(null, { status: 503 }))
-    await expect(gettingStartedApi.read('c-1')).rejects.toThrow('(503)')
-    fetchApi.mockResolvedValueOnce(Response.json({ data: { dismissed: 'yes', steps } }))
-    await expect(gettingStartedApi.read('c-1')).rejects.toThrow('invalid')
-    fetchApi.mockResolvedValueOnce(Response.json({ data: { dismissed: false } }))
-    await expect(gettingStartedApi.read('c-1')).rejects.toThrow('invalid')
-    fetchApi.mockResolvedValueOnce(
-      Response.json({ data: { dismissed: false, steps: { ...steps, scheduled: 'yes' } } })
-    )
-    await expect(gettingStartedApi.read('c-1')).rejects.toThrow('invalid')
+  it('throws for a refused dismissal', async () => {
     fetchApi.mockResolvedValueOnce(new Response(null, { status: 403 }))
     await expect(gettingStartedApi.dismiss('c-1')).rejects.toThrow('(403)')
+    fetchApi.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    await expect(gettingStartedApi.dismissOrientation('c-1')).rejects.toThrow('(503)')
   })
 })

@@ -182,8 +182,6 @@ export function useSchedulerGridPreferences() {
   const utilisationPreferences = useStore((state) => state.utilisationPrefs)
 
   const minimiseWeekends = useStore((state) => state.minimiseWeekends)
-  // Free-scroll snapping is normally enabled and has only a test override. Programmatic navigation anchors independently.
-  const weekSnapEnabled = useStore((state) => state.weekSnapEnabled)
   return {
     data,
     companyPrefs: companyPreferences,
@@ -191,7 +189,6 @@ export function useSchedulerGridPreferences() {
     ui,
     utilisationPrefs: utilisationPreferences,
     minimiseWeekends,
-    weekSnapEnabled,
   }
 }
 

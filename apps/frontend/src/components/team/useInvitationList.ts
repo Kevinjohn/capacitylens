@@ -54,7 +54,7 @@ export function useInvitationList({
   enabled: boolean
 }) {
   const scope = useQueryScope()
-  const { userId, masqueradeGeneration } = scope
+  const { userId, masqueradeToken } = scope
   const queryClient = useQueryClient()
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')
   const [query, setQuery] = useState<InvitationListQuery>({ page: 1, search: '' })
@@ -79,8 +79,8 @@ export function useInvitationList({
       : null
   if (servedPage !== null && servedPage !== query.page) setQuery({ ...query, page: servedPage })
   const listsKey = useMemo(
-    () => invitationListsQueryKey({ userId, companyId: scope.companyId, masqueradeGeneration }),
-    [userId, scope.companyId, masqueradeGeneration]
+    () => invitationListsQueryKey({ userId, companyId: scope.companyId, masqueradeToken }),
+    [userId, scope.companyId, masqueradeToken]
   )
   const reload = useCallback(
     () => queryClient.invalidateQueries({ queryKey: listsKey }),

@@ -6,7 +6,7 @@ import { AuthContext } from '@/auth/authContext'
 import { DiagnosticsView } from './DiagnosticsView'
 
 const fetchMock = vi.hoisted(() => ({ fetch: vi.fn() }))
-const migration = 'database/migrations/1791763241000_remove_server_undo_and_soft_deletes'
+const migration = 'database/migrations/1791763237000_create_product_orientation_dismissals_table'
 const backupAt = '2026-09-10T12:00:00.000Z'
 
 beforeEach(() => {

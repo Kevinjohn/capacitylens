@@ -153,7 +153,7 @@ describe('AccountView', () => {
     )
 
     const cache = createTestQueryClient()
-    const teamKey = teamQueryKey({ userId: 'u1', companyId: 'c1', masqueradeGeneration: 0 }, 'c1')
+    const teamKey = teamQueryKey({ userId: 'u1', companyId: 'c1', masqueradeToken: null }, 'c1')
     const initialAuth: AuthStatusResult = {
       kind: 'pass',
       user: { id: 'u1', name: 'Diana Prince', email: 'diana@example.test' },
@@ -215,7 +215,7 @@ describe('AccountView', () => {
     )
 
     const cache = createTestQueryClient()
-    const teamKey = teamQueryKey({ userId: 'u1', companyId: 'c1', masqueradeGeneration: 0 }, 'c1')
+    const teamKey = teamQueryKey({ userId: 'u1', companyId: 'c1', masqueradeToken: null }, 'c1')
     const initialAuth: AuthStatusResult = {
       kind: 'pass',
       user: { id: 'u1', name: 'Diana Prince', email: 'diana@example.test' },

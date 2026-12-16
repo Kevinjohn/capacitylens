@@ -132,7 +132,6 @@ it('invalidates ending masquerade and clears private queries when /api/v1/compan
   useStore.setState({
     masquerade: {
       kind: 'active',
-      generation: 1,
       state: {
         token: 'stale-token',
         companyId: 'a-studio',

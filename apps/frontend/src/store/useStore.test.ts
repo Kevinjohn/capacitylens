@@ -114,9 +114,6 @@ describe('store scheduler UI', () => {
       expect(s().ui.originDate).toBe(addDaysISO(s().ui.focusDate, -PAST_BUFFER_DAYS))
     }
   )
-  it('snaps free scrolling to the week start when no test override is stored', () => {
-    expect(s().weekSnapEnabled).toBe(true)
-  })
 
   it('the date format is company data and followed by the formatters', async () => {
     const companyId = s().activeCompanyId
