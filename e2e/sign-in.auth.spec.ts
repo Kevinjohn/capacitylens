@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect } from './dbFixtures'
 import AxeBuilder from '@axe-core/playwright'
 import { request as playwrightRequest } from '@playwright/test'
 import {
@@ -8,9 +8,10 @@ import {
   bootstrapOrg,
   confirmFixtureIdentity,
   signUpUser,
+  testTokenHeaders,
 } from './authTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 // This spec exercises the password-mode sign-in wall; the core demo project uses cosmetic sign-in.
 
@@ -23,7 +24,9 @@ const ORG_NAME = `Sign-in Studio ${Date.now()}`
 // to create the control company. The test tolerates E_EMAIL_IN_USE (409) on a reused server, where
 // an earlier run already confirmed the address with PASSWORD.
 async function createUser(email = EMAIL) {
-  const anonymousRequest = await playwrightRequest.newContext()
+  const anonymousRequest = await playwrightRequest.newContext({
+    extraHTTPHeaders: testTokenHeaders(),
+  })
   try {
     const res = await anonymousRequest.post(`${API}/api/v1/auth/account`, {
       data: { email, name: 'Tester' },
@@ -157,7 +160,8 @@ test.describe('sign-in screen (password sign-in)', () => {
     await page.getByLabel('Password').fill(PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
-    expect(new URL(page.url()).pathname).toBe('/account/')
+    // The SPA fallback canonicalizes a trailing-slash route to its slashless address.
+    expect(new URL(page.url()).pathname).toBe('/account')
 
     const planningResponse = page.waitForResponse(
       (response) =>
@@ -172,13 +176,13 @@ test.describe('sign-in screen (password sign-in)', () => {
       .getByRole('button', { name: 'Sign out' })
       .click()
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
-    expect(new URL(page.url()).pathname).toBe('/account/')
+    expect(new URL(page.url()).pathname).toBe('/account')
 
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(PASSWORD)
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible()
-    expect(new URL(page.url()).pathname).toBe('/account/')
+    expect(new URL(page.url()).pathname).toBe('/account')
   })
   test('the membership-free administrator signs in through the real form', async ({
     page,

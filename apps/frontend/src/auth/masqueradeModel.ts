@@ -249,7 +249,7 @@ export class MasqueradeModel {
       }
       // Publish active masquerade BEFORE selecting the active company so downstream subscribers
       // (such as planning feeds) immediately observe the read-only masquerade boundary.
-      this.#store.setMasquerade({ kind: 'active', state: status, generation })
+      this.#store.setMasquerade({ kind: 'active', state: status })
       this.#store.setActiveCompany(status.companyId)
     } else {
       if (status.companyName) {
@@ -258,7 +258,7 @@ export class MasqueradeModel {
           complete: true,
         })
       }
-      this.#store.setMasquerade({ kind: 'active', state: status, generation })
+      this.#store.setMasquerade({ kind: 'active', state: status })
     }
     this.#hasBootstrapped = true
     clearRecoveryReloadAttempts()

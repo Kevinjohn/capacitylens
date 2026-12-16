@@ -6,7 +6,6 @@ import type {
   Locator,
   Page,
 } from '@playwright/test'
-import { clearAuthE2ECompanies, waitForAuthE2EBaseline } from './authTestKit'
 import { recordTestStart } from './browserTestKit'
 
 export { expect, type APIRequestContext, type Locator, type Page }
@@ -14,7 +13,6 @@ export { expect, type APIRequestContext, type Locator, type Page }
 type PageErrorObserver = { observePage: (page: Page) => void }
 type CapacityLensFixtures = {
   testStart: void
-  authCompanyIsolation: void
   newObservedContext: (options?: BrowserContextOptions) => Promise<BrowserContext>
   pageErrorObserver: PageErrorObserver
 }
@@ -59,22 +57,6 @@ export const test = base.extend<CapacityLensFixtures>({
     },
     { auto: true },
   ],
-  authCompanyIsolation: [
-    // Playwright requires a destructuring pattern for an automatic fixture with no inputs.
-    // eslint-disable-next-line no-empty-pattern
-    async ({}, use, testInfo) => {
-      if (testInfo.project.name === 'auth-backed') {
-        await waitForAuthE2EBaseline()
-        clearAuthE2ECompanies()
-      }
-      try {
-        await use()
-      } finally {
-        if (testInfo.project.name === 'auth-backed') clearAuthE2ECompanies()
-      }
-    },
-    { auto: true },
-  ],
   pageErrorObserver: [
     async ({ browserName }, use) => {
       const errors: Error[] = []
@@ -111,14 +93,16 @@ export const test = base.extend<CapacityLensFixtures>({
       context.off('page', observePage)
     }
   },
-  newObservedContext: async ({ browser, pageErrorObserver, extraHTTPHeaders }, use) => {
+  newObservedContext: async ({ browser, pageErrorObserver, baseURL, extraHTTPHeaders }, use) => {
     const observePage = pageErrorObserver.observePage
     const contexts: BrowserContext[] = []
     try {
       await use(async (options) => {
-        // `browser.newContext` does not inherit fixture options such as `extraHTTPHeaders`.
+        // `browser.newContext` does not inherit fixture options such as `baseURL` or `extraHTTPHeaders`.
+        const resolvedBaseURL = options?.baseURL ?? baseURL
         const context = await browser.newContext({
           ...options,
+          ...(resolvedBaseURL !== undefined ? { baseURL: resolvedBaseURL } : {}),
           extraHTTPHeaders: { ...extraHTTPHeaders, ...options?.extraHTTPHeaders },
         })
         await exposePlanningMutationBodies(context)

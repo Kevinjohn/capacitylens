@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import type { APIRequestContext } from './fixtures'
+import { test, expect } from './dbFixtures'
+import type { APIRequestContext } from './dbFixtures'
 import {
   AUTH_API as API,
   AUTH_PASSWORD as PASSWORD,
@@ -12,7 +12,8 @@ import {
 } from './authTestKit'
 import { waitForAppLanding } from './browserTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+// Mocked HTTPS avatar URLs need bypassCSP against the worker server's `img-src 'self' data:` header.
+test.use({ authenticated: false, bypassCSP: true, contextOptions: { reducedMotion: 'reduce' } })
 
 // The password server on this run’s auth API lane must enforce the same viewer restrictions as the UI.
 

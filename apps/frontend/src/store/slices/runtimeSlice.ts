@@ -4,7 +4,6 @@ import {
   readStoredBarLabelPrefs,
   readStoredMinimiseWeekends,
   readStoredSidebarOpen,
-  readStoredWeekSnapOverride,
   readStoredUtilisationPrefs,
   writeStoredBarLabelPrefs,
   writeStoredMinimiseWeekends,
@@ -27,7 +26,6 @@ type RuntimeSliceKeys =
   | 'barLabelPrefs'
   | 'sidebarOpen'
   | 'minimiseWeekends'
-  | 'weekSnapEnabled'
   | 'membershipRevision'
   | 'masquerade'
   | 'setHydrated'
@@ -71,7 +69,6 @@ function readRuntimeInitialState() {
     barLabelPrefs: readStoredBarLabelPrefs(),
     sidebarOpen: readStoredSidebarOpen() ?? readDefaultSidebarOpen(),
     minimiseWeekends: readStoredMinimiseWeekends(),
-    weekSnapEnabled: readStoredWeekSnapOverride(),
     membershipRevision: 0,
     masquerade: { kind: 'inactive' as const },
   }

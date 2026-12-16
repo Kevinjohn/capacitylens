@@ -198,8 +198,8 @@ describe('AuthProvider session check', () => {
       session.clearScopedQueries(session.queryClient)
       session.clearQueryCacheForScopeChange(
         session.queryClient,
-        { userId: 'u1', companyId: 'a-studio', masqueradeGeneration: 0 },
-        { userId: 'u2', companyId: null, masqueradeGeneration: 0 }
+        { userId: 'u1', companyId: 'a-studio', masqueradeToken: null },
+        { userId: 'u2', companyId: null, masqueradeToken: null }
       )
       expect(find()?.state.data).toMatchObject({ kind: 'pass' })
       expect(screen.getByText('app-content')).toBeInTheDocument()

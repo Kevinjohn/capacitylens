@@ -117,7 +117,6 @@ describe('inactive reads across identity and access transitions', () => {
       useStore.setState({
         masquerade: {
           kind: 'active',
-          generation: 1,
           state: {
             companyId: 'a-studio',
             targetUserId: 'diana',

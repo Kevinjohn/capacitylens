@@ -24,14 +24,14 @@ function Harness({
   calendarWeekStartsOn = 1,
 }: {
   minimiseWeekends?: boolean
-  weekSnapEnabled?: boolean
+  weekSnapEnabled?: boolean | 'default'
   calendarWeekStartsOn?: 0 | 1
 }) {
   const ui = useStore((s) => s.ui)
   const { scrollRef, leftEdgeIdx, onScroll, visibleStartDate, geom } = useSchedulerViewport({
     ui,
     minimiseWeekends,
-    weekSnapEnabled,
+    ...(weekSnapEnabled === 'default' ? {} : { weekSnapEnabled }),
     calendarWeekStartsOn,
   })
   return (
@@ -351,5 +351,32 @@ describe('useSchedulerViewport — week snap lifecycle', () => {
     unmount()
 
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('defaults week snapping to the stored test override when omitted', () => {
+    try {
+      localStorage.removeItem('capacitylens/snapToWeekStart')
+      const { rerender } = render(<Harness weekSnapEnabled="default" />)
+      const grid = screen.getByTestId('scroll')
+      const boundary = Number(screen.getByTestId('boundary-2').textContent)
+
+      act(() => {
+        grid.scrollLeft = boundary
+        grid.dispatchEvent(new Event('scroll'))
+        vi.runAllTimers()
+      })
+      expect(grid.scrollLeft).toBe(0)
+
+      localStorage.setItem('capacitylens/snapToWeekStart', 'off')
+      rerender(<Harness weekSnapEnabled="default" />)
+      act(() => {
+        grid.scrollLeft = boundary
+        grid.dispatchEvent(new Event('scroll'))
+        vi.runAllTimers()
+      })
+      expect(grid.scrollLeft).toBe(boundary)
+    } finally {
+      localStorage.removeItem('capacitylens/snapToWeekStart')
+    }
   })
 })
