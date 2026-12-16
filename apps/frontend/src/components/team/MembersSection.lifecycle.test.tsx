@@ -16,7 +16,6 @@ import {
   chooseMemberAction,
   fakeApiFetch,
   waitForMemberRow,
-  makeSignInTrackingApi,
   mockApi,
   openSuspendedMembers,
   openMemberMenu,
@@ -313,32 +312,17 @@ describe('MembersSection — member lifecycle', () => {
     expect(fullValue).toHaveAttribute('title', 'not an email value')
   })
 
-  it('keeps sign-in confirmation absent when the stored setting is enabled', async () => {
+  it('uses the fixed five-column table and ghost row actions', async () => {
     vi.stubGlobal(
       'fetch',
       mockApi([
-        { userId: 'me', role: 'owner', isSelf: true, signInConfirmed: true },
-        { userId: 'ed', role: 'editor', signInConfirmed: false },
+        { userId: 'me', role: 'owner', isSelf: true },
+        { userId: 'ed', name: 'Clark Kent', email: 'clark@example.test', role: 'editor' },
       ])
     )
     renderSection()
-    const selfRow = await waitForMemberRow(/me@x\.io/)
-    const edRow = await waitForMemberRow(/ed@x\.io/)
-
-    expect(within(selfRow).queryByTestId('member-sign-in-confirmed')).not.toBeInTheDocument()
-    expect(within(edRow).queryByTestId('member-sign-in-confirmed')).not.toBeInTheDocument()
-    expect(screen.queryByText(/2026|unknown/i)).not.toBeInTheDocument()
-  })
-
-  it('hides sign-in tracking and uses the fixed five-column table', async () => {
-    vi.stubGlobal('fetch', makeSignInTrackingApi())
-    renderSection()
 
     await screen.findByTestId('members-table')
-    expect(screen.queryByTestId('member-sign-in-tracking')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('columnheader', { name: m.settings_member_col_sign_in_confirmed() })
-    ).not.toBeInTheDocument()
 
     const table = screen.getByTestId('members-table')
     expect(
@@ -495,7 +479,6 @@ describe('MembersSection — member lifecycle', () => {
         'GET /team': () =>
           jsonResponse({
             data: withTeamPageFields({
-              signInTrackingEnabled: false,
               members: [
                 makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
                 makeRawMember({
@@ -559,7 +542,6 @@ describe('MembersSection — member lifecycle', () => {
       'GET /team': () =>
         jsonResponse({
           data: withTeamPageFields({
-            signInTrackingEnabled: false,
             members: members().map((member) => makeRawMember(member)),
             resourceCandidates: [],
           }),
@@ -623,7 +605,6 @@ describe('MembersSection — member lifecycle', () => {
         'GET /team': () =>
           jsonResponse({
             data: withTeamPageFields({
-              signInTrackingEnabled: false,
               members: [
                 makeRawMember({ userId: 'me', role: 'owner', isSelf: true }),
                 makeRawMember({

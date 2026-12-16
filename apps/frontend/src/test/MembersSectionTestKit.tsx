@@ -30,7 +30,7 @@ interface ConfirmMemberActionInput {
 /** A member response as the access tests send it: the registry's member, any field but the id and role optional. */
 export type RawMember = Partial<TeamMember> & Pick<TeamMember, 'userId' | 'role'>
 
-/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin; `needsApproval` to false. */
+/** Builds a complete member fixture. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin; `needsApproval` to false. */
 export function makeRawMember(
   overrides: Partial<RawMember> & { userId: string; role: RawMember['role'] },
   actorRole: Role = 'owner'
@@ -95,7 +95,6 @@ export function mockApi(
       const actorRole = members.find((member) => member.isSelf)?.role ?? 'owner'
       return jsonResponse({
         data: withTeamPageFields({
-          signInTrackingEnabled: members.some((member) => member.signInConfirmed !== undefined),
           members: members.map((member) => makeRawMember(member, actorRole)),
           resourceCandidates: useStore
             .getState()
@@ -132,42 +131,6 @@ export function mockApi(
       }
     }
 
-    return new Response(null, { status: 204 })
-  })
-}
-
-/** Provides a stateful sign-in tracking response for team access tests. */
-export function makeSignInTrackingApi(): ApiFetchMock {
-  let trackingEnabled = false
-  const members: RawMember[] = [
-    { userId: 'me', role: 'owner', isSelf: true },
-    { userId: 'ed', name: 'Clark Kent', email: 'clark@example.test', role: 'editor' },
-  ]
-  return fakeApiFetch((endpoint, request) => {
-    if (endpoint.endsWith('/member-sign-in-tracking') && request.method === 'PUT') {
-      trackingEnabled = (JSON.parse(String(request.body)) as { enabled: boolean }).enabled
-      return jsonResponse({ data: { enabled: trackingEnabled } })
-    }
-    if (endpoint.endsWith('/team') && request.method === 'GET') {
-      // Compute signInConfirmed from the live tracking setting so the response tests opt-in changes rather than a fixed per-member value.
-      return jsonResponse({
-        data: withTeamPageFields({
-          signInTrackingEnabled: trackingEnabled,
-          members: members.map((member) => ({
-            status: 'active',
-            createdAt: '2026-01-01T00:00:00.000Z',
-            name: null,
-            email: `${member.userId}@x.io`,
-            isSelf: false,
-            manage: member.isSelf !== true && member.role !== 'owner',
-            mayMasquerade: member.isSelf !== true && member.role !== 'owner',
-            ...member,
-            signInConfirmed: trackingEnabled ? member.isSelf === true : null,
-          })),
-          resourceCandidates: [],
-        }),
-      })
-    }
     return new Response(null, { status: 204 })
   })
 }

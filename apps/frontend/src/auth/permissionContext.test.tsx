@@ -21,7 +21,6 @@ const ACTIONS = [
   'planning:write',
   'members:list',
   'members:manage',
-  'members:signInTracking',
   'invitations:manage',
   'masquerade:use',
   'resources:anonymise',

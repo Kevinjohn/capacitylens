@@ -134,8 +134,10 @@ test('operator setup creates the first Owner, one company and its default client
       .data
     expect(companies).toHaveLength(1)
     expect(companies[0]!.role).toBe('owner')
-    const state = await page.request.get(`${origin}/api/v1/state?companyId=${companies[0]!.id}`)
-    const data = (await state.json()).data
+    const planning = await page.request.get(
+      `${origin}/api/v1/companies/${encodeURIComponent(companies[0]!.id)}/planning`
+    )
+    const data = (await planning.json()).data.data
     expect(data.companies[0].name).toBe('Wayne Enterprises')
     expect(data.companies[0].weekStartsOn).toBe(0)
     expect(data.companies[0].timezone).toBe('America/New_York')

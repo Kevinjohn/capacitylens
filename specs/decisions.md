@@ -368,7 +368,7 @@ removed entry retires its number.
    updates and deletes.
 4. Columns are snake_case. Each model's column serialisation produces the camelCase wire format
    and `projectStateForReader` projects it for the reader's role. It stays a pure function in
-   `app/services/planning/state_projection.ts`, shared by the state and export controllers, the
+   `app/services/planning/state_projection.ts`, shared by the export controller, the
    planning service and the benchmark command, not a service class (SVC-1).
    Calendar dates are date-only strings and flags are boolean columns. Product instants are
    strings, stored and sent as the canonical UTC ISO string with milliseconds through the

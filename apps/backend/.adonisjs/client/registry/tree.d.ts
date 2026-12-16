@@ -31,9 +31,6 @@ export interface ApiDefinition {
     imports: {
       store: typeof routes['api.imports.store']
     }
-    companyState: {
-      show: typeof routes['api.company_state.show']
-    }
     companyExport: {
       show: typeof routes['api.company_export.show']
     }
@@ -94,9 +91,6 @@ export interface ApiDefinition {
     members: {
       index: typeof routes['api.members.index']
       update: typeof routes['api.members.update']
-    }
-    memberSignInTracking: {
-      update: typeof routes['api.member_sign_in_tracking.update']
     }
     memberStatus: {
       update: typeof routes['api.member_status.update']

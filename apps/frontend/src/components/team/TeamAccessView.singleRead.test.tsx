@@ -51,7 +51,6 @@ describe('TeamAccessView reads', () => {
       if (request.method === 'GET' && path === `/api/v1/companies/${DEFAULT_COMPANY_ID}/team`) {
         return jsonResponse({
           data: withTeamPageFields({
-            signInTrackingEnabled: false,
             members: [
               makeRawMember({ userId: 'me', role: 'owner', name: 'Bruce Wayne', isSelf: true }),
               makeRawMember({ userId: 'selina', role: 'admin', name: 'Selina Kyle' }),

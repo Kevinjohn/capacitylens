@@ -51,7 +51,6 @@ export function makePagedTeamServer(initial: RawMember[]): ApiFetchMock {
           viewerRole: 'owner',
           linkedResourceIds: [],
           ownershipCandidates: members.filter((member) => member.ownershipCandidate === true),
-          signInTrackingEnabled: false,
           resourceCandidates: [],
         },
       })

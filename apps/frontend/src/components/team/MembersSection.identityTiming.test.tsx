@@ -109,7 +109,6 @@ function directory() {
         makeRawMember({ userId: 'clark', role: 'editor', name: 'Clark Kent' }),
       ],
       resourceCandidates: [],
-      signInTrackingEnabled: false,
     }),
   })
 }

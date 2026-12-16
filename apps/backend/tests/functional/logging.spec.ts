@@ -125,16 +125,13 @@ test.group('general HTTP logging privacy', (group) => {
     }) as typeof Company.query
     try {
       const { output, result } = await captureLogs(() =>
-        signedInAs(
-          client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
-          owner
-        ).send()
+        signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
       )
       assert.equal(result.status(), 500)
       assert.include(output, '"event":"http.request.error"')
       assert.include(output, '"errorType":"unexpected"')
       assert.include(output, '"method":"GET"')
-      assert.include(output, '"path":"/api/v1/state"')
+      assert.include(output, '"path":"/api/v1/companies/:companyId/planning"')
       assert.include(output, '"status":500')
       assert.notInclude(output, 'http.request.completed')
       assert.notInclude(output, secret)
@@ -155,10 +152,7 @@ test.group('general HTTP logging privacy', (group) => {
     }) as typeof Company.query
     try {
       const { output, result } = await captureLogs(() =>
-        signedInAs(
-          client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
-          owner
-        ).send()
+        signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
       )
       assert.equal(result.status(), 500)
       const line = output.split('\n').find((entry) => entry.includes('"http.request.error"'))
@@ -372,15 +366,12 @@ test.group('general HTTP logging privacy', (group) => {
     }) as typeof Company.query
     try {
       const captured = await captureLogs(() =>
-        signedInAs(
-          client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
-          owner
-        ).send()
+        signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
       )
       assert.notInclude(captured.output, privateError)
       assert.equal(captured.result.status(), 500)
       assert.include(captured.output, 'GET')
-      assert.include(captured.output, '/api/v1/state')
+      assert.include(captured.output, '/api/v1/companies/:companyId/planning')
       assert.include(captured.output, '500')
     } finally {
       Company.query = originalQuery

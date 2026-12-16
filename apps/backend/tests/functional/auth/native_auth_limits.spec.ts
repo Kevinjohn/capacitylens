@@ -103,7 +103,7 @@ test.group('native auth and API rate limits', (group) => {
       assert.equal(await responseStatus(client.visit('health.live').send()), 200)
   })
 
-  test('signed-out state and export requests use separate budgets before authentication', async ({
+  test('signed-out planning and export requests use separate budgets before authentication', async ({
     client,
     assert,
     cleanup,
@@ -111,10 +111,10 @@ test.group('native auth and API rate limits', (group) => {
     captureEnvironment(cleanup, ['CAPACITYLENS_RATE_LIMIT'])
     setEnvironment('CAPACITYLENS_RATE_LIMIT', 15)
 
-    const state = await client.visit('api.company_state.show').send()
-    assert.equal(state.status(), 401)
-    assert.equal(state.header('x-ratelimit-limit'), '15')
-    assert.equal(state.header('x-ratelimit-remaining'), '14')
+    const planning = await client.visit('api.planning.show', { companyId: 'wayne-heavy' }).send()
+    assert.equal(planning.status(), 401)
+    assert.equal(planning.header('x-ratelimit-limit'), '15')
+    assert.equal(planning.header('x-ratelimit-remaining'), '14')
 
     const first = await client.visit('api.company_export.show', { companyId: 'wayne-heavy' }).send()
     assert.equal(first.status(), 401)

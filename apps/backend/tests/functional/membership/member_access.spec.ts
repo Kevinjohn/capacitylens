@@ -3,9 +3,6 @@ import { test } from '@japa/runner'
 import { password, userIdByEmail } from '#tests/helpers/membership/members'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
-import { seed } from '@capacitylens/shared/data/seed'
-import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
-import { insertProductRows } from '#tests/helpers/product_rows'
 import { resetState } from '#tests/helpers/state_fixture'
 import {
   withSessionCookie,
@@ -15,7 +12,7 @@ import {
 import { createUser, signInThroughRoute, signUpAndInThroughRoute } from '#tests/helpers/identities'
 import User from '#models/user'
 
-test.group('company member access and tracking', (group) => {
+test.group('company member access', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
@@ -53,10 +50,7 @@ test.group('company member access and tracking', (group) => {
     await dbAssert.assertHas('companies', { id: 'a-studio' })
   })
 
-  test('suspension blocks the company until restored and clears the sign-in confirmation', async ({
-    client,
-    assert,
-  }) => {
+  test('suspension blocks the company until restored', async ({ client }) => {
     await createUser({
       email: 'bruce.wayne@wayne.example',
       password,
@@ -83,38 +77,6 @@ test.group('company member access and tracking', (group) => {
       userId: editorId,
       role: 'editor',
     }).create()
-    const readActive = () =>
-      signedInAs(
-        client.visit('api.members.index', { companyId: 'a-studio' }).qs({ status: 'active' }),
-        ownerUser
-      ).send()
-    const team = await signedInAs(
-      client.visit('api.team.show', { companyId: 'a-studio' }),
-      ownerUser
-    ).send()
-    team.assertStatus(200)
-    assert.isFalse(team.body().data.signInTrackingEnabled)
-    const initial = await readActive()
-    initial.assertStatus(200)
-    assert.isNull(initial.body().data.find((member) => member.userId === editorId)!.signInConfirmed)
-    const enabled = await signedInAs(
-      client.visit('api.member_sign_in_tracking.update', { companyId: 'a-studio' }),
-      ownerUser
-    )
-      .json({ enabled: true })
-      .send()
-    enabled.assertStatus(200)
-    const signedIn = await client
-      .visit('api.session.store')
-      .header('sec-fetch-site', 'same-origin')
-      .json({ email: 'clark.kent@wayne.example', password })
-      .send()
-    signedIn.assertStatus(200)
-    const observed = await readActive()
-    observed.assertStatus(200)
-    assert.isTrue(
-      observed.body().data.find((member) => member.userId === editorId)!.signInConfirmed
-    )
     const editorMember = { companyId: 'a-studio', userId: editorId }
     const suspended = await signedInAs(
       client.visit('api.member_status.update', editorMember),
@@ -136,9 +98,6 @@ test.group('company member access and tracking', (group) => {
       .json({ status: 'active' })
       .send()
     restored.assertStatus(200)
-    const after = await readActive()
-    after.assertStatus(200)
-    assert.isFalse(after.body().data.find((member) => member.userId === editorId)!.signInConfirmed)
     const { cookie: restoredCookie } = await signInThroughRoute(
       client,
       'clark.kent@wayne.example',
@@ -149,71 +108,6 @@ test.group('company member access and tracking', (group) => {
       restoredCookie
     ).send()
     allowed.assertStatus(200)
-  })
-
-  test('global sign-in does not confirm tracking in a company that suspended the member', async ({
-    client,
-    db: dbAssert,
-  }) => {
-    await createUser({
-      email: 'bruce.wayne@wayne.example',
-      password,
-      name: 'Bruce Wayne',
-    })
-    const ownerUser = await User.findOrFail(await userIdByEmail('bruce.wayne@wayne.example'))
-    await createFixtureCompanyForOwner(
-      await userIdByEmail('bruce.wayne@wayne.example'),
-      'Wayne Enterprises',
-      'a-studio'
-    )
-    const now = new Date().toISOString()
-    const otherCompany = { ...seed().companies[0]!, id: 'a-loft', name: 'Stark Industries' }
-    await insertProductRows('companies', [otherCompany])
-    await insertProductRows('clients', [buildInternalClient('a-loft', now)])
-    const ownerMembership = await db.from('memberships').where({ scope_id: 'a-studio' }).first()
-    await dbAssert.assertHas('memberships', { scope_id: 'a-studio' })
-    await MembershipFactory.merge({ scopeId: 'a-loft', userId: ownerMembership.user_id }).create()
-    await createUser({
-      email: 'clark.kent@wayne.example',
-      password,
-      name: 'Clark Kent',
-    })
-    const editorId = await userIdByEmail('clark.kent@wayne.example')
-    await MembershipFactory.merge(
-      ['a-studio', 'a-loft'].map((companyId) => ({
-        scopeId: companyId,
-        userId: editorId,
-        role: 'editor',
-      }))
-    ).createMany(2)
-    for (const companyId of ['a-studio', 'a-loft']) {
-      const enabled = await signedInAs(
-        client.visit('api.member_sign_in_tracking.update', { companyId }),
-        ownerUser
-      )
-        .json({ enabled: true })
-        .send()
-      enabled.assertStatus(200)
-    }
-    const suspended = await signedInAs(
-      client.visit('api.member_status.update', { companyId: 'a-studio', userId: editorId }),
-      ownerUser
-    )
-      .json({ status: 'suspended' })
-      .send()
-    suspended.assertStatus(200)
-    const signedIn = await client
-      .visit('api.session.store')
-      .header('sec-fetch-site', 'same-origin')
-      .json({ email: 'clark.kent@wayne.example', password })
-      .send()
-    signedIn.assertStatus(200)
-    await dbAssert.assertHas('company_settings', { key: `member-sign-in:${editorId}` }, 1)
-    await dbAssert.assertHas(
-      'company_settings',
-      { key: `member-sign-in:${editorId}`, company_id: 'a-loft' },
-      1
-    )
   })
 
   test('an Admin cannot create another company once the first company exists', async ({

@@ -13,7 +13,6 @@ export default class MemberTransformer extends BaseTransformer<MemberDirectoryEn
       'createdAt',
       'name',
       'email',
-      'signInConfirmed',
       'isSelf',
       'ownershipCandidate',
       'needsApproval',

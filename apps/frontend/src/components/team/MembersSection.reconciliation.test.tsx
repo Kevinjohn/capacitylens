@@ -59,7 +59,6 @@ describe('MembersSection — mutation failure reconciliation', () => {
                 data: {
                   members: ownerAndEditor.map((member) => makeRawMember(member)),
                   ...makeTeamPageFields(ownerAndEditor.map((member) => makeRawMember(member))),
-                  signInTrackingEnabled: false,
                   resourceCandidates: [],
                 },
               }),
@@ -108,7 +107,6 @@ describe('MembersSection — mutation failure reconciliation', () => {
             data: {
               members: ownerAndEditor.map((member) => makeRawMember(member)),
               ...makeTeamPageFields(ownerAndEditor.map((member) => makeRawMember(member))),
-              signInTrackingEnabled: false,
               resourceCandidates: [],
             },
           })
@@ -148,7 +146,6 @@ describe('MembersSection — mutation failure reconciliation', () => {
               data: {
                 members: ownerAndEditor.map((member) => makeRawMember(member)),
                 ...makeTeamPageFields(ownerAndEditor.map((member) => makeRawMember(member))),
-                signInTrackingEnabled: false,
                 resourceCandidates: [],
               },
             })
