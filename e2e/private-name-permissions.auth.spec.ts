@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test } from './dbFixtures'
 import {
   AUTH_PASSWORD,
   bootstrapOrg,
@@ -8,7 +8,7 @@ import {
 } from './authTestKit'
 import { waitForAppLanding } from './browserTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 const STAMP = Date.now()
 const OWNER = `lucius-fox-${STAMP}@capacitylens.dev`

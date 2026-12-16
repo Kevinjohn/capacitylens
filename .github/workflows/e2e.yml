@@ -51,11 +51,11 @@ jobs:
         include:
           # Each engine runs as two shards on separate runners; both together cover its suite
           # (#1808, #2529). A runner admits two browser workers, so a second runner halves the wait.
-          - label: Chromium + auth 1/2
+          - label: Chromium 1/2
             browser: chromium
             shard: 1-of-2
             command: pnpm run e2e --shard=1/2
-          - label: Chromium + auth 2/2
+          - label: Chromium 2/2
             browser: chromium
             shard: 2-of-2
             command: pnpm run e2e --shard=2/2

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures'
-import type { APIRequestContext, Page } from './fixtures'
+import { test, expect } from './dbFixtures'
+import type { APIRequestContext, Page } from './dbFixtures'
 import {
   AUTH_API,
   AUTH_PASSWORD,
@@ -20,7 +20,7 @@ import {
   showScheduleFilters,
 } from './browserTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 const STAMP = `${Date.now()}`
 const ORG = `Gotham Closures ${STAMP}`

@@ -1,11 +1,11 @@
-import { test, expect } from './fixtures'
-import type { APIRequestContext, Page } from './fixtures'
+import { test, expect } from './dbFixtures'
+import type { APIRequestContext, Page } from './dbFixtures'
 import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { AUTH_API, AUTH_PASSWORD, bootstrapOrg, signUpUser } from './authTestKit'
 import { waitForAppLanding } from './browserTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 const STAMP = Date.now()
 const OWNER = `transfer-owner-${STAMP}@capacitylens.dev`

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures'
+import { test, expect } from './dbFixtures'
 import {
   AUTH_API as API,
   AUTH_PASSWORD as PASSWORD,
@@ -6,7 +6,7 @@ import {
   signUpUser,
 } from './authTestKit'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 // The operator command prints the reset link that would otherwise be emailed. The browser journey
 // is the same: the link works without a session, a consumed link explains how to recover, the new

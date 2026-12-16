@@ -1,6 +1,6 @@
-import { test, expect } from './fixtures'
+import { test, expect } from './dbFixtures'
 
-test.use({ contextOptions: { reducedMotion: 'reduce' } })
+test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
 // The emailed invitation journey is covered by the server functional tests. The bootstrap link in
 // first-company.auth.spec exercises the same acceptance page against a real server.
