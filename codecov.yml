@@ -1,2 +1,13 @@
 fixes:
   - 'src/::apps/frontend/src/'
+
+# Coverage is reported, never enforced: AGENTS.md rules out coverage floors, and these numbers
+# come from Vitest alone, so code covered by the Playwright specs reads as uncovered.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
