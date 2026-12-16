@@ -23,30 +23,6 @@ import {
   isEffectivelyActive,
 } from '#services/planning/assertions/validation_rows'
 
-interface GetOwnedOptions<K extends ScopedEntityKey> {
-  data: AppData
-  companyId: ID
-  key: K
-  id: ID
-}
-
-/** Require the target row to belong to companyId before an update or delete.
- * Returns null for a stale id so callers can preserve the no-op contract; otherwise returns the owned row.
- * @throws DomainError for a cross-company row; nothing may be changed. */
-export function getOwned<K extends ScopedEntityKey>({
-  data,
-  companyId,
-  key,
-  id,
-}: GetOwnedOptions<K>): AppData[K][number] | null {
-  const row = (data[key] as ScopedEntity[]).find((entity) => entity.id === id)
-  if (!row) return null
-  if (!isInCompany(row, companyId)) {
-    throwDomainError('E_RECORD_WRONG_COMPANY', 'That record does not belong to the active company.')
-  }
-  return row as AppData[K][number]
-}
-
 interface AssertScopedRefsOptions {
   data: AppData
   companyId: ID

@@ -3,25 +3,14 @@ import {
   resolveEffectiveProjectId,
   removeAllocationAttribution,
   validateAllocationAssignment,
-  validateDateRange,
 } from '@capacitylens/shared/lib/integrity'
 import type { ValidationResult } from '@capacitylens/shared/lib/integrity'
-import { isExternalResource } from '@capacitylens/shared/types/entities'
-import type {
-  Activity,
-  AppData,
-  ID,
-  ISODate,
-  Resource,
-  TimeOff,
-} from '@capacitylens/shared/types/entities'
+import type { Activity, AppData, ID, Resource } from '@capacitylens/shared/types/entities'
 import { throwDomainError } from '@capacitylens/shared/domain/errors'
 import type { DomainErrorCode } from '@capacitylens/shared/domain/errors'
 import {
   resolveOwnedRow,
   listValidationAllocations,
-  assertValid,
-  isEffectivelyActive,
 } from '#services/planning/assertions/validation_rows'
 
 interface AssertAllocationPairStaysValidOptions {
@@ -49,13 +38,6 @@ interface AssertActivityProjectAllowsDependentsOptions {
   activityId: ID
   merged: Activity
   existing?: Activity | undefined
-}
-
-interface AssertResourceExistsOptions {
-  data: AppData
-  companyId: ID
-  resourceId: ID
-  existing?: Pick<TimeOff, 'resourceId'> | undefined
 }
 
 /** Reject a placeholder project change that newly invalidates an existing allocation’s assignment.
@@ -164,56 +146,4 @@ function assertActivityProjectAllowsDependents({
   })
 }
 
-/** Reject absent, malformed, reversed or overlong scheduled ranges.
- * @throws DomainError; callers must not persist the invalid range. */
-export function assertDateRange(startDate?: ISODate, endDate?: ISODate): void {
-  assertValid(validateDateRange(startDate, endDate))
-}
-
-// Time off references a resource in the active company, exactly as an allocation does,
-// and that resource must be capacity-tracked. An external party has no capacity, so
-// time off is meaningless for it (the scheduler hides external time-off entirely): the form
-// omits externals from the picker and rejects a crafted pick, so enforce the same rule here
-// so a direct store / API write can't persist an invisible orphan.
-/** Require a same-company, capacity-tracked resource for time off; a changed reference must also be active.
- * @throws DomainError; callers must not persist the reference. */
-function assertResourceExists({
-  data,
-  companyId,
-  resourceId,
-  existing,
-}: AssertResourceExistsOptions): void {
-  const resource = resolveOwnedRow<Resource>({
-    data,
-    table: 'resources',
-    id: resourceId,
-    companyId,
-  })
-  if (!resource) {
-    throwDomainError(
-      'E_TIME_OFF_RESOURCE_INVALID',
-      'Time off must reference an existing resource in this company.'
-    )
-  }
-  if (
-    existing?.resourceId !== resourceId &&
-    !isEffectivelyActive({ data, table: 'resources', row: resource })
-  ) {
-    throwDomainError(
-      'E_TIME_OFF_RESOURCE_INACTIVE',
-      'Time off must reference an active resource in this company.'
-    )
-  }
-  if (isExternalResource(resource)) {
-    throwDomainError(
-      'E_TIME_OFF_EXTERNAL_RESOURCE',
-      'Time off can’t be recorded for an external party.'
-    )
-  }
-}
-
-export {
-  assertActivityProjectAllowsDependents,
-  assertResourceExists,
-  assertResourceProjectAllowsDependents,
-}
+export { assertActivityProjectAllowsDependents, assertResourceProjectAllowsDependents }
