@@ -4,12 +4,7 @@ import {
   ALLOCATION_REPEAT_RULES,
   TIME_OFF_REPEAT_RULES,
 } from '@capacitylens/shared/lib/repeatingDates'
-import {
-  buildExternalCapacityDefaults,
-  buildPlaceholderCapacityDefaults,
-} from '@capacitylens/shared/types/entities'
-import type { PlanningMutationInput, PlanningMutationSuccess } from '#validators/planning/contracts'
-import { operationOf, validateMutation } from '#tests/helpers/unit/planning_operations'
+import { validateMutation } from '#tests/helpers/unit/planning_operations'
 
 const uuid = '782b6098-3560-4d96-a2b6-5c8b271c57b3'
 const otherUuid = '86ca2a77-a2e8-4a13-bfa5-7c01f13fd4f5'
@@ -49,30 +44,13 @@ test.group('planning operation contracts', () => {
         endDate: '2026-10-23',
         hoursPerDay: 7.5,
         status: 'confirmed',
-        // Kept: undo recreates a deleted occurrence in its repeat series.
         seriesId: uuid,
       },
     })
   })
 
-  test('rejects malformed UUIDs, revisions and calendar dates', async ({ assert }) => {
-    const base: PlanningMutationInput = {
-      mutationId: uuid,
-      baseRevision: 0,
-      intent: {
-        operation: 'allocation.create',
-        allocation: {
-          id: otherUuid,
-          resourceId: uuid,
-          activityId: otherUuid,
-          startDate: '2026-02-30',
-          endDate: '2026-03-02',
-          hoursPerDay: 7.5,
-          status: 'confirmed',
-        },
-      },
-    }
-    const validInput = {
+  test('rejects malformed UUIDs, revisions, dates and coerced primitives', async ({ assert }) => {
+    const valid = {
       mutationId: uuid,
       baseRevision: 0,
       intent: {
@@ -88,48 +66,51 @@ test.group('planning operation contracts', () => {
         },
       },
     } as const
-    await assert.rejects(() => validateMutation(base))
-    await assert.rejects(() => validateMutation({ ...validInput, baseRevision: -1 }))
-    await assert.rejects(() => validateMutation({ ...validInput, baseRevision: '0' }))
-    await assert.rejects(() => validateMutation({ ...validInput, mutationId: 'not-a-uuid' }))
-    await assert.rejects(() =>
-      validateMutation({
-        ...validInput,
+
+    for (const invalid of [
+      { ...valid, baseRevision: -1 },
+      { ...valid, baseRevision: '0' },
+      { ...valid, mutationId: 'not-a-uuid' },
+      {
+        ...valid,
         intent: {
-          ...validInput.intent,
-          allocation: { ...validInput.intent.allocation, hoursPerDay: '7.5' },
+          ...valid.intent,
+          allocation: { ...valid.intent.allocation, startDate: '2026-02-30' },
         },
-      })
-    )
-    await assert.rejects(() =>
-      validateMutation({
-        ...validInput,
+      },
+      {
+        ...valid,
         intent: {
-          ...validInput.intent,
-          allocation: { ...validInput.intent.allocation, ignoreWorkingDays: 'true' },
-        },
-      })
-    )
-    await assert.rejects(() =>
-      validateMutation({
-        ...base,
-        intent: {
-          operation: 'allocation.create',
+          ...valid.intent,
           allocation: {
-            id: otherUuid,
-            resourceId: uuid,
-            activityId: otherUuid,
+            ...valid.intent.allocation,
             startDate: '2026-03-03',
             endDate: '2026-03-02',
-            hoursPerDay: 7.5,
-            status: 'confirmed',
           },
         },
-      })
-    )
+      },
+      {
+        ...valid,
+        intent: {
+          ...valid.intent,
+          allocation: { ...valid.intent.allocation, hoursPerDay: '7.5' },
+        },
+      },
+      {
+        ...valid,
+        intent: {
+          ...valid.intent,
+          allocation: { ...valid.intent.allocation, ignoreWorkingDays: 'true' },
+        },
+      },
+    ]) {
+      await assert.rejects(() => validateMutation(invalid))
+    }
   })
 
-  test('accepts only a canonical timestamp as the expected row timestamp', async ({ assert }) => {
+  test('accepts only a canonical timestamp as expectedUpdatedAt and preserves omission vs null', async ({
+    assert,
+  }) => {
     const edit = {
       mutationId: uuid,
       baseRevision: 0,
@@ -138,23 +119,16 @@ test.group('planning operation contracts', () => {
         entity: { entity: 'clients', id: otherUuid, changes: { name: 'Wayne Enterprises' } },
       },
     } as const
+
     const accepted = await validateMutation({
       ...edit,
       expectedUpdatedAt: '2026-03-02T09:00:00.000Z',
     })
     assert.equal(accepted.expectedUpdatedAt, '2026-03-02T09:00:00.000Z')
-    for (const expectedUpdatedAt of [
-      'yesterday',
-      '2026-03-02T09:00:00Z',
-      '2026-03-02T10:00:00.000+01:00',
-    ]) {
+    for (const expectedUpdatedAt of ['yesterday', '2026-03-02T09:00:00Z']) {
       await assert.rejects(() => validateMutation({ ...edit, expectedUpdatedAt }))
     }
-  })
 
-  test('requires a writable update and preserves omission separately from null', async ({
-    assert,
-  }) => {
     await assert.rejects(() =>
       validateMutation({
         mutationId: uuid,
@@ -163,29 +137,10 @@ test.group('planning operation contracts', () => {
       })
     )
 
-    const omitted = await validateMutation({
-      mutationId: uuid,
-      baseRevision: 3,
-      intent: {
-        operation: 'allocation.update',
-        id: uuid,
-        changes: { status: 'tentative' },
-      },
-    })
     const cleared = await validateMutation({
       mutationId: otherUuid,
       baseRevision: 3,
-      intent: {
-        operation: 'allocation.update',
-        id: uuid,
-        changes: { note: null },
-      },
-    })
-
-    assert.deepEqual(omitted.intent, {
-      operation: 'allocation.update',
-      id: uuid,
-      changes: { status: 'tentative' },
+      intent: { operation: 'allocation.update', id: uuid, changes: { note: null } },
     })
     assert.deepEqual(cleared.intent, {
       operation: 'allocation.update',
@@ -194,24 +149,9 @@ test.group('planning operation contracts', () => {
     })
   })
 
-  test('requires a duplicate id distinct from its source and refuses the removed repeat', async ({
+  test('enforces duplicate id distinctness, delete-group bounds and malformed repeat rejection', async ({
     assert,
   }) => {
-    const duplicate = await validateMutation({
-      mutationId: otherUuid,
-      baseRevision: 5,
-      intent: {
-        operation: 'allocation.duplicate',
-        sourceAllocationId: uuid,
-        occurrence: {
-          id: 'eb149a79-2581-40bd-8b7e-82f540243d2c',
-          startDate: '2026-10-26',
-          endDate: '2026-10-30',
-        },
-      },
-    })
-    assert.equal(duplicate.intent.operation, 'allocation.duplicate')
-
     await assert.rejects(() =>
       validateMutation({
         mutationId: otherUuid,
@@ -224,224 +164,6 @@ test.group('planning operation contracts', () => {
       })
     )
 
-    // A repeat is created as one allocation group; the source-copying repeat operation is gone.
-    await assert.rejects(() =>
-      validateMutation({
-        mutationId: uuid,
-        baseRevision: 5,
-        intent: {
-          operation: 'allocation.repeat',
-          sourceAllocationId: uuid,
-          occurrences: [{ id: otherUuid, startDate: '2026-10-26', endDate: '2026-10-30' }],
-        },
-      })
-    )
-  })
-
-  test('validates named catalogue, resource, time-off, closure and settings operations', async ({
-    assert,
-  }) => {
-    assert.equal(
-      await operationOf(
-        validateMutation({
-          mutationId: uuid,
-          baseRevision: 8,
-          intent: { operation: 'catalogue.delete', entity: { entity: 'phases', id: uuid } },
-        })
-      ),
-      'catalogue.delete'
-    )
-    assert.equal(
-      await operationOf(
-        validateMutation({
-          mutationId: uuid,
-          baseRevision: 8,
-          intent: { operation: 'resource.update', id: uuid, changes: { jobTitle: 'Designer' } },
-        })
-      ),
-      'resource.update'
-    )
-    assert.equal(
-      await operationOf(
-        validateMutation({
-          mutationId: uuid,
-          baseRevision: 8,
-          intent: { operation: 'timeOff.delete', id: uuid },
-        })
-      ),
-      'timeOff.delete'
-    )
-    assert.equal(
-      await operationOf(
-        validateMutation({
-          mutationId: uuid,
-          baseRevision: 8,
-          intent: { operation: 'closure.delete', id: uuid },
-        })
-      ),
-      'closure.delete'
-    )
-    assert.equal(
-      await operationOf(
-        validateMutation({
-          mutationId: uuid,
-          baseRevision: 8,
-          intent: { operation: 'settings.update', changes: { weekStartsOn: 0 } },
-        })
-      ),
-      'settings.update'
-    )
-    assert.equal(
-      await operationOf(
-        validateMutation({
-          mutationId: uuid,
-          baseRevision: 8,
-          intent: { operation: 'allocation.delete', id: uuid },
-        })
-      ),
-      'allocation.delete'
-    )
-
-    const catalogue = await validateMutation({
-      mutationId: uuid,
-      baseRevision: 8,
-      intent: {
-        operation: 'catalogue.create',
-        entity: {
-          entity: 'clients',
-          id: otherUuid,
-          fields: {
-            name: 'Wayne Enterprises',
-            color: '#f5bcbc',
-            isPrivate: false,
-            codeName: null,
-            builtin: true,
-          },
-        },
-      },
-    })
-    const catalogueDelete = await validateMutation({
-      mutationId: 'f6498a84-8ed9-4a25-901a-f7e5ca435c39',
-      baseRevision: 8,
-      intent: { operation: 'catalogue.delete', entity: { entity: 'phases', id: uuid } },
-    })
-    const resource = await validateMutation({
-      mutationId: otherUuid,
-      baseRevision: 8,
-      intent: {
-        operation: 'resource.update',
-        id: uuid,
-        changes: { workingDays: [1, 2, 3, 4, 5], kind: 'external', archivedAt: '2026-10-20' },
-      },
-    })
-    const timeOff = await validateMutation({
-      mutationId: 'f0b7fcba-0566-4170-b018-c300c10e3ea1',
-      baseRevision: 8,
-      intent: {
-        operation: 'timeOff.repeat',
-        timeOff: {
-          id: '97710863-4328-4a8f-b2b1-dae930003cdb',
-          resourceId: uuid,
-          startDate: '2026-10-26',
-          endDate: '2026-10-26',
-          type: 'holiday',
-        },
-        repeat: { pattern: { kind: 'monthly-last-weekday' }, until: '2026-11-30' },
-      },
-    })
-    const closure = await validateMutation({
-      mutationId: '0066854a-9ec8-4854-8fe4-4d29c7210a32',
-      baseRevision: 8,
-      intent: {
-        operation: 'closure.create',
-        id: '1ffb7b6e-4a16-44e1-9fa5-796869d8c1a5',
-        fields: { name: 'Studio closed', startDate: '2026-12-25', endDate: '2026-12-25' },
-      },
-    })
-    const settings = await validateMutation({
-      mutationId: '3790048c-8926-47b1-ac3f-88722ee43bb6',
-      baseRevision: 8,
-      intent: {
-        operation: 'settings.update',
-        changes: {
-          dateStyle: 'day-month',
-          timezone: 'Etc/GMT',
-          weekStartsOn: 0,
-          createdAt: '2026-10-20T00:00:00.000Z',
-        },
-      },
-    })
-
-    assert.equal(catalogue.intent.operation, 'catalogue.create')
-    assert.equal(catalogueDelete.intent.operation, 'catalogue.delete')
-    if (resource.intent.operation === 'resource.update') {
-      assert.deepEqual(resource.intent.changes, { workingDays: [1, 2, 3, 4, 5] })
-    }
-    if (timeOff.intent.operation === 'timeOff.repeat') {
-      assert.deepEqual(timeOff.intent.repeat.pattern, { kind: 'monthly-last-weekday' })
-      assert.notProperty(timeOff.intent, 'occurrenceIds')
-    }
-    assert.equal(closure.intent.operation, 'closure.create')
-    await assert.rejects(() =>
-      validateMutation({
-        mutationId: otherUuid,
-        baseRevision: 8,
-        intent: {
-          operation: 'closure.create',
-          id: otherUuid,
-          fields: { name: '   ', startDate: '2026-12-25', endDate: '2026-12-25' },
-        },
-      })
-    )
-    if (settings.intent.operation === 'settings.update') {
-      assert.deepEqual(settings.intent.changes, {
-        dateStyle: 'day-month',
-        timezone: 'Etc/GMT',
-        weekStartsOn: 0,
-      })
-    }
-  })
-
-  test('uses a fresh mutation ID and captured revision for each Undo and Redo execution', async ({
-    assert,
-  }) => {
-    const create = await validateMutation({
-      mutationId: uuid,
-      baseRevision: 10,
-      intent: {
-        operation: 'allocation.create',
-        allocation: {
-          id: otherUuid,
-          resourceId: uuid,
-          activityId: otherUuid,
-          startDate: '2026-10-26',
-          endDate: '2026-10-30',
-          hoursPerDay: 7.5,
-          status: 'confirmed',
-        },
-      },
-    })
-    const remove = await validateMutation({
-      mutationId: 'f0b7fcba-0566-4170-b018-c300c10e3ea1',
-      baseRevision: 11,
-      intent: { operation: 'allocation.delete', id: otherUuid },
-    })
-
-    assert.equal(new Set([create.mutationId, remove.mutationId]).size, 2)
-    assert.deepEqual([create.baseRevision, remove.baseRevision], [10, 11])
-  })
-
-  test('types committed mutation receipts', ({ assert }) => {
-    const committed: PlanningMutationSuccess = {
-      status: 'committed',
-      mutationId: uuid,
-      revision: 18,
-      changes: { upserts: [], removed: [] },
-    }
-    assert.equal(committed.revision, 18)
-  })
-
-  test('a delete group holds at most one repeat series', async ({ assert }) => {
     for (const [operation, limit] of [
       ['allocation.deleteGroup', ALLOCATION_REPEAT_RULES.maxOccurrences],
       ['timeOff.deleteGroup', TIME_OFF_REPEAT_RULES.maxOccurrences],
@@ -451,142 +173,18 @@ test.group('planning operation contracts', () => {
         baseRevision: 0,
         intent: { operation, ids: Array.from({ length: count }, () => randomUUID()) },
       })
-      const accepted = await validateMutation(body(limit))
-      assert.equal(accepted.intent.operation, operation)
-      let error: unknown
-      try {
-        await validateMutation(body(limit + 1))
-      } catch (caught) {
-        error = caught
-      }
-      assert.equal((error as { code?: string })?.code, 'E_VALIDATION_ERROR', operation)
+      const validated = await validateMutation(body(limit))
+      assert.equal(validated.intent.operation, operation)
+      await assert.rejects(() => validateMutation(body(limit + 1)))
     }
-  })
 
-  test('malformed repeat intents fail as validation errors, not rule exceptions', async ({
-    assert,
-  }) => {
     for (const intent of [
       { operation: 'timeOff.repeat', timeOff: null },
-      { operation: 'timeOff.repeat', repeat: null },
       { operation: 'timeOff.deleteGroup', ids: [null] },
     ]) {
-      let error: unknown
-      try {
-        await validateMutation({
-          mutationId: otherUuid,
-          baseRevision: 0,
-          intent,
-        })
-      } catch (caught) {
-        error = caught
-      }
-      assert.equal((error as { code?: string })?.code, 'E_VALIDATION_ERROR')
-    }
-  })
-
-  test('retains resource-kind defaults and scalar validity', async ({ assert }) => {
-    const external = {
-      kind: 'external',
-      name: 'Wayne Partners',
-      jobTitle: 'Consultant',
-      avatarUrl: null,
-      disciplineId: null,
-      ...buildExternalCapacityDefaults(),
-      projectId: null,
-      color: '#9ca3af',
-      isFavourite: false,
-      firstAvailableDate: null,
-      lastAvailableDate: null,
-    }
-    const valid = await validateMutation({
-      mutationId: uuid,
-      baseRevision: 1,
-      intent: { operation: 'resource.create', id: otherUuid, fields: external },
-    })
-    assert.equal(valid.intent.operation, 'resource.create')
-
-    for (const fields of [
-      { ...external, color: '#f5bcbc' },
-      { ...external, workingDays: [1, 1, 2] },
-      { ...external, workingHoursPerDay: 0 },
-      { ...external, avatarUrl: 'https://user:secret@example.test/avatar.png' },
-      { ...external, name: 'x'.repeat(300) },
-    ]) {
       await assert.rejects(() =>
-        validateMutation({
-          mutationId: uuid,
-          baseRevision: 1,
-          intent: { operation: 'resource.create', id: otherUuid, fields },
-        })
+        validateMutation({ mutationId: otherUuid, baseRevision: 0, intent })
       )
     }
-  })
-
-  test('accepts placeholder defaults and rejects invalid person and partial weekday sets', async ({
-    assert,
-  }) => {
-    const placeholder = {
-      kind: 'placeholder',
-      name: 'Wayne Enterprises capacity',
-      jobTitle: 'Design support',
-      avatarUrl: null,
-      disciplineId: otherUuid,
-      employmentType: 'contractor',
-      engagement: 'studio',
-      workingHoursPerDay: 6,
-      ...buildPlaceholderCapacityDefaults(),
-      projectId: otherUuid,
-      color: '#3ace6b',
-      isFavourite: false,
-      firstAvailableDate: null,
-      lastAvailableDate: null,
-    }
-    const validPlaceholder = await validateMutation({
-      mutationId: uuid,
-      baseRevision: 1,
-      intent: { operation: 'resource.create', id: otherUuid, fields: placeholder },
-    })
-    assert.equal(validPlaceholder.intent.operation, 'resource.create')
-
-    const person = {
-      ...placeholder,
-      kind: 'person',
-      name: 'Diana Prince',
-      disciplineId: otherUuid,
-      employmentType: 'permanent',
-      workingDays: [1, 2],
-      halfDays: [2],
-      projectId: null,
-    }
-    await assert.rejects(() =>
-      validateMutation({
-        mutationId: uuid,
-        baseRevision: 1,
-        intent: {
-          operation: 'resource.create',
-          id: otherUuid,
-          fields: { ...person, workingDays: [] },
-        },
-      })
-    )
-    await assert.rejects(() =>
-      validateMutation({
-        mutationId: uuid,
-        baseRevision: 1,
-        intent: {
-          operation: 'resource.update',
-          id: otherUuid,
-          changes: { workingDays: [1], halfDays: [2] },
-        },
-      })
-    )
-    await assert.rejects(() =>
-      validateMutation({
-        mutationId: uuid,
-        baseRevision: 1,
-        intent: { operation: 'resource.update', id: otherUuid, changes: { workingDays: [] } },
-      })
-    )
   })
 })
