@@ -154,24 +154,6 @@ export const replies: Record<string, Exposure> = {
         fixture.cookie
       ).send(),
   },
-  'api.company_state.show': {
-    write: false,
-    carries: (testUser) => [
-      MARKER_CLIENT,
-      MARKER_PROJECT,
-      MARKER_NOTE,
-      ...(canReadInactive(testUser.effective) ? [MARKER_ARCHIVED_CLIENT] : []),
-    ],
-    call: (fixture, testUser) => {
-      const inactive = canReadInactive(testUser.effective)
-      return withSessionCookie(
-        fixture.client
-          .visit('api.company_state.show')
-          .qs({ companyId, ...(inactive ? { includeInactive: '1' as const } : {}) }),
-        fixture.cookie
-      ).send()
-    },
-  },
   'api.planning_mutations.store#catalogue.update clients': {
     write: true,
     carries: [MARKER_CLIENT],
@@ -318,7 +300,6 @@ export const replies: Record<string, Exposure> = {
   'api.members.update': { none: IDENTITY },
   'api.member_status.update': { none: IDENTITY },
   'api.member_sessions.destroy': { none: IDENTITY },
-  'api.member_sign_in_tracking.update': { none: IDENTITY },
   'api.not_found': { none: IDENTITY },
   'api.ownership_transfers.store': { none: IDENTITY },
   'api.resource_anonymisations.store': { none: COUNTS },

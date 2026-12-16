@@ -252,7 +252,6 @@ test.group('company initialize command', () => {
               'planning:write',
               'members:list',
               'members:manage',
-              'members:signInTracking',
               'invitations:manage',
               'masquerade:use',
               'resources:anonymise',
@@ -264,17 +263,21 @@ test.group('company initialize command', () => {
             canSeeTimeOffNote: true,
           },
         ])
-        const state = await fetch(
-          `${origin}/api/v1/state?companyId=${encodeURIComponent(companyId)}`,
+        const planning = await fetch(
+          `${origin}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
           {
             headers: { cookie },
           }
         )
-        assert.equal(state.status, 200)
-        const { data } = (await state.json()) as {
+        assert.equal(planning.status, 200)
+        const {
+          data: { data },
+        } = (await planning.json()) as {
           data: {
-            clients: { builtin: boolean }[]
-            companies: { weekStartsOn: number; workingDays: number[] }[]
+            data: {
+              clients: { builtin: boolean }[]
+              companies: { weekStartsOn: number; workingDays: number[] }[]
+            }
           }
         }
         assert.deepEqual(data.companies[0]!.workingDays, [1, 2, 3, 4, 5])

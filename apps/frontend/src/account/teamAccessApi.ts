@@ -89,7 +89,6 @@ export const teamAccessApi = {
       viewerRole: data.viewerRole,
       linkedResourceIds: data.linkedResourceIds,
       ownershipCandidates: data.ownershipCandidates,
-      signInTrackingEnabled: data.signInTrackingEnabled,
       resourceCandidates: data.resourceCandidates,
     }))
   },
@@ -147,23 +146,6 @@ export const teamAccessApi = {
       invitations: data.flatMap(toInvitation),
       page: toListPage(metadata),
     }))
-  },
-
-  async setMemberSignInTracking(
-    send: RouteMutation<'api.member_sign_in_tracking.update'>,
-    {
-      companyId,
-      enabled,
-    }: {
-      companyId: string
-      enabled: boolean
-    }
-  ): Promise<TeamAccessResult<boolean>> {
-    const result = await requestMutation(send, {
-      params: { companyId },
-      body: { enabled },
-    })
-    return readResult(result, ({ data }) => data.enabled)
   },
 
   async changeMemberRole(

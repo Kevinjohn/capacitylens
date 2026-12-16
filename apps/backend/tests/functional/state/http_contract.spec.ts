@@ -10,49 +10,28 @@ test.group('HTTP contract', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(() => replaceWithSeed())
 
-  test('validates state queries and scopes the company read', async ({ client, assert }) => {
+  test('validates planning read queries and scopes the company read', async ({
+    client,
+    assert,
+  }) => {
     const owner = await seedDataOwner(true)
-    const empty = await signedInAs(client.visit('api.company_state.show'), owner).qs({
-      companyId: '',
-    })
-    assert.equal(empty.status(), 422)
-    assert.isNotEmpty((empty.body() as unknown as { errors: unknown[] }).errors)
-    const missing = await signedInAs(client.visit('api.company_state.show'), owner)
-    assert.equal(missing.status(), 422)
-    const refusal = missing.body() as unknown as { errors: Array<{ field: string }> }
-    assert.equal(refusal.errors[0]?.field, 'companyId')
-    const repeated = await signedInAs(client.visit('api.company_state.show'), owner).unsafeQs(
-      'companyId=a-studio&companyId=a-loft'
+    const invalidRevision = await signedInAs(
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
+      owner
+    ).qs({ ifRevision: 'not-a-number' as unknown as number })
+    assert.equal(invalidRevision.status(), 422)
+    assert.isNotEmpty((invalidRevision.body() as unknown as { errors: unknown[] }).errors)
+    const scoped = await signedInAs(
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
+      owner
     )
-    assert.equal(repeated.status(), 422)
-    const whitespace = await signedInAs(client.visit('api.company_state.show'), owner).unsafeQs(
-      'companyId=%20%20'
-    )
-    assert.equal(whitespace.status(), 422)
-    assert.isNotEmpty((whitespace.body() as unknown as { errors: unknown[] }).errors)
-    const invalidInactive = await signedInAs(client.visit('api.company_state.show'), owner).qs({
-      companyId: 'a-studio',
-      includeInactive: 'true',
-    } as never)
-    assert.equal(invalidInactive.status(), 422)
-    assert.isNotEmpty((invalidInactive.body() as unknown as { errors: unknown[] }).errors)
-    for (const query of [
-      'companyId=a-studio&unknown=1',
-      'companyId=a-studio&includeInactive=1&includeInactive=1',
-      'companyId[unexpected]=1',
-    ]) {
-      const invalid = await signedInAs(client.visit('api.company_state.show'), owner).unsafeQs(
-        query
-      )
-      invalid.assertStatus(422)
-      assert.isNotEmpty((invalid.body() as unknown as { errors: unknown[] }).errors)
-    }
-    const scoped = await signedInAs(client.visit('api.company_state.show'), owner).qs({
-      companyId: 'a-studio',
-    })
     assert.equal(scoped.status(), 200)
+    const payload = scoped.body().data
+    assert.equal(payload.content, 'full')
+    if (payload.content !== 'full') return
+    const data = payload.data as unknown as Record<string, { id: string; companyId: string }[]>
     assert.deepEqual(
-      scoped.body().data.companies.map(({ id }: { id: string }) => id),
+      data.companies.map(({ id }) => id),
       ['a-studio']
     )
     for (const key of [
@@ -67,9 +46,7 @@ test.group('HTTP contract', (group) => {
       'closures',
     ])
       assert.isTrue(
-        ((scoped.body() as { data: unknown }).data as Record<string, { companyId: string }[]>)[
-          key
-        ].every(({ companyId }: { companyId: string }) => companyId === 'a-studio'),
+        data[key].every(({ companyId }) => companyId === 'a-studio'),
         key
       )
   })

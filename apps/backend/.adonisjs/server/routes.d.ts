@@ -14,7 +14,6 @@ export type ScannedRoutes = {
     'api.companies.index': { paramsTuple?: []; params?: {} }
     'api.import_previews.store': { paramsTuple?: []; params?: {} }
     'api.imports.store': { paramsTuple?: []; params?: {} }
-    'api.company_state.show': { paramsTuple?: []; params?: {} }
     'api.company_export.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.company_anonymisations.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.resource_anonymisations.store': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'id': ParamValue} }
@@ -40,7 +39,6 @@ export type ScannedRoutes = {
     'api.team.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
-    'api.member_sign_in_tracking.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.member_status.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
     'api.member_sessions.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
     'api.invitations.store': { paramsTuple?: []; params?: {} }
@@ -71,7 +69,6 @@ export type ScannedRoutes = {
     'api.planning_archive.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.planning_events.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.companies.index': { paramsTuple?: []; params?: {} }
-    'api.company_state.show': { paramsTuple?: []; params?: {} }
     'api.company_export.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.getting_started.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.session.show': { paramsTuple?: []; params?: {} }
@@ -93,7 +90,6 @@ export type ScannedRoutes = {
     'api.planning_archive.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.planning_events.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.companies.index': { paramsTuple?: []; params?: {} }
-    'api.company_state.show': { paramsTuple?: []; params?: {} }
     'api.company_export.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.getting_started.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.session.show': { paramsTuple?: []; params?: {} }
@@ -140,7 +136,6 @@ export type ScannedRoutes = {
     'api.email_verifications.update': { paramsTuple?: []; params?: {} }
     'api.password.update': { paramsTuple?: []; params?: {} }
     'api.members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
-    'api.member_sign_in_tracking.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.member_resource_link.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
   }
   PATCH: {

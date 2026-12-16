@@ -20,7 +20,7 @@ test.group('private diagnostics', () => {
   test('error reporting survives a failed diagnostic logger', async ({ assert }) => {
     const ctx = {
       request: { method: () => 'GET', id: () => undefined },
-      route: { pattern: '/api/v1/state' },
+      route: { pattern: '/api/v1/companies/:companyId/planning' },
       logger: {
         log() {
           throw new Error('PRIVATE_LOGGER_FAILURE')

@@ -67,11 +67,6 @@ const contracts: Record<string, BodyContract> = {
   'api.email_verifications.update': {
     body: () => ({ token: 'token', password }),
   },
-  'api.member_sign_in_tracking.update': {
-    params: (companyId) => ({ companyId }),
-    body: () => ({ enabled: true }),
-    scalar: { enabled: 'true' },
-  },
   'api.members.update': {
     params: (companyId) => ({ companyId, userId: 'u1' }),
     body: () => ({ role: 'editor' }),

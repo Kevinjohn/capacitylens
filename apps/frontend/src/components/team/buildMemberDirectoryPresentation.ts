@@ -13,7 +13,6 @@ export function buildMemberDirectoryPresentation(
   return {
     myRole: viewerRole,
     mayManageInvites: permissions.includes('invitations:manage'),
-    mayManageSignInTracking: permissions.includes('members:signInTracking'),
     roleOptions: ASSIGNABLE_ROLES.map((value) => ({ value, label: resolveRoleLabel(value) })),
   }
 }

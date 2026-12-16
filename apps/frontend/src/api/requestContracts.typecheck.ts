@@ -15,8 +15,8 @@ export function checkOrdinaryRequestContracts() {
   const admission: RequestArgs<Routes['api.admission_requests.index']> = {
     query: { status: 'approved', cursor: 'opaque' },
   }
-  const state: RequestArgs<Routes['api.company_state.show']> = {
-    query: { companyId: 'a-studio', includeInactive: '1' },
+  const bootstrap: RequestArgs<Routes['api.bootstrap.show']> = {
+    query: { companyId: 'a-studio', includeCompanies: '0' },
   }
   const missingPassword: RequestArgs<Routes['api.session.store']> = {
     // @ts-expect-error Sign-in requires a password.
@@ -34,16 +34,16 @@ export function checkOrdinaryRequestContracts() {
     // @ts-expect-error Admission status is a generated finite union.
     query: { status: 'unknown' },
   }
-  const invalidInactive: RequestArgs<Routes['api.company_state.show']> = {
-    // @ts-expect-error State's inactive flag is the literal wire value.
-    query: { companyId: 'a-studio', includeInactive: true },
+  const invalidIncludeCompanies: RequestArgs<Routes['api.bootstrap.show']> = {
+    // @ts-expect-error Bootstrap's company-list flag is the literal wire value.
+    query: { companyId: 'a-studio', includeCompanies: true },
   }
-  void requestApi('api.company_state.show', {
-    // @ts-expect-error The generated read query refuses boolean inactive flags at the browser seam.
-    query: { companyId: 'a-studio', includeInactive: true },
+  void requestApi('api.bootstrap.show', {
+    // @ts-expect-error The generated read query refuses boolean flags at the browser seam.
+    query: { companyId: 'a-studio', includeCompanies: true },
   })
-  void requestApi('api.company_state.show', {
-    // @ts-expect-error Admission status cannot be supplied as a state query.
+  void requestApi('api.bootstrap.show', {
+    // @ts-expect-error Admission status cannot be supplied as a bootstrap query.
     query: { companyId: 'a-studio', status: 'pending' },
   })
   // @ts-expect-error Sign-in is a generated POST route, never GET.
@@ -52,12 +52,12 @@ export function checkOrdinaryRequestContracts() {
     signIn,
     signUp,
     admission,
-    state,
+    bootstrap,
     missingPassword,
     missingName,
     signUpPassword,
     invalidStatus,
-    invalidInactive,
+    invalidIncludeCompanies,
   }
 }
 
@@ -125,10 +125,6 @@ export function checkBodyContracts() {
       // @ts-expect-error The chosen password is a string.
       password: 42,
     } satisfies Route.Body<'api.email_verifications.update'>,
-    {
-      // @ts-expect-error Sign-in tracking is switched by a flag.
-      enabled: null,
-    } satisfies Route.Body<'api.member_sign_in_tracking.update'>,
     {
       // @ts-expect-error A member role is one of the company roles.
       role: 'superuser',

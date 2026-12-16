@@ -111,13 +111,3 @@ export async function answeredThrown(call: () => unknown) {
   }
   throw new Error('Expected a refusal.')
 }
-
-/**
- * The answer to a route validator's failure, kept to the status and the first error's code and
- * message: the sentence the validator fixes.
- */
-export async function routeValidationAnswer(call: () => unknown) {
-  const { status, body } = await answeredThrown(call)
-  const [first] = (body as { errors: Array<{ code: string; message: string }> }).errors
-  return { status, body: { errors: [{ code: first?.code, message: first?.message }] } }
-}
