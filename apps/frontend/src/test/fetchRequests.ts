@@ -58,20 +58,6 @@ export async function readFetchRequest(
   }
 }
 
-/**
- * Read every call a fetch mock received, in call order, after the requests are made. A request
- * body may be consumed by then, so record calls with a body through {@link createRequestLog}.
- */
-export function readFetchCalls(fetchMock: {
-  mock: { calls: ReadonlyArray<ReadonlyArray<unknown>> }
-}): Promise<FetchRequest[]> {
-  return Promise.all(
-    fetchMock.mock.calls.map(([input, init]) =>
-      readFetchRequest(input as RequestInfo | URL, init as RequestInit | undefined)
-    )
-  )
-}
-
 /** Records what a fake fetch is sent, copying each call as it arrives so it can be read later. */
 export interface RequestLog {
   /** Copy one fetch call; call it from the fake before returning. */

@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
-import { expect, vi } from 'vitest'
+import { vi } from 'vitest'
 import type { Mock } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -136,42 +136,6 @@ export function mockApi(
   })
 }
 
-/** Provides a stateful sign-in tracking response for team access tests. */
-export function makeSignInTrackingApi(): ApiFetchMock {
-  let trackingEnabled = false
-  const members: RawMember[] = [
-    { userId: 'me', role: 'owner', isSelf: true },
-    { userId: 'ed', name: 'Clark Kent', email: 'clark@example.test', role: 'editor' },
-  ]
-  return fakeApiFetch((endpoint, request) => {
-    if (endpoint.endsWith('/member-sign-in-tracking') && request.method === 'PUT') {
-      trackingEnabled = (JSON.parse(String(request.body)) as { enabled: boolean }).enabled
-      return jsonResponse({ data: { enabled: trackingEnabled } })
-    }
-    if (endpoint.endsWith('/team') && request.method === 'GET') {
-      // Compute signInConfirmed from the live tracking setting so the response tests opt-in changes rather than a fixed per-member value.
-      return jsonResponse({
-        data: withTeamPageFields({
-          signInTrackingEnabled: trackingEnabled,
-          members: members.map((member) => ({
-            status: 'active',
-            createdAt: '2026-01-01T00:00:00.000Z',
-            name: null,
-            email: `${member.userId}@x.io`,
-            isSelf: false,
-            manage: member.isSelf !== true && member.role !== 'owner',
-            mayMasquerade: member.isSelf !== true && member.role !== 'owner',
-            ...member,
-            signInConfirmed: trackingEnabled ? member.isSelf === true : null,
-          })),
-          resourceCandidates: [],
-        }),
-      })
-    }
-    return new Response(null, { status: 204 })
-  })
-}
-
 /** Creates an auth context value for member section tests. */
 export const makeAuthValue = (over: Partial<AuthContextValue> = {}): AuthContextValue => ({
   user: { id: 'me', email: 'me@x.io' },
@@ -206,22 +170,10 @@ export function requireValue<T>(value: T | undefined, context: string): T {
   return value
 }
 
-/** Returns a callback or throws with the supplied test context. */
-export function requireCallback(value: (() => void) | null, context: string): () => void {
-  if (value === null) throw new Error(`Expected ${context}`)
-  return value
-}
-
 /** Opens a member's action menu. Portal items are queried from `screen`. */
 export async function openMemberMenu(user: User, row: HTMLElement): Promise<void> {
   await user.click(within(row).getByTestId('member-menu'))
   await screen.findByText(m.settings_member_settings_heading())
-}
-
-/** Switches to suspended members and waits for their table. */
-export async function openSuspendedMembers(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('tab', { name: m.settings_members_show_suspended() }))
-  return screen.findByTestId('suspended-members-table')
 }
 
 /** Open a row's gear menu and choose one action by test id. */
@@ -232,15 +184,6 @@ export async function chooseMemberAction(
 ): Promise<void> {
   await openMemberMenu(user, row)
   await user.click(screen.getByTestId(testId))
-}
-
-/** Selects a role in the edit dialog and saves the draft. No write occurs before Save. */
-export async function saveRoleVia(user: User, row: HTMLElement, option: string): Promise<void> {
-  await user.click(within(row).getByTestId('member-edit'))
-  const dialog = await screen.findByRole('dialog')
-  await user.click(within(dialog).getByRole('combobox'))
-  await user.click(await screen.findByRole('option', { name: option }))
-  await user.click(within(dialog).getByTestId('member-role-save'))
 }
 
 /** Finds a rendered member row whose email matches the supplied pattern. */
@@ -263,71 +206,4 @@ export async function confirmMemberAction({
   await user.click(
     within(screen.getByRole('alertdialog')).getByRole('button', { name: confirmationName })
   )
-}
-
-/** Test members representing an owner and editor with distinct permissions. */
-export const ownerAndEditor: RawMember[] = [
-  { userId: 'owner', role: 'owner' },
-  { userId: 'me', role: 'admin', isSelf: true },
-  { userId: 'ed', role: 'editor' },
-]
-
-/** Test members for an owner who is the only owner, plus an editor. */
-export const soleOwnerAndEditor: RawMember[] = [
-  { userId: 'me', role: 'owner', isSelf: true },
-  { userId: 'ed', role: 'editor' },
-]
-
-/** Test members with names that exercise accessible row labels. */
-export const accessibleNameMembers: RawMember[] = [
-  { userId: 'me', role: 'owner', isSelf: true },
-  {
-    userId: 'alice',
-    name: 'Barbara Gordon',
-    email: 'alice@example.test',
-    role: 'editor',
-  },
-  {
-    userId: 'bob',
-    name: 'James Gordon',
-    email: 'bob@example.test',
-    role: 'viewer',
-  },
-]
-
-/** Expected accessible labels for the test members. */
-export const accessibleMemberNames = [
-  ['Barbara Gordon', 'Barbara Gordon (alice@example.test)'],
-  ['James Gordon', 'James Gordon (bob@example.test)'],
-] as const
-
-interface AccessibleMemberControlsInput {
-  user: User
-  rows: HTMLElement[]
-  name: string
-  member: string
-}
-
-/** Checks that each member row exposes its expected accessible controls. */
-export async function expectAccessibleMemberControls({
-  user,
-  rows,
-  name,
-  member,
-}: AccessibleMemberControlsInput): Promise<void> {
-  expect(screen.getByRole('button', { name: `Edit ${member}` })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: `More actions for ${member}` })).toBeInTheDocument()
-
-  const row = requireValue(
-    rows.find((candidate) => within(candidate).queryByText(name)),
-    `the ${name} row in the members table`
-  )
-  await openMemberMenu(user, row)
-  expect(screen.getByRole('button', { name: `Suspend ${member}` })).toBeInTheDocument()
-  await user.keyboard('{Escape}')
-}
-
-/** Waits until the store notice matches the supplied message. */
-export async function expectNotice(message: RegExp): Promise<void> {
-  await waitFor(() => expect(useStore.getState().notice?.message).toMatch(message))
 }

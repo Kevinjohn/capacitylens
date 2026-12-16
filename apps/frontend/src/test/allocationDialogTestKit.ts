@@ -1,11 +1,8 @@
-import { requireCreated } from '@/test/requireCreated'
-
 import { expect } from 'vitest'
 import { render } from '@testing-library/react'
 import type { RenderOptions } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { OwnerPermissions } from '@/test/ownerPermissions'
-import type userEvent from '@testing-library/user-event'
 import { useStore } from '@/store/useStore'
 import type { AppData, Weekday } from '@capacitylens/shared/types/entities'
 import {
@@ -17,7 +14,6 @@ import {
   makeProject,
   makeResourceDraft,
 } from '@/test/fixtures'
-import { chooseOption } from './schedulerTestKit'
 
 /** Fails the test when a required value is absent. */
 export function required<T>(value: T | undefined | null, message: string): T {
@@ -29,11 +25,6 @@ export function required<T>(value: T | undefined | null, message: string): T {
 /** Returns the first test result or fails when the list is empty. */
 export function first<T>(values: T[]): T {
   return required(values[0], 'Expected a non-empty test result.')
-}
-
-/** Finds the enclosing form or fails the test. */
-export function closestForm(control: HTMLElement): HTMLFormElement {
-  return required(control.closest('form'), 'Expected the allocation control to belong to a form.')
 }
 
 /** Render an ordinary dialog as a resolved Owner; tests may still supply inner access boundaries. */
@@ -90,15 +81,3 @@ export const enableDays = (workingDays?: Weekday[]) =>
   useStore
     .getState()
     .updateCompany(ACC, { schedulingMode: 'days', ...(workingDays && { workingDays }) })
-
-/** Adds a person fixture to the test company. */
-export const addPerson = () =>
-  requireCreated(
-    useStore.getState().addResource(makeResourceDraft({ name: 'Tyler', color: '#111111' }))
-  )
-
-/** Completes the visible allocation assignment fields in a dialog test. */
-export const completeAssignment = async (user: ReturnType<typeof userEvent.setup>) => {
-  await chooseOption(user, 'Project', 'Ferris / Lightning')
-  await chooseOption(user, 'Activity', 'Wireframes')
-}
