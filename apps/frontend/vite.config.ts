@@ -108,6 +108,8 @@ export default defineConfig(({ mode }) => {
         include: ['src/**/*.{ts,tsx}', '../../packages/shared/src/**/*.ts'],
         exclude: [
           '**/*.test.{ts,tsx}',
+          // Compile-time contract checks: tsc reads them, nothing executes them.
+          '**/*.typecheck.ts',
           'src/test/**',
           'src/main.tsx',
           'src/router.tsx',
