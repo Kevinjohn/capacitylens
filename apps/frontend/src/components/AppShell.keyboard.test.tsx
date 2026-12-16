@@ -2,7 +2,8 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { screen, act, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useStore } from '@/store/useStore'
-import { setUpAppShellTests, renderAppShell } from '@/test/AppShellTestKit'
+import { authenticatedUser, setUpAppShellTests, renderAppShell } from '@/test/AppShellTestKit'
+import { DEFAULT_COMPANY_ID } from '@/test/fixtures'
 
 const i18nMocks = vi.hoisted(() => ({ syncLocaleFromCompany: vi.fn() }))
 vi.mock('@/i18n', async (importOriginal) => ({
@@ -20,28 +21,27 @@ beforeEach(() => {
 
 describe('AppShell global shortcuts', () => {
   it('leaves sidebar and palette shortcuts to the mounted setup confirmation', async () => {
-    const originalFetch = fetch
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = input instanceof Request ? input.url : String(input)
-        if (url.includes('/getting-started')) {
-          return Response.json({
-            data: {
-              dismissed: false,
-              steps: {
-                person: false,
-                client: false,
-                project: false,
-                activity: false,
-                scheduled: false,
-              },
-            },
-          })
-        }
-        return originalFetch(input, init)
-      })
-    )
+    // The checklist renders from the active company's planning read.
+    useStore.setState((state) => ({
+      planning: {
+        ...state.planning,
+        context: {
+          companyId: DEFAULT_COMPANY_ID,
+          identity: authenticatedUser.user.id,
+          masqueradeToken: null,
+        },
+        gettingStarted: {
+          dismissed: false,
+          steps: {
+            person: false,
+            client: false,
+            project: false,
+            activity: false,
+            scheduled: false,
+          },
+        },
+      },
+    }))
     useStore.getState().setSidebarOpen(true)
     const user = userEvent.setup()
     renderAppShell({})
