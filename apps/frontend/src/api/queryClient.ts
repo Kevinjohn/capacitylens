@@ -17,7 +17,7 @@ import type { ApiFailure } from './productHttpError'
 export interface ApiQueryScope {
   userId: string | null
   companyId: string | null
-  masqueradeGeneration: number
+  masqueradeToken: string | null
 }
 
 /**
@@ -194,7 +194,7 @@ export function buildScopeQueryKey<const T extends readonly unknown[]>(
     'capacitylens',
     scope.userId,
     scope.companyId,
-    scope.masqueradeGeneration,
+    scope.masqueradeToken,
     ...routeKey,
   ] as const
 }
@@ -208,7 +208,7 @@ export function clearQueryCacheForScopeChange(
   if (
     previous.userId === next.userId &&
     previous.companyId === next.companyId &&
-    previous.masqueradeGeneration === next.masqueradeGeneration
+    previous.masqueradeToken === next.masqueradeToken
   ) {
     return false
   }

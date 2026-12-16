@@ -299,12 +299,11 @@ export function SchedulerGrid() {
   const preferences = useSchedulerGridPreferences()
   const toggleGroup = useStore((state) => state.toggleGroup)
   const clearFilters = useStore((state) => state.clearFilters)
-  const { companyPrefs, ui, utilisationPrefs, minimiseWeekends, weekSnapEnabled } = preferences
+  const { companyPrefs, ui, utilisationPrefs, minimiseWeekends } = preferences
   const interactions = useSchedulerInteractions(ui)
   const viewport = useSchedulerViewport({
     ui,
     minimiseWeekends,
-    weekSnapEnabled,
     calendarWeekStartsOn: companyPrefs.calendarWeekStartsOn,
   })
   const gridModel = useSchedulerGridModel(preferences, viewport)

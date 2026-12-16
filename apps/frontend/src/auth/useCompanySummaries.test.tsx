@@ -383,7 +383,6 @@ function createYieldingHookTest() {
       activeCompanyId: null,
       masquerade: {
         kind: 'active',
-        generation: 1,
         state: {
           companyId: 'a1',
           targetUserId: 'target',

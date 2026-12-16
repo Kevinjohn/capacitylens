@@ -53,7 +53,7 @@ describe('named lifecycle actions', () => {
 
   it('marks the archive read stale after an archive, and no other query', async () => {
     useStore.setState({ sendPlanningIntent: vi.fn(async () => undefined) })
-    const scope = { userId: 'bruce', companyId: DEFAULT_COMPANY_ID, masqueradeGeneration: 0 }
+    const scope = { userId: 'bruce', companyId: DEFAULT_COMPANY_ID, masqueradeToken: null }
     const params = { params: { companyId: DEFAULT_COMPANY_ID } }
     const archive = buildScopeQueryKey(scope, api.api.planningArchive.show.queryKey(params))
     const team = buildScopeQueryKey(scope, api.api.team.show.queryKey(params))

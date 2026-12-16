@@ -8,6 +8,7 @@ import {
   WEEKEND_COLUMN_REM,
   resolveColumnFit,
 } from '@/lib/schedulerConfig'
+import { readStoredWeekSnapOverride } from '@/lib/displayPrefs'
 import { buildVisibleRange } from '@/store/selectors'
 import { useStore } from '@/store/useStore'
 import type { SchedulerUI } from '@/store/useStore'
@@ -18,7 +19,8 @@ import { resolveAnchoredScrollLeft, resolveWeekStartSnapTarget } from './resolve
 interface SchedulerViewportOptions {
   ui: SchedulerUI
   minimiseWeekends: boolean
-  weekSnapEnabled: boolean
+  /** Free-scroll week-snap toggle; defaults to the test-only storage override. */
+  weekSnapEnabled?: boolean
   calendarWeekStartsOn: 0 | 1
 }
 
@@ -359,7 +361,7 @@ function useViewportProtocol(input: ViewportProtocolInput) {
 export function useSchedulerViewport({
   ui,
   minimiseWeekends,
-  weekSnapEnabled,
+  weekSnapEnabled = readStoredWeekSnapOverride(),
   calendarWeekStartsOn,
 }: SchedulerViewportOptions) {
   const scrollRef = useRef<HTMLDivElement>(null)

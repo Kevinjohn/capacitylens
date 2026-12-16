@@ -29,7 +29,7 @@ describe('MasqueradeModel', () => {
 
   it('refuses starting a second masquerade while one is active', async () => {
     const { model, dependencies } = createHarness()
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
 
     await expect(model.start('a-studio', 'u-other')).resolves.toBe(false)
 
@@ -99,7 +99,7 @@ describe('MasqueradeModel', () => {
   it('ends masquerade, clears token, keeps read-only state until unload, and reloads to /', async () => {
     const { model, dependencies } = createHarness()
     setMasqueradeToken(state.token)
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
 
     await expect(model.end('explicit')).resolves.toBe(true)
 
@@ -112,7 +112,7 @@ describe('MasqueradeModel', () => {
 
   it('keeps the active state and reports an error when end fails and server is still active', async () => {
     const { model, dependencies } = createHarness()
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
     vi.mocked(dependencies.api.end).mockRejectedValueOnce(new Error('Network unavailable.'))
     vi.mocked(dependencies.api.status).mockResolvedValueOnce({
       ...state,
@@ -132,7 +132,7 @@ describe('MasqueradeModel', () => {
 
   it('reloads when end transport fails but server status is already inactive', async () => {
     const { model, dependencies } = createHarness()
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
     vi.mocked(dependencies.api.end).mockRejectedValueOnce(new Error('Network dropped.'))
     vi.mocked(dependencies.api.status).mockResolvedValueOnce(inactiveStatus)
 
@@ -144,7 +144,7 @@ describe('MasqueradeModel', () => {
   it('deduplicates reloads when server-ended recovery fires repeatedly', () => {
     const { model, dependencies } = createHarness()
     setMasqueradeToken(state.token)
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
 
     model.restoreServerEndedProjection()
     model.restoreServerEndedProjection()
@@ -164,7 +164,7 @@ describe('MasqueradeModel', () => {
     expect(secondDeps.reloadTo).toHaveBeenCalledTimes(1)
 
     const { model: third, dependencies: thirdDeps } = createHarness()
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
     third.restoreServerEndedProjection()
     expect(thirdDeps.reloadTo).not.toHaveBeenCalled()
     expect(useStore.getState().masquerade).toEqual({ kind: 'inactive' })
@@ -224,7 +224,7 @@ describe('MasqueradeModel', () => {
 
   it('reloads when an active local masquerade observes an inactive server status', async () => {
     const { model, dependencies } = createHarness()
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
 
     await model.adoptStatus(inactiveStatus)
 
@@ -238,7 +238,7 @@ describe('MasqueradeModel', () => {
     await expect(model.transitionCompany('a-loft')).resolves.toBe(true)
     expect(dependencies.switchCompany).toHaveBeenCalledWith('a-loft')
 
-    useStore.getState().setMasquerade({ kind: 'active', state, generation: 1 })
+    useStore.getState().setMasquerade({ kind: 'active', state })
     await expect(model.transitionCompany('a-other')).resolves.toBe(false)
     expect(dependencies.switchCompany).toHaveBeenCalledTimes(1)
   })
