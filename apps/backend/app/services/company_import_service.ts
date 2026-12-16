@@ -2,12 +2,11 @@ import { inject } from '@adonisjs/core'
 import { createHash } from 'node:crypto'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
-  CompanyExportError,
   buildCompanyExport,
   parseCompanyExport,
   prepareCompanyImport,
   type CompanyExport,
-} from '@capacitylens/shared/data/companyExport'
+} from '#services/export/company_export'
 import {
   APP_DATA_KEYS,
   SCOPED_KEYS,
@@ -28,6 +27,7 @@ import type { ActorTransactionContext } from '#services/auth/current_actor_servi
 import EntityNotFoundException from '#exceptions/entity_not_found_exception'
 import ImportIdCollisionException from '#exceptions/import_id_collision_exception'
 import ImportSnapshotStaleException from '#exceptions/import_snapshot_stale_exception'
+import InvalidImportException from '#exceptions/invalid_import_exception'
 import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 const INSERT_CHUNK_SIZE = 32
@@ -146,16 +146,16 @@ export class CompanyImportService {
   }
 
   /**
-   * Validates a document taken from a parsed request body, throwing a {@link CompanyExportError} that
-   * names the reason when it is not a valid export. Nesting too deep to serialise is one such reason;
-   * any other failure propagates.
+   * Validates a document taken from a parsed request body, throwing an {@link InvalidImportException}
+   * that names the reason when it is not a valid export. Nesting too deep to serialise is one such
+   * reason; any other failure propagates.
    */
   readRequestDocument(value: unknown): CompanyExport {
     try {
       return parseCompanyExport(JSON.stringify(value))
     } catch (error) {
       if (error instanceof RangeError) {
-        throw new CompanyExportError('document', 'is nested too deeply')
+        throw InvalidImportException.at('document', 'is nested too deeply')
       }
       throw error
     }
@@ -174,7 +174,7 @@ export class CompanyImportService {
     try {
       return this.readRequestDocument(value)
     } catch (error) {
-      if (error instanceof CompanyExportError) return null
+      if (error instanceof InvalidImportException) return null
       throw error
     }
   }

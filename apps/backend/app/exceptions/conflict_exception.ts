@@ -1,7 +1,7 @@
-import RefusalException from '#exceptions/refusal_exception'
+import ProductException from '#exceptions/product_exception'
 
 /** The record changed or was already used, so the request no longer applies. */
-export default class ConflictException extends RefusalException {
+export default class ConflictException extends ProductException {
   static status = 409
   static code = 'E_CONFLICT'
 }

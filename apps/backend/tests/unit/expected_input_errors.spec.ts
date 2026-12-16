@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
-import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
-import { seed } from '@capacitylens/shared/data/seed'
+import { buildCompanyExport, serializeCompanyExport } from '#services/export/company_export'
+import { seed } from '#services/seed/seed'
 import app from '@adonisjs/core/services/app'
 import { CompanyImportService } from '#services/company_import_service'
 

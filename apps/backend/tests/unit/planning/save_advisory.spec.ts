@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { FIXTURE_RESOURCE_EXTERNAL } from '@capacitylens/shared/data/fixtures'
+import { FIXTURE_RESOURCE_EXTERNAL } from '#tests/helpers/fixtures'
 import { buildSaveAdvisory } from '#services/planning/save_advisory'
 import type { PlanningIntent } from '#validators/planning/contracts'
 import {

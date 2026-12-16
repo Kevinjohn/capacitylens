@@ -1,4 +1,4 @@
-import { seed } from '@capacitylens/shared/data/seed'
+import { seed } from '#services/seed/seed'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 
 /** The seed with a private client and project and a time-off note in `a-studio`. */

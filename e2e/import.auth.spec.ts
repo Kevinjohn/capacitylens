@@ -1,6 +1,6 @@
 import { test, expect } from './dbFixtures'
 import type { APIRequestContext, Page } from './dbFixtures'
-import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
+import type { CompanyExport } from '@capacitylens/shared/data/companyExport'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { AUTH_API, AUTH_PASSWORD, bootstrapOrg, signUpUser } from './authTestKit'
 import { waitForAppLanding } from './browserTestKit'
@@ -26,11 +26,23 @@ async function companyState(
   return ((await response.json()) as { data: AppData }).data
 }
 
-async function chooseFile(page: Page, document: ReturnType<typeof buildCompanyExport>) {
+async function companyExport(
+  request: APIRequestContext,
+  cookie: string,
+  companyId: string
+): Promise<CompanyExport> {
+  const response = await request.get(`${AUTH_API}/api/v1/companies/${companyId}/export`, {
+    headers: { cookie },
+  })
+  expect(response.status()).toBe(200)
+  return (await response.json()) as CompanyExport
+}
+
+async function chooseFile(page: Page, document: CompanyExport) {
   await page.getByTestId('import-input').setInputFiles({
     name: 'wayne-transfer.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(serializeCompanyExport(document)),
+    buffer: Buffer.from(JSON.stringify(document, null, 2)),
   })
   // The preview and the replacement are one dialog; it offers Replace data once the preview loads.
   const dialog = page.getByRole('dialog', { name: 'Import data?' })
@@ -43,8 +55,7 @@ test('an Owner previews, cancels, then confirms one password-bound company impor
 }) => {
   const owner = await signUpUser(OWNER, 'Bruce Wayne')
   const companyId = await bootstrapOrg(request, owner.cookie, COMPANY)
-  const before = await companyState(request, owner.cookie, companyId)
-  const document = buildCompanyExport(before, { companyId, completeness: 'full' })
+  const document = await companyExport(request, owner.cookie, companyId)
   const company = document.data.companies[0]
   if (!company) throw new Error('The company export is empty.')
   company.name = `Wayne Transfer Restored ${STAMP}`

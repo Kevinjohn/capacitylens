@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { seed } from '@capacitylens/shared/data/seed'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import { PermissionContext } from '@/auth/permissionContext'
 import { useStore } from '@/store/useStore'
 import { loadPlanningData, resetStoreWithCompany } from '@/test/fixtures'
-import { companyExport } from '@/test/companyExport'
+import { companyExport, seedTestCompanies } from '@/test/companyExport'
 import { ImportExport } from './ImportExport'
 import { permissionValue } from '@/test/permissionGrants'
 import { reloadPage } from '@/lib/reloadPage'
@@ -47,7 +46,7 @@ function selectFile(contents: string) {
 beforeEach(async () => {
   vi.mocked(reloadPage).mockClear()
   await resetStoreWithCompany(companyId)
-  loadPlanningData(seed())
+  loadPlanningData(seedTestCompanies())
 })
 
 afterEach(() => {

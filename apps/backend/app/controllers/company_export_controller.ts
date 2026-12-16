@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { projectStateForReader } from '#services/planning/state_projection'
 import { CurrentActorService } from '#services/auth/current_actor_service'
 import { PlanningAccessService } from '#services/planning/planning_access_service'
-import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
+import { buildCompanyExport, serializeCompanyExport } from '#services/export/company_export'
 import { StateRepositoryService } from '#services/state_repository_service'
 import { showCompanyExportValidator } from '#validators/export'
 

@@ -1,6 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
-import { seed } from '@capacitylens/shared/data/seed'
+import { seed } from '#services/seed/seed'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import access from '#config/access_control'
 import { insertProductRows } from '#tests/helpers/product_rows'

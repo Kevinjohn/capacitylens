@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import type { LucidRow } from '@adonisjs/lucid/types/model'
-import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
+import { buildCompanyExport } from '#services/export/company_export'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import Client from '#models/client'
 import Company from '#models/company'

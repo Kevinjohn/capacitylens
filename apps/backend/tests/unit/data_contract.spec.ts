@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { seed } from '@capacitylens/shared/data/seed'
+import { seed } from '#services/seed/seed'
 import Resource from '#models/resource'
 import { rowAttributes } from '#services/models/row_attributes'
 import { insertProductRows } from '#tests/helpers/product_rows'

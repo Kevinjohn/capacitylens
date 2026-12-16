@@ -6,21 +6,21 @@ import type {
   ScopedEntityKey,
   Weekday,
 } from '@capacitylens/shared/types/entities'
-import { areHalfDaysWithinWorkingDays } from '@capacitylens/shared/domain/resourceWorkingPattern'
+import { areHalfDaysWithinWorkingDays } from '#services/planning/rules/resource_working_pattern'
 import {
   getResourceKindRule,
   holdsFixedValue,
   listFixedFields,
   type KindFixedField,
   type KindUnusedField,
-} from '@capacitylens/shared/domain/resourceKind'
+} from '#services/planning/rules/resource_kind'
 import { cleanText } from '@capacitylens/shared/lib/strings'
 import { hasUsablePrivateCodeName } from '@capacitylens/shared/domain/privateNames'
 import { fillNullableFields } from '@capacitylens/shared/types/nullableFields'
 import { isLifecycleEntityKey } from '@capacitylens/shared/domain/lifecycle'
 import { requiredFields } from '@capacitylens/shared/types/entityFields'
 import { asRecord } from '#services/planning/writer'
-import { isEntityId } from '@capacitylens/shared/types/entityFieldRules'
+import { isEntityId } from '#services/planning/rules/entity_field_rules'
 import { assertEntityDomain, type EntityWrite } from '#services/planning/entity_validation/domain'
 import { normalizeValidWrite } from '#services/planning/entity_validation/normalization'
 import {
@@ -32,7 +32,7 @@ import { createServerRevision } from '#services/planning/server_timestamp'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 import PlanningAuthorizationException from '#exceptions/planning_authorization_exception'
 import EntityWriteException from '#exceptions/entity_write_exception'
-import FrozenCompanyFieldException from '#exceptions/frozen_company_field_exception'
+import PlanningConflictException from '#exceptions/planning_conflict_exception'
 
 /** Server-owned values every new row of a table starts with, before validation. */
 const CREATE_DEFAULTS: Partial<Record<ScopedEntityKey, Record<string, unknown>>> = {
@@ -241,7 +241,9 @@ export function assertFrozenCompanyFields(
       existing[field] !== null &&
       requested[field] !== existing[field]
     ) {
-      throw new FrozenCompanyFieldException()
+      throw new PlanningConflictException(
+        'Language, week start and time zone are set when the company is created and cannot be changed.'
+      )
     }
     if (!Object.hasOwn(requested, field) && existing[field] !== undefined) {
       candidate[field] = existing[field]

@@ -3,7 +3,7 @@ import {
   FIXTURE_COMPANY,
   FIXTURE_RESOURCE_EXTERNAL,
   FIXTURE_RESOURCE_PERSON,
-} from '@capacitylens/shared/data/fixtures'
+} from '#tests/helpers/fixtures'
 import {
   createEmptyAppData,
   type Allocation,

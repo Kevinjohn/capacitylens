@@ -1,9 +1,22 @@
 import { NULLABLE_FIELDS } from '../types/nullableFields.js'
 import { describe, expect, it } from 'vitest'
 import { buildGettingStartedSteps } from './gettingStarted.js'
-import { createEmptyAppData } from '../types/entities.js'
+import { buildExternalCapacityDefaults, createEmptyAppData } from '../types/entities.js'
+import { NEUTRAL_COLOR } from '../lib/color.js'
 import type { Activity, Allocation, AppData, Client, Project, Resource } from '../types/entities.js'
-import { FIXTURE_RESOURCE_EXTERNAL } from '../data/fixtures.js'
+
+const FIXTURE_RESOURCE_EXTERNAL: Resource = {
+  ...NULLABLE_FIELDS.resources,
+  id: 'fix-r2',
+  companyId: 'fix-a1',
+  kind: 'external',
+  name: 'Fixture External Co',
+  jobTitle: 'Fixture Partner',
+  ...buildExternalCapacityDefaults(),
+  color: NEUTRAL_COLOR,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-06-01T12:00:00.000Z',
+}
 
 const NOW = '2026-06-03T12:00:00.000Z'
 const entity = { companyId: 'a1', createdAt: NOW, updatedAt: NOW }

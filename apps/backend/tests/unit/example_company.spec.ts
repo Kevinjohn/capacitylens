@@ -8,7 +8,7 @@ import {
   parseCompanyExport,
   prepareCompanyImport,
   serializeCompanyExport,
-} from '@capacitylens/shared/data/companyExport'
+} from '#services/export/company_export'
 import { countExampleRows } from '#services/example_company'
 import {
   EXAMPLE_COMPANY_ID,

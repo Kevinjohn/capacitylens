@@ -28,20 +28,10 @@
       "types": "./src/brand.ts",
       "default": "./dist/brand.js"
     },
-    "./data/fixtures": {
-      "development": "./src/data/fixtures.ts",
-      "types": "./src/data/fixtures.ts",
-      "default": "./dist/data/fixtures.js"
-    },
     "./data/internalClient": {
       "development": "./src/data/internalClient.ts",
       "types": "./src/data/internalClient.ts",
       "default": "./dist/data/internalClient.js"
-    },
-    "./data/seed": {
-      "development": "./src/data/seed.ts",
-      "types": "./src/data/seed.ts",
-      "default": "./dist/data/seed.js"
     },
     "./data/companyExport": {
       "development": "./src/data/companyExport.ts",
@@ -87,21 +77,6 @@
       "development": "./src/domain/privateNames.ts",
       "types": "./src/domain/privateNames.ts",
       "default": "./dist/domain/privateNames.js"
-    },
-    "./domain/resourceAvatarUrl": {
-      "development": "./src/domain/resourceAvatarUrl.ts",
-      "types": "./src/domain/resourceAvatarUrl.ts",
-      "default": "./dist/domain/resourceAvatarUrl.js"
-    },
-    "./domain/resourceKind": {
-      "development": "./src/domain/resourceKind.ts",
-      "types": "./src/domain/resourceKind.ts",
-      "default": "./dist/domain/resourceKind.js"
-    },
-    "./domain/resourceWorkingPattern": {
-      "development": "./src/domain/resourceWorkingPattern.ts",
-      "types": "./src/domain/resourceWorkingPattern.ts",
-      "default": "./dist/domain/resourceWorkingPattern.js"
     },
     "./domain/companyBoundary": {
       "development": "./src/domain/companyBoundary.ts",
@@ -182,11 +157,6 @@
       "development": "./src/types/entities.ts",
       "types": "./src/types/entities.ts",
       "default": "./dist/types/entities.js"
-    },
-    "./types/entityFieldRules": {
-      "development": "./src/types/entityFieldRules.ts",
-      "types": "./src/types/entityFieldRules.ts",
-      "default": "./dist/types/entityFieldRules.js"
     },
     "./types/entityFields": {
       "development": "./src/types/entityFields.ts",

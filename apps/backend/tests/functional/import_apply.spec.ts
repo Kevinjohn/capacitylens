@@ -4,10 +4,10 @@ import { test } from '@japa/runner'
 import { randomUUID } from 'node:crypto'
 import { mock } from 'node:test'
 import db from '@adonisjs/lucid/services/db'
-import { buildCompanyExport, type CompanyExport } from '@capacitylens/shared/data/companyExport'
+import { buildCompanyExport, type CompanyExport } from '#services/export/company_export'
 import { readState } from '#tests/helpers/state_fixture'
 import hash from '@adonisjs/core/services/hash'
-import { seed } from '@capacitylens/shared/data/seed'
+import { seed } from '#services/seed/seed'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import {
   withSessionCookie,

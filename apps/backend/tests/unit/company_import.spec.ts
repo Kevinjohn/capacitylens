@@ -1,11 +1,11 @@
 import { test } from '@japa/runner'
-import { seed } from '@capacitylens/shared/data/seed'
+import { seed } from '#services/seed/seed'
 import {
   buildCompanyExport,
   parseCompanyExport,
   prepareCompanyImport,
   serializeCompanyExport,
-} from '@capacitylens/shared/data/companyExport'
+} from '#services/export/company_export'
 import { RowValidationService } from '#services/planning/row_validation_service'
 import { projectStateForReader } from '#services/planning/state_projection'
 import { confidentialSource, dropDisplayNames } from '#tests/helpers/unit/company_data'
