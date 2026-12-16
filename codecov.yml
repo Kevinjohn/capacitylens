@@ -1,2 +1,15 @@
+# Report coverage deltas on pull requests without failing checks when UI or hook
+# behaviour is verified by end-to-end tests rather than Vitest jsdom mocks.
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        informational: true
+    patch:
+      default:
+        target: auto
+        informational: true
+
 fixes:
   - 'src/::apps/frontend/src/'
