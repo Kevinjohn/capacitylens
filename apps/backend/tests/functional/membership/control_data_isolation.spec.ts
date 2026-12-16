@@ -78,10 +78,12 @@ test.group('membership control-data isolation', (group) => {
       created_at: stamp,
     })
 
-    const exported = await signedInAs(client.visit('api.company_state.show'), owner)
-      .qs({ companyId: 'a-studio', includeInactive: '1' })
-      .send()
+    const exported = await signedInAs(
+      client.visit('api.company_export.show', { companyId: 'a-studio' }),
+      owner
+    ).send()
     exported.assertStatus(200)
+    const exportedBody = (JSON.parse(exported.text()) as { data: Record<string, unknown> }).data
     for (const property of [
       'memberships',
       'accountMemberResources',
@@ -89,8 +91,8 @@ test.group('membership control-data isolation', (group) => {
       'accountAdmissions',
       'passwordResetTokens',
     ])
-      assert.notProperty(exported.body().data, property)
-    const serialized = JSON.stringify(exported.body().data)
+      assert.notProperty(exportedBody, property)
+    const serialized = JSON.stringify(exportedBody)
     for (const secret of [
       'u-control-isolation',
       'clark.kent@wayne.example',

@@ -20,46 +20,11 @@ export interface MemberMutationDependencies extends Pick<
   reload: () => void
   /** The generated sign-out-everywhere mutation, run through TanStack Query. */
   revokeMemberSessions: (request: Route.Request<'api.member_sessions.destroy'>) => Promise<unknown>
-  /** The generated sign-in tracking, role and status mutations, run through TanStack Query. */
-  setMemberSignInTracking: RouteMutation<'api.member_sign_in_tracking.update'>
+  /** The generated role and status mutations, run through TanStack Query. */
   changeMemberRole: RouteMutation<'api.members.update'>
   changeMemberStatus: RouteMutation<'api.member_status.update'>
   /** The generated admission decision mutation, which Approve access sends. */
   decideAdmission: RouteMutation<'api.admission_decisions.store'>
-}
-
-function createSignInTrackingMutation(dependencies: MemberMutationDependencies) {
-  return (next: boolean) =>
-    dependencies.withMemberAction(async (companyId) => {
-      try {
-        const result = await teamAccessApi.setMemberSignInTracking(
-          dependencies.setMemberSignInTracking,
-          { companyId, enabled: next }
-        )
-        if (!dependencies.isActiveCompany(companyId)) return
-        if (result.kind !== 'ok') {
-          dependencies.fail(
-            null,
-            resolveRefusalMessage(
-              result,
-              m.settings_members_err_sign_in_tracking({ status: result.status })
-            )
-          )
-          dependencies.reload()
-          return
-        }
-        dependencies.setNotice(
-          result.value
-            ? m.settings_members_sign_in_tracking_enabled()
-            : m.settings_members_sign_in_tracking_disabled()
-        )
-        dependencies.reload()
-      } catch (cause) {
-        // Report the member mutation failure and refresh authoritative directory state.
-        dependencies.fail(null, m.settings_err_server({ error: resolveErrorMessage(cause) }))
-        dependencies.reload()
-      }
-    })
 }
 
 function createRoleMutation(dependencies: MemberMutationDependencies) {
@@ -216,7 +181,6 @@ function createAccessApproval(dependencies: MemberMutationDependencies) {
 /** Builds role, invitation, and lifecycle actions for team members. */
 export function createMemberMutations(dependencies: MemberMutationDependencies) {
   return {
-    changeSignInTracking: createSignInTrackingMutation(dependencies),
     changeRole: createRoleMutation(dependencies),
     changeStatus: createStatusMutation(dependencies),
     revokeSessions: createSessionRevocation(dependencies),

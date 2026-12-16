@@ -21,12 +21,6 @@ export const listMembersValidator = vine.create({
   params: companyParams(),
 })
 
-export const updateMemberTrackingValidator = vine.create(
-  vine
-    .object({ enabled: vine.boolean({ strict: true }), params: companyParams() })
-    .use(allowedFields({ fields: ['enabled', ...REQUEST_CONTEXT_FIELDS] }))
-)
-
 export const changeRoleValidator = vine.create(
   vine
     .object({ role: vine.enum(ROLES), params: memberParams(), headers: accountOperationHeaders() })

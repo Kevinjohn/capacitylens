@@ -38,7 +38,6 @@ function member({
     createdAt: '2026-09-01T00:00:00.000Z',
     name,
     email: `${userId}@wayne.test`,
-    signInConfirmed: null,
     isSelf: userId === 'bruce',
     ownershipCandidate,
     needsApproval: false,
@@ -87,7 +86,6 @@ describe('OwnershipTransferCard', () => {
       status: 200,
       value: {
         members: [OWNER, ADMIN],
-        signInTrackingEnabled: false,
         resourceCandidates: [],
         ...makeTeamPageFields([OWNER, ADMIN]),
       },

@@ -307,15 +307,16 @@ test.describe('Time off role permissions', () => {
         .filter({ hasText: 'Barbara Gordon' })
         .getByTestId('timeoff-row')
       await expect(row).toHaveCount(repeat ? 2 : 1)
-      const stored = await request.get(`${AUTH_API}/api/v1/state?companyId=${companyId}`, {
-        headers: { cookie: owner.cookie },
-      })
+      const stored = await request.get(
+        `${AUTH_API}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+        { headers: { cookie: owner.cookie } }
+      )
       expect(stored.status()).toBe(200)
       const state = (
         (await stored.json()) as {
-          data: { timeOff: Array<{ resourceId: string; note: string | null }> }
+          data: { data: { timeOff: Array<{ resourceId: string; note: string | null }> } }
         }
-      ).data
+      ).data.data
       expect(state.timeOff.filter((entry) => entry.resourceId === resourceId)).toHaveLength(
         repeat ? 2 : 1
       )

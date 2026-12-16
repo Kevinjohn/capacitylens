@@ -66,7 +66,6 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
       assert.notProperty(body, 'invites')
       assert.notProperty(body, 'admissionRequests')
       assert.equal(body.viewerRole, caller === owner ? 'owner' : 'admin')
-      assert.isFalse(body.signInTrackingEnabled)
       assert.deepEqual(body.resourceCandidates, [
         { resourceId: resource.id, label: 'Dick Grayson' },
       ])

@@ -4,7 +4,6 @@ import type { MembershipStatus, Role } from '@capacitylens/shared/account/types'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
-import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
 import { AuditService } from '#services/audit_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import OwnerTransferRequiredException from '#exceptions/owner_transfer_required_exception'
@@ -15,17 +14,14 @@ import NotFoundException from '#exceptions/not_found_exception'
 @inject()
 export class MemberMutationService {
   #authorization: AuthorizationService
-  #signInTracking: MemberSignInTrackingService
   #audit: AuditService
   #planningRevisions: PlanningRevisionService
 
   constructor(
-    signInTracking: MemberSignInTrackingService,
     authorization: AuthorizationService,
     audit: AuditService,
     planningRevisions: PlanningRevisionService
   ) {
-    this.#signInTracking = signInTracking
     this.#authorization = authorization
     this.#audit = audit
     this.#planningRevisions = planningRevisions
@@ -101,7 +97,6 @@ export class MemberMutationService {
       if (input.status === 'suspended') {
         await accountKit.authentication.sessions.revokeAllForUser({ userId: input.userId, trx })
       }
-      await this.#signInTracking.resetSignIn(input.companyId, input.userId, trx)
       await this.#planningRevisions.advancePlanningRevision(trx, input.companyId)
       await this.#audit.writeAudit(trx, {
         companyId: input.companyId,

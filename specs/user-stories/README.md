@@ -291,7 +291,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-TEAM-06](team/US-TEAM-06-change-membership.md)         | Change a member's role       | Current |
 | [US-TEAM-07](team/US-TEAM-07-link-resource.md)             | Link a member to a Resource  | Current |
 | [US-TEAM-08](team/US-TEAM-08-view-as-member.md)            | View the company as a member | Current |
-| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)          | Record member sign-ins       | Hidden  |
+| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)          | Record member sign-ins       | Removed |
 | [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md)  | Sign out a member everywhere | Current |
 | [US-TEAM-13](team/US-TEAM-13-revoke-invitation.md)         | Revoke an invitation         | Current |
 | [US-TEAM-14](team/US-TEAM-14-suspend-member.md)            | Suspend a member             | Current |

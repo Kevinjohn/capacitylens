@@ -173,7 +173,7 @@ describe('fetchApi', () => {
     )
     const ended = vi.fn()
     setMasqueradeEndedHandler(ended)
-    const response = await fetchApi('/api/v1/state')
+    const response = await fetchApi('/api/v1/companies/a-studio/planning')
     expect(response.status).toBe(status)
     expect(ended).toHaveBeenCalledOnce()
   })

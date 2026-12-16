@@ -58,7 +58,7 @@ test.group('native authorization and role projections', (group) => {
 
   async function stateFor(client: ApiClient, actor: User, targetCompanyId = companyId) {
     return signedInAs(
-      trusted(client.visit('api.company_state.show').qs({ companyId: targetCompanyId })),
+      trusted(client.visit('api.planning.show', { companyId: targetCompanyId })),
       actor
     ).send()
   }
@@ -149,7 +149,7 @@ test.group('native authorization and role projections', (group) => {
     configureAuth(cleanup)
     const { user, userId } = await createMember('editor')
 
-    const anonymous = await trusted(client.visit('api.company_state.show').qs({ companyId })).send()
+    const anonymous = await trusted(client.visit('api.planning.show', { companyId })).send()
     anonymous.assertStatus(401)
     const openHealth = await client.visit('health.live').send()
     openHealth.assertStatus(200)
@@ -192,7 +192,10 @@ test.group('native authorization and role projections', (group) => {
       await setRole(userId, role)
       const read = await stateFor(client, user)
       read.assertStatus(200)
-      const body = read.body().data as {
+      const readPayload = read.body().data
+      assert.equal(readPayload.content, 'full')
+      if (readPayload.content !== 'full') continue
+      const body = readPayload.data as {
         companies: Array<{ id: string }>
         clients: Array<{ companyId: string }>
       }
@@ -263,8 +266,11 @@ test.group('native authorization and role projections', (group) => {
       await setRole(userId, role)
       const response = await stateFor(client, user)
       response.assertStatus(200)
-      const serialized = JSON.stringify(response.body().data)
-      const body = response.body().data as {
+      const responsePayload = response.body().data
+      assert.equal(responsePayload.content, 'full')
+      if (responsePayload.content !== 'full') continue
+      const serialized = JSON.stringify(responsePayload.data)
+      const body = responsePayload.data as {
         clients: Array<{ id: string; name: string; codeName?: string | null }>
         projects: Array<{ id: string; name: string; codeName?: string | null }>
         resources: Array<{ id: string; companyId: string }>
@@ -314,10 +320,7 @@ test.group('native authorization and role projections', (group) => {
     // A fresh sign-in per request would never be 16 minutes old, so reuse one session.
     const { cookie } = await signInThroughRoute(client, user.email, password)
     const stateOnSession = () =>
-      withSessionCookie(
-        trusted(client.visit('api.company_state.show').qs({ companyId })),
-        cookie
-      ).send()
+      withSessionCookie(trusted(client.visit('api.planning.show', { companyId })), cookie).send()
     const dismissOnSession = () =>
       withSessionCookie(trusted(client.visit('api.getting_started.update', { companyId })), cookie)
         .json({ dismissed: true })
@@ -347,10 +350,7 @@ test.group('native authorization and role projections', (group) => {
     // One session throughout: the downgrade must reach a sign-in that already exists.
     const { cookie } = await signInThroughRoute(client, user.email, password)
     const stateOnSession = () =>
-      withSessionCookie(
-        trusted(client.visit('api.company_state.show').qs({ companyId })),
-        cookie
-      ).send()
+      withSessionCookie(trusted(client.visit('api.planning.show', { companyId })), cookie).send()
     const dismissOnSession = () =>
       withSessionCookie(trusted(client.visit('api.getting_started.update', { companyId })), cookie)
         .json({ dismissed: true })

@@ -447,7 +447,7 @@ test.group('native read-only masquerade', (group) => {
       isPrivate: true,
     }).create()
     const ownerRead = await asUser(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
       owner
     ).send()
     ownerRead.assertStatus(200)
@@ -531,19 +531,19 @@ test.group('native read-only masquerade', (group) => {
     deniedAnonymise.assertStatus(403)
     await dbAssert.assertHas('audit_entries', { operation: 'anonymise' }, auditCount)
     const read = await asUser(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
       owner
     ).send()
     read.assertStatus(200)
     assert.notInclude(JSON.stringify(read.body().data), 'Wayne Confidential Client')
     assert.include(JSON.stringify(read.body().data), 'Nightwing')
-    const inactiveExport = await asUser(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio', includeInactive: '1' }),
+    const archiveRead = await asUser(
+      client.visit('api.planning_archive.show', { companyId: 'a-studio' }),
       owner
     ).send()
-    inactiveExport.assertStatus(403)
+    archiveRead.assertStatus(403)
     const foreign = await asUser(
-      client.visit('api.company_state.show').qs({ companyId: 'a-loft' }),
+      client.visit('api.planning.show', { companyId: 'a-loft' }),
       owner
     ).send()
     foreign.assertStatus(403)
@@ -587,7 +587,7 @@ test.group('native read-only masquerade', (group) => {
     started.assertStatus(200)
     assert.equal((started.body().data as { effectiveRole: string }).effectiveRole, 'editor')
     const editorRead = await asUser(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
       owner
     ).send()
     editorRead.assertStatus(200)
@@ -765,7 +765,7 @@ test.group('native read-only masquerade', (group) => {
       .where({ scope_id: 'a-studio', user_id: ownerId })
       .update({ role: 'viewer' })
     const read = await asUser(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
       owner
     ).send()
     read.assertStatus(409)
@@ -842,7 +842,7 @@ test.group('native read-only masquerade', (group) => {
     revoked.assertStatus(200)
     assert.deepEqual(revoked.body()!.data, { active: false, masqueradeToken: null })
     const deniedRead = await asSession(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
+      client.visit('api.planning.show', { companyId: 'a-studio' }),
       cookie
     ).send()
     deniedRead.assertStatus(401)
@@ -963,7 +963,6 @@ test.group('native read-only masquerade', (group) => {
     for (const [index, [path, request]] of (
       [
         ['planning', () => client.visit('api.planning.show', { companyId: 'a-studio' })],
-        ['state', () => client.visit('api.company_state.show').qs({ companyId: 'a-studio' })],
         ['export', () => client.visit('api.company_export.show', { companyId: 'a-studio' })],
       ] as const
     ).entries()) {
@@ -1039,29 +1038,6 @@ test.group('native read-only masquerade', (group) => {
       gate.release()
       serviceWithTestGate.resolve = originalResolve
     }
-  })
-
-  test('refuses a state read in the company where the target outranks the Admin', async ({
-    client,
-    assert,
-  }) => {
-    const { cookie, adminId, companyOwnerId, targetId, owner } = await adminFixture(client)
-    await insertPrivateClient()
-    await createFixtureCompanyForOwner(adminId, 'Stark Industries', 'a-tower')
-    await MembershipFactory.merge({ scopeId: 'a-tower', userId: targetId, role: 'editor' }).create()
-    const started = await startView(client, cookie, targetId)
-    started.assertStatus(200)
-    await promoteToOwner(targetId, companyOwnerId)
-    // The query names no route company, so admission accepts the view through a-tower and only
-    // the in-transaction check sees that the target outranks the Admin in a-studio.
-    const read = await asUser(
-      client.visit('api.company_state.show').qs({ companyId: 'a-studio' }),
-      owner
-    ).send()
-    read.assertStatus(403)
-    // Only a planning read answers E_ACCOUNT_MEMBERSHIP_LOST; the state read keeps its own code.
-    assert.equal(firstError(read).code, 'E_IDENTITY_AUTHORIZATION_DENIED')
-    assert.notInclude(read.text(), privateClientName)
   })
 
   test("reports an Admin's view only where the target does not outrank them", async ({

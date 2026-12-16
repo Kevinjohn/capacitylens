@@ -7,7 +7,6 @@ import {
 } from '@kevinjohn/adonisjs-account-kit/errors'
 import capacitylens from '#config/capacitylens'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
-import { MemberSignInTrackingService } from '#services/membership/member_sign_in_tracking_service'
 import { buildUserProjection } from '#services/auth/user_projection'
 
 /** The credentials and the request facts the controller read for one sign-in. */
@@ -19,15 +18,13 @@ export interface PasswordSignInInput {
   userAgent: string | undefined
 }
 
-/** Password sign-in through the Account Kit, with the observed sign-in recorded. */
+/** Password sign-in through the Account Kit. */
 @inject()
 export class PasswordSignInService {
   #currentActor: CurrentActorService
-  #signInTracking: MemberSignInTrackingService
 
-  constructor(currentActor: CurrentActorService, signInTracking: MemberSignInTrackingService) {
+  constructor(currentActor: CurrentActorService) {
     this.#currentActor = currentActor
-    this.#signInTracking = signInTracking
   }
 
   /** Logs the sign-in outcome when request logging is on, never changing the outcome itself. */
@@ -41,7 +38,7 @@ export class PasswordSignInService {
         logger.info(fields, 'Authentication outcome')
       }
     } catch {
-      // Logging must not change the authentication outcome or skip member tracking. The fallback
+      // Logging must not change the authentication outcome. The fallback
       // line carries fixed fields only, and a logger that fails again is left alone.
       try {
         logger.error(
@@ -54,7 +51,7 @@ export class PasswordSignInService {
     }
   }
 
-  /** Signs in through Account Kit and records the observed sign-in for tracked companies. */
+  /** Signs in through Account Kit and returns the signed-in user projection. */
   async signInWithPassword(
     signIn: RequestSignIn,
     logger: HttpContext['logger'],
@@ -77,13 +74,8 @@ export class PasswordSignInService {
       throw error
     }
     this.#logSignInOutcome(logger, 'success')
-    return this.#currentActor.withActor(
-      signIn,
-      async ({ actor, trx }) => {
-        await this.#signInTracking.recordSignIn(actor.userId, trx)
-        return buildUserProjection(actor)
-      },
-      { limited: true }
-    )
+    return this.#currentActor.withActor(signIn, async ({ actor }) => buildUserProjection(actor), {
+      limited: true,
+    })
   }
 }

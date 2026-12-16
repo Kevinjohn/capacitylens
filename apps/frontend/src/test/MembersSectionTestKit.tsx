@@ -30,7 +30,7 @@ interface ConfirmMemberActionInput {
 /** A member response as the access tests send it: the registry's member, any field but the id and role optional. */
 export type RawMember = Partial<TeamMember> & Pick<TeamMember, 'userId' | 'role'>
 
-/** Builds a complete member fixture while leaving signInConfirmed absent unless requested; presence of that field determines whether sign-in tracking is reported enabled. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin; `needsApproval` to false. */
+/** Builds a complete member fixture. `manage` defaults to the server's answer for an Owner or Admin reader: anyone but themselves and the Owner; `ownershipCandidate` to every active Admin; `needsApproval` to false. */
 export function makeRawMember(
   overrides: Partial<RawMember> & { userId: string; role: RawMember['role'] },
   actorRole: Role = 'owner'
@@ -95,7 +95,6 @@ export function mockApi(
       const actorRole = members.find((member) => member.isSelf)?.role ?? 'owner'
       return jsonResponse({
         data: withTeamPageFields({
-          signInTrackingEnabled: members.some((member) => member.signInConfirmed !== undefined),
           members: members.map((member) => makeRawMember(member, actorRole)),
           resourceCandidates: useStore
             .getState()

@@ -1,10 +1,8 @@
 import { test } from '@japa/runner'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { AccountUser } from '@kevinjohn/adonisjs-account-kit/types'
-import { CompanySettingFactory } from '#database/factories/company_setting_factory'
 import { captureAuthenticationLogs } from '#tests/helpers/data/log_capture'
 import env from '#start/env'
-import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { captureMail, createIdentity, clearIdentities } from '#tests/helpers/identities'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
@@ -190,52 +188,5 @@ test.group('authentication outcome events', (group) => {
     assert.equal(authEvents[0].msg, 'Authentication outcome logging failed')
     assert.notInclude(lines.join('\n'), email)
     assert.notInclude(lines.join('\n'), 'incorrect-private-password')
-  })
-
-  test('keeps the successful sign-in event when post-sign-in tracking fails', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
-    const userId = await createIdentity(email, { name: 'Bruce Wayne', password })
-    await createFixtureCompanyForOwner(userId, 'Wayne Enterprises', 'a-studio')
-    await CompanySettingFactory.merge({
-      id: 'test-sign-in-tracking',
-      companyId: 'a-studio',
-      key: 'member-sign-in-tracking',
-      value: JSON.stringify(true),
-    }).create()
-    await db.rawQuery(`
-      CREATE TRIGGER fail_sign_in_tracking
-      BEFORE INSERT ON company_settings
-      WHEN NEW.key LIKE 'member-sign-in:%'
-      BEGIN SELECT RAISE(ABORT, 'sign-in tracking failure'); END
-    `)
-    cleanup(() => db.rawQuery('DROP TRIGGER IF EXISTS fail_sign_in_tracking'))
-
-    const { lines, result } = await captureAuthenticationLogs(() =>
-      client
-        .visit('api.session.store')
-        .header('sec-fetch-site', 'same-origin')
-        .json({ email, password })
-        .send()
-    )
-
-    result.assertStatus(500)
-    const entries = lines.map((line) => JSON.parse(line))
-    const authEvent = entries.find((entry) => entry.event === 'auth.sign_in')
-    assert.isDefined(authEvent)
-    assert.equal(authEvent.outcome, 'success')
-    assert.match(authEvent.request_id, UUID)
-    assert.isTrue(
-      entries.some(
-        (entry) =>
-          entry.event === 'http.request.completed' &&
-          entry.request_id === authEvent.request_id &&
-          entry.status === 500
-      )
-    )
-    assert.notInclude(lines.join('\n'), email)
-    assert.notInclude(lines.join('\n'), password)
   })
 })

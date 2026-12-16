@@ -9,7 +9,6 @@ const validMember: MemberDirectoryEntry = {
   createdAt: '2026-11-01T00:00:00.000Z',
   name: null,
   email: null,
-  signInConfirmed: null,
   isSelf: false,
   ownershipCandidate: false,
   needsApproval: false,

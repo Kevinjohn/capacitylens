@@ -10,7 +10,7 @@ export const accessRoles = ['viewer', 'editor', 'admin', 'owner'] as const satis
 /** resource -> action -> lowest role allowed. The package requires the members and invitations keys. */
 export const accessPermissions = {
   planning: { read: 'viewer', write: 'editor' },
-  members: { list: 'admin', manage: 'admin', signInTracking: 'owner' },
+  members: { list: 'admin', manage: 'admin' },
   invitations: { manage: 'admin' },
   masquerade: { use: 'admin' },
   resources: { anonymise: 'admin' },
