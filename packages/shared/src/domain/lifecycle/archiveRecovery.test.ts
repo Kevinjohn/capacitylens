@@ -1,13 +1,66 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyAppData } from '../../types/entities.js'
-import {
-  FIXTURE_CLIENT,
-  FIXTURE_PROJECT,
-  FIXTURE_RESOURCE,
-  FIXTURE_ACTIVITY,
-  FIXTURE_PHASE,
-} from '../../data/fixtures.js'
+import { buildPlaceholderCapacityDefaults, createEmptyAppData } from '../../types/entities.js'
+import type { Activity, Client, Phase, Project, Resource } from '../../types/entities.js'
+import { NULLABLE_FIELDS } from '../../types/nullableFields.js'
 import { archiveRecovery } from './archiveRecovery.js'
+
+const TS = '2026-01-01T00:00:00.000Z'
+const FIXTURE_CLIENT: Client = {
+  ...NULLABLE_FIELDS.clients,
+  id: 'fix-c1',
+  companyId: 'fix-a1',
+  name: 'Fixture Client',
+  color: '#2d75da',
+  createdAt: TS,
+  updatedAt: TS,
+}
+const FIXTURE_PROJECT: Project = {
+  ...NULLABLE_FIELDS.projects,
+  id: 'fix-p1',
+  companyId: 'fix-a1',
+  name: 'Fixture Project',
+  clientId: 'fix-c1',
+  color: '#2d75da',
+  createdAt: TS,
+  updatedAt: TS,
+}
+const FIXTURE_PHASE: Phase = {
+  id: 'fix-ph1',
+  companyId: 'fix-a1',
+  name: 'Fixture Phase',
+  projectId: 'fix-p1',
+  createdAt: TS,
+  updatedAt: TS,
+}
+const FIXTURE_RESOURCE: Resource = {
+  ...NULLABLE_FIELDS.resources,
+  id: 'fix-r1',
+  companyId: 'fix-a1',
+  kind: 'placeholder',
+  name: 'Fixture Placeholder',
+  jobTitle: 'Fixture Role',
+  disciplineId: 'fix-d1',
+  employmentType: 'contractor',
+  engagement: 'studio',
+  workingHoursPerDay: 6,
+  ...buildPlaceholderCapacityDefaults(),
+  projectId: 'fix-p1',
+  color: '#3ace6b',
+  isFavourite: true,
+  createdAt: TS,
+  updatedAt: TS,
+}
+const FIXTURE_ACTIVITY: Activity = {
+  ...NULLABLE_FIELDS.activities,
+  id: 'fix-t1',
+  companyId: 'fix-a1',
+  name: 'Fixture Activity',
+  kind: 'project',
+  projectId: 'fix-p1',
+  phaseId: 'fix-ph1',
+  createdAt: TS,
+  updatedAt: TS,
+}
 function requireFixture<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('Expected archive recovery fixture row')
   return value

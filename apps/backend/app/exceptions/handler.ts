@@ -5,7 +5,6 @@ import { type HttpContext, ExceptionHandler, errors as httpServerErrors } from '
 import type { HttpError } from '@adonisjs/core/types/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as vineErrors } from '@vinejs/vine'
-import { CompanyExportError } from '@capacitylens/shared/data/companyExport'
 import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-control'
 import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import {
@@ -209,10 +208,6 @@ function mapPackageError(error: unknown): HttpErrorResponse | undefined {
   if (isOwnAnswer(error)) return buildOwnAnswer(error)
   const confirmation = buildConfirmationResponse(error)
   if (confirmation) return confirmation
-  // Shared code holds no backend code (departure 1), so the export format's own error is answered here.
-  if (error instanceof CompanyExportError) {
-    return { status: 400, entry: { code: 'E_INVALID_IMPORT', message: error.message } }
-  }
   return buildParserFailureResponse(error) ?? buildFrameworkCodeResponse(error)
 }
 

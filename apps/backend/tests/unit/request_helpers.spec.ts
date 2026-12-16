@@ -4,7 +4,7 @@ import env from '#start/env'
 import HttpExceptionHandler from '#exceptions/handler'
 import { errorBody } from '#tests/helpers/http_errors'
 import NotFoundException from '#exceptions/not_found_exception'
-import RefusalException from '#exceptions/refusal_exception'
+import ProductException from '#exceptions/product_exception'
 import MembershipSuspendedException from '#exceptions/membership_suspended_exception'
 import TargetIneligibleException from '#exceptions/target_ineligible_exception'
 import { MailDeliveryService } from '#services/mail_delivery_service'
@@ -45,7 +45,7 @@ test.group('request helpers', () => {
     test(`the handler renders ${error.constructor.name} from its own status and code`, async ({
       assert,
     }) => {
-      assert.instanceOf(error, RefusalException)
+      assert.instanceOf(error, ProductException)
       let sent: unknown
       let sentStatus = 0
       const ctx = {

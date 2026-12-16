@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
-import { FIXTURE_TIME_OFF } from '@capacitylens/shared/data/fixtures'
+import { FIXTURE_TIME_OFF } from '#tests/helpers/fixtures'
 import TimeOff from '#models/time_off'
 import { serializeStoredRows } from '#services/models/stored_rows'
 import { booleanColumn } from '#services/models/scalar_column'

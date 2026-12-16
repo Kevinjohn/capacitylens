@@ -15,7 +15,7 @@ import {
   FIXTURE_RESOURCE_EXTERNAL,
   FIXTURE_RESOURCE_PERSON,
   FIXTURE_TIME_OFF,
-} from '@capacitylens/shared/data/fixtures'
+} from '#tests/helpers/fixtures'
 
 const companyIds = { dc: 'a-studio', marvel: 'a-loft' } as const
 const stamp = '2026-10-12T00:00:00.000Z'

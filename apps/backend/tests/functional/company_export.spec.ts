@@ -3,7 +3,7 @@ import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fix
 import { archiveResource, roles, setRole } from '#tests/helpers/data/data_owner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
-import { buildCompanyExport, serializeCompanyExport } from '@capacitylens/shared/data/companyExport'
+import { buildCompanyExport, serializeCompanyExport } from '#services/export/company_export'
 import { projectStateForReader } from '#services/planning/state_projection'
 import { readState } from '#tests/helpers/state_fixture'
 import { firstError } from '#tests/helpers/http_errors'

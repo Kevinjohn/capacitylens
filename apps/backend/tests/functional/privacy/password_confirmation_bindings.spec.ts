@@ -1,7 +1,7 @@
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import { buildCompanyExport } from '@capacitylens/shared/data/companyExport'
+import { buildCompanyExport } from '#services/export/company_export'
 import { readState } from '#tests/helpers/state_fixture'
 import {
   withSessionCookie,

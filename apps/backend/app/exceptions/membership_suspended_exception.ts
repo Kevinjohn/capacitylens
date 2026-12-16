@@ -1,7 +1,7 @@
-import RefusalException from '#exceptions/refusal_exception'
+import ProductException from '#exceptions/product_exception'
 
 /** The caller's membership is suspended. */
-export default class MembershipSuspendedException extends RefusalException {
+export default class MembershipSuspendedException extends ProductException {
   static status = 409
   static code = 'E_MEMBERSHIP_SUSPENDED'
   static message =

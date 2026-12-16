@@ -1,5 +1,5 @@
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
-import { FIXTURE_COMPANY } from '@capacitylens/shared/data/fixtures'
+import { FIXTURE_COMPANY } from '#tests/helpers/fixtures'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildExampleCompany } from '#services/example_company'
 
