@@ -357,7 +357,7 @@ Backend test paths are relative to `apps/backend/`.
 
 ## Account-operation replay policy on dependency upgrades
 
-The backend pins Request Deduplication v0.11.1. Since the
+The backend pins Request Deduplication v0.11.2. Since the
 [explicit replay-policy change](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/pull/135),
 each operation passed to `AccountOperationService.runAccountOperation` selects exactly one replay policy.
 `OwnershipTransferService.transfer` supplies `authorizeReplay`. Member mutations go through

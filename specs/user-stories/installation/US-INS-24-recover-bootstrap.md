@@ -6,7 +6,7 @@ As a hosting operator, I want to recover an unfinished first sign-up so that I c
 **Access:** Hosting operator with the application environment and database. Reissuing requires an address without an existing account.
 **Entry:** From the backend build directory, run `node ace.js admission:bootstrap <email>` with the service environment.
 **Documentation:** [Initial setup](https://kevinjohn.github.io/capacitylens/self-hosting/install-without-docker.html#_5-open) covers issuance. There is no separate cancellation guide.
-**Source:** [Command registration](../../../apps/backend/adonisrc.ts) · [Bootstrap command](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/commands/bootstrap.ts)
+**Source:** [Command registration](../../../apps/backend/adonisrc.ts) · [Bootstrap command](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/commands/bootstrap.ts)
 
 ## Acceptance criteria
 
@@ -58,4 +58,4 @@ flowchart TD
   tx -->|Transaction fails| error
 ```
 
-**Code references:** [BootstrapAdmission](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/commands/bootstrap.ts) · [Operator actions](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/src/operator.ts) · [Result reporting](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/src/operator_command.ts) · [Invitation replacement](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.4/src/operator.ts) · [Invitation expiry](../../../apps/backend/config/account_kit.ts) · [Acceptance callbacks](../../../apps/backend/providers/package_callbacks_provider.ts) · [Waiting approval](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.4/src/hooks.ts)
+**Code references:** [BootstrapAdmission](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/commands/bootstrap.ts) · [Operator actions](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/operator.ts) · [Result reporting](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/operator_command.ts) · [Invitation replacement](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/operator.ts) · [Invitation expiry](../../../apps/backend/config/account_kit.ts) · [Acceptance callbacks](../../../apps/backend/providers/package_callbacks_provider.ts) · [Waiting approval](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/hooks.ts)

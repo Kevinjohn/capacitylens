@@ -131,7 +131,7 @@ of every implementation guarantee.
 - **Password-context wording — clarified.** The
   [account decision](../DECISIONS.md#accounts-admission-and-security) now specifies a local part
   of at least four characters, matching the
-  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.4/src/password_screening.ts#L39)
+  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/password_screening.ts#L39)
   and the password stories. Product behaviour is unchanged.
 
 - **Company rename — fixed by [#2675](https://github.com/Kevinjohn/capacitylens/pull/2675).**
