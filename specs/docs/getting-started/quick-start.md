@@ -96,8 +96,9 @@ short tour.
 
 Eligible Owners and Admins can also choose **Explore with example data**. Confirming adds fictional
 people, a client, a project and bookings as ordinary editable company records. They appear in the
-schedule with anything you add later and must be deleted like other records. If progress fails to
-load, it shows **Progress unavailable**; use **Retry** to read it again.
+schedule with anything you add later. You can archive the people, client and project and delete
+the bookings. If progress fails to load, it shows **Progress unavailable**. Use **Retry** to read
+it again.
 
 ## Bring in the team
 
